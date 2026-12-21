@@ -37,8 +37,11 @@ def fits(page):
         })""", LIMITS['touch_px']), (page.url, page.viewport_size)
 
 
-def navigation(page):
+def navigation(page, current='Demos', state='location'):
     links = page.locator('.site-header a:visible')
+    active = page.locator('.site-header a[aria-current]:visible')
+    expect(active).to_have_text(current)
+    expect(active).to_have_attribute('aria-current', state)
     expect(links).to_have_text(['DesignVerify', 'Rules', 'Examples', 'Screens', 'Journeys', 'Demos'])
     assert links.evaluate_all('links => links.map(a => a.href)') == [
         HOME, (ROOT / 'views/rules.html').as_uri(), GUIDE, (ROOT / 'views/screens.html').as_uri(),
@@ -66,11 +69,15 @@ def reading(page, grey, ratio, verdict):
 
 def introduction(page, *, interactive):
     page.goto(HOME)
-    navigation(page)
+    navigation(page, 'DesignVerify', 'page')
     layout(page, 'h1, #contrast', stacked=False)
-    expect(page.locator('.site-header [aria-current="page"]')).to_have_text('DesignVerify')
-    expect(page.get_by_role('link', name='Find a rule', exact=True)).to_have_attribute('href', 'views/rules.html')
-    expect(page.get_by_role('link', name='Compare examples')).to_have_attribute('href', 'views/examples.html#color-contrast')
+    expect(page.get_by_role('link', name='Start the ticket review', exact=True)).to_have_attribute(
+        'href', 'views/rules.html#rule-color-contrast')
+    expect(page.get_by_role('link', name='Browse all rules', exact=True)).to_have_attribute('href', 'views/rules.html')
+    assert page.locator('.path ol a').evaluate_all("links => links.map(a => a.getAttribute('href'))") == [
+        'views/rules.html#rule-color-contrast', 'views/examples.html#color-contrast',
+        'views/examples.html#screen-economy', 'views/examples.html#journey', 'examples/rail.html?from=journey',
+    ]
     expect(page.locator('#minimum')).to_have_text(str(LIMITS['text_ratio']))
     expect(page.locator('#sample')).to_have_css('background-color', 'rgb(255, 255, 255)')
     shows(page, '#contrast', 'Original', '2.85:1', 'Ordinary text')
@@ -86,16 +93,19 @@ def introduction(page, *, interactive):
         reading(page, 118, 4.54, 'Meets minimum')
         slider.press('End')
         reading(page, 0, 21, 'Meets minimum')
-        enter(page, 'main a[href="demos.html"]')
+        enter(page, '.site-header a[href="demos.html"]')
         expect(page).to_have_url(DIRECTORY)
     else:
         expect(page.locator('input:visible')).to_have_count(0)
         page.get_by_role('link', name='Glossary, style and preferences').press('Enter')
         expect(page).to_have_url(DIRECTORY + '#tools')
         expect(page.get_by_role('heading', name='Design tools')).to_be_in_viewport()
-    navigation(page)
-    expect(page.locator('.site-header [aria-current="page"]')).to_have_text('Demos')
-    expect(page.get_by_role('navigation', name='Practice tasks').get_by_role('link')).to_have_count(4)
+    navigation(page, 'Demos', 'page')
+    tasks = page.get_by_role('navigation', name='Practice tasks')
+    for title, demo in [('Rail', 'rail'), ('Online shop', 'shop'), ('Audio studio', 'studio'),
+                        ('Field mapping', 'counterexample'), ('Medical EHR', 'ehr')]:
+        task = tasks.get_by_role('link', name=re.compile(rf'^{title}\b'))
+        expect(task).to_have_attribute('href', f'examples/{demo}.html')
     tools = page.get_by_role('navigation', name='Design tools')
     for tool in ('language', 'style', 'preferences'):
         expect(tools.get_by_role('link', name=f'Design {tool}')).to_have_attribute('href', f'examples/{tool}.html')
@@ -127,6 +137,135 @@ def tool_resets(page):
     expect(task).to_have_value('')
     expect(brief).to_have_value('')
     enter(page, 'a[href="../demos.html"]')
+
+
+def glossary(page, *, interactive):
+    enter(page, 'a[href="examples/language.html"]')
+    search = page.locator('#term-search')
+    if not interactive:
+        shows(page, '#tabs', 'Tabs', 'Choosing a tab', '标签页')
+        expect(page.locator('#tabs svg')).to_be_visible()
+        expect(search).to_be_hidden()
+        expect(page.locator('#tabs button:visible')).to_have_count(0)
+    else:
+        page.get_by_role('radio', name='简体中文').check()
+        search.fill('标签页')
+        shows(page, '#tabs', '标签页')
+        expect(page.locator('#accordion')).to_be_hidden()
+        launcher = page.locator('#tabs .try-term')
+        launcher.press('Enter')
+        dialog = page.locator('dialog#term-demo:modal')
+        expect(dialog).to_be_visible()
+        expect(page.locator('iframe')).to_have_count(1)
+        stage = page.frame_locator('#term-demo iframe')
+        selected = stage.get_by_role('tab', selected=True)
+        initial = selected.inner_text()
+        target, detail = ('Specs', '1.2 kg') if initial == 'Reviews' else ('Reviews', '4.2')
+        stage.get_by_role('tab', name=target).press('Enter')
+        expect(selected).to_have_text(target)
+        expect(stage.get_by_role('tabpanel')).to_contain_text(detail, use_inner_text=True)
+        enter(page, '#restart-demo')
+        expect(selected).to_have_text(initial)
+        expect(page.locator('iframe')).to_have_count(1)
+        selected.press('Escape')
+        expect(dialog).to_be_hidden()
+        expect(page.locator('iframe')).to_have_count(0)
+        expect(launcher).to_be_focused()
+        expect(search).to_have_value('标签页')
+        expect(page.locator('#accordion')).to_be_hidden()
+        expect(page.locator('#tabs .permalink')).to_have_text('Tabs')
+        enter(page, '#tabs .permalink')
+        expect(page).to_have_url(DEMOS + '/language.html#tabs')
+        enter(page, '#tabs .use-term')
+        shows(page, '#term', 'Tabs')
+        enter(page, '#prefer-term')
+        expect(page.locator('#prefer')).to_have_value(re.compile(r'\bTabs\b'))
+    enter(page, 'a[href="../demos.html"]')
+
+
+def ticket_review(page):
+    page.get_by_role('link', name='Start the ticket review', exact=True).press('Enter')
+    expect(page).to_have_url((ROOT / 'views/rules.html').as_uri() + '#rule-color-contrast')
+    navigation(page, 'Rules', 'page')
+    rule = page.locator('#rule-color-contrast')
+    expect(rule).to_be_in_viewport()
+    rule.get_by_role('link', name=re.compile(r'^Ticket review · Rail:')).press('Enter')
+    expect(page).to_have_url(GUIDE + '#color-contrast')
+    navigation(page, 'Examples', 'page')
+    expect(page.locator('#color-contrast h2')).to_be_in_viewport()
+    for source, target, level in [('color-contrast', 'screen-economy', 'Screens'),
+                                  ('screen-economy', 'journey', 'Journeys')]:
+        enter(page, f'#{source} a[href="#{target}"]')
+        expect(page).to_have_url(GUIDE + '#' + target)
+        navigation(page, level)
+        heading = page.locator(f'#{target} h2')
+        expect(heading).to_be_focused()
+        expect(heading).to_be_in_viewport()
+
+    enter(page, '#journey .try-demo')
+    expect(page).to_have_url(DEMOS + '/rail.html?from=journey')
+    navigation(page)
+    enter(page, '#reconnect', '#check-seats')
+    shows(page, '#pair', 'Car 4', '8A', '8B')
+    enter(page, '#pay', '#tickets')
+    shows(page, '#first-seat', 'Car 4', '8A')
+    shows(page, '#second-seat', 'Car 4', '8B')
+    shows(page, '#issued', 'Tokyo', 'Kyoto', '14 May', '09:12')
+    enter(page, '#end a[href="../demos.html"]')
+    expect(page).to_have_url(DIRECTORY)
+
+
+def ehr(page):
+    def activate(*order):
+        for selector in order:
+            page.keyboard.press('Tab')
+            expect(page.locator(selector)).to_be_focused()
+        page.keyboard.press('Enter')
+        expect(page.locator('#stage')).to_be_focused()
+
+    requested = ('Mira Bell', '12 Feb 1988', 'D-1042')
+    other = ('Mira Bell', '3 Nov 1970', 'D-2071')
+    shows(page, '#request', *requested, '16 June', '10:30')
+    expect(page.locator('#status')).to_have_attribute('role', 'status')
+    page.keyboard.press('Tab')
+    expect(page.locator('.site-skip')).to_be_focused()
+    page.keyboard.press('Enter')
+    expect(page.locator('main')).to_be_focused()
+    # Choosing by name alone can repeat the same mistake.
+    for choice in [('#chart-wrong',), ('#chart-wrong', '#chart-match')]:
+        shows(page, '#open-chart', *other)
+        activate('#check-chart')
+        shows(page, '#status', 'date of birth', 'demo MRN', 'Nothing saved')
+        expect(page.locator('#save-note')).to_be_hidden()
+        expect(page.locator('#receipt')).to_be_hidden()
+        activate('#choose-chart')
+        fits(page)
+        activate(*choice)
+
+    shows(page, '#open-chart', *requested)
+    activate('#check-chart')
+    shows(page, '#open-chart', *requested)
+    shows(page, '#review', 'D-1042', 'voicemail reminder', '16 June at 10:30')
+    fits(page)
+    activate('#cancel-note')
+    shows(page, '#status', 'Cancelled', 'Nothing saved')
+    shows(page, '#open-chart', *requested)
+    expect(page.locator('#save-note')).to_be_hidden()
+    expect(page.locator('#receipt')).to_be_hidden()
+    activate('#check-chart')
+    shows(page, '#open-chart', *requested)
+    shows(page, '#review', 'D-1042', 'voicemail reminder', '16 June at 10:30')
+    activate('#cancel-note', '#save-note')
+    page.keyboard.press('Enter')
+    shows(page, '#status', '1 contact note', 'D-1042', 'D-2071 unchanged')
+    shows(page, '#receipt', 'D-1042', 'voicemail reminder', '16 June at 10:30')
+    expect(page.locator('#save-note')).to_be_hidden()
+    fits(page)
+    activate('#restart')
+    shows(page, '#open-chart', *other)
+    expect(page.locator('#receipt')).to_be_hidden()
+    activate('#check-chart')
+    shows(page, '#status', 'Nothing saved')
 
 
 def rail(page):
@@ -325,9 +464,13 @@ def main():
         browser = playwright.chromium.launch(channel='chrome', headless=True)
         plain = browser.new_page(offline=True, java_script_enabled=False)
         introduction(plain, interactive=False)
-        for product, anchor in [('rail', 'journey'), ('shop', 'shop-journey'), ('studio', 'studio-journey')]:
+        glossary(plain, interactive=False)
+        for product, anchor in [('rail', 'journey'), ('shop', 'shop-journey'), ('studio', 'studio-journey'),
+                                ('ehr', 'state-direct-links')]:
             enter(plain, f'a[href="examples/{product}.html"]')
             fits(plain)
+            if product == 'ehr':
+                shows(plain, '.work', 'Mira Bell', '12 Feb 1988', 'D-1042', '3 Nov 1970', 'D-2071', 'Nothing saved')
             expect(plain.locator('button:visible, input:visible')).to_have_count(0)
             expect(plain.locator('[data-return]:visible')).to_have_attribute('href', '../views/examples.html#' + anchor)
             plain.get_by_role('link', name='Demos', exact=True).press('Enter')
@@ -345,15 +488,15 @@ def main():
         phone = {'width': 320, 'height': 720}
         page.set_viewport_size(phone)
         layout(page, '.destinations a', stacked=True)
+        glossary(page, interactive=True)
         page.get_by_role('link', name='DesignVerify', exact=True).press('Enter')
         expect(page).to_have_url(HOME)
         layout(page, 'h1, #contrast', stacked=True)
         page.get_by_role('slider', name='Darken the time').press('Home')
         reading(page, 153, 2.85, 'Below minimum')
         fits(page)
-        page.get_by_role('link', name='Demos', exact=True).press('Enter')
-        expect(page).to_have_url(DIRECTORY)
-        for product, run in [('rail', rail), ('shop', shop), ('studio', studio)]:
+        ticket_review(page)
+        for product, run in [('rail', rail), ('shop', shop), ('studio', studio), ('ehr', ehr)]:
             enter(page, f'a[href="examples/{product}.html"]')
             navigation(page)
             page.set_viewport_size(desktop)
@@ -378,6 +521,14 @@ def main():
             page.get_by_role('link', name='Back to lesson', exact=True).press('Enter')
             expect(page).to_have_url(GUIDE + '#' + anchor)
             expect(page.locator('#' + anchor + ' h2')).to_be_in_viewport()
+
+        page.goto(GUIDE + '?product=rail#state-direct-links')
+        enter(page, '#state-direct-links .try-demo')
+        expect(page).to_have_url(DEMOS + '/ehr.html?from=state-direct-links&product=rail')
+        page.get_by_role('link', name='Back to lesson', exact=True).press('Enter')
+        expect(page).to_have_url(GUIDE + '#state-direct-links')
+        expect(page.locator('#state-direct-links h2')).to_be_in_viewport()
+        expect(page.locator('#reading-scope')).to_have_text('Rail')
 
         origin = '?from=shape-edge-direction&product=rail'
         page.goto(DEMOS + '/counterexample.html' + origin)

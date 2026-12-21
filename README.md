@@ -6,15 +6,15 @@ DesignVerify is a field guide and a set of tools for reviewing interfaces **one 
 
 ## A worked example: can you read 09:12?
 
-On the [Tokyo → Kyoto ticket](https://opsiclear-web.github.io/DesignVerify/#sample), the traveller needs to read the **09:12** departure. Can we make the time clearer without making the ticket larger?
+**Ticket review.** The [Tokyo → Kyoto ticket](https://opsiclear-web.github.io/DesignVerify/#sample) shows **09:12 on 14 May**, Car 4, seat 8A. Can a traveller read the time and find both seats in the booking?
 
-1. **Find the requirement.** [`color-contrast`](views/rules.md#rule-color-contrast) is a `must`. Check the colours people actually see together, in each state, including focus.
-2. **Decide what applies.** At the default 16 CSS px and weight 400, the time is [ordinary text](views/evidence.md#evidence-wcag-1.4.3). It needs **4.5:1**, not the 3:1 minimum for large text.
-3. **Inspect the original.** Focus **Darken the time** and press Home. The original `#999999` on white gives about **2.85:1**: below the minimum. If the background were unknown, the result would be **unknown**, not a pass.
-4. **Change and recheck.** Press Right Arrow to darken only the text. `#777777` is still short at **4.48:1**; never round up to pass. The default `#555555` gives about **7.46:1**. [Reproduce the comparison locally](docs/measurements.md#inspect-one-page) and repeat it on the actual backgrounds.
-5. **Test the task.** Can a traveller find the departure without mistaking it for the arrival time? Try enlarged text and forced colours. The ratio alone can’t tell you.
+1. **Rules.** Open the [contrast rule](https://opsiclear-web.github.io/DesignVerify/views/rules.html#rule-color-contrast). The time is [ordinary text](views/evidence.md#evidence-wcag-1.4.3), so it needs **4.5:1**. On white, the original `#999999` gives **2.85:1**. Even `#777777` falls short at **4.48:1**; don’t round up. The adjusted `#555555` gives **7.46:1**.
+2. **Examples.** Follow **Rail** to [Kyoto departures](https://opsiclear-web.github.io/DesignVerify/views/examples.html#color-contrast). Translucent black looks grey after blending. Check the route label and [focus outline](views/evidence.md#evidence-wcag-1.4.11) separately.
+3. **Screens.** In [My trips](https://opsiclear-web.github.io/DesignVerify/views/examples.html#screen-economy), match 09:12 to **8A and 8B**. Could someone pick the return seats by mistake?
+4. **Journeys.** Follow [the disconnect](https://opsiclear-web.github.io/DesignVerify/views/examples.html#journey). Both seats are in the draft, but the request never left the device. How can you tell neither seat is held?
+5. **Demos.** [Retry the booking in Rail](https://opsiclear-web.github.io/DesignVerify/examples/rail.html?from=journey). Reconnect, check both seats and complete the simulated payment. Do the two tickets match the trip you reviewed?
 
-These are calculations from the example’s colours, not a test of a booking service. In the [Kyoto departures comparison](https://opsiclear-web.github.io/DesignVerify/views/examples.html#color-contrast), look for a second trap: translucent black can look grey after blending. Check the route label and the [focus outline](views/evidence.md#evidence-wcag-1.4.11) separately.
+[Reproduce the contrast measurement locally](docs/measurements.md#inspect-one-page). A ratio alone can’t tell you whether someone can find the right train.
 
 ## Explore the guide
 
@@ -27,9 +27,11 @@ These are calculations from the example’s colours, not a test of a booking ser
 | [Journeys](https://opsiclear-web.github.io/DesignVerify/views/journeys.html) | Follow a choice through later steps and recovery. | `views/journeys.html` |
 | [Demos](https://opsiclear-web.github.io/DesignVerify/demos.html) | Try the task yourself. | `demos.html` |
 
-Practise [recovering a seat booking](https://opsiclear-web.github.io/DesignVerify/examples/rail.html), [checking a missing payment reply](https://opsiclear-web.github.io/DesignVerify/examples/shop.html), [resuming a mix](https://opsiclear-web.github.io/DesignVerify/examples/studio.html) or [repairing a field mapping](https://opsiclear-web.github.io/DesignVerify/examples/counterexample.html). These are simulations. Interactive tasks need JavaScript; the reading pages work without it.
+**Try another task.** In [Medical EHR](https://opsiclear-web.github.io/DesignVerify/examples/ehr.html), two fictional patients share a name. Compare their dates of birth and record numbers, switch to the matching chart and save the appointment reminder note there. This is [design practice](docs/guide.md#medical-ehr-which-chart), not a clinical safety assessment.
 
-**Optional design tools.** Look up an effect in the [English–Chinese visual glossary](https://opsiclear-web.github.io/DesignVerify/examples/language.html), [preview a style and export CSS](https://opsiclear-web.github.io/DesignVerify/examples/style.html), or [write a preference brief](https://opsiclear-web.github.io/DesignVerify/examples/preferences.html). A style describes how something could look; a preference records what you want and why. Neither changes a rule, a check or a release decision.
+You can also [check a missing payment reply](https://opsiclear-web.github.io/DesignVerify/examples/shop.html), [resume a mix](https://opsiclear-web.github.io/DesignVerify/examples/studio.html) or [repair a field mapping](https://opsiclear-web.github.io/DesignVerify/examples/counterexample.html). Interactive simulations need JavaScript; the reading pages work without it.
+
+**Optional design tools.** Try an effect in the [English–Chinese visual glossary](https://opsiclear-web.github.io/DesignVerify/examples/language.html), [preview a style and export CSS](https://opsiclear-web.github.io/DesignVerify/examples/style.html), or [write a preference brief](https://opsiclear-web.github.io/DesignVerify/examples/preferences.html). In the glossary, select an illustration to run the example or its title to link to it; still illustrations work without JavaScript. A style describes how something could look; a preference records what you want and why. Neither changes a rule, a check or a release decision.
 
 For offline use, clone the repository and open `index.html`. No build or server is needed.
 

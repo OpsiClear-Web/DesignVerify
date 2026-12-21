@@ -24,7 +24,7 @@
   <main id="main" tabindex="-1">
     <div class="intro">
       <h1>Try a task</h1>
-      <p>See what the interface remembers when a step goes wrong. Practice runs in this tab, even offline, with no real bookings, orders or charges.</p>
+      <p>Can you recover from a lost connection or a mix-up between two patient charts? These tasks use fictional data and work offline.</p>
       <noscript><p>Interactive tasks need JavaScript. You can still read the field mapping example and follow the worked journeys.</p></noscript>
     </div>
     <nav class="destinations" aria-label="Practice tasks">
@@ -48,7 +48,7 @@
             </g>
           </svg>
         </span>
-        <div class="caption"><h2>Rail</h2><p>Keep two seats together after going offline.</p></div>
+        <div class="caption"><h2>Rail</h2><p>Keep seats 8A and 8B together on the 09:12 to Kyoto.</p></div>
       </a>
       <a href="examples/shop.html" data-product="shop">
         <span class="art">
@@ -98,6 +98,25 @@
         </span>
         <div class="caption"><h2>Field mapping</h2><p>Spot unclear links, then make and undo one.</p></div>
       </a>
+      <a href="examples/ehr.html" data-product="ehr">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <ellipse cx="80" cy="97" rx="65" ry="4" fill="var(--shade)" stroke="none"/>
+            <g id="chart">
+              <rect x="15" y="13" width="96" height="60" rx="7" fill="var(--surface)"/>
+              <path d="M15 28v-8a7 7 0 0 1 7-7h82a7 7 0 0 1 7 7v8Z" fill="currentColor"/>
+              <path d="M24 21h20m46 0h12" stroke="var(--surface)"/>
+              <circle cx="34" cy="43" r="6" fill="var(--shade)"/>
+              <path d="M23 62a11 10 0 0 1 22 0Z" fill="var(--shade)"/>
+              <path d="M55 41h40M55 51h28M55 61h16"/>
+            </g>
+            <use href="#chart" x="34" y="21"/>
+            <circle cx="133" cy="83" r="15" fill="currentColor"/>
+            <path d="m126 83 5 5 9-10" stroke="var(--surface)" stroke-width="3"/>
+          </svg>
+        </span>
+        <div class="caption"><h2>Medical EHR</h2><p>Two patients share a name. File the reminder note in the right chart.</p></div>
+      </a>
     </nav>
     <section id="tools" class="tools" tabindex="-1">
       <div>
@@ -106,7 +125,7 @@
       </div>
       <nav aria-labelledby="tools-title">
         <a href="examples/language.html">
-          <span><strong>Design language</strong><small>Explore illustrated terms in English and Chinese.</small></span>
+          <span><strong>Design language</strong><small>Try live examples of design terms in English and Chinese.</small></span>
         </a>
         <a href="examples/style.html">
           <span><strong>Design style</strong><small>Preview a visual direction and export its CSS.</small></span>

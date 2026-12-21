@@ -884,6 +884,7 @@ class ExampleTests(unittest.TestCase):
         for text in ("Show fares.", "Style: utility", "House rule", "Show &quot;peak&quot; &amp; &lt;base&gt; fares"):
             self.assertIn(text, row)
         self.assertNotIn('href="examples.html#fare"', row)
+        self.assertIn('href="examples.html#studio-fare">Audio studio: Quote the licence</a>', row)
         reader = pages["examples.html"]
         for anchor in ("shop-fare", "shop-fare--peak-2", "studio-fare"):
             self.assertEqual(row.count(f'href="examples.html#{anchor}"'), 1)
@@ -905,8 +906,11 @@ class ExampleTests(unittest.TestCase):
         for domain, product in build.EXAMPLE_DOMAINS.items():
             start = "" if domain == "rail" else f"{domain}-"
             screen = f"{start}screen-semantics"
-            group = screens.split(f'<section id="{domain}">', 1)[1].split("</section>", 1)[0]
-            self.assertIn(f"<h2>{product}</h2>", group)
+            group = screens.split(f'<section id="{domain}"', 1)[1].split("</section>", 1)[0]
+            attributes, content = group.split(">", 1)
+            self.assertIn('tabindex="-1"', attributes)
+            self.assertIn(f'aria-labelledby="title-{domain}"', attributes)
+            self.assertIn(f'<h2 id="title-{domain}">{product}</h2>', content)
             self.assertIn(f'href="examples.html#{screen}">Read &lt;status&gt;</a>', group)
             self.section(pages["examples.html"], "screen", screen)
         for stems in self.challenges.values():

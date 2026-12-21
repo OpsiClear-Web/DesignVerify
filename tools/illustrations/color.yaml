@@ -1,11 +1,11 @@
 - id: color-contrast
   title: "Check the colours after blending"
-  lead: "A rider tabs through departures printed in translucent black on a white screen."
+  lead: "A rider tabs through departures to find the 09:12 to Kyoto. Can they see the translucent text and focus ring?"
   do: |-
     <div class="sample ui" style="background:#fff">
-      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto departures</span></div>
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo departures</span></div>
       <div class="ui-row" style="margin:5px;padding:8px 12px;border-radius:6px;outline:3px solid #00000077;outline-offset:2px;color:#00000077">
-        <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">07:42</b><span style="color:#00000099">Nara · Local</span></div>
+        <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">09:12</b><span style="color:#00000099">Kyoto · 14 May</span></div>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg>
       </div>
       <div class="ui-row"><span>Route <b>5.74:1</b></span><span>Time &amp; ring <b>3.54:1</b></span></div>
@@ -13,9 +13,9 @@
   why: "Against white, the route clears 4.5:1 and the large time and keyboard focus ring both clear 3:1."
   avoid: |-
     <div class="sample ui" style="background:#fff">
-      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto departures</span></div>
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo departures</span></div>
       <div class="ui-row" style="margin:5px;padding:8px 12px;border-radius:6px;outline:3px solid #00000033;outline-offset:2px;color:#00000033">
-        <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">07:42</b><span style="color:#00000055">Nara · Local</span></div>
+        <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">09:12</b><span style="color:#00000055">Kyoto · 14 May</span></div>
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg>
       </div>
       <div class="ui-row"><span>Route <b>2.32:1</b></span><span>Time &amp; ring <b>1.61:1</b></span></div>

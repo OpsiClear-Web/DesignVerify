@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DesignVerify · A field guide to interface design</title>
-  <meta name="description" content="Review an interface one decision at a time. Learn the rule, compare examples and see what a check can and cannot tell you.">
+  <meta name="description" content="DesignVerify turns design rules into repeatable checks that help prevent errors across a design system. Follow a rail booking to see what to measure, fix and test with a rider.">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body, figure, h1, h2, h3, p, dl, dd, ol { margin: 0; }
@@ -31,7 +31,7 @@
     :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 4px; }
     main:focus-visible { outline-offset: -3px; }
     h1, h2 { color: var(--site-ink); font-weight: 900; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
-    h1 { font-size: clamp(2.5rem, 5.2vw, 4.5rem); }
+    h1 { font-size: clamp(2.25rem, 5vw, 4.25rem); }
     h2 { font-size: clamp(1.75rem, 3.2vw, 3rem); }
     h3 { color: var(--site-ink); font-size: 1rem; }
     .intro, .method, .path {
@@ -39,11 +39,11 @@
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       gap: clamp(48px, 6vw, 80px);
       align-items: center;
-      padding-block: 96px;
+      padding-block: clamp(56px, 6vw, 80px);
     }
-    .intro { min-height: min(860px, 100svh - 72px); padding-block: clamp(56px, 8vh, 96px); }
+    .intro { padding-block: clamp(32px, 6vh, 64px); }
     .lede, .copy p {
-      margin-top: 40px;
+      margin-top: 24px;
       max-width: 36ch;
       color: var(--site-muted);
       font-size: 1.125rem;
@@ -51,13 +51,13 @@
       text-wrap: pretty;
     }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 24px; }
-    .actions a, .copy a {
+    .actions a:not(.action), .findings a { text-decoration: underline; text-underline-offset: .25em; }
+    .actions a:not(.action):is(:hover, :active), .findings a:is(:hover, :active) { text-decoration-thickness: 2px; }
+    .action {
       font-size: .75rem;
       line-height: 1.333;
       text-transform: uppercase;
       letter-spacing: .1em;
-    }
-    .action {
       padding: 12px 28px;
       border-radius: 2px;
       background: var(--site-ink);
@@ -159,29 +159,37 @@
       accent-color: var(--site-ink);
       cursor: pointer;
     }
-    .method, .path { border-top: 1px solid var(--site-line); }
-    .copy a { margin-top: 24px; }
-    .findings { display: grid; gap: 32px; max-width: 52ch; }
-    .findings p, .path small { margin-top: 4px; color: var(--site-muted); font-size: 1rem; }
+    .method, .path, .tools { border-top: 1px solid var(--site-line); }
+    .findings { display: grid; gap: 24px; max-width: 52ch; }
+    .findings h3 + p { margin-top: 4px; color: var(--site-muted); }
+    .findings code { font: .9375rem/1.5 var(--site-mono); }
+    .findings code, .findings strong { color: var(--site-copy); }
     .path ol { padding: 0; list-style: none; }
     .path li + li { border-top: 1px solid var(--site-line); }
-    .path a { display: flex; justify-content: space-between; padding-block: 20px; }
-    .path small { display: block; font-weight: 400; }
+    .path a { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; padding-block: 16px; }
+    .path small { color: var(--site-muted); font-size: .875rem; font-weight: 400; }
     .path strong { font-weight: 700; }
-    .path a:is(:hover, :active, :focus-visible) strong, .copy a:is(:hover, :active),
-    .actions a:not(.action):is(:hover, :active) { text-decoration: underline; text-underline-offset: .25em; }
+    .tools { padding-block: 24px; }
+    .path a:is(:hover, :active, :focus-visible) strong, .tools a:is(:hover, :active, :focus-visible) {
+      text-decoration: underline;
+      text-underline-offset: .25em;
+    }
     @media (max-width: 940px) {
       .intro, .method, .path { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; }
       .actions { column-gap: 16px; }
       .action { padding-inline: 20px; }
+      .path a { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding-block: 12px; }
+      .path .arrow { grid-column: 2; grid-row: 1 / span 2; }
     }
     @media (max-width: 760px) {
       main { max-width: 36rem; }
-      .intro, .method, .path { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-block: 64px; }
-      .intro { min-height: auto; padding-top: 40px; }
-      .lede, .copy p { max-width: none; margin-top: 24px; }
+      .intro, .method, .path { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 48px; }
+      .intro { gap: 24px; padding-top: 28px; }
+      .lede, .copy p { max-width: none; margin-top: 16px; }
+      .actions { margin-top: 16px; }
     }
     @media (max-width: 440px) {
+      .lede { font-size: 1rem; line-height: 1.5; }
       #contrast { padding: 16px; }
       .route, .details { padding-inline: 16px; gap: 8px; }
       .observation { font-size: .875rem; }
@@ -189,10 +197,12 @@
       .ratios code::before { width: 10px; height: 10px; }
       .ratios dd { font-size: 1.125rem; }
       .adjust { gap: 0 12px; }
-      .actions { gap: 4px 16px; }
-      .action { padding-inline: 16px; }
+      .actions { gap: 4px 12px; }
+      .action { padding-inline: 16px; letter-spacing: .05em; }
     }
     @media (max-width: 22rem) {
+      .actions { justify-content: center; }
+      .action { width: 100%; justify-content: center; }
       .details { display: grid; grid-template-columns: 1fr 1fr; }
       #sample::after { display: none; }
       .observation { margin-top: 16px; }
@@ -203,10 +213,10 @@
     @media (forced-colors: active) {
       :focus-visible { outline-color: Highlight; }
       #sample, .ratios code::before { forced-color-adjust: none; }
-      .path strong, .actions a, .copy a { text-decoration: underline; }
+      .path strong, .actions a, .tools a { text-decoration: underline; }
     }
     @media print {
-      .intro, .method, .path { break-inside: avoid; padding-block: 16px; min-height: auto; }
+      .intro, .method, .path { break-inside: avoid; padding-block: 16px; }
       .adjust { display: none; }
       #sample { print-color-adjust: exact; }
     }
@@ -228,15 +238,13 @@
     </div>
   </header>
   <main id="main" tabindex="-1">
-    <div class="intro">
+    <section class="intro" aria-labelledby="title">
       <div>
-        <h1>Design rules you can test.</h1>
-        <p class="lede">Review an interface one decision at a time. See why a rule matters, when it applies, how to check it and what to change.</p>
+        <h1 id="title">Catch design errors early.</h1>
+        <p class="lede">DesignVerify turns rules into repeatable checks that help prevent errors across your design system. It can flag low contrast on the 09:12. It can’t choose the best design.</p>
         <div class="actions">
-          <a class="action" href="views/rules.html">Find a rule</a>
-          <a href="views/examples.html#color-contrast">Compare examples
-            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
-          </a>
+          <a class="action" href="views/rules.html#rule-color-contrast">Start the ticket review</a>
+          <a href="views/rules.html">Browse all rules</a>
         </div>
       </div>
 
@@ -311,53 +319,62 @@
           </div>
         </figcaption>
       </figure>
-    </div>
+    </section>
 
-    <section class="method">
-      <div class="copy">
-        <h2>What does the number tell you?</h2>
-        <p id="threshold">The original departure time has a contrast ratio of 2.85:1 on white. WCAG 2.2 requires at least 4.5:1 for ordinary text, so the time needs darker ink.</p>
-        <a href="views/rules.html#rule-color-contrast">Contrast rule and sources
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
-        </a>
+    <section class="method" aria-labelledby="verification">
+      <div class="findings">
+        <div class="copy">
+          <h2 id="verification">How verification works</h2>
+          <p>To formalize a rule, say when it applies, what to measure and what counts as a pass.</p>
+        </div>
+        <div>
+          <h3><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">Text contrast · WCAG 2.2, 1.4.3</a></h3>
+          <p id="threshold">The 09:12 is ordinary text. It passes if the contrast ratio between the time and the white ticket is <strong>at least 4.5:1</strong>.</p>
+        </div>
+        <div>
+          <h3>Change one thing and measure again</h3>
+          <p>On white, <code>#999999</code> <strong>fails</strong> at 2.85:1. Change only the text colour to <code>#555555</code> and it <strong>passes</strong> at 7.46:1. Compare the ratio with the minimum before rounding.</p>
+        </div>
       </div>
       <div class="findings">
         <div>
-          <h3>Measured</h3>
-          <p>Calculate contrast from the two colours. Compare the ratio with the minimum before rounding. Even 4.49:1 falls short.</p>
+          <h3>Check every use of a shared colour</h3>
+          <p>When a shared colour value (a token) changes, recheck each text and background pair that uses it. If the background is missing, the result is <strong>unknown</strong>. Inspect the pixels behind the text, especially over photos.</p>
         </div>
         <div>
-          <h3>Needs review</h3>
-          <p>A ratio can’t tell you whether someone can find their train. Ask a passenger when it leaves and watch which label they read first.</p>
+          <h3>Test the task with a rider</h3>
+          <p>Show the outward and return tickets together. Ask, “When does the train to Kyoto leave?” If the rider picks the wrong time, group each time with its route. Repeat the task and recheck contrast.</p>
         </div>
         <div>
-          <h3>Unknown</h3>
-          <p>If the time sits over a photo, a background colour alone can’t establish contrast. Check the pixels behind the text in each layout.</p>
+          <h3>What Lean checks</h3>
+          <p>Lean is a proof checker. It verifies relationships in a formal model of selected rules. It doesn’t run on this page, inspect browser pixels or test usability.</p>
         </div>
       </div>
     </section>
 
     <nav class="path" aria-labelledby="explore">
       <div class="copy">
-        <h2 id="explore">From one label to a whole journey</h2>
-        <p>Start with a detail that matters to your users. What else competes for their attention, and what happens when a step goes wrong?</p>
-        <a href="demos.html#tools">Glossary, style and preferences
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
-        </a>
+        <h2 id="explore">Ticket review</h2>
+        <p>After a lost connection, how does a rider know they’ve booked seats 8A and 8B on the 09:12 to Kyoto?</p>
       </div>
       <ol>
-        <li><a href="views/rules.html"><span><strong>Rules</strong><small>Find a requirement, its rationale, sources and remedy.</small></span>
+        <li><a href="views/rules.html#rule-color-contrast"><small>Rules</small><strong>Check the text contrast minimum</strong>
           <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="views/examples.html"><span><strong>Examples</strong><small>Compare two versions of the same detail.</small></span>
+        <li><a href="views/examples.html#color-contrast"><small>Examples</small><strong>Compare two versions of the 09:12</strong>
           <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="views/screens.html"><span><strong>Screens</strong><small>See how layout changes what stands out.</small></span>
+        <li><a href="views/examples.html#screen-economy"><small>Screens</small><strong>Find the seats on the outward ticket</strong>
           <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="views/journeys.html"><span><strong>Journeys</strong><small>Follow a task through choices, errors and recovery.</small></span>
+        <li><a href="views/examples.html#journey"><small>Journeys</small><strong>Follow the booking after a lost connection</strong>
           <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="demos.html"><span><strong>Demos</strong><small>Try it yourself. Keep two seats together after losing the connection.</small></span>
+        <li><a href="examples/rail.html?from=journey"><small>Demos</small><strong>Reconnect and book both seats</strong>
           <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
       </ol>
     </nav>
+    <aside class="tools">
+      <a href="demos.html#tools">Glossary, style and preferences
+        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      </a>
+    </aside>
   </main>
   <script>
     const contrast = document.getElementById('contrast');

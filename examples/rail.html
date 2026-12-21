@@ -62,15 +62,15 @@
         <a href="../views/examples.html">Examples</a>
         <a href="../views/screens.html">Screens</a>
         <a href="../views/journeys.html">Journeys</a>
-        <a href="../demos.html">Demos</a>
+        <a href="../demos.html" aria-current="location">Demos</a>
       </nav>
     </div>
   </header>
   <main class="workbench" id="main" tabindex="-1">
     <div class="brief">
-      <p class="eyebrow">Rail · Practice</p>
+      <p class="eyebrow">Ticket review · Rail practice</p>
       <h1>Keep two seats together</h1>
-      <p>Reconnect, check both seats in your draft and match the tickets to your booking.</p>
+      <p>Your connection dropped before the request went through. Reconnect, check seats 8A and 8B, then match both tickets to your booking.</p>
       <p class="note">The connection and payment are simulated. No PIN, real booking or charge.</p>
     </div>
     <section class="work" aria-labelledby="route">
@@ -104,20 +104,26 @@
             <button class="primary" id="pay" aria-describedby="consequence">Pay ¥6,200</button>
           </div>
         </div>
-        <details id="issued" hidden>
-          <summary id="tickets">View tickets for #41</summary>
-          <div class="ticket">
-            <strong id="first-seat"></strong>
-            <p>Tokyo → Kyoto · 14 May · 09:12</p>
-            <p class="note">Practice ticket · Booking #41</p>
-          </div>
-          <div class="ticket">
-            <strong id="second-seat"></strong>
-            <p>Tokyo → Kyoto · 14 May · 09:12</p>
-            <p class="note">Practice ticket · Booking #41</p>
-          </div>
-        </details>
-        <div class="actions" id="end" hidden><button id="restart">Restart practice</button></div>
+        <div class="stack" id="confirmation" hidden>
+          <details id="issued">
+            <summary id="tickets">View tickets for #41</summary>
+            <div class="ticket">
+              <strong id="first-seat"></strong>
+              <p>Tokyo → Kyoto · 14 May · 09:12</p>
+              <p class="note">Practice ticket · Booking #41</p>
+            </div>
+            <div class="ticket">
+              <strong id="second-seat"></strong>
+              <p>Tokyo → Kyoto · 14 May · 09:12</p>
+              <p class="note">Practice ticket · Booking #41</p>
+            </div>
+          </details>
+          <p><strong>Ticket review complete.</strong> Contrast helps you spot the 09:12. What tells you both seats are booked, not just selected?</p>
+        </div>
+        <div class="actions" id="end" hidden>
+          <button id="restart">Restart practice</button>
+          <a href="../demos.html">Try another task</a>
+        </div>
       </div>
     </section>
     <a data-return href="../views/examples.html#journey">Follow the worked journey</a>
@@ -164,7 +170,7 @@
         byId('check-seats').hidden = next !== 'online';
         byId('fare').hidden = next !== 'review' && next !== 'paid';
         byId('review').hidden = next !== 'review';
-        byId('issued').hidden = next !== 'paid';
+        byId('confirmation').hidden = next !== 'paid';
         byId('end').hidden = next !== 'paid' && next !== 'cancelled';
         byId('stage').textContent = title;
         announce(message);

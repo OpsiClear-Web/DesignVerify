@@ -1,0 +1,293 @@
+/* Chapter 2 — Light & Texture. Every selector is s2- prefixed. */
+.s2-glow, .s2-in, .s2-ls, .s2-am, .s2-bb, .s2-spot, .s2-gb, .s2-sp, .s2-ca, .s2-lg { position: absolute; inset: 0; }
+
+.s2-compare, .s2-em {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0;
+  background: transparent; color: var(--ink); font: inherit; font-size: clamp(12px, 3.4cqw, 16px);
+  cursor: pointer; outline-offset: -5px;
+}
+.s2-compare span {
+  position: absolute; bottom: 3cqw; right: 3cqw; padding: 1cqw 2.4cqw;
+  background: var(--card); border: 1px solid var(--line); border-radius: 99px;
+}
+.s2-compare:is(:hover, :focus-visible) span { border-color: var(--accent); }
+.s2-in.is-off .s2-in-well { box-shadow: none; }
+.s2-ls.is-off .s2-ls-box > i, .s2-am.is-off .s2-am-card::before, .s2-ds.is-off .s2-ds-shadow,
+.s2-vg.is-off .s2-vg-shade, .s2-bl.is-off .s2-bl-glow, .s2-sh.is-off .s2-sh-band,
+.s2-rf.is-off .s2-rf-mirror { display: none; }
+.s2-bb.is-off .s2-bb-panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.s2-gb.is-off .s2-gb-spin { animation: none; background: var(--accent); }
+.s2-ca.is-off .s2-ca-l { animation: none; transform: none; }
+.s2-bk.is-off .s2-bk-bg i { background: rgb(var(--c)); scale: .2; }
+
+/* 01 Glow — neon pill breathing light; hover brightens */
+.s2-glow { display: grid; place-items: center; }
+.s2-glow-pill {
+  width: 46cqw; height: 15cqw; border-radius: 99px;
+  border: .7cqw solid #ffe0d4; background: rgba(255, 79, 31, .14);
+  box-shadow: 0 0 1cqw rgba(255, 79, 31, .95), 0 0 5cqw rgba(255, 79, 31, .65), 0 0 14cqw rgba(255, 79, 31, .38),
+              inset 0 0 1.5cqw rgba(255, 79, 31, .9), inset 0 0 5cqw rgba(255, 79, 31, .35);
+  animation: s2-glow 3.4s ease-in-out infinite;
+  transition: filter .5s var(--ease);
+}
+.s2-glow:is(:hover, [data-hover]) .s2-glow-pill { filter: brightness(1.35) saturate(1.15); }
+@keyframes s2-glow {
+  50% { box-shadow: 0 0 .6cqw rgba(255, 79, 31, .8), 0 0 3cqw rgba(255, 79, 31, .4), 0 0 8cqw rgba(255, 79, 31, .16),
+                    inset 0 0 1cqw rgba(255, 79, 31, .7), inset 0 0 3cqw rgba(255, 79, 31, .2); }
+}
+
+/* 02 Inner shadow — recessed groove with a ball rolling inside */
+.s2-in { display: grid; place-items: center; }
+.s2-in-well {
+  position: relative; width: 62cqw; height: 19cqw; border-radius: 99px; background: #e3e1da;
+  box-shadow: inset 0 1.2cqw 2cqw rgba(22, 22, 26, .24), inset 0 .35cqw .6cqw rgba(22, 22, 26, .2),
+              inset 0 -.6cqw 1.2cqw rgba(255, 255, 255, .8), 0 .35cqw 0 rgba(255, 255, 255, .9);
+}
+.s2-in-ball {
+  position: absolute; left: 3.5cqw; top: 50%; width: 12cqw; aspect-ratio: 1; border-radius: 50%; translate: 0 -50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent), white 50%), var(--accent) 55%, color-mix(in srgb, var(--accent), black 30%));
+  box-shadow: 0 .5cqw .9cqw rgba(22, 22, 26, .28);
+  animation: s2-in-roll 4.2s ease-in-out infinite alternate;
+}
+@keyframes s2-in-roll { to { transform: translateX(43cqw) rotate(240deg); } }
+
+/* 03 Layered shadows — layers fan out crisp, then merge into one realistic shadow */
+.s2-ls-box { position: absolute; left: 50%; top: 50%; width: 46cqw; height: 31cqw; translate: calc(-50% - 3cqw) calc(-50% - 3.5cqw); }
+.s2-ls-box > i, .s2-ls-card { position: absolute; inset: 0; border-radius: 2cqw; }
+.s2-ls-box > i {
+  background: var(--ink); opacity: .13;
+  transform: translate(calc(var(--o) * .25cqw), calc(var(--o) * .4cqw)); filter: blur(calc(var(--o) * .45cqw));
+  animation: s2-ls 6.5s var(--ease) infinite;
+}
+.s2-ls-card { background: #fff; }
+@keyframes s2-ls {
+  0%, 22%, 100% { transform: translate(calc(var(--i) * 1.4cqw), calc(var(--i) * 1.4cqw)); filter: blur(0); opacity: .1; }
+  45%, 80% { transform: translate(calc(var(--o) * .25cqw), calc(var(--o) * .4cqw)); filter: blur(calc(var(--o) * .45cqw)); opacity: .13; }
+}
+
+/* 04 Ambient shadow — one wide, soft, direction-less halo */
+.s2-am-card {
+  position: absolute; left: 50%; top: 50%; width: 46cqw; height: 31cqw; translate: -50% -50%;
+  border-radius: 2cqw; background: #fff; box-shadow: 0 0 0 1px rgba(22, 22, 26, .03);
+}
+.s2-am-card::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: 0 0 13cqw 2cqw rgba(22, 22, 26, .17), 0 0 3cqw rgba(22, 22, 26, .05);
+  animation: s2-am 4.5s ease-in-out infinite alternate;
+}
+@keyframes s2-am { from { transform: scale(.95); opacity: .7; } to { transform: scale(1.04); opacity: 1; } }
+
+/* 05 Backdrop blur — frosted panel over drifting shapes */
+.s2-bb { background-image: radial-gradient(circle, rgba(22, 22, 26, .3) 1px, transparent 1.6px); background-size: 4cqw 4cqw; background-position: center; }
+.s2-bb i { position: absolute; width: 30cqw; aspect-ratio: 1; border-radius: 50%; }
+.s2-bb i:nth-child(1) { left: 6%; top: 6%; background: var(--accent); animation: s2-bb-a 7s ease-in-out infinite alternate; }
+.s2-bb i:nth-child(2) { right: 6%; top: 28%; background: var(--accent-2); animation: s2-bb-b 9s ease-in-out infinite alternate; }
+.s2-bb i:nth-child(3) { left: 34%; bottom: -6%; width: 22cqw; background: #ffc23d; animation: s2-bb-c 8s ease-in-out infinite alternate; }
+@keyframes s2-bb-a { to { transform: translate(28cqw, 12cqw); } }
+@keyframes s2-bb-b { to { transform: translate(-30cqw, 6cqw); } }
+@keyframes s2-bb-c { to { transform: translate(12cqw, -24cqw); } }
+.s2-bb-panel {
+  position: absolute; inset: 20% 18%; border-radius: 3cqw;
+  background: rgba(251, 250, 247, .3); border: 1px solid rgba(255, 255, 255, .7);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: 0 2cqw 5cqw rgba(22, 22, 26, .12), inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+
+/* 06 Spotlight — dim dot field, a pool of light follows the pointer */
+.s2-spot { --x: 50%; --y: 50%; }
+.s2-spot-dim, .s2-spot-lit { position: absolute; inset: 0; background-size: 5cqw 5cqw; background-position: center; }
+.s2-spot-dim { background-image: radial-gradient(circle, rgba(243, 242, 238, .14) 1.1px, transparent 1.7px); }
+.s2-spot-lit {
+  background-image: radial-gradient(circle, #fff6ea 1.5px, transparent 2.1px),
+                    radial-gradient(circle 28cqw at var(--x) var(--y), rgba(255, 214, 170, .3), transparent 75%);
+  background-size: 5cqw 5cqw, 100% 100%;
+  -webkit-mask-image: radial-gradient(circle 28cqw at var(--x) var(--y), #000 0, rgba(0, 0, 0, .6) 50%, transparent 100%);
+  mask-image: radial-gradient(circle 28cqw at var(--x) var(--y), #000 0, rgba(0, 0, 0, .6) 50%, transparent 100%);
+}
+
+/* 07 Gradient border — rotating conic gradient seen through a thin frame */
+.s2-gb-frame {
+  position: absolute; left: 50%; top: 50%; width: 58cqw; height: 40cqw; translate: -50% -50%;
+  border-radius: 3.2cqw; overflow: hidden; box-shadow: 0 1.5cqw 4cqw rgba(22, 22, 26, .08);
+}
+.s2-gb-spin {
+  position: absolute; left: 50%; top: 50%; width: 80cqw; aspect-ratio: 1; translate: -50% -50%;
+  background: conic-gradient(var(--accent), #ffb020, #ff7ac0, var(--accent-2), #6ad0ff, var(--accent));
+  animation: s2-gb 4s linear infinite;
+}
+@keyframes s2-gb { to { transform: rotate(1turn); } }
+.s2-gb-inner {
+  position: absolute; inset: .9cqw; border-radius: 2.4cqw; background: var(--card);
+  display: flex; flex-direction: column; justify-content: center; gap: 2.4cqw; padding: 0 6cqw;
+}
+.s2-gb-inner b { display: block; height: 2.2cqw; border-radius: 99px; background: var(--line); }
+.s2-gb-inner b:nth-child(1) { width: 42%; height: 3.4cqw; background: #d9d6cd; }
+.s2-gb-inner b:nth-child(2) { width: 86%; }
+.s2-gb-inner b:nth-child(3) { width: 62%; }
+
+/* 08 Specular highlight — glossy sphere, highlight + shading follow the light */
+.s2-sp { --lx: -.4; --ly: -.5; }
+.s2-sp-ball {
+  --hx: calc(50% + var(--lx) * 30%); --hy: calc(50% + var(--ly) * 30%);
+  position: absolute; left: 50%; top: 44%; width: 48cqh; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background:
+    radial-gradient(circle at var(--hx) var(--hy), #fff 0 1.5%, rgba(255, 255, 255, .92) 3.5%, rgba(255, 255, 255, 0) 12%),
+    radial-gradient(circle at var(--hx) var(--hy), rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 36%),
+    radial-gradient(circle at var(--hx) var(--hy), #7088ff 0, var(--accent-2) 28%, #142688 62%, #060d38 100%);
+}
+.s2-sp-shadow {
+  position: absolute; left: 50%; top: 70%; width: 42cqh; height: 7cqh; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(22, 22, 26, .38), rgba(22, 22, 26, 0));
+  transform: translate(calc(-50% - var(--lx) * 7cqh), -50%);
+}
+
+/* 09 Chromatic aberration — R/G/B copies scaled apart, fringes grow toward the edges */
+.s2-ca { isolation: isolate; }
+.s2-ca-l { position: absolute; inset: 0; mix-blend-mode: screen; }
+.s2-ca-l svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 7; }
+.s2-ca-l .s2-ca-dot { fill: currentColor; stroke: none; }
+.s2-ca-r { color: #f00; transform: scale(1.012); animation: s2-ca-r 3.6s ease-in-out infinite; }
+.s2-ca-g { color: #0f0; }
+.s2-ca-b { color: #00f; transform: scale(.988); animation: s2-ca-b 3.6s ease-in-out infinite; }
+@keyframes s2-ca-r { 0%, 100% { transform: scale(1.003); } 50% { transform: scale(1.018); } }
+@keyframes s2-ca-b { 0%, 100% { transform: scale(.997); } 50% { transform: scale(.982); } }
+
+/* 10 Liquid glass — draggable lens refracting a grid */
+.s2-lg-bg {
+  position: absolute; inset: 0; background-color: var(--card);
+  background-image: linear-gradient(rgba(22, 22, 26, .16) 1px, transparent 1px), linear-gradient(90deg, rgba(22, 22, 26, .16) 1px, transparent 1px);
+  background-size: 5cqw 5cqw; background-position: center;
+}
+.s2-lg-bg i { position: absolute; display: block; }
+.s2-lg-bg i:nth-child(1) { left: 10%; top: 14%; width: 22cqw; aspect-ratio: 1; border-radius: 50%; background: var(--accent); }
+.s2-lg-bg i:nth-child(2) { left: 60%; top: 40%; width: 24cqw; aspect-ratio: 1; border-radius: 50%; background: var(--accent-2); }
+.s2-lg-bg i:nth-child(3) { left: 0; right: 0; top: 74%; height: 3cqw; background: var(--ink); }
+.s2-lg-lens {
+  position: absolute; left: 0; top: 0; border-radius: 50%; overflow: hidden; cursor: grab; touch-action: none;
+  transform: translate(var(--x), var(--y));
+  box-shadow: 0 1.6cqw 4cqw rgba(22, 22, 26, .18), 0 .3cqw .8cqw rgba(22, 22, 26, .12);
+}
+.s2-lg-view { position: absolute; inset: 0; overflow: hidden; }
+.s2-lg-view .s2-lg-bg {
+  width: 100cqw; height: 100cqh;
+  transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y)));
+}
+.s2-lg-lens::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 1.2cqw 1.4cqw -.6cqw rgba(255, 255, 255, .95),
+              inset 0 -1.2cqw 2cqw -.8cqw rgba(22, 22, 26, .2);
+  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .5), transparent 22%),
+              radial-gradient(circle at 74% 84%, rgba(255, 255, 255, .22), transparent 18%);
+}
+.s2-lg-lens.is-drag { cursor: grabbing; }
+.s2-lg-svg { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+:root[data-motion="reduced"] {
+  .s2-glow-pill, .s2-in-ball, .s2-ls-box > i, .s2-am-card::before, .s2-bb i, .s2-gb-spin, .s2-ca-r, .s2-ca-b { animation: none; }
+}
+
+.s2-ds, .s2-vg, .s2-bl, .s2-bk, .s2-sh, .s2-rf { position: absolute; inset: 0; }
+
+/* 11 Drop shadow — one hard-ish offset copy of the shape, light from the top left */
+.s2-ds-sun {
+  position: absolute; left: 11cqw; top: 9cqw; width: 4.4cqw; aspect-ratio: 1; border-radius: 50%;
+  background: #ffc23d; box-shadow: 0 0 0 1.3cqw rgba(255, 194, 61, .2);
+}
+.s2-ds-obj, .s2-ds-shadow { position: absolute; left: 50%; top: 50%; width: 36cqw; height: 36cqw; margin: -18cqw 0 0 -18cqw; overflow: visible; }
+.s2-ds-obj path { fill: var(--accent); stroke: var(--accent); stroke-width: 7; stroke-linejoin: round; }
+.s2-ds-shadow path { fill: var(--ink); stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; }
+.s2-ds-obj { animation: s2-ds-obj 4s ease-in-out infinite alternate; }
+.s2-ds-shadow { opacity: .22; transform: translate(3cqw, 3.4cqw); animation: s2-ds-sh 4s ease-in-out infinite alternate; }
+@keyframes s2-ds-obj { from { transform: translate(.4cqw, .4cqw); } to { transform: translate(-1cqw, -1cqw); } }
+@keyframes s2-ds-sh { from { transform: translate(1.8cqw, 1.8cqw); opacity: .26; } to { transform: translate(4.6cqw, 4.6cqw); opacity: .17; } }
+
+/* 12 Vignette — a flat landscape "photo"; dark edges fade in and out */
+.s2-vg svg { display: block; width: 100%; height: 100%; }
+.s2-vg-shade {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(ellipse 72% 72% at 50% 50%, rgba(18, 12, 30, 0) 40%, rgba(18, 12, 30, .38) 72%, rgba(18, 12, 30, .82) 100%);
+  animation: s2-vg 5s ease-in-out -2.3s infinite;
+}
+@keyframes s2-vg { 0%, 12%, 100% { opacity: 0; } 45%, 80% { opacity: 1; } }
+
+/* 13 Bloom — crisp light shapes; a pre-rendered halo layer fades in over them */
+.s2-bl-glow, .s2-bl-core { position: absolute; inset: 0; }
+.s2-bl i { position: absolute; display: block; border-radius: 99px; }
+.s2-bl-a { left: 16cqw; top: 22cqw; width: 16cqw; aspect-ratio: 1; --g: 255, 128, 64; }
+.s2-bl-b { left: 46cqw; top: 25cqw; width: 36cqw; height: 2.6cqw; --g: 110, 140, 255; }
+.s2-bl-c { left: 60cqw; top: 46cqw; width: 4.4cqw; aspect-ratio: 1; --g: 255, 214, 150; }
+.s2-bl-core .s2-bl-a { background: #fff0e2; }
+.s2-bl-core .s2-bl-b { background: #eef2ff; }
+.s2-bl-core .s2-bl-c { background: #fffaf0; }
+.s2-bl-glow { will-change: opacity; animation: s2-bl 4.6s ease-in-out -2s infinite; }
+.s2-bl-glow i {
+  background: rgb(var(--g));
+  box-shadow: 0 0 2cqw 1cqw rgba(var(--g), .95), 0 0 9cqw 3cqw rgba(var(--g), .55), 0 0 24cqw 8cqw rgba(var(--g), .28);
+}
+@keyframes s2-bl { 0%, 14%, 100% { opacity: 0; } 42%, 82% { opacity: 1; } }
+
+/* 14 Bokeh / depth of field — soft discs (gradients, no blur filter) behind a crisp sprig */
+.s2-bk-bg { position: absolute; inset: 0; background: radial-gradient(120% 95% at 34% 36%, #2b1d18, var(--stage-dark) 72%); }
+.s2-bk-bg i {
+  position: absolute; display: block; width: var(--s); aspect-ratio: 1; margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--c), .3), rgba(var(--c), .42) 78%, rgba(var(--c), .68) 91%, rgba(var(--c), 0));
+  animation: s2-bk var(--d) ease-in-out var(--dl) infinite alternate;
+}
+@keyframes s2-bk { from { transform: translate(-1.4cqw, .8cqw); opacity: .55; } to { transform: translate(1.4cqw, -.8cqw); opacity: 1; } }
+.s2-bk-sub { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s2-bk-sub path { fill: #a9d39b; }
+.s2-bk-sub .s2-bk-stem { fill: none; stroke: #86b878; stroke-width: 4; stroke-linecap: round; }
+
+/* 15 Shimmer — a band of light sweeps across a dark card, then rests */
+.s2-sh-card {
+  position: absolute; left: 50%; top: 50%; width: 58cqw; height: 37cqw; translate: -50% -50%; overflow: hidden;
+  border-radius: 3cqw; background: linear-gradient(135deg, #34343c, var(--ink) 55%, #26262d);
+  box-shadow: 0 2cqw 5cqw rgba(22, 22, 26, .22), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.s2-sh-chip {
+  position: absolute; left: 6cqw; top: 7cqw; width: 9cqw; height: 7cqw; border-radius: 1.2cqw;
+  background: linear-gradient(135deg, #f1d68f, #b98d3e);
+}
+.s2-sh-card b { position: absolute; left: 6cqw; height: 2cqw; border-radius: 99px; background: rgba(255, 255, 255, .22); }
+.s2-sh-card b:nth-of-type(1) { bottom: 10cqw; width: 34cqw; }
+.s2-sh-card b:nth-of-type(2) { bottom: 5.5cqw; width: 18cqw; background: rgba(255, 255, 255, .12); }
+.s2-sh-band {
+  position: absolute; inset: 0; transform: translateX(-110%);
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, .16) 44%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, .16) 56%, rgba(255, 255, 255, 0) 68%);
+  animation: s2-sh 3.4s cubic-bezier(.45, 0, .3, 1) -.75s infinite;
+}
+@keyframes s2-sh { 0% { transform: translateX(-110%); } 55%, 100% { transform: translateX(110%); } }
+
+/* 16 Emboss / deboss — swap the raised and pressed-in hearts */
+.s2-em { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10cqw; }
+.s2-em span { width: 40.7cqw; }
+.s2-em[aria-pressed="true"] { flex-direction: row-reverse; }
+.s2-em[aria-pressed="true"] path:first-of-type { translate: 112px 0; }
+.s2-em[aria-pressed="true"] path:last-of-type { translate: -112px 0; }
+.s2-em svg { position: absolute; left: 50%; top: 50%; width: 80cqw; height: 36.4cqw; translate: -50% -50%; overflow: visible; }
+.s2-em path { fill: var(--stage); }
+
+/* 17 Reflection — objects on a glossy floor, mirrored about the horizon and faded */
+.s2-rf { background: radial-gradient(90% 70% at 50% 0%, #22222a, var(--stage-dark) 70%); }
+.s2-rf-floor, .s2-rf-fade { position: absolute; left: 0; right: 0; top: 62%; bottom: 0; }
+.s2-rf-floor { background: #0c0c0f; border-top: 1px solid rgba(255, 255, 255, .07); }
+.s2-rf-fade { background: linear-gradient(rgba(12, 12, 15, .5), #0c0c0f 62%); }
+.s2-rf-set { position: absolute; left: 0; right: 0; top: 0; height: 62%; }
+.s2-rf-mirror { transform: scaleY(-1); transform-origin: 50% 100%; }
+.s2-rf-set i { position: absolute; bottom: 0; display: block; }
+.s2-rf-box {
+  left: 27cqw; width: 20cqw; height: 20cqw; border-radius: 2.4cqw;
+  background: linear-gradient(#6a84ff, var(--accent-2) 55%, #1a33b8);
+}
+.s2-rf-ball {
+  left: 55cqw; width: 15cqw; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--accent), white 60%), var(--accent) 50%, color-mix(in srgb, var(--accent), black 35%));
+  animation: s2-rf 1.1s cubic-bezier(.2, .6, .35, 1) infinite alternate;
+}
+@keyframes s2-rf { from { transform: translateY(0); } to { transform: translateY(-13cqw); } }
+
+:root[data-motion="reduced"] {
+  .s2-ds-obj, .s2-ds-shadow, .s2-bk-bg i, .s2-rf-ball { animation: none; }
+  .s2-vg-shade, .s2-bl-glow { animation: none; opacity: 1; }
+  .s2-sh-band { animation: none; transform: translateX(-12%); }
+}

@@ -1,0 +1,69 @@
+:root {
+  --bg: #fff;
+  --card: #fff;
+  --stage: #f4f6f6;
+  --stage-dark: #121215;
+  --ink: #151e20;
+  --muted: #506163;
+  --line: #d4dede;
+  --accent: #17695f;
+  --accent-2: #2667be;
+  --sans: "Roboto", Arial, system-ui, sans-serif;
+  --mono: "Roboto Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body, .stage { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+button, input, textarea, select { font-family: inherit; }
+
+.stage {
+  position: relative;
+  background: var(--stage);
+  isolation: isolate;
+  contain: layout paint;
+  container-type: size;
+}
+.stage[data-tone="dark"] {
+  --bg: var(--stage-dark);
+  --ink: #f4f6f6;
+  --muted: #bdcbcc;
+  --accent: #84f6de;
+  --accent-2: #6ec6ff;
+  background: var(--stage-dark);
+  color: var(--ink);
+}
+
+:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+/* Keep focus above full-bleed canvases and inside the frame. */
+.stage:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  outline: 3px solid var(--accent-2);
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px var(--bg);
+}
+.stage[data-pointer] { touch-action: pinch-zoom; user-select: none; }
+.stage[data-keyboard]::after {
+  content: "";
+  position: absolute;
+  z-index: 1001;
+  left: var(--pointer-x);
+  top: var(--pointer-y);
+  translate: -50% -50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid white;
+  outline: 2px solid black;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  :focus-visible, .stage:focus-visible::before { outline-color: Highlight; }
+  .stage[data-keyboard]::after { border-color: Canvas; outline-color: CanvasText; }
+}

@@ -1409,6 +1409,21 @@ def _directory_header(current):
 <main id="main" tabindex="-1">"""
 
 
+def _directory_contents(key, heading, jumps):
+    return f"""<nav class="contents" id="{key}" tabindex="-1" aria-labelledby="title-{key}">
+<h2 id="title-{key}">{heading}</h2>
+{"".join(jumps)}
+</nav>"""
+
+
+def _directory_chapter(jumps, sections, key, title, back):
+    # Return to the link that opened this chapter, not the start of a long index.
+    label = escape(title)
+    jumps.append(f'<a id="jump-{key}" href="#{key}">{label}</a>')
+    sections.append(f"""<section id="{key}" tabindex="-1" aria-labelledby="title-{key}">
+<header class="chapter"><h2 id="title-{key}">{label}</h2><a href="#jump-{key}">Back to {back}</a></header>""")
+
+
 def _rule_cases(rid, examples):
     for domain, records in examples.items():
         if rid not in records:
@@ -1417,10 +1432,9 @@ def _rule_cases(rid, examples):
         for case in _cases(records[rid]):
             anchor = _example_anchor(domain, rid, case.get("key"))
             label = f'{product}: {escape(case["title"])}'
-            if "variants" in records[rid]:
-                yield f'<a href="examples.html#{anchor}">{label}</a>'
-            else:
-                yield f'<a href="examples.html#{anchor}" aria-label="{label}">{product}</a>'
+            if anchor == "color-contrast":
+                label = f"<strong>Ticket review · {label}</strong>"
+            yield f'<a href="examples.html#{anchor}">{label}</a>'
 
 
 def _rules_directory(decisions, descriptions, examples):
@@ -1433,25 +1447,24 @@ def _rules_directory(decisions, descriptions, examples):
     for key, title in PRIORITIES.items():
         if key not in grouped:
             continue
-        priority = f"priority-{key}"
-        topics.append(f'<a href="#{priority}">{escape(title)}</a>')
-        sections.append(f"""<section class="priority" id="{priority}">
-<header class="chapter"><h2>{escape(title)}</h2><a href="#priorities">All topics</a></header>""")
+        _directory_chapter(topics, sections, f"priority-{key}", title, "topics")
         goals = grouped[key]
         if len(goals) > 1:
-            sections.append(f'<nav class="goals" aria-label="{escape(title)} goals">')
+            sections.append(f'<nav class="goals" aria-label="Jump to a goal in {escape(title)}"><h3>Jump to a goal</h3>')
             for goal in goals:
                 sections.append(f'<a href="#goal-{escape(goal["id"])}">{escape(goal["intent"])}</a>')
             sections.append("</nav>")
         for goal in goals:
-            sections.append(f"""<div class="goal" id="goal-{escape(goal["id"])}">
-<h3>{escape(goal["intent"])}</h3>
+            goal_id = f'goal-{escape(goal["id"])}'
+            sections.append(f"""<div class="goal" id="{goal_id}" role="group" tabindex="-1" aria-labelledby="title-{goal_id}">
+<h3 id="title-{goal_id}">{escape(goal["intent"])}</h3>
 <ul class="requirements">""")
             for rid in goal["rules"]:
                 entry = descriptions[rid]
                 cases = " ".join(_rule_cases(rid, examples))
-                sections.append(f"""<li id="rule-{escape(rid)}">
-<code>{escape(rid)}</code>
+                rule = escape(rid)
+                sections.append(f"""<li id="rule-{rule}" tabindex="-1" aria-labelledby="title-{goal_id} title-rule-{rule}">
+<code id="title-rule-{rule}">{rule}</code>
 <p class="rule-statement">{escape(entry["requirement"])}</p>
 <p class="row-meta">{escape(entry["level"])} · {escape(entry["applicability"])} · <span class="source-kind">{escape(entry["basis"])}</span></p>
 <div class="case-links"><span>Examples</span> {cases}</div>
@@ -1462,17 +1475,17 @@ def _rules_directory(decisions, descriptions, examples):
 <header class="intro">
 <div>
 <h1>Rules by goal</h1>
-<p>Find what someone needs to do. Open a product example to see the rule in use, how to check it and where it comes from.</p>
+<p>Can a rider read the 09:12 departure time? Choose a topic, then a goal. Open an example to compare designs and see how to check the rule.</p>
 </div>
 <div class="search">
 <a href="examples.html?find=rules">Quick find</a>
 <p>Search by word, source or principle in Examples. Requires JavaScript.</p>
 </div>
 </header>
-<nav class="contents" id="priorities" aria-label="Topics">{"".join(topics)}</nav>
+{_directory_contents("priorities", "Jump to a topic", topics)}
 <p class="key">Within the stated conditions, <strong>must</strong> means required and <strong>should</strong> means recommended. Neither tells you how strong the evidence is.</p>
 {chr(10).join(sections)}
-<footer><a href="#priorities">Back to topics</a><a href="screens.html">Compare whole screens</a></footer>
+<footer><a href="#priorities">Back to topics</a><a href="examples.html">Browse examples</a></footer>
 </main>
 </body>
 </html>
@@ -1482,15 +1495,12 @@ def _rules_directory(decisions, descriptions, examples):
 def _screens_directory(by_product):
     products, sections = [], []
     for domain, screens in by_product.items():
-        product = escape(EXAMPLE_DOMAINS[domain])
-        products.append(f'<a href="#{domain}">{product}</a>')
-        sections.append(f"""<section id="{domain}">
-<header class="chapter"><h2>{product}</h2><a href="#products">All products</a></header>
-<ul class="comparisons">""")
+        _directory_chapter(products, sections, domain, EXAMPLE_DOMAINS[domain], "products")
+        sections.append('<ul class="comparisons">')
         for anchor, record in screens:
             topic, _ = SCREEN_TOPICS[record["id"]]
-            sections.append(f"""<li id="{anchor}">
-<h3><a href="examples.html#{anchor}">{escape(record["title"])}</a></h3>
+            sections.append(f"""<li id="{anchor}" tabindex="-1" aria-labelledby="title-{anchor}">
+<h3 id="title-{anchor}"><a href="examples.html#{anchor}">{escape(record["title"])}</a></h3>
 <p>{escape(record["lead"])}</p>
 <p class="row-meta">{escape(topic)}</p>
 </li>""")
@@ -1499,7 +1509,7 @@ def _screens_directory(by_product):
 <header class="intro">
 <div>
 <h1>Whole screens</h1>
-<p>Same facts, two layouts. Try the task on each one before reading the captions. Which details stand out, and which are easy to miss?</p>
+<p>Find both seats on the 09:12 to Kyoto, or choose another task. Compare two layouts with the same information. Which details are easier to spot?</p>
 </div>
 <svg class="layout-study" viewBox="0 0 320 136" fill="none" aria-hidden="true">
 <defs>
@@ -1520,9 +1530,9 @@ def _screens_directory(by_product):
 <path d="M205 109h27m35 0h26" stroke="white" stroke-width="4"/>
 </svg>
 </header>
-<nav class="contents" id="products" aria-label="Products">{"".join(products)}</nav>
+{_directory_contents("products", "Jump to a product", products)}
 {chr(10).join(sections)}
-<footer><a href="#products">Back to products</a><a href="journeys.html">Follow a journey</a></footer>
+<footer><a href="#products">Back to products</a><a href="journeys.html">Browse journeys</a></footer>
 </main>
 </body>
 </html>
@@ -1533,15 +1543,13 @@ def _journeys_directory(by_challenge):
     challenges, sections = [], []
     for challenge, journeys in by_challenge.items():
         key = f"challenge-{journeys[0][1]}"
-        challenges.append(f'<a href="#{key}">{escape(challenge)}</a>')
-        sections.append(f"""<section id="{key}">
-<header class="chapter"><h2>{escape(challenge)}</h2><a href="#challenges">All challenges</a></header>
-<ul class="stories">""")
+        _directory_chapter(challenges, sections, key, challenge, "challenges")
+        sections.append('<ul class="stories">')
         for domain, anchor, record in journeys:
             steps = "".join(f'<li>{escape(step["title"])}</li>' for step in record["steps"])
-            sections.append(f"""<li id="{anchor}">
+            sections.append(f"""<li id="{anchor}" tabindex="-1" aria-labelledby="title-{anchor}">
 <div>
-<h3><a href="examples.html#{anchor}">{escape(record["title"])}</a></h3>
+<h3 id="title-{anchor}"><a href="examples.html#{anchor}">{escape(record["title"])}</a></h3>
 <p>{escape(record["lead"])}</p>
 <p class="row-meta">{escape(EXAMPLE_DOMAINS[domain])}</p>
 </div>
@@ -1552,7 +1560,7 @@ def _journeys_directory(by_challenge):
 <header class="intro">
 <div>
 <h1>Journeys</h1>
-<p>Follow a task through three steps. Look for what could go wrong, compare two design choices and decide how to test them.</p>
+<p>What happens to your seats if the connection drops? Follow a task through three steps, compare two design choices and decide how to test them.</p>
 </div>
 <svg class="route-study" viewBox="0 0 320 136" aria-hidden="true">
 <path d="M28 68H192C242 68 228 26 272 26H292M192 68C242 68 228 110 272 110H292" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -1562,9 +1570,9 @@ def _journeys_directory(by_challenge):
 <text fill="currentColor" x="292" y="32">A</text><text fill="currentColor" x="292" y="116">B</text></g>
 </svg>
 </header>
-<nav class="contents" id="challenges" aria-label="Design challenges">{"".join(challenges)}</nav>
+{_directory_contents("challenges", "Jump to a design challenge", challenges)}
 {chr(10).join(sections)}
-<footer><a href="#challenges">Back to challenges</a><a href="../demos.html">Try a demo</a></footer>
+<footer><a href="#challenges">Back to challenges</a><a href="../demos.html">Browse demos</a></footer>
 </main>
 </body>
 </html>

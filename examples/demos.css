@@ -70,8 +70,9 @@ main[tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 
 }
 
 /* Directory */
+.directory main { padding-top: clamp(40px, 6vw, 72px); }
 .directory .intro { max-width: 36rem; }
-.directory .intro h1 + p { margin-top: 40px; }
+.directory .intro h1 + p { margin-top: 24px; }
 .directory .intro h1 + p, .demo .brief h1 + p {
   color: var(--muted);
   font-size: 1.125rem;
@@ -79,13 +80,16 @@ main[tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 
   text-wrap: pretty;
 }
 .demo .destinations {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px;
-  margin-block: 56px 96px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px 24px;
+  margin-block: 40px 80px;
 }
 .demo .destinations a {
   display: block;
+  flex: 1;
+  min-width: 0;
   color: var(--ink);
   font-weight: 400;
   text-decoration: none;
@@ -96,7 +100,7 @@ main[tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  padding: 24px;
+  padding: 20px;
   background: var(--tint);
   color: var(--site-accent);
   border-radius: 6px;
@@ -153,18 +157,25 @@ main[tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 
 }
 .demo .reading strong { margin-inline-end: auto; }
 @media (max-width: 960px) {
-  .demo .destinations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo .destinations a { flex: 0 0 calc((100% - 48px) / 3); }
 }
 @media (max-width: 760px) {
   .demo main { padding-block: 40px 64px; }
-  .directory .intro h1 + p { margin-top: 24px; }
-  .demo .destinations { gap: 24px; margin-block: 40px 64px; }
+  .demo .destinations { gap: 24px; margin-bottom: 64px; }
   .demo .tools { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 64px; }
   .demo .tools p { margin-top: 24px; }
   .demo .reading strong { width: 100%; margin-bottom: 8px; }
 }
-@media (max-width: 520px) {
-  .demo .destinations { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+@media (max-width: 600px) {
+  .demo .destinations a {
+    flex-basis: 100%;
+    display: grid;
+    grid-template-columns: min(32%, 8rem) minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+  }
+  .demo .art { align-self: stretch; min-height: 6rem; padding: 8px; }
+  .demo .caption { margin-top: 0; }
 }
 
 /* Practice tasks */

@@ -1,0 +1,262 @@
+/* Chapter 06 · Text Effects — every class / keyframe prefixed s6- */
+.s6-center {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  white-space: nowrap; line-height: 1;
+}
+
+/* 01 Kinetic Typography — each word moves the way it means */
+.s6-kin-w {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  font: 800 16cqw/1 var(--sans); letter-spacing: -.045em;
+  opacity: 0; transform-origin: 50% 100%;
+}
+.s6-kin-stretch, .s6-kin-grow { color: var(--accent); transform-origin: 50% 50%; }
+:root[data-motion="full"] {
+  .s6-kin-w { animation: 9.6s var(--ease) infinite both; }
+  .s6-kin-drop { animation-name: s6-k-drop; }
+  .s6-kin-stretch { animation-name: s6-k-stretch; }
+  .s6-kin-shake { animation-name: s6-k-shake; }
+  .s6-kin-grow { animation-name: s6-k-grow; }
+}
+
+@keyframes s6-k-drop {
+  0% { opacity: 1; transform: translateY(-80cqh); animation-timing-function: cubic-bezier(.55, 0, 1, .55); }
+  6% { transform: translateY(0) scale(1.32, .6); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  9% { transform: translateY(-5cqh) scale(.9, 1.12); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+  11.5% { transform: translateY(0) scale(1.08, .92); }
+  14%, 21% { opacity: 1; transform: none; }
+  24% { opacity: 0; transform: translateY(5cqh); }
+  25%, 100% { opacity: 0; }
+}
+@keyframes s6-k-stretch {
+  0%, 25% { opacity: 0; transform: none; }
+  27% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .25, 1); }
+  37% { transform: scale(1.38, .74); animation-timing-function: ease-in-out; }
+  41% { transform: scale(1.32, .78); }
+  46% { opacity: 1; transform: scale(1.36, .76); }
+  49% { opacity: 0; transform: scale(1.6, .6); }
+  50%, 100% { opacity: 0; }
+}
+@keyframes s6-k-shake {
+  0%, 50% { opacity: 0; transform: none; }
+  52%, 53% { opacity: 1; transform: none; }
+  55% { transform: translateX(-2.5cqw) rotate(-3deg); }
+  58% { transform: translateX(2.5cqw) rotate(3deg); }
+  61% { transform: translateX(-1.8cqw) rotate(-2deg); }
+  64% { transform: translateX(1.4cqw) rotate(1.5deg); }
+  66% { transform: translateX(-.8cqw) rotate(-1deg); }
+  68%, 72% { opacity: 1; transform: none; }
+  74.5%, 100% { opacity: 0; transform: none; }
+}
+@keyframes s6-k-grow {
+  0%, 75% { opacity: 0; transform: scale(.08); }
+  76% { opacity: 1; transform: scale(.08); animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
+  89% { transform: scale(1.85); }
+  96% { opacity: 1; transform: scale(1.85); }
+  99.5% { opacity: 0; transform: scale(2.05); }
+  100% { opacity: 0; }
+}
+
+/* 02 Typewriter */
+.s6-tw { font: 500 8.6cqw/1.2 var(--mono); letter-spacing: -.02em; }
+.s6-tw-caret {
+  display: inline-block; width: .09em; height: 1.1em; margin-left: .06em;
+  background: var(--accent); vertical-align: -.2em;
+  animation: s6-blink 1s steps(1, end) infinite;
+}
+.s6-busy .s6-tw-caret { animation: none; }
+@keyframes s6-blink { 50% { opacity: 0; } }
+
+/* 03 Text Scramble */
+.s6-scr { font: 600 13cqw/1 var(--mono); }
+.s6-scr-c { display: inline-block; width: 1ch; text-align: center; transition: color .15s; }
+.s6-scr-c.s6-on { color: var(--accent); }
+
+/* 04 Gradient Text */
+.s6-grad {
+  font: 800 25cqw/1.1 var(--sans); letter-spacing: -.055em; padding: 0 .06em;
+  background: linear-gradient(100deg, var(--accent), #ff3d8b, #8a4bff, var(--accent-2), #19c6ff, #ffb21f) 0 50% / 300% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  animation: s6-grad 7s ease-in-out infinite alternate;
+}
+@keyframes s6-grad { to { background-position: 100% 50%; } }
+
+/* 05 Text Reveal — lines rise from behind a per-line mask */
+.s6-rev { flex-direction: column; align-items: flex-start; padding-left: 12cqw; justify-content: center; }
+.s6-rev-l { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.06em; }
+.s6-rev-i {
+  display: block; font: 700 15cqw/1 var(--sans); letter-spacing: -.045em;
+  transform: translateY(110%);
+}
+.s6-rev-l:last-child .s6-rev-i { color: var(--accent); }
+:root[data-motion="full"] .s6-rev-i { animation: s6-rev 5.6s infinite both; animation-delay: calc(var(--i) * .12s); }
+@keyframes s6-rev {
+  0% { transform: translateY(110%); animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  16%, 70% { transform: translateY(0); animation-timing-function: cubic-bezier(.7, 0, .8, .3); }
+  80%, 100% { transform: translateY(-110%); }
+}
+
+/* 06 Text Marquee — two opposite rows, duplicated content, -50% loop */
+.s6-mq { flex-direction: column; gap: 1.5cqw; justify-content: center; align-items: stretch; }
+.s6-mq-row { overflow: hidden; font: 800 13cqw/1.05 var(--sans); letter-spacing: -.03em; }
+.s6-mq-track { display: flex; width: max-content; animation: s6-mq 16s linear infinite; }
+.s6-mq-copy i { font-style: normal; color: var(--accent); font-size: .6em; vertical-align: .22em; margin: 0 .15em; -webkit-text-stroke: 0; }
+.s6-mq-out { color: transparent; -webkit-text-stroke: max(1px, .3cqw) var(--ink); }
+.s6-mq-out .s6-mq-track { animation-direction: reverse; animation-duration: 19s; }
+@keyframes s6-mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* 07 Count-up */
+.s6-cnt-in { padding-top: 4cqw; } /* inline flow keeps number + unit on one baseline */
+.s6-cnt-n {
+  display: inline-block; min-width: 2ch; margin-right: 2cqw; text-align: right;
+  font: 700 42cqw/1 var(--sans); letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums;
+}
+.s6-cnt-u { font: 500 4.6cqw/1 var(--mono); color: var(--accent); letter-spacing: .02em; }
+
+/* 08 Variable Font — wght/wdth axes, plus stroke-weight fallback for static fonts */
+.s6-vf {
+  font-family: "Segoe UI Variable Display", "Segoe UI Variable", "SF Pro Display", "Roboto Flex", "Inter Variable", system-ui, sans-serif;
+  font-size: 16cqw; letter-spacing: -.02em;
+}
+.s6-vf-c {
+  -webkit-text-stroke: 0 currentColor;
+  animation: s6-vf 1.5s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * .16s - 3s);
+}
+@keyframes s6-vf {
+  from { font-weight: 100; font-variation-settings: "wght" 100, "wdth" 75; -webkit-text-stroke-width: 0; }
+  to { font-weight: 900; font-variation-settings: "wght" 900, "wdth" 125; -webkit-text-stroke-width: .03em; }
+}
+
+/* 09 Text Stroke — outlined stack, a fill wave passes through */
+.s6-stk { flex-direction: column; }
+.s6-stk-r {
+  --s6-c: transparent;
+  font: 900 15cqw/.86 var(--sans); letter-spacing: -.02em;
+  color: var(--s6-c);
+  -webkit-text-stroke: max(1px, .28cqw) var(--ink);
+  animation: s6-stk 5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * .22s);
+}
+.s6-stk-fill { --s6-c: var(--ink); }
+@keyframes s6-stk {
+  0%, 17%, 100% { color: var(--s6-c); }
+  6%, 9% { color: var(--accent); }
+}
+
+/* 10 Glitch — RGB split with two narrow bands drifting out of register */
+.s6-gl {
+  position: relative; display: inline-block;
+  font: 900 20cqw/1 var(--sans); letter-spacing: -.02em; color: #f3f2ee;
+  text-shadow: -.45cqw 0 var(--accent), .45cqw 0 rgb(40 200 255 / .7);
+}
+.s6-gl::before, .s6-gl::after {
+  content: attr(data-text); position: absolute; inset: 0;
+  background: var(--stage-dark); transform: translateX(var(--split));
+}
+.s6-gl::before { --split: -3cqw; clip-path: inset(25% 0 60%); text-shadow: -.9cqw 0 var(--accent); }
+.s6-gl::after { --split: 2.5cqw; clip-path: inset(57% 0 26%); text-shadow: .9cqw 0 #28c8ff; }
+:root[data-motion="full"] {
+  .s6-gl::before, .s6-gl::after { animation: s6-gl 4s ease-in-out infinite; }
+}
+@keyframes s6-gl {
+  0%, 38%, 67%, 100% { transform: none; }
+  46%, 52% { transform: translateX(var(--split)); }
+  60% { transform: translateX(calc(var(--split) * -.4)); }
+}
+
+/* 11 Split Text — letters rise from behind a mask one by one, and leave the same way */
+.s6-split { font: 800 18cqw/1 var(--sans); letter-spacing: -.045em; }
+.s6-split-w { display: inline-block; overflow: hidden; padding: .1em .06em .14em; }
+.s6-split-c { display: inline-block; transform-origin: 0 100%; }
+.s6-split-dot { color: var(--accent); }
+:root[data-motion="full"] .s6-split-c { animation: s6-split 4.8s infinite both; animation-delay: calc(var(--i) * .07s); }
+@keyframes s6-split {
+  0% { opacity: 0; transform: translateY(110%) rotate(10deg); animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  18%, 64% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.7, 0, .8, .3); }
+  78%, 100% { opacity: 0; transform: translateY(-110%) rotate(-6deg); }
+}
+
+/* 12 Rotating Words — fixed line, a masked word track steps up */
+.s6-rot-in { font: 700 12.5cqw/1.2 var(--sans); letter-spacing: -.04em; }
+.s6-rot-fix, .s6-rot-slot, .s6-rot-w { display: block; }
+/* rows taller than the glyphs so descenders (p) never peek into the mask */
+.s6-rot-slot { height: 1.4em; overflow: hidden; color: var(--accent); margin-bottom: -.2em; }
+.s6-rot-track { display: block; }
+.s6-rot-w { height: 1.4em; line-height: 1.2; }
+:root[data-motion="full"] .s6-rot-track { animation: s6-rot 7.2s cubic-bezier(.7, 0, .2, 1) infinite both; }
+@keyframes s6-rot {
+  0%, 27% { transform: translateY(0); }
+  33.33%, 60.33% { transform: translateY(-25%); }
+  66.67%, 93.67% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+
+/* 13 Highlight Marker — a skewed marker stroke wipes in behind the words */
+.s6-hl-in { font: 700 14cqw/1.15 var(--sans); letter-spacing: -.04em; }
+.s6-hl-l { display: block; }
+.s6-hl-m { position: relative; isolation: isolate; }
+.s6-hl-m::before {
+  content: ""; position: absolute; z-index: -1;
+  left: -.08em; right: -.1em; top: .22em; bottom: .02em;
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+  border-radius: .1em .3em .18em .35em;
+  transform: rotate(-1.5deg) skewX(-12deg);
+}
+:root[data-motion="full"] .s6-hl-m::before { animation: s6-hl 5.4s cubic-bezier(.6, 0, .3, 1) .3s infinite both; }
+@keyframes s6-hl {
+  0%, 4% { clip-path: inset(0 100% 0 0); }
+  20%, 72% { clip-path: inset(0 0 0 0); }
+  86%, 100% { clip-path: inset(0 0 0 100%); }
+}
+
+/* 14 Text on a Path — SVG textPath drifting along a wave */
+.s6-tp { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s6-tp-line { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .55; }
+.s6-tp-text { font: 600 27px var(--sans); letter-spacing: -.01em; fill: var(--ink); white-space: pre; }
+.s6-tp-star { fill: var(--accent); }
+
+/* 15 Drop Cap — initial-letter where supported, float fallback elsewhere */
+.s6-dc, .s6-lc { appearance: none; border: 0; background: none; text-align: left; cursor: pointer; }
+.s6-dc { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; padding: 0 11cqw; }
+.s6-dc:focus-visible { outline-offset: -4px; }
+.s6-dc-p { display: block; font: 400 3.5cqw/1.5 var(--sans); color: var(--muted); text-align: justify; }
+.s6-dc[aria-pressed="true"] .s6-dc-p::first-letter {
+  float: left; margin: .06em .1em 0 0;
+  font: 800 5.1em/.8 var(--sans); color: var(--accent);
+}
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .s6-dc[aria-pressed="true"] .s6-dc-p::first-letter {
+    float: none; margin: 0 .12em 0 0;
+    font-size: inherit; line-height: inherit;
+    -webkit-initial-letter: 3; initial-letter: 3;
+  }
+}
+
+/* 16 Truncation / Line Clamp — clamped with an ellipsis, height eases open */
+.s6-lc {
+  position: absolute; left: 12cqw; width: 76cqw; top: 24cqh; padding: 0;
+}
+.s6-lc-p {
+  display: block; overflow: hidden;
+  font: 400 4.3cqw/6.4cqw var(--sans); color: var(--ink);
+  transition: height .6s var(--ease);
+}
+.s6-lc-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.s6-lc-more {
+  display: inline-block; margin-top: 2.6cqw;
+  font: 500 max(12px, 3.3cqw)/1 var(--mono); color: var(--accent); letter-spacing: .02em;
+}
+.s6-lc:focus-visible .s6-lc-more { text-decoration: underline; }
+
+:root[data-motion="reduced"] {
+  .s6-lc-p, .s6-scr-c { transition: none; }
+  .s6-grad, .s6-mq-track, .s6-vf-c, .s6-stk-r, .s6-tw-caret { animation: none; }
+  .s6-kin-stretch { opacity: 1; transform: scale(1.36, .76); }
+  .s6-rev-i { transform: none; }
+  .s6-mq-out .s6-mq-track { transform: translateX(-25%); }
+  .s6-vf-c { font-weight: calc(200 + var(--i) * 110); -webkit-text-stroke-width: calc(var(--i) * .005em); }
+}

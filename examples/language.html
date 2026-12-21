@@ -19,7 +19,7 @@
         <a href="../views/examples.html">Examples</a>
         <a href="../views/screens.html">Screens</a>
         <a href="../views/journeys.html">Journeys</a>
-        <a href="../demos.html">Demos</a>
+        <a href="../demos.html" aria-current="location">Demos</a>
       </nav>
     </div>
   </header>
@@ -35,6 +35,10 @@
       </div>
       <p lang="en">Find a name for a look or interaction and use it in a design brief. These are descriptions, not recommendations.</p>
       <p lang="zh-Hans">查找界面风格或交互方式的名称，写进设计需求。这些术语只描述效果，不代表设计建议。</p>
+      <noscript>
+        <p lang="en">Browse the illustrations and definitions below. Enable JavaScript to try the examples.</p>
+        <p lang="zh-Hans">下方提供插图和中英文释义。启用 JavaScript 即可试用示例。</p>
+      </noscript>
     </header>
     <form id="lookup" role="search" hidden>
       <label for="term-search"><span lang="en">Search names and definitions in English or Chinese</span><span lang="zh-Hans">用中文或英文搜索术语和释义</span></label>
@@ -45,7 +49,7 @@
       <div class="summary">
         <p id="result-count" role="status" aria-atomic="true"></p>
         <button type="button" id="clear-search" hidden><span lang="en">Clear search</span><span lang="zh-Hans">清空搜索</span></button>
-        <p id="link-hint"><span lang="en">Select an illustration to link directly to that term.</span><span lang="zh-Hans">点击插图可获取该术语的直达链接。</span></p>
+        <p id="link-hint"><span lang="en">Select an illustration to try the example, or its title for a direct link.</span><span lang="zh-Hans">点击插图试用示例，点击标题获取直达链接。</span></p>
       </div>
     </form>
     <nav id="chapters" aria-label="Chapters">
@@ -2250,6 +2254,28 @@
       <a href="preferences.html"><span lang="en">Write a preference brief</span> <span lang="zh-Hans">编写设计偏好说明</span></a>
       <a href="../demos.html#tools"><span lang="en">Back to demos</span> <span lang="zh-Hans">返回演示</span></a>
     </nav>
+    <dialog id="term-demo" aria-labelledby="demo-title" aria-describedby="demo-definition">
+      <div class="demo-heading">
+        <h2 id="demo-title" lang="en" tabindex="-1" aria-live="polite"></h2>
+        <button type="button" id="close-demo" autofocus><span lang="en">Close</span><span lang="zh-Hans">关闭</span></button>
+      </div>
+      <p id="demo-definition"></p>
+      <div id="demo-stage"></div>
+      <div class="demo-caption">
+        <p id="demo-hint" role="status" aria-atomic="true"></p>
+        <p><span lang="en">Actions and data are simulated locally.</span><span lang="zh-Hans">操作和数据仅在本机模拟。</span></p>
+      </div>
+      <div class="demo-controls">
+        <div class="demo-playback">
+          <button type="button" id="restart-demo"><span lang="en">Restart</span><span lang="zh-Hans">重新开始</span></button>
+          <label><input type="checkbox" id="reduce-demo" autocomplete="off"><span lang="en">Reduce motion</span><span lang="zh-Hans">减少动态效果</span></label>
+        </div>
+        <div class="demo-navigation">
+          <button type="button" id="prev-demo"><span lang="en">Previous</span><span lang="zh-Hans">上一个</span></button>
+          <button type="button" id="next-demo"><span lang="en">Next</span><span lang="zh-Hans">下一个</span></button>
+        </div>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>

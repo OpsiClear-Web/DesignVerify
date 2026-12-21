@@ -25,6 +25,7 @@ designverify = [
     "index.html", "demos.html", "*.css", "views/*.html", "views/*.css", "views/*.js",
     "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
+    "examples/language/*.js", "examples/language/*.css",
     "README.md", "LICENSE", "docs/*.md", "views/*.md",
     "graph/*.yaml", "profiles/default.yaml", "DesignVerify.lean",
     "tools/*.py", "tools/pagecheck.js", "tools/verification/*.py",

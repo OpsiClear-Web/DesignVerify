@@ -10,36 +10,48 @@
 
 Start at the [published introduction](https://opsiclear-web.github.io/DesignVerify/) or open `index.html` in a local copy. From the repository root, `uv run designverify guide` opens that page; `--no-open` prints its file URI. Relative HTML links in this manual identify local pages; GitHub displays their source.
 
-**A shopper tried to pay for two mugs but got no reply. Can they check what happened without paying twice?** The practitioner advice linked here suggests things to try, not standards.
+**Ticket review.** Start with the **09:12** label on the Tokyo → Kyoto ticket. Open the [contrast rule](../views/rules.html#rule-color-contrast), then follow **Rail** to [Kyoto departures](../views/examples.html#color-contrast). Check the colours after blending. In [My trips](../views/examples.html#screen-economy), match the 14 May departure to Car 4, seats 8A and 8B, not the return pair. Follow [the disconnect](../views/examples.html#journey): what’s saved, and what’s actually booked? [Retry in Rail](../examples/rail.html?from=journey), then compare both tickets with the draft.
+
+Follow the **Ticket review** links to stay with this task. The previous and next arrows browse neighbouring items instead.
+
+### Medical EHR: which chart?
+
+In the [Medical EHR simulation](../examples/ehr.html), two fictional patients share a name. Compare the date of birth and record number with the open chart. Check that the mismatch blocks the note, then open the matching chart ([`state-direct-links`](../views/rules.md#rule-state-direct-links)). Review the appointment reminder note and cancel. Review again and save. Was exactly one note added to the intended chart and none to the other ([`state-consequences`](../views/rules.md#rule-state-consequences))?
+
+See ONC’s [2025 SAFER Guide: Patient Identification](https://healthit.gov/resources/2025-safer-guide-patient-identification/) for patient identification principles. The interaction is illustrative, not a prescribed workflow or proof of clinical safety.
+
+### Online shop: did the payment go through?
+
+A shopper tried to pay for two mugs but got no reply. Can they check what happened without paying twice? The practitioner advice linked here suggests things to try, not standards.
 
 **Match the decision.** As in [ThinkUI’s examples](https://thinkui.xyz/examples), reject weak matches: a receipt alone can’t show how retries work. For a real product, note the maker, source link, platform, state and what you actually tried. Link to study-only captures; check [permission and credit](https://thinkui.xyz/sources) per asset before reuse. DesignVerify’s comparisons are authored illustrations, not customer reports.
 
 | Page | Try it |
 | --- | --- |
 | [Rules](../views/rules.html) | Start with [Apply only the change I approved, once](../views/rules.html#goal-deliberate-commit). In [`state-duplicate-submission`](../views/rules.md#rule-state-duplicate-submission), what distinguishes a retry from a new purchase? |
-| [Journeys](../views/journeys.html) | Apply [Taste Skill’s approach](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) to [pickup checkout](../views/examples.html#shop-journey): keep the familiar order summary but emphasise payment status over the photo. Can shoppers recognise the order and explain what’s still uncertain? |
 | [Examples](../views/examples.html) | At [first glance](../views/examples.html#time-first-glance), ask a fresh viewer what the whole screen is for and where to start, without hints. Then compare the [two payment responses](../views/examples.html#shop-state-duplicate-submission) at reading size. What does each label promise? |
 | [Screens](../views/screens.html) | Do Pay and Cancel keep their roles in the [compact checkout](../views/examples.html#shop-screen-variation)? On your page, try long labels just either side of each breakpoint. [Delay images](https://www.ui-skills.com/playbook/reserve-space-with-aspect-ratio), fonts and data. Does a target move under a finger as they arrive? |
+| [Journeys](../views/journeys.html) | Apply [Taste Skill’s approach](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) to [pickup checkout](../views/examples.html#shop-journey): keep the familiar order summary but emphasise payment status over the photo. Can shoppers recognise the order and explain what’s still uncertain? |
 | [Demos](../demos.html) | In the [shop simulation](../examples/shop.html), cancel a store change. Can you see where keyboard focus lands and reopen the picker? Choose East Market. Press Enter twice on **Pay $48**, then **Retry same payment** → **Open Orders**. Check the branch and charge. Does paid mean ready? |
 
 **Report the consequence.** Give a precise location ([Vercel’s `file:line`](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md) when available). Following [UI Skills’ Improve UI](https://github.com/ibelick/skills/blob/main/skills/improve-ui/SKILL.md), trace symptoms to their source before grouping them by cause. Rank by [what’s at risk](#decide-what-to-change), then by how many tasks are affected. If no task or requirement warrants a change, stop. Say what you couldn’t check.
 
 > **[Shop → Retry payment without buying twice → Avoid](../views/examples.html#shop-state-duplicate-submission)** (illustration). Two Enter presses, no reply, then retry: orders 482–484 cost $144 instead of $48. **Retest in a sandbox:** lose the reply after payment, restart and retry the same purchase. Expect the original receipt and one $48 charge in the payment records. **Buy again** can still start a new order.
 
-To explore alternatives, use the [bilingual visual vocabulary](../examples/language.html), [preview CSS](../examples/style.html) or [write a portable text brief](../examples/preferences.html). These optional demos don’t change rules or verdicts.
-
 ### Find and compare examples
 
 - **Quick find** on Rules opens the reader's search. You can also open it from Examples. Try `stockroom pick list`, or narrow by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once. A rule ID button limits the search to that rule. **Show all** resets the search and filters.
 - **All products** lets the arrows move through actual examples of a rule before the next rule. Compare [mixed input](../views/examples.html#shop-state-target-size--mixed-input) and [an inline link](../views/examples.html#shop-state-target-size--inline-link). The product links switch directly: compare names in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
-- **Product filter** narrows the comparisons without changing which rules apply to your design. Choose a product, element and example, then **Open example**. On a screen, use **Choose screen** then **Open screen**. Escape cancels unconfirmed changes.
-- **Related links** below a comparison take you to whole screens and the journey list, or back to a saved example. No filter or dialog is needed to move between pages.
+- **Choose example** opens a dialog. Select a product, element and example, then **Open example**. The filter changes what you browse, not which rules apply. On a screen, use **Choose screen** then **Open screen**. Escape cancels unconfirmed changes.
+- Use the links to open a related rule, screen or journey directly. You don’t need to set a filter first.
 
 Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/principles.md) describe questions and diagnostics, not more requirements. With tab storage available, a same-tab reload restores filters, a matching query and scroll position, reopening Quick find only if it was open. Searches with no matches aren't restored.
 
 **Try motion.** Consider [purpose and frequency](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) as Emil Kowalski suggests. Does the movement still help on repeated use? With JavaScript on, choose **Open bag** in the [shopping bag](../views/examples.html#shop-time-motion) **Do** example. Reverse it mid-slide with **Close bag**. Try Space or Enter on the [ticket](../views/examples.html#time-motion) and [pitch guide](../views/examples.html#studio-time-motion). Does the latest action take effect immediately? Compare focus and state with **Skip animation**. Reduced motion and forced colours also skip transitions. On [screens](../views/examples.html#studio-screen-restraint), **Replay cues** shows competing motion when settings allow. Direct links and stills work without JavaScript.
 
-For other practice, [recover two seats](../examples/rail.html), [resume a mix](../examples/studio.html) or [fix a mapping](../examples/counterexample.html). These JavaScript simulations make no real bookings or charges. Launch a task from a lesson to use **Back to lesson** with the original product filter.
+**More practice.** [Resume a mix](../examples/studio.html) or [fix a mapping](../examples/counterexample.html). These JavaScript simulations make no real bookings or charges. Launch a task from a lesson to use **Back to lesson** with the original product filter.
+
+**Optional design tools.** In the [English–Chinese visual glossary](../examples/language.html), select an illustration to run the example or its title to link to it. Still illustrations work without JavaScript. You can also [preview CSS](../examples/style.html) or [write a portable text brief](../examples/preferences.html). These tools don’t change rules or verdicts.
 
 ### Read a rule critically
 

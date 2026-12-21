@@ -27,11 +27,11 @@
       .browsing .masthead .steps${listing ? '' : ' > *'} { display: none; }
     `;
     if (id) {
-      // The live action will replace this gap between the lead and the artwork.
+      // Don't paint the notes above a continuation that hasn't moved into place yet.
       const lesson = CSS.escape(id.replace(/-title$/, ''));
       entryStyle.textContent += `
-        #practice-links:has(a[data-lessons~="${lesson}"]) ~ #${lesson} > :is(.pair, .journey-steps) {
-          margin-top: calc(var(--sm) + var(--target) + var(--md));
+        #practice-links:has(a[data-lessons~="${lesson}"]) ~ #${lesson} > :is(.references, .screen-source) {
+          display: none;
         }`;
     }
     document.head.append(entryStyle);
@@ -87,13 +87,13 @@
   }
   button, select, input { color: inherit; font: inherit; max-width: 100%; }
   button, select, summary { cursor: pointer; }
-  button, select, input, summary, .picker, .skip, .context-bar a, .try-demo,
+  button, select, input, summary, .skip, .context-bar a, .follow, .try-demo,
   .journey-rule, .principle, .basis a, .reference a, #rule-list a, #journeys a, .journey .kicker a,
   .variants a, .applications a { min-width: var(--target); min-height: var(--target); }
   button, .verdict { display: flex; align-items: center; }
   button { justify-content: center; gap: var(--sm); background: none; border: 0; padding: 0; }
   button:disabled { cursor: default; }
-  :focus-visible, .picker:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .skip {
     position: fixed;
     z-index: 3;
@@ -135,86 +135,54 @@
     padding-block: var(--sm);
   }
   h1, h3, .context-bar h2 { color: var(--ink); font-size: 1rem; line-height: 1.5; font-weight: 700; }
-  .kicker, .basis-meta, #open-index, #reference-back, #show-all, #go, .replay, .try-demo, .source-kind {
+  .kicker, .basis-meta, #open-index, #reference-back, #show-all, #go, .replay, .source-kind {
     font: 700 .75rem/1.3334 var(--site-font);
     letter-spacing: .1em;
     text-transform: uppercase;
   }
-  .picker, .context-bar, summary { font-weight: 700; }
-  .try-demo {
+  .context-bar, summary, .steps button { font-weight: 700; }
+  .follow, .try-demo {
     display: block;
     width: fit-content;
     align-content: center;
-    margin-top: var(--sm);
+    margin-top: var(--xl);
     padding-block: var(--sm);
     color: var(--link);
+    font-weight: 700;
     text-underline-offset: .2em;
   }
-  .try-demo:hover { text-decoration-thickness: 2px; }
-  .try-demo + :is(.pair, .journey-steps) { margin-top: var(--md); }
+  #practice-links a { margin-top: 0; }
+  .follow:hover, .try-demo:hover { text-decoration-thickness: 2px; }
   #open-index, #reference-back, #show-all, summary, .steps button, .close { color: var(--link); }
   #open-index:hover, #reference-back:hover, .context-bar a[href]:hover,
   .variants a:hover, #show-all:enabled:hover, summary:hover {
     text-decoration: underline;
     text-underline-offset: .2em;
   }
-  .picker, .steps { display: flex; align-items: center; }
-  .steps { margin-inline-start: auto; min-height: var(--target); }
-  .picker {
-    position: relative;
-    justify-content: space-between;
-    gap: var(--sm);
-    padding: var(--sm) var(--md);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--secondary);
-  }
-  .picker:hover { color: var(--link); background: var(--well); }
-  /* The whole visible picker, including its edge, belongs to the native select. */
-  .picker::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: 1px solid var(--control-edge);
-    border-radius: inherit;
-    pointer-events: none;
-  }
-  .picker:hover::before { border-color: currentColor; }
-  .picker::after, .choose::after {
-    content: "";
-    pointer-events: none;
-    flex: none;
-    width: .5rem;
-    height: .5rem;
-    border: solid currentColor;
-    border-width: 0 2px 2px 0;
-    transform: translateY(-.125rem) rotate(45deg);
-  }
-  .picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-  .steps button, .close { flex: none; width: var(--target); border-radius: var(--radius); }
+  .steps { display: flex; align-items: center; gap: var(--xs); margin-inline-start: auto; min-height: var(--target); }
+  .steps button, .close { flex: none; border-radius: var(--radius); }
+  .steps button { gap: var(--xs); padding-inline: var(--xs); font-size: var(--compact); }
   .steps button:enabled:hover, .close:hover { background: var(--well); color: var(--ink); }
   .steps button:disabled { color: var(--control-edge); }
   .steps .choose {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 var(--sm);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
     align-content: center;
     flex-shrink: 1;
-    width: auto;
     margin-inline-end: var(--sm);
-    padding-inline: var(--sm);
+    padding-inline: var(--md);
     border: 1px solid var(--control-edge);
-    font-size: var(--compact);
     line-height: 1.35;
     text-align: start;
   }
-  .choose::after { grid-column: 2; grid-row: 1 / 3; }
   .choose:hover { border-color: currentColor; }
-  #filter-toggle #reading-scope { font-weight: 700; }
+  #reading-scope { font-weight: 400; color: var(--muted); }
   .progress { min-width: 16ch; color: var(--secondary); text-align: center; font-size: var(--compact); line-height: 1.4; }
-  .progress #reading-scope { display: block; color: var(--muted); }
+  .progress #reading-scope::before { content: " · "; }
+  #position .browse { display: block; }
+  #position .kind { text-transform: lowercase; }
   #position .number { color: var(--ink); font-weight: 700; }
-  #announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   main { container-type: inline-size; }
   .steps[hidden], .steps button[hidden], #reference-back[hidden], .context-bar [hidden] { display: none; }
@@ -235,7 +203,7 @@
     text-decoration: none;
     border-bottom: 1px solid var(--line);
   }
-  .context-bar a::after {
+  .context-bar a[href]::after {
     content: "";
     position: absolute;
     top: 1.15rem;
@@ -246,8 +214,7 @@
     border-width: 2px 2px 0 0;
     transform: rotate(45deg);
   }
-  .context-bar a[aria-current] { font-weight: 700; }
-  .context-bar a[aria-current]::after { width: .8rem; transform: rotate(135deg); }
+  .context-bar a[aria-current] { font-weight: 700; cursor: default; }
   .context-bar small { display: block; font-size: var(--compact); font-weight: 400; color: var(--muted); }
   #rule-link small { font-family: var(--mono); }
   @media screen and (38rem <= width < 70rem) {
@@ -864,7 +831,7 @@
   }
   dialog[open] { display: flex; flex-direction: column; }
   dialog::backdrop { background: rgb(0 0 0 / 45%); }
-  #chooser { width: min(32rem, 100% - 1rem); padding: var(--lg) var(--pad) var(--xl); }
+  #chooser { margin: auto; width: min(32rem, 100% - 1rem); padding: var(--lg) var(--pad) var(--xl); }
   #chooser[open], #example-filters:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lg); }
   #chooser label, .index-filters label {
     display: grid;
@@ -878,9 +845,21 @@
   .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--line); }
   dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
   dialog h2 { color: var(--ink); font-size: 1.75rem; font-weight: 900; line-height: 1.143; letter-spacing: -.025em; }
-  .close { margin-right: -.5rem; }
+  .close { width: var(--target); margin-right: -.5rem; }
   .index-head label[for="query"] { display: block; margin-block: var(--sm); }
-  #query { width: 100%; padding: var(--sm) var(--md); border: 1px solid var(--control-edge); border-radius: var(--radius); }
+  #query, select {
+    width: 100%;
+    padding: var(--sm) var(--md);
+    border: 1px solid var(--control-edge);
+    border-radius: var(--radius);
+    color: var(--ink);
+    background-color: var(--surface);
+  }
+  select { text-overflow: ellipsis; }
+  select:hover { border-color: currentColor; }
+  .choice-width { position: fixed; visibility: hidden; width: max-content; max-width: none; }
+  .choice-title { color: var(--ink); font-weight: 400; }
+  .choice-title:empty { display: none; }
   #query-help { margin-top: var(--xs); }
   .index-filters {
     display: grid;
@@ -914,7 +893,7 @@
   #rule-list a span { font-weight: 400; }
   #rule-list a span::before { content: " → "; }
   #empty { padding-block: var(--xl); }
-  .try-demo:active, #open-index:active, #reference-back:active, .picker:active, .rule:active, .steps button:enabled:active,
+  .follow:active, .try-demo:active, #open-index:active, #reference-back:active, .rule:active, .steps button:enabled:active,
   .context-bar a[href]:active, #go:active, .close:active, .replay:active, #show-all:active, summary:active,
   .basis a:active, .reference a:active, .journey-rule:active, .principle:active, #rule-list a:active,
   #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active {
@@ -931,10 +910,11 @@
     }
   }
   .context-bar a[href]:hover, .applications a:hover, #open-index:hover { color: var(--site-accent); }
-  @media (max-width: 50rem) {
+  @media (max-width: 54rem) {
     .masthead .frame { gap: var(--xs) var(--sm); min-height: 0; }
     .progress { min-width: 10ch; }
-    :root[data-level="lessons"] #position .unit { display: block; }
+    .steps .icon { display: none; }
+    .steps button:not(.choose):enabled { text-decoration: underline; text-underline-offset: .2em; }
   }
   @media (max-width: 43rem) {
     :root { --bar-height: calc(2 * var(--target) + var(--lg) + var(--xs) + 1px); }
@@ -948,10 +928,11 @@
   @media (max-width: 29rem) {
     .index-filters { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (max-width: 24rem) {
-    #open-index .icon { display: none; }
-    .steps .choose { column-gap: var(--xs); padding-inline: var(--xs); font-size: .8125rem; }
-    #choose-screen { width: 5.5rem; }
+  @media (max-width: 26rem) {
+    #open-index .icon, .steps:has(.choose:not([hidden])) #position .kind { display: none; }
+    .steps { gap: 0; }
+    .steps button { padding-inline: 0; font-size: .8125rem; }
+    .steps .choose { margin-inline-end: var(--xs); padding-inline: var(--xs); }
     .progress { min-width: 9ch; font-size: .8125rem; }
   }
   @media (max-width: 19rem) {
@@ -969,7 +950,7 @@
   @media (forced-colors: active) {
     :root { --focus: Highlight; --control-edge: ButtonBorder; }
     .domains a[aria-current], .variants a[aria-current], #journeys a { text-decoration: underline; text-underline-offset: .2em; }
-    summary, .picker { color: ButtonText; }
+    summary, select { color: ButtonText; }
     :where(.do, .journey) .ui-action:not(.ui-focus) { outline: 1px solid ButtonText; outline-offset: -1px; }
     :where(.do, .journey) .ui-focus { outline-color: Highlight; }
   }
@@ -979,7 +960,7 @@
   :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
-    .skip, :root .site-header, :root .context-bar, .steps, .try-demo, #practice-links, #open-index, #reference-back,
+    .skip, :root .site-header, :root .context-bar, .steps, .follow, .try-demo, #practice-links, #open-index, #reference-back,
     .rule, .motion-demo, dialog[open], #chooser[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
@@ -1155,9 +1136,9 @@
     <a class="site-brand" href="../index.html">DesignVerify</a>
     <nav class="site-links" aria-label="Main">
       <a href="rules.html">Rules</a>
-      <a href="examples.html" aria-current="page">Examples</a>
-      <a href="screens.html">Screens</a>
-      <a href="journeys.html">Journeys</a>
+      <a href="examples.html" aria-current="page" data-level="lessons">Examples</a>
+      <a href="screens.html" data-level="screens">Screens</a>
+      <a href="journeys.html" data-level="journeys">Journeys</a>
       <a href="../demos.html">Demos</a>
     </nav>
   </div>
@@ -1167,19 +1148,21 @@
     <h1>Example reader</h1>
     <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
     <button id="reference-back" type="button" hidden>Back</button>
-    <nav class="steps" aria-label="Examples">
+    <nav class="steps" aria-label="Browse examples">
       <button class="choose" id="filter-toggle" type="button" aria-controls="chooser" aria-haspopup="dialog">
-        <span>Product filter</span>
+        <span>Choose example</span>
         <span id="reading-scope"></span>
       </button>
-      <button class="choose" id="choose-screen" type="button" aria-controls="chooser" aria-haspopup="dialog" hidden>Choose screen</button>
-      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="choose" id="choose-screen" type="button" aria-label="Choose screen" aria-describedby="reading-scope" aria-controls="chooser" aria-haspopup="dialog" hidden>Choose screen</button>
+      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Previous</button>
       <span class="progress">
-        <span id="position"><span class="unit">Example</span> <span class="number"></span> of <span class="total"></span></span>
+        <span id="position">
+          <span class="browse">Browse <span class="kind"><span class="unit">Example</span>s</span></span>
+          <span class="number"></span> of <span class="total"></span>
+        </span>
       </span>
-      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope">Next<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
     </nav>
-    <span id="announcement" role="status"></span>
   </div>
 </div>
 <div class="frame guide">
@@ -1191,11 +1174,11 @@
         <a data-domain="studio" href="#studio-type-qualified-names"><span>Audio </span>studio</a>
     </nav>
     <nav class="levels" aria-labelledby="related-title">
-      <h2 id="related-title">Keep reading</h2>
+      <h2 id="related-title">Other views</h2>
       <a id="rule-link" hidden>Rule details<small></small></a>
       <a id="example-link" hidden><span></span><small></small></a>
       <a id="screen-link" href="#screen-economy">Whole screens</a>
-      <a id="journey-link" href="#journeys">Journey list</a>
+      <a id="journey-link" href="#journeys">Browse all journeys</a>
     </nav>
   </aside>
   <main id="content" tabindex="-1">
@@ -1213,8 +1196,11 @@
       </div>
     </details>
     <details id="practice-links">
-      <summary>Try a demo</summary>
-      <a class="try-demo" data-lessons="journey state-input-preservation state-offline" href="../examples/rail.html">Try an offline rail booking</a>
+      <summary>Ticket review and practice</summary>
+      <a class="follow" data-lessons="color-contrast" href="#screen-economy">Ticket review: find seats 8A and 8B on the full screen</a>
+      <a class="follow" data-lessons="screen-economy" href="#journey">Ticket review: follow both seats through a disconnect</a>
+      <a class="try-demo" data-lessons="journey state-input-preservation state-offline" href="../examples/rail.html">Ticket review: try booking seats 8A and 8B in Rail</a>
+      <a class="try-demo" data-lessons="state-direct-links state-consequences journey-density" href="../examples/ehr.html">Medical EHR: match the chart before saving a note</a>
       <a class="try-demo" data-lessons="shop-journey shop-state-duplicate-submission state-duplicate-submission" href="../examples/shop.html">Try recovering a shop payment</a>
       <a class="try-demo" data-lessons="studio-journey studio-state-progressive-failure" href="../examples/studio.html">Try recovering a studio export</a>
       <a class="try-demo" data-lessons="shape-edge-direction" href="../examples/counterexample.html">Try tracing an ambiguous connection</a>
@@ -1225,44 +1211,44 @@
     <section class="screen" id="screen-economy" data-domain="rail" data-screen="economy" aria-labelledby="screen-economy-title">
 <span class="kicker">Screens · <span class="product">Rail</span> · <span class="topic">Visual economy</span></span>
 <h2 id="screen-economy-title" tabindex="-1">Keep the outward and return tickets distinct</h2>
-<p>Find the car and seat for the trip back to Tokyo. Which borders help you match them to the train?</p>
+<p>Which car and two seats are booked on the 09:12 from Tokyo to Kyoto?</p>
 <div class="pair">
 <figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
   <div class="ui-row">
     <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>My trips</b></div>
-    <span class="ui-sub">Booking #58</span>
+    <span class="ui-sub">Booking #41</span>
   </div>
   <div class="ui-stack group">
     <span class="ui-label">Out · 14 May</span>
-    <div class="ui-row part"><b class="ui-title">Tokyo → Kyoto</b><b>09:33</b></div>
-    <div class="ui-row part"><span>Hikari 507</span><span>Car 6 · Seat 12A</span></div>
+    <div class="ui-row part"><b class="ui-title">Tokyo → Kyoto</b><b>09:12</b></div>
+    <div class="ui-row part"><span>Car 4</span><span>Seats 8A &amp; 8B</span></div>
   </div>
   <div class="ui-stack group">
     <span class="ui-label">Back · 17 May</span>
     <div class="ui-row part"><b class="ui-title">Kyoto → Tokyo</b><b>08:40</b></div>
-    <div class="ui-row part"><span>Hikari 506</span><span>Car 4 · Seat 7E</span></div>
+    <div class="ui-row part"><span>Car 6</span><span>Seats 7D &amp; 7E</span></div>
   </div>
   <span class="ui-action">Show both tickets</span>
-</div></div><figcaption>The gap between dates separates the trips while each seat stays close to its departure.</figcaption></figure>
+</div></div><figcaption>The gap between tickets separates the trips while each pair of seats stays close to its departure.</figcaption></figure>
 <figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
   <div class="ui-row">
     <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>My trips</b></div>
-    <span class="ui-sub">Booking #58</span>
+    <span class="ui-sub">Booking #41</span>
   </div>
   <div class="ui-stack group">
     <span class="ui-label">Out · 14 May</span>
-    <div class="ui-row part"><b class="ui-title">Tokyo → Kyoto</b><b>09:33</b></div>
-    <div class="ui-row part"><span>Hikari 507</span><span>Car 6 · Seat 12A</span></div>
+    <div class="ui-row part"><b class="ui-title">Tokyo → Kyoto</b><b>09:12</b></div>
+    <div class="ui-row part"><span>Car 4</span><span>Seats 8A &amp; 8B</span></div>
   </div>
   <div class="ui-stack group">
     <span class="ui-label">Back · 17 May</span>
     <div class="ui-row part"><b class="ui-title">Kyoto → Tokyo</b><b>08:40</b></div>
-    <div class="ui-row part"><span>Hikari 506</span><span>Car 4 · Seat 7E</span></div>
+    <div class="ui-row part"><span>Car 6</span><span>Seats 7D &amp; 7E</span></div>
   </div>
   <span class="ui-action">Show both tickets</span>
 </div></div><figcaption>A frame around every row competes with the boundary between tickets.</figcaption></figure>
 </div>
-<p class="screen-check"><strong>How to test:</strong> At two widths, ask for the return car and seat; count hesitations and answers from the outward trip.</p>
+<p class="screen-check"><strong>How to test:</strong> At two widths, ask for the car and both seats on the 09:12 to Kyoto. Count hesitations and answers taken from the return ticket.</p>
 <details class="screen-source">
 <summary>Related rules and principles</summary>
 <a class="journey-rule" href="#space-common-region">should · Universal · space-common-region</a>
@@ -6704,20 +6690,20 @@
 <section class="lesson" id="color-contrast" data-domain="rail" data-rule="color-contrast" data-element="color" aria-labelledby="color-contrast-title">
 <code class="rule-id">color-contrast</code> <span class="kicker">Examples · <span class="product">Rail</span> · Color</span>
 <h2 id="color-contrast-title" tabindex="-1">Check the colours after blending</h2>
-<p>A rider tabs through departures printed in translucent black on a white screen.</p>
+<p>A rider tabs through departures to find the 09:12 to Kyoto. Can they see the translucent text and focus ring?</p>
 <div class="pair">
 <figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui" style="background:#fff">
-  <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto departures</span></div>
+  <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo departures</span></div>
   <div class="ui-row" style="margin:5px;padding:8px 12px;border-radius:6px;outline:3px solid #00000077;outline-offset:2px;color:#00000077">
-    <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">07:42</b><span style="color:#00000099">Nara · Local</span></div>
+    <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">09:12</b><span style="color:#00000099">Kyoto · 14 May</span></div>
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg>
   </div>
   <div class="ui-row"><span>Route <b>5.74:1</b></span><span>Time &amp; ring <b>3.54:1</b></span></div>
 </div></div><figcaption>Against white, the route clears 4.5:1 and the large time and keyboard focus ring both clear 3:1.</figcaption></figure>
 <figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui" style="background:#fff">
-  <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto departures</span></div>
+  <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo departures</span></div>
   <div class="ui-row" style="margin:5px;padding:8px 12px;border-radius:6px;outline:3px solid #00000033;outline-offset:2px;color:#00000033">
-    <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">07:42</b><span style="color:#00000055">Nara · Local</span></div>
+    <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">09:12</b><span style="color:#00000055">Kyoto · 14 May</span></div>
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg>
   </div>
   <div class="ui-row"><span>Route <b>2.32:1</b></span><span>Time &amp; ring <b>1.61:1</b></span></div>
@@ -35586,41 +35572,33 @@ end DesignVerify
 
 <dialog id="chooser" aria-labelledby="choose-title" closedby="any">
   <header>
-    <h2 id="choose-title">Filter examples</h2>
+    <h2 id="choose-title">Choose example</h2>
     <button class="close" id="close-chooser" type="button" aria-label="Cancel selection"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
   </header>
   <div id="example-filters">
     <label>
       <span id="filter-label">Product</span>
-      <span class="picker">
-        <span id="product-label" aria-hidden="true"></span>
-        <select id="product" aria-labelledby="filter-label" aria-describedby="filter-note" autocomplete="off">
-          <option value="">All products</option>
-        </select>
-      </span>
+      <select id="product" aria-labelledby="filter-label" aria-describedby="filter-note" autocomplete="off">
+        <option value="">All products</option>
+      </select>
       <span id="filter-note" hidden>Open the example to apply this filter.</span>
     </label>
     <label>Element
-      <span class="picker">
-        <span id="jump-label" aria-hidden="true"></span>
-        <select id="jump" autocomplete="off">
-          <option value="type">Type</option>
-          <option value="color">Color</option>
-          <option value="space">Space</option>
-          <option value="shape">Shape</option>
-          <option value="depth">Depth</option>
-          <option value="time">Time</option>
-          <option value="state">State</option>
-        </select>
-      </span>
+      <select id="jump" autocomplete="off">
+        <option value="type">Type</option>
+        <option value="color">Color</option>
+        <option value="space">Space</option>
+        <option value="shape">Shape</option>
+        <option value="depth">Depth</option>
+        <option value="time">Time</option>
+        <option value="state">State</option>
+      </select>
     </label>
   </div>
   <label>
     <span id="pick-label">Examples</span>
-    <span class="picker">
-      <span id="selection" aria-hidden="true"></span>
-      <select id="example" autocomplete="off"></select>
-    </span>
+    <select id="example" autocomplete="off"></select>
+    <span class="choice-title" aria-hidden="true"></span>
   </label>
   <button id="go" type="button">Open example</button>
 </dialog>
@@ -35635,11 +35613,9 @@ end DesignVerify
     <p id="query-help">Match all terms across a rule, its source labels and one example. Partial words count. Search ignores case and Latin accents.</p>
     <div class="index-filters">
       <label>Design goal
-        <span class="picker">
-          <span id="goal-label" aria-hidden="true">All goals</span>
-          <select id="goal" autocomplete="off">
-            <option value="">All goals</option>
-            <optgroup label="Safety and correctness">
+        <select id="goal" autocomplete="off">
+          <option value="">All goals</option>
+          <optgroup label="Safety and correctness">
 <option value="deliberate-commit">Apply only the change I approved, once</option>
 <option value="current-outcome">Know what actually succeeded and what to fix</option>
 <option value="value-integrity">Keep the meaning of entered and copied values</option>
@@ -35695,16 +35671,14 @@ end DesignVerify
 <optgroup label="Aesthetic expression">
 <option value="visual-finish">Recognise a coherent family of shapes and symbols</option>
 </optgroup>
-          </select>
-        </span>
+        </select>
+        <span class="choice-title" aria-hidden="true"></span>
       </label>
       <label>Design principle
-        <span class="picker">
-          <span id="principle-label" aria-hidden="true">All principles</span>
-          <select id="principle" autocomplete="off">
-            <option value="">All principles</option>
-          </select>
-        </span>
+        <select id="principle" autocomplete="off">
+          <option value="">All principles</option>
+        </select>
+        <span class="choice-title" aria-hidden="true"></span>
       </label>
     </div>
     <div class="index-status">
@@ -35936,6 +35910,7 @@ end DesignVerify
 </template>
 <script>
   const siteHeader = document.querySelector('.site-header');
+  const levelLinks = siteHeader.querySelectorAll('a[data-level]');
   const masthead = document.querySelector('.masthead');
   const skip = document.querySelector('.skip');
   const chooser = document.getElementById('chooser');
@@ -35943,7 +35918,8 @@ end DesignVerify
   const chooseScreen = document.getElementById('choose-screen');
   const readingScope = document.getElementById('reading-scope');
   const progress = document.querySelector('.progress');
-  document.getElementById('close-chooser').addEventListener('click', () => chooser.close());
+  const closeChooser = document.getElementById('close-chooser');
+  closeChooser.addEventListener('click', () => chooser.close());
   // The continuous guide starts with shortcuts. For a single comparison, put
   // those links after the article, beside it on wide screens.
   document.getElementById('content').after(document.querySelector('.context-bar'));
@@ -35962,7 +35938,6 @@ end DesignVerify
   const next = document.getElementById('next');
   const number = document.querySelector('#position .number');
   const total = document.querySelector('#position .total');
-  const announcement = document.getElementById('announcement');
   const missing = document.getElementById('missing');
   const referenceBack = document.getElementById('reference-back');
   referenceBack.addEventListener('click', () => history.back());
@@ -36019,8 +35994,8 @@ end DesignVerify
     }
   }
 
-  // The continuous guide keeps a single demo menu. In reading mode put each
-  // link just after the lead, outside the illustration and its searchable text.
+  // Keep real links in the continuous guide. In the reader put each after the
+  // comparison or task, outside the illustration and its searchable text.
   const practice = document.getElementById('practice-links');
   for (const link of practice.querySelectorAll('a')) {
     const path = link.getAttribute('href').split('#')[0];
@@ -36028,8 +36003,8 @@ end DesignVerify
       const position = positions.get('#' + id);
       if (position?.section.id !== id) continue;
       const action = link.parentElement === practice ? link : link.cloneNode(true);
-      position.demo = { action, from: `${path}?from=${encodeURIComponent(id)}` };
-      position.section.querySelector('h2 + p').after(action);
+      if (path) position.demo = { action, from: `${path}?from=${encodeURIComponent(id)}` };
+      position.section.querySelector('.lesson > .pair, .screen-check, .journey-check').after(action);
     }
   }
   practice.remove();
@@ -36074,8 +36049,12 @@ end DesignVerify
     domainLinks.hidden = available < 2;
     const topic = chapter ? 'rule' : level === 'screens' ? 'screen topic' : 'challenge';
     document.getElementById('domain-label').textContent = `Compare this ${topic}`;
-    screenLink.hidden = level === 'screens';
-    screenLink.href = address(domain.screens[0]);
+    const firstScreen = address(domain.screens[0]);
+    screenLink.hidden = level === 'screens' || !!section.querySelector(`a[href="${firstScreen}"]`);
+    if (!screenLink.hidden) {
+      screenLink.href = firstScreen;
+      screenLink.textContent = `Browse ${domain.name} screens`;
+    }
     journeyLink.hidden = level === 'journeys';
     ruleLink.hidden = !chapter;
     exampleLink.hidden = !!chapter;
@@ -36088,19 +36067,23 @@ end DesignVerify
       }
     } else {
       const saved = lookup(history.state?.example);
-      const item = saved?.chapter ? counterpart(saved, domain) ?? saved : domain.lessons[0] ?? firstLesson;
-      exampleLink.href = address(item);
-      exampleLink.querySelector('span').textContent = saved?.chapter ? 'Back to example' : 'Open an example';
-      exampleLink.querySelector('small').textContent = `${item.domain.name} · ${item.heading.textContent}`;
+      const item = saved?.chapter ? counterpart(saved, domain) ?? saved : lookup(section.querySelector('.journey-rule')?.hash);
+      exampleLink.hidden = !item;
+      if (item) {
+        exampleLink.href = address(item);
+        exampleLink.querySelector('span').textContent = item === saved ? 'Back to example'
+          : saved?.chapter ? `Same rule in ${item.domain.name}` : 'Related example';
+        exampleLink.querySelector('small').textContent = `${item.domain.name} · ${item.heading.textContent}`;
+      }
     }
   }
 
   let current, scope, pages, cursor, renderedHash;
   let returnLink;
   function showPosition(position, focusHeading = false, traversal = false) {
-    if (chooser.open) chooser.close();
-    // Escape can queue a dialog close event that arrives after Back restores the link.
+    // Navigation owns focus now, even if a dialog's close event is still queued.
     opener = null;
+    if (chooser.open) chooser.close();
     if (index.open) index.close();
     renderedHash = location.hash;
     missing.hidden = !!position || !renderedHash;
@@ -36122,7 +36105,11 @@ end DesignVerify
     const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
       : listing ? heading.textContent : `${heading.textContent} — ${label} / ${domain.name}`;
     document.title = `${title} · Example reader · DesignVerify`;
-    skip.href = '#' + heading.id;
+    const category = reference ? history.state?.category ?? 'lessons' : level;
+    for (const link of levelLinks) {
+      if (link.dataset.level === category) link.setAttribute('aria-current', category === 'lessons' ? 'page' : 'location');
+      else link.removeAttribute('aria-current');
+    }
     if (position.demo) {
       const { action, from } = position.demo;
       action.href = from + (scope.key ? `&product=${scope.key}` : '') + action.hash;
@@ -36136,9 +36123,10 @@ end DesignVerify
       const range = chapter ? scope : level === 'screens' ? domain : allProducts;
       filterToggle.hidden = !chapter;
       chooseScreen.hidden = level !== 'screens';
-      (chapter ? filterToggle : progress).append(readingScope);
+      (chapter ? filterToggle : level === 'screens' ? chooseScreen : progress).append(readingScope);
       readingScope.textContent = range.name;
-      steps.setAttribute('aria-label', range === allProducts ? `${name} across all products` : `${name} in ${range.name}`);
+      const group = range === allProducts ? 'across all products' : `in ${range.name}`;
+      steps.setAttribute('aria-label', `Browse ${name.toLowerCase()} ${group}`);
       document.querySelector('#position .unit').textContent = name.slice(0, -1);
       previous.setAttribute('aria-label', `Previous ${unit}`);
       next.setAttribute('aria-label', `Next ${unit}`);
@@ -36158,19 +36146,17 @@ end DesignVerify
     total.textContent = listing ? '' : pages.length;
     previous.disabled = listing || cursor === 0;
     next.disabled = listing || cursor === pages.length - 1;
-    announcement.textContent = listing || focusHeading ? '' : `${domain.name}, ${label}, ${unit} ${cursor + 1} of ${pages.length}: ${heading.textContent}`;
-    const target = focusHeading || reference ? restore ?? heading : null;
-    if (target) {
-      if (restore) restore.closest('details')?.setAttribute('open', '');
-      sizeMasthead();
-      target.focus({ preventScroll: true });
-    }
-    // Keep a pinned pager under the pointer; don't jump back over the site header.
-    window.scrollTo(0, Math.min(window.scrollY, siteHeader.offsetHeight));
-    target?.scrollIntoView({ block: heading.dataset.location ? 'start' : 'nearest' });
+    if (!focusHeading) return;
+    if (restore) restore.closest('details')?.setAttribute('open', '');
+    sizeMasthead();
+    const target = restore ?? heading;
+    target.focus({ preventScroll: true });
+    // Don't jump back over the site header or lose a returning reader's place.
+    if (!restore && !heading.dataset.location) window.scrollTo(0, Math.min(window.scrollY, siteHeader.offsetHeight));
+    target.scrollIntoView({ block: heading.dataset.location ? 'start' : 'nearest' });
   }
 
-  function navigate(position, focusHeading, link, filter = scope) {
+  function navigate(position, link, filter = scope) {
     const hash = address(position);
     if (location.hash !== hash || filter !== scope) {
       // Exact links win over an explicit filter. An unfiltered reader stays unfiltered.
@@ -36179,16 +36165,17 @@ end DesignVerify
       if (position === catalogue || position.level === 'reference') state.domain = current.domain.key;
       else if (filter !== allProducts) state.product = position.domain.lessons.length ? position.domain.key : '';
       if (position.level === 'reference') {
+        state.category = current.level === 'reference' ? history.state?.category : current.level;
         state.from = address(current);
         state.link = Array.prototype.indexOf.call(current.section.querySelectorAll('a'), link);
       }
       history.pushState(state, '', hash);
     }
-    showPosition(position, focusHeading);
+    showPosition(position, true);
   }
 
-  previous.addEventListener('click', () => navigate(pages[cursor - 1], cursor === 1));
-  next.addEventListener('click', () => navigate(pages[cursor + 1], cursor === pages.length - 2));
+  previous.addEventListener('click', () => navigate(pages[cursor - 1]));
+  next.addEventListener('click', () => navigate(pages[cursor + 1]));
   function restorePosition() {
     showPosition(lookup(location.hash), true, true);
   }
@@ -36203,13 +36190,9 @@ end DesignVerify
   function previewScope() {
     return domains.get(product.value) ?? allProducts;
   }
-  function showSelection() {
-    document.getElementById('selection').textContent = picker.selectedOptions[0].text;
-  }
   function previewElement(preview) {
     const selected = previewScope();
     const chapter = current.chapter && selected.chapters.get(jump.value);
-    if (chapter) document.getElementById('jump-label').textContent = chapter.name;
     const items = chapter?.items ?? current.items;
     if (items !== optionsFor) {
       optionsFor = items;
@@ -36228,11 +36211,9 @@ end DesignVerify
     else if (preview.section.dataset.element !== jump.value) preview = items[0];
     else if (selected !== allProducts && selected !== preview.domain) preview = counterpart(preview, selected) ?? items[0];
     picker.value = preview.section.id;
-    showSelection();
   }
   function previewProduct(preview) {
     const selected = previewScope();
-    document.getElementById('product-label').textContent = selected.name;
     document.getElementById('filter-note').hidden = selected === scope;
     for (const option of jump.options) {
       option.hidden = option.disabled = !selected.chapters.get(option.value).items.length;
@@ -36240,8 +36221,9 @@ end DesignVerify
     if (jump.selectedOptions[0].disabled) jump.value = selected.lessons[0].section.dataset.element;
     previewElement(preview);
   }
-  function openChooser() {
-    document.getElementById('choose-title').textContent = current.chapter ? 'Filter examples' : 'Choose screen';
+  function openChooser(event) {
+    opener = event.currentTarget;
+    document.getElementById('choose-title').textContent = current.chapter ? 'Choose example' : 'Choose screen';
     document.getElementById('example-filters').hidden = !current.chapter;
     product.value = scope.key;
     if (current.chapter) {
@@ -36255,19 +36237,40 @@ end DesignVerify
   chooseScreen.addEventListener('click', openChooser);
   product.addEventListener('change', () => previewProduct(lookup('#' + picker.value)));
   jump.addEventListener('change', () => previewElement(current));
-  picker.addEventListener('change', showSelection);
-  go.addEventListener('click', () => navigate(lookup('#' + picker.value), true, null, previewScope()));
+  go.addEventListener('click', () => navigate(lookup('#' + picker.value), null, previewScope()));
 
   const index = document.getElementById('rule-index');
   const closeIndex = document.getElementById('close-index');
   const query = document.getElementById('query');
   const goal = document.getElementById('goal');
-  const goalLabel = document.getElementById('goal-label');
   const goals = new Map();
   for (const option of goal.options) goals.set(option.value, option.textContent);
   const principle = document.getElementById('principle');
-  const principleLabel = document.getElementById('principle-label');
   const principles = new Map([['', principle.options[0].text]]);
+
+  // A closed native select doesn't expose its text overflow. Measure just the
+  // chosen option with the same font, padding and browser-provided arrow.
+  const choiceWidth = document.createElement('select');
+  choiceWidth.className = 'choice-width';
+  choiceWidth.add(new Option());
+  function showClippedTitle(field) {
+    if (!field.clientWidth) return;
+    const text = field.selectedOptions[0].text;
+    choiceWidth.options[0].text = text;
+    field.after(choiceWidth);
+    const clipped = choiceWidth.getBoundingClientRect().width > field.getBoundingClientRect().width;
+    choiceWidth.remove();
+    field.nextElementSibling.textContent = clipped ? text : '';
+  }
+  const titledFields = [picker, goal, principle];
+  const choiceObserver = new ResizeObserver(entries => {
+    for (const { target } of entries) showClippedTitle(target);
+  });
+  for (const field of titledFields) choiceObserver.observe(field);
+  document.fonts.ready.then(() => titledFields.forEach(showClippedTitle));
+  // Product and element changes also replace the choice in the last field.
+  chooser.addEventListener('change', () => showClippedTitle(picker));
+
   const showAll = document.getElementById('show-all');
   const matches = document.getElementById('matches');
   // In the continuous, script-free guide the key introduces all the examples.
@@ -36422,8 +36425,6 @@ end DesignVerify
     count.textContent = shown === rules.size ? 'All rules' : !shown ? 'No matching rules'
       : `${shown} matching ${shown === 1 ? 'rule' : 'rules'}`;
     empty.hidden = shown !== 0;
-    goalLabel.textContent = goals.get(goal.value);
-    principleLabel.textContent = principles.get(principle.value);
     showAll.disabled = !query.value && !goal.value && !principle.value;
     // On short screens the dialog itself scrolls. Don't scroll a live filter out of view.
     matches.scrollTop = offset;
@@ -36479,51 +36480,64 @@ end DesignVerify
   for (const filter of [goal, principle]) {
     filter.addEventListener('change', () => {
       if (exactID) query.value = '';
+      showClippedTitle(filter);
       filterRules();
     });
   }
-  index.addEventListener('keydown', event => {
+  function dialogKeys(event) {
     if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === 'Escape' && event.target === query) {
       // Dismiss the dialog rather than clearing the native search field.
       event.preventDefault();
       index.close();
     } else if (event.key === 'Tab') {
-      const last = lastMatch ?? matches.querySelector('summary');
-      if (event.target === (event.shiftKey ? closeIndex : last)) {
+      const choosing = event.currentTarget === chooser;
+      const first = choosing ? closeChooser : closeIndex;
+      const last = choosing ? go : lastMatch ?? matches.querySelector('summary');
+      if (event.target === (event.shiftKey ? first : last)) {
         event.preventDefault();
-        (event.shiftKey ? last : closeIndex).focus();
+        (event.shiftKey ? last : first).focus();
       }
     }
-  });
+  }
   showAll.addEventListener('click', () => {
     query.value = '';
     goal.value = '';
     principle.value = '';
+    showClippedTitle(goal);
+    showClippedTitle(principle);
     filterRules();
     query.focus();
   });
   closeIndex.addEventListener('click', () => index.close());
-  index.addEventListener('close', () => {
-    if (!opener || index.open) return;
-    opener.focus({ preventScroll: true });
-    const { top, bottom } = opener.getBoundingClientRect();
-    if (top < 0 || bottom > innerHeight || (opener.dataset.rule && top < masthead.getBoundingClientRect().bottom)) {
-      opener.scrollIntoView({ block: 'nearest' });
+  function restoreOpener(event) {
+    const dialog = event.currentTarget;
+    if (dialog.open || opener?.getAttribute('aria-controls') !== dialog.id) return;
+    const button = opener;
+    opener = null;
+    button.focus({ preventScroll: true });
+    const { top, bottom } = button.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight || (button.dataset.rule && top < masthead.getBoundingClientRect().bottom)) {
+      button.scrollIntoView({ block: 'nearest' });
     }
-  });
+  }
+  for (const dialog of [chooser, index]) {
+    dialog.addEventListener('keydown', dialogKeys);
+    dialog.addEventListener('close', restoreOpener);
+  }
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link === skip) {
+      event.preventDefault();
+      current.heading.focus({ preventScroll: true });
+      current.heading.scrollIntoView({ block: 'start' });
+      return;
+    }
     const position = lookup(link.hash);
     if (!position) return;
     event.preventDefault();
-    if (link === skip) {
-      current.heading.focus({ preventScroll: true });
-      current.heading.scrollIntoView({ block: 'start' });
-    } else {
-      navigate(position, true, link);
-    }
+    navigate(position, link);
   });
 
   for (const pair of document.querySelectorAll('[data-screen="restraint"] .pair')) {

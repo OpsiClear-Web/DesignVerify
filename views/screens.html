@@ -14,7 +14,7 @@
 <header class="intro">
 <div>
 <h1>Whole screens</h1>
-<p>Same facts, two layouts. Try the task on each one before reading the captions. Which details stand out, and which are easy to miss?</p>
+<p>Find both seats on the 09:12 to Kyoto, or choose another task. Compare two layouts with the same information. Which details are easier to spot?</p>
 </div>
 <svg class="layout-study" viewBox="0 0 320 136" fill="none" aria-hidden="true">
 <defs>
@@ -35,143 +35,146 @@
 <path d="M205 109h27m35 0h26" stroke="white" stroke-width="4"/>
 </svg>
 </header>
-<nav class="contents" id="products" aria-label="Products"><a href="#rail">Rail</a><a href="#shop">Online shop</a><a href="#studio">Audio studio</a></nav>
-<section id="rail">
-<header class="chapter"><h2>Rail</h2><a href="#products">All products</a></header>
+<nav class="contents" id="products" tabindex="-1" aria-labelledby="title-products">
+<h2 id="title-products">Jump to a product</h2>
+<a id="jump-rail" href="#rail">Rail</a><a id="jump-shop" href="#shop">Online shop</a><a id="jump-studio" href="#studio">Audio studio</a>
+</nav>
+<section id="rail" tabindex="-1" aria-labelledby="title-rail">
+<header class="chapter"><h2 id="title-rail">Rail</h2><a href="#jump-rail">Back to products</a></header>
 <ul class="comparisons">
-<li id="screen-economy">
-<h3><a href="examples.html#screen-economy">Keep the outward and return tickets distinct</a></h3>
-<p>Find the car and seat for the trip back to Tokyo. Which borders help you match them to the train?</p>
+<li id="screen-economy" tabindex="-1" aria-labelledby="title-screen-economy">
+<h3 id="title-screen-economy"><a href="examples.html#screen-economy">Keep the outward and return tickets distinct</a></h3>
+<p>Which car and two seats are booked on the 09:12 from Tokyo to Kyoto?</p>
 <p class="row-meta">Visual economy</p>
 </li>
-<li id="screen-hierarchy">
-<h3><a href="examples.html#screen-hierarchy">Put gate entry first</a></h3>
+<li id="screen-hierarchy" tabindex="-1" aria-labelledby="title-screen-hierarchy">
+<h3 id="title-screen-hierarchy"><a href="examples.html#screen-hierarchy">Put gate entry first</a></h3>
 <p>A rider with a paid ticket is at the gate in Kyoto. What should they tap to get through?</p>
 <p class="row-meta">Hierarchy</p>
 </li>
-<li id="screen-unity">
-<h3><a href="examples.html#screen-unity">Show every locker bank the same way</a></h3>
+<li id="screen-unity" tabindex="-1" aria-labelledby="title-screen-unity">
+<h3 id="title-screen-unity"><a href="examples.html#screen-unity">Show every locker bank the same way</a></h3>
 <p>Two suitcases need two large lockers. Which location with enough space is the shortest walk away?</p>
 <p class="row-meta">Unity</p>
 </li>
-<li id="screen-semantics">
-<h3><a href="examples.html#screen-semantics">Make Sold out read as a status</a></h3>
+<li id="screen-semantics" tabindex="-1" aria-labelledby="title-screen-semantics">
+<h3 id="title-screen-semantics"><a href="examples.html#screen-semantics">Make Sold out read as a status</a></h3>
 <p>The reserved seats on the 08:12 are gone. Find the action that checks another train.</p>
 <p class="row-meta">Semantic consistency</p>
 </li>
-<li id="screen-variation">
-<h3><a href="examples.html#screen-variation">Keep the start button familiar on a narrow phone</a></h3>
+<li id="screen-variation" tabindex="-1" aria-labelledby="title-screen-variation">
+<h3 id="title-screen-variation"><a href="examples.html#screen-variation">Keep the start button familiar on a narrow phone</a></h3>
 <p>Start walking directions to the taxi stand, rather than opening the list of steps. Follow that action as the layout narrows.</p>
 <p class="row-meta">Controlled variation</p>
 </li>
-<li id="screen-restraint">
-<h3><a href="examples.html#screen-restraint">Draw attention to the platform change</a></h3>
+<li id="screen-restraint" tabindex="-1" aria-labelledby="title-screen-restraint">
+<h3 id="title-screen-restraint"><a href="examples.html#screen-restraint">Draw attention to the platform change</a></h3>
 <p>A notice arrives just before boarding. What changed, and where should the rider go now?</p>
 <p class="row-meta">Restraint</p>
 </li>
-<li id="screen-density">
-<h3><a href="examples.html#screen-density">Give the timetable room to breathe</a></h3>
+<li id="screen-density" tabindex="-1" aria-labelledby="title-screen-density">
+<h3 id="title-screen-density"><a href="examples.html#screen-density">Give the timetable room to breathe</a></h3>
 <p>You’ll reach Kyoto Station at 08:25. Which train gets you to Nara soonest, and which track does it leave from?</p>
 <p class="row-meta">Information density</p>
 </li>
-<li id="screen-comparison">
-<h3><a href="examples.html#screen-comparison">Test alignment without favoring a fare layout</a></h3>
+<li id="screen-comparison" tabindex="-1" aria-labelledby="title-screen-comparison">
+<h3 id="title-screen-comparison"><a href="examples.html#screen-comparison">Test alignment without favoring a fare layout</a></h3>
 <p>How quickly can a rider find the express fee? Compare A and B within each screen and look for anything else that changes.</p>
 <p class="row-meta">Comparison integrity</p>
 </li>
 </ul>
 </section>
-<section id="shop">
-<header class="chapter"><h2>Online shop</h2><a href="#products">All products</a></header>
+<section id="shop" tabindex="-1" aria-labelledby="title-shop">
+<header class="chapter"><h2 id="title-shop">Online shop</h2><a href="#jump-shop">Back to products</a></header>
 <ul class="comparisons">
-<li id="shop-screen-economy">
-<h3><a href="examples.html#shop-screen-economy">One bag, two destinations</a></h3>
+<li id="shop-screen-economy" tabindex="-1" aria-labelledby="title-shop-screen-economy">
+<h3 id="title-shop-screen-economy"><a href="examples.html#shop-screen-economy">One bag, two destinations</a></h3>
 <p>One item will come to your door. You’ll collect the other. Which one carries the $6 fee?</p>
 <p class="row-meta">Visual economy</p>
 </li>
-<li id="shop-screen-hierarchy">
-<h3><a href="examples.html#shop-screen-hierarchy">Have the return code ready</a></h3>
+<li id="shop-screen-hierarchy" tabindex="-1" aria-labelledby="title-shop-screen-hierarchy">
+<h3 id="title-shop-screen-hierarchy"><a href="examples.html#shop-screen-hierarchy">Have the return code ready</a></h3>
 <p>You’ve booked a return and reached the counter. The clerk needs to scan your code.</p>
 <p class="row-meta">Hierarchy</p>
 </li>
-<li id="shop-screen-unity">
-<h3><a href="examples.html#shop-screen-unity">Read three orders as one packing queue</a></h3>
+<li id="shop-screen-unity" tabindex="-1" aria-labelledby="title-shop-screen-unity">
+<h3 id="title-shop-screen-unity"><a href="examples.html#shop-screen-unity">Read three orders as one packing queue</a></h3>
 <p>The queue is sorted by order number. Packers need to find every order due by 3 pm.</p>
 <p class="row-meta">Unity</p>
 </li>
-<li id="shop-screen-semantics">
-<h3><a href="examples.html#shop-screen-semantics">‘In stock’ isn’t a button</a></h3>
+<li id="shop-screen-semantics" tabindex="-1" aria-labelledby="title-shop-screen-semantics">
+<h3 id="title-shop-screen-semantics"><a href="examples.html#shop-screen-semantics">‘In stock’ isn’t a button</a></h3>
 <p>A shopper has picked the green Arc lamp. Which part of the product page adds it to the bag?</p>
 <p class="row-meta">Semantic consistency</p>
 </li>
-<li id="shop-screen-variation">
-<h3><a href="examples.html#shop-screen-variation">Keep Pay and Cancel recognisable when checkout narrows</a></h3>
+<li id="shop-screen-variation" tabindex="-1" aria-labelledby="title-shop-screen-variation">
+<h3 id="title-shop-screen-variation"><a href="examples.html#shop-screen-variation">Keep Pay and Cancel recognisable when checkout narrows</a></h3>
 <p>You open your hall measurements beside the order. With less room for the review, can you still check the cut and stop the order if the length is wrong?</p>
 <p class="row-meta">Controlled variation</p>
 </li>
-<li id="shop-screen-restraint">
-<h3><a href="examples.html#shop-screen-restraint">Find the price that just fell</a></h3>
+<li id="shop-screen-restraint" tabindex="-1" aria-labelledby="title-shop-screen-restraint">
+<h3 id="title-shop-screen-restraint"><a href="examples.html#shop-screen-restraint">Find the price that just fell</a></h3>
 <p>A saved item just dropped below its target price. Which item changed, and how much did the price fall?</p>
 <p class="row-meta">Restraint</p>
 </li>
-<li id="shop-screen-density">
-<h3><a href="examples.html#shop-screen-density">Fill the bag at one branch</a></h3>
+<li id="shop-screen-density" tabindex="-1" aria-labelledby="title-shop-screen-density">
+<h3 id="title-shop-screen-density"><a href="examples.html#shop-screen-density">Fill the bag at one branch</a></h3>
 <p>You need three Dune mugs and one Arc lamp today. Which branch has enough of both?</p>
 <p class="row-meta">Information density</p>
 </li>
-<li id="shop-screen-comparison">
-<h3><a href="examples.html#shop-screen-comparison">Would a price column help?</a></h3>
+<li id="shop-screen-comparison" tabindex="-1" aria-labelledby="title-shop-screen-comparison">
+<h3 id="title-shop-screen-comparison"><a href="examples.html#shop-screen-comparison">Would a price column help?</a></h3>
 <p>A shop team is testing whether aligning fees helps people find the extra cost of delivery today instead of in three to five days.</p>
 <p class="row-meta">Comparison integrity</p>
 </li>
 </ul>
 </section>
-<section id="studio">
-<header class="chapter"><h2>Audio studio</h2><a href="#products">All products</a></header>
+<section id="studio" tabindex="-1" aria-labelledby="title-studio">
+<header class="chapter"><h2 id="title-studio">Audio studio</h2><a href="#jump-studio">Back to products</a></header>
 <ul class="comparisons">
-<li id="studio-screen-economy">
-<h3><a href="examples.html#studio-screen-economy">Check the singer’s headphones</a></h3>
+<li id="studio-screen-economy" tabindex="-1" aria-labelledby="title-studio-screen-economy">
+<h3 id="title-studio-screen-economy"><a href="examples.html#studio-screen-economy">Check the singer’s headphones</a></h3>
 <p>Before the count-in, find the click level the singer will hear, not the drummer’s.</p>
 <p class="row-meta">Visual economy</p>
 </li>
-<li id="studio-screen-hierarchy">
-<h3><a href="examples.html#studio-screen-hierarchy">Keep a vocal take</a></h3>
+<li id="studio-screen-hierarchy" tabindex="-1" aria-labelledby="title-studio-screen-hierarchy">
+<h3 id="title-studio-screen-hierarchy"><a href="examples.html#studio-screen-hierarchy">Keep a vocal take</a></h3>
 <p>The singer has heard Take 8 and wants to save it before leaving the booth.</p>
 <p class="row-meta">Hierarchy</p>
 </li>
-<li id="studio-screen-unity">
-<h3><a href="examples.html#studio-screen-unity">Find the gap in the vocal</a></h3>
+<li id="studio-screen-unity" tabindex="-1" aria-labelledby="title-studio-screen-unity">
+<h3 id="title-studio-screen-unity"><a href="examples.html#studio-screen-unity">Find the gap in the vocal</a></h3>
 <p>Which section still needs an approved take before the singer goes home?</p>
 <p class="row-meta">Unity</p>
 </li>
-<li id="studio-screen-semantics">
-<h3><a href="examples.html#studio-screen-semantics">Start a room recording</a></h3>
+<li id="studio-screen-semantics" tabindex="-1" aria-labelledby="title-studio-screen-semantics">
+<h3 id="title-studio-screen-semantics"><a href="examples.html#studio-screen-semantics">Start a room recording</a></h3>
 <p>Both microphones are connected. Which control starts the take?</p>
 <p class="row-meta">Semantic consistency</p>
 </li>
-<li id="studio-screen-variation">
-<h3><a href="examples.html#studio-screen-variation">Listen without adding a loop</a></h3>
+<li id="studio-screen-variation" tabindex="-1" aria-labelledby="title-studio-screen-variation">
+<h3 id="title-studio-screen-variation"><a href="examples.html#studio-screen-variation">Listen without adding a loop</a></h3>
 <p>Try the Willow shaker on a wide panel, then a narrow one, without inserting it into Nightfall.</p>
 <p class="row-meta">Controlled variation</p>
 </li>
-<li id="studio-screen-restraint">
-<h3><a href="examples.html#studio-screen-restraint">Catch a moved entrance</a></h3>
+<li id="studio-screen-restraint" tabindex="-1" aria-labelledby="title-studio-screen-restraint">
+<h3 id="title-studio-screen-restraint"><a href="examples.html#studio-screen-restraint">Catch a moved entrance</a></h3>
 <p>The producer moved one cue. Tell the band which player comes in at a new time.</p>
 <p class="row-meta">Restraint</p>
 </li>
-<li id="studio-screen-density">
-<h3><a href="examples.html#studio-screen-density">Find the highest peak</a></h3>
+<li id="studio-screen-density" tabindex="-1" aria-labelledby="title-studio-screen-density">
+<h3 id="title-studio-screen-density"><a href="examples.html#studio-screen-density">Find the highest peak</a></h3>
 <p>Which drum mic came closest to zero during the sound check, even if it’s quieter now?</p>
 <p class="row-meta">Information density</p>
 </li>
-<li id="studio-screen-comparison">
-<h3><a href="examples.html#studio-screen-comparison">Test the alignment, not the highlight</a></h3>
+<li id="studio-screen-comparison" tabindex="-1" aria-labelledby="title-studio-screen-comparison">
+<h3 id="title-studio-screen-comparison"><a href="examples.html#studio-screen-comparison">Test the alignment, not the highlight</a></h3>
 <p>A and B show the same reverb settings. Does lining up the levels change how quickly you can find the track set to −12 dB?</p>
 <p class="row-meta">Comparison integrity</p>
 </li>
 </ul>
 </section>
-<footer><a href="#products">Back to products</a><a href="journeys.html">Follow a journey</a></footer>
+<footer><a href="#products">Back to products</a><a href="journeys.html">Browse journeys</a></footer>
 </main>
 </body>
 </html>

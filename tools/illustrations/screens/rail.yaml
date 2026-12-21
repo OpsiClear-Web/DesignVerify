@@ -1,27 +1,27 @@
 - id: economy
   title: "Keep the outward and return tickets distinct"
-  lead: "Find the car and seat for the trip back to Tokyo. Which borders help you match them to the train?"
+  lead: "Which car and two seats are booked on the 09:12 from Tokyo to Kyoto?"
   sample: |-
     <div class="sample ui">
       <div class="ui-row">
         <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>My trips</b></div>
-        <span class="ui-sub">Booking #58</span>
+        <span class="ui-sub">Booking #41</span>
       </div>
       <div class="ui-stack group">
         <span class="ui-label">Out · 14 May</span>
-        <div class="ui-row part"><b class="ui-title">Tokyo → Kyoto</b><b>09:33</b></div>
-        <div class="ui-row part"><span>Hikari 507</span><span>Car 6 · Seat 12A</span></div>
+        <div class="ui-row part"><b class="ui-title">Tokyo → Kyoto</b><b>09:12</b></div>
+        <div class="ui-row part"><span>Car 4</span><span>Seats 8A &amp; 8B</span></div>
       </div>
       <div class="ui-stack group">
         <span class="ui-label">Back · 17 May</span>
         <div class="ui-row part"><b class="ui-title">Kyoto → Tokyo</b><b>08:40</b></div>
-        <div class="ui-row part"><span>Hikari 506</span><span>Car 4 · Seat 7E</span></div>
+        <div class="ui-row part"><span>Car 6</span><span>Seats 7D &amp; 7E</span></div>
       </div>
       <span class="ui-action">Show both tickets</span>
     </div>
-  why: "The gap between dates separates the trips while each seat stays close to its departure."
+  why: "The gap between tickets separates the trips while each pair of seats stays close to its departure."
   risk: "A frame around every row competes with the boundary between tickets."
-  check: "At two widths, ask for the return car and seat; count hesitations and answers from the outward trip."
+  check: "At two widths, ask for the car and both seats on the 09:12 to Kyoto. Count hesitations and answers taken from the return ticket."
 
 - id: hierarchy
   title: "Put gate entry first"

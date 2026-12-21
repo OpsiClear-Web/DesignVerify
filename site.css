@@ -63,9 +63,10 @@ button.site-skip:is(:hover, :active, :focus-visible) { background: var(--site-pa
 .site-header { margin: 0; }
 .site-bar {
   box-sizing: border-box;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
+  column-gap: 16px;
   width: min(100% - 64px, 1600px);
   min-height: 72px;
   padding-block: 12px;
@@ -85,6 +86,7 @@ button.site-skip:is(:hover, :active, :focus-visible) { background: var(--site-pa
 }
 .site-header .site-brand {
   position: relative;
+  justify-self: start;
   gap: 8px;
   font-size: 1.25rem;
   font-weight: 900;
@@ -111,32 +113,23 @@ button.site-skip:is(:hover, :active, :focus-visible) { background: var(--site-pa
   box-sizing: content-box;
 }
 .site-links {
-  flex: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 0 clamp(16px, 2.2vw, 32px);
   font: 700 .75rem/1.333 var(--site-font);
   text-transform: uppercase;
   letter-spacing: .1em;
 }
 .site-header a:is(:hover, :active) { color: var(--site-accent); }
-.site-links a:is(:hover, :active, [aria-current="page"]) {
-  text-decoration: underline 2px;
+.site-links a:is(:hover, :active, [aria-current="page"], [aria-current="location"]) {
+  text-decoration: underline 1px;
   text-underline-offset: .45em;
 }
-@media (min-width: 761px) {
-  .site-links { padding-inline-start: 16px; }
-  .site-links a:first-child, .site-links a:last-child { margin-inline-start: auto; }
-  .site-links a:last-child {
-    min-height: 48px;
-    padding: 8px 28px;
-    background: var(--site-ink);
-    color: var(--site-paper);
-    border-radius: 2px;
-  }
-  .site-links a:last-child:is(:hover, :active) { background: var(--site-accent); }
+.site-links a:is([aria-current="page"], [aria-current="location"]) {
+  font-weight: 900;
+  text-decoration-thickness: 2px;
 }
 .site-skip:focus, .site-header a:focus-visible {
   outline: 3px solid var(--site-accent);
@@ -144,14 +137,15 @@ button.site-skip:is(:hover, :active, :focus-visible) { background: var(--site-pa
 }
 @media (max-width: 760px) {
   :root { --site-gutter: 16px; }
-  .site-bar { width: calc(100% - 2 * var(--site-gutter)); flex-direction: column; align-items: start; padding-block: 8px; }
-  .site-links { width: 100%; gap: 0; }
+  .site-bar { width: calc(100% - 2 * var(--site-gutter)); grid-template-columns: 1fr; padding-block: 8px; }
+  .site-links { justify-content: space-between; gap: 0; }
+  .site-links a:focus-visible { outline-offset: 1px; }
 }
 @media (max-width: 360px) {
   .site-links { letter-spacing: .02em; }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .site-header a:is(:hover, :active) { transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease); }
+  .site-header a:is(:hover, :active) { transition: color var(--site-fast) var(--site-ease); }
 }
 @media (forced-colors: active) {
   .site-skip:focus, .site-header a:focus-visible { outline-color: Highlight; }
