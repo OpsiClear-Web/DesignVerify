@@ -14,20 +14,55 @@
 <header class="intro">
 <div>
 <h1>Journeys</h1>
-<p>What happens to your seats if the connection drops? Follow a task through three steps, compare two design choices and decide how to test them.</p>
+<p>In the Medical EHR simulation, the wrong chart is open for a voicemail note. Follow the recovery, then compare two design choices and decide how to test them.</p>
 </div>
-<svg class="route-study" viewBox="0 0 320 136" aria-hidden="true">
-<path d="M28 68H192C242 68 228 26 272 26H292M192 68C242 68 228 110 272 110H292" fill="none" stroke="currentColor" stroke-width="2"/>
-<g fill="var(--site-accent)"><circle cx="28" cy="68" r="22"/><circle cx="106" cy="68" r="22"/><circle cx="184" cy="68" r="22"/></g>
-<g fill="white" stroke="currentColor" stroke-width="2"><circle cx="292" cy="26" r="22"/><circle cx="292" cy="110" r="22"/></g>
-<g text-anchor="middle" fill="white"><text x="28" y="74">1</text><text x="106" y="74">2</text><text x="184" y="74">3</text>
-<text fill="currentColor" x="292" y="32">A</text><text fill="currentColor" x="292" y="116">B</text></g>
-</svg>
+<ol class="review" aria-label="Recover from a chart mismatch">
+<li><strong>Stop</strong> D-2071 is open. Nothing is saved.</li>
+<li><strong>Match the request</strong> Find D-1042 and check the birth date, 12 Feb 1988.</li>
+<li><strong>Review and save</strong> One contact note goes to D-1042. No message is sent.</li>
+</ol>
 </header>
 <nav class="contents" id="challenges" tabindex="-1" aria-labelledby="title-challenges">
 <h2 id="title-challenges">Jump to a design challenge</h2>
-<a id="jump-challenge-shop-journey-discovery" href="#challenge-shop-journey-discovery">Discovery and exploration</a><a id="jump-challenge-studio-journey-onboarding" href="#challenge-studio-journey-onboarding">First-time onboarding</a><a id="jump-challenge-journey-comparison" href="#challenge-journey-comparison">Comparison and decision-making</a><a id="jump-challenge-shop-journey-disclosure" href="#challenge-shop-journey-disclosure">Progressive disclosure</a><a id="jump-challenge-journey-density" href="#challenge-journey-density">Information-dense workflows</a><a id="jump-challenge-shop-journey-storytelling" href="#challenge-shop-journey-storytelling">Visual storytelling</a><a id="jump-challenge-journey-responsive" href="#challenge-journey-responsive">Responsive adaptation</a><a id="jump-challenge-studio-journey-motion" href="#challenge-studio-journey-motion">Motion and spatial continuity</a><a id="jump-challenge-studio-journey-accessibility" href="#challenge-studio-journey-accessibility">Accessible alternatives</a><a id="jump-challenge-journey" href="#challenge-journey">Failure and recovery</a><a id="jump-challenge-journey-change" href="#challenge-journey-change">Change and undo</a><a id="jump-challenge-journey-handoff" href="#challenge-journey-handoff">Handoff</a>
+<a id="jump-challenge-journey" href="#challenge-journey">Failure and recovery</a><a id="jump-challenge-shop-journey-discovery" href="#challenge-shop-journey-discovery">Discovery and exploration</a><a id="jump-challenge-studio-journey-onboarding" href="#challenge-studio-journey-onboarding">First-time onboarding</a><a id="jump-challenge-journey-comparison" href="#challenge-journey-comparison">Comparison and decision-making</a><a id="jump-challenge-shop-journey-disclosure" href="#challenge-shop-journey-disclosure">Progressive disclosure</a><a id="jump-challenge-journey-density" href="#challenge-journey-density">Information-dense workflows</a><a id="jump-challenge-shop-journey-storytelling" href="#challenge-shop-journey-storytelling">Visual storytelling</a><a id="jump-challenge-journey-responsive" href="#challenge-journey-responsive">Responsive adaptation</a><a id="jump-challenge-studio-journey-motion" href="#challenge-studio-journey-motion">Motion and spatial continuity</a><a id="jump-challenge-studio-journey-accessibility" href="#challenge-studio-journey-accessibility">Accessible alternatives</a><a id="jump-challenge-journey-change" href="#challenge-journey-change">Change and undo</a><a id="jump-challenge-journey-handoff" href="#challenge-journey-handoff">Handoff</a>
 </nav>
+<section id="challenge-journey" tabindex="-1" aria-labelledby="title-challenge-journey">
+<header class="chapter"><h2 id="title-challenge-journey">Failure and recovery</h2><a href="#jump-challenge-journey">Back to challenges</a></header>
+<ul class="stories">
+<li id="ehr-journey" tabindex="-1" aria-labelledby="title-ehr-journey">
+<div>
+<h3 id="title-ehr-journey"><a href="examples.html#ehr-journey">Which Mira Bell gets the contact note?</a></h3>
+<p>You left a voicemail reminder for Mira Bell’s appointment on 16 June at 10:30. Record the call once. In this fictional exercise, the chart open on screen belongs to another Mira Bell.</p>
+<p class="row-meta">Medical EHR</p>
+</div>
+<ol class="route"><li>Stop at the wrong chart</li><li>Open D-1042 and review</li><li>Trace the saved note</li></ol>
+</li>
+<li id="journey" tabindex="-1" aria-labelledby="title-journey">
+<div>
+<h3 id="title-journey"><a href="examples.html#journey">Keep two seats together through a disconnect</a></h3>
+<p>Book seats 8A and 8B in Car 4 from Tokyo to Kyoto. The connection drops before the request leaves the device.</p>
+<p class="row-meta">Rail</p>
+</div>
+<ol class="route"><li>Recover the draft</li><li>Recheck before paying</li><li>Match the booking on return</li></ol>
+</li>
+<li id="shop-journey" tabindex="-1" aria-labelledby="title-shop-journey">
+<div>
+<h3 id="title-shop-journey"><a href="examples.html#shop-journey">Pick up two Dune mugs and pay once</a></h3>
+<p>A returning shopper wants two $24 mugs from East Market. With Pay focused, they press Enter twice. The payment reply never arrives.</p>
+<p class="row-meta">Online shop</p>
+</div>
+<ol class="route"><li>Review the pickup address</li><li>Recover the missing reply</li><li>Reopen Orders</li></ol>
+</li>
+<li id="studio-journey" tabindex="-1" aria-labelledby="title-studio-journey">
+<div>
+<h3 id="title-studio-journey"><a href="examples.html#studio-journey">Finish both Nightfall exports</a></h3>
+<p>Export the dry vocal and the full mix from Nightfall, Mix 12. The Hall reverb fails to load partway through.</p>
+<p class="row-meta">Audio studio</p>
+</div>
+<ol class="route"><li>Choose both outputs</li><li>Resume only the full mix</li><li>Reopen the two WAVs</li></ol>
+</li>
+</ul>
+</section>
 <section id="challenge-shop-journey-discovery" tabindex="-1" aria-labelledby="title-challenge-shop-journey-discovery">
 <header class="chapter"><h2 id="title-challenge-shop-journey-discovery">Discovery and exploration</h2><a href="#jump-challenge-shop-journey-discovery">Back to challenges</a></header>
 <ul class="stories">
@@ -57,6 +92,14 @@
 <section id="challenge-journey-comparison" tabindex="-1" aria-labelledby="title-challenge-journey-comparison">
 <header class="chapter"><h2 id="title-challenge-journey-comparison">Comparison and decision-making</h2><a href="#jump-challenge-journey-comparison">Back to challenges</a></header>
 <ul class="stories">
+<li id="ehr-journey-comparison" tabindex="-1" aria-labelledby="title-ehr-journey-comparison">
+<div>
+<h3 id="title-ehr-journey-comparison"><a href="examples.html#ehr-journey-comparison">Find half an hour for a room and an interpreter</a></h3>
+<p>Draft the earliest 30-minute appointment on 18 June using the demo clinic’s two rooms. Both rooms have half an hour free, but only one shares that whole stretch with the interpreter.</p>
+<p class="row-meta">Medical EHR</p>
+</div>
+<ol class="route"><li>Line up the free times</li><li>Count only shared minutes</li><li>Check the draft, not a booking</li></ol>
+</li>
 <li id="journey-comparison" tabindex="-1" aria-labelledby="title-journey-comparison">
 <div>
 <h3 id="title-journey-comparison"><a href="examples.html#journey-comparison">Find the cheapest train that makes it by noon</a></h3>
@@ -83,6 +126,14 @@
 <section id="challenge-journey-density" tabindex="-1" aria-labelledby="title-challenge-journey-density">
 <header class="chapter"><h2 id="title-challenge-journey-density">Information-dense workflows</h2><a href="#jump-challenge-journey-density">Back to challenges</a></header>
 <ul class="stories">
+<li id="ehr-journey-density" tabindex="-1" aria-labelledby="title-ehr-journey-density">
+<div>
+<h3 id="title-ehr-journey-density"><a href="examples.html#ehr-journey-density">Find the last signed form, not the last upload</a></h3>
+<p>In demo chart D-3086, open the most recently signed address form. The two files added today are a draft and a scan signed six days ago.</p>
+<p class="row-meta">Medical EHR</p>
+</div>
+<ol class="route"><li>Narrow the chart to address forms</li><li>Sort by signature date</li><li>Check the file in its chart</li></ol>
+</li>
 <li id="journey-density" tabindex="-1" aria-labelledby="title-journey-density">
 <div>
 <h3 id="title-journey-density"><a href="examples.html#journey-density">Set a platform alert for the right train</a></h3>
@@ -135,6 +186,14 @@
 <section id="challenge-studio-journey-accessibility" tabindex="-1" aria-labelledby="title-challenge-studio-journey-accessibility">
 <header class="chapter"><h2 id="title-challenge-studio-journey-accessibility">Accessible alternatives</h2><a href="#jump-challenge-studio-journey-accessibility">Back to challenges</a></header>
 <ul class="stories">
+<li id="ehr-journey-accessibility" tabindex="-1" aria-labelledby="title-ehr-journey-accessibility">
+<div>
+<h3 id="title-ehr-journey-accessibility"><a href="examples.html#ehr-journey-accessibility">Move the map ahead of the checklist without dragging</a></h3>
+<p>A clinic’s draft welcome pack has three pages. Put the map second, leaving the letter first. A staff member using a keyboard and a screen reader needs the same result as someone dragging a page.</p>
+<p class="row-meta">Medical EHR</p>
+</div>
+<ol class="route"><li>Start from the page name</li><li>Choose a neighbour</li><li>Hear where the map landed</li></ol>
+</li>
 <li id="studio-journey-accessibility" tabindex="-1" aria-labelledby="title-studio-journey-accessibility">
 <div>
 <h3 id="title-studio-journey-accessibility"><a href="examples.html#studio-journey-accessibility">Send talkback only to the booth</a></h3>
@@ -145,38 +204,17 @@
 </li>
 </ul>
 </section>
-<section id="challenge-journey" tabindex="-1" aria-labelledby="title-challenge-journey">
-<header class="chapter"><h2 id="title-challenge-journey">Failure and recovery</h2><a href="#jump-challenge-journey">Back to challenges</a></header>
-<ul class="stories">
-<li id="journey" tabindex="-1" aria-labelledby="title-journey">
-<div>
-<h3 id="title-journey"><a href="examples.html#journey">Keep two seats together through a disconnect</a></h3>
-<p>Book seats 8A and 8B in Car 4 from Tokyo to Kyoto. The connection drops before the request leaves the device.</p>
-<p class="row-meta">Rail</p>
-</div>
-<ol class="route"><li>Recover the draft</li><li>Recheck before paying</li><li>Match the booking on return</li></ol>
-</li>
-<li id="shop-journey" tabindex="-1" aria-labelledby="title-shop-journey">
-<div>
-<h3 id="title-shop-journey"><a href="examples.html#shop-journey">Pick up two Dune mugs and pay once</a></h3>
-<p>A returning shopper wants two $24 mugs from East Market. With Pay focused, they press Enter twice. The payment reply never arrives.</p>
-<p class="row-meta">Online shop</p>
-</div>
-<ol class="route"><li>Review the pickup address</li><li>Recover the missing reply</li><li>Reopen Orders</li></ol>
-</li>
-<li id="studio-journey" tabindex="-1" aria-labelledby="title-studio-journey">
-<div>
-<h3 id="title-studio-journey"><a href="examples.html#studio-journey">Finish both Nightfall exports</a></h3>
-<p>Export the dry vocal and the full mix from Nightfall, Mix 12. The Hall reverb fails to load partway through.</p>
-<p class="row-meta">Audio studio</p>
-</div>
-<ol class="route"><li>Choose both outputs</li><li>Resume only the full mix</li><li>Reopen the two WAVs</li></ol>
-</li>
-</ul>
-</section>
 <section id="challenge-journey-change" tabindex="-1" aria-labelledby="title-challenge-journey-change">
 <header class="chapter"><h2 id="title-challenge-journey-change">Change and undo</h2><a href="#jump-challenge-journey-change">Back to challenges</a></header>
 <ul class="stories">
+<li id="ehr-journey-change" tabindex="-1" aria-labelledby="title-ehr-journey-change">
+<div>
+<h3 id="title-ehr-journey-change"><a href="examples.html#ehr-journey-change">Cancel a move without cancelling the appointment</a></h3>
+<p>The desk is considering moving demo appointment B24 from 14:00 to 14:30 on 20 June. At review, the caller decides to keep 14:00. Back out without releasing the original slot.</p>
+<p class="row-meta">Medical EHR</p>
+</div>
+<ol class="route"><li>Separate the draft from the booking</li><li>Choose to keep 14:00</li><li>Undo only the draft removal</li></ol>
+</li>
 <li id="journey-change" tabindex="-1" aria-labelledby="title-journey-change">
 <div>
 <h3 id="title-journey-change"><a href="examples.html#journey-change">Undo a gate change without losing a new meeting time</a></h3>
@@ -206,6 +244,14 @@
 <section id="challenge-journey-handoff" tabindex="-1" aria-labelledby="title-challenge-journey-handoff">
 <header class="chapter"><h2 id="title-challenge-journey-handoff">Handoff</h2><a href="#jump-challenge-journey-handoff">Back to challenges</a></header>
 <ul class="stories">
+<li id="ehr-journey-handoff" tabindex="-1" aria-labelledby="title-ehr-journey-handoff">
+<div>
+<h3 id="title-ehr-journey-handoff"><a href="examples.html#ehr-journey-handoff">Recover a missing page without a second request</a></h3>
+<p>Page 2 of demo batch B62 scanned blank. Intake asks Scanning to replace just that page. The request arrives, but the reply never reaches Intake. Find out who has the work and get the corrected batch back.</p>
+<p class="row-meta">Medical EHR</p>
+</div>
+<ol class="route"><li>Send the gap, not the whole batch</li><li>Look up the existing request</li><li>Follow the page back to Intake</li></ol>
+</li>
 <li id="journey-handoff" tabindex="-1" aria-labelledby="title-journey-handoff">
 <div>
 <h3 id="title-journey-handoff"><a href="examples.html#journey-handoff">Share a pickup plan, not a ticket</a></h3>

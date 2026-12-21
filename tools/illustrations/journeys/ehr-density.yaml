@@ -1,0 +1,95 @@
+title: "Find the last signed form, not the last upload"
+lead: "In demo chart D-3086, open the most recently signed address form. The two files added today are a draft and a scan signed six days ago."
+steps:
+  - title: "Narrow the chart to address forms"
+    sample: |-
+      <div class="sample ui" style="font-variant-numeric:tabular-nums">
+        <div class="ui-stack"><b>D-3086 · 21 June</b><span>Address forms · 5 of 12 files</span></div>
+        <span class="ui-secondary">Clear address filter</span>
+        <div class="ui-stack">
+          <span class="ui-sub">Added newest first · Ties by file A–Z</span>
+          <table class="ui-table">
+            <thead><tr><th>File</th><th>Signed</th><th>Added</th></tr></thead>
+            <tbody>
+              <tr><th>F37</th><td>15&nbsp;Jun</td><td>21&nbsp;Jun</td></tr>
+              <tr><th>F38</th><td>Draft</td><td>21&nbsp;Jun</td></tr>
+              <tr><th>F36</th><td>18&nbsp;Jun</td><td>20&nbsp;Jun</td></tr>
+              <tr><th>F35</th><td>19&nbsp;Jun</td><td>19&nbsp;Jun</td></tr>
+              <tr><th>F33</th><td>18&nbsp;Jun</td><td>18&nbsp;Jun</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <span class="ui-action">Show signed only</span>
+      </div>
+    why: "The active filter and count explain which seven files are out of view before the desk excludes the draft."
+    rule: "state-active-filters"
+  - title: "Sort by signature date"
+    sample: |-
+      <div class="sample ui" style="font-variant-numeric:tabular-nums">
+        <div class="ui-stack"><b>D-3086 · 4 of 12 files</b><span>Address forms · Signed only</span></div>
+        <div class="ui-line"><span class="ui-secondary">All types</span><span class="ui-secondary">Include drafts</span></div>
+        <div class="ui-stack">
+          <span class="ui-sub">Signed newest first · Ties by file A–Z</span>
+          <table class="ui-table">
+            <thead><tr><th>File</th><th>Signed</th><th>Added</th></tr></thead>
+            <tbody>
+              <tr class="ui-highlight"><th><b>F35</b></th><td><b>19&nbsp;Jun</b></td><td>19&nbsp;Jun</td></tr>
+              <tr><th>F33</th><td>18&nbsp;Jun</td><td>18&nbsp;Jun</td></tr>
+              <tr><th>F36</th><td>18&nbsp;Jun</td><td>20&nbsp;Jun</td></tr>
+              <tr><th>F37</th><td>15&nbsp;Jun</td><td>21&nbsp;Jun</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <span class="ui-action">Open F35</span>
+      </div>
+    why: "F35 rises to the top, and the file code breaks the tie on 18 June so F33 stays ahead of F36 after a refresh."
+    rule: "state-sort-stability"
+  - title: "Check the file in its chart"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><span class="ui-sub">D-3086 · Address forms</span><b class="ui-title">F35 · Signed</b></div>
+        <div class="ui-panel ui-stack"><div class="ui-row"><span>Signed</span><b>19&nbsp;June</b></div><div class="ui-row"><span>Added</span><span>19&nbsp;June</span></div></div>
+        <div class="ui-stack"><span>1 of 4 · Signed newest first</span><span class="ui-secondary">Back to 4 signed forms</span></div>
+      </div>
+    why: "The file view keeps the chart number, position and return path visible so the desk can resume the same comparison."
+    rule: "state-orientation"
+risk: "F37 arrived today but carries the oldest signature in this set. Calling both columns “Date” could send staff to an outdated form even when the sort works perfectly."
+question: "Does every row need both dates?"
+options:
+  - title: "Line up both dates"
+    sample: |-
+      <div class="sample ui" style="font-variant-numeric:tabular-nums">
+        <div class="ui-stack"><b>D-3086 · Address forms</b><span>Signed only · Newest signature first</span></div>
+        <table class="ui-table">
+          <thead><tr><th>File</th><th>Signed</th><th>Added</th></tr></thead>
+          <tbody>
+            <tr><th>F35</th><td>19&nbsp;Jun</td><td>19&nbsp;Jun</td></tr>
+            <tr><th>F33</th><td>18&nbsp;Jun</td><td>18&nbsp;Jun</td></tr>
+            <tr><th>F36</th><td>18&nbsp;Jun</td><td>20&nbsp;Jun</td></tr>
+            <tr><th>F37</th><td>15&nbsp;Jun</td><td>21&nbsp;Jun</td></tr>
+          </tbody>
+        </table>
+        <span class="ui-action">Open F35</span>
+      </div>
+    why: "The aligned columns reveal F37’s six-day delay but put two plausible dates beside each file."
+    rule: "space-alignment-axes"
+  - title: "Start with signatures alone"
+    sample: |-
+      <div class="sample ui" style="font-variant-numeric:tabular-nums">
+        <div class="ui-stack"><b>D-3086 · Address forms</b><span>Signed only · Newest signature first</span></div>
+        <table class="ui-table">
+          <thead><tr><th>File</th><th>Signed</th></tr></thead>
+          <tbody>
+            <tr><th>F35</th><td>19&nbsp;Jun</td></tr>
+            <tr><th>F33</th><td>18&nbsp;Jun</td></tr>
+            <tr><th>F36</th><td>18&nbsp;Jun</td></tr>
+            <tr><th>F37</th><td>15&nbsp;Jun</td></tr>
+          </tbody>
+        </table>
+        <span class="ui-secondary">Show dates added</span>
+        <span class="ui-action">Open F35</span>
+      </div>
+    why: "One date removes a competing cue, but spotting a late scan takes another step."
+    rule: "state-staged-disclosure"
+choice: "Keep both dates when staff reconcile incoming scans as often as they check signatures. For signature lookups alone, start with a single date."
+check: "In each layout, ask for the latest signature and then the last signed file added: expect F35 and F37 respectively. Count wrong files and time both lookups. Prefer one date if it cuts errors without slowing the combined task. Return from F35 and refresh with the files arriving in reverse order: the filters should still leave four files, with F33 before F36."

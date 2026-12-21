@@ -1,0 +1,60 @@
+title: "Cancel a move without cancelling the appointment"
+lead: "The desk is considering moving demo appointment B24 from 14:00 to 14:30 on 20 June. At review, the caller decides to keep 14:00. Back out without releasing the original slot."
+steps:
+  - title: "Separate the draft from the booking"
+    sample: |-
+      <div class="sample ui">
+        <b class="ui-title">B24 · 20 June</b>
+        <div class="ui-row"><b>Booked</b><b>14:00</b></div>
+        <div class="ui-panel ui-stack">
+          <b>Proposed time · Not held</b>
+          <div class="ui-line"><span class="ui-toggle is-on">14:30 · Selected</span><span class="ui-toggle">15:00</span></div>
+        </div>
+        <span class="ui-action">Review move</span>
+      </div>
+    why: "Selecting 14:30 changes the draft, while the booking still says 14:00."
+    rule: "state-component-states"
+  - title: "Choose to keep 14:00"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">Move B24?</b><span>20 June · Desk calendar</span></div>
+        <div class="ui-panel ui-stack"><div class="ui-row"><span>Booked</span><b>14:00</b></div><div class="ui-row"><span>Proposed</span><b>14:30</b></div></div>
+        <span>Moving releases 14:00 for someone else. Neither choice sends a message.</span>
+        <div class="ui-stack"><span class="ui-secondary ui-focus">Keep 14:00</span><span class="ui-secondary">Move to 14:30</span></div>
+      </div>
+    why: "The two choices name the resulting times, and the desk can see what would happen to the original slot before releasing it."
+    rule: "state-consequences"
+  - title: "Undo only the draft removal"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>Desk calendar · 20 June</b><span class="ui-sub">Move cancelled</span></div>
+        <div class="ui-panel ui-stack"><b class="ui-title">B24 · Still booked</b><b class="ui-value">14:00</b><span>No message sent.</span></div>
+        <div class="ui-stack"><span class="ui-secondary">Restore 14:30 draft</span><span class="ui-sub">Checks availability again. Does not move B24.</span></div>
+      </div>
+    why: "If staff backed out by mistake, they can recover the proposed time for another review without changing the booking."
+    rule: "state-undo-over-confirm"
+risk: "A bare Cancel could mean dropping the proposal or cancelling B24 itself. Restoring a draft must not take a slot that someone else has since booked."
+question: "How should the desk recognise the way out of review?"
+options:
+  - title: "Put the outcome on each button"
+    sample: |-
+      <div class="sample ui">
+        <b>Move B24 · 20 June</b>
+        <div class="ui-stack"><span>Booked 14:00 · Proposed 14:30</span><span>Moving releases 14:00.</span></div>
+        <div class="ui-stack"><span class="ui-secondary">Keep 14:00</span><span class="ui-secondary">Move to 14:30</span></div>
+        <span class="ui-sub">No message will be sent.</span>
+      </div>
+    why: "Each button makes sense when read alone, but someone looking for the familiar word Cancel may pause."
+    rule: "state-action-labels"
+  - title: "Explain Cancel move in place"
+    sample: |-
+      <div class="sample ui">
+        <b>Move B24 · 20 June</b>
+        <div class="ui-stack"><span>Booked 14:00 · Proposed 14:30</span><span>Moving releases 14:00.</span></div>
+        <div class="ui-stack"><span>Cancel move keeps B24 at 14:00.</span><span class="ui-secondary">Cancel move</span><span class="ui-secondary">Move to 14:30</span></div>
+        <span class="ui-sub">No message will be sent.</span>
+      </div>
+    why: "The explanation pairs a familiar command with this booking’s time, but staff scanning only the buttons can miss the reassurance."
+    rule: "state-contextual-help"
+choice: "Use Keep 14:00 when staff often navigate by button names alone. Try Cancel move with the explanation if that is how the desk describes backing out."
+check: "Ask what each choice will do, then alternate requests to keep and move B24. Count wrong predictions and unintended changes. Prefer Cancel move if it reduces hesitation without increasing either error. After backing out, reload the calendar: B24 must still occupy only 14:00, with no outgoing message. Book 14:30 for a different demo visit and restore the draft. Expect a conflict, not a second booking or a move."

@@ -1,0 +1,455 @@
+- id: state-component-states
+  title: "Keep a room conflict on the draft"
+  lead: "Try extending Room 2’s booking to 17:00. The next booking starts at 16:30. Which hours are still on the calendar?"
+  do: |-
+    <div class="sample ui">
+      <b>Room 2 · 16 June</b>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>09:00–16:00</b><span class="ui-tag">Saved</span></div>
+        <span>Next booking · 16:30</span>
+      </div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <b>New end time</b>
+        <div class="ui-field ui-focus" style="border-color:var(--red)">17:00</div>
+        <b class="ui-bad">Not saved. End by 16:30.</b>
+      </div>
+      <span class="ui-secondary">Discard change</span>
+    </div>
+  why: "The error sits with the focused end time. The saved booking still ends at 16:00."
+  avoid: |-
+    <div class="sample ui">
+      <b>Room 2 · 16 June</b>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>09:00–16:00</b><b class="ui-bad">Conflict</b></div>
+        <span>Next booking · 16:30</span>
+        <b class="ui-bad">Not saved. End by 16:30.</b>
+      </div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <b>New end time</b>
+        <div class="ui-field ui-focus">17:00</div>
+      </div>
+      <span class="ui-secondary">Discard change</span>
+    </div>
+  risk: "The valid 09:00–16:00 booking now looks like the one that failed. A clerk could try to book it again."
+
+- id: state-target-size
+  title: "Make the print-size label tappable"
+  lead: "At the intake kiosk, tap just below the words ‘Large print’ to enlarge the form. The ring marks the tap."
+  do: |-
+    <div class="sample ui">
+      <b>Intake form · Text size</b>
+      <div class="ui-stack">
+        <svg width="184" height="60" viewBox="0 0 184 60" role="img" aria-label="A tap below Large print lands inside the dashed area around both the label and its checkbox.">
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="6" width="176" height="48" rx="5" stroke-dasharray="5 3"/>
+            <rect x="18" y="22" width="16" height="16" rx="2"/>
+            <circle cx="86" cy="43" r="5"/>
+          </g>
+          <text x="48" y="31" fill="currentColor" font-size="16">Large print</text>
+        </svg>
+        <span class="ui-sub">Dashed target · 176&nbsp;×&nbsp;48&nbsp;CSS&nbsp;px</span>
+      </div>
+      <div class="ui-panel ui-stack"><span>After tap · Large print on</span><b class="ui-value">Your visit</b></div>
+    </div>
+  why: "The label and its padding activate the checkbox. Both dimensions exceed the local 44 CSS px touch minimum."
+  avoid: |-
+    <div class="sample ui">
+      <b>Intake form · Text size</b>
+      <div class="ui-stack">
+        <svg width="184" height="60" viewBox="0 0 184 60" role="img" aria-label="The same tap below Large print misses the dashed area around just the checkbox.">
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="15" y="19" width="22" height="22" rx="3" stroke-dasharray="5 3"/>
+            <rect x="18" y="22" width="16" height="16" rx="2"/>
+            <circle cx="86" cy="43" r="5"/>
+          </g>
+          <text x="48" y="31" fill="currentColor" font-size="16">Large print</text>
+        </svg>
+        <span class="ui-sub">Dashed target · 22&nbsp;×&nbsp;22&nbsp;CSS&nbsp;px</span>
+      </div>
+      <div class="ui-panel ui-stack"><span>After tap · Large print off</span><b>Your visit</b></div>
+    </div>
+  risk: "Only the square responds. The reader who needs larger type must aim at the smallest part of the row."
+  variants:
+    - key: mixed-input
+      title: "Keep dates touchable after a mouse click"
+      lead: "On a touchscreen laptop, click 16 June with the mouse. Then tap 18 CSS px below the centre of 17 to see the next day’s appointments."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>June</b><span class="ui-tag">Mouse + touch</span></div>
+          <div class="ui-stack">
+            <span class="ui-label">After clicking 16</span>
+            <svg width="160" height="56" viewBox="0 0 160 56" role="img" aria-label="16 June is selected. The tap ring below 17 falls inside its 48 by 48 date button.">
+              <g fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="4" width="48" height="48" rx="5"/>
+                <rect x="56" y="4" width="48" height="48" rx="5" stroke-width="3"/>
+                <rect x="108" y="4" width="48" height="48" rx="5"/>
+                <path d="M69 41h22" stroke-width="3"/>
+                <circle cx="132" cy="46" r="3"/>
+              </g>
+              <g fill="currentColor" text-anchor="middle" font-size="16"><text x="28" y="33">15</text><text x="80" y="33">16</text><text x="132" y="33">17</text></g>
+            </svg>
+            <span class="ui-sub">Date targets · 48&nbsp;×&nbsp;48&nbsp;CSS&nbsp;px</span>
+          </div>
+          <div class="ui-panel ui-stack"><span>After tapping 17</span><b>17 June · 6 appointments</b></div>
+        </div>
+      why: "The 48 px dates stay above the local 44 px touch minimum even after a mouse click. The low tap opens 17 June."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>June</b><span class="ui-tag">Mouse + touch</span></div>
+          <div class="ui-stack">
+            <span class="ui-label">After clicking 16</span>
+            <svg width="160" height="56" viewBox="0 0 160 56" role="img" aria-label="16 June is selected. The tap ring falls below the smaller button for 17 June.">
+              <g fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="16" y="16" width="24" height="24" rx="4"/>
+                <rect x="68" y="16" width="24" height="24" rx="4" stroke-width="3"/>
+                <rect x="120" y="16" width="24" height="24" rx="4"/>
+                <path d="M72 36h16"/>
+                <circle cx="132" cy="46" r="3"/>
+              </g>
+              <g fill="currentColor" text-anchor="middle" font-size="16"><text x="28" y="33">15</text><text x="80" y="33">16</text><text x="132" y="33">17</text></g>
+            </svg>
+            <span class="ui-sub">Date targets · 24&nbsp;×&nbsp;24&nbsp;CSS&nbsp;px</span>
+          </div>
+          <div class="ui-panel ui-stack"><span>After tapping 17</span><b>16 June · 9 appointments</b></div>
+        </div>
+      risk: "The dates shrink to the 24 px pointer minimum after a click. Touch is still available, but the same tap leaves 16 June’s list in view."
+
+- id: state-pointer-cancellation
+  title: "Wait before logging an acknowledgement"
+  lead: "Press Acknowledge on a room closure alert, then slide off and release to reread it before signing off."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Facilities alert</span><b>Room 4 closed · 18 June</b></div>
+      <svg width="196" height="62" viewBox="0 0 196 62" role="img" aria-label="Press inside Acknowledge, move right and release outside the button.">
+        <rect x="2" y="4" width="132" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="68" y="28" font-size="16" text-anchor="middle" fill="currentColor">Acknowledge</text>
+        <circle cx="83" cy="44" r="5" fill="currentColor"/>
+        <path d="M92 44h73m-8-7 8 7-8 7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="180" cy="44" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <div class="ui-list">
+        <div class="ui-row"><span>Press</span><b>Pending</b></div>
+        <div class="ui-row"><span>Release outside</span><b>Pending</b></div>
+      </div>
+      <div class="ui-panel">No acknowledgement logged</div>
+    </div>
+  why: "Only a release on the button would acknowledge the closure. Sliding off leaves the alert pending."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Facilities alert</span><b>Room 4 closed · 18 June</b></div>
+      <svg width="196" height="62" viewBox="0 0 196 62" role="img" aria-label="The press inside Acknowledge is logged before the pointer moves right and releases outside.">
+        <rect x="2" y="4" width="132" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="68" y="28" font-size="16" text-anchor="middle" fill="currentColor">Acknowledge</text>
+        <circle cx="83" cy="44" r="5" fill="currentColor"/>
+        <path d="M92 44h73m-8-7 8 7-8 7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="180" cy="44" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <div class="ui-list">
+        <div class="ui-row"><span>Press</span><b>Acknowledged</b></div>
+        <div class="ui-row"><span>Release outside</span><b>Acknowledged</b></div>
+      </div>
+      <div class="ui-panel">Acknowledgement logged · Final</div>
+    </div>
+  risk: "Pressing down creates a permanent entry. Pulling away can’t stop the log from saying the clerk acknowledged the closure."
+
+- id: state-target-placement
+  title: "Give Rotate room beside a scan"
+  lead: "Aim for Rotate to straighten page 2 of an intake packet. The ring marks the same tap in each layout."
+  do: |-
+    <div class="sample ui">
+      <b>Intake packet · Page 2 of 3</b>
+      <div class="ui-panel ui-line">
+        <svg width="76" height="54" viewBox="0 0 76 54" role="img" aria-label="The scanned page is on its side.">
+          <rect x="2" y="2" width="72" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M15 43V20" stroke="currentColor" stroke-width="5"/><path d="M29 43V11m10 32V11m10 32V11m10 32V23" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <span>Sideways</span>
+      </div>
+      <svg width="192" height="118" viewBox="0 0 192 118" role="img" aria-label="The tap falls inside a wide Rotate button. Remove sits in a separate row away from the edge.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="2" width="188" height="48" rx="6"/>
+          <rect x="36" y="70" width="120" height="44" rx="6"/>
+          <circle cx="113" cy="40" r="5"/>
+        </g>
+        <g text-anchor="middle" font-size="16" fill="currentColor"><text x="96" y="26">Rotate</text><text x="96" y="98">Remove</text></g>
+      </svg>
+      <b>Page 2 upright · 3 pages</b>
+    </div>
+  why: "Rotate spans the scan area. An off-centre tap still turns the page, with a gap before Remove."
+  avoid: |-
+    <div class="sample ui">
+      <b>Intake packet · Page 2 of 3</b>
+      <div class="ui-panel ui-line">
+        <svg width="76" height="54" viewBox="0 0 76 54" role="img" aria-label="The scanned page is on its side.">
+          <rect x="2" y="2" width="72" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M15 43V20" stroke="currentColor" stroke-width="5"/><path d="M29 43V11m10 32V11m10 32V11m10 32V23" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <span>Sideways</span>
+      </div>
+      <svg width="192" height="54" viewBox="0 0 192 54" role="img" aria-label="The same tap falls inside Remove, immediately to the right of Rotate.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="2" width="188" height="48" rx="6"/><path d="M96 2v48"/>
+          <circle cx="113" cy="40" r="5"/>
+        </g>
+        <g text-anchor="middle" font-size="16" fill="currentColor"><text x="49" y="26">Rotate</text><text x="143" y="26">Remove</text></g>
+      </svg>
+      <b>Page 2 removed · 2 pages left</b>
+    </div>
+  risk: "Both buttons are large enough, but sharing an edge turns a rightward miss into a removal."
+
+- id: state-primary-actions
+  title: "Keep Reopen beside the completed form"
+  lead: "Intake staff usually open the next form. This time they marked form I-12 complete before checking page 2."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Form I-12</b><span class="ui-tag">Complete</span></div>
+      <div class="ui-stack"><span>2 scanned pages</span><span class="ui-secondary">Reopen form</span></div>
+      <span class="ui-action">Open next form</span>
+      <div class="ui-box ui-stack">
+        <b class="ui-secondary">More actions ▴</b>
+        <span class="ui-toggle">View history</span><span class="ui-toggle">Print cover sheet</span>
+      </div>
+    </div>
+  why: "Complete reports a state. Reopen form reverses it without a menu search, and the usual next step still stands out."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Form I-12</b><span class="ui-secondary">Complete</span></div>
+      <span>2 scanned pages</span>
+      <div class="ui-stack"><span class="ui-secondary">View history</span><span class="ui-secondary">Print cover sheet</span><span class="ui-secondary">Open next form</span></div>
+      <div class="ui-box ui-stack">
+        <b class="ui-secondary">More actions ▴</b>
+        <span>Change status › Reopen form</span>
+      </div>
+    </div>
+  risk: "Complete looks like another command. The clerk has to pass the next form and dig through Change status to correct the mistake."
+
+- id: state-navigation-shape
+  title: "Test the route to a free room"
+  lead: "Room 2 is closed. Compare three menus by asking new reception staff to find another room for a 10:00 visit."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><span class="ui-label">Trial prompt</span><b>Which other room is free at 10:00?</b></div>
+      <span class="ui-sub">Example first attempts · one per menu</span>
+      <div class="ui-list">
+        <div class="ui-stack"><b>Room calendar</b><span>Found · 16 s</span><span class="ui-sub">1 wrong turn · 1 backtrack</span></div>
+        <div class="ui-stack"><b>Rooms › Room calendar</b><span>Found · 9 s</span><span class="ui-sub">0 wrong turns · 0 backtracks</span></div>
+        <div class="ui-stack"><b>Office › Rooms › Room calendar</b><span>Stopped · 28 s</span><span class="ui-sub">2 wrong turns · 1 backtrack</span></div>
+      </div>
+    </div>
+  why: "The prompt tests whether staff find the calendar unaided. The failed attempt counts too; these trials alone can’t isolate depth from grouping."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><span class="ui-label">Trial prompt</span><b>Open Room calendar to find another room at 10:00.</b></div>
+      <span class="ui-sub">Example first attempts · one per menu</span>
+      <div class="ui-list">
+        <div class="ui-stack"><b>Room calendar</b><span>Found · 3 s</span><span class="ui-sub">0 wrong turns · 0 backtracks</span></div>
+        <div class="ui-stack"><b>Rooms › Room calendar</b><span>Found · 6 s</span><span class="ui-sub">0 wrong turns · 0 backtracks</span></div>
+        <div class="ui-stack"><b>Office › Rooms › Room calendar</b><span>Found · 11 s</span><span class="ui-sub">1 wrong turn · 1 backtrack</span></div>
+      </div>
+    </div>
+  risk: "Giving away the destination makes the first menu a word-matching test. Its quick result says little about finding space for a visit."
+
+- id: state-platform-conventions
+  title: "Leave Find on the intake page"
+  lead: "In a Windows browser, press Ctrl+F and type ‘Interpreter’ to find a line in a long intake checklist."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-key">Ctrl+F</span><b>Browser Find</b></div>
+      <div class="ui-field ui-focus ui-row"><span>Interpreter</span><span class="ui-sub">1 of 1</span></div>
+      <div class="ui-panel ui-stack">
+        <b>Intake checklist · 8 of 12</b>
+        <div class="ui-list"><span>Arrival confirmed</span><span><b style="outline:2px solid currentColor">Interpreter</b> booked</span><span>Forms received</span></div>
+      </div>
+    </div>
+  why: "Find stays in the browser and brings the matching checklist line into view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-key">Ctrl+F</span><b>Search records</b></div>
+      <div class="ui-field ui-focus ui-row"><span>Interpreter</span><span class="ui-sub">0 records</span></div>
+      <div class="ui-panel ui-stack">
+        <b>Intake checklist · 1 of 12</b>
+        <div class="ui-list"><span>Visit date</span><span>Reception desk</span><span>Arrival time</span></div>
+      </div>
+    </div>
+  risk: "The app intercepts Find and searches record names instead. A zero count can be mistaken for a missing checklist item."
+
+- id: state-scroll-containment
+  title: "Page through the letter, not the referral"
+  lead: "Press Page Down in a three-page letter to read the last page. Then move to the referral’s routing section."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-key">Page Down</span><span>In letter · 2 of 3</span></div>
+      <div class="ui-box ui-stack" style="gap:var(--md)">
+        <div class="ui-row"><b>Referral R-18</b><span>Top</span></div>
+        <div class="ui-panel ui-stack ui-focus">
+          <div class="ui-row"><b>Letter</b><span>3 of 3</span></div>
+          <span>Enclosed: intake form</span>
+          <div style="border-bottom:3px solid currentColor"></div>
+          <span class="ui-sub">End of letter</span>
+        </div>
+      </div>
+      <div class="ui-stack"><div class="ui-line"><span class="ui-key">Tab</span><b>Routing</b></div><span>Page Down now scrolls the referral.</span></div>
+    </div>
+  why: "The first keypress moves only the letter. Tab hands focus back to the form before the next Page Down."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-key">Page Down</span><span>In letter · 2 of 3</span></div>
+      <div class="ui-box ui-stack" style="gap:var(--md)">
+        <div class="ui-row"><b>Referral R-18</b><span>Bottom</span></div>
+        <span class="ui-sub">Letter · 3 of 3 above the screen</span>
+        <div class="ui-panel ui-stack"><b>Routing</b><span class="ui-field">Choose team ▾</span></div>
+      </div>
+      <div class="ui-stack"><div class="ui-line"><span class="ui-key">Tab</span><b>Routing</b></div><span>The referral is already at the bottom.</span></div>
+    </div>
+  risk: "One keypress advances both the document and its parent. The last page scrolls out of sight before the clerk can read the enclosure list."
+
+- id: state-click-not-hover
+  title: "Preview a match without switching charts"
+  lead: "The wrong Mira Bell is open. Point to the search result for the 16 June, 10:30 request to compare the birth date and record number."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Request · Mira Bell</b><span>12 Feb 1988 · D-1042</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Pointer over result</span>
+        <b>Mira Bell</b><span>12 Feb 1988 · D-1042</span>
+        <span class="ui-secondary">Open chart</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Chart still open</span><b>Mira Bell</b><span>3 Nov 1970 · D-2071</span><span class="ui-bad">Mismatch · Nothing saved</span></div>
+    </div>
+  why: "The preview matches the request, but D-2071 stays open until the clerk deliberately chooses Open chart for D-1042."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Request · Mira Bell</b><span>12 Feb 1988 · D-1042</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Pointer over result</span>
+        <b>Mira Bell</b><span>12 Feb 1988 · D-1042</span>
+        <span class="ui-secondary">Open chart</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Chart switched on hover</span><b>Mira Bell</b><span>12 Feb 1988 · D-1042</span><span>Left D-2071 · Nothing saved</span></div>
+    </div>
+  risk: "The name stays the same as the pointer silently switches the active record. Crossing another result could switch it again."
+
+- id: state-consistency
+  title: "Count arrivals at the waiting desk"
+  lead: "Check in appointment A-64 at 09:05 from two starting points. Reset to ‘Not arrived’ before each trial and inspect the desk queue."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><b>Day list · A-64</b><span class="ui-action">Check in</span></div>
+        <span>Arrived · 09:05</span>
+        <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>1 ticket · A-64</b></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Visit · A-64</b><span class="ui-action">Check in</span></div>
+        <span>Arrived · 09:05</span>
+        <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>1 ticket · A-64</b></div>
+      </div>
+    </div>
+  why: "Both routes record the same arrival and put exactly one ticket for A-64 on the desk’s list."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><b>Day list · A-64</b><span class="ui-action">Check in</span></div>
+        <span>Arrived · 09:05</span>
+        <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>1 ticket · A-64</b></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Visit · A-64</b><span class="ui-action">Check in</span></div>
+        <span>Arrived · 09:05</span>
+        <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>2 tickets · A-64, A-64</b></div>
+      </div>
+    </div>
+  risk: "Both screens say Arrived, but the visit screen adds two tickets. Desk staff could call the same appointment twice."
+
+- id: state-single-selection
+  title: "Remove hidden files from a draft packet"
+  lead: "Select the intake form, address form and referral letter. Filter to June and fold Letters. Keep only the visible intake form in the packet."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Draft packet</b><span class="ui-tag">June only</span></div>
+      <div class="ui-stack">
+        <span class="ui-secondary">Forms ▾ · 2 of 3</span>
+        <div class="ui-stack" style="padding-left:var(--md)">
+          <span class="ui-toggle is-on">✓ Intake · 4 June</span>
+          <span class="ui-toggle">Travel · 5 June</span>
+        </div>
+        <span class="ui-secondary">Letters ▸ · 1 of 1</span>
+        <span class="ui-secondary">Scans ▸ · 0 of 2</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>3 selected · 2 hidden</b>
+        <span>Address form · May</span><span>Referral letter · folded</span>
+        <span class="ui-secondary">Clear hidden</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">After clearing</span><b>Packet · Intake only</b></div>
+    </div>
+  why: "The folder counts include hidden files. The clerk can inspect both names and clear just those two without losing the intake form."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Draft packet</b><span class="ui-tag">June only</span></div>
+      <div class="ui-stack">
+        <span class="ui-secondary">Forms ▾ · 1 of 2</span>
+        <div class="ui-stack" style="padding-left:var(--md)">
+          <span class="ui-toggle is-on">✓ Intake · 4 June</span>
+          <span class="ui-toggle">Travel · 5 June</span>
+        </div>
+        <span class="ui-secondary">Letters ▸ · 0 of 1</span>
+        <span class="ui-secondary">Scans ▸ · 0 of 2</span>
+      </div>
+      <div class="ui-panel ui-stack"><b>1 selected · 0 hidden</b><span>Intake form · 4 June</span></div>
+      <div class="ui-stack"><span class="ui-label">Packet preview</span><b>Intake form, address form, referral letter</b></div>
+    </div>
+  risk: "The count follows the visible rows, while the packet keeps all three selections. Two unexpected files appear in the preview."
+
+- id: state-empty
+  title: "Explain an empty referral queue"
+  lead: "A new referral has reached reception, but the clerk’s own list is empty. Find the work that still needs an owner."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>My referrals</b><span class="ui-tag">0</span></div>
+      <div class="ui-panel ui-stack"><b>None assigned to you</b><span>3 referrals are waiting for someone at reception to take them.</span></div>
+      <span class="ui-action">View unassigned referrals</span>
+    </div>
+  why: "The zero applies only to the clerk’s assignments. The team count and a direct route explain where to look next."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>My referrals</b><span class="ui-tag">0</span></div>
+      <div class="ui-panel ui-stack"><b>All caught up</b><span>No results to display.</span></div>
+      <span class="ui-action">Refresh</span>
+    </div>
+  risk: "Refreshing this personal list can’t reveal the three unassigned referrals. The clerk may assume reception has no work left."
+
+- id: state-staged-disclosure
+  title: "Compare access before choosing a role"
+  lead: "A temporary clerk needs to reschedule visits on 18 June without seeing chart notes. Compare the two cover roles."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Cover roles</b><span class="ui-tag">18 June only</span></div>
+      <div class="ui-box ui-stack">
+        <b>Desk cover</b><span>Reschedule visits</span><span>No chart access</span>
+        <span class="ui-secondary">Desk role history ▸</span>
+        <span class="ui-action">Choose desk cover</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <b>Clinic cover</b><span>Reschedule visits</span><b>Read chart notes</b>
+        <span class="ui-secondary">Clinic role history ▸</span>
+        <span class="ui-action">Choose clinic cover</span>
+      </div>
+    </div>
+  why: "Both roles allow rescheduling. Chart access distinguishes them at a glance, even with each role’s history closed."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Cover roles</b><span class="ui-tag">18 June only</span></div>
+      <div class="ui-box ui-stack">
+        <b>Desk cover</b><span>Reschedule visits</span>
+        <span class="ui-secondary">Desk permissions ▸</span>
+        <span class="ui-action">Choose desk cover</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <b>Clinic cover</b><span>Reschedule visits</span>
+        <span class="ui-secondary">Clinic permissions ▸</span>
+        <span class="ui-action">Choose clinic cover</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After opening Clinic permissions</span><b>Read chart notes</b></div>
+    </div>
+  risk: "The summaries make the roles look interchangeable. Unless the clerk opens Clinic permissions, the extra access is easy to miss."

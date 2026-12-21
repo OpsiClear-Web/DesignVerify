@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 GUIDE = (ROOT / "views/examples.html").as_uri()
 TRIAL = (ROOT / "examples/trial-x.html").as_uri()
 REVIEW = (ROOT / "examples/review.html").as_uri()
-PRODUCTS = {"": "All products", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
+DOMAINS = {"ehr": "Medical EHR", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
+PRODUCTS = {"": "All products", **DOMAINS}
+COMPACT_TOOLBAR = "ehr-shape-icons--compact-toolbar"
 
 
 def choose_example(page, selector):
@@ -87,7 +89,13 @@ def directories(page):
         controls_fit(page, ".site-header a, main a")
         links = page.locator('main a[href^="examples.html#"]')
         destinations = links.evaluate_all("links => links.map(a => a.hash.slice(1))")
-        assert sorted(destinations) == sorted(targets), label
+        if kind == "lesson":
+            assert sorted(destinations) == sorted(targets), label
+            first = page.locator("#rule-color-contrast .case-links a").first
+            expect(first).to_have_attribute("href", "examples.html#ehr-color-contrast")
+            expect(first).to_have_accessible_name(re.compile("^Chart review · Medical EHR:"))
+        else:
+            assert destinations == targets and destinations[0].startswith("ehr-"), label
         jump = page.locator("main .contents a").first
         fragment = jump.get_attribute("href")
         jump.press("Enter")
@@ -161,14 +169,22 @@ def reading_order(page):
     for rid, anchor, domain, chapter, title in lessons:
         groups[rid].append((anchor, domain, chapter, title))
     assert len(groups) == len(rules) and all(groups.values())
+    # The opening product covers the published rules itself. Neither a variant
+    # nor a redirect from another product counts as a primary example.
+    primaries = section_ids(page, '.lesson[data-domain="ehr"]:not([data-variant])')
+    assert set(primaries) == {"ehr-" + rid for rid in rules}
     cases = [case for group in groups.values() for case in group]
     anchors = {anchor for anchor, *_ in cases}
     assert len(anchors) == len(lessons) and anchors.isdisjoint(section_ids(page, ".example-origin"))
 
     expect(page.locator("#position .total")).to_have_text(str(len(lessons)))
-    expect(page.locator(".lesson:visible")).to_have_id(cases[0][0])
+    expect(page.locator(".lesson:visible")).to_have_id("ehr-type-qualified-names")
+    expect(page.locator(".domains a")).to_have_text(list(DOMAINS.values()))
+    page.locator(".skip").press("Enter")
+    expect(page.locator("#ehr-type-qualified-names h2")).to_be_focused()
     product = choose_example(page, "#product")
     expect(product).to_have_accessible_name(re.compile("product", re.I))
+    expect(product.locator("option")).to_have_text(list(PRODUCTS.values()))
     expect(product).to_have_value("")
 
     # Check every choice in every scope, including the order across chapter boundaries.
@@ -198,8 +214,10 @@ def reading_order(page):
     next_button.press("Enter")
     at_example(page, orders, second[1], second[0])
     expect(page).to_have_url(GUIDE + "#" + second[0])
+    expect(page.locator(".lesson:visible h2")).to_be_focused()
     previous.press("Space")
     at_example(page, orders, first[1], first[0])
+    expect(page.locator("#ehr-type-qualified-names h2")).to_be_focused()
     choose_example(page, "#jump").select_option(last[2])
     page.locator("#example").select_option(last[0])
     page.locator("#go").press("Enter")
@@ -323,11 +341,11 @@ def guide(page):
     expect(goal).to_be_focused()
     expect(index).to_be_visible()
     expect(page).to_have_url(GUIDE + "#time-response-tiers")
-    colors = page.locator('#rule-list a[href="#color-tokens"]')
-    states = page.locator('#rule-list a[href="#state-component-states"]')
+    colors = page.locator('#rule-list a[href="#ehr-color-tokens"]')
+    states = page.locator('#rule-list a[href="#ehr-state-component-states"]')
     expect(colors).to_be_visible()
     expect(states).to_be_visible()
-    expect(page.locator('#rule-list a[href="#time-response-tiers"]')).to_be_hidden()
+    expect(page.locator('#rule-list code:text-is("time-response-tiers")')).to_be_hidden()
     query.fill("state-target-size")
     expect(query).to_be_focused()
     expect(links).to_have_count(0)
@@ -340,7 +358,7 @@ def guide(page):
     query.fill("color-tokens")
     expect(states).to_be_hidden()
     colors.click()
-    expect(page.locator("#color-tokens")).to_be_visible()
+    expect(page.locator("#ehr-color-tokens h2")).to_be_focused()
     page.reload()
     opener.click()
     expect(goal).to_have_value("stable-themes")
@@ -428,13 +446,14 @@ def guide_entry(page, orders):
     # The directory is a page; only its explicit Quick find link opens a dialog.
     page.goto(GUIDE + "#shop-state-target-size--mixed-input")
     controls_fit(page, ".site-header a, .masthead button, .context-bar a[href], .lesson:visible :is(a, summary)")
-    page.locator("#rule-link").press("Enter")
+    page.get_by_role("link", name=re.compile("^Rules by goal")).press("Enter")
     expect(page).to_have_url((ROOT / "views/rules.html").as_uri() + "#rule-state-target-size")
     row = page.locator("#rule-state-target-size")
     expect(row).to_be_in_viewport()
     expect(row).to_be_focused()
     page.keyboard.press("Tab")
     expect(row.get_by_role("link").first).to_be_focused()
+    expect(row.get_by_role("link").first).to_have_attribute("href", "examples.html#ehr-state-target-size")
     expect(row.locator('a[href="examples.html#shop-state-target-size--mixed-input"]')).to_be_visible()
     page.get_by_role("link", name="Quick find", exact=True).press("Enter")
     expect(page).to_have_url(GUIDE)
@@ -477,6 +496,12 @@ def guide_entry(page, orders):
     page.goto(GUIDE + "#state-consequences")
     expect(demo).to_have_attribute("href", "../examples/ehr.html?from=state-consequences")
 
+    # Passing the lesson and product to the exercise must still open practice, not a blind trial.
+    page.goto(GUIDE + "?product=rail#shape-identity-stability")
+    demo.press("Enter")
+    expect(page).to_have_url(TRIAL + "?from=shape-identity-stability&product=rail#practice")
+    expect(page.locator("#practice-progress")).to_be_visible()
+
 
 def contexts(page, orders):
     page.set_viewport_size({"width": 320, "height": 720})
@@ -493,6 +518,8 @@ def contexts(page, orders):
 
     # Comparing products follows a real link without silently applying a filter.
     expect(lesson.locator(".other-products")).to_be_hidden()
+    switch_domain(page, "ehr")
+    same_rule("ehr", filtered=False)
     expect(page.locator('.domains a[data-domain="shop"]')).to_have_attribute("href", "#shop-" + rule)
     switch_domain(page, "shop")
     same_rule("shop", filtered=False)
@@ -509,6 +536,10 @@ def contexts(page, orders):
     shortcut.press("Enter")
     product = page.locator("#product")
     expect(product).to_be_focused()
+    product.press("ArrowDown")
+    expect(product).to_be_focused()
+    expect(product).to_have_value("ehr")
+    expect(picker).to_have_value("ehr-" + rule)
     product.press("ArrowDown")
     expect(product).to_be_focused()
     expect(product).to_have_value("rail")
@@ -532,19 +563,20 @@ def contexts(page, orders):
     jump = choose_example(page, "#jump")
     expect(product).to_have_value("shop")
     go = menu.get_by_role("button", name="Open example", exact=True)
-    colors = page.locator('.lesson[data-domain="shop"][data-element="color"]')
+    color_ids = set(section_ids(page, '.lesson[data-domain="shop"][data-element="color"]'))
+    colors = [anchor for anchor in orders["shop"] if anchor in color_ids]
     page.keyboard.press("Tab")
     expect(jump).to_be_focused()
     page.keyboard.press("ArrowDown")
     expect(jump).to_be_focused()
     expect(jump.locator("option:checked")).to_have_text("Color")
-    expect(picker).to_have_value(colors.first.get_attribute("id"))
+    expect(picker).to_have_value(colors[0])
     same_rule("shop")
     page.keyboard.press("Tab")
     expect(picker).to_be_focused()
     page.keyboard.press("ArrowDown")
     expect(picker).to_be_focused()
-    expect(picker.locator("option:checked")).to_have_text(colors.nth(1).locator("h2").text_content())
+    expect(picker.locator("option:checked")).to_have_text(page.locator(f"#{colors[1]} h2").text_content())
     same_rule("shop")
     assert menu.evaluate("el => el.scrollWidth <= el.clientWidth")
     page.keyboard.press("Tab")
@@ -552,14 +584,14 @@ def contexts(page, orders):
     page.keyboard.press("Enter")
     expect(menu).to_be_hidden()
     expect(lesson.locator("h2")).to_be_focused()
-    expect(lesson).to_have_id(colors.nth(1).get_attribute("id"))
+    expect(lesson).to_have_id(colors[1])
     page.go_back()
     same_rule("shop")
 
     # Without a second selection, open the first example in that element.
     choose_example(page, "#jump").select_option("color")
     go.click()
-    first = colors.first.get_attribute("id")
+    first = colors[0]
     expect(lesson).to_have_id(first)
     expect(lesson.locator("h2")).to_be_focused()
     start = int(number.inner_text())
@@ -587,6 +619,13 @@ def contexts(page, orders):
         expect(lesson.locator("h2")).to_have_text(heading)
 
     find_example("shop", "Dune mug", "Nightfall")
+    switch_domain(page, "ehr")
+    same_rule("ehr")
+    find_example("ehr", "Mira Bell", "Dune mug")
+    page.locator("#open-index").click()
+    page.locator("#show-all").click()
+    complete_index(page, "ehr")
+    page.keyboard.press("Escape")
     switch_domain(page, "studio")
     same_rule("studio")
     find_example("studio", "Nightfall", "Dune mug")
@@ -602,6 +641,26 @@ def contexts(page, orders):
 
 
 def variants(page, orders):
+    # Enlarge text after the fragment has landed, not before the first layout.
+    page.goto("about:blank")
+    page.set_viewport_size({"width": 1280, "height": 830})
+    page.goto(GUIDE + "#ehr-color-contrast")
+    page.evaluate("document.fonts.ready")
+    large = page.add_style_tag(content="html { font-size: 200% !important; }")
+    links = page.locator("#ehr-color-contrast .variants a")
+    assert links.evaluate_all("""async links => {
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const edge = document.querySelector('.masthead').getBoundingClientRect().bottom;
+        return links.length && links.every(link => {
+            const {top, bottom} = link.getBoundingClientRect();
+            return top >= edge && bottom <= innerHeight;
+        });
+    }""")
+    page.locator("#ehr-color-contrast .basis summary").scroll_into_view_if_needed()
+    expect(links.first).not_to_be_in_viewport()
+    large.evaluate("style => style.remove()")
+    expect(links.first).not_to_be_in_viewport()
+
     page.set_viewport_size({"width": 320, "height": 720})
     primary = "shop-state-target-size"
     mixed = primary + "--mixed-input"
@@ -621,7 +680,9 @@ def variants(page, orders):
         query.fill(term)
         expect(rows).to_have_count(0)
         expect(page.locator("#empty")).to_be_visible()
-    for term, product, target in (("type-qualified-names Dune mug", "shop", "shop-type-qualified-names"),
+    for term, product, target in (("type-qualified-names Mira Bell", "ehr", "ehr-type-qualified-names"),
+                                  ("shape-icons--compact-toolbar", "ehr", COMPACT_TOOLBAR),
+                                  ("type-qualified-names Dune mug", "shop", "shop-type-qualified-names"),
                                   ("type-qualified-names Nightfall", "studio", "studio-type-qualified-names"),
                                   ("type-scale-step intermediate stop", "rail", "type-scale-step"),
                                   ("state-target-size refund", "shop", inline),
@@ -722,24 +783,30 @@ def variants(page, orders):
     expect(rows).to_have_count(0)
     query.fill("type-scale-step")
     expect(rows).to_have_count(1)
-    expect(rows.locator("a")).to_have_attribute("href", "#type-scale-step")
-    expect(rows.locator("a")).to_contain_text("Rail")
+    expect(rows.locator("a")).to_have_attribute("href", "#ehr-type-scale-step")
+    expect(rows.locator("a")).to_contain_text("Medical EHR")
+    expect(rows.locator("small")).to_contain_text("No Online shop example")
     rows.locator("a").press("Enter")
+    at_example(page, orders, "ehr", "ehr-type-scale-step", filtered=True)
+    expect(lesson.locator(".rule-principles a")).to_have_text("Hierarchy")
+    assert section_ids(page, '.lesson[data-rule="type-scale-step"]') == ["ehr-type-scale-step", "type-scale-step"]
+    switch_domain(page, "rail")
     at_example(page, orders, "rail", "type-scale-step", filtered=True)
     expect(lesson.locator(".rule-principles a")).to_have_text("Hierarchy")
-    expect(page.locator('.lesson[data-rule="type-scale-step"]')).to_have_count(1)
     page.locator("#open-index").click()
     query.fill("type-case")
     expect(rows).to_have_count(1)
-    expect(rows.locator("a")).to_have_attribute("href", "#studio-type-case")
-    expect(rows.locator("a")).to_contain_text("Audio studio")
+    expect(rows.locator("a")).to_have_attribute("href", "#ehr-type-case")
+    expect(rows.locator("a")).to_contain_text("Medical EHR")
+    expect(rows.locator("small")).to_contain_text("No Rail example")
     query.fill("Skip the spinner for a quick fare reply")
     expect(rows.locator("a")).to_have_attribute("href", "#time-indicator-delay--quick-reply")
     rows.locator("a").press("Enter")
     at_example(page, orders, "rail", "time-indicator-delay--quick-reply", filtered=True)
 
-    # A missing middle product must not hide the other real choice or create a local lesson.
+    # A missing middle product must not hide other real choices or create a local lesson.
     page.goto(GUIDE + "#type-body-size")
+    expect(page.locator('.domains a[data-domain="ehr"]')).to_have_attribute("href", "#ehr-type-body-size")
     studio = page.locator('.domains a[data-domain="studio"]')
     expect(studio).to_be_visible()
     expect(page.locator('.domains a[data-domain="shop"]')).to_be_hidden()
@@ -747,6 +814,7 @@ def variants(page, orders):
     at_example(page, orders, "studio", "studio-type-body-size")
     filter_product(page, "shop", orders["shop"][0])
     at_example(page, orders, "shop", orders["shop"][0], filtered=True)
+    # Bookmarks keep their original owner even though new searches prefer EHR.
     for old, product, retained in (("shop-type-scale-step", "rail", "type-scale-step"),
                                    ("type-case", "studio", "studio-type-case")):
         page.goto(GUIDE + "#" + old)
@@ -785,6 +853,66 @@ def variants(page, orders):
     page.goto(GUIDE + "#shop-space-common-region")
     expect(page.locator("#screen-link")).to_be_hidden()
     follow_application("shop-screen-economy", "shop-space-common-region")
+
+
+def compact_toolbar(page, orders, *, touch=False):
+    page.set_viewport_size({"width": 320 if touch else 1280, "height": 900})
+    page.goto(GUIDE + "#ehr-shape-icons")
+    at_example(page, orders, "ehr", "ehr-shape-icons")
+    page.locator(f'#ehr-shape-icons .variants a[href="#{COMPACT_TOOLBAR}"]').press("Enter")
+    at_example(page, orders, "ehr", COMPACT_TOOLBAR)
+    expect(page.locator(f"#{COMPACT_TOOLBAR} h2")).to_be_focused()
+    selector = f"#{COMPACT_TOOLBAR} .do .toolbar-demo"
+    demo = page.locator(selector)
+    button = demo.get_by_role("button", name="Show completed", exact=True)
+    tip = demo.locator('[role="tooltip"]')
+    completed = demo.locator("[data-completed]")
+    expect(button).to_be_visible()
+    expect(button).to_have_attribute("aria-pressed", "false")
+    controls_fit(page, selector + " button")
+    expect(tip).to_be_hidden()
+    expect(completed).to_be_hidden()
+    expect(demo).to_contain_text("11:00", use_inner_text=True)
+    if touch:
+        expect(button).to_have_text("Show completed", use_inner_text=True)
+        button.tap()
+        expect(tip).to_be_hidden()
+    else:
+        expect(button.locator("svg")).to_be_visible()
+        expect(button).to_have_text("", use_inner_text=True)
+        button.hover()
+        expect(button).not_to_be_focused()
+        expect(tip).to_be_visible()
+        expect(tip).to_have_text("Show completed")
+        # Travel through the gap, not just straight to the destination in one event.
+        box = tip.bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, steps=12)
+        expect(tip).to_be_visible()
+        assert tip.evaluate("el => el.matches(':hover')")
+        page.mouse.move(1, 1)
+        expect(tip).to_be_hidden()
+
+        page.keyboard.press("Tab")
+        expect(button).to_be_focused()
+        expect(tip).to_be_visible()
+        expect(tip).to_have_text("Show completed")
+        page.keyboard.press("Escape")
+        expect(tip).to_be_hidden()
+        expect(button).to_be_focused()
+        page.keyboard.press("Space")
+
+    expect(button).to_have_attribute("aria-pressed", "true")
+    expect(completed).to_be_visible()
+    expect(completed).to_contain_text("09:00", use_inner_text=True)
+    expect(completed).to_contain_text("Completed", use_inner_text=True)
+    expect(demo).to_contain_text("11:00", use_inner_text=True)
+    if touch:
+        button.tap()
+    else:
+        page.keyboard.press("Enter")
+    expect(button).to_have_attribute("aria-pressed", "false")
+    expect(completed).to_be_hidden()
+    expect(demo).to_contain_text("11:00", use_inner_text=True)
 
 
 def check_bag_bounds(panel, expanded):
@@ -832,11 +960,12 @@ def check_bag_bounds(panel, expanded):
 def replay(page, clock, moving):
     # The still result must survive every fallback, including a change mid-replay.
     clock.send("Animation.setPlaybackRate", {"playbackRate": 0.1})
-    page.goto(GUIDE + "#screen-restraint")
-    for domain, fallback in (("rail", {"reduced_motion": "reduce"}),
+    page.goto(GUIDE + "#ehr-screen-restraint")
+    for domain, fallback in (("ehr", {"forced_colors": "active"}),
+                             ("rail", {"reduced_motion": "reduce"}),
                              ("shop", {"forced_colors": "active"}),
                              ("studio", {"media": "print"})):
-        if domain != "rail":
+        if domain != "ehr":
             switch_domain(page, domain)
         screen = page.locator(f'.screen[data-domain="{domain}"][data-screen="restraint"]')
         button = screen.locator(".replay")
@@ -883,10 +1012,10 @@ def motion(page):
     moving = "el => el.getAnimations({subtree: true}).length > 0"
     replay(page, clock, moving)
 
-    for domain in ("rail", "shop", "studio"):
+    for domain in DOMAINS:
         clock.send("Animation.setPlaybackRate", {"playbackRate": 0.1})
-        if domain == "rail":
-            page.goto(GUIDE + "#time-motion")
+        if domain == "ehr":
+            page.goto(GUIDE + "#ehr-time-motion")
         else:
             switch_domain(page, domain)
         selector = f'.lesson[data-rule="time-motion"][data-domain="{domain}"]'
@@ -907,6 +1036,9 @@ def motion(page):
         off = "Open bag" if bag else state.inner_text().strip()
         if not bag:
             label = button.inner_text()
+        if domain == "ehr":
+            expect(button).to_have_accessible_name("Details")
+            assert off == "Details hidden", off
 
         def check(pressed, text, *, initial=False, transitioning=False):
             assert button.get_attribute(attribute) == pressed, domain
@@ -932,6 +1064,8 @@ def motion(page):
         check("false", off, initial=True)
         button.click()
         on = "Close bag" if bag else state.inner_text().strip()
+        if domain == "ehr":
+            assert on == "16 June at 10:30", on
         assert off and on and off != on, domain
         check("true", on, transitioning=True)
         # Reverse partway through, then press again before waiting for settlement.
@@ -1049,16 +1183,39 @@ def levels(page):
         expect(lesson.locator("h2")).to_be_focused()
         return option, target
 
+    def print_product(domain, anchor):
+        page.emulate_media(media="print")
+        product = f'.lesson[data-domain="{domain}"]'
+        count = page.locator(product).count()
+        expect(current).to_have_count(count)
+        expect(page.locator(product + ":visible")).to_have_count(count)
+        rule = page.locator(f"#{anchor} .rule-id")
+        expect(rule).to_be_visible()
+        expect(rule).to_have_text(anchor.removeprefix(domain + "-"))
+        expect(page.locator(f"#{anchor} .rule")).to_be_hidden()
+        page.emulate_media(media="screen")
+
     # The catalogue and the step controls must agree on one order across products.
     page.goto(GUIDE + "#journeys")
     page.reload()
     at_catalogue()
     site_links(page, "Journeys", "location")
     journeys = section_ids(page, ".journey")
-    screens = {domain: section_ids(page, f'.screen[data-domain="{domain}"]') for domain in ("rail", "shop", "studio")}
+    screens = {domain: section_ids(page, f'.screen[data-domain="{domain}"]') for domain in DOMAINS}
+    assert screens["ehr"] == ["ehr-" + anchor for anchor in screens["rail"]]
     headings = catalogue.get_by_role("heading", level=3).all_inner_texts()
     topics = page.locator(".journey .kicker .topic").all_text_contents()
-    assert headings == list(dict.fromkeys(topics)), headings
+    groups = {}
+    for topic, anchor in zip(topics, journeys, strict=True):
+        groups.setdefault(topic, []).append(anchor)
+    assert headings == list(groups) and headings[0] == "Failure and recovery", headings
+    for topic, anchor in (("Failure and recovery", "ehr-journey"),
+                          ("Comparison and decision-making", "ehr-journey-comparison"),
+                          ("Information-dense workflows", "ehr-journey-density"),
+                          ("Accessible alternatives", "ehr-journey-accessibility"),
+                          ("Change and undo", "ehr-journey-change"),
+                          ("Handoff", "ehr-journey-handoff")):
+        assert groups[topic][0] == anchor, (topic, groups[topic])
     expect(choices).to_have_count(len(journeys))
 
     # An address-bar fragment change lets the browser scroll as the pager reappears.
@@ -1083,7 +1240,10 @@ def levels(page):
         link.press("Enter")
         active(domain, anchor)
         expect(journey.locator("h2")).to_be_focused()
-        if anchor in ("journey", "shop-journey", "studio-journey"):
+        peers = [other for other in groups[topics[i]] if other != anchor]
+        comparisons = page.locator(".domains a[href]:visible")
+        assert comparisons.evaluate_all("links => links.map(a => a.hash.slice(1))") == peers, anchor
+        if anchor in ("ehr-journey", "journey", "shop-journey", "studio-journey"):
             demo = journey.locator("a.try-demo")
             expect(demo).to_be_visible()
             expect(demo).to_have_attribute("href", f"../examples/{domain}.html?from={anchor}")
@@ -1135,9 +1295,20 @@ def levels(page):
     page.keyboard.press("Tab")
     expect(choices.first).to_be_focused()
     page.keyboard.press("Enter")
-    active("shop", "shop-journey-discovery")
+    active("ehr", "ehr-journey")
     expect(previous).to_be_disabled()
     expect(next_button).to_have_accessible_name("Next journey")
+    _, target = follow_rule(journey.locator(".journey-source").first, "ehr")
+    expect(page.locator("#reading-scope")).to_have_text("Medical EHR")
+    print_product("ehr", target[1:])
+    page.go_back()
+    active("ehr", "ehr-journey")
+    next_button.press("Space")
+    active("rail", "journey")
+    switch_domain(page, "studio")
+    active("studio", "studio-journey")
+    next_button.press("Space")
+    active("shop", "shop-journey-discovery")
     next_button.press("Space")
     active("studio", "studio-journey-onboarding")
     follow_rule(journey.locator(".journey-source").first, "studio")
@@ -1180,6 +1351,15 @@ def levels(page):
     active("rail", "screen-economy")
     expect(current.locator("h2")).to_be_focused()
     expect(previous).to_be_disabled()
+    next_button.press("Space")
+    active("rail", "screen-hierarchy")
+    switch_domain(page, "ehr")
+    active("ehr", "ehr-screen-hierarchy")
+    previous.press("Enter")
+    active("ehr", "ehr-screen-economy")
+    follow_rule(current.locator(".screen-source"), "ehr")
+    page.go_back()
+    active("ehr", "ehr-screen-economy")
     next_button.press("Space")
     switch_domain(page, "shop")
     active("shop", "shop-screen-hierarchy")
@@ -1241,6 +1421,8 @@ def levels(page):
     switch_domain(page, "rail")
     active("rail", "journey-handoff")
     previous.press("Space")
+    active("ehr", "ehr-journey-handoff")
+    previous.press("Space")
     active("studio", "studio-journey-change")
     switch_domain(page, "shop")
     active("shop", "shop-journey-change")
@@ -1258,14 +1440,7 @@ def levels(page):
     page.locator("#example-link").press("Enter")
     expect(lesson).to_have_id("studio-time-response-tiers")
     expect(page.locator("#reading-scope")).to_have_text("Audio studio")
-    page.emulate_media(media="print")
-    count = page.locator('.lesson[data-domain="studio"]').count()
-    expect(current).to_have_count(count)
-    expect(page.locator('.lesson[data-domain="studio"]:visible')).to_have_count(count)
-    expect(page.locator("#studio-time-response-tiers .rule-id")).to_be_visible()
-    expect(page.locator("#studio-time-response-tiers .rule-id")).to_have_text("time-response-tiers")
-    expect(page.locator("#studio-time-response-tiers .rule")).to_be_hidden()
-    page.emulate_media(media="screen")
+    print_product("studio", "studio-time-response-tiers")
 
     # The same named principle is a real offline page from any journey.
     page.go_back()
@@ -1349,7 +1524,7 @@ def comparisons(page):
         })""", danger), rule
 
     # The only variable in the opening pairs is which name gets the headline.
-    for prefix, name in (("", "Kyoto"), ("shop-", "Dune mug"), ("studio-", "Nightfall")):
+    for prefix, name in (("ehr-", "Mira Bell"), ("", "Kyoto"), ("shop-", "Dune mug"), ("studio-", "Nightfall")):
         cards = page.locator(f"#{prefix}type-qualified-names .sample")
         good, bad = cards.evaluate_all("""cards => cards.map(card => {
             const avatar = card.querySelector('svg'), title = card.querySelector('.ui-value');
@@ -1374,7 +1549,7 @@ def comparisons(page):
 
 
 def screen_comparisons(page):
-    # Compare the rendered cues across all three products in a single layout pass.
+    # Compare the rendered cues across products in a single layout pass.
     issues = page.locator(".screen").evaluate_all(r"""screens => {
         const issues = [];
         const box = el => el.getBoundingClientRect();
@@ -1586,6 +1761,9 @@ def basis(page):
     query.fill("time-response-tiers heuristic")
     expect(rows.locator(".source-kind")).to_contain_text("Heuristic")
     rows.locator("a").click()
+    page.locator("#ehr-time-response-tiers .basis summary").press("Enter")
+    expect(page.locator("#ehr-time-response-tiers .basis .source-kind")).to_contain_text("Heuristic")
+    switch_domain(page, "rail")
     page.locator("#time-response-tiers .basis summary").press("Enter")
     expect(page.locator("#time-response-tiers .basis .source-kind")).to_contain_text("Heuristic")
 
@@ -1841,6 +2019,12 @@ def main():
         scopes(page)
         basis(page)
         variants(page, orders)
+        compact_toolbar(page, orders)
+        touch = browser.new_page(offline=True, has_touch=True)
+        touch.on("pageerror", lambda error: errors.append(error))
+        touch.set_default_timeout(3000)
+        compact_toolbar(touch, orders, touch=True)
+        touch.close()
         motion(page)
         plain = browser.new_page(offline=True, java_script_enabled=False)
         directories(plain)
@@ -1856,9 +2040,18 @@ def main():
         expect(plain.locator("#jump")).to_be_hidden()
         expect(plain.locator("#example")).to_be_hidden()
         expect(plain.locator("#go")).to_be_hidden()
-        practice_menu = plain.locator("#practice-links")
-        practice_menu.locator("summary").press("Space")
-        expect(practice_menu.locator('a[href="../examples/ehr.html"]')).to_be_visible()
+        # Practice follows the check in the article's native keyboard order, even without the reader.
+        plain.locator("#state-consequences .basis summary").focus()
+        plain.keyboard.press("Tab")
+        expect(plain.locator("#state-consequences .try-demo")).to_be_focused()
+        plain.keyboard.press("Enter")
+        expect(plain).to_have_url((ROOT / "examples/ehr.html").as_uri() + "?from=state-consequences")
+        plain.go_back()
+        expect(plain.locator("#screen-link")).to_have_attribute("href", "#ehr-screen-economy")
+        opening = plain.locator(".domains a").first
+        expect(opening).to_have_attribute("href", "#ehr-type-qualified-names")
+        opening.press("Enter")
+        expect(plain.locator("#ehr-type-qualified-names h2")).to_be_in_viewport()
         plain.locator('.domains a[data-domain="shop"]').click()
         expect(plain.locator("#shop-type-qualified-names h2")).to_be_in_viewport()
         expect(plain.locator('#shop-type-qualified-names .other-products a[href="#type-qualified-names"]')).to_be_visible()
@@ -1890,7 +2083,7 @@ def main():
         expect(plain.locator("#studio-journey-motion h2")).to_be_in_viewport()
         plain.locator('#studio-journey-motion a[href="#journeys"]').press("Enter")
         expect(plain.locator("#journeys h2")).to_be_in_viewport()
-        for anchor in ("journey", "shop-journey", "studio-journey", "journey-change", "shop-journey-handoff"):
+        for anchor in ("ehr-journey", "journey", "shop-journey", "studio-journey", "journey-change", "shop-journey-handoff"):
             plain.goto(GUIDE + "#" + anchor)
             expect(plain.locator(f"#{anchor} h2")).to_be_in_viewport()
         source = plain.locator("#studio-journey .journey-source").first
@@ -1920,7 +2113,16 @@ def main():
         plain.locator('#shop-state-target-size--mixed-input .variants a[href="#shop-state-target-size--inline-link"]').press("Enter")
         expect(plain.locator("#shop-state-target-size--inline-link h2")).to_be_in_viewport()
         expect(plain.locator("#shop-state-target-size--inline-link .rule-id")).to_have_text("state-target-size")
-        for anchor in ("time-motion", "shop-time-motion", "studio-time-motion"):
+        plain.locator("#shop-state-target-size--inline-link .rule-id").press("Enter")
+        expect(plain.locator("#rule-state-target-size")).to_be_focused()
+        expect(plain.get_by_role("link", name="Quick find", exact=True)).to_have_count(0)
+        plain.goto(GUIDE + "#ehr-shape-icons")
+        plain.locator(f'#ehr-shape-icons .variants a[href="#{COMPACT_TOOLBAR}"]').press("Enter")
+        compact = plain.locator("#" + COMPACT_TOOLBAR)
+        expect(compact.locator("h2")).to_be_in_viewport()
+        expect(compact.locator(".do .sample")).to_contain_text("Show completed", use_inner_text=True)
+        expect(compact.locator(".toolbar-demo button")).to_be_hidden()
+        for anchor in ("ehr-time-motion", "time-motion", "shop-time-motion", "studio-time-motion"):
             plain.goto(GUIDE + "#" + anchor)
             lesson = plain.locator("#" + anchor)
             expect(lesson.locator("figure.do .sample")).to_be_visible()

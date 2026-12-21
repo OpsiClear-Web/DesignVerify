@@ -86,11 +86,15 @@ Choose the smallest example that shows the failure. Use a pair for one decision,
 
 ### Example pairs and variants
 
-In [illustrations](../tools/illustrations/), use the root for Rail, [shop](../tools/illustrations/shop/) for Online shop and [studio](../tools/illustrations/studio/) for Audio studio. A primary record has the rule `id`, `title`, `lead`, `do`, `avoid`, `why` and `risk`. The two HTML snippets are trusted authored content, never user data. Keep task, facts and unrelated styling alike.
+Keep the same product order in the reader, directories and demos. In [illustrations](../tools/illustrations/), use [ehr](../tools/illustrations/ehr/) for Medical EHR, the root for Rail, [shop](../tools/illustrations/shop/) for Online shop and [studio](../tools/illustrations/studio/) for Audio studio. Prefix lesson fragments with `ehr-`, nothing for Rail, `shop-` or `studio-` respectively. Keep existing links stable.
+
+A primary record has the rule `id`, `title`, `lead`, `do`, `avoid`, `why` and `risk`. The two HTML snippets are trusted authored content, never user data. Keep task, facts and unrelated styling alike. Use fictional records for Medical EHR and illustrate interface decisions, not clinical guidance or compliance claims.
 
 If only the nouns change, keep the clearest pair. For another exception, failure or trade-off in the same product, append to `variants`. Use a stable lowercase hyphenated `key` instead of `id` and the same six content fields. The `--key` suffix keeps links independent of reading order. Compare the [source](../tools/illustrations/shop/interaction.yaml) and [inline-link example](../views/examples.html#shop-state-target-size--inline-link).
 
-Read the pair **without captions** first. What happened, to which item, and what can the person do now? In the [delivery quote](../views/examples.html#shop-time-indicator-delay), track one fee over time and reconcile it with the order total. Don't present a later observation as a second charge. If several cues change together, explain the combined effect. A still doesn't prove timing, keyboard behaviour or comprehension.
+Read the pair **without captions** first. What happened, to which item, and what can the person do now? In the [delivery quote](../views/examples.html#shop-time-indicator-delay), track one fee over time and reconcile it with the order total. Don't present a later observation as a second charge. If several cues change together, explain the combined effect.
+
+Use a diagram when the relationship is the lesson: show which request matches which chart, or where a failed check stops a save. Label each path, give the diagram a text equivalent and check it at narrow widths and in forced colours. A still doesn't prove timing, keyboard behaviour or comprehension.
 
 ### Screens and journeys
 
@@ -101,11 +105,11 @@ Review neighbouring **Do** examples together. Compare [Solo in the mixer](../vie
 
 ## Audit the interface against its rules
 
-Start with `index.html`. On **Darken the time**, press Home and then use the arrow keys. Check the original, the threshold and the darker example: `#777777` on white is still below 4.5:1, while `#767676` meets it. Without JavaScript, compare the static measurements.
+Start at [D-1042](../index.html#sample). On **Darken the record number**, press Home, use the arrow keys and try End. Check the original `#999999`, the threshold and the darker `#555555` on opaque white: `#777777` is still below 4.5:1, while `#767676` meets it. Without JavaScript, compare the static measurements.
 
-Follow **Rules** to the [duplicate-submission rule](../views/rules.html#rule-state-duplicate-submission), open the shop example, expand **How to verify** and follow a source. Return to the lesson and check focus returns to that source link. Launch the shop exercise, recover the missing reply and use **Back to lesson**. Check that the lesson and product filter return.
+Follow [Read the contrast rule](../views/rules.html#rule-color-contrast) → [Chart review · Medical EHR](../views/examples.html#ehr-color-contrast) → **How to verify** → **wcag-1.4.3**. Return and check focus returns to that source link. Continue to [two charts](../views/examples.html#ehr-screen-economy), [the mismatch](../views/examples.html#ehr-journey) and [the demo](../examples/ehr.html?from=ehr-journey). Check that the mismatch saves nothing and that recovery adds one note to D-1042 only. Use **Back to lesson**. Repeat with a product filter and check that both lesson and filter return. Try a different path from the [duplicate-submission rule](../views/rules.html#rule-state-duplicate-submission) through the shop example to the missing payment reply.
 
-Open **Screens**, **Journeys** and **Demos** directly and through the site links. Each should have its own address and useful content without opening a dialog or changing settings. In **Examples**, use **Quick find** to search `stockroom pick list`. Change **Product filter** and press Escape: the lesson and filter should stay put. Repeat and confirm with **Open example**. Follow the visible product, screen and journey links, use **Choose screen** and return to the saved example.
+Open **Screens**, **Journeys** and **Demos** directly and through the site links. Each should have its own address and useful content without opening a dialog or changing settings. Check **Examples** opens [Medical EHR](../views/examples.html#ehr-type-qualified-names) in **All products** on a first visit. Use **Quick find** to search `stockroom pick list`. In **Choose example**, change the product and press Escape: the lesson and filter should stay put. Repeat and confirm with **Open example**. Follow the visible product, screen and journey links, use **Choose screen** and return to the saved example.
 
 Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enlarged text, forced colours and reduced motion. Record the page, state, input, expected outcome, observation and any remaining uncertainty.
 
@@ -113,6 +117,7 @@ Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enl
 | --- | --- |
 | [Orientation](../views/rules.md#rule-state-orientation) | Check the tab title, current location, shared navigation order and return path after navigation and Back. Reload a direct lesson link. From a demo launched with `?from=`, return to that lesson. |
 | [Action labels](../views/rules.md#rule-state-action-labels) | Before activation, ask fresh users what will change and on which item. Compare predictions with actual outcomes. A successful click alone doesn't test wording. |
+| [Icon buttons](../views/rules.md#rule-shape-icons) | Compare the [compact toolbar](../views/examples.html#ehr-shape-icons--compact-toolbar) with [the input tests](guide.md#when-two-goals-compete). Check the accessible name before, during and after hover and keyboard focus. Test the actual control, not the still. |
 | [Focus order](../views/rules.md#rule-state-focus-order), [visibility](../views/rules.md#rule-state-focus-visible) and [recovery](../views/rules.md#rule-state-focus-recovery) | Move forward and back, open and dismiss Quick find, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
 | [Target size](../views/rules.md#rule-state-target-size) | Measure both sides of actual hit areas, including edge taps and neighbours. Apply the [input and profile floors](guide.md#can-a-compact-row-still-work), including 44 CSS px for touch and mixed input. |
 | [Responsive priority](../views/rules.md#rule-space-responsive-priority) | Interrupt the task, resize and resume. Check the primary action and necessary cues remain usable and collapsed content stays reachable. |

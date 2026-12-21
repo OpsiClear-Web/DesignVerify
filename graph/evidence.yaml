@@ -93,7 +93,7 @@
 - id: icon-meaning
   kind: empirical
   claim: "How closely an icon represented its function predicted initial identification accuracy and speed; familiarity with the function mattered more for later accuracy. In a separate study, novices initially took longer and consulted help more with icons alone than with labelled buttons, but the gap narrowed with practice."
-  scope: "Neither study sets an ambiguity threshold or prescribes an icon grid or stroke weight. The button comparison does not establish that adding icons improves text labels."
+  scope: "Neither study sets an ambiguity threshold, validates tooltips as substitutes for visible labels or prescribes an icon grid or stroke weight. The button comparison does not establish that adding icons improves text labels."
   cite: "[McDougall & Isherwood (2009), Tables 3–4](https://doi.org/10.3758/BRM.41.2.325): “Semantic distance was the strongest predictor of accuracy in the first block of trials”; [Wiedenbeck (1999), abstract](https://doi.org/10.1080/014492999119129): “Performance on the icon-only interface was much poorer in session 1, particularly in terms of time and help references”."
 - id: scharff-2000
   kind: empirical
@@ -489,7 +489,7 @@
 - id: wcag-1.4.13
   kind: standard
   claim: "Additional content shown and hidden by hover or focus persists until the trigger ends, the user dismisses it or it becomes invalid. If hover triggers it, the pointer can enter it. Allow dismissal without moving hover or focus."
-  scope: "Dismissal is not required for input errors or content that neither obscures nor replaces other content. Unmodified user-agent presentation is exempt."
+  scope: "Dismissal is not required for input errors or content that neither obscures nor replaces other content. No particular dismissal key is prescribed. Unmodified user-agent presentation is exempt."
   cite: "[WCAG 2.2 SC 1.4.13 (AA)](https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus)"
 - id: wcag-2.1.1
   kind: standard
@@ -837,6 +837,11 @@
   claim: "Consider larger targets for frequent taps, and extra padding and distance from edges for high-consequence actions."
   scope: "Windows touch guidance, not a web standard or a conversion between physical and CSS units."
   cite: "[Microsoft, Targeting](https://learn.microsoft.com/en-us/windows/apps/develop/input/guidelines-for-targeting)"
+- id: carbon-icon-buttons
+  kind: heuristic
+  claim: "Carbon recommends using icon-only buttons sparingly, for example in crowded toolbars. It pairs them with a tooltip naming the action and keeps destructive actions visibly labelled. Its tooltips appear on hover and keyboard focus, stay open under the pointer and close on Escape."
+  scope: "Design-system guidance, not a WCAG requirement or evidence that users recognise a particular icon. The desktop, input and risk limits here are local choices."
+  cite: "[IBM Carbon, Button: Icon only buttons](https://www.carbondesignsystem.com/building-blocks/core/components/button/guidelines#modifiers); [Tooltip: Behaviors](https://www.carbondesignsystem.com/building-blocks/core/components/tooltip/guidelines#behaviors)"
 - id: carbon-type
   kind: heuristic
   claim: "Carbon uses named styles for different content roles and layouts, calibrated for IBM Plex."

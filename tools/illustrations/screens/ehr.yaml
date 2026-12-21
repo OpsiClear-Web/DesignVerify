@@ -1,0 +1,203 @@
+- id: economy
+  title: "Which Mira Bell matches the request?"
+  lead: "You left a voicemail reminder. Before recording the call, match both the date of birth and the medical record number (MRN) on the appointment request."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b class="ui-title">Appointment request</b>
+        <div class="ui-row"><b>Mira Bell</b><span>16 June at 10:30</span></div>
+        <div class="ui-row"><span>Date of birth</span><b>12 Feb 1988</b></div>
+        <div class="ui-row"><span>Demo MRN</span><b>D-1042</b></div>
+      </div>
+      <div class="ui-stack group">
+        <div class="ui-row"><b class="ui-title">Mira Bell</b><span class="ui-sub">Current chart</span></div>
+        <div class="ui-row part"><span>Date of birth</span><span>3 Nov 1970</span></div>
+        <div class="ui-row part"><span>Demo MRN</span><span>D-2071</span></div>
+      </div>
+      <div class="ui-stack group">
+        <div class="ui-row"><b class="ui-title">Mira Bell</b><span class="ui-sub">Other chart</span></div>
+        <div class="ui-row part"><span>Date of birth</span><span>12 Feb 1988</span></div>
+        <div class="ui-row part"><span>Demo MRN</span><span>D-1042</span></div>
+      </div>
+      <span class="ui-sub">Practice records · Nothing saved</span>
+    </div>
+  why: "The gap between charts keeps each birth date and MRN together under one name. Only D-1042 matches both details on the request."
+  risk: "The outer frames separate the charts, but boxing each row again can split the pair. A reader could wrongly associate 12 Feb 1988 with D-2071."
+  check: "Shuffle the charts and ask staff to read back each MRN with its birth date, then choose a chart. At wide and narrow widths, compare spacing alone, one frame per chart and nested frames. Keep a frame if it prevents mix-ups."
+
+- id: hierarchy
+  title: "Fix the row that stopped a roster import"
+  lead: "The scheduler knows that desk E4 should read E2. Where can they correct the entry without uploading the roster again?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Roster import</b><span class="ui-tag">Paused</span></div>
+      <div class="ui-stack">
+        <b>Reception · 17 June</b>
+        <span>0 of 24 shifts added</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>Unknown desk code</b>
+        <div class="ui-row"><span>Row 8</span><b class="ui-mono">E4</b></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-action" style="width:100%">Correct row 8</span>
+        <span class="ui-secondary alternative">Look up desk codes</span>
+        <span class="ui-secondary alternative">View past imports</span>
+      </div>
+    </div>
+  why: "The one solid button repeats the row number in the error. Schedulers who don’t know the right code can still see where to look it up."
+  risk: "Three solid buttons give past imports as much weight as the correction that would unblock this roster."
+  check: "Give each scheduler one first view. Ask why the import paused and where to fix E4. Count wrong first choices. With an unfamiliar code, time the lookup too. Give lookup more emphasis if people miss it."
+
+- id: unity
+  title: "Find both visits without an interpreter"
+  lead: "The interpreter desk needs a language and a room number for each unassigned visit. Which requests are still open?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b class="ui-value">Interpreters</b>
+        <span class="ui-sub">18 June · Morning visits</span>
+      </div>
+      <div class="ui-stack">
+        <b class="ui-title">09:15 · Arabic</b>
+        <div class="ui-row"><span>Room 2</span><span>Unassigned</span></div>
+      </div>
+      <div class="ui-stack editorial">
+        <b class="ui-title">09:30 · French</b>
+        <div class="ui-row"><span>Room 5</span><span>Booked</span></div>
+      </div>
+      <div class="ui-stack inset">
+        <b class="ui-title">10:00 · Korean</b>
+        <div class="ui-row"><span>Room 3</span><span>Unassigned</span></div>
+      </div>
+      <span class="ui-action">Assign interpreters</span>
+    </div>
+  why: "Each visit starts with the same kind of heading. The line below it pairs the room with the booking status, so staff can scan one list."
+  risk: "The largest heading singles out the already booked French visit. The inset can make the Korean request look like a side note."
+  check: "Ask for the open requests and score both pairs: Arabic in Room 2 and Korean in Room 3. Then move the bookings around. If staff still skip open visits, test an inset reserved for unassigned work."
+
+- id: semantics
+  title: "Open a signed form"
+  lead: "A registration form came back through the portal. Which part of the screen lets a clerk read the signed copy?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-sub">Portal forms · 19 June</span>
+        <b class="ui-title">Registration form</b>
+      </div>
+      <div class="ui-panel ui-stack">
+        <svg class="ui-plot" viewBox="0 0 220 80" role="img" aria-label="The form went out with a blank signature line and came back signed." fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="25" y="4" width="58" height="72" rx="4"/>
+          <rect x="137" y="4" width="58" height="72" rx="4"/>
+          <path d="M36 19h23m-23 10h36m-36 10h28m-28 24h36M148 19h23m-23 10h36m-36 10h28m-28 24h36"/>
+          <path d="M95 40h30m-8-8 8 8-8 8M150 58c16-22 13-5 7 0 14-14 4 5 25-6" stroke="var(--blue)"/>
+        </svg>
+        <div class="ui-grid" style="text-align:center"><span>Sent<br>08:20</span><span>Returned<br>09:05</span></div>
+      </div>
+      <div class="ui-row"><span class="ui-tag status">Signed</span><span class="ui-action">View copy</span></div>
+    </div>
+  why: "The small Signed tag reports what happened. The larger filled button offers an action: View copy."
+  risk: "When Signed looks like a second button, it can seem like another way to open the form or a prompt to sign it again."
+  check: "Before anyone hovers, ask what each label will do. On a touch prototype, count taps on Signed and missed previews. Try plain status text if the tag still attracts taps."
+
+- id: variation
+  title: "Move a request without losing its destination"
+  lead: "An address update reached Billing by mistake. As the routing panel narrows, can the clerk still tell where the request will go and how to stop the move?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Full review</span>
+        <b class="ui-title">R-84 · Address update</b>
+        <div class="ui-panel ui-row">
+          <div class="ui-stack"><span class="ui-sub">From</span><b>Billing</b></div>
+          <svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 10h28m-8-8 8 8-8 8"/></svg>
+          <div class="ui-stack"><span class="ui-sub">To</span><b>Records</b></div>
+        </div>
+        <span class="ui-toggle">Hide history</span>
+        <span>08:40 · Intake sent R-84 to Billing.</span>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Move request</span></div>
+      </div>
+      <div class="ui-stack compact-view">
+        <span class="ui-label">Compact review</span>
+        <b class="ui-title">R-84 · Address update</b>
+        <div class="ui-panel ui-row">
+          <div class="ui-stack"><span class="ui-sub">From</span><b>Billing</b></div>
+          <svg aria-hidden="true" width="32" height="20" viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 10h28m-8-8 8 8-8 8"/></svg>
+          <div class="ui-stack"><span class="ui-sub">To</span><b>Records</b></div>
+        </div>
+        <span class="ui-toggle">Show history</span>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Move request</span></div>
+      </div>
+    </div>
+  why: "Only the earlier transfer folds away. The route stays visible and the solid button still moves R-84 from Billing to Records."
+  risk: "In the compact panel the solid button now cancels. Following the familiar cue could leave R-84 in Billing while the clerk thinks Records has it."
+  check: "Narrow the panel after an interruption. Ask some clerks to move R-84 and others to cancel. Check the final inbox, not just the button they chose. Separately ask who sent it at 08:40. Keep history visible if people can’t recover that detail."
+
+- id: restraint
+  title: "Who took the noon shift?"
+  lead: "The reception roster just refreshed. Tell the handoff team which shift changed and who replaced whom."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Front desk</b><span class="ui-sub">21 June</span></div>
+      <div class="ui-row"><span>08:00–12:00</span><span class="distraction">Noa Lane</span></div>
+      <div class="ui-panel ui-stack update">
+        <div class="ui-row"><b>12:00–16:00</b><b>Changed</b></div>
+        <div class="ui-row"><span>Was</span><span>Jo Reed</span></div>
+        <div class="ui-row"><span>Now</span><b class="ui-title">Kai Moss</b></div>
+      </div>
+      <div class="ui-row"><span>16:00–20:00</span><span class="distraction">Bea West</span></div>
+    </div>
+  why: "Only the noon shift gets a highlight. Even without replay, Was and Now show that Kai Moss replaced Jo Reed."
+  risk: "The two unchanged names get strong accents and move on replay. That can make a single handoff look like three changes."
+  check: "Compare still and replayed rosters. Time a correct handoff and count false reports about Noa or Bea. Drop the motion if it slows the answer or increases mistakes."
+
+- id: density
+  title: "Track down three missing pages"
+  lead: "The scanner counted fewer pages than the cover sheets list. Which batches came up short, and by how many pages each?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-stack overview">
+        <b class="ui-title">Scan review</b>
+        <div class="ui-row"><span>63 pages listed</span><span>60 scanned</span></div>
+      </div>
+      <table class="ui-table" aria-label="Pages listed and scanned per batch">
+        <thead><tr><th scope="col">Batch</th><th scope="col" class="ui-num">Listed</th><th scope="col" class="ui-num">Scanned</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">B12</th><td class="ui-num">12</td><td class="ui-num">12</td></tr>
+          <tr><th scope="row">B13</th><td class="ui-num">16</td><td class="ui-num">14</td></tr>
+          <tr><th scope="row">B14</th><td class="ui-num">16</td><td class="ui-num">16</td></tr>
+          <tr><th scope="row">B15</th><td class="ui-num">9</td><td class="ui-num">9</td></tr>
+          <tr><th scope="row">B16</th><td class="ui-num">10</td><td class="ui-num">9</td></tr>
+        </tbody>
+      </table>
+      <span class="ui-action">Open scan log</span>
+    </div>
+  why: "A compact total leaves space between rows. Staff can follow the two counts back to the batch number even when adjacent batches list 16 pages each."
+  risk: "Extra space around the totals squeezes the rows together. The scan count of 14 can look like it belongs to B14 instead of B13."
+  check: "Time the search for B13 (two pages short) and B16 (one short). Count wrong batches and wrong counts separately. Prefer tighter rows if staff work faster without more errors."
+
+- id: comparison
+  title: "Does a column help find the oldest message?"
+  lead: "A supervisor assigns the next reviewer to the inbox with the oldest unread message. The team wants to test whether lining up arrival times helps."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b class="ui-title">Unread messages</b>
+        <span>Today · Oldest in each inbox</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">A · Arrival times</span>
+        <div class="ui-line"><span>Records</span><span>09:12</span></div>
+        <div class="ui-line"><span>Appointments</span><span>08:57</span></div>
+        <div class="ui-line"><span>Forms</span><span>09:03</span></div>
+      </div>
+      <div class="ui-stack candidate">
+        <span class="ui-label">B · Arrival times</span>
+        <div class="ui-row"><span>Records</span><span>09:12</span></div>
+        <div class="ui-row"><span>Appointments</span><span>08:57</span></div>
+        <div class="ui-row"><span>Forms</span><span>09:03</span></div>
+      </div>
+    </div>
+  why: "A puts each time beside its inbox. B lines the times up on the right without changing their size, weight or colour."
+  risk: "B also gets a tinted panel and larger, bolder times. A faster answer could come from that extra emphasis rather than the alignment."
+  check: "Randomly show each supervisor just one list without its A or B label. Time the choice and count missed or wrong answers against Appointments at 08:57. Keep times beside names if that’s faster at equal accuracy."

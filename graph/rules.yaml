@@ -1027,15 +1027,15 @@
   proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported icon and visible label pairs match the applicable planned assignments."
-    assumes: "An independently classified icon inventory and reference action or object labels."
-    open: "Test identification and inspect actual icon size, grid and stroke weight."
-  metric: "Wrong or missing identifications / icon presentations by familiarity and label presence; record grid and stroke deviations in CSS px."
-  rule: "Give unfamiliar or ambiguous icons a visible text label naming the action or object. Use a shared icon size grid and stroke weight."
+    claim: "For each sampled state, reported icon and text assignments equal the planned set minus those marked hidden."
+    assumes: "An independent plan by input and state, with distinct IDs for each combination of icon instance, wording and placement (fixed label or tooltip)."
+    open: "Check risk, unaided recognition by intended users and actual rendering. Inspect computed names with help closed. Try hover and keyboard focus separately, then switch inputs."
+  metric: "Before help appears, compare wrong or missing identifications / presentations by label pattern, familiarity and input. Count missing or wrong names and required labels / controls. Per trigger, tally missed reveals, early closures on entry or pause, unintended activations and failed Escape dismissals / attempts. Measure grid and stroke deviations in CSS px."
+  rule: "Give every button an accessible name containing any visible label. Keep action or object labels visible for unfamiliar, ambiguous or high-stakes icons and for touch, mixed or non-hover input. Only on compact desktop toolbars with reliable hover may a tooltip replace fixed text for familiar, low-risk actions users recognise unaided. Show the action name on hover and keyboard focus without activating. Keep it open as the pointer enters and while hovered or focused. Escape dismisses it. Use a shared icon size grid and stroke weight."
   level: should
   elements: [shape, type]
   principles: [repetition, legibility]
-  evidence: [icon-meaning]
+  evidence: [icon-meaning, carbon-icon-buttons, wcag-4.1.2, wcag-2.5.3, wcag-1.4.13]
   chosen: true
   check: visual
 - id: shape-text-alternatives

@@ -1,0 +1,251 @@
+- id: state-accessible-names
+  title: "Hear whether completed visits are included"
+  lead: "Using a screen reader, turn on Show completed to include the morning’s finished visit alongside two upcoming appointments."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Appointments</b><span>2 upcoming</span></div>
+      <span class="ui-toggle ui-focus">Show completed</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader</span>
+        <b>“Show completed, toggle button, not pressed.”</b>
+      </div>
+      <div class="ui-line"><span>After</span><span class="ui-key">Space</span></div>
+      <span class="ui-toggle is-on ui-focus">✓ Show completed</span>
+      <div class="ui-panel ui-stack">
+        <b>“Pressed.”</b><span>3 visits · 1 completed</span>
+      </div>
+    </div>
+  why: "The name matches the label. The toggle reports its initial state and the change after Space, so the clerk knows the filter is on."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Appointments</b><span>2 upcoming</span></div>
+      <span class="ui-toggle ui-focus">Show completed</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader</span>
+        <b>“Button.”</b>
+      </div>
+      <div class="ui-line"><span>After</span><span class="ui-key">Space</span></div>
+      <span class="ui-toggle is-on ui-focus">✓ Show completed</span>
+      <div class="ui-panel ui-stack">
+        <b>No state announced</b><span>3 visits · 1 completed</span>
+      </div>
+    </div>
+  risk: "The button works, but its purpose and its new state are silent. The clerk must inspect the rows to work out what changed."
+
+- id: state-label-in-name
+  title: "Open the referral letter by voice"
+  lead: "With a letter and a form attached to R-28, say ‘Click Open letter’ to read the letter first."
+  do: |-
+    <div class="sample ui">
+      <b>Referral R-28 · Attachments</b>
+      <div class="ui-list">
+        <div class="ui-stack"><span class="ui-secondary">Open letter</span><span class="ui-sub">Button name: Open letter for R-28</span></div>
+        <div class="ui-stack"><span class="ui-secondary">Open form</span><span class="ui-sub">Button name: Open form for R-28</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span>“Click Open letter”</span><b>R-28 · Letter · Page 1 of 2</b></div>
+    </div>
+  why: "The name begins with the exact words Open letter. The referral number adds context without replacing the spoken target."
+  avoid: |-
+    <div class="sample ui">
+      <b>Referral R-28 · Attachments</b>
+      <div class="ui-list">
+        <div class="ui-stack"><span class="ui-secondary">Open letter</span><span class="ui-sub">Button name: Read correspondence for R-28</span></div>
+        <div class="ui-stack"><span class="ui-secondary">Open form</span><span class="ui-sub">Button name: Open form for R-28</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span>“Click Open letter”</span><b>No matching control</b></div>
+    </div>
+  risk: "Read correspondence means much the same thing to a person, but the voice command can’t match the words on the button."
+
+- id: state-announcements
+  title: "Announce an expired hold without interrupting typing"
+  lead: "A scheduler is typing ‘Meet upstairs’ when the 14:30 hold expires. Finish the word after ‘up’."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:var(--sm)">
+        <b>Booking note · 17 June</b>
+        <div class="ui-field ui-focus">Meet up<span style="border-left:2px solid currentColor"></span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>14:30 hold expired</b>
+        <span class="ui-secondary">Choose another time</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Screen reader · Alert</span><span>“14:30 hold expired. Choose another time.”</span></div>
+      <div class="ui-box ui-stack"><span>After typing ‘stairs’</span><b>Note: Meet upstairs</b></div>
+    </div>
+  why: "The alert reports the lost hold while the caret stays in the note. The scheduler can finish the text before choosing another time."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:var(--sm)">
+        <b>Booking note · 17 June</b>
+        <div class="ui-field">Meet up</div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <b>14:30 hold expired</b>
+        <span class="ui-secondary ui-focus">Choose another time</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Screen reader · Focus moved</span><span>“Choose another time, button.”</span></div>
+      <div class="ui-box ui-stack"><span>After typing ‘stairs’</span><b>Note: Meet up</b></div>
+    </div>
+  risk: "Moving focus announces a button instead of explaining the lost hold. The remaining keystrokes no longer reach the note."
+
+- id: state-focus-visible
+  title: "Find the focus ring on a white file list"
+  lead: "Tab once from Open scan to Open letter in a referral. Identify the button that Enter would activate."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Referral R-31</b><span class="ui-key">Tab</span></div>
+      <div class="ui-stack"><span>Intake · 3 pages</span><span class="ui-secondary">Open scan</span></div>
+      <div class="ui-stack" style="gap:var(--sm)"><span>Referral · 2 pages</span><span class="ui-secondary ui-focus">Open letter</span></div>
+      <div class="ui-stack"><span>Cover sheet · 1 page</span><span class="ui-secondary">Open cover sheet</span></div>
+    </div>
+  why: "A dark outer ring stands out against the white list. A narrow white gap separates it from the button’s usual border."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Referral R-31</b><span class="ui-key">Tab</span></div>
+      <div class="ui-stack"><span>Intake · 3 pages</span><span class="ui-secondary">Open scan</span></div>
+      <div class="ui-stack" style="gap:var(--sm)"><span>Referral · 2 pages</span><span class="ui-secondary ui-focus" style="outline-color:var(--surface)">Open letter</span></div>
+      <div class="ui-stack"><span>Cover sheet · 1 page</span><span class="ui-secondary">Open cover sheet</span></div>
+    </div>
+  risk: "The white ring blends into the white list. All three borders look alike even though only Open letter has focus."
+
+- id: state-task-model
+  title: "Request an interpreter from the visit"
+  lead: "A caller needs a Spanish interpreter at an existing visit. Reception should be able to arrange support without rescheduling."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Visit A-53 · Booked</b><span>18 June · 09:00</span></div>
+      <div class="ui-panel ui-stack">
+        <b>Visit support</b>
+        <span class="ui-secondary">Request interpreter</span>
+        <span class="ui-secondary">Arrange transport</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Interpreter request</span><span>Spoken language</span><span class="ui-field ui-row"><b>Spanish</b><span>▾</span></span></div>
+      <span class="ui-action">Review request for A-53</span>
+    </div>
+  why: "The route follows the call: find the booked visit, ask for an interpreter and check the language against the same visit."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Visit A-53 · Booked</b><span>18 June · 09:00</span></div>
+      <div class="ui-panel ui-stack">
+        <b>Related records</b>
+        <span class="ui-secondary">Resource directory</span>
+        <span class="ui-secondary">Service codes</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">New association</span><span>Resource ID</span><span class="ui-field ui-row"><span>Choose ID</span><span>▾</span></span></div>
+      <span class="ui-action">Link resource to A-53</span>
+    </div>
+  risk: "The clerk has to know how interpreter requests are stored before they can even find a language choice."
+
+- id: state-absorb-complexity
+  title: "Remember a roster layout, not a guest list"
+  lead: "Prepare this week’s reception roster by room. Last week a visiting team needed access, but this week’s roster is for reception only."
+  do: |-
+    <div class="sample ui">
+      <b>Reception roster · 15–21&nbsp;June</b>
+      <div class="ui-stack"><span>Saved layout</span><div class="ui-field ui-row"><b>By room</b><span>Change ▾</span></div></div>
+      <div class="ui-stack"><span>Additional access</span><span class="ui-toggle">□ Share with visiting team</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Who can view</span><b>Reception only</b></div>
+      <span class="ui-action">Review roster</span>
+    </div>
+  why: "The familiar layout is visible and editable. Sharing this new roster would take a separate choice."
+  avoid: |-
+    <div class="sample ui">
+      <b>Reception roster · 15–21&nbsp;June</b>
+      <div class="ui-stack"><span>Saved layout</span><div class="ui-field ui-row"><b>By room</b><span>Change ▾</span></div></div>
+      <div class="ui-stack"><span>Additional access</span><span class="ui-toggle is-on">✓ Share with visiting team</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Who can view</span><b>Reception and visiting team</b></div>
+      <span class="ui-action">Review roster</span>
+    </div>
+  risk: "Carrying last week’s sharing choice forward puts a new roster in front of guests unless the coordinator notices and turns it off."
+
+- id: state-stable-nouns
+  title: "Say who will take the referral"
+  lead: "Take responsibility for referral R-26 from the queue or from its detail page. R-27 should remain unassigned."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">From the queue</span>
+        <div class="ui-list">
+          <div class="ui-row"><b>R-26</b><span class="ui-secondary">Assign to me</span></div>
+          <div class="ui-row"><b>R-27</b><span class="ui-secondary">Assign to me</span></div>
+        </div>
+      </div>
+      <div class="ui-box ui-stack"><span class="ui-label">Or from the referral</span><b>R-26 · Unassigned</b><span class="ui-secondary">Assign to me</span></div>
+      <div class="ui-panel ui-stack"><span>After either route</span><b>R-26 · Assigned to you</b><span>R-27 · Unassigned</span></div>
+    </div>
+  why: "Assign to me names the same action in both places. The adjoining referral number identifies which assignment will change."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">From the queue</span>
+        <div class="ui-list">
+          <div class="ui-row"><b>R-26</b><span class="ui-secondary">Accept</span></div>
+          <div class="ui-row"><b>R-27</b><span class="ui-secondary">Accept</span></div>
+        </div>
+      </div>
+      <div class="ui-box ui-stack"><span class="ui-label">Or from the referral</span><b>R-26 · Unassigned</b><span class="ui-secondary">Start review</span></div>
+      <div class="ui-panel ui-stack"><span>After either route</span><b>R-26 · Assigned to you</b><span>R-27 · Unassigned</span></div>
+    </div>
+  risk: "Accept sounds like a decision about the referral. Start review sounds like opening it. Neither predicts that the clerk becomes its owner."
+
+- id: state-orientation
+  title: "Return to the same page of incoming mail"
+  lead: "Open a scan from page 2 of the reception inbox, then go back to the same point in the list."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-bar">Tab · Reception inbox</div>
+        <div class="ui-line"><span class="ui-toggle is-on"><u>Mail</u></span><span class="ui-toggle">Files</span><span class="ui-toggle">Desk</span></div>
+        <div class="ui-row"><b>Page 2</b><span class="ui-secondary">Open scan</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-bar">Tab · Intake scan</div>
+        <div class="ui-line"><span class="ui-toggle">Mail</span><span class="ui-toggle is-on"><u>Files</u></span><span class="ui-toggle">Desk</span></div>
+        <b>Intake scan · 3 pages</b>
+        <span class="ui-secondary">Back to inbox · Page 2</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After Back</span><b>Tab · Reception inbox</b><span>Page 2</span></div>
+    </div>
+  why: "The title and current section change together while the links stay in order. Back restores the inbox title and page 2."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-bar">Tab · Reception inbox</div>
+        <div class="ui-line"><span class="ui-toggle is-on"><u>Mail</u></span><span class="ui-toggle">Files</span><span class="ui-toggle">Desk</span></div>
+        <div class="ui-row"><b>Page 2</b><span class="ui-secondary">Open scan</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-bar">Tab · Reception inbox</div>
+        <div class="ui-line"><span class="ui-toggle">Files</span><span class="ui-toggle">Desk</span><span class="ui-toggle">Mail</span></div>
+        <b>Intake scan · 3 pages</b>
+        <span class="ui-secondary">Back to inbox</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After Back</span><b>Tab · Reception inbox</b><span>Page 1</span></div>
+    </div>
+  risk: "The file still has the inbox title, Mail has moved, and returning sends the clerk through page 1 again."
+
+- id: state-mode-awareness
+  title: "Leave room blocking without reserving time"
+  lead: "Start blocking 13:00 for repairs in Room 4, then abandon the change. Tap 14:00 to inspect that slot instead."
+  do: |-
+    <div class="sample ui">
+      <b>Room 4 · 19 June</b>
+      <div class="ui-panel ui-stack">
+        <b>Block time · 1 pending</b>
+        <span>Tap slots to add or remove blocks.</span>
+        <div class="ui-line"><span class="ui-secondary">Cancel</span><span>or</span><span class="ui-key">Esc</span></div>
+      </div>
+      <div class="ui-grid"><span class="ui-toggle is-on">✓ 13:00</span><span class="ui-toggle">14:00</span></div>
+      <span class="ui-action">Save blocks</span>
+      <div class="ui-box ui-stack"><span class="ui-label">Esc, then tap 14:00</span><b>Slot details · 14:00</b><span>Available · No blocks saved</span></div>
+    </div>
+  why: "Cancel and Esc both leave the mode without saving. A tap now opens slot details instead of extending the block."
+  avoid: |-
+    <div class="sample ui">
+      <b>Room 4 · 19 June</b>
+      <div class="ui-panel ui-stack"><b>Room calendar</b><span>1 slot selected</span></div>
+      <div class="ui-grid"><span class="ui-toggle is-on">✓ 13:00</span><span class="ui-toggle">14:00</span></div>
+      <span class="ui-action">Save blocks</span>
+      <div class="ui-box ui-stack"><span class="ui-label">Esc, then tap 14:00</span><b>2 blocks pending</b><span>13:00 and 14:00</span></div>
+    </div>
+  risk: "Esc leaves the mode active with no visible way out. Trying to inspect 14:00 adds a second time to the pending block."

@@ -321,7 +321,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Proportion](princi
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Tally unspaced or substituted metadata separators, three-dot ellipses and ASCII arrows outside code, plus substituted arrow glyphs in code.
 - **Evidence:** House rule
-- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition)
 
@@ -501,7 +501,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Rhythm](principles.md
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.
 - **Evidence:** Derivation + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
-- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Alignment](principles.md#principle-alignment), [Balance](principles.md#principle-balance)
 
@@ -1047,7 +1047,7 @@ Contours and patterns: icons, line styles, borders, dividers, graph paths and an
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete.
 - **Evidence:** Study + Heuristic + Local choice · [`mackamul-2023`](evidence.md#evidence-mackamul-2023), [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`norman-signifiers`](evidence.md#evidence-norman-signifiers)
-- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
 
@@ -1059,7 +1059,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Contrast](principles.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count shared boundaries with multiple strokes / boundaries inspected. Compare wrong groupings / assignments and section misidentifications / prompts. For each pair, record rated appeal separately from completion, errors and seconds per attempt. Flag any incomplete task, extra error or slower attempt, even if the average improves.
 - **Evidence:** Study + Heuristic + Local choice · [`tufte-data-ink`](evidence.md#evidence-tufte-data-ink), [`bell-significant-form`](evidence.md#evidence-bell-significant-form), [`getty-formal-analysis`](evidence.md#evidence-getty-formal-analysis), [`occams-razor`](evidence.md#evidence-occams-razor), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`schlamann-2026`](evidence.md#evidence-schlamann-2026)
-- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.md#principle-unity)
 
@@ -1077,7 +1077,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count cards with absent, multiple or inconsistent identity cues / cards inspected per type.
 - **Evidence:** Heuristic + Local choice · [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation)
-- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Emphasis](principles.md#principle-emphasis)
 
@@ -1263,21 +1263,21 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principle
 
 ### <a id="rule-shape-icons"></a>`shape-icons` · should
 
-**Requirement:** Give unfamiliar or ambiguous icons a visible text label naming the action or object. Use a shared icon size grid and stroke weight.
+**Requirement:** Give every button an accessible name containing any visible label. Keep action or object labels visible for unfamiliar, ambiguous or high-stakes icons and for touch, mixed or non-hover input. Only on compact desktop toolbars with reliable hover may a tooltip replace fixed text for familiar, low-risk actions users recognise unaided. Show the action name on hover and keyboard focus without activating. Keep it open as the pointer enters and while hovered or focused. Escape dismisses it. Use a shared icon size grid and stroke weight.
 
 - **Rationale:** Recognise a coherent family of shapes and symbols
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: Wrong or missing identifications / icon presentations by familiarity and label presence; record grid and stroke deviations in CSS px.
-- **Evidence:** Study + Local choice · [`icon-meaning`](evidence.md#evidence-icon-meaning)
-- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+- **[Verification](rules.md#check-visual):** Visual: Before help appears, compare wrong or missing identifications / presentations by label pattern, familiarity and input. Count missing or wrong names and required labels / controls. Per trigger, tally missed reveals, early closures on entry or pause, unintended activations and failed Escape dismissals / attempts. Measure grid and stroke deviations in CSS px.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`icon-meaning`](evidence.md#evidence-icon-meaning), [`carbon-icon-buttons`](evidence.md#evidence-carbon-icon-buttons), [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2), [`wcag-2.5.3`](evidence.md#evidence-wcag-2.5.3), [`wcag-1.4.13`](evidence.md#evidence-wcag-1.4.13)
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Legibility](principles.md#principle-legibility)
 
 **Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
 
-- **Conditional claim:** Reported icon and visible label pairs match the applicable planned assignments.
-- **Assumptions:** An independently classified icon inventory and reference action or object labels.
-- **Still to check:** Test identification and inspect actual icon size, grid and stroke weight.
+- **Conditional claim:** For each sampled state, reported icon and text assignments equal the planned set minus those marked hidden.
+- **Assumptions:** An independent plan by input and state, with distinct IDs for each combination of icon instance, wording and placement (fixed label or tooltip).
+- **Still to check:** Check risk, unaided recognition by intended users and actual rendering. Inspect computed names with help closed. Try hover and keyboard focus separately, then switch inputs.
 
 ### <a id="rule-shape-text-alternatives"></a>`shape-text-alternatives` · must
 
@@ -1287,7 +1287,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type.
 - **Evidence:** Standard · [`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1)
-- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Unity](principles.md#principle-unity), [Legibility](principles.md#principle-legibility)
 
@@ -1299,7 +1299,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Unity](principl
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count unnamed radius and stroke values; measure maximum absolute rendered deviation from each selected value in CSS px per display scale.
 - **Evidence:** Heuristic + Local choice · [`greenberg-medium-specificity`](evidence.md#evidence-greenberg-medium-specificity)
-- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Rhythm](principles.md#principle-rhythm)
 
@@ -1393,7 +1393,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-visual):** Visual: Count overlays obscured by owners, prior layers visible above modals and overlays lacking both shadow and scrim, by type.
 - **Evidence:** House rule
-- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus. For a modal, make the background inert, contain focus and return it to the opener on close.
 
 Goal: `overlay-focus` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
 
@@ -1689,7 +1689,7 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proximity](principle
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.
 - **Evidence:** Study + Heuristic + Local choice · [`mcgrenere-2002`](evidence.md#evidence-mcgrenere-2002), [`hick-hyman`](evidence.md#evidence-hick-hyman), [`menu-practice`](evidence.md#evidence-menu-practice), [`alberti-composition`](evidence.md#evidence-alberti-composition)
-- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy), [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
 
@@ -1767,7 +1767,7 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.
 - **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`service-blueprinting`](evidence.md#evidence-service-blueprinting), [`govuk-joined-service`](evidence.md#evidence-govuk-joined-service)
-- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition)
 
@@ -1905,7 +1905,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Forgiveness](principl
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: After each render change, count incorrect or missing heading levels, named regions, list relationships, cell headers and meaning-critical reading-order relationships.
 - **Evidence:** Standard + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2)
-- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
 
@@ -2031,7 +2031,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-auto):** Automated: Per opening record entry ID and both traversal orders. Count skipped stops, wrong wraps, background activations, failed Escape dismissals and returns differing from the planned ID.
 - **Evidence:** Heuristic · [`apg-modal`](evidence.md#evidence-apg-modal)
-- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus. For a modal, make the background inert, contain focus and return it to the opener on close.
 
 Goal: `overlay-focus` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
@@ -2049,7 +2049,7 @@ Goal: `overlay-focus` · Priority: access · Principles: [Predictability](princi
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count missing or incorrect accessibility properties and custom bounds, failed assistive updates and missed change notifications by control type.
 - **Evidence:** Standard + Local choice · [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2), [`wai-aria`](evidence.md#evidence-wai-aria)
-- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
 
@@ -2067,7 +2067,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](pr
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By locale, count names omitting visible wording / visibly labelled controls and failed speech selections / spoken targeting attempts.
 - **Evidence:** Standard + Local choice · [`wcag-2.5.3`](evidence.md#evidence-wcag-2.5.3)
-- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
 
@@ -2085,7 +2085,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Repetition](pri
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By status type, count missing announcements and unexpected focus moves across asynchronous result, error and progress events.
 - **Evidence:** Standard · [`wcag-4.1.3`](evidence.md#evidence-wcag-4.1.3)
-- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
@@ -2139,7 +2139,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.
 - **Evidence:** Study + Heuristic + Local choice · [`jachimowicz-2019`](evidence.md#evidence-jachimowicz-2019), [`tesler`](evidence.md#evidence-tesler), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
-- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
@@ -2157,7 +2157,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principl
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label.
 - **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.4`](evidence.md#evidence-wcag-3.2.4), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`furnas-1987`](evidence.md#evidence-furnas-1987)
-- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
@@ -2211,7 +2211,7 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Feedback](principl
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.
 - **Evidence:** Study + Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle), [`command-retention`](evidence.md#evidence-command-retention)
-- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
@@ -2577,7 +2577,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.
 - **Evidence:** Study + Heuristic + Local choice · [`furnas-1987`](evidence.md#evidence-furnas-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
-- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback)
 
@@ -2703,7 +2703,7 @@ Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](princi
 - **Applicability:** Feature: overlay
 - **[Verification](rules.md#check-review):** Review: By trigger, count failed pointer entries, premature disappearances and required dismissals impossible without moving focus or pointer.
 - **Evidence:** Standard · [`wcag-1.4.13`](evidence.md#evidence-wcag-1.4.13)
-- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus. For a modal, make the background inert, contain focus and return it to the opener on close.
 
 Goal: `overlay-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
 

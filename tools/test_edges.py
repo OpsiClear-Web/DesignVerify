@@ -768,6 +768,7 @@ class ExampleTests(unittest.TestCase):
         "review": {"name": "Review", "definition": "Does the total match?", "review": "Add up the fees."},
         "unused": {"name": "Other", "definition": "Does it fit?", "review": "Compare widths."},
     }
+    domains = {"rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
     samples = {
         "rail": {"id": "fare", "title": "Show the price", "lead": "Compare two trips.",
                  "do": '<div class="sample"><b>Kyoto</b> ¥720</div>', "why": "The fare is visible.",
@@ -826,7 +827,8 @@ class ExampleTests(unittest.TestCase):
                       dict(self.rule, id="total", rule="Include fees.", level="must", principles=["clarity", "review"])]
         if topics is None:
             topics = {"semantics": ("Semantic consistency", (rules[0]["id"], "total"))}
-        with (TemporaryDirectory() as folder, patch.object(build, "SCREEN_TOPICS", topics),
+        with (TemporaryDirectory() as folder, patch.object(build, "EXAMPLE_DOMAINS", self.domains),
+              patch.object(build, "SCREEN_TOPICS", topics),
               patch.object(build, "JOURNEY_CHALLENGES", self.challenges)):
             path = Path(folder)
             (path / "journeys").mkdir()
@@ -903,7 +905,7 @@ class ExampleTests(unittest.TestCase):
         self.assertIn("Discovery &amp; &lt;exploration&gt;", stories)
         self.assertIn("<li>Read &lt;fare&gt; &amp; fees</li>", stories)
         self.assertNotIn("Read <fare>", stories)
-        for domain, product in build.EXAMPLE_DOMAINS.items():
+        for domain, product in self.domains.items():
             start = "" if domain == "rail" else f"{domain}-"
             screen = f"{start}screen-semantics"
             group = screens.split(f'<section id="{domain}"', 1)[1].split("</section>", 1)[0]
@@ -980,6 +982,21 @@ class ExampleTests(unittest.TestCase):
         self.assertNotIn('<section class="lesson" id="fare"', page)
         self.assertNotIn('<section class="lesson" id="studio-fare"', page)
 
+    def test_new_reading_order_preserves_shared_bookmarks_and_prefixes_the_first_screen_once(self):
+        self.domains = {"studio": self.domains["studio"], **self.domains}
+        self.challenges = {**self.challenges, "Failure and recovery": ("studio", "rail", "shop")}
+        pages = self.pages([self.rule], highlights={"shop": []})
+        reader = pages["examples.html"]
+        self.assertRegex(reader, r'<a id="screen-link"[^>]*href="#studio-screen-semantics"')
+        self.assertIn('href="#studio-fare">View example<span>Quote the licence</span>', reader)
+        self.assertIn('class="example-origin" id="shop-fare"', self.section(reader, "lesson", "fare"))
+        shop = self.section(reader, "screen", "shop-screen-semantics")
+        self.assertIn('href="#fare">should · Style: utility · fare · Rail example</a>', shop)
+        journeys = pages["journeys.html"]
+        self.assertIn('href="#challenge-journey">Failure and recovery</a>', journeys)
+        group = journeys.split('<section id="challenge-journey"', 1)[1].split("</section>", 1)[0]
+        self.assertLess(group.index('id="studio-journey"'), group.index('id="journey"'))
+
     def test_sparse_rule_preserves_old_fragments_and_links_to_the_first_real_product(self):
         anchors = {"rail": "fare", "shop": "shop-fare", "studio": "studio-fare"}
         for available in (("rail",), ("shop", "studio"), ("studio",)):
@@ -1008,7 +1025,7 @@ class ExampleTests(unittest.TestCase):
                         source = self.section(page, kind, prefix + name)
                         label = "should · Style: utility · fare"
                         if not local:
-                            label += f" · {build.EXAMPLE_DOMAINS[available[0]]} example"
+                            label += f" · {self.domains[available[0]]} example"
                         self.assertEqual(source.count(f'href="#{target}">{label}</a>'), count)
                         self.assertEqual(links.count(f'href="#{prefix}{name}"'), 1)
 
@@ -1279,7 +1296,7 @@ class ExampleTests(unittest.TestCase):
             anchor = "fare" if domain == "rail" else f"{domain}-fare"
             lesson = page.split(f'<section class="lesson" id="{anchor}"', 1)[1].split("</section>", 1)[0]
             for value in (f'data-domain="{domain}"', 'data-rule="fare"', f'aria-labelledby="{anchor}-title"',
-                          f'id="{anchor}-title"', '<code class="rule-id">fare</code>', sample["title"], sample["do"], sample["avoid"]):
+                          f'id="{anchor}-title"', 'href="rules.html#rule-fare"', sample["title"], sample["do"], sample["avoid"]):
                 self.assertIn(value, lesson)
             self.assertLess(lesson.index(sample["risk"]), lesson.index("<button"))
 

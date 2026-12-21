@@ -1,0 +1,225 @@
+- id: type-qualified-names
+  title: "Find Mira Bell on the chart list"
+  lead: "Start with the name on the call slip, then check the record number. Two patients are called Mira Bell."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="var(--tag)"/><g fill="var(--blue)"><circle cx="22" cy="15" r="7"/><path d="M8 34Q10 24 22 24T36 34Q22 45 8 34Z"/></g></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">Mira Bell</strong>
+          <span class="ui-sub">MRN D-1042</span>
+        </div>
+      </div>
+    </div>
+  why: "The name is easy to scan for. The number just below it tells you which Mira Bell you found."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="var(--tag)"/><g fill="var(--blue)"><circle cx="22" cy="15" r="7"/><path d="M8 34Q10 24 22 24T36 34Q22 45 8 34Z"/></g></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">MRN D-1042</strong>
+          <span class="ui-sub">Mira Bell</span>
+        </div>
+      </div>
+    </div>
+  risk: "When the numbers take the headline, you have to search the small print for the name on the slip."
+
+- id: color-not-alone
+  title: "Flag the wrong chart in words"
+  lead: "A scheduler checks a voicemail task against two charts. Does the open chart match the request?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><strong class="ui-title">Mira Bell</strong><span class="ui-sub">Voicemail reminder · 16 June</span></div>
+      <div class="ui-list">
+        <div class="ui-row">
+          <div class="ui-stack"><b>Open · D-2071</b><span class="ui-sub">Born 3 Nov 1970</span></div>
+          <strong class="ui-line ui-bad" style="gap:4px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M6 6L14 14M6 14L14 6" stroke="white" stroke-width="2.5"/></svg>Mismatch</strong>
+        </div>
+        <div class="ui-row">
+          <div class="ui-stack"><b>D-1042</b><span class="ui-sub">Born 12 Feb 1988</span></div>
+          <strong class="ui-line ui-good" style="gap:4px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5 10L9 14L15 6" fill="none" stroke="white" stroke-width="2.5"/></svg>Match</strong>
+        </div>
+      </div>
+    </div>
+  why: "Even without the colours, the cross and ‘Mismatch’ tell you to stop at D-2071 and check D-1042 instead."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><strong class="ui-title">Mira Bell</strong><span class="ui-sub">Voicemail reminder · 16 June</span></div>
+      <div class="ui-list">
+        <div class="ui-row">
+          <div class="ui-stack"><b>Open · D-2071</b><span class="ui-sub">Born 3 Nov 1970</span></div>
+          <svg class="ui-bad" role="img" aria-label="Red dot: mismatch" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/></svg>
+        </div>
+        <div class="ui-row">
+          <div class="ui-stack"><b>D-1042</b><span class="ui-sub">Born 12 Feb 1988</span></div>
+          <svg class="ui-good" role="img" aria-label="Green dot: match" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/></svg>
+        </div>
+      </div>
+    </div>
+  risk: "If the dots look alike, nothing visible tells you which record passed the check. Both have the requested name."
+
+- id: space-common-region
+  title: "Keep the interpreter with the right visit"
+  lead: "Change the interpreter for the 09:00 visit. Leave the 11:00 booking alone."
+  do: |-
+    <div class="sample ui">
+      <strong class="ui-title">Interpreters · 18 June</strong>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-stack ui-box" style="padding:6px 10px;gap:22px;border-color:var(--control-edge)">
+          <b>09:00 · Room 4</b>
+          <div class="ui-row"><span>Jo Vale</span><span class="ui-secondary">Change</span></div>
+        </div>
+        <div class="ui-stack ui-box" style="padding:6px 10px;gap:22px;border-color:var(--control-edge)">
+          <b>11:00 · Room 2</b>
+          <div class="ui-row"><span>Tara Ng</span><span class="ui-secondary">Change</span></div>
+        </div>
+      </div>
+    </div>
+  why: "The first outline puts Jo Vale and Change inside the 09:00 booking, even though the next time is just as close."
+  avoid: |-
+    <div class="sample ui">
+      <strong class="ui-title">Interpreters · 18 June</strong>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-stack ui-box" style="padding:6px 10px;gap:22px;border-color:transparent">
+          <b>09:00 · Room 4</b>
+          <div class="ui-row"><span>Jo Vale</span><span class="ui-secondary">Change</span></div>
+        </div>
+        <div class="ui-stack ui-box" style="padding:6px 10px;gap:22px;border-color:transparent">
+          <b>11:00 · Room 2</b>
+          <div class="ui-row"><span>Tara Ng</span><span class="ui-secondary">Change</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "With equal gaps on either side, Jo Vale’s Change button could belong to the visit above or the one below."
+
+- id: shape-edge-direction
+  title: "Trace a query back to Intake"
+  lead: "Each box represents a whole team. Count the routes into Records from Intake, then find the one that stays inside Records."
+  do: |-
+    <div class="sample ui">
+      <strong class="ui-title">Referral routing</strong>
+      <svg class="ui-plot" viewBox="0 0 248 194" role="img" aria-label="Intake sends the form and scan to Records on two separate routes. Records sends a query to Intake and routes a recheck to another person in Records.">
+        <g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="244" height="40" rx="8"/><rect x="2" y="151" width="244" height="40" rx="8"/></g>
+        <g fill="currentColor" text-anchor="middle" font-size="17" font-weight="700"><text x="124" y="29">Intake</text><text x="124" y="177">Records</text></g>
+        <g style="color:var(--blue)" fill="currentColor">
+          <circle cx="27" cy="43" r="4"/><circle cx="82" cy="43" r="4"/><circle cx="140" cy="151" r="4"/><circle cx="187" cy="151" r="4"/>
+          <path fill="none" stroke="currentColor" stroke-width="3" d="M27 43V74M27 103V140M82 43V74M82 103V140M140 151V103M140 74V54M187 151V115Q187 103 199 103H216Q228 103 228 115V140"/>
+          <path d="M20 138H34L27 151ZM75 138H89L82 151ZM133 56H147L140 43ZM221 138H235L228 151Z"/>
+        </g>
+        <g fill="currentColor" text-anchor="middle" font-size="16" font-weight="600"><text x="27" y="94">Form</text><text x="82" y="94">Scan</text><text x="140" y="94">Query</text><text x="208" y="94">Recheck</text></g>
+      </svg>
+    </div>
+  why: "Follow each dot to its arrowhead. The form and scan go down to Records, the query goes up to Intake and the recheck loops within Records."
+  avoid: |-
+    <div class="sample ui">
+      <strong class="ui-title">Referral routing</strong>
+      <svg class="ui-plot" viewBox="0 0 248 194" role="img" aria-label="Three lines labelled Form, Scan and Query connect Intake and Records. Recheck loops at Records. None of the routes marks a source or destination.">
+        <g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="244" height="40" rx="8"/><rect x="2" y="151" width="244" height="40" rx="8"/></g>
+        <g fill="currentColor" text-anchor="middle" font-size="17" font-weight="700"><text x="124" y="29">Intake</text><text x="124" y="177">Records</text></g>
+        <path fill="none" stroke="currentColor" style="color:var(--blue)" stroke-width="3" d="M27 43V74M27 103V151M82 43V74M82 103V151M140 151V103M140 74V43M187 151V115Q187 103 199 103H216Q228 103 228 115V151"/>
+        <g fill="currentColor" text-anchor="middle" font-size="16" font-weight="600"><text x="27" y="94">Form</text><text x="82" y="94">Scan</text><text x="140" y="94">Query</text><text x="208" y="94">Recheck</text></g>
+      </svg>
+    </div>
+  risk: "You can still spot the recheck loop, but the three plain lines make it easy to count the query as a third delivery to Records."
+
+- id: depth-figure-ground
+  title: "Read the page count over a scan"
+  lead: "Before filing a referral, check whether there’s another page after the barcode sheet."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong class="ui-title">Referral R-28</strong><span class="ui-sub">Scan preview</span></div>
+      <div class="ui-stack">
+        <svg class="ui-plot" style="grid-area:1/1" viewBox="0 0 244 156" role="img" aria-label="Scanned routing sheet with a wide barcode across the middle.">
+          <rect x="1" y="1" width="242" height="154" rx="5" fill="#fff" stroke="#64748b" stroke-width="2"/>
+          <path fill="#3b485e" d="M15 14H119V22H15ZM15 29H75V34H15ZM180 14H229V34H180Z"/>
+          <path stroke="#142035" stroke-width="66" stroke-dasharray="2 3 7 4 1 4 3 5 5 2 2 6" d="M15 78H229"/>
+          <path stroke="#64748b" stroke-width="4" d="M15 125H229M15 138H152"/>
+        </svg>
+        <strong class="ui-title" style="grid-area:1/1;place-self:center;padding:8px 12px;background:#fff;border:2px solid currentColor;border-radius:6px">Page 2 of 3</strong>
+      </div>
+    </div>
+  why: "A solid backing keeps the counter separate from the bars. Page 2 of 3 means there’s still one page to review."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong class="ui-title">Referral R-28</strong><span class="ui-sub">Scan preview</span></div>
+      <div class="ui-stack">
+        <svg class="ui-plot" style="grid-area:1/1" viewBox="0 0 244 156" role="img" aria-label="Scanned routing sheet with a wide barcode across the middle.">
+          <rect x="1" y="1" width="242" height="154" rx="5" fill="#fff" stroke="#64748b" stroke-width="2"/>
+          <path fill="#3b485e" d="M15 14H119V22H15ZM15 29H75V34H15ZM180 14H229V34H180Z"/>
+          <path stroke="#142035" stroke-width="66" stroke-dasharray="2 3 7 4 1 4 3 5 5 2 2 6" d="M15 78H229"/>
+          <path stroke="#64748b" stroke-width="4" d="M15 125H229M15 138H152"/>
+        </svg>
+        <strong class="ui-title" style="grid-area:1/1;place-self:center;padding:8px 12px;border:2px solid transparent;border-radius:6px">Page 2 of 3</strong>
+      </div>
+    </div>
+  risk: "The barcode cuts through the digits. A clerk who mistakes this for the last page could miss the final attachment."
+
+- id: time-response-tiers
+  title: "Open arrivals while calendars are still loading"
+  lead: "A receptionist is looking for openings across 20 calendars when someone arrives. The search is read-only and safe to cancel."
+  do: |-
+    <div class="sample ui">
+      <strong class="ui-title">Find an opening</strong>
+      <table class="ui-table" aria-label="Calendar search progress">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Calendars</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0.4 s</th><td>Searching…</td></tr>
+          <tr><th scope="row" class="ui-num">4 s</th><td>6 of 20 checked</td></tr>
+          <tr><th scope="row" class="ui-num">13 s</th><td>16 of 20 checked</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-stack">
+        <span class="ui-label">At 13 seconds</span>
+        <div class="ui-panel ui-row"><b>In background</b><span class="ui-secondary">Cancel</span></div>
+      </div>
+      <span class="ui-action">Open arrivals</span>
+    </div>
+  why: "The count shows four calendars left. The receptionist can open arrivals while the search finishes or cancel it."
+  avoid: |-
+    <div class="sample ui">
+      <strong class="ui-title">Find an opening</strong>
+      <table class="ui-table" aria-label="Calendar search progress">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Calendars</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0.4 s</th><td>Searching…</td></tr>
+          <tr><th scope="row" class="ui-num">4 s</th><td>Searching…</td></tr>
+          <tr><th scope="row" class="ui-num">13 s</th><td>Searching…</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-stack">
+        <span class="ui-label">At 13 seconds</span>
+        <div class="ui-panel ui-row"><b>Wait for search to finish</b></div>
+      </div>
+      <span class="ui-action" style="background:#e2e6ec;color:#4e5c70"><svg role="img" aria-label="Locked" width="14" height="16" viewBox="0 0 14 16"><rect x="1" y="6" width="12" height="10" rx="2" fill="currentColor"/><path d="M3 7V5A4 4 0 0 1 11 5V7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Open arrivals</span>
+    </div>
+  risk: "After 13 seconds the search still blocks check-in. There’s no count to show how much work remains and no way to stop it."
+
+- id: state-undo-over-confirm
+  title: "Put Room back between Time and Desk"
+  lead: "You hide a column in your personal arrivals view. The next caller asks which room to go to."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><strong class="ui-title">My arrivals</strong><span class="ui-sub">Original columns</span><b>Time · Room · Desk</b></div>
+      <div class="ui-panel ui-row"><strong>Room hidden</strong><span class="ui-action">Undo</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">After Undo</span>
+        <table class="ui-table" aria-label="Arrivals with Room restored">
+          <thead><tr><th scope="col">Time</th><th scope="col">Room</th><th scope="col">Desk</th></tr></thead>
+          <tbody><tr><th scope="row">09:10</th><td>203</td><td>West</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  why: "Undo restores Room in its original position. You can read 203 straight from the 09:10 row."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><strong class="ui-title">My arrivals</strong><span class="ui-sub">Original columns</span><b>Time · Room · Desk</b></div>
+      <div class="ui-panel ui-stack"><strong>Hide Room?</strong><div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Hide</span></div></div>
+      <div class="ui-stack">
+        <span class="ui-label">After Hide</span>
+        <table class="ui-table" aria-label="Arrivals with Room hidden">
+          <thead><tr><th scope="col">Time</th><th scope="col">Desk</th></tr></thead>
+          <tbody><tr><th scope="row">09:10</th><td>West</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  risk: "Cancel is gone by the time the caller asks. The remaining row tells you the desk but not the room."

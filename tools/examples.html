@@ -23,19 +23,11 @@
     const listing = reference || id === 'journeys' || id === 'journeys-title';
     entryStyle.textContent = `
       main > :is(section, nav, article):not(${article}),
-      .guide > .context-bar, main > .help, #practice-links, .applications,
+      .guide > .context-bar, main > .help, .applications,
       .browsing .masthead .steps${listing ? '' : ' > *'} { display: none; }
     `;
-    if (id) {
-      // Don't paint the notes above a continuation that hasn't moved into place yet.
-      const lesson = CSS.escape(id.replace(/-title$/, ''));
-      entryStyle.textContent += `
-        #practice-links:has(a[data-lessons~="${lesson}"]) ~ #${lesson} > :is(.references, .screen-source) {
-          display: none;
-        }`;
-    }
     document.head.append(entryStyle);
-    document.documentElement.classList.add('browsing');
+    document.documentElement.classList.add('browsing', 'at-entry');
     if (reference) document.documentElement.dataset.level = 'reference';
   }
 </script>
@@ -85,7 +77,7 @@
   }
   button, select, input { color: inherit; font: inherit; max-width: 100%; }
   button, select, summary { cursor: pointer; }
-  button, select, input, summary, .skip, .context-bar a, .follow, .try-demo,
+  button, select, input, summary, .skip, .context-bar a, .rule-id, .follow, .try-demo,
   .journey-rule, .principle, .basis a, .reference a, #rule-list a, #journeys a, .journey .kicker a,
   .variants a, .applications a { min-width: var(--target); min-height: var(--target); }
   button, .verdict { display: flex; align-items: center; }
@@ -149,8 +141,7 @@
     font-weight: 700;
     text-underline-offset: .2em;
   }
-  #practice-links a { margin-top: 0; }
-  .follow:hover, .try-demo:hover { text-decoration-thickness: 2px; }
+  .rule-id:hover, .follow:hover, .try-demo:hover { text-decoration-thickness: 2px; }
   #open-index, #reference-back, #show-all, summary, .steps button, .close { color: var(--link); }
   #open-index:hover, #reference-back:hover, .context-bar a[href]:hover,
   .variants a:hover, #show-all:enabled:hover, summary:hover {
@@ -236,6 +227,13 @@
     :root:not(.browsing) .context-bar a::after { display: none; }
     :root:not(.browsing) .context-bar a { padding-inline-end: 0; border: none; text-decoration: underline; }
   }
+  @media screen and (max-width: 26rem) {
+    :root:not(.browsing) .context-bar .domains {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      flex-basis: 100%;
+    }
+  }
 
   .basis-key, #query-help, .index-status, #rule-list small { color: var(--muted); font-size: var(--compact); }
   .kicker, .basis-meta, .source-kind { color: var(--muted); }
@@ -267,6 +265,7 @@
     margin-inline-end: var(--md);
     color: var(--muted);
     font: var(--compact)/1.4 var(--mono);
+    text-underline-offset: .2em;
   }
   main h2 {
     max-width: 32ch;
@@ -362,7 +361,7 @@
   }
   .basis-key { padding-bottom: var(--lg); }
   .basis p + p, .reference p + p, .basis-key p + p { margin-top: var(--md); }
-  .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a {
+  .rule-id, .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a {
     display: inline-block;
     max-width: 100%;
     vertical-align: middle;
@@ -446,9 +445,11 @@
   }
   .journey-check { margin-top: var(--md); }
   @media screen {
+    .at-entry { overflow-anchor: none; }
     .browsing :is(.lesson, .screen, .journey, #journeys) { scroll-margin-top: calc(var(--bar-height) - var(--sticky-height)); }
     .browsing .rule-id { display: none; }
     .browsing .sample:has(.motion-demo) .bag-still { display: none; }
+    .browsing .sample:has(> .toolbar-demo) > :not(.toolbar-demo) { display: none; }
     @container (width < 50rem) {
       .journey-steps { grid-template-columns: minmax(0, 1fr); row-gap: var(--xxl); }
       .journey-steps figure {
@@ -492,6 +493,7 @@
     --mono: ui-monospace, Consolas, "Liberation Mono", monospace;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   }
+  [data-domain="ehr"] :is(.sample, .motion-demo) { --blue: #006657; --panel: #edf7f4; --tag: #d6efe8; }
   [data-domain="rail"] :is(.sample, .motion-demo) { --panel: #edf3ff; --tag: #e5ecff; }
   [data-domain="shop"] :is(.sample, .motion-demo) { --blue: #99401c; --panel: #fff3e9; --tag: #ffe6d5; }
   [data-domain="studio"] :is(.sample, .motion-demo) { --blue: #5a36ab; --panel: #f4f0ff; --tag: #eae3ff; }
@@ -566,6 +568,8 @@
   .bag-stage .motion-cue { background: var(--surface); border-left: 1px solid var(--line); }
   .bag-stage .ui-row:last-child b { font-size: 1rem; color: var(--blue); }
   .motion-cue { transition: none; }
+  [data-domain="ehr"] .motion-cue { transform-origin: 50% 12px; }
+  [data-domain="ehr"] [aria-pressed="false"] .motion-cue { transform: scaleY(0); }
   [data-domain="rail"] [aria-pressed="false"] .motion-cue { transform: translateY(10px); }
   .bag-stage .motion-cue[inert] { transform: translateX(100%); }
   [data-domain="studio"] [aria-pressed="false"] .motion-cue { opacity: 0; }
@@ -661,7 +665,8 @@
     border: 1px solid currentColor; color: var(--blue); background: var(--surface);
   }
   .ui-toggle { padding-inline: var(--sm); }
-  .ui-action, .ui-toggle.is-on, .screen .avoid :is(.alternative, .status), .screen .avoid .compact-view .ui-secondary {
+  .ui-action, .ui-toggle.is-on, .toolbar-demo button[aria-pressed="true"],
+  .screen .avoid :is(.alternative, .status), .screen .avoid .compact-view .ui-secondary {
     background: var(--blue); color: var(--surface); border-color: var(--blue);
   }
   .screen .avoid .alternative, .screen .avoid .compact-view .ui-secondary { border-style: none; }
@@ -683,6 +688,35 @@
   .ui-rec { color: var(--blue); font-weight: 600; flex-wrap: nowrap; }
   .ui-bar > .ui-rec { color: inherit; }
   .ui-rec::before { content: ""; flex: none; border: .3em solid currentColor; border-radius: 50%; }
+
+  .toolbar-demo { gap: var(--md); }
+  .toolbar-demo:has([aria-pressed="false"]) [data-completed] { display: none; }
+  .toolbar-action { display: flex; }
+  .toolbar-action button { align-self: center; }
+  .toolbar-action button[aria-pressed="false"]:hover { background: var(--panel); }
+  .toolbar-action .icon { width: 1.5rem; height: 1.5rem; stroke-width: 2; }
+  .toolbar-action [role="tooltip"] { display: none; }
+  /* Leave the label on the button if any input needs it, including a second, coarse pointer. */
+  @media screen and (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+    .toolbar-action button span { display: none; }
+    .toolbar-action [role="tooltip"] {
+      display: flex;
+      align-items: center;
+      visibility: hidden;
+      /* Padding keeps the path from the button hoverable without covering its focus ring. */
+      padding-inline-start: var(--sm);
+    }
+    .toolbar-action [role="tooltip"] span {
+      padding: var(--xs) var(--sm);
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      color: var(--surface);
+      background: var(--ink);
+      font-weight: 600;
+    }
+    .toolbar-action button:not([data-dismissed]):is(:hover, :focus) + [role="tooltip"],
+    .toolbar-action button:not([data-dismissed]) + [role="tooltip"]:hover { visibility: visible; }
+  }
 
   /* Keep the deliberately crowded controls and the single line-height comparison. */
   :is([data-rule="state-target-placement"], [data-rule="state-primary-actions"], [data-rule="type-line-height"]) .avoid :is(.ui-action, .ui-field),
@@ -938,7 +972,7 @@
     .steps .choose { flex-basis: 100%; }
   }
   @media (max-height: 30rem), (max-width: 19rem) {
-    :root { --sticky-height: 0px; }
+    :root { --sticky-height: 0px; overflow-anchor: auto; }
     .masthead { position: static; }
   }
   @media (max-height: 34rem), (max-width: 29rem) and (max-height: 42rem) {
@@ -951,6 +985,7 @@
     summary, select { color: ButtonText; }
     :where(.do, .journey) .ui-action:not(.ui-focus) { outline: 1px solid ButtonText; outline-offset: -1px; }
     :where(.do, .journey) .ui-focus { outline-color: Highlight; }
+    .toolbar-demo button[aria-pressed="true"] { border: 3px double ButtonText; padding: calc(var(--sm) - 2px); }
   }
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }
@@ -958,10 +993,11 @@
   :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
-    .skip, :root .site-header, :root .context-bar, .steps, .follow, .try-demo, #practice-links, #open-index, #reference-back,
-    .rule, .motion-demo, dialog[open], #chooser[open], .variants { display: none; }
+    .skip, :root .site-header, :root .context-bar, .steps, .follow, .try-demo, #open-index, #reference-back,
+    .rule, .motion-demo, .toolbar-demo, dialog[open], #chooser[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
+    :root[data-level="lessons"][data-domain="ehr"] .lesson[data-domain="ehr"],
     :root[data-level="lessons"][data-domain="rail"] .lesson[data-domain="rail"],
     :root[data-level="lessons"][data-domain="shop"] .lesson[data-domain="shop"],
     :root[data-level="lessons"][data-domain="studio"] .lesson[data-domain="studio"] { display: block; }
@@ -1171,7 +1207,7 @@
     </nav>
     <nav class="levels" aria-labelledby="related-title">
       <h2 id="related-title">Other views</h2>
-      <a id="rule-link" hidden>Rule details<small></small></a>
+      <a id="rule-link" hidden>Rules by goal<small></small></a>
       <a id="example-link" hidden><span></span><small></small></a>
       <a id="screen-link" href="#FIRST_SCREEN">Whole screens</a>
       <a id="journey-link" href="#journeys">Browse all journeys</a>
@@ -1188,21 +1224,8 @@
         <p>A <strong>House rule</strong> is local policy (design dogma). <strong>Local choice</strong> marks what we added to a source. <strong>Unverified</strong> means support is missing. <strong>Measure</strong> describes a local test, not a result.</p>
         <p>Illustrations show optional ways to follow the rules. Profile-dependent numbers use the default desktop reference, not your custom product profile.</p>
         <p>On screen with JavaScript, “Try it” lets you toggle the same control twice to see the change and reverse it. “Replay cues” shows which parts of a screen move together. Motion follows your system settings.</p>
-        <p>Static illustrations are not measurements or compliance checks.</p>
+        <p>Medical EHR uses fictional records for interface practice, not clinical advice. Static illustrations are not measurements or compliance checks.</p>
       </div>
-    </details>
-    <details id="practice-links">
-      <summary>Ticket review and practice</summary>
-      <a class="follow" data-lessons="color-contrast" href="#screen-economy">Ticket review: find seats 8A and 8B on the full screen</a>
-      <a class="follow" data-lessons="screen-economy" href="#journey">Ticket review: follow both seats through a disconnect</a>
-      <a class="try-demo" data-lessons="journey state-input-preservation state-offline" href="../examples/rail.html">Ticket review: try booking seats 8A and 8B in Rail</a>
-      <a class="try-demo" data-lessons="state-direct-links state-consequences journey-density" href="../examples/ehr.html">Medical EHR: match the chart before saving a note</a>
-      <a class="try-demo" data-lessons="shop-journey shop-state-duplicate-submission state-duplicate-submission" href="../examples/shop.html">Try recovering a shop payment</a>
-      <a class="try-demo" data-lessons="studio-journey studio-state-progressive-failure" href="../examples/studio.html">Try recovering a studio export</a>
-      <a class="try-demo" data-lessons="shape-edge-direction" href="../examples/counterexample.html">Try tracing an ambiguous connection</a>
-      <a class="try-demo" data-lessons="shape-anchor-inset" href="../examples/route-a.html">Try connecting two ports</a>
-      <a class="try-demo" data-lessons="state-semantic-structure" href="../examples/route-b.html">Try mapping fields in a table</a>
-      <a class="try-demo" data-lessons="shape-identity-stability" href="../examples/trial-x.html#practice">Try the field mapping exercise</a>
     </details>
     <!-- SCREENS -->
     <!-- JOURNEYS -->
@@ -1279,11 +1302,43 @@
     <p id="empty" hidden>Try a different word or choose Show all to browse the complete index.</p>
   </div>
 </dialog>
+<template id="toolbar-demo">
+  <div class="toolbar-demo ui-stack">
+    <div class="ui-row"><b class="ui-title">Appointments</b><span class="ui-label">Try it</span></div>
+    <div class="toolbar-action">
+      <button type="button" class="ui-toggle" aria-pressed="false" aria-labelledby="completed-label" aria-controls="appointment-list">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l2 2 4-4M12 6h9M3 13l2 2 4-4M12 13h9M12 20h9"/></svg>
+        <span>Show completed</span>
+      </button>
+      <span id="completed-label" role="tooltip"><span>Show completed</span></span>
+    </div>
+    <div class="ui-list" id="appointment-list" aria-live="polite">
+      <div class="ui-row" data-completed><b>09:00</b><span class="ui-tag">Completed</span></div>
+      <div class="ui-row"><b>11:00</b><span>Booked</span></div>
+    </div>
+  </div>
+</template>
 <template id="motion-mode">
   <label><input type="checkbox" autocomplete="off">Skip animation</label>
   <span class="motion-instant">Instant</span>
 </template>
 <template id="motion-demos">
+  <div class="motion-demo" data-domain="ehr">
+    <span>Try it</span>
+    <button type="button" aria-pressed="false">
+      <svg viewBox="0 0 64 40" aria-hidden="true">
+        <g class="motion-cue">
+          <rect x="8" y="10" width="48" height="27" rx="3"/>
+          <path d="M14 23h17m-17 6h11"/>
+          <circle cx="44" cy="26" r="7"/><path d="M44 22v4h3"/>
+        </g>
+        <rect x="8" y="4" width="48" height="12" rx="3"/>
+        <path d="M15 10h18m9 0h7"/>
+      </svg>
+      Details
+    </button>
+    <span class="motion-state" role="status" data-on="16 June at 10:30">Details hidden</span>
+  </div>
   <div class="motion-demo" data-domain="rail">
     <span>Try it</span>
     <button type="button" aria-pressed="false">
@@ -1422,20 +1477,11 @@
     }
   }
 
-  // Keep real links in the continuous guide. In the reader put each after the
-  // comparison or task, outside the illustration and its searchable text.
-  const practice = document.getElementById('practice-links');
-  for (const link of practice.querySelectorAll('a')) {
-    const path = link.getAttribute('href').split('#')[0];
-    for (const id of link.dataset.lessons.split(' ')) {
-      const position = positions.get('#' + id);
-      if (position?.section.id !== id) continue;
-      const action = link.parentElement === practice ? link : link.cloneNode(true);
-      if (path) position.demo = { action, from: `${path}?from=${encodeURIComponent(id)}` };
-      position.section.querySelector('.lesson > .pair, .screen-check, .journey-check').after(action);
-    }
+  // The link already identifies its article. Only the reader's product filter can change.
+  for (const action of document.querySelectorAll('section > a.try-demo')) {
+    const position = positions.get('#' + action.parentElement.id);
+    position.demo = { action, from: action.getAttribute('href').split('#')[0] };
   }
-  practice.remove();
 
   // References are shared by all products. In the continuous guide the same
   // fragments reveal their article via :target, including a line in the Lean file.
@@ -1487,7 +1533,7 @@
     ruleLink.hidden = !chapter;
     exampleLink.hidden = !!chapter;
     if (chapter) {
-      ruleLink.href = `rules.html#rule-${section.dataset.rule}`;
+      ruleLink.href = section.querySelector('.rule-id').getAttribute('href');
       ruleLink.querySelector('small').textContent = section.dataset.rule;
       // The rail can land on a matching variant, not necessarily the primary.
       for (const link of section.querySelectorAll('.other-products a')) {
@@ -1986,6 +2032,34 @@
     pair.addEventListener('animationcancel', reset);
   }
 
+  function enhanceSample(lesson, demo) {
+    // Index the authored still, never the controls or the current state of the demo.
+    positions.get('#' + lesson.id).text = exampleText(lesson);
+    lesson.querySelector('.do .sample').append(demo);
+  }
+
+  const toolbarLesson = document.getElementById('ehr-shape-icons--compact-toolbar');
+  if (toolbarLesson) {
+    const demo = document.getElementById('toolbar-demo').content.firstElementChild;
+    const button = demo.querySelector('button');
+    const hint = demo.querySelector('[role="tooltip"]');
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'false');
+    });
+    // Escape also works on pure hover, when focus is elsewhere. Only a new
+    // hover or focus should reveal the label again.
+    const reset = () => button.removeAttribute('data-dismissed');
+    button.addEventListener('pointerenter', reset);
+    button.addEventListener('focus', reset);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !event.isComposing && !chooser.open && !index.open &&
+          (button.matches(':hover, :focus') || hint.matches(':hover'))) {
+        button.setAttribute('data-dismissed', '');
+      }
+    });
+    enhanceSample(toolbarLesson, demo);
+  }
+
   const demos = document.getElementById('motion-demos').content;
   const motionMode = document.getElementById('motion-mode').content;
   for (const lesson of document.querySelectorAll('.lesson[data-rule="time-motion"]:not([data-variant])')) {
@@ -2006,13 +2080,8 @@
       }
     });
     demo.append(motionMode.cloneNode(true));
-    if (drawer) {
-      // Index the static example before adding the live controls inside the card.
-      positions.get('#' + lesson.id).text = exampleText(lesson);
-      lesson.querySelector('.do .sample').append(demo);
-    } else {
-      lesson.querySelector('.do .scene').append(demo);
-    }
+    if (drawer) enhanceSample(lesson, demo);
+    else lesson.querySelector('.do .scene').append(demo);
   }
 
   // Launch instructions belong to this entry only, not to copied lesson links.
@@ -2035,6 +2104,11 @@
   // The browser can scroll to an initial fragment before the first resize callback.
   sizeMasthead();
   new ResizeObserver(sizeMasthead).observe(masthead);
+  // At entry the site header still touches the viewport. Let a wrapping bar
+  // push the article down; once the reader scrolls on, anchor their place.
+  new IntersectionObserver(([header]) => {
+    document.documentElement.classList.toggle('at-entry', header.isIntersecting);
+  }).observe(siteHeader);
 
   // Hand off just this guide's general search to a same-tab reload.
   const indexKey = `design-verify:index:v4:${location.pathname}`;

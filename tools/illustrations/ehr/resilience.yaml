@@ -1,0 +1,302 @@
+- id: state-recognition
+  title: "Show where a scanned form can go"
+  lead: "A clerk has a PDF for request R-42. Which folder will accept it without converting the file?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">R-42 · Form.pdf</div>
+      <div class="ui-row"><span class="ui-action">File scan</span><span class="ui-key">Alt+Shift+F</span></div>
+      <svg class="ui-plot" viewBox="0 0 232 112" role="img" aria-label="The PDF can go to Forms. The Images folder accepts JPG only." fill="currentColor" font-size="15">
+        <path d="M3 28H38L51 41V84H3Z M38 28V41H51" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="27" y="65" text-anchor="middle" font-weight="700">PDF</text>
+        <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M52 56H67V26H92"/><path d="M67 56V86H92" stroke-dasharray="4 4"/></g>
+        <circle cx="92" cy="26" r="3"/><circle cx="92" cy="86" r="3"/>
+        <text x="103" y="21" font-weight="700">Forms</text><text x="103" y="42">Accepts PDF</text>
+        <text x="103" y="81" font-weight="700">Images</text><text x="103" y="102">JPG only</text>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Forms, available. Images, unavailable. JPG files only.”</span></div>
+    </div>
+  why: "The folder map and spoken choices both rule out Images before the clerk tries it. Give newcomers the filing task without naming File scan and check which route they find unaided."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">R-42 · Form.pdf</div>
+      <div class="ui-row"><span class="ui-action">File scan</span><span class="ui-key">Alt+Shift+F</span></div>
+      <svg class="ui-plot" viewBox="0 0 232 112" role="img" aria-label="The PDF has two apparent destinations, Forms and Images. Neither shows file restrictions." fill="currentColor" font-size="15">
+        <path d="M3 28H38L51 41V84H3Z M38 28V41H51" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="27" y="65" text-anchor="middle" font-weight="700">PDF</text>
+        <path d="M52 56H67V26H92 M67 56V86H92" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="92" cy="26" r="3"/><circle cx="92" cy="86" r="3"/>
+        <text x="103" y="31" font-weight="700">Forms</text><text x="103" y="91" font-weight="700">Images</text>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Forms, button. Images, button.”</span></div>
+      <b class="ui-bad">Upload rejected · Images requires JPG</b>
+    </div>
+  risk: "Both paths look open and sound available. Only a rejected upload tells the clerk why Images was the wrong choice."
+
+- id: state-direct-links
+  title: "Reopen the reminder in the right Mira Bell chart"
+  lead: "After signing in again, a scheduler follows the link for Mira Bell’s voicemail reminder. The last chart open was another Mira Bell, D-2071."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">If access is confirmed</span><div class="ui-bar">North · Open reminders</div></div>
+      <div class="ui-stack"><b>Request · 16 June at 10:30</b><span>Mira Bell · 12 Feb 1988</span><span>MRN D-1042</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Chart opened from link</span><b>Mira Bell · D-1042</b><span>Born 12 Feb 1988</span><span class="ui-action">Verify chart</span></div>
+      <div class="ui-stack"><span class="ui-label">After verification</span><span>Left voicemail reminder.</span><span class="ui-secondary">Review contact note</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">If access is denied</span><span>Your account can’t open this link.</span><span class="ui-secondary">Back to my queue</span></div>
+    </div>
+  why: "A fresh sign-in restores North’s open reminders and the chart named by the record number. The scheduler can compare both identifiers before review. Without access, only a route back appears."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">If access is confirmed</span><div class="ui-bar">North · Open reminders</div></div>
+      <div class="ui-stack"><b>Request · 16 June at 10:30</b><span>Mira Bell · 12 Feb 1988</span><span>MRN D-1042</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Last chart with this name</span><b>Mira Bell · D-2071</b><span>Born 3 Nov 1970</span><span class="ui-action">Verify chart</span></div>
+      <div class="ui-stack"><span class="ui-label">After verification</span><b class="ui-bad">Wrong chart · Save blocked</b><span class="ui-secondary">Search for D-1042</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">If access is denied</span><span>Your account can’t open this link.</span><span class="ui-secondary">Back to my queue</span></div>
+    </div>
+  risk: "Reusing the last chart with that name opens D-2071. The mismatch blocks the save, but the scheduler must leave the reminder to find D-1042 again."
+
+- id: state-accelerators
+  title: "Jump to the next blank on a long form"
+  lead: "While checking an eight-page registration form, a clerk wants the next unanswered required field, not the next page."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Registration · Page 2 of 8</div>
+      <div class="ui-row"><b>Required fields</b><span class="ui-tag">2 blank</span></div>
+      <div class="ui-row"><span class="ui-secondary ui-focus">Next blank</span><span class="ui-key">Alt+Shift+J</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Enter or Alt+Shift+J</span><b>Page 5 · First blank</b><span>Preferred language</span><span class="ui-field ui-focus">Select language</span></div>
+    </div>
+  why: "The shortcut sits beside the button. A clerk can tab to Next blank and press Enter or use the shortcut to reach the same unanswered field."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Registration · Page 2 of 8</div>
+      <div class="ui-row"><b>Required fields</b><span class="ui-tag">2 blank</span></div>
+      <div class="ui-row"><span class="ui-secondary ui-focus">Next page</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Enter</span><b>Page 3 · Complete</b><span class="ui-field ui-focus">Mailing address on file</span></div>
+      <span class="ui-sub">Keyboard guide: Alt+Shift+J jumps to the next blank.</span>
+    </div>
+  risk: "Without the key combination from the guide, the clerk has to page past completed sections to find the gap on page 5."
+
+- id: state-persistence
+  title: "Return to the letter template under review"
+  lead: "A coordinator previews the North clinic’s parking letter at row 18 of a filtered template list. Go back and check the template just below it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Templates · After Back</div>
+      <div class="ui-stack"><span class="ui-label">Search</span><span class="ui-field">parking</span><div class="ui-line"><span class="ui-tag">North</span><span>Title A–Z</span></div></div>
+      <div class="ui-row"><b>Archived</b><span class="ui-sub">Collapsed</span></div>
+      <div class="ui-list">
+        <div class="ui-panel ui-stack ui-focus"><span class="ui-label">18 · Selected</span><b>Parking letter</b><span>Template T-64</span></div>
+        <div class="ui-stack"><span class="ui-label">19</span><b>Parking permit</b><span>Template T-21</span></div>
+      </div>
+    </div>
+  why: "Back restores the search, clinic, sort and collapsed group. Focus returns to T-64, so one step down reaches the permit."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Templates · After Back</div>
+      <div class="ui-stack"><span class="ui-label">Search</span><span class="ui-field ui-focus">Search templates</span><div class="ui-line"><span class="ui-tag">All clinics</span><span>Recent first</span></div></div>
+      <div class="ui-row"><b>Archived</b><span class="ui-sub">Expanded</span></div>
+      <div class="ui-list">
+        <div class="ui-panel ui-stack"><span class="ui-label">1 · No selection</span><b>East entrance map</b><span>Template T-35</span></div>
+        <div class="ui-stack"><span class="ui-label">2</span><b>West desk hours</b><span>Template T-17</span></div>
+      </div>
+    </div>
+  risk: "Back puts the cursor in an empty search above the archive. The coordinator must rebuild the list to tell which template followed the letter."
+
+- id: state-no-focus-stealing
+  title: "Keep the last digit in the desk extension"
+  lead: "A receptionist is changing the callback extension to 4136. A new request arrives just before the final 6."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Reception · Callback details</div>
+      <div class="ui-stack"><b>Desk extension</b><div class="ui-field ui-focus">413<span style="border-left:2px solid currentColor"></span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Incoming requests</span><b>1 new · Q-58</b><span class="ui-field">Search queue</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After typing 6</span><b>Desk extension · 4136</b><span>Queue · All requests</span></div>
+    </div>
+  why: "The counter updates in place. The cursor stays after 413, and the next keystroke completes the extension."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Reception · Callback details</div>
+      <div class="ui-stack"><b>Desk extension</b><div class="ui-field">413</div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Incoming requests</span><b>1 new · Q-58</b><div class="ui-field ui-focus"><span style="border-left:2px solid currentColor"></span>Search queue</div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After typing 6</span><b>Desk extension · 413</b><span>Queue · Searching for “6”</span></div>
+    </div>
+  risk: "The incoming request moves focus to search. The queue filters itself to 6 and the callback extension is a digit short."
+
+- id: state-operational-states
+  title: "Tell an empty inbox from a failed check"
+  lead: "At 09:20 the mailroom checks six desks for unfiled letters. Which desk has confirmed that nothing is waiting?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Unfiled letters · 09:20</div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Desk</th><th scope="col">Inbox check</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>Checking…</td></tr>
+          <tr class="ui-highlight"><th scope="row">B</th><td><b>0 letters · Complete</b></td></tr>
+          <tr><th scope="row">C</th><td>2 letters so far<br><span class="ui-sub">1 of 3 folders checked</span></td></tr>
+          <tr><th scope="row">D</th><td>Out of date<br><span class="ui-sub">4 letters at 08:00</span></td></tr>
+          <tr><th scope="row">E</th><td><b class="ui-bad">Check failed</b></td></tr>
+          <tr><th scope="row">F</th><td>Unknown · No reply</td></tr>
+        </tbody>
+      </table>
+      <span class="ui-action">Retry desk E</span>
+    </div>
+  why: "Only B reported a complete, empty inbox. C still has two folders to check, and D’s earlier count is not a current result."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Unfiled letters · 09:20</div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Desk</th><th scope="col">Inbox check</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td>0 letters</td></tr>
+          <tr class="ui-highlight"><th scope="row">B</th><td><b>0 letters</b></td></tr>
+          <tr><th scope="row">C</th><td>2 letters</td></tr>
+          <tr><th scope="row">D</th><td>4 letters</td></tr>
+          <tr><th scope="row">E</th><td>0 letters</td></tr>
+          <tr><th scope="row">F</th><td>0 letters</td></tr>
+        </tbody>
+      </table>
+      <span class="ui-action">Refresh all desks</span>
+    </div>
+  risk: "Four desks look empty. A is still loading, E failed and F never replied, so staff could leave three inboxes unchecked."
+
+- id: state-offline
+  title: "Separate local rota edits from published cover"
+  lead: "With the network down, a coordinator assigns Jo to reception and Lee to mail. Which changes can the team see when the connection returns?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><div class="ui-bar">Monday rota · Offline</div><b>North copy saved at 08:10</b><span>South · No saved copy</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">North · On this device</span><div class="ui-row"><b>Reception · Jo</b><span>Pending</span></div><div class="ui-row"><b>Mail · Lee</b><span>Pending</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Back online · 08:25</span><b>Jo · Published</b><b class="ui-bad">Lee · Update failed</b><span>Mail still unassigned</span><span class="ui-action">Retry mail only</span></div>
+      <div class="ui-stack"><span class="ui-label">Team view after retry · 08:26</span><b>Reception · Jo</b><b>Mail · Lee</b></div>
+    </div>
+  why: "The coordinator can tell which rota was available offline, retry Lee’s assignment and check that both names reached the team."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><div class="ui-bar">Monday rota · Up to date</div><b>North · Current</b><span>South · No shifts</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">North · On this device</span><div class="ui-row"><b>Reception · Jo</b><span>Published</span></div><div class="ui-row"><b>Mail · Lee</b><span>Published</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Back online · 08:25</span><b>All changes published</b><span>Nothing pending</span></div>
+      <div class="ui-stack"><span class="ui-label">Team view · 08:26</span><b>Reception · Jo</b><b>Mail · Unassigned</b></div>
+    </div>
+  risk: "The coordinator sees two published assignments, but the team sees no one covering mail. The missing South copy also looks like an empty rota."
+
+- id: state-progressive-failure
+  title: "Recover a handoff without opening a second case"
+  lead: "Records accepts a request for a copy of a letter. The confirmation service goes down before reception gets the reply. A separate draft also needs saving."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Copy request · C-73</div>
+      <div class="ui-box ui-stack"><span class="ui-label">Confirmation unavailable</span><b>Sent to Records · Receipt unknown</b><span>Resend blocked until checked</span></div>
+      <div class="ui-row"><span>Entrance map draft</span><b class="ui-good">Saved</b></div>
+      <div class="ui-stack"><span class="ui-label">Service restored</span><span class="ui-action">Check C-73</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Records queue · 1 case</span><b>C-73 · Accepted</b><span>Records will prepare the copy.</span><span>Entrance map draft retained</span></div>
+    </div>
+  why: "Only resending stops. Reception can save the map, then check the original case and see that Records owns the next step."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Copy request · C-73</div>
+      <div class="ui-box ui-stack"><span class="ui-label">Confirmation unavailable</span><b>Delivery failed</b><span>No receipt from Records</span></div>
+      <div class="ui-row"><span>Entrance map draft</span><b class="ui-good">Saved</b></div>
+      <div class="ui-stack"><span class="ui-label">Service restored</span><span class="ui-action">Send as new request</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Records queue · 2 cases</span><b>C-73 · Accepted</b><b>C-74 · Accepted</b><span>Entrance map draft retained</span></div>
+    </div>
+  risk: "A missing receipt is mistaken for failed delivery. Sending again leaves Records with two cases for the same copy."
+
+- id: state-permissions
+  title: "Close the appointment list when desk cover ends"
+  lead: "A clerk covering West reception can also work at East. West access ends at noon. What happens to the open tab and its saved link?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Reception · West</div>
+      <div class="ui-stack"><span class="ui-label">Open tab · 12:00</span><b>West access ended</b><span>Your cover shift is over. The appointment list is closed.</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Reopened link · 12:05</span><b>Access required</b><span>Your role doesn’t include this desk.</span><span class="ui-secondary">Request desk access</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-action">Return to East</span><span>East appointments available</span></div>
+    </div>
+  why: "The open list closes when cover ends. Reopening the link reveals no appointment details, and the clerk can request access or keep working at East."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Reception · West</div>
+      <div class="ui-stack"><span class="ui-label">Open tab · 12:00</span><b>West access ended</b><span>Your cover shift is over. Editing is off.</span><b>12:30 · Rowan Day</b></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Reopened link · 12:05</span><b>Access required</b><span>Rowan Day · 12:30 · West</span><span class="ui-secondary">Request desk access</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-action">Return to East</span><span>East appointments available</span></div>
+    </div>
+  risk: "Turning off editing leaves the next appointment readable. Even the refusal screen discloses a name and time after the clerk’s access ends."
+
+- id: state-data-quality
+  title: "Count large-print requests without counting a batch twice"
+  lead: "The print room needs one pack per request. Eight came through the portal, including five from North. The post count is an estimate and the fax report is missing."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Large-print packs · Today</div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Source</th><th scope="col" class="ui-num">Requests</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Front desk</th><td class="ui-num">0</td></tr>
+          <tr><th scope="row">Fax</th><td class="ui-num">No report</td></tr>
+          <tr><th scope="row">Post · Estimate</th><td class="ui-num">10–14</td></tr>
+          <tr><th scope="row">Portal</th><td class="ui-num">8</td></tr>
+          <tr><th scope="row" class="ui-sub">Of those, North</th><td class="ui-num ui-sub">5</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">18–22 packs</b><span>Includes North once. Fax not counted.</span></div>
+    </div>
+  why: "The eight portal requests already include North’s five. Adding only the postal range gives 18–22 packs before the fax report arrives."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Large-print packs · Today</div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Source</th><th scope="col" class="ui-num">Requests</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Front desk</th><td class="ui-num">0</td></tr>
+          <tr><th scope="row">Fax</th><td class="ui-num">0</td></tr>
+          <tr><th scope="row">Post</th><td class="ui-num">12</td></tr>
+          <tr><th scope="row">Portal</th><td class="ui-num">8</td></tr>
+          <tr><th scope="row">North</th><td class="ui-num">5</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack"><span class="ui-label">All requests</span><b class="ui-value">25 packs</b><span>All sources counted.</span></div>
+    </div>
+  risk: "The total adds North twice, turns an estimate into exactly 12 and treats missing faxes as zero. The print room cannot tell how many packs are still in doubt."
+
+- id: state-consequences
+  title: "See who will read the voicemail note before saving"
+  lead: "The wrong Mira Bell chart, D-2071, blocked the save. After selecting and verifying D-1042, review the reminder already left for the 16 June appointment."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><div class="ui-bar">Review contact note</div><b>Mira Bell · D-1042</b><span>Born 12 Feb 1988 · Verified</span><span>Visit · 16 June at 10:30</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Contact note</span><b>Left voicemail reminder.</b></div>
+      <div class="ui-stack"><b>1 note in D-1042 only</b><span>Stays in chart history for staff with access.</span><span>No message will be sent.</span></div>
+      <div class="ui-grid"><span class="ui-secondary">Edit note</span><span class="ui-secondary">Cancel</span></div>
+      <span class="ui-action">Save note</span>
+      <div class="ui-panel ui-stack"><span class="ui-label">After saving · 16 June</span><b>1 note saved · ••42</b><span>0 messages sent</span></div>
+    </div>
+  why: "Before saving, the scheduler can check the chart, audience and lasting record, then edit or cancel without adding a note. The receipt confirms one note and no new message."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><div class="ui-bar">Review contact note</div><b>Mira Bell · D-1042</b><span>Born 12 Feb 1988 · Verified</span><span>Visit · 16 June at 10:30</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Contact note</span><b>Left voicemail reminder.</b></div>
+      <div class="ui-stack"><b>Finish reminder?</b><span>Confirm to complete this task.</span></div>
+      <div class="ui-grid"><span class="ui-secondary">Edit note</span><span class="ui-secondary">Cancel</span></div>
+      <span class="ui-action">Confirm</span>
+      <div class="ui-panel ui-stack"><span class="ui-label">After saving · 16 June</span><b>1 note saved · ••42</b><span>Stays in chart history for staff with access.</span><span>0 messages sent</span></div>
+    </div>
+  risk: "Only after Confirm does the scheduler learn that staff can read a lasting note and that no second reminder went out. That is too late to change the wording before filing."
+
+- id: state-bulk-actions
+  title: "Reprint the failed envelope, not the whole queue"
+  lead: "A clerk selects four appointment envelopes across two pages. One is on hold and the printer rejects one job before printing."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><span class="ui-label">Print preview</span><b>All 4 matches selected</b><span>2 here · 2 on page 2</span><span>3 will print · 1 on hold</span><span class="ui-action">Print 3 envelopes</span></div>
+      <div class="ui-stack"><span class="ui-label">Page 1 · Results</span><div class="ui-row"><b>E-31</b><span>Printed</span></div><div class="ui-row"><b>E-32</b><span>Skipped · Address hold</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Page 2 · Results</span><div class="ui-row"><b>E-33</b><span>Printed</span></div><div class="ui-row"><b>E-34</b><span class="ui-bad">Failed · Tray empty</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">After refilling</span><span class="ui-action">Retry E-34 only</span><b>3 envelopes · 1 of each</b></div>
+    </div>
+  why: "The preview counts both pages and excludes the address hold. Matching the three print jobs to their results leaves only E-34 to retry."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><span class="ui-label">Print preview · Page 1</span><b>2 visible matches</b><span>E-31 · E-32</span><span class="ui-action">Print selection</span></div>
+      <div class="ui-stack"><span class="ui-label">Page 1 · Results</span><div class="ui-row"><b>E-31</b><span>Printed</span></div><div class="ui-row"><b>E-32</b><span>Skipped · Address hold</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Page 2 · Results</span><b class="ui-bad">Some jobs failed · Tray empty</b></div>
+      <div class="ui-box ui-stack"><span class="ui-label">After refilling</span><span class="ui-action">Print selection again</span><b>5 envelopes</b><span>E-31 and E-33 printed twice</span><span>E-34 printed once</span></div>
+    </div>
+  risk: "The preview hides two selected jobs and the error never names the failed one. Printing the selection again produces duplicate envelopes for E-31 and E-33."

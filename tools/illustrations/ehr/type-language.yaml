@@ -1,0 +1,475 @@
+- id: type-tracking
+  title: "Space the check-in heading and chart number"
+  lead: "At the front desk, a clerk reads the name and record number below the check-in label."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label" style="letter-spacing:.06em">Check-in</span>
+        <b style="font-size:28px;letter-spacing:-.02em">Mira Bell</b>
+        <span style="letter-spacing:normal">Record D-1042</span>
+      </div>
+      <div class="ui-panel">16 June · 10:30</div>
+    </div>
+  why: "A little space separates the small capitals. The large name holds together, and the record number reads as one group at normal spacing."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label" style="letter-spacing:-.09em">Check-in</span>
+        <b style="font-size:28px;letter-spacing:.14em">Mira Bell</b>
+        <span style="letter-spacing:.16em">Record D-1042</span>
+      </div>
+      <div class="ui-panel">16 June · 10:30</div>
+    </div>
+  risk: "The capitals crowd the hyphen in CHECK-IN, while the wide gaps force the clerk to piece the chart number together digit by digit."
+
+- id: type-glyph-conventions
+  title: "Read a fax route without decoding the import rule"
+  lead: "A records clerk compares an imported routing rule with the live status of a three-page fax."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Import rule</span><code class="ui-mono">FAX -&gt; RECORDS</code></div>
+      <div class="ui-panel ui-stack">
+        <b>Fax → Records</b>
+        <span>Fax 84 · 3 pages · PDF</span>
+        <span>Checking for duplicates…</span>
+      </div>
+    </div>
+  why: "The import rule keeps its literal characters. In the preview, an arrow points to Records, spaced dots separate the facts and an ellipsis marks work in progress."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Import rule</span><code class="ui-mono">FAX -&gt; RECORDS</code></div>
+      <div class="ui-panel ui-stack">
+        <b>Fax -&gt; Records</b>
+        <span>Fax 84.3 pages.PDF</span>
+        <span>Checking for duplicates...</span>
+      </div>
+    </div>
+  risk: "The preview still looks like the import rule, and 84.3 looks like a single reference rather than fax 84 and its page count."
+
+- id: type-tabular-numerals
+  title: "Hold the hundreds steady as a scan batch empties"
+  lead: "A clerk watches the count of forms left to index. The guide marks the left edge of the hundreds digit in the first reading."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Forms left to index</div>
+      <svg class="ui-plot" viewBox="0 0 240 120" role="img" aria-label="At 09:00, 288 forms remain. At 09:05, 211 remain. At 09:10, 200 remain. All three hundreds digits start on the guide.">
+        <path d="M0 40H240M0 80H240" stroke="var(--line)"/>
+        <path d="M176 0V120" stroke="var(--blue)" stroke-dasharray="4 3"/>
+        <g fill="currentColor" font-size="17" style="font-variant-numeric:tabular-nums"><text x="6" y="26">09:00</text><text x="6" y="66">09:05</text><text x="6" y="106">09:10</text></g>
+        <g fill="currentColor" font-size="28" font-weight="600" text-anchor="end" style="font-variant-numeric:tabular-nums">
+          <text x="227" y="30" textLength="51" lengthAdjust="spacingAndGlyphs">288</text>
+          <text x="227" y="70" textLength="51" lengthAdjust="spacingAndGlyphs">211</text>
+          <text x="227" y="110" textLength="51" lengthAdjust="spacingAndGlyphs">200</text>
+        </g>
+      </svg>
+    </div>
+  why: "Each digit occupies the same width. The clerk can follow the two changing digits without the leading 2 moving."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Forms left to index</div>
+      <svg class="ui-plot" viewBox="0 0 240 120" role="img" aria-label="At 09:00, 288 forms remain. At 09:05, 211 remain. At 09:10, 200 remain. The leading 2 shifts right for 211, then back to the guide.">
+        <path d="M0 40H240M0 80H240" stroke="var(--line)"/>
+        <path d="M176 0V120" stroke="var(--blue)" stroke-dasharray="4 3"/>
+        <g fill="currentColor" font-size="17" style="font-variant-numeric:tabular-nums"><text x="6" y="26">09:00</text><text x="6" y="66">09:05</text><text x="6" y="106">09:10</text></g>
+        <g fill="currentColor" font-size="28" font-weight="600" text-anchor="end" style="font-variant-numeric:proportional-nums">
+          <text x="227" y="30" textLength="51" lengthAdjust="spacingAndGlyphs">288</text>
+          <text x="204" y="70" textLength="17" lengthAdjust="spacingAndGlyphs">2</text><text x="227" y="70" textLength="23" lengthAdjust="spacingAndGlyphs">11</text>
+          <text x="227" y="110" textLength="51" lengthAdjust="spacingAndGlyphs">200</text>
+        </g>
+      </svg>
+    </div>
+  risk: "Two narrow ones pull the unchanged 2 away from the guide. It jumps back when the count reaches 200."
+
+- id: type-mono-scale
+  title: "Match the x in a fax queue and its code"
+  lead: "A clerk checks a routing code beside its label. In these example fonts the x is half the label size and two fifths of the code size. The guides magnify the difference."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-label">Destination</span>
+      <p class="ui-panel" style="font-size:18px;font-size-adjust:.5">Fax queue <code style="font-family:var(--mono);font-size:22.5px;font-size-adjust:.4;color:var(--blue)">fax-2</code></p>
+      <svg class="ui-plot" viewBox="0 0 240 80" role="img" aria-label="Magnified x-height comparison: the x in Fax and the x in fax-2 both measure 9 pixels before magnification.">
+        <path d="M4 6H236M4 51H236" stroke="currentColor" stroke-dasharray="4 4"/>
+        <path fill="currentColor" d="M38 6h11l11 15L71 6h11L66 28l16 23H71L60 36 49 51H38l16-23Z"/>
+        <path fill="var(--blue)" d="M158 6h11l11 15 11-15h11l-16 22 16 23h-11l-11-15-11 15h-11l16-23Z"/>
+        <g text-anchor="middle" font-size="14" fill="currentColor"><text x="60" y="73">Label · 9 px</text><text x="180" y="73">Code · 9 px</text></g>
+      </svg>
+    </div>
+  why: "Setting the code to 22.5 px gives it the same 9 px lowercase height as the 18 px label. The two parts read as one destination."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">Destination</span>
+      <p class="ui-panel" style="font-size:18px;font-size-adjust:.5">Fax queue <code style="font-family:var(--mono);font-size:18px;font-size-adjust:.4;color:var(--blue)">fax-2</code></p>
+      <svg class="ui-plot" viewBox="0 0 240 80" role="img" aria-label="Magnified x-height comparison: the label measures 9 pixels but the code measures only 7.2 pixels before magnification.">
+        <path d="M4 6H236M4 51H236" stroke="currentColor" stroke-dasharray="4 4"/>
+        <path fill="currentColor" d="M38 6h11l11 15L71 6h11L66 28l16 23H71L60 36 49 51H38l16-23Z"/>
+        <path fill="var(--blue)" transform="translate(36 10.2) scale(.8)" d="M158 6h11l11 15 11-15h11l-16 22 16 23h-11l-11-15-11 15h-11l16-23Z"/>
+        <g text-anchor="middle" font-size="14" fill="currentColor"><text x="60" y="73">Label · 9 px</text><text x="180" y="73">Code · 7.2 px</text></g>
+      </svg>
+    </div>
+  risk: "At equal font sizes the x in fax-2 stops short of the guide. The very code the clerk must check appears smaller than the label."
+
+- id: type-title-priority
+  title: "Keep the language on the intake form"
+  lead: "A receptionist needs Intake ES rather than Intake EN. The form name and the team that owns it share a single line."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Form picker</div>
+      <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline">
+        <b style="flex:none">Intake ES</b>
+        <span class="ui-sub" style="max-width:8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">West reception desk</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-sub">On focus, hover or tap</span>
+        <b>Intake ES · West reception desk</b>
+      </div>
+    </div>
+  why: "ES stays in the picker as the team name shortens. The preview supplies the full title, including the team."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Form picker</div>
+      <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline">
+        <b style="max-width:3.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Intake ES</b>
+        <span class="ui-sub" style="flex:none">West reception desk</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-sub">On focus, hover or tap</span>
+        <b>Intake ES · West reception desk</b>
+      </div>
+    </div>
+  risk: "The team gets the entire line it needs, but the receptionist must open a preview just to tell the Spanish form from the English one."
+
+- id: type-path-truncation
+  title: "Preserve the branch that owns a referral folder"
+  lead: "Two offices have a June folder. A clerk needs the East folder for an incoming referral."
+  do: |-
+    <div class="sample ui">
+      <b>File referral in</b>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <div class="ui-box ui-focus">Files/…/<b>East</b>/June</div>
+        <div class="ui-box">Files/…/<b>West</b>/June</div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Selected folder</span><span>Files/<wbr>Referrals/<wbr>Incoming/<wbr>East/<wbr>June</span></div>
+    </div>
+  why: "Both paths keep Files and June. The office names distinguish the folders, and selection reveals the entire route through Incoming."
+  avoid: |-
+    <div class="sample ui">
+      <b>File referral in</b>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <div class="ui-box ui-focus">Files/Referrals/…/June</div>
+        <div class="ui-box">Files/Referrals/…/June</div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Selected folder</span><span>Files/<wbr>Referrals/<wbr>Incoming/<wbr>East/<wbr>June</span></div>
+    </div>
+  risk: "Both choices look identical until selected. A clerk scanning for June could file the referral under the wrong office."
+
+- id: type-grapheme-integrity
+  title: "Remove an accented letter in one edit"
+  lead: "A clerk corrects the recipient in a draft letter. The highlighted é is stored as e followed by a combining acute accent."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-label">Recipient</span>
+      <div class="ui-field" style="font-size:22px">Andr<span style="background:var(--tag);border-right:2px solid var(--blue)">e&#x301;</span> Vale</div>
+      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
+      <div class="ui-panel" style="font-size:22px">Andr<span style="border-left:2px solid var(--blue)"> Vale</span></div>
+    </div>
+  why: "One press removes both parts of é. The caret lands just after r, leaving the space and surname intact."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">Recipient</span>
+      <div class="ui-field" style="font-size:22px">Andr<span style="background:var(--tag);border-right:2px solid var(--blue)">e&#x301;</span> Vale</div>
+      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
+      <div class="ui-panel" style="font-size:22px">Andre<span style="border-left:2px solid var(--blue)"> Vale</span></div>
+    </div>
+  risk: "Only the accent disappears. If the clerk types the replacement now, the extra e stays in the recipient’s name."
+
+- id: type-pill-labels
+  title: "Fit the pending status on a release request"
+  lead: "A records clerk switches a request to German and enlarges the status text. The release is still pending."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Request 218</div>
+      <div class="ui-stack" lang="en"><span class="ui-sub">English</span><span class="ui-tag">Release pending</span></div>
+      <div class="ui-panel ui-stack" lang="de"><span class="ui-sub">Deutsch</span><span class="ui-tag" style="font-size:17px">Freigabe ausstehend</span></div>
+    </div>
+  why: "The compact English badge fits on one line. The German badge grows to include ausstehend, the word that says the release is pending."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Request 218</div>
+      <div class="ui-stack" lang="en"><span class="ui-sub">English</span><span class="ui-tag">Release pending</span></div>
+      <div class="ui-panel ui-stack" lang="de"><span class="ui-sub">Deutsch</span><span class="ui-tag" style="display:block;width:8rem;white-space:nowrap;overflow:hidden;font-size:17px">Freigabe ausstehend</span></div>
+    </div>
+  risk: "A fixed width cuts through ausstehend, hiding the distinction between a pending release and a completed one."
+
+- id: type-error-wrap
+  title: "Show how to recover from a chart mismatch"
+  lead: "A clerk tries to save a voicemail reminder note for Mira Bell, D-1042. The other Mira Bell’s chart is open."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Open chart</span><b>Mira Bell · D-2071</b><span>3 Nov 1970</span></div>
+      <div class="ui-panel">Voicemail reminder left</div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px">
+        <b class="ui-bad">Chart mismatch · Not saved</b>
+        <p>Open D-1042. Verify the birth date, <span style="white-space:nowrap">12 Feb 1988</span>, then review the note before saving.</p>
+      </div>
+    </div>
+  why: "The warning wraps so the clerk can see which chart to open, which birth date to verify and when to review the note."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Open chart</span><b>Mira Bell · D-2071</b><span>3 Nov 1970</span></div>
+      <div class="ui-panel">Voicemail reminder left</div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px">
+        <b class="ui-bad">Chart mismatch · Not saved</b>
+        <p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Open D-1042. Verify the birth date, <span style="white-space:nowrap">12 Feb 1988</span>, then review the note before saving.</p>
+      </div>
+    </div>
+  risk: "Saving is still blocked, but a one-line warning cuts off the birth date and review step. The clerk has only a chart number to go on."
+
+- id: type-zoom-slots
+  title: "Give the booking board a middle zoom step"
+  lead: "A scheduler zooms in on a block of available appointments. Each row shows the same count at the next zoom setting."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Morning appointments</div>
+      <table class="ui-table" style="font-variant-numeric:tabular-nums;line-height:1.25">
+        <thead><tr><th scope="col">Text size</th><th scope="col" class="ui-num">Availability</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">14&nbsp;px</th><td class="ui-num" style="font-size:14px">3 open</td></tr>
+          <tr><th scope="row">18&nbsp;px</th><td class="ui-num" style="font-size:18px">3 open</td></tr>
+          <tr class="ui-highlight"><th scope="row">22&nbsp;px</th><td class="ui-num" style="font-size:22px">3 open</td></tr>
+          <tr><th scope="row">28&nbsp;px</th><td class="ui-num" style="font-size:28px">3 open</td></tr>
+          <tr><th scope="row">36&nbsp;px</th><td class="ui-num" style="font-size:36px">3 open</td></tr>
+        </tbody>
+      </table>
+    </div>
+  why: "At the third setting, 22 px bridges the gap between 18 and 28 px. Each step increases the count’s text size by about a quarter."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Morning appointments</div>
+      <table class="ui-table" style="font-variant-numeric:tabular-nums;line-height:1.25">
+        <thead><tr><th scope="col">Text size</th><th scope="col" class="ui-num">Availability</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">14&nbsp;px</th><td class="ui-num" style="font-size:14px">3 open</td></tr>
+          <tr><th scope="row">18&nbsp;px</th><td class="ui-num" style="font-size:18px">3 open</td></tr>
+          <tr class="ui-highlight"><th scope="row">18&nbsp;px</th><td class="ui-num" style="font-size:18px">3 open</td></tr>
+          <tr><th scope="row">28&nbsp;px</th><td class="ui-num" style="font-size:28px">3 open</td></tr>
+          <tr><th scope="row">36&nbsp;px</th><td class="ui-num" style="font-size:36px">3 open</td></tr>
+        </tbody>
+      </table>
+    </div>
+  risk: "The third setting repeats 18 px. The next step jumps straight to 28 px, leaving no intermediate view of the openings."
+
+- id: type-optical-centre
+  title: "Centre the printer beside PRINT"
+  lead: "A clerk checks the print action on a letter preview. The dashed line bisects the action, not the letter page."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Appointment letter</b><span class="ui-sub">1 page</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 88" role="img" aria-label="The horizontal centre line runs through the printer body and the middle of the capital letters in PRINT.">
+        <rect x="1" y="1" width="238" height="86" rx="10" fill="var(--panel)" stroke="currentColor"/>
+        <path d="M6 44H234" stroke="currentColor" stroke-dasharray="4 4"/>
+        <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+          <path d="M50 32V21H80V32M50 56H42V32H88V56H80M50 49H80V67H50ZM56 57H74M78 38H82"/>
+        </g>
+        <text x="102" y="55" font-size="30" font-weight="700" fill="currentColor">PRINT</text>
+      </svg>
+    </div>
+  why: "The paper extends equally above and below the printer body. The guide crosses the middle of both the symbol and the capitals."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Appointment letter</b><span class="ui-sub">1 page</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 88" role="img" aria-label="The printer stays centred but PRINT sits high, with the centre line below the letters.">
+        <rect x="1" y="1" width="238" height="86" rx="10" fill="var(--panel)" stroke="currentColor"/>
+        <path d="M6 44H234" stroke="currentColor" stroke-dasharray="4 4"/>
+        <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+          <path d="M50 32V21H80V32M50 56H42V32H88V56H80M50 49H80V67H50ZM56 57H74M78 38H82"/>
+        </g>
+        <text x="102" y="41" font-size="30" font-weight="700" fill="currentColor">PRINT</text>
+      </svg>
+    </div>
+  risk: "The guide passes under PRINT. The word sits beside the paper tray instead of lining up with the printer as a single action."
+
+- id: type-scripts
+  title: "Leave room for Vietnamese check-in directions"
+  lead: "A visitor reads a translated appointment slip to find reception on the second floor."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Reception · Desk B</div>
+      <div class="ui-panel ui-stack" lang="vi" style="font-size:19px;line-height:1.65">
+        <b>Hướng dẫn</b>
+        <p>Vui lòng đến quầy tiếp đón ở tầng hai.</p>
+      </div>
+    </div>
+  why: "The marks above quầy and tiếp have space, and the directions wrap through tầng hai, the floor the visitor needs."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Reception · Desk B</div>
+      <div class="ui-panel ui-stack" lang="vi" style="font-size:19px;line-height:.86">
+        <b style="height:.86em;overflow:hidden">Hướng dẫn</b>
+        <p style="height:.86em;max-width:11em;white-space:nowrap;overflow:hidden">Vui lòng đến quầy tiếp đón ở tầng hai.</p>
+      </div>
+    </div>
+  risk: "A shallow line cuts into the stacked marks. With no room for another line, the slip also loses the floor number."
+
+- id: type-language
+  title: "Check the language of a new callback request"
+  lead: "An English inbox receives a reply in Canadian French. The read-aloud inspector lists the language exposed for each passage."
+  do: |-
+    <div class="sample ui" lang="en-CA">
+      <div class="ui-bar">Read aloud · Inbox</div>
+      <div class="ui-stack">
+        <span class="ui-label">Page default</span>
+        <b>When can we call?</b>
+        <span class="ui-sub">English (Canada) · en-CA</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">New reply</span>
+        <b lang="fr-CA">Appelez-moi le matin.</b>
+        <span class="ui-sub">French (Canada) · fr-CA</span>
+      </div>
+    </div>
+  why: "The page reports English, but the new sentence reports French. A reader with a French voice can switch for the request and back for the inbox."
+  avoid: |-
+    <div class="sample ui" lang="en-CA">
+      <div class="ui-bar">Read aloud · Inbox</div>
+      <div class="ui-stack">
+        <span class="ui-label">Page default</span>
+        <b>When can we call?</b>
+        <span class="ui-sub">English (Canada) · en-CA</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">New reply</span>
+        <b lang="fr-CA">Appelez-moi le matin.</b>
+        <span class="ui-sub">English (Canada) · en-CA</span>
+      </div>
+    </div>
+  risk: "The inspector still reports English for the reply. English pronunciation can make the request for a morning call hard to understand."
+
+- id: type-local-formats
+  title: "Reconcile a payment with its Berlin receipt"
+  lead: "A billing clerk enters 1,280 euros and 50 cents for a payment posted on 8 November 2026 at 15:05 in Berlin."
+  do: |-
+    <div class="sample ui" lang="de-DE">
+      <div class="ui-bar">Zahlung · de-DE</div>
+      <div class="ui-stack"><b>Betrag in Euro</b><div class="ui-field">1280,50</div></div>
+      <div class="ui-panel ui-stack" style="font-variant-numeric:tabular-nums">
+        <span class="ui-sub">Gebuchter Betrag</span>
+        <b class="ui-value" style="white-space:nowrap">1.280,50&nbsp;€</b>
+        <span class="ui-sub">Buchungszeit · Berlin</span>
+        <span>08.11.2026 · <span style="white-space:nowrap">15:05 MEZ</span></span>
+      </div>
+    </div>
+  why: "The receipt keeps the decimal comma from the entry, puts the day first and identifies Berlin’s November time zone."
+  avoid: |-
+    <div class="sample ui" lang="de-DE">
+      <div class="ui-bar">Zahlung · de-DE</div>
+      <div class="ui-stack"><b>Betrag in Euro</b><div class="ui-field">1280,50</div></div>
+      <div class="ui-panel ui-stack" style="font-variant-numeric:tabular-nums">
+        <span class="ui-sub">Gebuchter Betrag</span>
+        <b class="ui-value" style="white-space:nowrap">€1,280.50</b>
+        <span class="ui-sub">Buchungszeit · Berlin</span>
+        <span>11/08/2026 · <span style="white-space:nowrap">3:05 PM</span></span>
+      </div>
+    </div>
+  risk: "The receipt switches to US separators and date order. A clerk reading day first could search the 11 August ledger for a November payment."
+
+- id: type-bidirectional
+  title: "Match a form to its printed reference in Hebrew"
+  lead: "A clerk looks for draft form 07/IN-B in English and Hebrew. The two digits before the slash identify the office."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Printed reference</b><bdi class="ui-mono" dir="ltr">07/IN-B</bdi></div>
+      <div class="ui-box ui-stack" lang="en" dir="ltr">
+        <span class="ui-sub">English</span>
+        <p>Form <bdi class="ui-mono" dir="ltr">07/IN-B</bdi> (draft)</p>
+      </div>
+      <div class="ui-panel ui-stack" lang="he" dir="rtl">
+        <span class="ui-sub">עברית</span>
+        <p>טופס <bdi class="ui-mono" dir="ltr">07/IN-B</bdi> (טיוטה)</p>
+      </div>
+    </div>
+  why: "The Hebrew line reads from the right, but the reference has its own left-to-right direction. The office prefix and the B suffix match the printed form."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Printed reference</b><bdi class="ui-mono" dir="ltr">07/IN-B</bdi></div>
+      <div class="ui-box ui-stack" lang="en" dir="ltr">
+        <span class="ui-sub">English</span>
+        <p>Form <span class="ui-mono">07/IN-B</span> (draft)</p>
+      </div>
+      <div class="ui-panel ui-stack" lang="he" dir="rtl">
+        <span class="ui-sub">עברית</span>
+        <p>טופס <span class="ui-mono">07/IN-B</span> (טיוטה)</p>
+      </div>
+    </div>
+  risk: "Without isolation, 07 moves to the right of the slash in Hebrew. The correct draft can look like a different office’s form."
+
+- id: type-user-scaling
+  title: "Keep letter review in reach as text grows"
+  lead: "A clerk needs to review two draft letters. Check enlarged text and a narrow inbox separately."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Text · 200%</span>
+        <div class="ui-panel ui-stack" style="font-size:28px">
+          <b>West office · 2 draft letters</b>
+          <span class="ui-action" style="font-size:inherit">Review drafts</span>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Width · 320 CSS px</span>
+        <div class="ui-box ui-stack" style="max-width:320px;font-size:14px">
+          <b>West office · 2 draft letters</b>
+          <span class="ui-action" style="font-size:inherit">Review drafts</span>
+        </div>
+      </div>
+    </div>
+  why: "Doubling the text lets the panel grow around the count and action. At narrow width the action sits below the title, within the same vertical scroll."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Text · 200%</span>
+        <div class="ui-panel ui-stack" style="font-size:28px;height:94px;overflow:hidden">
+          <b>West office · 2 draft letters</b>
+          <span class="ui-action" style="font-size:inherit">Review drafts</span>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Width · 320 CSS px</span>
+        <div class="ui-box" style="max-width:320px;font-size:14px;overflow:hidden">
+          <div class="ui-line" style="flex-wrap:nowrap;width:max-content">
+            <b>West office · 2 draft letters</b>
+            <span class="ui-action" style="font-size:inherit">Review drafts</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  risk: "At double size the fixed panel cuts off Review drafts below the title. At narrow width a single rigid row pushes the same action past the right edge."
+
+- id: type-zoom-floor
+  title: "Reveal the call title when the calendar has room"
+  lead: "A coordinator zooms into a calendar block. Event titles need at least 16 px, and the first two calendar text sizes are 14 and 18 px."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">14 px · Day view</span>
+        <div class="ui-box ui-focus ui-row" style="font-size:14px"><span>09:15</span><span>1 call</span></div>
+        <div class="ui-panel ui-stack"><span class="ui-sub">Selected event</span><b style="font-size:16px">Interpreter call</b></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">18 px · Hour view</span>
+        <div class="ui-box ui-row" style="font-size:18px"><span>09:15</span><b>Interpreter call</b></div>
+      </div>
+    </div>
+  why: "At 14 px the calendar gives a count, with the full title at 16 px on selection. The title moves into the block at 18 px, the first size that meets its minimum."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">14 px · Day view</span>
+        <div class="ui-box ui-focus ui-row" style="font-size:14px"><span>09:15</span><b>Interpreter call</b></div>
+        <div class="ui-panel ui-stack"><span class="ui-sub">Selected event</span><b style="font-size:16px">Interpreter call</b></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">18 px · Hour view</span>
+        <div class="ui-box ui-row" style="font-size:18px"><span>09:15</span><b>Interpreter call</b></div>
+      </div>
+    </div>
+  risk: "The day view squeezes the event title into a 14 px slot. It falls below the title minimum even though selection already provides a readable alternative."

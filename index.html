@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DesignVerify · A field guide to interface design</title>
-  <meta name="description" content="DesignVerify turns design rules into repeatable checks that help prevent errors across a design system. Follow a rail booking to see what to measure, fix and test with a rider.">
+  <meta name="description" content="Compare two fictional patient charts and test the contrast of a record number. Learn how DesignVerify helps you catch design system errors and find the evidence behind a rule.">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    body, figure, h1, h2, h3, p, dl, dd, ol { margin: 0; }
+    body, figure, h1, h2, p, dl, dd { margin: 0; }
     body {
       background: var(--site-paper);
       color: var(--site-copy);
@@ -21,115 +21,111 @@
     main a {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
+      max-width: 100%;
       min-height: 48px;
       color: var(--site-ink);
       font-weight: 700;
-      text-decoration: none;
+      text-underline-offset: .25em;
     }
-    main a:is(:hover, :active) { color: var(--site-accent); }
+    main a:is(:hover, :active) { color: var(--site-accent); text-decoration-thickness: 2px; }
     :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 4px; }
     main:focus-visible { outline-offset: -3px; }
     h1, h2 { color: var(--site-ink); font-weight: 900; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
     h1 { font-size: clamp(2.25rem, 5vw, 4.25rem); }
-    h2 { font-size: clamp(1.75rem, 3.2vw, 3rem); }
-    h3 { color: var(--site-ink); font-size: 1rem; }
-    .intro, .method, .path {
+    h2 { font-size: clamp(1.75rem, 3vw, 2.375rem); }
+    p { text-wrap: pretty; }
+    strong { color: var(--site-copy); }
+    .intro, .method {
       display: grid;
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      gap: clamp(48px, 6vw, 80px);
-      align-items: center;
-      padding-block: clamp(56px, 6vw, 80px);
+      gap: clamp(32px, 6vw, 80px);
     }
-    .intro { padding-block: clamp(32px, 6vh, 64px); }
-    .lede, .copy p {
-      margin-top: 24px;
-      max-width: 36ch;
-      color: var(--site-muted);
-      font-size: 1.125rem;
-      line-height: 1.5556;
-      text-wrap: pretty;
-    }
-    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 24px; }
-    .actions a:not(.action), .findings a { text-decoration: underline; text-underline-offset: .25em; }
-    .actions a:not(.action):is(:hover, :active), .findings a:is(:hover, :active) { text-decoration-thickness: 2px; }
-    .action {
-      font-size: .75rem;
-      line-height: 1.333;
-      text-transform: uppercase;
-      letter-spacing: .1em;
-      padding: 12px 28px;
-      border-radius: 2px;
-      background: var(--site-ink);
-      color: var(--site-paper);
-    }
-    .action:is(:hover, :active) { background: var(--site-accent); color: var(--site-paper); }
-    .arrow { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; }
+    .intro { align-items: center; padding-block: clamp(32px, 6vh, 64px); }
+    .intro > div p { margin-top: 20px; max-width: 38ch; }
+    .lede { color: var(--site-muted); font-size: 1.125rem; line-height: 1.5556; }
 
-    /* Only the marked time changes. Its ink and measurements share the same value. */
+    /* Keep the branches in reading order, even when the charts stack. */
+    .tree { margin: 0; padding: 0 0 0 .5rem; list-style: none; }
+    .tree > li { position: relative; padding: 12px 0 0 1.25rem; }
+    .tree > li::before, .tree > li:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-left: 1px solid var(--site-muted);
+    }
+    .tree > li::before {
+      width: .875rem;
+      height: calc(12px + .75rem);
+      border-bottom: 1px solid var(--site-muted);
+      border-bottom-left-radius: 5px;
+    }
+    .tree > li:not(:last-child)::after { bottom: 0; }
+
     #contrast {
       --ink: #555555;
+      container-type: inline-size;
       background: var(--site-tint);
-      padding: clamp(24px, 3.2vw, 48px);
-      padding-bottom: 24px;
+      padding: clamp(12px, 2.5vw, 28px);
       border-radius: 6px;
       font-variant-numeric: tabular-nums;
     }
-    .ticket { background: var(--site-paper); border-radius: 6px; }
-    .landscape { display: block; width: 100%; border-radius: 6px 6px 0 0; }
-    .route, .details, .observation, .adjust {
+    .request, .chart { background: var(--site-paper); padding: 16px; border-radius: 4px; }
+    .request p, .request dl, .chart dl div, .observation, .adjust {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 8px 16px;
+      gap: 4px 8px;
     }
-    .route {
-      position: relative;
-      padding: 12px 24px;
-      font-size: 1.5rem;
-      font-weight: 900;
-      letter-spacing: -.025em;
-      border-bottom: 1px dashed #afbbbb;
+    .request p, .chart p { font-size: .875rem; }
+    .request dl, .chart dl { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--site-line); }
+    .request dd, .chart dd { line-height: 1.375; }
+    .request div:first-child dd, .chart div:first-child dd { font-weight: 700; }
+    .charts > li::before { width: 1.25rem; height: calc(28px + .65rem); }
+    .chart p { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+    .chart svg {
+      flex: none;
+      width: 1em;
+      height: 1em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
-    .route::before, .route::after {
-      content: "";
-      position: absolute;
-      bottom: -8px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--site-tint);
+    .chart dl { display: grid; gap: 6px; }
+    @container (min-width: 16rem) {
+      .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; }
+      .charts > li { display: grid; padding: 28px 0 0; }
+      .charts > li::before {
+        top: 14px;
+        left: 50%;
+        width: calc(50% + 6px);
+        height: 14px;
+        border-top: 1px solid var(--site-muted);
+        border-bottom: 0;
+        border-radius: 6px 0 0;
+      }
+      .charts > li:last-child::before { left: -6px; transform: scaleX(-1); }
+      .charts > li:not(:last-child)::after { left: calc(100% + 6px); height: 14px; }
     }
-    .route::before { left: -8px; }
-    .route::after { right: -8px; }
-    .route svg { flex: 1 0 2rem; min-width: 0; max-width: 8rem; height: 1rem; color: var(--site-accent); }
-    .details { padding: 16px 24px 24px; }
-    .details dt, .ratios dt, .ratios small {
+    dt, .ratios small {
       color: var(--site-muted);
       font-size: .875rem;
       line-height: 1.43;
     }
     #sample {
       display: inline-block;
-      position: relative;
       color: var(--ink);
       background: white;
-      outline: 2px solid var(--site-accent);
+      outline: 1px solid var(--site-accent);
       outline-offset: 3px;
       border-radius: 2px;
     }
-    #sample::after {
-      content: "";
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 50%;
-      height: 36px;
-      border-left: 1px solid var(--site-accent);
-    }
-    .observation { margin: 24px 0 16px; font-weight: 700; }
-    #verdict.below { color: #8a382d; }
-    .ratios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .observation { margin: 20px 0 12px; font-weight: 700; }
+    #verdict.below { color: var(--site-ink); font-weight: 900; }
+    .ratios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: 8px; }
     .ratios dd { font-size: 1.5rem; font-weight: 700; }
     .ratios small { display: block; font-weight: 400; }
     .ratios code {
@@ -148,7 +144,7 @@
       border-radius: 50%;
     }
     .original code { --ink: #999999; }
-    .adjust { margin-top: 12px; }
+    .adjust { align-items: center; margin-top: 12px; gap: 0 16px; }
     .adjust[hidden] { display: none; }
     .adjust label { display: flex; align-items: center; min-height: 44px; font-weight: 700; }
     #ink {
@@ -159,53 +155,49 @@
       accent-color: var(--site-ink);
       cursor: pointer;
     }
-    .method, .path, .tools { border-top: 1px solid var(--site-line); }
-    .findings { display: grid; gap: 24px; max-width: 52ch; }
-    .findings h3 + p { margin-top: 4px; color: var(--site-muted); }
-    .findings code { font: .9375rem/1.5 var(--site-mono); }
-    .findings code, .findings strong { color: var(--site-copy); }
-    .path ol { padding: 0; list-style: none; }
-    .path li + li { border-top: 1px solid var(--site-line); }
-    .path a { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; padding-block: 16px; }
-    .path small { color: var(--site-muted); font-size: .875rem; font-weight: 400; }
-    .path strong { font-weight: 700; }
-    .tools { padding-block: 24px; }
-    .path a:is(:hover, :active, :focus-visible) strong, .tools a:is(:hover, :active, :focus-visible) {
-      text-decoration: underline;
-      text-underline-offset: .25em;
+    .method, .issues { border-top: 1px solid var(--site-line); color: var(--site-muted); }
+    .method { padding-block: clamp(40px, 5vw, 64px); }
+    .method figure, .method > div > p { margin-top: 16px; max-width: 56ch; }
+    .method code { color: var(--site-copy); font: .875em var(--site-mono); }
+    .method figcaption { margin-top: 8px; }
+    .action {
+      margin-top: 24px;
+      padding: 12px 28px;
+      border-radius: 2px;
+      background: var(--site-ink);
+      color: var(--site-paper);
+      font-size: .75rem;
+      line-height: 1.333;
+      text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: .1em;
     }
-    @media (max-width: 940px) {
-      .intro, .method, .path { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; }
-      .actions { column-gap: 16px; }
-      .action { padding-inline: 20px; }
-      .path a { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding-block: 12px; }
-      .path .arrow { grid-column: 2; grid-row: 1 / span 2; }
-    }
+    .action:is(:hover, :active) { background: var(--site-accent); color: var(--site-paper); }
+    .issues { padding-block: 32px 48px; }
+    .issues h2 { font-size: 1.375rem; }
+    .issues div { display: flex; flex-wrap: wrap; column-gap: clamp(24px, 4vw, 56px); margin-block: 8px; }
+
     @media (max-width: 760px) {
       main { max-width: 36rem; }
-      .intro, .method, .path { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 48px; }
-      .intro { gap: 24px; padding-top: 28px; }
-      .lede, .copy p { max-width: none; margin-top: 16px; }
-      .actions { margin-top: 16px; }
+      .intro, .method { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .intro { gap: 24px; padding-block: 28px 40px; }
+      .intro > div p { max-width: none; margin-top: 16px; }
+      .issues div { flex-direction: column; align-items: flex-start; }
     }
-    @media (max-width: 440px) {
-      .lede { font-size: 1rem; line-height: 1.5; }
-      #contrast { padding: 16px; }
-      .route, .details { padding-inline: 16px; gap: 8px; }
-      .observation { font-size: .875rem; }
+    @container (max-width: 26rem) {
+      .request, .chart { padding: 12px 8px; }
+      .chart dl div { display: block; }
+      .observation { font-size: .875rem; margin-top: 16px; }
       .ratios code { font-size: .75rem; gap: 4px; }
       .ratios code::before { width: 10px; height: 10px; }
       .ratios dd { font-size: 1.125rem; }
-      .adjust { gap: 0 12px; }
-      .actions { gap: 4px 12px; }
+    }
+    @media (max-width: 440px) {
+      .lede { font-size: 1rem; line-height: 1.5; }
       .action { padding-inline: 16px; letter-spacing: .05em; }
     }
     @media (max-width: 22rem) {
-      .actions { justify-content: center; }
       .action { width: 100%; justify-content: center; }
-      .details { display: grid; grid-template-columns: 1fr 1fr; }
-      #sample::after { display: none; }
-      .observation { margin-top: 16px; }
     }
     @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
       main a { transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease); }
@@ -213,11 +205,12 @@
     @media (forced-colors: active) {
       :focus-visible { outline-color: Highlight; }
       #sample, .ratios code::before { forced-color-adjust: none; }
-      .path strong, .actions a, .tools a { text-decoration: underline; }
+      .action { text-decoration: underline; }
     }
     @media print {
-      .intro, .method, .path { break-inside: avoid; padding-block: 16px; }
-      .adjust { display: none; }
+      .intro, .method, .issues { break-inside: avoid; padding-block: 16px; }
+      .interactive { display: none; }
+      .action { color: var(--site-ink); background: none; text-decoration: underline; }
       #sample { print-color-adjust: exact; }
     }
   </style>
@@ -240,141 +233,105 @@
   <main id="main" tabindex="-1">
     <section class="intro" aria-labelledby="title">
       <div>
-        <h1 id="title">Catch design errors early.</h1>
-        <p class="lede">DesignVerify turns rules into repeatable checks that help prevent errors across your design system. It can flag low contrast on the 09:12. It can’t choose the best design.</p>
-        <div class="actions">
-          <a class="action" href="views/rules.html#rule-color-contrast">Start the ticket review</a>
-          <a href="views/rules.html">Browse all rules</a>
-        </div>
+        <h1 id="title">Which chart gets the note?</h1>
+        <p class="lede">You left a voicemail reminder for Mira Bell. Two fictional patients share that name. Compare the date of birth and medical record number (MRN) with the appointment request.</p>
+        <p>DesignVerify catches design system errors like a record number that’s too faint. It can’t choose the best design.</p>
+        <p id="task" class="interactive" hidden>Move the slider all the way left to see the original grey. How light can the outlined number be and still meet the minimum?</p>
       </div>
 
-      <figure id="contrast" aria-label="Text contrast on a rail ticket">
-        <div class="ticket">
-          <svg class="landscape" viewBox="0 0 480 160" aria-hidden="true">
-            <defs>
-              <linearGradient id="sky" x2="0" y2="1">
-                <stop stop-color="#aac2c1"/><stop offset=".7" stop-color="#f7eede"/>
-              </linearGradient>
-              <linearGradient id="peak" x2=".4" y2="1">
-                <stop stop-color="#435b61"/><stop offset="1" stop-color="#91a6a6"/>
-              </linearGradient>
-              <g id="pine"><path d="M0 0-6 16h2l-5 12H9L4 16h2Z"/></g>
-            </defs>
-            <rect width="480" height="160" fill="url(#sky)"/>
-            <circle cx="366" cy="43" r="23" fill="#de855a"/>
-            <path d="M12 24h116m-59 5h99m49 6h-40m166 14h62m-26-6h92M17 60h69m-76 5h38" stroke="#fff" opacity=".65" stroke-linecap="round" stroke-width="2"/>
-            <path d="M57 109Q195 86 255 23l19-1q60 60 195 87Z" fill="url(#peak)"/>
-            <path d="m273 23 32 31 16 6 18 17 41 14-25 2-55-19 13 15-40-27-5-17-41 40 26-42Z" fill="#667f83"/>
-            <path d="M174 79q56-31 81-56l19-1q24 25 70 49l-41-15 17 15-31-20 5 12-22-27-4 16-5-9-20 21 11-26-26 24 5-12-26 19 10-12Z" fill="#fcfcf9"/>
-            <path d="M0 92q48-33 95-23l38 14 43-4 48 20 59-6 53 4 64-19 80-9v46H0Z" fill="#90a3a0"/>
-            <path d="M0 69q50 4 111 23l58-6 75 18 69-6 69-11 61-27 37-6v68H0Z" fill="#536d6d"/>
-            <path d="M0 103h480v29H0Z" fill="#c9d6d2"/>
-            <path d="M256 111h87m-44-4h55m-94 10h131m-62-5h66" stroke="white" opacity=".8"/>
-            <path d="M10 108h127m220 0h22m-59 8h59m-34 4h66" stroke="#f0bd90" stroke-width="3"/>
-            <g fill="#293d3f">
-              <path d="M0 63 24 74l13-1 38 11 51 6 25 11 39 7H0Zm340 66 52-23 88-8v34Z"/>
-              <use href="#pine" x="382" y="88"/><use href="#pine" x="390" y="83"/>
-              <use href="#pine" x="402" y="80"/><use href="#pine" x="450" y="76"/>
-              <use href="#pine" x="459" y="68"/><use href="#pine" x="467" y="76"/>
-              <use href="#pine" x="472" y="63"/><use href="#pine" x="480" y="55"/>
-              <path d="M410 102V69h27v33ZM422 59l1.5-18 1.5 18Z"/>
-              <path d="M423 55q11 11 22 9l-9 5h-26l-9-5q12 2 22-9Zm0 12q12 10 26 9l-10 5h-32l-10-5q13 1 26-9Zm0 12q13 10 31 9l-12 5h-38l-12-5q17 1 31-9Z"/>
-              <path d="M416 70h14m-17 12h20m-20 13h20" stroke="#e3b08a" stroke-width="2" stroke-dasharray="3 2"/>
-            </g>
-            <path d="M0 92h214c58 0 64 13 86 21l34 11q11 7-4 8H0Z" fill="#fdfefb"/>
-            <path d="M0 120h296l17 4H0Z" fill="#435b61"/>
-            <path d="M0 126h336l-6 6H0Z" fill="#afc0bf"/>
-            <path d="M249 97q22 3 49 17h-16q-16-3-33-17Z" fill="#162c31"/>
-            <path d="M0 108h226" stroke="#293d3f" stroke-width="10" stroke-dasharray="11 5"/>
-            <path d="M73 94v36m110-36v36" stroke="#a8b4b5" stroke-width="3"/>
-            <path d="M0 133h480v27H0Z" fill="#1f2c2e"/>
-            <path d="M0 139h480m-480 8h180m80 0h220" stroke="#819395" stroke-width="2"/>
-            <path d="M31 150h61m132-5h78m93 6h37" stroke="#cfd9d7"/>
-          </svg>
-          <div class="route">
-            Tokyo
-            <svg viewBox="0 0 128 16" aria-hidden="true">
-              <path d="M4 8h120m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="2"/>
-              <circle cx="5" cy="8" r="4" fill="currentColor"/>
-            </svg>
-            Kyoto
-          </div>
-          <dl class="details">
-            <div><dt>Departure</dt><dd><time id="sample" datetime="09:12">09:12</time></dd></div>
-            <div><dt>Date</dt><dd>14 May</dd></div>
-            <div><dt>Car</dt><dd>4</dd></div>
-            <div><dt>Seat</dt><dd>8A</dd></div>
+      <figure id="contrast" aria-label="Medical EHR: compare two charts with the appointment request">
+        <div class="request">
+          <p><strong>Appointment request</strong> <span>16 June at 10:30</span></p>
+          <dl>
+            <div><dt>Patient</dt><dd>Mira Bell</dd></div>
+            <div><dt>Date of birth</dt><dd>12 Feb 1988</dd></div>
+            <div><dt>MRN</dt><dd>D-1042</dd></div>
           </dl>
         </div>
+        <ul class="tree charts" role="list" aria-label="Charts for Mira Bell">
+          <li>
+            <div class="chart">
+              <p>
+                <svg aria-hidden="true" viewBox="0 0 20 20">
+                  <circle cx="10" cy="10" r="9"/><path d="m7 7 6 6m0-6-6 6"/>
+                </svg>
+                Wrong chart
+              </p>
+              <dl>
+                <div><dt>Open chart</dt><dd>Mira Bell</dd></div>
+                <div><dt>Date of birth</dt><dd>3 Nov 1970</dd></div>
+                <div><dt>MRN</dt><dd>D-2071</dd></div>
+              </dl>
+            </div>
+          </li>
+          <li>
+            <div class="chart">
+              <p>
+                <svg aria-hidden="true" viewBox="0 0 20 20">
+                  <circle cx="10" cy="10" r="9"/><path d="m5 10 3 3 7-7"/>
+                </svg>
+                Matched chart
+              </p>
+              <dl>
+                <div><dt>Other chart</dt><dd>Mira Bell</dd></div>
+                <div><dt>Date of birth</dt><dd>12 Feb 1988</dd></div>
+                <div><dt>MRN</dt><dd><span id="sample">D-1042</span></dd></div>
+              </dl>
+            </div>
+          </li>
+        </ul>
         <figcaption>
-          <p class="observation"><span>Contrast of 09:12 on white</span><span id="verdict">Meets minimum</span></p>
+          <p class="observation"><span>D-1042 on white</span><span id="verdict">Meets minimum</span></p>
           <dl class="ratios">
             <div class="original"><dt>Original</dt><dd>2.85:1<code>#999999</code></dd></div>
             <div class="current"><dt>Adjusted</dt><dd><output id="ratio" for="ink" aria-live="off">7.46:1</output><code id="hex">#555555</code></dd></div>
-            <div><dt>Minimum</dt><dd><span id="minimum">4.5</span>:1<small>Ordinary text</small></dd></div>
+            <div id="criterion"><dt>Minimum</dt><dd><span id="minimum">4.5</span>:1<small>Ordinary text</small></dd></div>
           </dl>
-          <div class="adjust" hidden>
-            <label for="ink">Darken the time</label>
-            <input type="range" id="ink" min="0" max="153" value="68" aria-describedby="threshold">
+          <div class="adjust interactive" hidden>
+            <label for="ink">Darken the record number</label>
+            <input type="range" id="ink" min="0" max="153" value="68" aria-describedby="criterion threshold">
           </div>
         </figcaption>
       </figure>
     </section>
 
     <section class="method" aria-labelledby="verification">
-      <div class="findings">
-        <div class="copy">
-          <h2 id="verification">How verification works</h2>
-          <p>To formalize a rule, say when it applies, what to measure and what counts as a pass.</p>
-        </div>
-        <div>
-          <h3><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">Text contrast · WCAG 2.2, 1.4.3</a></h3>
-          <p id="threshold">The 09:12 is ordinary text. It passes if the contrast ratio between the time and the white ticket is <strong>at least 4.5:1</strong>.</p>
-        </div>
-        <div>
-          <h3>Change one thing and measure again</h3>
-          <p>On white, <code>#999999</code> <strong>fails</strong> at 2.85:1. Change only the text colour to <code>#555555</code> and it <strong>passes</strong> at 7.46:1. Compare the ratio with the minimum before rounding.</p>
-        </div>
+      <div>
+        <h2 id="verification">How the check works</h2>
+        <figure aria-label="Contrast check for ordinary text">
+          <p><strong>Observe.</strong> Find the text colour and the background behind the digits.</p>
+          <ul class="tree" role="list">
+            <li><strong>Missing a colour? Unknown.</strong> Inspect the actual row rather than assuming it’s white.</li>
+            <li>
+              <p><strong>Both known? Measure.</strong> <span id="threshold">Compare the contrast ratio with the minimum before rounding.</span></p>
+              <ul class="tree" role="list">
+                <li><strong>Below 4.5:1? Fix and retry.</strong> On white, <code>#777777</code> gives 4.48:1. Darken it one step.</li>
+                <li><strong>At least 4.5:1? Pass.</strong> <code>#767676</code> reaches 4.54:1 on white.</li>
+              </ul>
+            </li>
+          </ul>
+          <figcaption><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">WCAG 2.2 · 1.4.3 Contrast (Minimum)</a></figcaption>
+        </figure>
       </div>
-      <div class="findings">
-        <div>
-          <h3>Check every use of a shared colour</h3>
-          <p>When a shared colour value (a token) changes, recheck each text and background pair that uses it. If the background is missing, the result is <strong>unknown</strong>. Inspect the pixels behind the text, especially over photos.</p>
-        </div>
-        <div>
-          <h3>Test the task with a rider</h3>
-          <p>Show the outward and return tickets together. Ask, “When does the train to Kyoto leave?” If the rider picks the wrong time, group each time with its route. Repeat the task and recheck contrast.</p>
-        </div>
-        <div>
-          <h3>What Lean checks</h3>
-          <p>Lean is a proof checker. It verifies relationships in a formal model of selected rules. It doesn’t run on this page, inspect browser pixels or test usability.</p>
-        </div>
+      <div>
+        <h2>Why learn the rule?</h2>
+        <p>A shared grey can pass on white and fail on a shaded row. Recheck the colour pair in every state, including focus.</p>
+        <p>Lean proves that on any one solid background, either black or white text meets 4.5:1. That proof can’t tell you whether someone will pick the right chart.</p>
+        <p>From the rule, choose <strong>Chart review · Medical EHR</strong>. Open <strong>How to verify</strong> for the test and its sources. Then try the demo. Does the wrong chart block saving? Does only D-1042 get the note?</p>
+        <a class="action" href="views/rules.html#rule-color-contrast">Read the contrast rule</a>
       </div>
     </section>
 
-    <nav class="path" aria-labelledby="explore">
-      <div class="copy">
-        <h2 id="explore">Ticket review</h2>
-        <p>After a lost connection, how does a rider know they’ve booked seats 8A and 8B on the 09:12 to Kyoto?</p>
+    <nav class="issues" aria-labelledby="explore">
+      <h2 id="explore">Checking something else?</h2>
+      <div>
+        <a href="views/rules.html#goal-pointer-targets">Why do I tap the wrong button?</a>
+        <a href="views/rules.html#rule-state-focus-visible">Why can’t I see keyboard focus?</a>
+        <a href="views/rules.html#rule-state-duplicate-submission">Could a retry charge me twice?</a>
+        <span class="interactive" hidden><a href="views/examples.html?find=rules">Search all rules</a></span>
+        <noscript><a href="views/rules.html#priorities">Browse all topics</a></noscript>
       </div>
-      <ol>
-        <li><a href="views/rules.html#rule-color-contrast"><small>Rules</small><strong>Check the text contrast minimum</strong>
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="views/examples.html#color-contrast"><small>Examples</small><strong>Compare two versions of the 09:12</strong>
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="views/examples.html#screen-economy"><small>Screens</small><strong>Find the seats on the outward ticket</strong>
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="views/examples.html#journey"><small>Journeys</small><strong>Follow the booking after a lost connection</strong>
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-        <li><a href="examples/rail.html?from=journey"><small>Demos</small><strong>Reconnect and book both seats</strong>
-          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
-      </ol>
     </nav>
-    <aside class="tools">
-      <a href="demos.html#tools">Glossary, style and preferences
-        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
-      </a>
-    </aside>
   </main>
   <script>
     const contrast = document.getElementById('contrast');
@@ -385,7 +342,7 @@
     const hex = document.getElementById('hex');
 
     function measure() {
-      // On this ticket the background is opaque white and all three sRGB channels are equal.
+      // The record number uses equal sRGB channels on opaque white.
       const channel = 0x99 - ink.valueAsNumber;
       const colour = '#' + channel.toString(16).padStart(2, '0').repeat(3);
       const s = channel / 255;
@@ -401,7 +358,7 @@
 
     ink.addEventListener('input', measure);
     measure();
-    ink.parentElement.hidden = false;
+    for (const item of document.querySelectorAll('.interactive')) item.hidden = false;
   </script>
 </body>
 </html>

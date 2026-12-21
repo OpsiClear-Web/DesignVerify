@@ -1,0 +1,306 @@
+- id: shape-identity-stability
+  title: "Keep the draft on the same chart after a refresh"
+  lead: "A clerk reopens a voicemail note for Mira Bell. The two charts under that name now appear in reverse order."
+  do: |-
+    <div class="sample ui">
+      <b>Mira Bell · 16 June at 10:30</b>
+      <svg class="ui-plot" viewBox="0 0 220 270" role="img" aria-label="Before refresh, the draft points to the first Mira Bell, D-1042, born 12 February 1988. After refresh, D-2071, born 3 November 1970, is first. The draft still points to D-1042, now second." fill="var(--ink)" font-size="15">
+        <g font-weight="700"><text x="1" y="15">Before refresh</text><text x="1" y="157">After refresh</text></g>
+        <path d="M1 135H219" stroke="var(--line)"/>
+        <g fill="var(--tag)"><rect x="1" y="48" width="76" height="52" rx="7"/><rect x="1" y="190" width="76" height="52" rx="7"/></g>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="111" y="22" width="108" height="48" rx="7"/><rect x="111" y="78" width="108" height="48" rx="7"/><rect x="111" y="164" width="108" height="48" rx="7"/><rect x="111" y="220" width="108" height="48" rx="7"/></g>
+        <g text-anchor="middle">
+          <text x="39" y="70">Draft</text><text x="39" y="89" font-weight="700">D-1042</text><text x="39" y="212">Draft</text><text x="39" y="231" font-weight="700">D-1042</text>
+          <g font-weight="700"><text x="165" y="42">D-1042</text><text x="165" y="98">D-2071</text><text x="165" y="184">D-2071</text><text x="165" y="240">D-1042</text></g>
+          <text x="165" y="61">12 Feb 1988</text><text x="165" y="117">3 Nov 1970</text><text x="165" y="203">3 Nov 1970</text><text x="165" y="259">12 Feb 1988</text>
+        </g>
+        <path d="M77 74C90 74 88 46 102 46M77 216C90 216 88 244 102 244" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M111 46l-10 -5v10ZM111 244l-10 -5v10Z" fill="var(--blue)"/>
+      </svg>
+    </div>
+  why: "The link follows D-1042 to the second row. The clerk can still check the 1988 birth date before saving."
+  avoid: |-
+    <div class="sample ui">
+      <b>Mira Bell · 16 June at 10:30</b>
+      <svg class="ui-plot" viewBox="0 0 220 270" role="img" aria-label="Before refresh, the draft points to the first Mira Bell, D-1042, born 12 February 1988. After refresh, it still points to the first row, now D-2071, born 3 November 1970. D-1042 is second." fill="var(--ink)" font-size="15">
+        <g font-weight="700"><text x="1" y="15">Before refresh</text><text x="1" y="157">After refresh</text></g>
+        <path d="M1 135H219" stroke="var(--line)"/>
+        <g fill="var(--tag)"><rect x="1" y="48" width="76" height="52" rx="7"/><rect x="1" y="190" width="76" height="52" rx="7"/></g>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="111" y="22" width="108" height="48" rx="7"/><rect x="111" y="78" width="108" height="48" rx="7"/><rect x="111" y="164" width="108" height="48" rx="7"/><rect x="111" y="220" width="108" height="48" rx="7"/></g>
+        <g text-anchor="middle">
+          <text x="39" y="70">Draft</text><text x="39" y="89" font-weight="700">D-1042</text><text x="39" y="212">Draft</text><text x="39" y="231" font-weight="700">D-1042</text>
+          <g font-weight="700"><text x="165" y="42">D-1042</text><text x="165" y="98">D-2071</text><text x="165" y="184">D-2071</text><text x="165" y="240">D-1042</text></g>
+          <text x="165" y="61">12 Feb 1988</text><text x="165" y="117">3 Nov 1970</text><text x="165" y="203">3 Nov 1970</text><text x="165" y="259">12 Feb 1988</text>
+        </g>
+        <path d="M77 74C90 74 88 46 102 46M77 216C90 216 88 188 102 188" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M111 46l-10 -5v10ZM111 188l-10 -5v10Z" fill="var(--blue)"/>
+      </svg>
+    </div>
+  risk: "The link follows the first row instead of the chart. The wrong Mira Bell is open, so the clerk must resolve the mismatch before saving."
+
+- id: shape-label-association
+  title: "Find the clerk on portal duty"
+  lead: "The morning team splits replies to appointment reminders by channel. Who should look for a missing portal reply?"
+  do: |-
+    <div class="sample ui">
+      <b>Reminder replies · Morning</b>
+      <svg class="ui-plot" viewBox="0 0 220 124" role="img" aria-label="The inbox sends calls to Nia and portal replies to Sol. Each channel is marked on its own arrow." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--tag)"><rect x="1" y="6" width="51" height="112" rx="7"/><rect x="170" y="6" width="49" height="36" rx="7"/><rect x="170" y="82" width="49" height="36" rx="7"/></g>
+        <text x="26" y="67">Inbox</text><text x="194" y="29">Nia</text><text x="194" y="105">Sol</text>
+        <path d="M52 24H161M52 100H161" stroke="var(--blue)" stroke-width="3"/><path d="M170 24l-10 -5v10ZM170 100l-10 -5v10Z" fill="var(--blue)"/>
+        <rect x="79" y="10" width="54" height="28" rx="5"/><rect x="79" y="86" width="54" height="28" rx="5"/>
+        <g fill="white"><text x="106" y="29">Calls</text><text x="106" y="105">Portal</text></g>
+      </svg>
+    </div>
+  why: "Follow the arrow through Portal and it ends at Sol. The other arrow assigns calls to Nia."
+  avoid: |-
+    <div class="sample ui">
+      <b>Reminder replies · Morning</b>
+      <svg class="ui-plot" viewBox="0 0 220 124" role="img" aria-label="The inbox has arrows to Nia and Sol. Calls and Portal sit side by side, equally far from both arrows." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--tag)"><rect x="1" y="6" width="51" height="112" rx="7"/><rect x="170" y="6" width="49" height="36" rx="7"/><rect x="170" y="82" width="49" height="36" rx="7"/></g>
+        <text x="26" y="67">Inbox</text><text x="194" y="29">Nia</text><text x="194" y="105">Sol</text>
+        <path d="M52 24H161M52 100H161" stroke="var(--blue)" stroke-width="3"/><path d="M170 24l-10 -5v10ZM170 100l-10 -5v10Z" fill="var(--blue)"/>
+        <rect x="55" y="48" width="54" height="28" rx="5"/><rect x="113" y="48" width="54" height="28" rx="5"/>
+        <g fill="white"><text x="82" y="67">Calls</text><text x="140" y="67">Portal</text></g>
+      </svg>
+    </div>
+  risk: "Portal sits halfway between the two routes. The team could ask Nia to search a queue she doesn’t cover."
+
+- id: shape-edge-crossings
+  title: "Trace a referral past the billing queue"
+  lead: "An intake clerk checks where a referral landed in a batch that also included an invoice."
+  do: |-
+    <div class="sample ui">
+      <b>Incoming work · Batch 32</b>
+      <svg class="ui-plot" viewBox="0 0 220 190" role="img" aria-label="Referral goes straight down to Intake. Invoice goes around the outside of Intake to Billing without crossing the referral route." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="1" y="64" width="72" height="36" rx="7"/><rect x="147" y="64" width="72" height="36" rx="7"/></g>
+        <text x="37" y="87">Invoice</text><text x="183" y="87">Billing</text>
+        <path d="M37 100V174Q37 184 47 184H173Q183 184 183 174V109" fill="none" stroke="var(--muted)" stroke-width="3"/><path d="M183 100l-5 10h10Z" fill="var(--muted)"/>
+        <g fill="var(--tag)" stroke="var(--blue)" stroke-width="2"><rect x="67" y="2" width="86" height="36" rx="7"/><rect x="67" y="132" width="86" height="36" rx="7"/></g>
+        <g font-weight="700"><text x="110" y="25">Referral</text><text x="110" y="155">Intake</text></g>
+        <path d="M110 38V123" stroke="var(--blue)" stroke-width="3"/><path d="M110 132l-5 -10h10Z" fill="var(--blue)"/>
+      </svg>
+    </div>
+  why: "The invoice travels around Intake. The clerk can follow the referral all the way down without meeting another line."
+  avoid: |-
+    <div class="sample ui">
+      <b>Incoming work · Batch 32</b>
+      <svg class="ui-plot" viewBox="0 0 220 190" role="img" aria-label="Referral goes straight down to Intake. The arrow from Invoice to Billing crosses the referral route in the middle." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="1" y="64" width="72" height="36" rx="7"/><rect x="147" y="64" width="72" height="36" rx="7"/></g>
+        <text x="37" y="87">Invoice</text><text x="183" y="87">Billing</text>
+        <path d="M73 82H138" stroke="var(--muted)" stroke-width="3"/><path d="M147 82l-10 -5v10Z" fill="var(--muted)"/>
+        <g fill="var(--tag)" stroke="var(--blue)" stroke-width="2"><rect x="67" y="2" width="86" height="36" rx="7"/><rect x="67" y="132" width="86" height="36" rx="7"/></g>
+        <g font-weight="700"><text x="110" y="25">Referral</text><text x="110" y="155">Intake</text></g>
+        <path d="M110 38V123" stroke="var(--blue)" stroke-width="3"/><path d="M110 132l-5 -10h10Z" fill="var(--blue)"/>
+      </svg>
+    </div>
+  risk: "The shorter invoice route cuts across the referral. A clerk who turns at the crossing will look in Billing instead of Intake."
+
+- id: shape-edge-continuity
+  title: "Tell the turn for letters from the fax crossing"
+  lead: "A clerk follows a phone message through the inbox map to see which queue gets it."
+  do: |-
+    <div class="sample ui">
+      <b>Correspondence routes</b>
+      <svg class="ui-plot" viewBox="0 0 220 218" role="img" aria-label="The inbox branches right to Letters at a dot and continues straight down to Calls. The separate route from Fax to Scans crosses at a right angle, with no junction." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--tag)"><rect x="73" y="2" width="74" height="36" rx="7"/><rect x="149" y="49" width="70" height="36" rx="7"/><rect x="73" y="180" width="74" height="36" rx="7"/></g>
+        <g font-weight="700"><text x="110" y="25">Inbox</text><text x="110" y="203">Calls</text></g><text x="184" y="72">Letters</text>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="1" y="104" width="59" height="36" rx="7"/><rect x="160" y="104" width="59" height="36" rx="7"/></g>
+        <text x="30" y="127">Fax</text><text x="189" y="127">Scans</text>
+        <path d="M60 122H151" stroke="var(--muted)" stroke-width="3"/><path d="M160 122l-10 -5v10Z" fill="var(--muted)"/>
+        <path d="M110 38V171M110 67H140" stroke="var(--blue)" stroke-width="3"/>
+        <g fill="var(--blue)"><circle cx="110" cy="67" r="5"/><path d="M149 67l-10 -5v10ZM110 180l-5 -10h10Z"/></g>
+      </svg>
+    </div>
+  why: "Letters turn right at the dot. Below it, the fax crosses at a right angle, leaving a straight path for the message to Calls."
+  avoid: |-
+    <div class="sample ui">
+      <b>Correspondence routes</b>
+      <svg class="ui-plot" viewBox="0 0 220 218" role="img" aria-label="The inbox branches right to Letters at a dot and continues down to Calls. The separate route from Fax to Scans bends to run almost parallel to the Calls route as it crosses." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--tag)"><rect x="73" y="2" width="74" height="36" rx="7"/><rect x="149" y="49" width="70" height="36" rx="7"/><rect x="73" y="180" width="74" height="36" rx="7"/></g>
+        <g font-weight="700"><text x="110" y="25">Inbox</text><text x="110" y="203">Calls</text></g><text x="184" y="72">Letters</text>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="1" y="104" width="59" height="36" rx="7"/><rect x="160" y="104" width="59" height="36" rx="7"/></g>
+        <text x="30" y="127">Fax</text><text x="189" y="127">Scans</text>
+        <path d="M60 122H75L98 86L122 158L145 122H151" fill="none" stroke="var(--muted)" stroke-width="3"/><path d="M160 122l-10 -5v10Z" fill="var(--muted)"/>
+        <path d="M110 38V171M110 67H140" stroke="var(--blue)" stroke-width="3"/>
+        <g fill="var(--blue)"><circle cx="110" cy="67" r="5"/><path d="M149 67l-10 -5v10ZM110 180l-5 -10h10Z"/></g>
+      </svg>
+    </div>
+  risk: "The fax line bends to follow the call route so closely that Scans can look like another branch of the inbox."
+
+- id: shape-hidden-continuation
+  title: "Which referral task is below the map?"
+  lead: "With only open work showing, a coordinator needs to find a callback and tell why the scan is out of sight."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Task map</b><span class="ui-tag">Open only</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 154" role="img" aria-label="Referral R-62 has two tasks. An arrow points down past the map edge to call T-8. The line to scan T-5 ends in a bar because the task is closed and filtered out." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="14" y="2" width="192" height="34" rx="7" fill="var(--tag)"/><text x="110" y="24" font-weight="700">Referral R-62</text>
+        <path d="M1 151H219" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+        <path d="M55 36V142" stroke="var(--blue)" stroke-width="3"/><path d="M55 151l-6 -11h12Z" fill="var(--blue)"/>
+        <path d="M165 36V99M156 99H174" stroke="var(--muted)" stroke-width="3"/>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="10" y="52" width="90" height="30" rx="6"/><rect x="120" y="52" width="90" height="30" rx="6"/></g>
+        <text x="55" y="72">Call T-8</text><text x="165" y="72">Scan T-5</text>
+        <text x="165" y="120">Closed</text><text x="165" y="140" fill="var(--muted)">Filtered out</text>
+      </svg>
+      <span class="ui-action">Show T-8</span>
+      <div class="ui-panel ui-stack"><b>T-8 · Return call</b><span class="ui-secondary" style="justify-self:start">Back to R-62</span></div>
+    </div>
+  why: "The arrow points down to T-8. The coordinator can open the call and return to R-62. The bar explains why scrolling won’t reveal the closed scan."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Task map</b><span class="ui-tag">Open only</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 154" role="img" aria-label="Two lines from referral R-62, labelled Call T-8 and Scan T-5, both stop at the bottom edge. Neither indicates whether the task is below the map or filtered out." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="14" y="2" width="192" height="34" rx="7" fill="var(--tag)"/><text x="110" y="24" font-weight="700">Referral R-62</text>
+        <path d="M1 151H219" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+        <path d="M55 36V151M165 36V151" stroke="var(--blue)" stroke-width="3"/>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="10" y="52" width="90" height="30" rx="6"/><rect x="120" y="52" width="90" height="30" rx="6"/></g>
+        <text x="55" y="72">Call T-8</text><text x="165" y="72">Scan T-5</text>
+      </svg>
+      <span class="ui-action">Show T-8</span>
+      <div class="ui-panel ui-stack"><b>T-8 · Return call</b><span class="ui-secondary" style="justify-self:start">Back to R-62</span></div>
+    </div>
+  risk: "Both lines run into the edge. The coordinator could keep scrolling for T-5 even though the filter hides it."
+
+- id: shape-dense-graph
+  title: "Track a letter from the receiving desk to its queue"
+  lead: "A clerk selects letter L-8 in a batch of six to check where it came from and which team received it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Incoming mail</b><span class="ui-tag">6 letters</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 222" role="img" aria-label="Letter L-8 follows the thick line from Desk A to Files. Other letters go from A to Intake, B to Billing and Files, and C to Billing and Intake." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g stroke="var(--muted)" stroke-width="2.5" fill="none">
+          <path d="M26 38C26 91 102 121 102 175M102 38C102 91 26 121 26 175M118 38C118 91 194 121 194 175M178 38C178 91 42 121 42 175M194 38C194 91 118 121 118 175"/>
+        </g>
+        <path d="M26 184l-5 -10h10ZM42 184l-5 -10h10ZM102 184l-5 -10h10ZM118 184l-5 -10h10ZM194 184l-5 -10h10Z" fill="var(--muted)"/>
+        <path d="M42 38C42 91 178 121 178 175" stroke="white" stroke-width="10" fill="none"/>
+        <path d="M42 38C42 91 178 121 178 175" stroke="var(--blue)" stroke-width="5" fill="none"/><path d="M178 184l-6 -11h12Z" fill="var(--blue)"/>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="77" y="2" width="66" height="36" rx="6"/><rect x="153" y="2" width="66" height="36" rx="6"/><rect x="1" y="184" width="66" height="36" rx="6"/><rect x="77" y="184" width="66" height="36" rx="6"/></g>
+        <g fill="var(--blue)"><rect x="1" y="2" width="66" height="36" rx="6"/><rect x="153" y="184" width="66" height="36" rx="6"/><rect x="90" y="92" width="40" height="28" rx="5"/></g>
+        <g fill="white" font-weight="700"><text x="34" y="25">Desk A</text><text x="186" y="207">Files</text><text x="110" y="111">L-8</text></g>
+        <text x="110" y="25">Desk B</text><text x="186" y="25">Desk C</text><text x="34" y="207">Billing</text><text x="110" y="207">Intake</text>
+      </svg>
+    </div>
+  why: "The thick line with a white edge leads from L-8 up to Desk A and down to Files, even where other letters cross it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Incoming mail</b><span class="ui-tag">6 letters</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 222" role="img" aria-label="Desk A sends letters to Intake and Files, B to Billing and Files, and C to Billing and Intake. The L-8 label sits where the A to Files and C to Billing routes cross. Neither line stands out." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g stroke="var(--muted)" stroke-width="2.5" fill="none">
+          <path d="M26 38C26 91 102 121 102 175M102 38C102 91 26 121 26 175M118 38C118 91 194 121 194 175M178 38C178 91 42 121 42 175M194 38C194 91 118 121 118 175M42 38C42 91 178 121 178 175"/>
+        </g>
+        <path d="M26 184l-5 -10h10ZM42 184l-5 -10h10ZM102 184l-5 -10h10ZM118 184l-5 -10h10ZM178 184l-5 -10h10ZM194 184l-5 -10h10Z" fill="var(--muted)"/>
+        <g fill="var(--panel)" stroke="var(--muted)"><rect x="1" y="2" width="66" height="36" rx="6"/><rect x="77" y="2" width="66" height="36" rx="6"/><rect x="153" y="2" width="66" height="36" rx="6"/><rect x="1" y="184" width="66" height="36" rx="6"/><rect x="77" y="184" width="66" height="36" rx="6"/><rect x="153" y="184" width="66" height="36" rx="6"/></g>
+        <rect x="90" y="92" width="40" height="28" rx="5" fill="var(--blue)"/><text x="110" y="111" fill="white" font-weight="700">L-8</text>
+        <text x="34" y="25">Desk A</text><text x="110" y="25">Desk B</text><text x="186" y="25">Desk C</text><text x="34" y="207">Billing</text><text x="110" y="207">Intake</text><text x="186" y="207">Files</text>
+      </svg>
+    </div>
+  risk: "The label marks a crossing, not a particular line. The clerk could trace the other letter from Desk C to Billing."
+
+- id: shape-anchor-inset
+  title: "Leave space between attachment batches"
+  lead: "Before importing nine files into referral R-14, a clerk checks that the four forms and three scans have separate connections."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Attachments</b><span class="ui-tag">9 files</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 168" role="img" aria-label="A letter, four forms, three scans and a note connect to referral R-14. The two batch circles are larger. Equal gaps separate all four circles along the straight side." fill="var(--ink)" font-size="15">
+        <rect x="128" y="8" width="90" height="152" rx="14" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/>
+        <g text-anchor="middle"><text x="181" y="79">Referral</text><text x="181" y="100" font-weight="700">R-14</text></g>
+        <text x="2" y="35">Letter</text><text x="2" y="67">Forms</text><text x="2" y="111">Scans</text><text x="2" y="143">Note</text>
+        <path d="M62 30H113M62 62H101M62 106H101M62 138H113" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M122 30l-10 -5v10ZM110 62l-10 -5v10ZM110 106l-10 -5v10ZM122 138l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2"><circle cx="128" cy="30" r="5"/><circle cx="128" cy="62" r="17"/><circle cx="128" cy="106" r="17"/><circle cx="128" cy="138" r="5"/></g>
+        <g text-anchor="middle" font-weight="700"><text x="128" y="67">4</text><text x="128" y="111">3</text></g>
+      </svg>
+    </div>
+  why: "The two batches get more room between their centres. The same clear gap separates every pair of circles, and neither single file touches a corner."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Attachments</b><span class="ui-tag">9 files</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 168" role="img" aria-label="A letter, four forms, three scans and a note connect to referral R-14. The centres are equally spaced, so the two large batch circles touch." fill="var(--ink)" font-size="15">
+        <rect x="128" y="8" width="90" height="152" rx="14" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/>
+        <g text-anchor="middle"><text x="181" y="79">Referral</text><text x="181" y="100" font-weight="700">R-14</text></g>
+        <text x="2" y="35">Letter</text><text x="2" y="71">Forms</text><text x="2" y="107">Scans</text><text x="2" y="143">Note</text>
+        <path d="M62 30H113M62 66H101M62 102H101M62 138H113" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M122 30l-10 -5v10ZM110 66l-10 -5v10ZM110 102l-10 -5v10ZM122 138l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2"><circle cx="128" cy="30" r="5"/><circle cx="128" cy="66" r="17"/><circle cx="128" cy="102" r="17"/><circle cx="128" cy="138" r="5"/></g>
+        <g text-anchor="middle" font-weight="700"><text x="128" y="71">4</text><text x="128" y="107">3</text></g>
+      </svg>
+    </div>
+  risk: "Equal distances between centres leave no gap between the two large circles. The forms and scans can look like one batch."
+
+- id: shape-groups
+  title: "Keep the 14:20 callback inside Desk A"
+  lead: "A scheduler slides a callback to the right to make room on the board. The move changes the layout, not who owns the call."
+  do: |-
+    <div class="sample ui">
+      <b>Callback board</b>
+      <svg class="ui-plot" viewBox="0 0 220 276" role="img" aria-label="Before the move, Desk A has calls at 13:40 and 14:20. Desk B has 14:00. After the 14:20 tile moves right, Desk A widens to enclose it. Both other calls stay put." fill="var(--ink)" font-size="15">
+        <g font-weight="700"><text x="1" y="15">Before</text><text x="1" y="159">After</text></g>
+        <path d="M1 138H219" stroke="var(--line)"/>
+        <g fill="var(--panel)" stroke="var(--blue)" stroke-width="2"><rect x="2" y="24" width="80" height="106" rx="9"/><rect x="2" y="168" width="138" height="106" rx="9"/></g>
+        <g fill="var(--panel)" stroke="var(--muted)" stroke-width="2"><rect x="148" y="24" width="70" height="106" rx="9"/><rect x="148" y="168" width="70" height="106" rx="9"/></g>
+        <path d="M90 106H130" stroke="var(--blue)" stroke-width="3"/><path d="M139 106l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--muted)"><rect x="10" y="55" width="64" height="29" rx="5"/><rect x="154" y="55" width="58" height="29" rx="5"/><rect x="10" y="199" width="64" height="29" rx="5"/><rect x="154" y="199" width="58" height="29" rx="5"/></g>
+        <g fill="var(--blue)"><rect x="10" y="92" width="64" height="29" rx="5"/><rect x="68" y="236" width="64" height="29" rx="5"/></g>
+        <g text-anchor="middle">
+          <g font-weight="700"><text x="42" y="46">Desk A</text><text x="183" y="46">Desk B</text><text x="42" y="190">Desk A</text><text x="183" y="190">Desk B</text></g>
+          <text x="42" y="75">13:40</text><text x="183" y="75">14:00</text><text x="42" y="219">13:40</text><text x="183" y="219">14:00</text>
+          <g fill="white" font-weight="700"><text x="42" y="112">14:20</text><text x="100" y="256">14:20</text></g>
+        </g>
+      </svg>
+    </div>
+  why: "Desk A expands around 14:20. The 13:40 call stays in place and Desk B keeps its own space."
+  avoid: |-
+    <div class="sample ui">
+      <b>Callback board</b>
+      <svg class="ui-plot" viewBox="0 0 220 276" role="img" aria-label="Before the move, Desk A has calls at 13:40 and 14:20. Desk B has 14:00. After the 14:20 tile moves right, it sticks out of Desk A into the gap between desks. Both other calls stay put." fill="var(--ink)" font-size="15">
+        <g font-weight="700"><text x="1" y="15">Before</text><text x="1" y="159">After</text></g>
+        <path d="M1 138H219" stroke="var(--line)"/>
+        <g fill="var(--panel)" stroke="var(--blue)" stroke-width="2"><rect x="2" y="24" width="80" height="106" rx="9"/><rect x="2" y="168" width="80" height="106" rx="9"/></g>
+        <g fill="var(--panel)" stroke="var(--muted)" stroke-width="2"><rect x="148" y="24" width="70" height="106" rx="9"/><rect x="148" y="168" width="70" height="106" rx="9"/></g>
+        <path d="M90 106H130" stroke="var(--blue)" stroke-width="3"/><path d="M139 106l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--muted)"><rect x="10" y="55" width="64" height="29" rx="5"/><rect x="154" y="55" width="58" height="29" rx="5"/><rect x="10" y="199" width="64" height="29" rx="5"/><rect x="154" y="199" width="58" height="29" rx="5"/></g>
+        <g fill="var(--blue)"><rect x="10" y="92" width="64" height="29" rx="5"/><rect x="68" y="236" width="64" height="29" rx="5"/></g>
+        <g text-anchor="middle">
+          <g font-weight="700"><text x="42" y="46">Desk A</text><text x="183" y="46">Desk B</text><text x="42" y="190">Desk A</text><text x="183" y="190">Desk B</text></g>
+          <text x="42" y="75">13:40</text><text x="183" y="75">14:00</text><text x="42" y="219">13:40</text><text x="183" y="219">14:00</text>
+          <g fill="white" font-weight="700"><text x="42" y="112">14:20</text><text x="100" y="256">14:20</text></g>
+        </g>
+      </svg>
+    </div>
+  risk: "The 14:20 tile straddles the old border. Desk A could mistake the callback for work that has been reassigned."
+
+- id: shape-aggregation
+  title: "Check for a handoff inside the front desk"
+  lead: "A clerk uses the team summary to see whether a request from the portal can reach Billing."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Front desk</b><span class="ui-tag">2 clerks</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 224" role="img" aria-label="The front desk has two separate routes, each with one request. Portal goes through Nia to Bookings. Fax goes through Sol to Billing. There is no handoff from Nia to Sol." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--tag)"><rect x="6" y="2" width="94" height="36" rx="7"/><rect x="120" y="2" width="94" height="36" rx="7"/><rect x="6" y="186" width="94" height="36" rx="7"/><rect x="120" y="186" width="94" height="36" rx="7"/></g>
+        <g font-weight="700"><text x="53" y="25">Portal</text><text x="167" y="25">Fax</text><text x="53" y="209">Bookings</text><text x="167" y="209">Billing</text></g>
+        <rect x="2" y="76" width="216" height="72" rx="10" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/>
+        <g fill="white" stroke="var(--muted)"><rect x="12" y="87" width="82" height="50" rx="6"/><rect x="126" y="87" width="82" height="50" rx="6"/></g>
+        <text x="53" y="117">Nia</text><text x="167" y="117">Sol</text>
+        <path d="M53 38V78M167 38V78M53 137V177M167 137V177" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M53 87l-5 -10h10ZM167 87l-5 -10h10ZM53 186l-5 -10h10ZM167 186l-5 -10h10Z" fill="var(--blue)"/>
+        <text x="76" y="63">×1</text><text x="190" y="63">×1</text><text x="76" y="171">×1</text><text x="190" y="171">×1</text>
+      </svg>
+    </div>
+  why: "The portal request reaches Bookings through Nia. Only Sol’s fax route reaches Billing, and there’s no handoff between the clerks."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Front desk</b><span class="ui-tag">2 clerks</span></div>
+      <svg class="ui-plot" viewBox="0 0 220 224" role="img" aria-label="One portal request and one fax enter a single box named Nia and Sol. One request goes to Bookings and one to Billing. The summary no longer distinguishes which clerk handles each route." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="var(--tag)"><rect x="6" y="2" width="94" height="36" rx="7"/><rect x="120" y="2" width="94" height="36" rx="7"/><rect x="6" y="186" width="94" height="36" rx="7"/><rect x="120" y="186" width="94" height="36" rx="7"/></g>
+        <g font-weight="700"><text x="53" y="25">Portal</text><text x="167" y="25">Fax</text><text x="53" y="209">Bookings</text><text x="167" y="209">Billing</text></g>
+        <rect x="2" y="76" width="216" height="72" rx="10" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/>
+        <rect x="12" y="87" width="196" height="50" rx="6" fill="white" stroke="var(--muted)"/>
+        <text x="110" y="117">Nia and Sol</text>
+        <path d="M53 38V78M167 38V78M53 137V177M167 137V177" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M53 87l-5 -10h10ZM167 87l-5 -10h10ZM53 186l-5 -10h10ZM167 186l-5 -10h10Z" fill="var(--blue)"/>
+        <text x="76" y="63">×1</text><text x="190" y="63">×1</text><text x="76" y="171">×1</text><text x="190" y="171">×1</text>
+      </svg>
+    </div>
+  risk: "The counts still add up, but merging both clerks into one stop suggests a route from Portal to Billing that doesn’t exist."

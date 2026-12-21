@@ -1,0 +1,492 @@
+- id: space-grid
+  title: "Count the pixels between appointment slots"
+  lead: "Inspect the break below Mira’s booking at 125% display scale. Each row of the magnified strip is one device pixel tall."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">16 June · Room 2</b>
+      <div class="ui-stack" style="gap:4px">
+        <div class="ui-row ui-panel"><b>10:30</b><span>Mira Bell</span></div>
+        <div class="ui-row ui-panel"><b>10:45</b><span>Jo Lake</span></div>
+      </div>
+      <span class="ui-label">Slot gap · magnified</span>
+      <svg class="ui-plot" viewBox="0 0 216 116" role="img" aria-label="The two booking edges land on pixel boundaries five rows apart.">
+        <path fill="var(--tag)" d="M2 2H74V22H2ZM2 72H74V112H2Z"/>
+        <path stroke="var(--muted)" fill="none" d="M2 2H74V112H2ZM2 12H74M2 22H74M2 32H74M2 42H74M2 52H74M2 62H74M2 72H74M2 82H74M2 92H74M2 102H74"/>
+        <path stroke="var(--blue)" stroke-width="2" fill="none" d="M2 22H92M2 72H92M86 22V72"/>
+        <g font-size="15" fill="currentColor"><text x="102" y="42">4 CSS px</text><text x="102" y="62" font-weight="700">5 device px</text></g>
+      </svg>
+    </div>
+  why: "The 4 CSS px gap takes exactly five rows. With the bottom of the first slot on a pixel boundary, the next slot starts on one too."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">16 June · Room 2</b>
+      <div class="ui-stack" style="gap:6px">
+        <div class="ui-row ui-panel"><b>10:30</b><span>Mira Bell</span></div>
+        <div class="ui-row ui-panel"><b>10:45</b><span>Jo Lake</span></div>
+      </div>
+      <span class="ui-label">Slot gap · magnified</span>
+      <svg class="ui-plot" viewBox="0 0 216 116" role="img" aria-label="The top edge of the second booking falls halfway through the eighth pixel row below the first booking.">
+        <path fill="var(--tag)" d="M2 2H74V22H2ZM2 97H74V112H2Z"/>
+        <path stroke="var(--muted)" fill="none" d="M2 2H74V112H2ZM2 12H74M2 22H74M2 32H74M2 42H74M2 52H74M2 62H74M2 72H74M2 82H74M2 92H74M2 102H74"/>
+        <path stroke="var(--blue)" stroke-width="2" fill="none" d="M2 22H92M2 97H92M86 22V97"/>
+        <g font-size="15" fill="currentColor"><text x="102" y="54">6 CSS px</text><text x="102" y="74" font-weight="700">7½ device px</text></g>
+      </svg>
+    </div>
+  risk: "The 6 CSS px gap needs seven and a half rows. Rounding the second booking to a whole row changes the gap."
+
+- id: space-proximity-ratio
+  title: "Separate the two Mira Bell records"
+  lead: "Find the record number for the Mira Bell born in 1988. Check which birth date sits with D-1042."
+  do: |-
+    <div class="sample ui" style="gap:24px">
+      <div class="ui-row"><b class="ui-title">Chart search</b><span>2 matches</span></div>
+      <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
+        <b>Mira Bell</b>
+        <div class="ui-row"><span>Born</span><span>3 Nov 1970</span></div>
+        <div class="ui-row"><span>MRN</span><b class="ui-mono">D-2071</b></div>
+      </div>
+      <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
+        <b>Mira Bell</b>
+        <div class="ui-row"><span>Born</span><span>12 Feb 1988</span></div>
+        <div class="ui-row"><span>MRN</span><b class="ui-mono">D-1042</b></div>
+      </div>
+    </div>
+  why: "The 24 px break between records is 1½ times the 16 px padding. D-2071 sits apart from the second Mira Bell."
+  avoid: |-
+    <div class="sample ui" style="gap:24px">
+      <div class="ui-row"><b class="ui-title">Chart search</b><span>2 matches</span></div>
+      <div class="ui-stack" style="gap:4px">
+        <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
+          <b>Mira Bell</b>
+          <div class="ui-row"><span>Born</span><span>3 Nov 1970</span></div>
+          <div class="ui-row"><span>MRN</span><b class="ui-mono">D-2071</b></div>
+        </div>
+        <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
+          <b>Mira Bell</b>
+          <div class="ui-row"><span>Born</span><span>12 Feb 1988</span></div>
+          <div class="ui-row"><span>MRN</span><b class="ui-mono">D-1042</b></div>
+        </div>
+      </div>
+    </div>
+  risk: "Only 4 px separate the cards. If their pale backgrounds disappear, the first record number can look like the start of the second match."
+
+- id: space-alignment-axes
+  title: "Highlight a booking without moving its time"
+  lead: "Scan the 16 June list for the room assigned to the selected 10:30 appointment."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">16 June · Appointments</b>
+      <div class="ui-stack" style="font-variant-numeric:tabular-nums">
+        <div class="ui-grid ui-sub" style="grid-template-columns:48px 1fr auto;padding:4px 8px;gap:8px"><span>Time</span><span>Name</span><span>Room</span></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:15</span><span>Sam Day</span><span>14</span></div>
+        <div class="ui-grid ui-panel" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><b>10:30</b><b>Mira Bell</b><b>2</b></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:45</span><span>Jo Lake</span><span>11</span></div>
+      </div>
+    </div>
+  why: "The highlight changes the background and weight. Times and names still start on their own guides, and every room number ends under Room."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">16 June · Appointments</b>
+      <div class="ui-stack" style="font-variant-numeric:tabular-nums">
+        <div class="ui-grid ui-sub" style="grid-template-columns:48px 1fr auto;padding:4px 8px;gap:8px"><span>Time</span><span>Name</span><span>Room</span></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:15</span><span>Sam Day</span><span>14</span></div>
+        <div class="ui-grid ui-panel" style="grid-template-columns:48px 1fr auto;padding:12px 28px;gap:8px"><b>10:30</b><b>Mira Bell</b><b>2</b></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:45</span><span>Jo Lake</span><span>11</span></div>
+      </div>
+    </div>
+  risk: "Selection pulls both edges in by 20 px. A scan down the right edge goes straight from room 14 to room 11, missing room 2."
+
+- id: space-no-overlap
+  title: "Trace the reminder past the blocked chart"
+  lead: "Both charts say Mira Bell. Follow the solid path to see which chart can proceed to review after the identity check."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Mira Bell · Chart check</b>
+      <div class="ui-line"><span aria-hidden="true" style="width:24px;border-top:3px solid var(--blue)"></span>Match<span aria-hidden="true" style="width:24px;border-top:2px dashed var(--muted)"></span>Mismatch</div>
+      <svg class="ui-plot" viewBox="0 0 216 196" role="img" aria-label="The reminder for D-1042 follows a solid line around blocked chart D-2071 to review in D-1042. The dashed mismatch path stops at D-2071.">
+        <path d="M158 22H196V136H132V148" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M126 143L132 154L138 143Z" fill="var(--blue)"/>
+        <path d="M32 42V72" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 3"/>
+        <path d="M26 67L32 78L38 67Z" fill="var(--muted)"/>
+        <g stroke="var(--muted)" fill="var(--panel)"><rect x="2" y="2" width="156" height="40" rx="6"/><rect x="2" y="78" width="156" height="40" rx="6"/><rect x="2" y="154" width="156" height="40" rx="6"/></g>
+        <g font-size="15" font-weight="600" text-anchor="middle" fill="currentColor"><text x="80" y="27">Reminder · D-1042</text><text x="80" y="103">D-2071 · Blocked</text><text x="80" y="179">D-1042 · Review</text></g>
+      </svg>
+    </div>
+  why: "Only the dashed path meets D-2071. The solid line stays visible all the way to review in D-1042."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Mira Bell · Chart check</b>
+      <div class="ui-line"><span aria-hidden="true" style="width:24px;border-top:3px solid var(--blue)"></span>Match<span aria-hidden="true" style="width:24px;border-top:2px dashed var(--muted)"></span>Mismatch</div>
+      <svg class="ui-plot" viewBox="0 0 216 196" role="img" aria-label="The solid match path disappears behind blocked chart D-2071 and appears to continue from it to review in D-1042. The dashed mismatch path also meets D-2071.">
+        <path d="M132 42V148" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M126 143L132 154L138 143Z" fill="var(--blue)"/>
+        <path d="M32 42V72" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 3"/>
+        <path d="M26 67L32 78L38 67Z" fill="var(--muted)"/>
+        <g stroke="var(--muted)" fill="var(--panel)"><rect x="2" y="2" width="156" height="40" rx="6"/><rect x="2" y="78" width="156" height="40" rx="6"/><rect x="2" y="154" width="156" height="40" rx="6"/></g>
+        <g font-size="15" font-weight="600" text-anchor="middle" fill="currentColor"><text x="80" y="27">Reminder · D-1042</text><text x="80" y="103">D-2071 · Blocked</text><text x="80" y="179">D-1042 · Review</text></g>
+      </svg>
+    </div>
+  risk: "Routing the match behind D-2071 makes a blocked chart look like a step on the way to review."
+
+- id: space-card-height
+  title: "Leave room for the signature status"
+  lead: "Review two attachments in a narrow chart panel. Which form still needs a signature?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="width:216px;max-width:100%">
+        <span class="ui-label" style="line-height:1.3;min-height:16px">Attachment 1</span>
+        <b style="font-size:16px;line-height:1.5">Address change</b>
+        <span style="font-size:14px;min-height:20px">1 page · Signed</span>
+      </div>
+      <div class="ui-panel ui-stack" style="width:216px;max-width:100%">
+        <span class="ui-label" style="line-height:1.3;min-height:16px">Attachment 2</span>
+        <b style="font-size:16px;line-height:1.5">Permission to share records by email</b>
+        <span style="font-size:14px;min-height:20px">2 pages · Unsigned</span>
+      </div>
+    </div>
+  why: "The first card needs 92 px at default size: 60 px of text rows, two 4 px gaps and 12 px above and below. A second title line adds 24 px without displacing Unsigned from the card."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="width:216px;max-width:100%;height:92px;grid-auto-rows:max-content;overflow:hidden">
+        <span class="ui-label" style="line-height:1.3;min-height:16px">Attachment 1</span>
+        <b style="font-size:16px;line-height:1.5">Address change</b>
+        <span style="font-size:14px;min-height:20px">1 page · Signed</span>
+      </div>
+      <div class="ui-panel ui-stack" style="width:216px;max-width:100%;height:92px;grid-auto-rows:max-content;overflow:hidden">
+        <span class="ui-label" style="line-height:1.3;min-height:16px">Attachment 2</span>
+        <b style="font-size:16px;line-height:1.5">Permission to share records by email</b>
+        <span style="font-size:14px;min-height:20px">2 pages · Unsigned</span>
+      </div>
+    </div>
+  risk: "Both cards stop at 92 px. The longer title pushes the second form’s signature status below the visible edge."
+
+- id: space-aspect-ratio
+  title: "Fit both referral branches on the phone"
+  lead: "Use Fit to view on the referral map. Trace the West branch to its receiving desk."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="justify-self:center;width:202px;max-width:100%;padding:8px">
+        <div class="ui-row"><b>Referral map</b><span class="ui-tag">Fit</span></div>
+        <svg class="ui-plot" viewBox="0 0 184 212" role="img" aria-label="Intake branches down to East and West. East leads to Desk 1 and West to Desk 7.">
+          <path d="M92 46V66H48V86M92 66H136V86M48 126V166M136 126V166" stroke="var(--blue)" stroke-width="2" fill="none"/>
+          <g fill="var(--panel)" stroke="var(--blue)">
+            <rect x="52" y="6" width="80" height="40" rx="6"/>
+            <rect x="8" y="86" width="80" height="40" rx="6"/><rect x="96" y="86" width="80" height="40" rx="6"/>
+            <rect x="8" y="166" width="80" height="40" rx="6"/><rect x="96" y="166" width="80" height="40" rx="6"/>
+          </g>
+          <g text-anchor="middle" font-size="16" font-weight="600" fill="currentColor">
+            <text x="92" y="32">Intake</text>
+            <text x="48" y="112">East</text><text x="136" y="112">West</text>
+            <text x="48" y="192">Desk 1</text><text x="136" y="192">Desk 7</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  why: "The two branches fit side by side when the map runs down the screen. The boxes keep their 2:1 shape and the desk numbers stay at 16 px."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="justify-self:center;width:202px;max-width:100%;padding:8px">
+        <div class="ui-row"><b>Referral map</b><span class="ui-tag">Fit</span></div>
+        <svg class="ui-plot" viewBox="0 0 184 212" role="img" aria-label="A left-to-right map reduced to fit the phone width. Intake branches to East and Desk 1 above West and Desk 7.">
+          <g transform="translate(2 72.25) scale(.5625)">
+            <path d="M80 60H100V20H120M100 60V100H120M200 20H240M200 100H240" stroke="var(--blue)" stroke-width="2" fill="none"/>
+            <g fill="var(--panel)" stroke="var(--blue)">
+              <rect x="0" y="40" width="80" height="40" rx="6"/>
+              <rect x="120" y="0" width="80" height="40" rx="6"/><rect x="120" y="80" width="80" height="40" rx="6"/>
+              <rect x="240" y="0" width="80" height="40" rx="6"/><rect x="240" y="80" width="80" height="40" rx="6"/>
+            </g>
+            <g text-anchor="middle" font-size="16" font-weight="600" fill="currentColor">
+              <text x="40" y="66">Intake</text>
+              <text x="160" y="26">East</text><text x="160" y="106">West</text>
+              <text x="280" y="26">Desk 1</text><text x="280" y="106">Desk 7</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  risk: "Fitting the wide map preserves the boxes but shrinks the labels to 9 px. Desk 7 is harder to distinguish from Desk 1 despite the space above and below."
+
+- id: space-zones
+  title: "Find the file owner in the same place"
+  lead: "Switch from a form to a letter in the chart. Check which desk owns each file before routing a query."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-line"><b><u>Files</u></b><span>Notes</span><span>History</span></div>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-stack"><b>Form 12</b><span>Page 1 of 2</span></div>
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Owner</span><b>Desk A</b></div>
+        </div>
+        <span class="ui-sub">Awaiting review</span>
+      </div>
+      <span class="ui-label">After opening the letter</span>
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-line"><b><u>Files</u></b><span>Notes</span><span>History</span></div>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-stack"><b>Letter 7</b><span>Page 1 of 1</span></div>
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Owner</span><b>Desk B</b></div>
+        </div>
+        <span class="ui-sub">Reviewed</span>
+      </div>
+    </div>
+  why: "Files stays at the top and review status at the bottom. Looking right from either document reveals its owner."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-line"><b><u>Files</u></b><span>Notes</span><span>History</span></div>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-stack"><b>Form 12</b><span>Page 1 of 2</span></div>
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Owner</span><b>Desk A</b></div>
+        </div>
+        <span class="ui-sub">Awaiting review</span>
+      </div>
+      <span class="ui-label">After opening the letter</span>
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-line"><b><u>Files</u></b><span>Notes</span><span>History</span></div>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Owner</span><b>Desk B</b></div>
+          <div class="ui-stack"><b>Letter 7</b><span>Page 1 of 1</span></div>
+        </div>
+        <span class="ui-sub">Reviewed</span>
+      </div>
+    </div>
+  risk: "At the same window width, the letter swaps places with its owner. Looking where Desk A was now gives the file number instead."
+
+- id: space-soft-keyboard
+  title: "Keep the partial birth year when the keypad opens"
+  lead: "Resume a chart search for Mira Bell. Tap back into the year to finish entering 1988."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Before tapping</b><span>Birth year: 198</span></div>
+      <div class="ui-box ui-stack" style="gap:8px">
+        <b>Mira Bell · Chart search</b>
+        <div class="ui-stack">
+          <span>Birth year</span>
+          <span class="ui-field" style="border:2px solid var(--blue)"><span style="border-right:2px solid var(--blue);padding-right:2px">198</span></span>
+          <span class="ui-bad">Enter four digits.</span>
+        </div>
+        <span class="ui-action">Find chart</span>
+        <svg class="ui-plot" viewBox="0 0 212 112" role="img" aria-label="The number keypad is open below Find chart.">
+          <rect width="212" height="112" fill="var(--well)" rx="6"/>
+          <path d="M6 20H206M6 56H206M6 92H206" stroke="white" stroke-width="28" stroke-dasharray="46 5"/>
+          <g text-anchor="middle" font-size="16" fill="currentColor">
+            <text x="29 80 131" y="26">123</text><text x="182" y="26">Delete</text>
+            <text x="29 80 131 182" y="62">4560</text>
+            <text x="29 80 131" y="98">789</text><text x="182" y="98">Done</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  why: "The caret follows 198, so one more 8 completes the year. The correction and Find chart are both visible above the keypad."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Before tapping</b><span>Birth year: 198</span></div>
+      <div class="ui-box ui-stack" style="gap:8px">
+        <b>Mira Bell · Chart search</b>
+        <div class="ui-stack">
+          <span>Birth year</span>
+          <span class="ui-field" style="border:2px solid var(--blue)"><span style="border-right:2px solid var(--blue);padding-right:2px">&#8203;</span></span>
+          <span class="ui-bad">Enter four digits.</span>
+        </div>
+        <span class="ui-action">Find chart</span>
+        <svg class="ui-plot" viewBox="0 0 212 112" role="img" aria-label="The number keypad is open below Find chart.">
+          <rect width="212" height="112" fill="var(--well)" rx="6"/>
+          <path d="M6 20H206M6 56H206M6 92H206" stroke="white" stroke-width="28" stroke-dasharray="46 5"/>
+          <g text-anchor="middle" font-size="16" fill="currentColor">
+            <text x="29 80 131" y="26">123</text><text x="182" y="26">Delete</text>
+            <text x="29 80 131 182" y="62">4560</text>
+            <text x="29 80 131" y="98">789</text><text x="182" y="98">Done</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  risk: "Opening the keypad erases 198. A clerk expecting to type the last digit must now enter the whole year again."
+
+- id: space-scale
+  title: "Keep each address label close to its value"
+  lead: "Check the return address on a records request. Does North name the building or the unit?"
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Return address</b>
+      <div class="ui-panel ui-stack" style="padding:var(--md);gap:var(--lg)">
+        <div class="ui-stack"><span>Street</span><span class="ui-field">12 Lake Road</span></div>
+        <div class="ui-stack"><span>Building</span><span class="ui-field">North</span></div>
+        <div class="ui-stack"><span>Unit</span><span class="ui-field">B</span></div>
+      </div>
+    </div>
+  why: "Each label sits one extra-small step (4 px) above its field. The large step (16 px) after North marks the start of a new field."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Return address</b>
+      <div class="ui-panel ui-stack" style="padding:var(--md);gap:3px">
+        <div class="ui-stack" style="gap:7px"><span>Street</span><span class="ui-field">12 Lake Road</span></div>
+        <div class="ui-stack" style="gap:21px"><span>Building</span><span class="ui-field">North</span></div>
+        <div class="ui-stack" style="gap:17px"><span>Unit</span><span class="ui-field">B</span></div>
+      </div>
+    </div>
+  risk: "One-off gaps leave North 21 px from Building but only 3 px from Unit. The nearest label describes a different field."
+
+- id: space-balance
+  title: "Give the filing exceptions more room than the count"
+  lead: "After a batch import, find the form that needs a date before it can be filed."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Import · 41 forms</b>
+      <div class="ui-grid" style="grid-template-columns:68px minmax(0,1fr);gap:12px">
+        <div class="ui-panel ui-stack" style="align-content:start;padding:12px 4px;text-align:center"><b>Filed</b><span class="ui-value">38</span></div>
+        <div class="ui-stack" style="gap:12px;align-content:start">
+          <b>Needs review</b>
+          <div class="ui-list">
+            <div>Form 2 · No name</div>
+            <div>Form 6 · No date</div>
+            <div>Form 9 · No ID</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  why: "The count fits in 68 px. The remaining width lets the clerk scan each form number and its missing detail on one line."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Import · 41 forms</b>
+      <div class="ui-grid" style="grid-template-columns:3fr 2fr;gap:12px">
+        <div class="ui-panel ui-stack" style="align-content:start;padding:12px 4px;text-align:center"><b>Filed</b><span class="ui-value">38</span></div>
+        <div class="ui-stack" style="gap:12px;align-content:start">
+          <b>Needs review</b>
+          <div class="ui-list">
+            <div>Form 2 · No name</div>
+            <div>Form 6 · No date</div>
+            <div>Form 9 · No ID</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  risk: "The count gets most of the width. In a narrow pane the reasons wrap away from the form numbers, making the missing date harder to match."
+
+- id: space-responsive-priority
+  title: "Keep the chart number beside the draft"
+  lead: "Resume a voicemail note after the window narrows. Check that it belongs to Mira Bell in D-1042 before opening review."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="padding:8px">
+        <div class="ui-row"><b>Mira Bell</b><b class="ui-mono">D-1042</b></div>
+        <span>Voicemail left</span>
+        <span class="ui-sub">16 June · Desk A</span>
+        <span class="ui-action">Review note</span>
+      </div>
+      <div class="ui-box ui-stack" style="padding:8px;width:92%">
+        <div class="ui-row"><b>Mira Bell</b><b class="ui-mono">D-1042</b></div>
+        <span>Voicemail left</span>
+        <span class="ui-sub">16 June</span>
+        <div class="ui-line"><span class="ui-action">Review note</span><span class="ui-secondary">Desk</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="padding:8px;width:80%">
+        <div class="ui-row"><b>Mira Bell</b><b class="ui-mono">D-1042</b></div>
+        <span>Voicemail left</span>
+        <div class="ui-line"><span class="ui-action">Review note</span><span class="ui-secondary">Details</span></div>
+      </div>
+    </div>
+  why: "Desk folds away first, then Details holds both desk and date. The record number and draft remain together at every width."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="padding:8px">
+        <div class="ui-row"><b>Mira Bell</b><b class="ui-mono">D-1042</b></div>
+        <span>Voicemail left</span>
+        <span class="ui-sub">16 June · Desk A</span>
+        <span class="ui-action">Review note</span>
+      </div>
+      <div class="ui-box ui-stack" style="padding:8px;width:92%">
+        <b>Mira Bell</b>
+        <span>Voicemail left</span>
+        <span class="ui-sub">16 June · Desk A</span>
+        <div class="ui-line"><span class="ui-action">Review note</span><span class="ui-secondary">Chart</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="padding:8px;width:80%">
+        <b>Mira Bell</b>
+        <span>Voicemail left</span>
+        <span class="ui-sub">Desk A</span>
+        <div class="ui-line"><span class="ui-action">Review note</span><span class="ui-secondary">Details</span></div>
+      </div>
+    </div>
+  risk: "The chart number disappears before the desk. Someone returning to the draft must open another view to tell the two Mira Bells apart."
+
+- id: space-device-orientation
+  title: "Call a waiting ticket from a mounted phone"
+  lead: "Call ticket A17 to reception desk 3. The phone may be fixed upright or sideways."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="width:144px;max-width:100%;min-height:184px;justify-self:center;place-items:center;align-content:space-evenly;border:3px solid var(--ink);border-radius:16px">
+        <span class="ui-label">Next ticket</span><b class="ui-value">A17</b><span>Desk 3</span><span class="ui-action">Call A17</span>
+      </div>
+      <div class="ui-box ui-line" style="width:224px;max-width:100%;min-height:112px;justify-self:center;justify-content:space-between;border:3px solid var(--ink);border-radius:16px">
+        <div class="ui-stack"><span class="ui-label">Next ticket</span><b class="ui-value">A17</b><span>Desk 3</span></div>
+        <span class="ui-action">Call A17</span>
+      </div>
+    </div>
+  why: "The call button moves beside the ticket in landscape. The clerk can still check the desk and call A17 without moving the mount."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="width:144px;max-width:100%;min-height:184px;justify-self:center;place-items:center;align-content:space-evenly;border:3px solid var(--ink);border-radius:16px">
+        <span class="ui-label">Next ticket</span><b class="ui-value">A17</b><span>Desk 3</span><span class="ui-action">Call A17</span>
+      </div>
+      <div class="ui-box ui-line" style="width:224px;max-width:100%;min-height:112px;justify-self:center;justify-content:space-between;border:3px solid var(--ink);border-radius:16px">
+        <div class="ui-stack"><span class="ui-label">Next ticket</span><b class="ui-value">A17</b><span>Desk 3</span></div>
+        <b style="max-width:88px">Turn upright to call</b>
+      </div>
+    </div>
+  risk: "The landscape screen still shows A17 and desk 3, but a clerk with a fixed mount cannot call the ticket."
+
+- id: space-mental-map
+  title: "Filter out faxes without moving the selected form"
+  lead: "On the document map, select Form 9 under Desk B. Switch to Forms only and find the selected file again."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-label">All documents</span>
+      <svg class="ui-plot" viewBox="0 0 216 152" role="img" aria-label="Desk A has Form 2 and Fax 8. Desk B has Fax 4 and the selected Form 9 at bottom right.">
+        <path d="M16 24H6V128H16M6 76H16M124 24H114V128H124M114 76H124" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g stroke="var(--muted)" fill="var(--panel)"><rect x="16" y="8" width="84" height="32" rx="6"/><rect x="124" y="8" width="84" height="32" rx="6"/></g>
+        <g stroke="var(--muted)" fill="none"><rect x="16" y="60" width="84" height="32" rx="6"/><rect x="16" y="112" width="84" height="32" rx="6"/><rect x="124" y="60" width="84" height="32" rx="6"/></g>
+        <rect x="124" y="112" width="84" height="32" rx="6" fill="var(--tag)" stroke="var(--blue)" stroke-width="3"/>
+        <g text-anchor="middle" font-size="15" fill="currentColor">
+          <g font-weight="700"><text x="58" y="29">Desk A</text><text x="166" y="29">Desk B</text></g>
+          <text x="58" y="81">Form 2</text><text x="58" y="133">Fax 8</text><text x="166" y="81">Fax 4</text><text x="166" y="133" font-weight="700">✓ Form 9</text>
+        </g>
+      </svg>
+      <span class="ui-label">Forms only</span>
+      <svg class="ui-plot" viewBox="0 0 216 152" role="img" aria-label="The faxes are gone. Both desks and forms stay in place. Selected Form 9 remains at bottom right.">
+        <path d="M16 24H6V76H16M124 24H114V128H124" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g stroke="var(--muted)" fill="var(--panel)"><rect x="16" y="8" width="84" height="32" rx="6"/><rect x="124" y="8" width="84" height="32" rx="6"/></g>
+        <rect x="16" y="60" width="84" height="32" rx="6" stroke="var(--muted)" fill="none"/>
+        <rect x="124" y="112" width="84" height="32" rx="6" fill="var(--tag)" stroke="var(--blue)" stroke-width="3"/>
+        <g text-anchor="middle" font-size="15" fill="currentColor">
+          <g font-weight="700"><text x="58" y="29">Desk A</text><text x="166" y="29">Desk B</text></g>
+          <text x="58" y="81">Form 2</text><text x="166" y="133" font-weight="700">✓ Form 9</text>
+        </g>
+      </svg>
+    </div>
+  why: "The two fax branches disappear. Form 9 stays under the pointer at bottom right, and the desks remain fixed landmarks."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">All documents</span>
+      <svg class="ui-plot" viewBox="0 0 216 152" role="img" aria-label="Desk A has Form 2 and Fax 8. Desk B has Fax 4 and the selected Form 9 at bottom right.">
+        <path d="M16 24H6V128H16M6 76H16M124 24H114V128H124M114 76H124" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g stroke="var(--muted)" fill="var(--panel)"><rect x="16" y="8" width="84" height="32" rx="6"/><rect x="124" y="8" width="84" height="32" rx="6"/></g>
+        <g stroke="var(--muted)" fill="none"><rect x="16" y="60" width="84" height="32" rx="6"/><rect x="16" y="112" width="84" height="32" rx="6"/><rect x="124" y="60" width="84" height="32" rx="6"/></g>
+        <rect x="124" y="112" width="84" height="32" rx="6" fill="var(--tag)" stroke="var(--blue)" stroke-width="3"/>
+        <g text-anchor="middle" font-size="15" fill="currentColor">
+          <g font-weight="700"><text x="58" y="29">Desk A</text><text x="166" y="29">Desk B</text></g>
+          <text x="58" y="81">Form 2</text><text x="58" y="133">Fax 8</text><text x="166" y="81">Fax 4</text><text x="166" y="133" font-weight="700">✓ Form 9</text>
+        </g>
+      </svg>
+      <span class="ui-label">Forms only</span>
+      <svg class="ui-plot" viewBox="0 0 216 152" role="img" aria-label="The faxes are gone. Selected Form 9 moves up into the spot where Fax 4 used to be.">
+        <path d="M16 24H6V76H16M124 24H114V76H124" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g stroke="var(--muted)" fill="var(--panel)"><rect x="16" y="8" width="84" height="32" rx="6"/><rect x="124" y="8" width="84" height="32" rx="6"/></g>
+        <rect x="16" y="60" width="84" height="32" rx="6" stroke="var(--muted)" fill="none"/>
+        <rect x="124" y="60" width="84" height="32" rx="6" fill="var(--tag)" stroke="var(--blue)" stroke-width="3"/>
+        <g text-anchor="middle" font-size="15" fill="currentColor">
+          <g font-weight="700"><text x="58" y="29">Desk A</text><text x="166" y="29">Desk B</text></g>
+          <text x="58" y="81">Form 2</text><text x="166" y="81" font-weight="700">✓ Form 9</text>
+        </g>
+      </svg>
+    </div>
+  risk: "Closing the gap moves Form 9 into Fax 4’s old position. The selected file is still present, but the clerk must find it again."

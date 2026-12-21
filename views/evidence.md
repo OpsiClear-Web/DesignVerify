@@ -72,7 +72,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Source: [Piepenbrock et al. (2014)](https://pubmed.ncbi.nlm.nih.gov/25135324/)
   - Used by: [`color-polarity`](rules.md#rule-color-polarity)
 - <a id="evidence-icon-meaning"></a>**`icon-meaning`** How closely an icon represented its function predicted initial identification accuracy and speed; familiarity with the function mattered more for later accuracy. In a separate study, novices initially took longer and consulted help more with icons alone than with labelled buttons, but the gap narrowed with practice.
-  - Limits: Neither study sets an ambiguity threshold or prescribes an icon grid or stroke weight. The button comparison does not establish that adding icons improves text labels.
+  - Limits: Neither study sets an ambiguity threshold, validates tooltips as substitutes for visible labels or prescribes an icon grid or stroke weight. The button comparison does not establish that adding icons improves text labels.
   - Source: [McDougall &amp; Isherwood (2009), Tables 3–4](https://doi.org/10.3758/BRM.41.2.325): “Semantic distance was the strongest predictor of accuracy in the first block of trials”; [Wiedenbeck (1999), abstract](https://doi.org/10.1080/014492999119129): “Performance on the icon-only interface was much poorer in session 1, particularly in terms of time and help references”.
   - Used by: [`shape-icons`](rules.md#rule-shape-icons)
 - <a id="evidence-scharff-2000"></a>**`scharff-2000`** Background texture affected text search times at low text contrast but not at the higher contrasts tested. The effect varied with the spatial frequencies in the texture.
@@ -406,9 +406,9 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Source: [WCAG 2.2 SC 1.4.12 (AA)](https://www.w3.org/TR/WCAG22/#text-spacing)
   - Used by: [`type-spacing-override`](rules.md#rule-type-spacing-override)
 - <a id="evidence-wcag-1.4.13"></a>**`wcag-1.4.13`** Additional content shown and hidden by hover or focus persists until the trigger ends, the user dismisses it or it becomes invalid. If hover triggers it, the pointer can enter it. Allow dismissal without moving hover or focus.
-  - Limits: Dismissal is not required for input errors or content that neither obscures nor replaces other content. Unmodified user-agent presentation is exempt.
+  - Limits: Dismissal is not required for input errors or content that neither obscures nor replaces other content. No particular dismissal key is prescribed. Unmodified user-agent presentation is exempt.
   - Source: [WCAG 2.2 SC 1.4.13 (AA)](https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus)
-  - Used by: [`state-hover-content`](rules.md#rule-state-hover-content)
+  - Used by: [`shape-icons`](rules.md#rule-shape-icons), [`state-hover-content`](rules.md#rule-state-hover-content)
 - <a id="evidence-wcag-2.1.1"></a>**`wcag-2.1.1`** All functionality is operable through a keyboard interface without requiring specific timing of individual keystrokes.
   - Limits: Only underlying functions that require the path of movement, not just endpoints, are exempt. A drag-based implementation alone is not an exception.
   - Source: [WCAG 2.2 SC 2.1.1 (A)](https://www.w3.org/TR/WCAG22/#keyboard)
@@ -468,7 +468,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-wcag-2.5.3"></a>**`wcag-2.5.3`** For controls labelled with text or images of text, the accessible name contains the text presented visually.
   - Limits: Does not apply without a visible text label. Putting the label first is best practice, not required. Name containment alone does not guarantee speech recognition.
   - Source: [WCAG 2.2 SC 2.5.3 (A)](https://www.w3.org/TR/WCAG22/#label-in-name)
-  - Used by: [`state-label-in-name`](rules.md#rule-state-label-in-name)
+  - Used by: [`shape-icons`](rules.md#rule-shape-icons), [`state-label-in-name`](rules.md#rule-state-label-in-name)
 - <a id="evidence-wcag-2.5.7"></a>**`wcag-2.5.7`** Functionality operated by dragging can also be achieved with a single pointer without dragging. A keyboard alternative alone does not suffice.
   - Limits: Multiple clicks or taps are allowed. Excludes essential dragging and unmodified user-agent functionality.
   - Source: [WCAG 2.2 SC 2.5.7 (AA)](https://www.w3.org/TR/WCAG22/#dragging-movements)
@@ -532,7 +532,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-wcag-4.1.2"></a>**`wcag-4.1.2`** Every control has a programmatically determinable name and role. User-settable states, properties and values can be set programmatically. User agents, including assistive technologies, can receive change notifications.
   - Limits: Applies to native and custom controls; it does not prescribe screen bounds or require explicit ARIA on native controls.
   - Source: [WCAG 2.2 SC 4.1.2 (A)](https://www.w3.org/TR/WCAG22/#name-role-value)
-  - Used by: [`state-accessible-names`](rules.md#rule-state-accessible-names)
+  - Used by: [`shape-icons`](rules.md#rule-shape-icons), [`state-accessible-names`](rules.md#rule-state-accessible-names)
 - <a id="evidence-wcag-4.1.3"></a>**`wcag-4.1.3`** In markup, roles or properties make status messages programmatically determinable so assistive technology can present them without moving focus to the message.
   - Limits: Covers non-context-changing messages about success, results, waiting, progress or errors. It does not require a message for every update or guarantee a spoken announcement.
   - Source: [WCAG 2.2 SC 4.1.3 (AA)](https://www.w3.org/TR/WCAG22/#status-messages)
@@ -696,6 +696,10 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Windows touch guidance, not a web standard or a conversion between physical and CSS units.
   - Source: [Microsoft, Targeting](https://learn.microsoft.com/en-us/windows/apps/develop/input/guidelines-for-targeting)
   - Used by: [`state-target-placement`](rules.md#rule-state-target-placement)
+- <a id="evidence-carbon-icon-buttons"></a>**`carbon-icon-buttons`** Carbon recommends using icon-only buttons sparingly, for example in crowded toolbars. It pairs them with a tooltip naming the action and keeps destructive actions visibly labelled. Its tooltips appear on hover and keyboard focus, stay open under the pointer and close on Escape.
+  - Limits: Design-system guidance, not a WCAG requirement or evidence that users recognise a particular icon. The desktop, input and risk limits here are local choices.
+  - Source: [IBM Carbon, Button: Icon only buttons](https://www.carbondesignsystem.com/building-blocks/core/components/button/guidelines#modifiers); [Tooltip: Behaviors](https://www.carbondesignsystem.com/building-blocks/core/components/tooltip/guidelines#behaviors)
+  - Used by: [`shape-icons`](rules.md#rule-shape-icons)
 - <a id="evidence-carbon-type"></a>**`carbon-type`** Carbon uses named styles for different content roles and layouts, calibrated for IBM Plex.
   - Limits: An example of role reuse, not evidence for a particular number of roles, sizes or steps in another font.
   - Source: [Carbon, Typography](https://www.carbondesignsystem.com/building-blocks/foundations/typography/overview)

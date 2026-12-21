@@ -14,31 +14,67 @@
 <header class="intro">
 <div>
 <h1>Whole screens</h1>
-<p>Find both seats on the 09:12 to Kyoto, or choose another task. Compare two layouts with the same information. Which details are easier to spot?</p>
+<p>Two charts show the same name. Which one matches the appointment request? Compare layouts that show the same facts and see which details are easier to spot.</p>
 </div>
-<svg class="layout-study" viewBox="0 0 320 136" fill="none" aria-hidden="true">
-<defs>
-<g id="layout">
-<rect x="1" y="1" width="141" height="134" rx="6" fill="var(--site-tint)"/>
-<path d="M17 20h48" stroke="currentColor" stroke-width="6"/>
-<path d="M17 36h106M17 46h74" stroke="currentColor" stroke-width="3" opacity=".55"/>
-<rect x="17" y="64" width="109" height="24" rx="2" fill="var(--site-accent)"/>
-<path d="M49 76h45" stroke="white" stroke-width="4"/>
-</g>
-</defs>
-<use href="#layout"/><use href="#layout" x="177"/>
-<path d="M17 109h48m13 0h48" stroke="currentColor" stroke-width="4"/>
-<g fill="var(--site-accent)">
-<rect x="194" y="97" width="49" height="24" rx="2"/>
-<rect x="255" y="97" width="48" height="24" rx="2"/>
-</g>
-<path d="M205 109h27m35 0h26" stroke="white" stroke-width="4"/>
-</svg>
+<table class="match">
+<caption>Medical EHR · Mira Bell (demo)</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Born</th><th scope="col">Record</th></tr></thead>
+<tbody>
+<tr><th scope="row">Request</th><td>12 Feb 1988</td><td>D-1042</td></tr>
+<tr><th scope="row">Chart A</th><td>3 Nov 1970</td><td>D-2071</td></tr>
+<tr><th scope="row">Chart B</th><td>12 Feb 1988</td><td>D-1042</td></tr>
+</tbody>
+</table>
 </header>
 <nav class="contents" id="products" tabindex="-1" aria-labelledby="title-products">
 <h2 id="title-products">Jump to a product</h2>
-<a id="jump-rail" href="#rail">Rail</a><a id="jump-shop" href="#shop">Online shop</a><a id="jump-studio" href="#studio">Audio studio</a>
+<a id="jump-ehr" href="#ehr">Medical EHR</a><a id="jump-rail" href="#rail">Rail</a><a id="jump-shop" href="#shop">Online shop</a><a id="jump-studio" href="#studio">Audio studio</a>
 </nav>
+<section id="ehr" tabindex="-1" aria-labelledby="title-ehr">
+<header class="chapter"><h2 id="title-ehr">Medical EHR</h2><a href="#jump-ehr">Back to products</a></header>
+<ul class="comparisons">
+<li id="ehr-screen-economy" tabindex="-1" aria-labelledby="title-ehr-screen-economy">
+<h3 id="title-ehr-screen-economy"><a href="examples.html#ehr-screen-economy">Which Mira Bell matches the request?</a></h3>
+<p>You left a voicemail reminder. Before recording the call, match both the date of birth and the medical record number (MRN) on the appointment request.</p>
+<p class="row-meta">Visual economy</p>
+</li>
+<li id="ehr-screen-hierarchy" tabindex="-1" aria-labelledby="title-ehr-screen-hierarchy">
+<h3 id="title-ehr-screen-hierarchy"><a href="examples.html#ehr-screen-hierarchy">Fix the row that stopped a roster import</a></h3>
+<p>The scheduler knows that desk E4 should read E2. Where can they correct the entry without uploading the roster again?</p>
+<p class="row-meta">Hierarchy</p>
+</li>
+<li id="ehr-screen-unity" tabindex="-1" aria-labelledby="title-ehr-screen-unity">
+<h3 id="title-ehr-screen-unity"><a href="examples.html#ehr-screen-unity">Find both visits without an interpreter</a></h3>
+<p>The interpreter desk needs a language and a room number for each unassigned visit. Which requests are still open?</p>
+<p class="row-meta">Unity</p>
+</li>
+<li id="ehr-screen-semantics" tabindex="-1" aria-labelledby="title-ehr-screen-semantics">
+<h3 id="title-ehr-screen-semantics"><a href="examples.html#ehr-screen-semantics">Open a signed form</a></h3>
+<p>A registration form came back through the portal. Which part of the screen lets a clerk read the signed copy?</p>
+<p class="row-meta">Semantic consistency</p>
+</li>
+<li id="ehr-screen-variation" tabindex="-1" aria-labelledby="title-ehr-screen-variation">
+<h3 id="title-ehr-screen-variation"><a href="examples.html#ehr-screen-variation">Move a request without losing its destination</a></h3>
+<p>An address update reached Billing by mistake. As the routing panel narrows, can the clerk still tell where the request will go and how to stop the move?</p>
+<p class="row-meta">Controlled variation</p>
+</li>
+<li id="ehr-screen-restraint" tabindex="-1" aria-labelledby="title-ehr-screen-restraint">
+<h3 id="title-ehr-screen-restraint"><a href="examples.html#ehr-screen-restraint">Who took the noon shift?</a></h3>
+<p>The reception roster just refreshed. Tell the handoff team which shift changed and who replaced whom.</p>
+<p class="row-meta">Restraint</p>
+</li>
+<li id="ehr-screen-density" tabindex="-1" aria-labelledby="title-ehr-screen-density">
+<h3 id="title-ehr-screen-density"><a href="examples.html#ehr-screen-density">Track down three missing pages</a></h3>
+<p>The scanner counted fewer pages than the cover sheets list. Which batches came up short, and by how many pages each?</p>
+<p class="row-meta">Information density</p>
+</li>
+<li id="ehr-screen-comparison" tabindex="-1" aria-labelledby="title-ehr-screen-comparison">
+<h3 id="title-ehr-screen-comparison"><a href="examples.html#ehr-screen-comparison">Does a column help find the oldest message?</a></h3>
+<p>A supervisor assigns the next reviewer to the inbox with the oldest unread message. The team wants to test whether lining up arrival times helps.</p>
+<p class="row-meta">Comparison integrity</p>
+</li>
+</ul>
+</section>
 <section id="rail" tabindex="-1" aria-labelledby="title-rail">
 <header class="chapter"><h2 id="title-rail">Rail</h2><a href="#jump-rail">Back to products</a></header>
 <ul class="comparisons">

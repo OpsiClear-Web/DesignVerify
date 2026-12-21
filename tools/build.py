@@ -726,7 +726,7 @@ def sources(node, evidence):
                      for ref in node.get("evidence", ()))
 
 
-EXAMPLE_DOMAINS = {"rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
+EXAMPLE_DOMAINS = {"ehr": "Medical EHR", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
 SCREEN_TOPICS = {
     "economy": ("Visual economy", ("space-common-region", "shape-single-divider")),
     "hierarchy": ("Hierarchy", ("time-first-glance", "state-primary-actions")),
@@ -739,19 +739,25 @@ SCREEN_TOPICS = {
 }
 # YAML stems in reading order, grouped by challenge rather than product.
 JOURNEY_CHALLENGES = {
+    "Failure and recovery": ("ehr", "rail", "shop", "studio"),
     "Discovery and exploration": ("shop-discovery",),
     "First-time onboarding": ("studio-onboarding",),
-    "Comparison and decision-making": ("rail-comparison",),
+    "Comparison and decision-making": ("ehr-comparison", "rail-comparison"),
     "Progressive disclosure": ("shop-disclosure",),
-    "Information-dense workflows": ("rail-density",),
+    "Information-dense workflows": ("ehr-density", "rail-density"),
     "Visual storytelling": ("shop-storytelling",),
     "Responsive adaptation": ("rail-responsive",),
     "Motion and spatial continuity": ("studio-motion",),
-    "Accessible alternatives": ("studio-accessibility",),
-    "Failure and recovery": ("rail", "shop", "studio"),
-    "Change and undo": ("rail-change", "shop-change", "studio-change"),
-    "Handoff": ("rail-handoff", "shop-handoff", "studio-handoff"),
+    "Accessible alternatives": ("ehr-accessibility", "studio-accessibility"),
+    "Change and undo": ("ehr-change", "rail-change", "shop-change", "studio-change"),
+    "Handoff": ("ehr-handoff", "rail-handoff", "shop-handoff", "studio-handoff"),
 }
+
+
+def _bookmark_rank(domain):
+    # Shared fragments (missing lessons and challenge headings) predate the current reading order.
+    original = ("rail", "shop", "studio")
+    return original.index(domain) if domain in original else len(original)
 
 
 def _reserve_anchor(anchors, anchor, *, heading=False):
@@ -1027,6 +1033,43 @@ def _example_sets(directory, live, elements, *, anchors=None):
     return sets, highlights
 
 
+# Only the named articles continue a review. A variant or legacy fragment is not a new task.
+_CONTINUATIONS = {
+    anchor: (target, label)
+    for articles, target, label in (
+        (("ehr-color-contrast",), "#ehr-screen-economy", "Chart review: tell the two Mira Bell charts apart"),
+        (("ehr-screen-economy",), "#ehr-journey", "Chart review: recover after opening the wrong chart"),
+        (("ehr-journey",), "ehr.html", "Chart review: match D-1042 and save one note in the Medical EHR simulation"),
+        (("color-contrast",), "#screen-economy", "Ticket review: find seats 8A and 8B on the full screen"),
+        (("screen-economy",), "#journey", "Ticket review: follow both seats through a disconnect"),
+        (("journey", "state-input-preservation", "state-offline"), "rail.html",
+         "Ticket review: book seats 8A and 8B in the Rail simulation"),
+        (("ehr-state-direct-links", "ehr-state-consequences", "state-direct-links", "state-consequences", "journey-density"), "ehr.html",
+         "Medical EHR: match the chart before saving a note"),
+        (("shop-journey", "shop-state-duplicate-submission", "state-duplicate-submission"), "shop.html",
+         "Try recovering a shop payment"),
+        (("studio-journey", "studio-state-progressive-failure"), "studio.html", "Try recovering a studio export"),
+        (("shape-edge-direction",), "counterexample.html", "Try tracing an ambiguous connection"),
+        (("shape-anchor-inset",), "route-a.html", "Try connecting two ports"),
+        (("state-semantic-structure",), "route-b.html", "Try mapping fields in a table"),
+        (("shape-identity-stability",), "trial-x.html#practice", "Try the field mapping exercise"),
+    )
+    for anchor in articles
+}
+
+
+def _continuation(anchor):
+    step = _CONTINUATIONS.get(anchor)
+    if not step:
+        return ""
+    target, label = step
+    page, separator, fragment = target.partition("#")
+    if page:
+        target = f"../examples/{page}?from={anchor}{separator}{fragment}"
+    kind = "try-demo" if page else "follow"
+    return f'\n<a class="{kind}" href="{escape(target)}">{escape(label)}</a>'
+
+
 def _example_pair(record, do, avoid):
     return f"""<div class="pair">
 <figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span>{do}</div><figcaption>{escape(record["why"])}</figcaption></figure>
@@ -1054,7 +1097,7 @@ def _screen(record, domain, topic, section):
 <details class="screen-source">
 <summary>Related rules and principles</summary>
 {related(rule_ids)}
-</details>
+</details>{_continuation(anchor)}
 </section>"""
 
 
@@ -1119,7 +1162,7 @@ def _journey(record, stem, challenge, live, section):
 {render_cards("options", ("A", "B"))}
 </div>
 <p class="journey-choice"><strong>Starting choice:</strong> {escape(record["choice"])}</p>
-<p class="journey-check"><strong>How to test:</strong> {escape(record["check"])}</p>
+<p class="journey-check"><strong>How to test:</strong> {escape(record["check"])}</p>{_continuation(anchor)}
 </section>"""
 
 
@@ -1135,7 +1178,7 @@ def _check_guide_files(directory, stems):
             raise ValueError(f"{path}: unexpected illustration file")
 
 
-def _guide_levels(directory, live, principles, descriptions, examples, defaults, anchors):
+def _guide_levels(directory, live, principles, descriptions, examples, fallbacks, anchors):
     applications = defaultdict(lambda: defaultdict(dict))
     by_product, by_challenge = defaultdict(list), defaultdict(list)
     _reserve_anchor(anchors, "journeys", heading=True)
@@ -1150,7 +1193,7 @@ def _guide_levels(directory, live, principles, descriptions, examples, defaults,
                 if rid not in live:
                     raise ValueError(f"unknown or unadopted rule {rid}")
                 rule, entry = live[rid], descriptions[rid]
-                target = domain if rid in examples[domain] else defaults[rid]
+                target = domain if rid in examples[domain] else fallbacks[rid]
                 fallback = "" if target == domain else f" · {escape(EXAMPLE_DOMAINS[target])} example"
                 items.append(f'<a class="journey-rule" href="#{_example_anchor(target, rid)}">'
                              f'{escape(entry["level"])} · {escape(entry["applicability"])} · {escape(rid)}{fallback}</a>\n'
@@ -1432,8 +1475,10 @@ def _rule_cases(rid, examples):
         for case in _cases(records[rid]):
             anchor = _example_anchor(domain, rid, case.get("key"))
             label = f'{product}: {escape(case["title"])}'
-            if anchor == "color-contrast":
-                label = f"<strong>Ticket review · {label}</strong>"
+            if anchor == "ehr-color-contrast":
+                label = f"<strong>Chart review · {label}</strong>"
+            elif anchor == "color-contrast":
+                label = f"Ticket review · {label}"
             yield f'<a href="examples.html#{anchor}">{label}</a>'
 
 
@@ -1464,23 +1509,32 @@ def _rules_directory(decisions, descriptions, examples):
                 cases = " ".join(_rule_cases(rid, examples))
                 rule = escape(rid)
                 sections.append(f"""<li id="rule-{rule}" tabindex="-1" aria-labelledby="title-{goal_id} title-rule-{rule}">
-<code id="title-rule-{rule}">{rule}</code>
 <p class="rule-statement">{escape(entry["requirement"])}</p>
-<p class="row-meta">{escape(entry["level"])} · {escape(entry["applicability"])} · <span class="source-kind">{escape(entry["basis"])}</span></p>
-<div class="case-links"><span>Examples</span> {cases}</div>
+<p class="row-meta">{escape(entry["level"])} · {escape(entry["applicability"])} · <span class="source-kind">{escape(entry["basis"])}</span> · <code id="title-rule-{rule}">{rule}</code></p>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> {cases}</div>
 </li>""")
             sections.append("</ul>\n</div>")
         sections.append("</section>")
+    comparison = "Pale and dark text on white"
+    if "color-contrast" in descriptions:
+        comparison = f'<a href="#rule-color-contrast">{comparison}</a>'
     return f"""{_directory_header("Rules")}
 <header class="intro">
 <div>
 <h1>Rules by goal</h1>
-<p>Can a rider read the 09:12 departure time? Choose a topic, then a goal. Open an example to compare designs and see how to check the rule.</p>
-</div>
+<p>Choose a topic to see what can go wrong and how to test a fix. In Medical EHR, a faint record number makes two people with the same name hard to tell apart.</p>
 <div class="search">
 <a href="examples.html?find=rules">Quick find</a>
-<p>Search by word, source or principle in Examples. Requires JavaScript.</p>
+<p>Search Examples by word, source or principle.</p>
+<noscript><p>Use Find in your browser to search this page by word or rule ID.</p></noscript>
 </div>
+</div>
+<ol class="review" aria-label="Chart review in Medical EHR">
+<li><strong>Request</strong> Find Mira Bell’s demo record D-1042.</li>
+<li><strong>Choose a goal</strong> Distinguish text from its background.</li>
+<li><strong>Compare</strong> {comparison}</li>
+<li><strong>How to verify</strong> Measure the contrast ratio and check the source.</li>
+</ol>
 </header>
 {_directory_contents("priorities", "Jump to a topic", topics)}
 <p class="key">Within the stated conditions, <strong>must</strong> means required and <strong>should</strong> means recommended. Neither tells you how strong the evidence is.</p>
@@ -1509,26 +1563,17 @@ def _screens_directory(by_product):
 <header class="intro">
 <div>
 <h1>Whole screens</h1>
-<p>Find both seats on the 09:12 to Kyoto, or choose another task. Compare two layouts with the same information. Which details are easier to spot?</p>
+<p>Two charts show the same name. Which one matches the appointment request? Compare layouts that show the same facts and see which details are easier to spot.</p>
 </div>
-<svg class="layout-study" viewBox="0 0 320 136" fill="none" aria-hidden="true">
-<defs>
-<g id="layout">
-<rect x="1" y="1" width="141" height="134" rx="6" fill="var(--site-tint)"/>
-<path d="M17 20h48" stroke="currentColor" stroke-width="6"/>
-<path d="M17 36h106M17 46h74" stroke="currentColor" stroke-width="3" opacity=".55"/>
-<rect x="17" y="64" width="109" height="24" rx="2" fill="var(--site-accent)"/>
-<path d="M49 76h45" stroke="white" stroke-width="4"/>
-</g>
-</defs>
-<use href="#layout"/><use href="#layout" x="177"/>
-<path d="M17 109h48m13 0h48" stroke="currentColor" stroke-width="4"/>
-<g fill="var(--site-accent)">
-<rect x="194" y="97" width="49" height="24" rx="2"/>
-<rect x="255" y="97" width="48" height="24" rx="2"/>
-</g>
-<path d="M205 109h27m35 0h26" stroke="white" stroke-width="4"/>
-</svg>
+<table class="match">
+<caption>Medical EHR · Mira Bell (demo)</caption>
+<thead><tr><th scope="col">Source</th><th scope="col">Born</th><th scope="col">Record</th></tr></thead>
+<tbody>
+<tr><th scope="row">Request</th><td>12 Feb 1988</td><td>D-1042</td></tr>
+<tr><th scope="row">Chart A</th><td>3 Nov 1970</td><td>D-2071</td></tr>
+<tr><th scope="row">Chart B</th><td>12 Feb 1988</td><td>D-1042</td></tr>
+</tbody>
+</table>
 </header>
 {_directory_contents("products", "Jump to a product", products)}
 {chr(10).join(sections)}
@@ -1542,7 +1587,8 @@ def _screens_directory(by_product):
 def _journeys_directory(by_challenge):
     challenges, sections = [], []
     for challenge, journeys in by_challenge.items():
-        key = f"challenge-{journeys[0][1]}"
+        _, original, _ = min(journeys, key=lambda journey: _bookmark_rank(journey[0]))
+        key = f"challenge-{original}"
         _directory_chapter(challenges, sections, key, challenge, "challenges")
         sections.append('<ul class="stories">')
         for domain, anchor, record in journeys:
@@ -1560,15 +1606,13 @@ def _journeys_directory(by_challenge):
 <header class="intro">
 <div>
 <h1>Journeys</h1>
-<p>What happens to your seats if the connection drops? Follow a task through three steps, compare two design choices and decide how to test them.</p>
+<p>In the Medical EHR simulation, the wrong chart is open for a voicemail note. Follow the recovery, then compare two design choices and decide how to test them.</p>
 </div>
-<svg class="route-study" viewBox="0 0 320 136" aria-hidden="true">
-<path d="M28 68H192C242 68 228 26 272 26H292M192 68C242 68 228 110 272 110H292" fill="none" stroke="currentColor" stroke-width="2"/>
-<g fill="var(--site-accent)"><circle cx="28" cy="68" r="22"/><circle cx="106" cy="68" r="22"/><circle cx="184" cy="68" r="22"/></g>
-<g fill="white" stroke="currentColor" stroke-width="2"><circle cx="292" cy="26" r="22"/><circle cx="292" cy="110" r="22"/></g>
-<g text-anchor="middle" fill="white"><text x="28" y="74">1</text><text x="106" y="74">2</text><text x="184" y="74">3</text>
-<text fill="currentColor" x="292" y="32">A</text><text fill="currentColor" x="292" y="116">B</text></g>
-</svg>
+<ol class="review" aria-label="Recover from a chart mismatch">
+<li><strong>Stop</strong> D-2071 is open. Nothing is saved.</li>
+<li><strong>Match the request</strong> Find D-1042 and check the birth date, 12 Feb 1988.</li>
+<li><strong>Review and save</strong> One contact note goes to D-1042. No message is sent.</li>
+</ol>
 </header>
 {_directory_contents("challenges", "Jump to a design challenge", challenges)}
 {chr(10).join(sections)}
@@ -1582,7 +1626,7 @@ def _journeys_directory(by_challenge):
 def view_examples(template, motion_css, first_screen, domains, goals, rows, screens, journeys, lessons, references):
     slots = {
         "/* MOTION_TOKENS */": motion_css,
-        "#FIRST_SCREEN": f"#{escape(first_screen)}",
+        "#FIRST_SCREEN": f"#{_example_anchor(next(iter(EXAMPLE_DOMAINS)), first_screen)}",
         "<!-- DOMAINS -->": "\n        ".join(domains),
         "<!-- GOALS -->": "\n".join(goals),
         "<!-- RULE_INDEX -->": "\n".join(rows),
@@ -1617,18 +1661,19 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             _reserve_anchor(anchors, f"{kind}-{escape(key)}")
     examples, highlights = _example_sets(directory, live, elements, anchors=anchors)
 
-    chapters, defaults, descriptions = defaultdict(list), {}, {}
+    chapters, fallbacks, descriptions = defaultdict(list), {}, {}
+    bookmark_order = sorted(examples, key=_bookmark_rank)
     ownership = owners(decisions)
     errors = []
     for rid, rule in live.items():
         chapters[rule["elements"][0]].append(rid)
-        defaults[rid] = next(domain for domain, records in examples.items() if rid in records)
+        fallbacks[rid] = next(domain for domain in bookmark_order if rid in examples[domain])
         descriptions[rid] = describe(rule, ownership[rid], evidence, checks)
         refs(errors, rid, rule, "principles", principles, required=True)
     if errors:
         raise ValueError("\n  ".join(errors))
     screens, journeys, applications, by_product, by_challenge = _guide_levels(
-        directory, live, principles, descriptions, examples, defaults, anchors)
+        directory, live, principles, descriptions, examples, fallbacks, anchors)
 
     def order(openers):
         for eid in elements:
@@ -1658,7 +1703,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
     for key in order(openers):
         rule, entry = live[key], descriptions[key]
         disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines)
-        domain = defaults[key]
+        domain = next(product for product, records in examples.items() if key in records)
         anchor = _example_anchor(domain, key)
         initial = initial or anchor
         title = escape(examples[domain][key]["title"])
@@ -1683,7 +1728,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             cases = [(_example_anchor(domain, key, case.get("key")), case) for case in _cases(records[key])]
             first = first or cases[0][0]
             origins = ""
-            if domain == defaults[key]:
+            if domain == fallbacks[key]:
                 origins = "".join(f'<span class="example-origin" id="{_example_anchor(other, key)}"></span>'
                                   for other, data in examples.items() if key not in data)
             related = _applications(domain, key, examples, applications.get((domain, key), {}))
@@ -1691,13 +1736,13 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
                 variant = f' data-variant="{example["key"]}"' if i else ""
                 marker = " data-first" if anchor == initial else ""
                 lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}"{variant} aria-labelledby="{anchor}-title"{marker}>
-{origins if not i else ""}<code class="rule-id">{rid}</code> <span class="kicker">Examples · <span class="product">{escape(product)}</span> · {chapter}</span>
+{origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}" aria-label="Rules by goal: {rid}">{rid}</a> <span class="kicker">Examples · <span class="product">{escape(product)}</span> · {chapter}</span>
 {_variant_nav(cases, i)}<h2 id="{anchor}-title" tabindex="-1">{escape(example["title"])}</h2>
 <p>{escape(example["lead"])}</p>
 {_example_pair(example, example["do"], example["avoid"])}
 <div class="references">
 {disclosures[key]}
-</div>{related}
+</div>{_continuation(anchor)}{related}
 </section>""")
         prefix, _, name = escape(product).rpartition(" ")
         label = f"<span>{prefix} </span>{name}" if prefix else name

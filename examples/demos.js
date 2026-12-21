@@ -4,10 +4,10 @@
   if (sources.length !== 1) return;
   const from = sources[0];
   // Only guide section IDs, including the optional product and example variant.
-  const section = /^(?:(?:shop|studio)-)?(?:journey(?:-[a-z0-9]+)*|(?:screen|type|color|space|shape|depth|time|state)(?:-[a-z0-9]+)+(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?)$/;
+  const section = /^(?:(?:ehr|shop|studio)-)?(?:journey(?:-[a-z0-9]+)*|(?:screen|type|color|space|shape|depth|time|state)(?:-[a-z0-9]+)+(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?)$/;
   if (!section.test(from)) return;
   const products = params.getAll('product');
-  const filter = products.length === 1 && ['rail', 'shop', 'studio'].includes(products[0])
+  const filter = products.length === 1 && ['ehr', 'rail', 'shop', 'studio'].includes(products[0])
     ? `product=${products[0]}` : '';
 
   function updateLinks(root) {

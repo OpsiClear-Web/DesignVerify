@@ -1,0 +1,332 @@
+- id: state-unsaved-work
+  title: "Return the draft to the right clerk"
+  lead: "Lea saves a draft reply before signing out at a shared desk. Mo takes the next shift, then Lea returns."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Lea · Reply R-28</b><span class="ui-tag">Unsaved</span></div>
+      <span class="ui-field">Your copies are ready.</span>
+      <div class="ui-stack">
+        <b>Before signing out</b>
+        <span class="ui-action">Save private draft</span>
+        <div class="ui-line"><span class="ui-secondary">Discard draft</span><span class="ui-secondary">Cancel</span></div>
+      </div>
+      <div class="ui-box ui-stack"><span class="ui-label">Mo signs in</span><b>No drafts</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Lea signs back in</span><b>R-28 · Not sent</b><span>Your copies are ready.</span></div>
+    </div>
+  why: "Lea can finish the reply without retyping it. Mo sees no draft on the same workstation."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Lea · Reply R-28</b><span class="ui-tag">Unsaved</span></div>
+      <span class="ui-field">Your copies are ready.</span>
+      <div class="ui-stack">
+        <b>Before signing out</b>
+        <span class="ui-action">Save private draft</span>
+        <div class="ui-line"><span class="ui-secondary">Discard draft</span><span class="ui-secondary">Cancel</span></div>
+      </div>
+      <div class="ui-box ui-stack"><span class="ui-label">Mo signs in</span><b>R-28 · Not sent</b><span>Your copies are ready.</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Lea signs back in</span><b>R-28 · Not sent</b><span>Your copies are ready.</span></div>
+    </div>
+  risk: "Checking only Lea’s return would miss the leak: Mo can read the private reply between shifts."
+
+- id: state-editing-history
+  title: "Keep the desk number when undoing a prefix"
+  lead: "In a letter draft, a clerk types “Desk 4”, moves to the start to type “East ”, then pastes “Level 2, ” at the start. Only the desk number was right."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Letter · Where to check in</div>
+      <span class="ui-field">Level 2, East Desk 4</span>
+      <div class="ui-stack"><span class="ui-secondary">Undo paste “Level 2, ”</span><span class="ui-field">East Desk 4</span></div>
+      <div class="ui-stack"><span class="ui-secondary">Undo typing “East ”</span><span class="ui-field">Desk 4</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Next commands</span><span>Undo typing “Desk 4”</span><span>Redo typing “East ”</span></div>
+    </div>
+  why: "Moving to the start ends the first typing run. Two undos remove the pasted floor and the typed prefix separately."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Letter · Where to check in</div>
+      <span class="ui-field">Level 2, East Desk 4</span>
+      <div class="ui-stack"><span class="ui-secondary">Undo paste “Level 2, ”</span><span class="ui-field">East Desk 4</span></div>
+      <div class="ui-stack"><span class="ui-secondary">Undo typing “East ”</span><span class="ui-field ui-sub">Enter location</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Next commands</span><span>Nothing to undo</span><span>Redo typing “East Desk 4”</span></div>
+    </div>
+  risk: "The second command promises to remove only “East ” but erases the desk number too. Redo brings back both."
+
+- id: state-edit-conflict
+  title: "Resolve two corrections to a mailing address"
+  lead: "Two clerks correct the same flat number on record D-3810. Ana saves 3B first. Jo tries to save 3D, but the signed form says 3B."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">D-3810 · Flat number</div>
+      <div class="ui-row"><span>Signed form</span><b>3B</b></div>
+      <div class="ui-box ui-stack">
+        <b>Changed while you edited</b>
+        <span>Ana saved 3B at 09:12</span>
+        <span>Your correction: 3D</span>
+        <span class="ui-action">Keep Ana’s 3B</span>
+        <span class="ui-secondary">Use my 3D</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After reload · Flat 3B</span><b>Change history</b><span>09:12 · Ana · 3 → 3B</span><span>09:14 · Jo kept 3B</span></div>
+    </div>
+  why: "Jo can compare both corrections with the form. The reloaded record and its history agree on 3B."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">D-3810 · Flat number</div>
+      <div class="ui-row"><span>Signed form</span><b>3B</b></div>
+      <div class="ui-box ui-stack">
+        <b>Editing flat 3</b>
+        <span>Your correction: 3D</span>
+        <span class="ui-action">Save correction</span>
+        <span class="ui-good">Saved</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After reload · Flat 3D</span><b>Change history</b><span>09:12 · Ana · 3 → 3B</span><span>09:14 · Jo · 3B → 3D</span></div>
+    </div>
+  risk: "The history reveals the overwrite only after Jo saves. Letters now go to a different flat from the one on the form."
+
+- id: state-duplicate-submission
+  title: "Trace a billing retry to the original charge"
+  lead: "Billing presses Enter twice for one $18 copy fee. Charge 81 posts, but its reply is lost. The clerk restarts and retries the same fee."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Copies · Request R-28</div>
+      <div class="ui-stack"><b>Posting $18 · Pending</b><span>No reply. Charge unconfirmed.</span></div>
+      <div class="ui-stack"><span class="ui-label">After restart</span><span class="ui-action">Retry fee for R-28</span></div>
+      <svg class="ui-plot" viewBox="0 0 224 104" role="img" aria-label="Both Enter presses and the retry point to the same posted charge, number 81.">
+        <g fill="currentColor" font-size="16"><text x="2" y="22">Enter 1</text><text x="2" y="58">Enter 2</text><text x="2" y="94">Retry</text><text x="136" y="58">Charge 81</text></g>
+        <path d="M70 16H88V88H70M70 52H124M116 44L124 52L116 60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Ledger · R-28</span><span>81 · Copy fee · $18</span><b>1 charge · $18 due</b></div>
+      <span class="ui-secondary">Start a new fee</span>
+    </div>
+  why: "The retry returns charge 81. The ledger shows one $18 fee, and starting another fee takes a separate action."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Copies · Request R-28</div>
+      <div class="ui-stack"><b>Posting $18 · Pending</b><span>No reply. Charge unconfirmed.</span></div>
+      <div class="ui-stack"><span class="ui-label">After restart</span><span class="ui-action">Retry fee for R-28</span></div>
+      <svg class="ui-plot" viewBox="0 0 224 104" role="img" aria-label="Both Enter presses point to charge 81, but the retry creates charge 82.">
+        <g fill="currentColor" font-size="16"><text x="2" y="22">Enter 1</text><text x="2" y="58">Enter 2</text><text x="2" y="94">Retry</text><text x="136" y="40">Charge 81</text><text x="136" y="94">Charge 82</text></g>
+        <path d="M70 16H88V52H70M88 34H124M116 26L124 34L116 42M70 88H124M116 80L124 88L116 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Ledger · R-28</span><span>81 · Copy fee · $18</span><span>82 · Copy fee · $18</span><b>2 charges · $36 due</b></div>
+      <span class="ui-secondary">Start a new fee</span>
+    </div>
+  risk: "The second keypress is harmless, but the restart turns a retry into a new charge and doubles the bill."
+
+- id: state-clipboard
+  title: "Paste a scan reference the records desk can find"
+  lead: "A clerk copies a shortened scan ID and selects just “Café Street” from the branch line for an internal indexing request."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Scan index</div>
+      <div class="ui-row"><b class="ui-mono">SC-08…423</b><span class="ui-action">Copy ID</span></div>
+      <div class="ui-line"><span>Branch:</span><span class="ui-tag">Café Street</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Plain text paste</span>
+        <span class="ui-field ui-mono">SC-0800-0423<br>Café Street</span>
+        <b>Scan found · 2 pages</b>
+      </div>
+    </div>
+  why: "Copy ID supplies the missing digits. Copying the selection keeps the accent and leaves out the branch label."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Scan index</div>
+      <div class="ui-row"><b class="ui-mono">SC-08…423</b><span class="ui-action">Copy ID</span></div>
+      <div class="ui-line"><span>Branch:</span><span class="ui-tag">Café Street</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Plain text paste</span>
+        <span class="ui-field ui-mono">SC-08…423<br>Branch: Café Street</span>
+        <b class="ui-bad">Scan not found</b>
+      </div>
+    </div>
+  risk: "The desk receives the display abbreviation instead of the lookup key, plus text the clerk never selected."
+
+- id: state-export-fidelity
+  title: "Keep the direction of a correction in the audit file"
+  lead: "An auditor exports the 16 June check-in history for D-5831. Entry E-19 corrects the time in E-12, which is folded away."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Audit · D-5831 · 16 June</div>
+      <div class="ui-stack">
+        <b>Check-in · E-19 · 08:50</b>
+        <span>▸ Corrects E-12 · 08:05</span>
+        <span class="ui-action">Export both entries</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Reopened audit file</span>
+        <span>D-5831 · 16 June</span>
+        <svg class="ui-plot" viewBox="0 0 208 118" role="img" aria-label="Entry E-19 at 08:50 corrects entry E-12 at 08:05.">
+          <g fill="currentColor" font-size="17"><text x="6" y="21">E-19</text><text x="6" y="111">E-12</text><text x="146" y="21">08:50</text><text x="146" y="111">08:05</text><text x="48" y="66">corrects</text></g>
+          <path d="M24 32V86M16 78L24 86L32 78" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <b>Current check-in: 08:50</b>
+      </div>
+    </div>
+  why: "The auditor can follow E-19 back to the original entry and see why the current time is 08:50."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Audit · D-5831 · 16 June</div>
+      <div class="ui-stack">
+        <b>Check-in · E-19 · 08:50</b>
+        <span>▸ Corrects E-12 · 08:05</span>
+        <span class="ui-action">Export both entries</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Reopened audit file</span>
+        <span>D-5831 · 16 June</span>
+        <svg class="ui-plot" viewBox="0 0 208 118" role="img" aria-label="The file incorrectly shows entry E-12 at 08:05 correcting entry E-19 at 08:50.">
+          <g fill="currentColor" font-size="17"><text x="6" y="21">E-19</text><text x="6" y="111">E-12</text><text x="146" y="21">08:50</text><text x="146" y="111">08:05</text><text x="48" y="66">corrects</text></g>
+          <path d="M24 86V32M16 40L24 32L32 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <b>Current check-in: 08:05</b>
+      </div>
+    </div>
+  risk: "Both IDs and times survive export, but the reversed link makes the superseded time look current."
+
+- id: state-sensitive-data
+  title: "Check what a redacted PDF still reveals"
+  lead: "An authorised clerk checks a name on screen, then exports a print fault report for support. Support needs the job number, not the name."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Print fault · Job P-27</div>
+      <div class="ui-stack">
+        <span>Name · ••••••••</span>
+        <span class="ui-secondary">Verify to reveal here</span>
+        <div class="ui-row"><b>Ida Finch</b><span class="ui-secondary">Hide name</span></div>
+      </div>
+      <span class="ui-action">Export redacted PDF</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Support copy · P-27</span>
+        <span>Name · [redacted]</span>
+        <b>Paper tray empty</b>
+        <span class="ui-label">PDF properties</span>
+        <span>Title: Print fault P-27</span>
+      </div>
+      <span class="ui-sub">On return · Name ••••••••</span>
+    </div>
+  why: "Revealing the name at the desk leaves the support copy and its title redacted. The name is hidden again on return."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Print fault · Job P-27</div>
+      <div class="ui-stack">
+        <span>Name · ••••••••</span>
+        <span class="ui-secondary">Verify to reveal here</span>
+        <div class="ui-row"><b>Ida Finch</b><span class="ui-secondary">Hide name</span></div>
+      </div>
+      <span class="ui-action">Export redacted PDF</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Support copy · P-27</span>
+        <span>Name · [redacted]</span>
+        <b>Paper tray empty</b>
+        <span class="ui-label">PDF properties</span>
+        <span>Title: Print fault P-27 · Ida Finch</span>
+      </div>
+      <span class="ui-sub">On return · Name ••••••••</span>
+    </div>
+  risk: "The report looks redacted, yet support can read the name in the PDF title without opening the chart."
+
+- id: state-error-message
+  title: "Explain why the contact note cannot be saved"
+  lead: "A scheduler has left a voicemail reminder for Mira Bell’s 16 June appointment at 10:30. The open chart belongs to another Mira Bell."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Open · Mira Bell</b><span>3 Nov 1970 · D-2071</span></div>
+      <div class="ui-stack"><b>Request · Mira Bell</b><span>12 Feb 1988 · D-1042</span><span class="ui-field">Left voicemail reminder.</span></div>
+      <div class="ui-box ui-stack">
+        <b class="ui-bad">Note not saved: different chart</b>
+        <span>Draft kept. Nothing sent.</span>
+        <span>Check the birth date and record number before review.</span>
+        <span class="ui-action">Open D-1042</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After identity check</span>
+        <b>Review · D-1042</b>
+        <span>Left voicemail reminder.</span>
+        <span class="ui-action">Save contact note</span>
+        <span>Saved to D-1042 only</span>
+        <b>1 note · 0 messages sent</b>
+      </div>
+    </div>
+  why: "The scheduler knows the draft survived and which identifiers to check. The receipt confirms one note on D-1042 and no outgoing message."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Open · Mira Bell</b><span>3 Nov 1970 · D-2071</span></div>
+      <div class="ui-stack"><b>Request · Mira Bell</b><span>12 Feb 1988 · D-1042</span><span class="ui-field">Left voicemail reminder.</span></div>
+      <div class="ui-box ui-stack">
+        <b class="ui-bad">Save failed</b>
+        <span>Try again in a moment.</span>
+        <span class="ui-action">Retry</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After retry</span>
+        <b>Mira Bell · D-2071</b>
+        <span class="ui-bad">Save failed</span>
+        <span class="ui-action">Retry</span>
+      </div>
+    </div>
+  risk: "The block protects the other chart, but the message suggests waiting will fix a mismatch and leaves the draft’s fate unclear."
+
+- id: state-action-labels
+  title: "Remove a reminder without cancelling the visit"
+  lead: "A scheduler has called about appointment A-72 and wants to remove the call task from the queue while keeping the booking."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Call queue · A-72</div>
+      <div class="ui-stack"><b>18 June at 14:00</b><span>Booked · Call completed</span></div>
+      <div class="ui-box ui-stack">
+        <b>Remove from queue?</b>
+        <span class="ui-action">Remove call task</span>
+        <span class="ui-secondary">Keep call task</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After removal</span><span>Call task removed</span><b>A-72 · Still booked</b></div>
+    </div>
+  why: "The scheduler can predict what will disappear before acting. The result confirms the appointment is still booked."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Call queue · A-72</div>
+      <div class="ui-stack"><b>18 June at 14:00</b><span>Booked · Call completed</span></div>
+      <div class="ui-box ui-stack">
+        <b>Remove from queue?</b>
+        <span class="ui-action">Yes</span>
+        <span class="ui-secondary">No</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After removal</span><span>Call task removed</span><b>A-72 · Cancelled</b></div>
+    </div>
+  risk: "Yes gives no warning that clearing the call will also cancel A-72 and release the slot."
+
+- id: state-provenance
+  title: "Tell a voicemail apart from a confirmed visit"
+  lead: "A scheduler reviews an automatic attendance suggestion for Mira Bell. The only evidence is a saved contact note, not a reply."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Mira Bell · D-1042</div>
+      <b>16 June at 10:30</b>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Contact note</span>
+        <span>Left voicemail reminder.</span>
+        <span class="ui-secondary">View note history</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Automatic suggestion</span>
+        <b>May attend · Unverified</b>
+        <span>No reply recorded.</span>
+        <span class="ui-action">Keep visit unconfirmed</span>
+        <span class="ui-secondary">Correct contact note</span>
+      </div>
+    </div>
+  why: "The note documents a call, not Mira’s plans. The scheduler can check its history and reject the suggestion without changing the note."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Mira Bell · D-1042</div>
+      <b>16 June at 10:30</b>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Contact note</span>
+        <span>Left voicemail reminder.</span>
+        <span class="ui-secondary">View note history</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Attendance</span>
+        <b class="ui-good">Confirmed by Mira</b>
+        <span>Source: contact note</span>
+        <span class="ui-action">Close review</span>
+      </div>
+    </div>
+  risk: "The system credits Mira with a reply she never gave. The next scheduler could skip a needed confirmation call."

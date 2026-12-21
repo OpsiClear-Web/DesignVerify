@@ -1,0 +1,65 @@
+title: "Recover a missing page without a second request"
+lead: "Page 2 of demo batch B62 scanned blank. Intake asks Scanning to replace just that page. The request arrives, but the reply never reaches Intake. Find out who has the work and get the corrected batch back."
+steps:
+  - title: "Send the gap, not the whole batch"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">Intake · B62</b><span>3 scanned pages</span></div>
+        <div class="ui-list">
+          <div class="ui-row"><span>Page 1</span><span>Keep</span></div>
+          <div class="ui-row"><b>Page 2</b><b class="ui-bad">Blank scan</b></div>
+          <div class="ui-row"><span>Page 3</span><span>Keep</span></div>
+        </div>
+        <div class="ui-panel ui-stack"><b>To Scanning</b><span>Request a new scan of page 2 only. Pages 1 and 3 stay in place.</span></div>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Request page 2</span></div>
+      </div>
+    why: "Before handing off the work, Intake can confirm the destination and the one page Scanning should replace."
+    rule: "state-consequences"
+  - title: "Look up the existing request"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">B62 · Page 2</b><span>Intake · 09:08</span></div>
+        <div class="ui-stack"><b>No reply from Scanning</b><span>Receipt unknown. Check B62 before requesting another scan.</span></div>
+        <span class="ui-action">Check B62</span>
+        <div class="ui-panel ui-stack"><span class="ui-sub">Lookup result · 09:09</span><b>Accepted at 09:07</b><span>Scanning has page 2. Intake is waiting for its replacement.</span></div>
+      </div>
+    why: "Looking up B62 reveals that Scanning already accepted the work, so Intake needn’t start a second request."
+    rule: "state-progressive-failure"
+  - title: "Follow the page back to Intake"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">B62 · 09:12</b><span>One request · Completed</span></div>
+        <svg class="ui-plot" viewBox="0 0 220 104" role="img" aria-label="Intake requested page 2 from Scanning. Scanning returned a replacement page 2 to Intake.">
+          <g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="26" width="66" height="52" rx="6"/><rect x="132" y="26" width="86" height="52" rx="6"/><path d="M68 41H129m-8-6 8 6-8 6M132 63H71m8-6-8 6 8 6"/></g>
+          <g fill="currentColor" font-size="16" text-anchor="middle"><text x="110" y="17">Request for page 2</text><text x="35" y="58">Intake</text><text x="175" y="58">Scanning</text><text x="110" y="98">New page 2</text></g>
+        </svg>
+        <div class="ui-panel ui-stack"><b>3 pages · Page 2 replaced</b><span>Pages 1 and 3 unchanged</span></div>
+        <span class="ui-action">Review B62 at Intake</span>
+      </div>
+    why: "The arrows distinguish the request going out from the replacement coming back, so acceptance alone can’t be mistaken for delivery."
+    rule: "shape-edge-direction"
+risk: "Resending after a lost reply can give two people the same job. Closing the case at acceptance instead could leave Intake with a blank page."
+question: "How much of the handoff should Intake see while waiting?"
+options:
+  - title: "Lead with the current owner"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>B62 · Page 2</b><span>Checked at 09:09</span></div>
+        <div class="ui-panel ui-stack"><b>With Scanning</b><span>Accepted at 09:07</span><span>Waiting for a new page 2</span></div>
+        <span class="ui-secondary">Show request history</span>
+        <span class="ui-action">Check B62</span>
+      </div>
+    why: "The owner and outstanding work are easy to spot, but the next shift has to open the history to see when Intake first sent the request."
+    rule: "state-staged-disclosure"
+  - title: "Group the events by desk"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>B62 · Page 2</b><span>Checked at 09:09</span></div>
+        <div class="ui-box ui-stack"><b>Intake</b><span>09:06 · Requested page 2</span><span>09:08 · No reply received</span></div>
+        <div class="ui-panel ui-stack"><b>With Scanning</b><span>09:07 · Accepted request</span><span>Waiting for a new page 2</span></div>
+        <span class="ui-action">Check B62</span>
+      </div>
+    why: "Separate desk histories explain how acceptance and a missing reply can coexist, but put the earlier warning beside the current status."
+    rule: "space-common-region"
+choice: "Start with the current owner for routine checks. Keep both histories visible if staff often pick up unresolved requests from the previous shift."
+check: "Lose the reply after acceptance, then hand the case to a new clerk. At 09:09, ask who must act and whether page 2 is ready. Prefer both histories if they reduce duplicate requests without more false claims of completion. At 09:12 reopen B62 at Intake: verify one request, three pages in order, a readable replacement on page 2 and unchanged pages 1 and 3."

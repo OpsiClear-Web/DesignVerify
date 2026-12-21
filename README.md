@@ -1,35 +1,34 @@
 # DesignVerify
 
-DesignVerify is a field guide and a set of tools for reviewing interfaces **one task at a time**. Compare two designs, find the requirement behind the difference, then decide what to measure or ask someone to try. There’s no overall score or certification of usability, accessibility or compliance.
+DesignVerify helps you turn a concern like “that label looks faint” into a check another person can repeat. Start with what someone needs to do, find the rule that applies, then change the design and repeat the check. A result can expose an error. It can’t tell you which design is best or certify the whole interface.
 
 **[Start with the introduction](https://opsiclear-web.github.io/DesignVerify/)** · [Read the rules as text](views/rules.md) · [Look up a source](views/evidence.md)
 
-## A worked example: can you read 09:12?
+## A worked example: which chart?
 
-**Ticket review.** The [Tokyo → Kyoto ticket](https://opsiclear-web.github.io/DesignVerify/#sample) shows **09:12 on 14 May**, Car 4, seat 8A. Can a traveller read the time and find both seats in the booking?
+Two fictional patients share the name Mira Bell. You left a voicemail about an appointment. Can you read the record number **D-1042** and save the note to the right chart?
 
-1. **Rules.** Open the [contrast rule](https://opsiclear-web.github.io/DesignVerify/views/rules.html#rule-color-contrast). The time is [ordinary text](views/evidence.md#evidence-wcag-1.4.3), so it needs **4.5:1**. On white, the original `#999999` gives **2.85:1**. Even `#777777` falls short at **4.48:1**; don’t round up. The adjusted `#555555` gives **7.46:1**.
-2. **Examples.** Follow **Rail** to [Kyoto departures](https://opsiclear-web.github.io/DesignVerify/views/examples.html#color-contrast). Translucent black looks grey after blending. Check the route label and [focus outline](views/evidence.md#evidence-wcag-1.4.11) separately.
-3. **Screens.** In [My trips](https://opsiclear-web.github.io/DesignVerify/views/examples.html#screen-economy), match 09:12 to **8A and 8B**. Could someone pick the return seats by mistake?
-4. **Journeys.** Follow [the disconnect](https://opsiclear-web.github.io/DesignVerify/views/examples.html#journey). Both seats are in the draft, but the request never left the device. How can you tell neither seat is held?
-5. **Demos.** [Retry the booking in Rail](https://opsiclear-web.github.io/DesignVerify/examples/rail.html?from=journey). Reconnect, check both seats and complete the simulated payment. Do the two tickets match the trip you reviewed?
+```mermaid
+flowchart LR
+    Home --> Rules --> Examples --> Screens --> Journeys --> Demos
+    Examples -->|How to verify| Source
+    Source -->|Back| Examples
+    Demos -->|Back to lesson| Journeys
+```
 
-[Reproduce the contrast measurement locally](docs/measurements.md#inspect-one-page). A ratio alone can’t tell you whether someone can find the right train.
+1. [Darken the record number](https://opsiclear-web.github.io/DesignVerify/#sample) on opaque white. The [contrast rule](https://opsiclear-web.github.io/DesignVerify/views/rules.html#rule-color-contrast) requires **4.5:1** for this [ordinary text](views/evidence.md#evidence-wcag-1.4.3). `#999999` gives **2.85:1**; even `#777777` at **4.48:1** falls short. Never round up. `#555555` gives **7.46:1**. [Repeat the measurement](docs/measurements.md#inspect-one-page).
+2. Follow [Chart review · Medical EHR](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-color-contrast). Compare **Do** and **Avoid**, then open **How to verify** for the test, remedy and WCAG source. Return and [compare the two charts](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-screen-economy). A readable number can still belong to the wrong person.
+3. [Follow the mismatch](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-journey), then [try the demo](https://opsiclear-web.github.io/DesignVerify/examples/ehr.html?from=ehr-journey). Check the birth date and record number. Did **D-1042** get exactly one contact note and **D-2071** none? **Back to lesson** returns to the journey.
+
+This is [interface practice](docs/guide.md#medical-ehr-which-chart), not clinical advice or a compliance assessment.
 
 ## Explore the guide
 
-| Public page | What to do there | Local file |
-| --- | --- | --- |
-| [Introduction](https://opsiclear-web.github.io/DesignVerify/) | Learn how to review a task and interpret the evidence. | `index.html` |
-| [Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html) | Find a requirement by the goal it protects. | `views/rules.html` |
-| [Examples](https://opsiclear-web.github.io/DesignVerify/views/examples.html) | Compare **Do** and **Avoid**, then open **How to verify**. | `views/examples.html` |
-| [Screens](https://opsiclear-web.github.io/DesignVerify/views/screens.html) | See what competes for attention on a whole page. | `views/screens.html` |
-| [Journeys](https://opsiclear-web.github.io/DesignVerify/views/journeys.html) | Follow a choice through later steps and recovery. | `views/journeys.html` |
-| [Demos](https://opsiclear-web.github.io/DesignVerify/demos.html) | Try the task yourself. | `demos.html` |
+**Have a problem in mind?** In [Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html), choose a goal or use **Quick find**. For example, if checkout loses a payment reply, [find the retry rule](https://opsiclear-web.github.io/DesignVerify/views/rules.html#rule-state-duplicate-submission). Can the shopper tell whether one purchase incurred one charge?
 
-**Try another task.** In [Medical EHR](https://opsiclear-web.github.io/DesignVerify/examples/ehr.html), two fictional patients share a name. Compare their dates of birth and record numbers, switch to the matching chart and save the appointment reminder note there. This is [design practice](docs/guide.md#medical-ehr-which-chart), not a clinical safety assessment.
+[Examples](https://opsiclear-web.github.io/DesignVerify/views/examples.html) starts with **Medical EHR** in **All products**. Jump to [Screens](https://opsiclear-web.github.io/DesignVerify/views/screens.html) for a full page, [Journeys](https://opsiclear-web.github.io/DesignVerify/views/journeys.html) for decisions across steps or [Demos](https://opsiclear-web.github.io/DesignVerify/demos.html) to practise. Interactive tasks need JavaScript; the reading pages work without it.
 
-You can also [check a missing payment reply](https://opsiclear-web.github.io/DesignVerify/examples/shop.html), [resume a mix](https://opsiclear-web.github.io/DesignVerify/examples/studio.html) or [repair a field mapping](https://opsiclear-web.github.io/DesignVerify/examples/counterexample.html). Interactive simulations need JavaScript; the reading pages work without it.
+**Try another task.** [Review two seats in Rail](docs/guide.md#rail-are-both-seats-booked), [check a missing payment reply in Online shop](https://opsiclear-web.github.io/DesignVerify/examples/shop.html), [resume a mix in Audio studio](https://opsiclear-web.github.io/DesignVerify/examples/studio.html) or [repair a field mapping](https://opsiclear-web.github.io/DesignVerify/examples/counterexample.html).
 
 **Optional design tools.** Try an effect in the [English–Chinese visual glossary](https://opsiclear-web.github.io/DesignVerify/examples/language.html), [preview a style and export CSS](https://opsiclear-web.github.io/DesignVerify/examples/style.html), or [write a preference brief](https://opsiclear-web.github.io/DesignVerify/examples/preferences.html). In the glossary, select an illustration to run the example or its title to link to it; still illustrations work without JavaScript. A style describes how something could look; a preference records what you want and why. Neither changes a rule, a check or a release decision.
 
@@ -54,15 +53,15 @@ uv run designverify check https://example.com/
 - **`explain RULE`** gives the requirement, rationale, applicability, verification method, evidence and remedy. No project description needed.
 - **`check URL`** needs [Google Chrome](https://www.google.com/chrome/). It inspects a static rendering of one public HTTPS page or a local HTML file. It doesn’t run page scripts, sign in, follow links or exercise the task. [Supported inputs and limits](docs/measurements.md#inspect-one-page).
 
-To use the same commands outside the checkout, run `uv tool install .` at the repository root. Then omit `uv run`. For the local check, save the [sample `departure.html`](docs/measurements.md#inspect-one-page) or substitute your own file:
+To use the same commands outside the checkout, run `uv tool install .` at the repository root. Then omit `uv run`. For the local check, save the [sample `record.html`](docs/measurements.md#inspect-one-page) or substitute your own file:
 
 ```sh
 designverify guide --no-open
-designverify explain color-contrast --json
-designverify check departure.html --touch --json
+designverify explain shape-icons --json
+designverify check record.html --json
 ```
 
-`--touch` adds the local 44 CSS px target minimum; it doesn’t simulate a whole phone.
+Compare `shape-icons` with the [compact toolbar](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-shape-icons--compact-toolbar). On pages with controls, `check --touch` adds the local 44 CSS px target minimum; it doesn’t test hover or keyboard help.
 
 **Read findings, not just the exit code.** `check` exits `1` for any measured **FAIL**, even alongside **UNKNOWN**. It exits `2` for incomplete observations without a failure, invalid input or an unavailable browser. Exit `0` means no failure or unknown in the limited sample; **REVIEW** can still require human judgement.
 

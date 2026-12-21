@@ -1,0 +1,422 @@
+- id: state-contextual-help
+  title: "Check what a contact note will do"
+  lead: "A scheduler has matched Mira Bell’s date of birth and record number. Will recording the voicemail send another reminder?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Mira Bell · D-1042</b><span>Born 12 Feb 1988</span><span>Visit · 16 June at 10:30</span></div>
+      <div class="ui-stack"><b>Contact note</b><span class="ui-field">Left voicemail reminder.</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-secondary">Hide example ▴</span>
+        <span>Already called? Choose <b>Review note</b>. Check for one note and no outgoing messages.</span>
+      </div>
+      <span class="ui-action">Review note</span>
+      <div class="ui-box ui-stack"><span class="ui-label">Review · D-1042</span><b>1 contact note</b><span>0 outgoing messages</span><span class="ui-action">Save note</span></div>
+    </div>
+  why: "The scheduler can close or reopen the example beside the draft, then check the record and message count before saving."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Mira Bell · D-1042</b><span>Born 12 Feb 1988</span><span>Visit · 16 June at 10:30</span></div>
+      <div class="ui-stack"><b>Contact note</b><span class="ui-field">Left voicemail reminder.</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Required tour · 1 of 6</span>
+        <b>Welcome to correspondence</b>
+        <span>First, get to know your inbox.</span>
+        <span class="ui-action">Next: folders</span>
+      </div>
+      <div class="ui-box ui-stack"><b>Review note locked</b><span>Complete the tour to continue.</span></div>
+    </div>
+  risk: "The tour blocks review and starts with folders instead of answering whether the note will send anything."
+
+- id: state-consistent-help
+  title: "Keep the access guide beside the help desk"
+  lead: "On the same workstation, a clerk switches from Appointments to Letters and looks for the access guide in the staff menu."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <b>Appointments · Staff menu</b>
+        <span class="ui-secondary">My profile</span>
+        <div class="ui-line"><span class="ui-toggle">Access guide</span><span class="ui-toggle">Help desk</span></div>
+        <span class="ui-secondary">Sign out</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <b>Letters · Staff menu</b>
+        <span class="ui-secondary">My profile</span>
+        <div class="ui-line"><span class="ui-toggle">Access guide</span><span class="ui-toggle">Help desk</span></div>
+        <span class="ui-secondary">Sign out</span>
+      </div>
+    </div>
+  why: "In both menus, the clerk reaches the guide just after My profile and the help desk just before Sign out."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <b>Appointments · Staff menu</b>
+        <span class="ui-secondary">My profile</span>
+        <div class="ui-line"><span class="ui-toggle">Access guide</span><span class="ui-toggle">Help desk</span></div>
+        <span class="ui-secondary">Sign out</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <b>Letters · Staff menu</b>
+        <span class="ui-secondary">My profile</span>
+        <span class="ui-toggle">Help desk</span>
+        <span class="ui-secondary">Sign out</span>
+        <span class="ui-toggle">Access guide</span>
+      </div>
+    </div>
+  risk: "In Letters the clerk reaches the help desk first and has to look past Sign out for the guide."
+
+- id: state-boundary-data
+  title: "Account for every file in the packet"
+  lead: "A clerk attaches an entrance plan, then selects four more files for a clinic packet that holds three PDFs."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Packet · 0 of 3</b><span class="ui-secondary">Choose PDFs</span></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">1 of 3 files</span>
+        <b>SouthEntranceAccessibleRoute.pdf</b>
+        <span class="ui-secondary">Add files</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">4 more selected</span>
+        <b>3 of 3 files · Packet full</b>
+        <span>Added Map.pdf and Hours.pdf.</span>
+        <span><b>Gate.pdf</b> won’t open. Choose a readable copy.</span>
+        <span><b>Lift.pdf</b> won’t fit. Start another packet.</span>
+        <span class="ui-action">Review 3 files</span>
+      </div>
+    </div>
+  why: "The first filename wraps above Add files. The report names both additions and explains what to do with each omitted file."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Packet · 0 of 3</b><span class="ui-secondary">Choose PDFs</span></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">1 of 3 files</span>
+        <b>SouthEntranceAccess…</b>
+        <span class="ui-secondary">Add files</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">4 more selected</span>
+        <b>3 of 3 files · Packet full</b>
+        <span>Added Map.pdf and Hours.pdf.</span>
+        <span class="ui-tag">Import complete</span>
+        <span class="ui-action">Review 3 files</span>
+      </div>
+    </div>
+  risk: "Import complete leaves the clerk to reconstruct which two files are missing and whether another packet would accept them."
+
+- id: state-gesture-alternative
+  title: "Turn a sideways entrance plan upright"
+  lead: "North points left on a scanned clinic plan. A receptionist using one fingertip wants north at the top."
+  do: |-
+    <div class="sample ui">
+      <b>Entrance plan · Page 1</b>
+      <span>Twist with two fingers or tap:</span>
+      <span class="ui-secondary">Rotate right 90°</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After one tap on Rotate</span>
+        <svg role="img" aria-label="The plan is upright. The north arrow points up and Desk reads left to right." viewBox="0 0 164 164" width="164" height="164" style="justify-self:center">
+          <g stroke="currentColor" stroke-width="2" fill="none">
+            <rect x="18" y="5" width="128" height="154" rx="4"/>
+            <path d="M32 58V143H68M94 143H132V58H32M32 96H62M98 96H132M117 45V19M110 27L117 19L124 27"/>
+          </g>
+          <g fill="currentColor" font-size="17"><text x="91" y="38">N</text><text x="82" y="84" text-anchor="middle">Desk</text></g>
+        </svg>
+      </div>
+    </div>
+  why: "One tap turns the page through the same quarter turn as a clockwise twist."
+  avoid: |-
+    <div class="sample ui">
+      <b>Entrance plan · Page 1</b>
+      <span>Twist with two fingers to rotate.</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After one tap on the plan</span>
+        <svg role="img" aria-label="The plan remains sideways. The north arrow points left and Desk reads bottom to top." viewBox="0 0 164 164" width="164" height="164" style="justify-self:center">
+          <g transform="rotate(-90 82 82)">
+            <g stroke="currentColor" stroke-width="2" fill="none">
+              <rect x="18" y="5" width="128" height="154" rx="4"/>
+              <path d="M32 58V143H68M94 143H132V58H32M32 96H62M98 96H132M117 45V19M110 27L117 19L124 27"/>
+            </g>
+            <g fill="currentColor" font-size="17"><text x="91" y="38">N</text><text x="82" y="84" text-anchor="middle">Desk</text></g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  risk: "A tap leaves north pointing left. The receptionist needs two points of contact to read the plan upright."
+
+- id: state-drag-alternative
+  title: "Extend desk cover to noon"
+  lead: "A rota editor using a stylus wants to extend the 09:00–11:00 reception shift by an hour without dragging its edge."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Reception · 16 June</b><span>09:00–11:00 · 2 hours</span></div>
+      <div class="ui-stack">
+        <span>Drag the edge or tap End.</span>
+        <span class="ui-field">End · 11:00 ▴</span>
+        <div class="ui-line"><span class="ui-toggle">11:00</span><span class="ui-toggle">12:00</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After tapping 12:00</span>
+        <svg class="ui-plot" role="img" aria-label="Cover now spans three hours from 9 to 12." viewBox="0 0 210 62">
+          <path d="M15 34H195M15 27V40M75 27V40M135 27V40M195 27V40" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M15 14H195" stroke="var(--blue)" stroke-width="14"/>
+          <g fill="currentColor" text-anchor="middle" font-size="17"><text x="15" y="58">09</text><text x="75" y="58">10</text><text x="135" y="58">11</text><text x="195" y="58">12</text></g>
+        </svg>
+        <b>09:00–12:00 · 3 hours</b>
+        <span class="ui-action">Review shift</span>
+      </div>
+    </div>
+  why: "Tapping End and then 12:00 changes only the finish time. The extra hour appears on the rota before review."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Reception · 16 June</b><span>09:00–11:00 · 2 hours</span></div>
+      <div class="ui-stack">
+        <span>Drag the edge to set the end.</span>
+        <div class="ui-line"><span class="ui-key">Alt + →</span> Extend by 1 hour</div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After tapping 12:00</span>
+        <svg class="ui-plot" role="img" aria-label="Cover still spans only two hours from 9 to 11. The interval to 12 is empty." viewBox="0 0 210 62">
+          <path d="M15 34H195M15 27V40M75 27V40M135 27V40M195 27V40" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M15 14H135" stroke="var(--blue)" stroke-width="14"/>
+          <g fill="currentColor" text-anchor="middle" font-size="17"><text x="15" y="58">09</text><text x="75" y="58">10</text><text x="135" y="58">11</text><text x="195" y="58">12</text></g>
+        </svg>
+        <b>09:00–11:00 · 2 hours</b>
+        <span class="ui-action">Review shift</span>
+      </div>
+    </div>
+  risk: "The keyboard shortcut doesn’t help with a stylus. Tapping noon on the ruler leaves the last hour uncovered."
+
+- id: state-hover-content
+  title: "Dismiss a filter tip without leaving the filter"
+  lead: "The Show completed tip covers the first appointment. Read the tip, then uncover the time without moving the pointer or keyboard focus."
+  do: |-
+    <div class="sample ui">
+      <b>Appointments · 16 June</b>
+      <span>Hover or focus with Tab</span>
+      <div class="ui-stack" style="gap:0">
+        <span class="ui-secondary ui-focus">Show completed</span>
+        <div class="ui-panel ui-stack">
+          <span>Include visits marked complete.</span>
+          <div class="ui-line"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1V20L7 15L10 21L14 19L11 13H17Z" fill="currentColor"/></svg>Pointer inside tip</div>
+        </div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Esc</span> Pointer stays still</div>
+      <div class="ui-stack" style="gap:0">
+        <span class="ui-secondary ui-focus">Show completed</span>
+        <div class="ui-box ui-stack">
+          <b>09:15 · East reception</b>
+          <div class="ui-line"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1V20L7 15L10 21L14 19L11 13H17Z" fill="currentColor"/></svg>Check-in pending</div>
+        </div>
+      </div>
+    </div>
+  why: "Hover and keyboard focus both open the tip. It stays open as the pointer enters, then Escape reveals 09:15 with focus still on Show completed."
+  avoid: |-
+    <div class="sample ui">
+      <b>Appointments · 16 June</b>
+      <span>Hover or focus with Tab</span>
+      <div class="ui-stack" style="gap:0">
+        <span class="ui-secondary ui-focus">Show completed</span>
+        <div class="ui-panel ui-stack">
+          <span>Include visits marked complete.</span>
+          <div class="ui-line"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1V20L7 15L10 21L14 19L11 13H17Z" fill="currentColor"/></svg>Pointer inside tip</div>
+        </div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Esc</span> Pointer stays still</div>
+      <div class="ui-stack" style="gap:0">
+        <span class="ui-secondary ui-focus">Show completed</span>
+        <div class="ui-panel ui-stack">
+          <span>Include visits marked complete.</span>
+          <div class="ui-line"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M2 1V20L7 15L10 21L14 19L11 13H17Z" fill="currentColor"/></svg>Pointer inside tip</div>
+        </div>
+      </div>
+    </div>
+  risk: "Escape leaves the first row covered. To check the time, the clerk has to move away from the filter."
+
+- id: state-forms
+  title: "Explain the colon in closing time"
+  lead: "A receptionist types 14.30 as the clinic’s closing time and chooses Review hours."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <b>Closing time · Required</b>
+        <span>24-hour time with a colon, like 17:00.</span>
+        <span class="ui-field">&nbsp;</span>
+        <span class="ui-action">Review hours</span>
+      </div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">After Review hours</span>
+        <b>Closing time · Required</b>
+        <span class="ui-field ui-focus">14.30</span>
+        <span class="ui-bad">Closing time uses a dot. Replace it with a colon: 14:30.</span>
+        <span class="ui-sub">On focus: field name, required, invalid, then the correction.</span>
+        <span class="ui-action">Review hours</span>
+      </div>
+    </div>
+  why: "The format is visible before entry. Review returns to the named field with a correction the receptionist can read or hear."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <span class="ui-field ui-sub">Closing time</span>
+        <span class="ui-action">Review hours</span>
+      </div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">After Review hours</span>
+        <span class="ui-field ui-focus">14.30</span>
+        <span class="ui-bad">Invalid hours.</span>
+        <span class="ui-sub">On focus: 14.30, edit.</span>
+        <span class="ui-action">Review hours</span>
+      </div>
+    </div>
+  risk: "The label vanishes when typing starts. Invalid hours could mean a problem with the time itself or just its punctuation."
+
+- id: state-ime-composition
+  title: "Insert the selected character just once"
+  lead: "A clerk uses a Chinese input method to finish the room label 前台 (front desk) by choosing 台 for the syllable tai."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Room label · Pinyin</b>
+        <span class="ui-field" lang="zh-Hans">前<u>tai</u></span>
+        <div class="ui-line" lang="zh-Hans"><span class="ui-toggle is-on">✓ 台</span><span class="ui-toggle">太</span><span class="ui-toggle">抬</span></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Space</span> Choose 台</div>
+      <div class="ui-stack" style="gap:var(--sm)"><span class="ui-field ui-focus" lang="zh-Hans">前台</span><span class="ui-action">Save label</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After Save label</span><b lang="zh-Hans">前台</b></div>
+    </div>
+  why: "Space commits 台 once and leaves the label editable. Only Save label updates the room directory."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Room label · Pinyin</b>
+        <span class="ui-field" lang="zh-Hans">前<u>tai</u></span>
+        <div class="ui-line" lang="zh-Hans"><span class="ui-toggle is-on">✓ 台</span><span class="ui-toggle">太</span><span class="ui-toggle">抬</span></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Space</span> Choose 台</div>
+      <div class="ui-stack" style="gap:var(--sm)"><span class="ui-field ui-focus" lang="zh-Hans">前台台</span><span class="ui-action">Save label</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After Save label</span><b lang="zh-Hans">前台台</b></div>
+    </div>
+  risk: "One candidate selection inserts 台 twice, and the duplicate survives in the saved room label."
+
+- id: state-input-normalization
+  title: "Preserve the tilde in a roster name"
+  lead: "An interpreter enters Muñoz in the staff directory. The clinic already has an interpreter listed as Munoz."
+  do: |-
+    <div class="sample ui">
+      <b>Interpreter R18 · Family name</b>
+      <div class="ui-grid">
+        <div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field">Muñoz</span></div>
+        <div class="ui-stack"><span class="ui-label">Pasted</span><span class="ui-field">Muñoz</span></div>
+      </div>
+      <div class="ui-row"><span>Submitted either way</span><b>Muñoz</b></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Directory reopened</span>
+        <div class="ui-row"><span>R12</span><b>Munoz</b></div>
+        <div class="ui-row"><span>R18</span><b>Muñoz</b></div>
+      </div>
+    </div>
+  why: "Typing and pasting both preserve the spelling through submission and reload, so the two directory entries remain distinct."
+  avoid: |-
+    <div class="sample ui">
+      <b>Interpreter R18 · Family name</b>
+      <div class="ui-grid">
+        <div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field">Muñoz</span></div>
+        <div class="ui-stack"><span class="ui-label">Pasted</span><span class="ui-field">Muñoz</span></div>
+      </div>
+      <div class="ui-row"><span>Submitted either way</span><b>Muñoz</b></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Directory reopened</span>
+        <div class="ui-row"><span>R12</span><b>Munoz</b></div>
+        <div class="ui-row"><span>R18</span><b>Munoz</b></div>
+      </div>
+    </div>
+  risk: "The spelling looks right at submission, but the directory silently changes ñ to n. Only the staff numbers now distinguish the entries."
+
+- id: state-accessible-authentication
+  title: "Offer a way past a memory question"
+  lead: "After signing in with a password manager, a scheduler can’t recall which clinic name they gave at enrolment."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Staff sign-in · Step 1</b><span>Password filled by manager</span><span class="ui-tag">Accepted</span></div>
+      <div class="ui-box ui-stack">
+        <b>Step 2 · Verify identity</b>
+        <span>What was your first clinic?</span>
+        <span class="ui-field">&nbsp;</span>
+        <span class="ui-secondary">Check answer</span>
+        <span class="ui-action">Use staff key instead</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After touching the registered key</span><b>Signed in · Reception</b></div>
+    </div>
+  why: "The password manager handles the first step. The registered key completes the second without recalling or transcribing an answer."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Staff sign-in · Step 1</b><span>Password filled by manager</span><span class="ui-tag">Accepted</span></div>
+      <div class="ui-box ui-stack">
+        <b>Step 2 · Verify identity</b>
+        <span>What was your first clinic?</span>
+        <span class="ui-field">&nbsp;</span>
+        <span class="ui-secondary">Check answer</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Answer required</span><b>Enter the exact name used at enrolment.</b></div>
+    </div>
+  risk: "The first step works with an aid, but the only route through the second still depends on memory."
+
+- id: state-redundant-entry
+  title: "Carry the request number through reconnect"
+  lead: "The connection drops between opening an interpreter request and attaching its appointment letter. The same request resumes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><span class="ui-label">1 · Request opened</span><b>Reference INT-409</b><span>Interpreter · East desk</span></div>
+      <span class="ui-tag">Reconnected</span>
+      <div class="ui-panel ui-stack">
+        <b>2 · Attach letter</b>
+        <span>Request reference</span>
+        <span class="ui-field">INT-409</span>
+        <span class="ui-sub">Filled from step 1</span>
+        <span>File · VisitLetter.pdf</span>
+        <span class="ui-action">Review attachment</span>
+      </div>
+    </div>
+  why: "The reference issued in step one is still valid. The clerk can check it beside the letter without copying it back into the form."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><span class="ui-label">1 · Request opened</span><b>Reference INT-409</b><span>Interpreter · East desk</span></div>
+      <span class="ui-tag">Reconnected</span>
+      <div class="ui-panel ui-stack">
+        <b>2 · Attach letter</b>
+        <span>Request reference</span>
+        <span class="ui-field">&nbsp;</span>
+        <span class="ui-sub">Retype the reference from step 1.</span>
+        <span>File · VisitLetter.pdf</span>
+        <span class="ui-action">Review attachment</span>
+      </div>
+    </div>
+  risk: "The resumed form makes the clerk retrieve and retype a number the clinic just issued, risking a link to the wrong request."
+
+- id: state-input-preservation
+  title: "Keep the roster edits, not the expired code"
+  lead: "A coordinator changes the Saturday desk roster. The one-time approval code expires before the update goes through."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><b>Saturday · Before save</b><span>Desk: East</span><span>Staff on duty: 3</span><span>Approval code: ••••••</span></div>
+      <b class="ui-bad">Code expired. Roster not saved.</b>
+      <div class="ui-stack">
+        <b>Desk</b><span class="ui-field">East ▾</span>
+        <b>Staff on duty</b><span class="ui-field">3</span>
+        <b>Approval code</b><span class="ui-field">&nbsp;</span>
+        <span>Enter a new code from your staff device.</span>
+      </div>
+      <span class="ui-action">Retry save</span>
+    </div>
+  why: "East and the count of three stay editable. Only the expired code is cleared, and the form explains where to get a new one."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><b>Saturday · Before save</b><span>Desk: East</span><span>Staff on duty: 3</span><span>Approval code: ••••••</span></div>
+      <b class="ui-bad">Code expired. Roster not saved.</b>
+      <div class="ui-stack">
+        <b>Desk</b><span class="ui-field">Choose a desk ▾</span>
+        <b>Staff on duty</b><span class="ui-field">&nbsp;</span>
+        <b>Approval code</b><span class="ui-field">••••••</span>
+        <span>Code saved for retry.</span>
+      </div>
+      <span class="ui-action">Retry save</span>
+    </div>
+  risk: "The coordinator must rebuild the roster entry, but the form has stored the one value that cannot be reused."

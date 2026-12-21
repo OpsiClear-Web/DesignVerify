@@ -10,7 +10,7 @@ Install [Google Chrome](https://www.google.com/chrome/). From the checkout use [
 
 ```sh
 uv run designverify check https://example.com/
-uv run designverify check departure.html --touch --json
+uv run designverify check record.html --json
 uv run designverify explain color-contrast
 ```
 
@@ -20,19 +20,28 @@ The input is **one static HTML document**, not a crawl or a tour of a running ap
 - **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Use relative `.css` links in the same directory or its subdirectories, not absolute paths or parent directories. Symbolic links, junctions and network shares aren't supported.
 - **Both:** page scripts don't run. Images and web fonts aren't loaded. The checker doesn't sign in, activate controls or submit forms. For a script-rendered view, inspect a representative static export and test the running interface separately. A blocked dependency can change what renders.
 
-To reproduce the colour pair from the [09:12 example](../README.md#a-worked-example-can-you-read-0912), save this static input as `departure.html`:
+To isolate the text in the [chart review](../README.md#a-worked-example-which-chart), save this fictional record number on opaque white as `record.html`:
 
 ```html
 <!doctype html>
 <html lang="en">
-<title>Departure time</title>
+<title>Demo record number</title>
 <body style="background:#fff; color:#999999; font:400 16px Roboto, sans-serif">
-<p>09:12</p>
+<p>D-1042</p>
 </body>
 </html>
 ```
 
-Run `uv run designverify check departure.html`. Compare the ordinary text with 4.5:1, not the 3:1 large-text minimum. Change only the ink to `#555555` and rerun. This isolates the text pair; it doesn't reproduce the original controls, their focus states or the task.
+Run `uv run designverify check record.html`. Change only the ink and rerun for each row. The [home example](../index.html#sample) uses ordinary text, so compare the **unrounded** ratio with **4.5:1**, not the 3:1 large-text minimum.
+
+| Ink on `#ffffff` | Ratio for display | Meets 4.5:1? |
+| --- | --- | --- |
+| `#999999` | 2.85:1 | No |
+| `#777777` | 4.48:1 | No |
+| `#767676` | 4.54:1 | Yes |
+| `#555555` | 7.46:1 | Yes |
+
+This isolates one colour pair. It doesn't test the slider, focus states or whether someone can [choose the right chart](guide.md#medical-ehr-which-chart).
 
 ### Interpret the findings
 
@@ -316,15 +325,15 @@ Name every repeated mechanism once. Each must appear on both pages with at least
 
 ### Motion and reversal
 
-In this synthetic `time-motion` example, `before` is the approved **instant end state**, not the state before opening the ticket. Compare the same checkpoint after the same actions with reduced motion. Keep every functional key and omit none.
+In this synthetic `time-motion` example, `before` is the approved **instant end state**, not the state before expanding [appointment details](../views/examples.html#ehr-time-motion). Compare the same checkpoint after the same actions with reduced motion. Keep every functional key and omit none.
 
 `PLAN.json`:
 
 ```json
 {
   "time-motion": {"open-reduced": {
-    "before": {"ticket":"Hikari-7A","view":"open","focus":"toggle"},
-    "keep": ["ticket","view","focus"], "omit": []
+    "before": {"appointment":"A-16","view":"open","focus":"details"},
+    "keep": ["appointment","view","focus"], "omit": []
   }},
   "time-interruption": {"reverse": {
     "start": "closed", "end": "closed",
@@ -339,7 +348,7 @@ In this synthetic `time-motion` example, `before` is the approved **instant end 
 ```json
 {
   "time-motion": {"open-reduced": {
-    "after": {"ticket":"Hikari-7A","view":"open","focus":"toggle"}
+    "after": {"appointment":"A-16","view":"open","focus":"details"}
   }},
   "time-interruption": {"reverse": {
     "steps": [["closed","open","open"],["open","close","closed"],["closed","late-open-callback","closed"]]
@@ -347,4 +356,4 @@ In this synthetic `time-motion` example, `before` is the approved **instant end 
 }
 ```
 
-In the separate reversal trial, close mid-transition and deliver the stale callback. The last step is a self-loop: the ticket stays closed. Change only its observed destination to `open` and rerun `uv run tools/formal.py PLAN.json OBSERVED.json` to see a failure. Also test without a completion event. Matching records don’t show whether motion played, a stale frame appeared or the control remained usable.
+In the separate reversal trial, press **Details** again mid-transition and deliver the stale callback. The last step is a self-loop: the summary stays closed. Change only its observed destination to `open` and rerun `uv run tools/formal.py PLAN.json OBSERVED.json` to see a failure. Also test without a completion event. Matching records don’t show whether motion played, a stale frame appeared or the control remained usable.

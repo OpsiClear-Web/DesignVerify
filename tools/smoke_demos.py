@@ -9,9 +9,10 @@ import wave
 from playwright.sync_api import expect, sync_playwright
 
 from policy import LIMITS
-from smoke import GUIDE, REVIEW, ROOT, TRIAL
+from smoke import GUIDE, REVIEW, ROOT, TRIAL, filter_product
 
 HOME = (ROOT / "index.html").as_uri()
+RULES = (ROOT / "views/rules.html").as_uri()
 DIRECTORY = (ROOT / "demos.html").as_uri()
 DEMOS = (ROOT / "examples").as_uri()
 
@@ -44,7 +45,7 @@ def navigation(page, current='Demos', state='location'):
     expect(active).to_have_attribute('aria-current', state)
     expect(links).to_have_text(['DesignVerify', 'Rules', 'Examples', 'Screens', 'Journeys', 'Demos'])
     assert links.evaluate_all('links => links.map(a => a.href)') == [
-        HOME, (ROOT / 'views/rules.html').as_uri(), GUIDE, (ROOT / 'views/screens.html').as_uri(),
+        HOME, RULES, GUIDE, (ROOT / 'views/screens.html').as_uri(),
         (ROOT / 'views/journeys.html').as_uri(), DIRECTORY,
     ], page.url
 
@@ -64,26 +65,20 @@ def reading(page, grey, ratio, verdict):
     expect(page.locator('#sample')).to_have_css('color', f'rgb({grey}, {grey}, {grey})')
     expect(page.locator('#hex')).to_have_text('#' + f'{grey:02x}' * 3)
     expect(page.locator('#ratio')).to_have_text(f'{ratio:.2f}:1')
-    shows(page, '.observation', '09:12 on white', verdict)
+    shows(page, '.observation', 'D-1042 on white', verdict)
 
 
 def introduction(page, *, interactive):
     page.goto(HOME)
     navigation(page, 'DesignVerify', 'page')
     layout(page, 'h1, #contrast', stacked=False)
-    expect(page.get_by_role('link', name='Start the ticket review', exact=True)).to_have_attribute(
-        'href', 'views/rules.html#rule-color-contrast')
-    expect(page.get_by_role('link', name='Browse all rules', exact=True)).to_have_attribute('href', 'views/rules.html')
-    assert page.locator('.path ol a').evaluate_all("links => links.map(a => a.getAttribute('href'))") == [
-        'views/rules.html#rule-color-contrast', 'views/examples.html#color-contrast',
-        'views/examples.html#screen-economy', 'views/examples.html#journey', 'examples/rail.html?from=journey',
-    ]
     expect(page.locator('#minimum')).to_have_text(str(LIMITS['text_ratio']))
+    expect(page.locator('#sample')).to_have_text('D-1042')
     expect(page.locator('#sample')).to_have_css('background-color', 'rgb(255, 255, 255)')
     shows(page, '#contrast', 'Original', '2.85:1', 'Ordinary text')
     reading(page, 85, 7.46, 'Meets minimum')
     if interactive:
-        slider = page.get_by_role('slider', name='Darken the time')
+        slider = page.get_by_role('slider', name='Darken the record number')
         slider.press('Home')
         reading(page, 153, 2.85, 'Below minimum')
         # Adjacent grey shades straddle the ordinary-text minimum.
@@ -93,23 +88,39 @@ def introduction(page, *, interactive):
         reading(page, 118, 4.54, 'Meets minimum')
         slider.press('End')
         reading(page, 0, 21, 'Meets minimum')
-        enter(page, '.site-header a[href="demos.html"]')
-        expect(page).to_have_url(DIRECTORY)
     else:
         expect(page.locator('input:visible')).to_have_count(0)
-        page.get_by_role('link', name='Glossary, style and preferences').press('Enter')
-        expect(page).to_have_url(DIRECTORY + '#tools')
-        expect(page.get_by_role('heading', name='Design tools')).to_be_in_viewport()
+    chart_review(page, interactive=interactive)
+    if not interactive:
+        page.get_by_role('link', name='DesignVerify', exact=True).press('Enter')
+        enter(page, 'main a[href$="#rule-state-duplicate-submission"]')
+        expect(page.locator('#rule-state-duplicate-submission')).to_be_in_viewport()
+        enter(page, '#rule-state-duplicate-submission a[href$="#shop-state-duplicate-submission"]')
+        expect(page.locator('#shop-state-duplicate-submission h2')).to_be_in_viewport()
+        enter(page, '#shop-state-duplicate-submission .basis summary')
+        expect(page.locator('#shop-state-duplicate-submission .verification')).to_be_visible()
+    page.get_by_role('link', name='Demos', exact=True).press('Enter')
+    expect(page).to_have_url(DIRECTORY)
     navigation(page, 'Demos', 'page')
     tasks = page.get_by_role('navigation', name='Practice tasks')
-    for title, demo in [('Rail', 'rail'), ('Online shop', 'shop'), ('Audio studio', 'studio'),
-                        ('Field mapping', 'counterexample'), ('Medical EHR', 'ehr')]:
+    for title, demo in [('Medical EHR', 'ehr'), ('Rail', 'rail'), ('Online shop', 'shop'),
+                        ('Audio studio', 'studio'), ('Field mapping', 'counterexample')]:
         task = tasks.get_by_role('link', name=re.compile(rf'^{title}\b'))
         expect(task).to_have_attribute('href', f'examples/{demo}.html')
     tools = page.get_by_role('navigation', name='Design tools')
     for tool in ('language', 'style', 'preferences'):
         expect(tools.get_by_role('link', name=f'Design {tool}')).to_have_attribute('href', f'examples/{tool}.html')
     layout(page, '.destinations a', stacked=False)
+
+
+def open_task(page, product):
+    tasks = page.get_by_role('navigation', name='Practice tasks')
+    if product == 'ehr':
+        tasks.get_by_role('link').first.click()
+    else:
+        tasks.locator(f'a[href="examples/{product}.html"]').press('Enter')
+    expect(page).to_have_url(f'{DEMOS}/{product}.html')
+    navigation(page)
 
 
 def tool_resets(page):
@@ -183,28 +194,85 @@ def glossary(page, *, interactive):
     enter(page, 'a[href="../demos.html"]')
 
 
-def ticket_review(page):
-    page.get_by_role('link', name='Start the ticket review', exact=True).press('Enter')
-    expect(page).to_have_url((ROOT / 'views/rules.html').as_uri() + '#rule-color-contrast')
+def contrast_review(page, product, *, interactive, filtered=False):
+    expect(page).to_have_url(RULES + '#rule-color-contrast')
     navigation(page, 'Rules', 'page')
     rule = page.locator('#rule-color-contrast')
     expect(rule).to_be_in_viewport()
-    rule.get_by_role('link', name=re.compile(r'^Ticket review · Rail:')).press('Enter')
-    expect(page).to_have_url(GUIDE + '#color-contrast')
+    if product == 'ehr':
+        case = rule.get_by_role('link').first
+        expect(case).to_have_accessible_name(re.compile(r'^Chart review · Medical EHR:'))
+        prefix = 'ehr-'
+    else:
+        case = rule.get_by_role('link', name=re.compile(r'\bRail:'))
+        prefix = ''
+    case.press('Enter')
+    lesson = prefix + 'color-contrast'
+    expect(page).to_have_url(GUIDE + '#' + lesson)
     navigation(page, 'Examples', 'page')
-    expect(page.locator('#color-contrast h2')).to_be_in_viewport()
-    for source, target, level in [('color-contrast', 'screen-economy', 'Screens'),
-                                  ('screen-economy', 'journey', 'Journeys')]:
+    expect(page.locator(f'#{lesson} h2')).to_be_in_viewport()
+    basis = page.locator(f'#{lesson} .basis')
+    summary = basis.locator('summary')
+    expect(summary).to_have_text('How to verify')
+    summary.press('Enter')
+    expect(basis.locator('.verification')).to_be_visible()
+    citation = basis.locator('a[href="#evidence-wcag-1.4.3"]')
+    citation.press('Enter')
+    expect(page.locator('[id="evidence-wcag-1.4.3"]')).to_be_in_viewport()
+    if interactive:
+        enter(page, '#reference-back')
+        expect(citation).to_be_focused()
+    else:
+        page.go_back()
+        expect(citation).to_be_visible()
+    expect(page).to_have_url(GUIDE + '#' + lesson)
+    if filtered:
+        filter_product(page, product, lesson)
+
+    screen, journey = prefix + 'screen-economy', prefix + 'journey'
+    for source, target, level in [(lesson, screen, 'Screens'), (screen, journey, 'Journeys')]:
         enter(page, f'#{source} a[href="#{target}"]')
         expect(page).to_have_url(GUIDE + '#' + target)
-        navigation(page, level)
         heading = page.locator(f'#{target} h2')
-        expect(heading).to_be_focused()
+        if interactive:
+            navigation(page, level)
+            expect(heading).to_be_focused()
         expect(heading).to_be_in_viewport()
 
-    enter(page, '#journey .try-demo')
-    expect(page).to_have_url(DEMOS + '/rail.html?from=journey')
+    enter(page, f'#{journey} .try-demo')
+    query = f'&product={product}' if filtered else ''
+    expect(page).to_have_url(f'{DEMOS}/{product}.html?from={journey}{query}')
     navigation(page)
+
+
+def chart_review(page, *, interactive, filtered=False):
+    page.get_by_role('link', name='Read the contrast rule', exact=True).press('Enter')
+    contrast_review(page, 'ehr', interactive=interactive, filtered=filtered)
+    shows(page, '#request', 'Mira Bell', '12 Feb 1988', 'D-1042')
+    shows(page, '#open-chart', 'Mira Bell', '3 Nov 1970', 'D-2071')
+    if interactive:
+        enter(page, '#check-chart')
+        shows(page, '#status', 'Nothing saved')
+        enter(page, '#choose-chart', '#chart-match', '#check-chart')
+        shows(page, '#review', 'D-1042', 'voicemail reminder', '16 June at 10:30', 'won’t send a message')
+        enter(page, '#save-note')
+        shows(page, '#status', '1 contact note', 'D-1042', 'D-2071 unchanged')
+        page.get_by_role('link', name='Back to lesson', exact=True).press('Enter')
+    else:
+        shows(page, '.work', 'Nothing saved', 'D-2071 stays unchanged')
+        enter(page, '[data-return]')
+    expect(page).to_have_url(GUIDE + '#ehr-journey')
+    expect(page.locator('#ehr-journey h2')).to_be_in_viewport()
+    if interactive:
+        # Journeys span products. The example linked from the journey reveals the saved filter.
+        enter(page, '#example-link')
+        expect(page.locator('.lesson:visible')).to_have_attribute('data-domain', 'ehr')
+        expect(page.locator('#reading-scope')).to_have_text('Medical EHR' if filtered else 'All products')
+
+
+def ticket_review(page):
+    page.goto(RULES + '#rule-color-contrast')
+    contrast_review(page, 'rail', interactive=True)
     enter(page, '#reconnect', '#check-seats')
     shows(page, '#pair', 'Car 4', '8A', '8B')
     enter(page, '#pay', '#tickets')
@@ -465,9 +533,9 @@ def main():
         plain = browser.new_page(offline=True, java_script_enabled=False)
         introduction(plain, interactive=False)
         glossary(plain, interactive=False)
-        for product, anchor in [('rail', 'journey'), ('shop', 'shop-journey'), ('studio', 'studio-journey'),
-                                ('ehr', 'state-direct-links')]:
-            enter(plain, f'a[href="examples/{product}.html"]')
+        for product, anchor in [('ehr', 'ehr-journey'), ('rail', 'journey'), ('shop', 'shop-journey'),
+                                ('studio', 'studio-journey')]:
+            open_task(plain, product)
             fits(plain)
             if product == 'ehr':
                 shows(plain, '.work', 'Mira Bell', '12 Feb 1988', 'D-1042', '3 Nov 1970', 'D-2071', 'Nothing saved')
@@ -492,13 +560,13 @@ def main():
         page.get_by_role('link', name='DesignVerify', exact=True).press('Enter')
         expect(page).to_have_url(HOME)
         layout(page, 'h1, #contrast', stacked=True)
-        page.get_by_role('slider', name='Darken the time').press('Home')
+        page.get_by_role('slider', name='Darken the record number').press('Home')
         reading(page, 153, 2.85, 'Below minimum')
         fits(page)
+        chart_review(page, interactive=True, filtered=True)
         ticket_review(page)
-        for product, run in [('rail', rail), ('shop', shop), ('studio', studio), ('ehr', ehr)]:
-            enter(page, f'a[href="examples/{product}.html"]')
-            navigation(page)
+        for product, run in [('ehr', ehr), ('rail', rail), ('shop', shop), ('studio', studio)]:
+            open_task(page, product)
             page.set_viewport_size(desktop)
             fits(page)
             page.set_viewport_size(phone)
@@ -506,8 +574,7 @@ def main():
             run(page)
             page.get_by_role('link', name='Demos', exact=True).press('Enter')
             expect(page).to_have_url(DIRECTORY)
-        enter(page, 'a[href="examples/counterexample.html"]')
-        navigation(page)
+        open_task(page, 'counterexample')
         fits(page)
         page.get_by_role('link', name='Examples', exact=True).press('Enter')
         expect(page).to_have_url(re.compile('^' + re.escape(GUIDE) + '(#|$)'))

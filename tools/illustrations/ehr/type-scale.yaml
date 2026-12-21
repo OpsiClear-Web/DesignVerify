@@ -1,0 +1,527 @@
+- id: type-body-size
+  title: "Read why the chart won’t save"
+  lead: "The clerk needs to recover a blocked contact note. The bars model Inter’s lowercase x at 55 cm and 96 CSS px per inch, not the font on your screen."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <b>Save blocked · D-2071</b>
+        <p style="font-size:14px;line-height:1.5">The birth date doesn’t match. Choose the chart for Mira Bell born 12&nbsp;Feb&nbsp;1988.</p>
+      </div>
+      <span class="ui-action">Choose chart</span>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Body · 14&nbsp;px</span><b>0.21°</b></div>
+        <svg role="img" aria-label="The modelled x-height of 0.21 degrees reaches past the 0.20 degree target." width="192" height="22" viewBox="0 0 192 22"><rect y="5" width="168.5" height="12" fill="var(--blue)"/><path d="M160 0V22" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="ui-sub">Mark: 0.20° x-height</span>
+      </div>
+    </div>
+  why: "At the profile’s 14 px body size, the model clears the local target. Ask the clerk to read back the birth date before choosing a chart."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <b>Save blocked · D-2071</b>
+        <p style="font-size:12px;line-height:1.5">The birth date doesn’t match. Choose the chart for Mira Bell born 12&nbsp;Feb&nbsp;1988.</p>
+      </div>
+      <span class="ui-action">Choose chart</span>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Micro · 12&nbsp;px</span><b>0.18°</b></div>
+        <svg role="img" aria-label="The modelled x-height of 0.18 degrees falls short of the 0.20 degree target." width="192" height="22" viewBox="0 0 192 22"><rect y="5" width="144.4" height="12" fill="var(--blue)"/><path d="M160 0V22" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="ui-sub">Mark: 0.20° x-height</span>
+      </div>
+    </div>
+  risk: "Using the 12 px micro role for recovery text puts the instruction below target. The clerk can see the block yet miss which Mira Bell to choose."
+
+- id: type-caps-size
+  title: "Tell FILED from FAILED in the import log"
+  lead: "Find the form that needs another upload. The default profile models Inter capitals at 55 cm and 96 CSS px per inch."
+  do: |-
+    <div class="sample ui">
+      <b>Form imports</b>
+      <div class="ui-list">
+        <div class="ui-row"><span>Form F-31</span><span class="ui-label" style="font-size:11px">Filed</span></div>
+        <div class="ui-row"><span>Form F-32</span><span class="ui-label" style="font-size:11px">Failed</span></div>
+        <div class="ui-row"><span>Form F-33</span><span class="ui-label" style="font-size:11px">Filed</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Cap height · 11&nbsp;px type</span><b>0.22°</b></div>
+        <span class="ui-sub">Target: at least 0.20°</span>
+      </div>
+    </div>
+  why: "The 11 px eyebrow clears the cap target. Still test all three readings: count wrong and unanswered labels out of three per reader."
+  avoid: |-
+    <div class="sample ui">
+      <b>Form imports</b>
+      <div class="ui-list">
+        <div class="ui-row"><span>Form F-31</span><span class="ui-label" style="font-size:9px">Filed</span></div>
+        <div class="ui-row"><span>Form F-32</span><span class="ui-label" style="font-size:9px">Failed</span></div>
+        <div class="ui-row"><span>Form F-33</span><span class="ui-label" style="font-size:9px">Filed</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Cap height · 9&nbsp;px type</span><b>0.18°</b></div>
+        <span class="ui-sub">Target: at least 0.20°</span>
+      </div>
+    </div>
+  risk: "At 9 px the capitals fall below target. Missing the extra A in FAILED would leave F-32 out of the next upload."
+
+- id: type-scale-step
+  title: "Separate a routing request from its import stamp"
+  lead: "A clerk reads the next task for referral R-28. Compare body and micro, the default profile’s two mixed-case roles at weight 400."
+  do: |-
+    <div class="sample ui">
+      <b>Referral R-28</b>
+      <div class="ui-box ui-stack" style="font-weight:400">
+        <span style="font-size:14px">Route to the East desk.</span>
+        <span style="font-size:12px">Imported by the West desk</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span>Body ÷ micro</span>
+        <b>14&nbsp;px ÷ 12&nbsp;px ≈ 1.167×</b>
+        <span class="ui-sub">Minimum step: 1.125×</span>
+      </div>
+    </div>
+  why: "The 14-to-12 step clears the local minimum. Hold weight and alignment still and ask which desk should receive the referral."
+  avoid: |-
+    <div class="sample ui">
+      <b>Referral R-28</b>
+      <div class="ui-box ui-stack" style="font-weight:400">
+        <span style="font-size:14px">Route to the East desk.</span>
+        <span style="font-size:13px">Imported by the West desk</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span>Body ÷ proposed micro</span>
+        <b>14&nbsp;px ÷ 13&nbsp;px ≈ 1.077×</b>
+        <span class="ui-sub">Minimum step: 1.125×</span>
+      </div>
+    </div>
+  risk: "Raising only the import stamp to 13 px leaves less than the intended step. West can look as important as the destination, East."
+
+- id: type-role-count
+  title: "Scan for the next callback, not the last edit"
+  lead: "Two desks have asked for calls. Find which request comes due first, even though the other was edited more recently."
+  do: |-
+    <div class="sample ui" style="font-size:14px">
+      <div style="font-size:18px;font-weight:600">Callbacks</div>
+      <div class="ui-list">
+        <div class="ui-stack">
+          <span class="ui-label" style="font-size:11px">Records</span>
+          <b style="font-size:16px">Return a form</b>
+          <span>Call by 11:00</span>
+          <span class="ui-sub" style="font-size:12px">Edited at 09:45</span>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label" style="font-size:11px">Bookings</span>
+          <b style="font-size:16px">Move a visit</b>
+          <span>Call by 10:15</span>
+          <span class="ui-sub" style="font-size:12px">Edited at 09:20</span>
+        </div>
+      </div>
+    </div>
+  why: "Five roles do five jobs: paneHeading names the queue, eyebrow the desk, cardTitle the task, body the deadline and micro the edit stamp. Compare the two Call by lines."
+  avoid: |-
+    <div class="sample ui" style="font-size:14px">
+      <div style="font-size:18px;font-weight:600">Callbacks</div>
+      <div class="ui-list">
+        <div class="ui-stack">
+          <span class="ui-label" style="font-size:11px">Records</span>
+          <b style="font-size:16px">Return a form</b>
+          <span>Call by 11:00</span>
+          <span class="ui-sub" style="font-size:12px">Edited at 09:45</span>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label" style="font-size:11px">Bookings</span>
+          <b style="font-size:16px">Move a visit</b>
+          <span class="ui-sub" style="font-size:12px">Call by 10:15</span>
+          <span>Edited at 09:20</span>
+        </div>
+      </div>
+    </div>
+  risk: "The role count still looks right. Swapping body and micro on the second request makes 09:20 look like a missed deadline instead of an edit time."
+
+- id: type-card-tiers
+  title: "Keep both identifiers together on a chart card"
+  lead: "The 16 June reminder belongs to Mira Bell, born 12 Feb 1988, demo MRN D-1042. Check the chart offered as a match."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:11px">Chart match</span>
+        <b style="font-size:16px">Mira Bell</b>
+        <div class="ui-stack" style="font-size:14px">
+          <span>Born 12&nbsp;Feb&nbsp;1988</span>
+          <span>MRN D-1042</span>
+        </div>
+      </div>
+      <span class="ui-action">Review match</span>
+    </div>
+  why: "Three tiers are enough. The category and name introduce the card, then the birth date and record number share one readable detail style across two lines."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:11px">Chart match</span>
+        <b style="font-size:16px">Mira Bell</b>
+        <div class="ui-stack" style="font-size:14px">
+          <span>Born 12&nbsp;Feb&nbsp;1988</span>
+          <span class="ui-sub" style="font-size:12px">MRN D-1042</span>
+        </div>
+      </div>
+      <span class="ui-action">Review match</span>
+    </div>
+  risk: "The fourth tier makes D-1042 look like optional metadata. A clerk comparing two charts with the same name could stop after the date."
+
+- id: type-face
+  title: "Try the desk typeface on Cole and Cale"
+  lead: "A receptionist locates a sealed envelope for Ana Cale in an alphabetical pickup list. Compare the same names in each candidate face."
+  do: |-
+    <div class="sample ui">
+      <b>Envelope pickup</b>
+      <div class="ui-list" style="font:14px/1.4 Inter,system-ui,sans-serif">
+        <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
+        <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-sub">Second candidate</span>
+        <div class="ui-list" style="font:14px/1.4 Georgia,serif">
+          <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
+          <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+        </div>
+      </div>
+    </div>
+  why: "Try both faces at the list’s 14 px size. Check which fonts loaded, alternate the order across readers and count wrong or missing shelf answers out of all attempts per face."
+  avoid: |-
+    <div class="sample ui">
+      <b>Envelope pickup</b>
+      <div class="ui-list" style="font:14px/1.4 Inter,system-ui,sans-serif">
+        <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
+        <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-sub">Second candidate</span>
+        <div class="ui-list" style="font:22px/1.4 Georgia,serif">
+          <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
+          <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "Enlarging the second candidate to 22 px makes its a and o easier to inspect. That comparison can’t tell you which face helps readers avoid shelf D at list size."
+
+- id: type-glyph-distinct
+  title: "Score a batch of scan IDs exactly"
+  lead: "Two clerks each copy two case-sensitive attachment IDs at the desk’s smallest ID size, 14 px. These are fictional test results."
+  do: |-
+    <div class="sample ui" style="font-size:14px">
+      <b>Scan IDs · 4 assigned</b>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Clerk</th><th scope="col">Scan</th><th scope="col">Entry</th><th class="ui-num" scope="col">Score</th></tr></thead>
+        <tbody style="font-family:'JetBrains Mono',var(--mono);font-variant-numeric:slashed-zero">
+          <tr><th scope="row">A</th><td>1OlI0</td><td>1OlI0</td><td class="ui-num">1</td></tr>
+          <tr><th scope="row">A</th><td>0I1lO</td><td>0I1lO</td><td class="ui-num">1</td></tr>
+          <tr><th scope="row">B</th><td>lI0O1</td><td><u>1</u>I0<u>0</u>1</td><td class="ui-num">0</td></tr>
+          <tr><th scope="row">B</th><td>I0l1O</td><td>—</td><td class="ui-num">0</td></tr>
+        </tbody>
+      </table>
+      <span>B: l read as 1, O as 0</span>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Exact entries</span><b>2 of 4</b></div>
+        <div class="ui-row"><span>Clerks with both right</span><b>1 of 2</b></div>
+      </div>
+    </div>
+  why: "Two substitutions spoil one ID, not two. The unanswered fourth trial also counts as a miss. Only clerk A could copy both IDs exactly."
+  avoid: |-
+    <div class="sample ui" style="font-size:14px">
+      <b>Scan IDs · 4 assigned</b>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Clerk</th><th scope="col">Scan</th><th scope="col">Entry</th><th class="ui-num" scope="col">Score</th></tr></thead>
+        <tbody style="font-family:'JetBrains Mono',var(--mono);font-variant-numeric:slashed-zero">
+          <tr><th scope="row">A</th><td>1OlI0</td><td>1OlI0</td><td class="ui-num">1</td></tr>
+          <tr><th scope="row">A</th><td>0I1lO</td><td>0I1lO</td><td class="ui-num">1</td></tr>
+          <tr><th scope="row">B</th><td>lI0O1</td><td><u>1</u>I0<u>0</u>1</td><td class="ui-num">0</td></tr>
+          <tr><th scope="row">B</th><td>I0l1O</td><td>—</td><td class="ui-num">Skip</td></tr>
+        </tbody>
+      </table>
+      <span>B: l read as 1, O as 0</span>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Exact entries</span><b>2 of 3</b></div>
+        <div class="ui-row"><span>Clerks with both right</span><b>1 of 2</b></div>
+      </div>
+    </div>
+  risk: "Dropping the blank raises the apparent success rate from half to two thirds. The fourth scan still has no usable ID."
+
+- id: type-families
+  title: "Print both spellings on a pickup slip"
+  lead: "Records staff compare a name in Latin and Japanese scripts with the folder and slip codes. The profile supplies Inter for UI text and JetBrains Mono for codes."
+  do: |-
+    <div class="sample ui" style="font-family:Inter,'Yu Gothic','Hiragino Sans','Noto Sans JP',sans-serif;font-synthesis:none">
+      <div class="ui-stack">
+        <span class="ui-sub">Collect in person</span>
+        <div class="ui-row" style="font-size:16px;font-weight:700"><span>Mina Aoki</span><span lang="ja">青木 美奈</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Folder</span><span style="font:400 14px/1.4 'JetBrains Mono',var(--mono)">F-7084</span></div>
+        <div class="ui-row"><span>Slip</span><span style="font:400 14px/1.4 'JetBrains Mono',var(--mono)">S-7084</span></div>
+      </div>
+    </div>
+  why: "Request a supplied 700 for the name and regular mono for both codes. Inspect the rendered fonts: the Latin files need a Japanese fallback, and neither spelling should use simulated bold."
+  avoid: |-
+    <div class="sample ui" style="font-family:Inter,'Yu Gothic','Hiragino Sans','Noto Sans JP',sans-serif;font-synthesis:none">
+      <div class="ui-stack">
+        <span class="ui-sub">Collect in person</span>
+        <div class="ui-row" style="font-size:16px;font-weight:400;text-shadow:1px 0 currentColor,-1px 0 currentColor"><span>Mina Aoki</span><span lang="ja">青木 美奈</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Folder</span><span style="font:400 14px/1.4 'JetBrains Mono',var(--mono)">F-7084</span></div>
+        <div class="ui-row"><span>Slip</span><span style="font:400 14px/1.4 'JetBrains Mono',var(--mono)">S-7084</span></div>
+      </div>
+    </div>
+  risk: "Two shadows thicken every stroke of the regular face. Gaps in the Japanese name can close up even when the matching digits on the slip remain clear."
+
+- id: type-stem-floor
+  title: "Check the lightest strokes on an archive label"
+  lead: "An archive clerk distinguishes two scans by batch. The bars show the smallest size used at each Inter weight on this label, modelled at the profile minimum of 1×."
+  do: |-
+    <div class="sample ui" style="font-size:14px">
+      <div class="ui-box ui-stack">
+        <span class="ui-label" style="font-size:11px">Archive</span>
+        <b style="font-size:16px">Address form</b>
+        <span style="font-size:12px">Batch 18</span>
+      </div>
+      <div class="ui-stack">
+        <b>Stem width in device pixels</b>
+        <div class="ui-row">
+          <span>400 · 12&nbsp;px</span>
+          <svg width="84" height="22" viewBox="0 0 84 22" role="img" aria-label="Regular: just over one device pixel"><rect y="5" width="33.75" height="12" fill="var(--blue)"/><path d="M32 0V22" stroke="currentColor" stroke-width="2"/></svg>
+          <span>1.05</span>
+        </div>
+        <div class="ui-row">
+          <span>600 · 11&nbsp;px</span>
+          <svg width="84" height="22" viewBox="0 0 84 22" role="img" aria-label="Semibold: above one device pixel"><rect y="5" width="44.69" height="12" fill="var(--blue)"/><path d="M32 0V22" stroke="currentColor" stroke-width="2"/></svg>
+          <span>1.40</span>
+        </div>
+        <div class="ui-row">
+          <span>700 · 16&nbsp;px</span>
+          <svg width="84" height="22" viewBox="0 0 84 22" role="img" aria-label="Bold: above two device pixels"><rect y="5" width="75" height="12" fill="var(--blue)"/><path d="M32 0V22" stroke="currentColor" stroke-width="2"/></svg>
+          <span>2.34</span>
+        </div>
+        <span class="ui-sub">Mark: 1 device pixel</span>
+      </div>
+    </div>
+  why: "The 12 px batch line is closest to the mark: 12 × 180/2048 × 1 ≈ 1.05 device pixels. Check the rendered 1 and 8 too, since the model samples H, i and l."
+  avoid: |-
+    <div class="sample ui" style="font-size:14px">
+      <div class="ui-box ui-stack">
+        <span class="ui-label" style="font-size:11px">Archive</span>
+        <b style="font-size:16px">Address form</b>
+        <span style="font-size:10px">Batch 18</span>
+      </div>
+      <div class="ui-stack">
+        <b>Stem width in device pixels</b>
+        <div class="ui-row">
+          <span>400 · 10&nbsp;px</span>
+          <svg width="84" height="22" viewBox="0 0 84 22" role="img" aria-label="Regular: below one device pixel"><rect y="5" width="28.13" height="12" fill="var(--blue)"/><path d="M32 0V22" stroke="currentColor" stroke-width="2"/></svg>
+          <span>0.88</span>
+        </div>
+        <div class="ui-row">
+          <span>600 · 11&nbsp;px</span>
+          <svg width="84" height="22" viewBox="0 0 84 22" role="img" aria-label="Semibold: above one device pixel"><rect y="5" width="44.69" height="12" fill="var(--blue)"/><path d="M32 0V22" stroke="currentColor" stroke-width="2"/></svg>
+          <span>1.40</span>
+        </div>
+        <div class="ui-row">
+          <span>700 · 16&nbsp;px</span>
+          <svg width="84" height="22" viewBox="0 0 84 22" role="img" aria-label="Bold: above two device pixels"><rect y="5" width="75" height="12" fill="var(--blue)"/><path d="M32 0V22" stroke="currentColor" stroke-width="2"/></svg>
+          <span>2.34</span>
+        </div>
+        <span class="ui-sub">Mark: 1 device pixel</span>
+      </div>
+    </div>
+  risk: "Only the regular batch number drops below the mark at 10 px. Checking the bold form name alone would miss the risk to the digits that distinguish the scans."
+
+- id: type-weight-before-size
+  title: "Keep the proposed time beside its label"
+  lead: "A scheduler compares the booked slot with a proposed move on the same day. Which time would replace 09:15?"
+  do: |-
+    <div class="sample ui" style="font-size:14px">
+      <b>Move visit · 18 June</b>
+      <div class="ui-panel ui-stack" style="max-width:216px">
+        <div class="ui-row" style="color:var(--muted)"><span>Booked</span><span>09:15</span></div>
+        <div class="ui-row" style="color:var(--ink);font-weight:700"><span>Proposed</span><span>15:30</span></div>
+      </div>
+      <span class="ui-action">Review move</span>
+    </div>
+  why: "Darker, heavier text distinguishes the proposal at 14 px. Both times stay in the same column, so the scheduler can compare them before review."
+  avoid: |-
+    <div class="sample ui" style="font-size:14px">
+      <b>Move visit · 18 June</b>
+      <div class="ui-panel ui-stack" style="max-width:216px">
+        <div class="ui-row" style="color:var(--muted)"><span>Booked</span><span>09:15</span></div>
+        <div class="ui-row" style="color:var(--ink);font-size:32px"><span>Proposed</span><span>15:30</span></div>
+      </div>
+      <span class="ui-action">Review move</span>
+    </div>
+  risk: "At 32 px the proposed time drops onto a line of its own. Looking down the time column now reveals only the old booking."
+
+- id: type-line-height
+  title: "Follow the instructions for a returned letter"
+  lead: "A clerk checks a returned envelope against the mail log before recording the return."
+  do: |-
+    <div class="sample ui" style="font-size:14px">
+      <b style="font-size:26px;line-height:1.15">Returned<br>correspondence</b>
+      <p style="line-height:1.5">Match the envelope to the outgoing letter. Record the return date printed on the envelope.</p>
+      <div class="ui-panel" style="line-height:1.4">
+        <div class="ui-row"><span>Letter</span><span>L-208</span></div>
+        <div class="ui-row"><span>Posted</span><span>10 June</span></div>
+        <div class="ui-row"><span>Returned</span><span>14 June</span></div>
+      </div>
+      <span class="ui-action" style="line-height:1.25;min-height:44px">Record return</span>
+    </div>
+  why: "The display lines stay together at 1.15. The instructions have room at 1.5, the log rows use 1.4 and the single-line action uses 1.25."
+  avoid: |-
+    <div class="sample ui" style="font-size:14px;line-height:1">
+      <b style="font-size:26px">Returned<br>correspondence</b>
+      <p>Match the envelope to the outgoing letter. Record the return date printed on the envelope.</p>
+      <div class="ui-panel">
+        <div class="ui-row"><span>Letter</span><span>L-208</span></div>
+        <div class="ui-row"><span>Posted</span><span>10 June</span></div>
+        <div class="ui-row"><span>Returned</span><span>14 June</span></div>
+      </div>
+      <span class="ui-action" style="min-height:44px">Record return</span>
+    </div>
+  risk: "Setting every line to the font size crowds the instructions and stacks 10 June almost against 14 June. A clerk could pick the posting date instead of the return date."
+
+- id: type-box-height
+  title: "Leave room for the accent and the tail in a surname"
+  lead: "Compare the name on a scanned form with its index entry. Model the 16 px cardTitle in Inter with 2 px of padding above and below for this example."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-sub">Form</span><span>Ágata López</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-sub">Index entry</span>
+        <div style="font:700 16px/20px Inter,system-ui,sans-serif;padding-block:2px;background:var(--surface)">Ágata López</div>
+      </div>
+      <div class="ui-stack" style="font-size:14px">
+        <div class="ui-row"><span>Ascent + descent</span><span>15.50 + 3.86&nbsp;px</span></div>
+        <div class="ui-row"><span>With padding</span><span>23.36&nbsp;px</span></div>
+        <div class="ui-row"><b>Entry box</b><b>24&nbsp;px</b></div>
+      </div>
+    </div>
+  why: "The 20 px line plus padding covers the modelled 23.36 px minimum. Check the actual font too: look above Á and ó and below g and p."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-sub">Form</span><span>Ágata López</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-sub">Index entry</span>
+        <div style="font:700 16px/8px Inter,system-ui,sans-serif;padding-block:2px;background:var(--surface);overflow:hidden">Ágata López</div>
+      </div>
+      <div class="ui-stack" style="font-size:14px">
+        <div class="ui-row"><span>Ascent + descent</span><span>15.50 + 3.86&nbsp;px</span></div>
+        <div class="ui-row"><span>With padding</span><span>23.36&nbsp;px</span></div>
+        <div class="ui-row"><b>Entry box</b><b>12&nbsp;px</b></div>
+      </div>
+    </div>
+  risk: "The 12 px box clips the name even with padding. The clerk may read a missing accent as a transcription error and change a correct entry."
+
+- id: type-spacing-override
+  title: "Keep the missing page number in view"
+  lead: "A clerk repairs a scan. Apply all four spacing overrides together: 1.5 line height, 2 em after paragraphs, 0.12 em between letters and 0.16 em between words."
+  do: |-
+    <div class="sample ui" style="font-size:14px;line-height:1.5;letter-spacing:.12em;word-spacing:.16em">
+      <b>Scan S-26</b>
+      <div class="ui-panel">
+        <div>
+          <p style="margin-bottom:2em">One page missing.</p>
+          <p style="margin-bottom:2em">Add page 3 only.</p>
+        </div>
+        <span class="ui-action" style="font-size:inherit;line-height:inherit">Add page</span>
+      </div>
+    </div>
+  why: "The panel grows to keep both instructions and Add page visible. Compare with the original scan view and try adding page 3 with the overrides still on."
+  avoid: |-
+    <div class="sample ui" style="font-size:14px;line-height:1.5;letter-spacing:.12em;word-spacing:.16em">
+      <b>Scan S-26</b>
+      <div class="ui-panel">
+        <div style="height:3.5em;overflow:hidden">
+          <p style="margin-bottom:2em">One page missing.</p>
+          <p style="margin-bottom:2em">Add page 3 only.</p>
+        </div>
+        <span class="ui-action" style="font-size:inherit;line-height:inherit">Add page</span>
+      </div>
+    </div>
+  risk: "The action survives, but the fixed text area hides the second instruction. The clerk knows one page is missing without knowing which page to add."
+
+- id: type-measure
+  title: "Read the delivery exception in a narrow drawer"
+  lead: "A records clerk opens a copy request beside the chart. The drawer has less room for the delivery instructions than the full request page."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="max-width:240px">
+        <b>Copy request C-63</b>
+        <span class="ui-sub">Delivery instructions</span>
+        <p style="font-size:14px;line-height:1.5;max-width:60ch">Hold the copies at the front desk for collection. Do not send them to the address on file.</p>
+      </div>
+      <span class="ui-action">Review delivery</span>
+    </div>
+  why: "The 60ch cap lets lines fall below the usual 45–75 character range where space is tight. The whole exception wraps at 14 px without sideways scrolling."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="max-width:240px;overflow:hidden">
+        <b>Copy request C-63</b>
+        <span class="ui-sub">Delivery instructions</span>
+        <p style="font-size:14px;line-height:1.5;min-width:60ch">Hold the copies at the front desk for collection. Do not send them to the address on file.</p>
+      </div>
+      <span class="ui-action">Review delivery</span>
+    </div>
+  risk: "Treating 60ch as a minimum pushes the end of the first line beyond the drawer. The clerk can miss the instruction not to mail the copies."
+
+- id: type-flush-left
+  title: "Reconcile a credit against the invoice"
+  lead: "A billing clerk checks the remaining balance before issuing a revised statement. The credit has fewer digits than the original charge."
+  do: |-
+    <div class="sample ui" style="font-size:14px">
+      <b>Statement B-72</b>
+      <p style="text-align:start;line-height:1.5">A credit from the previous statement applies to this invoice. Only the balance carries forward.</p>
+      <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-variant-numeric:tabular-nums">
+        <span>Invoice</span><span style="text-align:end">$102.50</span>
+        <span>Credit</span><span style="text-align:end">−$8.00</span>
+        <b>Balance</b><b style="text-align:end">$94.50</b>
+      </div>
+    </div>
+  why: "The explanation has a steady starting edge. With tabular digits and the amounts aligned to the end, the cents stay in one column as the balance drops below $100."
+  avoid: |-
+    <div class="sample ui" style="font-size:14px">
+      <b>Statement B-72</b>
+      <p style="text-align:center;line-height:1.5">A credit from the previous statement applies to this invoice. Only the balance carries forward.</p>
+      <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-variant-numeric:tabular-nums">
+        <span>Invoice</span><span style="text-align:center">$102.50</span>
+        <span>Credit</span><span style="text-align:center">−$8.00</span>
+        <b>Balance</b><b style="text-align:center">$94.50</b>
+      </div>
+    </div>
+  risk: "The eye has to find a new start for each line. Centring amounts of different widths also shifts the decimal points, making the $8 deduction harder to check."
+
+- id: type-case
+  title: "Distinguish a saved note from a sent message"
+  lead: "After verifying Mira Bell’s chart, a clerk checks what happened to the voicemail reminder for the 16 June appointment."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Mira Bell · D-1042</b>
+        <span>Born 12&nbsp;Feb&nbsp;1988</span>
+        <span>16 June at 10:30</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:11px">Saved</span>
+        <p style="font-size:14px;line-height:1.5">One contact note was added to this chart only. You left a voicemail reminder. No message was sent.</p>
+      </div>
+      <span class="ui-action">View contact note</span>
+    </div>
+  why: "The five-letter SAVED label marks the outcome. Mixed-case sentences explain what was recorded and make the separate message status easy to find."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Mira Bell · D-1042</b>
+        <span>Born 12&nbsp;Feb&nbsp;1988</span>
+        <span>16 June at 10:30</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:11px">Saved</span>
+        <p style="font-size:14px;line-height:1.5;text-transform:uppercase">One contact note was added to this chart only. You left a voicemail reminder. No message was sent.</p>
+      </div>
+      <span class="ui-action">View contact note</span>
+    </div>
+  risk: "The entire explanation competes with SAVED. A clerk scanning for MESSAGE and SENT can miss the short word NO."

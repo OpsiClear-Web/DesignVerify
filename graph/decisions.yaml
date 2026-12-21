@@ -148,7 +148,7 @@
 - id: accessible-structure
   priority: access
   intent: Understand and operate the view without relying on its appearance
-  remedy: Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+  remedy: Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
   rules: [state-semantic-structure, state-accessible-names, state-label-in-name,
           shape-text-alternatives, state-announcements]
 
@@ -162,7 +162,7 @@
   priority: access
   when: overlay
   intent: Inspect or dismiss a layer without losing my place
-  remedy: Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+  remedy: Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus. For a modal, make the background inert, contain focus and return it to the opener on close.
   rules: [depth-elevation, state-hover-content, state-modal-focus]
 
 - id: drag-free-action
@@ -234,7 +234,7 @@
 - id: discover-actions
   priority: task
   intent: Predict what I can do next and to which object
-  remedy: Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+  remedy: Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
   rules: [state-primary-actions, state-recognition, shape-signifiers, state-action-labels,
           state-stable-nouns, state-consistency, state-absorb-complexity]
 
@@ -301,6 +301,6 @@
 - id: visual-finish
   priority: expression
   intent: Recognise a coherent family of shapes and symbols
-  remedy: Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+  remedy: Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
   rules: [shape-identity-cue, shape-icons, shape-radius-stroke, shape-single-divider,
           type-optical-centre, type-glyph-conventions]

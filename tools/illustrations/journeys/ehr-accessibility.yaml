@@ -1,0 +1,64 @@
+title: "Move the map ahead of the checklist without dragging"
+lead: "A clinic’s draft welcome pack has three pages. Put the map second, leaving the letter first. A staff member using a keyboard and a screen reader needs the same result as someone dragging a page."
+steps:
+  - title: "Start from the page name"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">Welcome pack</b><span>Draft · 3 pages</span></div>
+        <div class="ui-list">
+          <div class="ui-row"><span>Page 1</span><span class="ui-secondary">Move Letter</span></div>
+          <div class="ui-row"><span>Page 2</span><span class="ui-secondary">Move Checklist</span></div>
+          <div class="ui-row"><span>Page 3</span><span class="ui-secondary ui-focus">Move Map</span></div>
+        </div>
+        <span class="ui-sub">Drag a page or choose Move.</span>
+      </div>
+    why: "A tap on Move Map or Enter on the same button starts a move without having to hold the page and steer it past another row."
+    rule: "state-drag-alternative"
+  - title: "Choose a neighbour"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">Moving Map</b><span>Still page 3 of 3</span></div>
+        <div class="ui-panel ui-stack"><b>Place Map</b><span class="ui-secondary">Before Letter</span><span class="ui-secondary ui-focus">Before Checklist</span></div>
+        <span class="ui-secondary">Cancel move</span>
+      </div>
+    why: "Tab reaches Before Checklist, Enter places the map, and Cancel move offers a keyboard exit without changing the order."
+    rule: "state-keyboard"
+  - title: "Hear where the map landed"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b class="ui-title">Welcome pack</b><span>Draft · 3 pages</span></div>
+        <div class="ui-list">
+          <div class="ui-row"><span>Page 1</span><span class="ui-secondary">Move Letter</span></div>
+          <div class="ui-row"><span>Page 2</span><span class="ui-secondary ui-focus">Move Map</span></div>
+          <div class="ui-row"><span>Page 3</span><span class="ui-secondary">Move Checklist</span></div>
+        </div>
+        <div class="ui-panel" role="status">Map moved from page 3 to page 2 of 3, before Checklist.</div>
+      </div>
+    why: "A screen reader can announce the new position while focus returns to Move Map rather than staying on the third row."
+    rule: "state-announcements"
+risk: "A move can look right on screen while the reading order stays unchanged. If focus follows the old position instead of the page, the next move affects Checklist."
+question: "Should a move cover one position or jump straight to a named page?"
+options:
+  - title: "Move one place at a time"
+    sample: |-
+      <div class="sample ui">
+        <b>Welcome pack · Draft</b>
+        <div class="ui-list">
+          <div class="ui-row"><span>1 · Letter</span><span class="ui-secondary">Move down</span></div>
+          <div class="ui-stack"><span>2 · Checklist</span><div class="ui-line"><span class="ui-secondary">Move up</span><span class="ui-secondary">Move down</span></div></div>
+          <div class="ui-row"><span>3 · Map</span><span class="ui-secondary ui-focus">Move up</span></div>
+        </div>
+      </div>
+    why: "A button beside Map handles this swap in one press, but a longer move takes repeated presses on a changing list."
+    rule: "state-target-placement"
+  - title: "Name the destination"
+    sample: |-
+      <div class="sample ui">
+        <b>Welcome pack · Draft</b>
+        <div class="ui-stack"><span>1 · Letter</span><span>2 · Checklist</span><b>3 · Map</b></div>
+        <div class="ui-box ui-stack"><b>Move Map</b><span class="ui-secondary">Before Letter</span><span class="ui-secondary ui-focus">Before Checklist</span><span class="ui-secondary">Cancel move</span></div>
+      </div>
+    why: "The list names every valid destination so staff needn’t count positions, but even a one-page move requires opening it."
+    rule: "state-recognition"
+choice: "Use named destinations when packs vary in length and staff know which page should come next. Prefer single steps for frequent adjacent swaps."
+check: "Compare a drag, taps without dragging and a keyboard with a screen reader. Verify Letter, Map, Checklist in the preview and reading order. Listen for the move, check focus on Move Map, then Tab to Checklist. Cancel a fresh move and verify nothing shifts. Repeat with Map starting on page 10. Prefer single steps if they save time across the observed mix of moves without more misplaced pages or lost focus."

@@ -1,0 +1,494 @@
+- id: time-direct-manipulation
+  title: "Keep the crop edge past the record number"
+  lead: "A clerk drags the right edge of a scanned form outward on a 60 Hz display. The dashed line marks the pointer. Would the crop keep all six characters?"
+  do: |-
+    <div class="sample ui">
+      <b>Intake form · Crop preview</b>
+      <svg class="ui-plot" viewBox="0 0 240 132" role="img" aria-label="The solid crop edge trails the dashed pointer by 10 pixels. All of D-1042 is inside the crop.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 42H224V108H16Z"/>
+          <path d="M218 26V116" stroke-dasharray="4 3"/>
+          <path d="M118 18H210l-6-6m6 6-6 6"/>
+        </g>
+        <g fill="currentColor" font-size="16"><text x="16" y="23">Drag right</text><text x="32" y="81">MRN</text></g>
+        <text x="93 110 127 144 161 178" y="81" font-size="18" font-family="monospace" fill="currentColor">D-1042</text>
+        <path d="M208 34H24V116H208Z" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M208 62V88" stroke="var(--blue)" stroke-width="7"/>
+      </svg>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Draw frame</span><b>12&nbsp;ms</b></div>
+        <div class="ui-row"><span>Input to screen</span><b>20&nbsp;ms</b></div>
+        <div class="ui-row"><span>Inside crop</span><b>D-1042</b></div>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <b>Intake form · Crop preview</b>
+      <svg class="ui-plot" viewBox="0 0 240 132" role="img" aria-label="The solid crop edge trails the dashed pointer by 60 pixels. Only D-10 is inside the crop; 42 is outside.">
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 42H224V108H16Z"/>
+          <path d="M218 26V116" stroke-dasharray="4 3"/>
+          <path d="M118 18H210l-6-6m6 6-6 6"/>
+        </g>
+        <g fill="currentColor" font-size="16"><text x="16" y="23">Drag right</text><text x="32" y="81">MRN</text></g>
+        <text x="93 110 127 144 161 178" y="81" font-size="18" font-family="monospace" fill="currentColor">D-1042</text>
+        <path d="M158 34H24V116H158Z" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M158 62V88" stroke="var(--blue)" stroke-width="7"/>
+      </svg>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Draw frame</span><b>12&nbsp;ms</b></div>
+        <div class="ui-row"><span>Input to screen</span><b>120&nbsp;ms</b></div>
+        <div class="ui-row"><span>Inside crop</span><b>D-10</b></div>
+      </div>
+    </div>
+  why: "The frame fits the 16.7 ms budget and the edge follows the drag closely enough to see that the final 42 fits."
+  risk: "The frame still takes only 12 ms to draw, but it shows an old pointer position. The clerk sees a clipped number and may keep dragging unnecessarily."
+
+- id: time-command-speed
+  title: "Measure when the shared queue changes hands"
+  lead: "Jo chooses ‘Assign to me’ on a callback request. Another clerk checks the shared queue half a second later. Is the request still up for grabs?"
+  do: |-
+    <div class="sample ui">
+      <b>Callback request · R-18</b>
+      <table class="ui-table" aria-label="Assignment log for R-18">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Event</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0&nbsp;ms</th><td>Jo selects Assign to me</td></tr>
+          <tr><th scope="row" class="ui-num">40&nbsp;ms</th><td>Button reads Assigning…</td></tr>
+          <tr><th scope="row" class="ui-num">230&nbsp;ms</th><td><b>Queue lists Jo</b></td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Clerk’s view at 500&nbsp;ms</span>
+        <div class="ui-row"><b>R-18</b><span class="ui-tag">Assigned to Jo</span></div>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <b>Callback request · R-18</b>
+      <table class="ui-table" aria-label="Assignment log for R-18">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Event</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0&nbsp;ms</th><td>Jo selects Assign to me</td></tr>
+          <tr><th scope="row" class="ui-num">40&nbsp;ms</th><td>Button reads Assigning…</td></tr>
+          <tr><th scope="row" class="ui-num">870&nbsp;ms</th><td><b>Queue lists Jo</b></td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Clerk’s view at 500&nbsp;ms</span>
+        <div class="ui-row"><b>R-18</b><span class="ui-tag">Unassigned</span></div>
+      </div>
+    </div>
+  why: "At 230 ms the shared list names Jo. The second clerk knows to leave the callback to Jo."
+  risk: "Timing the button alone would give a misleading 40 ms. The queue takes 870 ms to change, long enough for a colleague to start the same work."
+
+- id: time-first-glance
+  title: "Can a new clerk find the next form?"
+  lead: "Show each clerk one version. Agree in advance to accept ‘match forms to charts’ for purpose and ‘open the next form’ for where to start, including equivalent answers."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Intake desk</div>
+      <div class="ui-stack">
+        <b class="ui-title">Match forms to charts</b>
+        <span>6 forms waiting</span>
+      </div>
+      <span class="ui-action">Open next form</span>
+      <span class="ui-secondary" style="justify-self:start">Daily report</span>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Example first look</span>
+        <div class="ui-row"><b>Purpose · 2&nbsp;s</b><b class="ui-good">Correct</b></div>
+        <span>“Find each form’s chart.”</span>
+        <div class="ui-row"><b>Start · 3&nbsp;s</b><b class="ui-good">Correct</b></div>
+        <span>“Open the next one.”</span>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Intake desk</div>
+      <div class="ui-stack">
+        <b class="ui-title">Match forms to charts</b>
+        <span>6 forms waiting</span>
+      </div>
+      <span class="ui-secondary" style="justify-self:start">Open next form</span>
+      <span class="ui-action">Daily report</span>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Example first look</span>
+        <div class="ui-row"><b>Purpose · 2&nbsp;s</b><b class="ui-good">Correct</b></div>
+        <span>“File forms in charts.”</span>
+        <div class="ui-row"><b>Start · 3&nbsp;s</b><b class="ui-bad">Wrong</b></div>
+        <span>“Check the daily report.”</span>
+      </div>
+    </div>
+  why: "The clerk identifies the job and points to the action that opens a waiting form. Score those answers separately."
+  risk: "The second clerk understands the job just as quickly but chooses the prominent report. Timing the purpose question alone would miss the detour."
+
+- id: time-motion
+  title: "Reveal the appointment without unfolding the card"
+  lead: "With reduced motion on, a clerk presses Details to check the appointment time. Compare the card icon during the first 180 ms."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Appointment · D-1042</b>
+        <span>Usual reveal: 180&nbsp;ms ease-out</span>
+      </div>
+      <div class="ui-stack">
+        <b>Reduced motion on</b>
+        <svg class="ui-plot" viewBox="0 0 240 76" role="img" aria-label="At 0, 90 and 180 milliseconds the card icon is fully open.">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M10 8h52v38H10zM10 20h52M16 29h17m-17 8h12M90 8h52v38H90zM90 20h52M96 29h17m-17 8h12M170 8h52v38h-52zM170 20h52m-46 9h17m-17 8h12"/>
+            <circle cx="48" cy="33" r="8"/><circle cx="128" cy="33" r="8"/><circle cx="208" cy="33" r="8"/>
+            <path d="M48 28v5h4M128 28v5h4M208 28v5h4"/>
+          </g>
+          <g text-anchor="middle" fill="currentColor" font-size="16"><text x="36" y="69">0 ms</text><text x="116" y="69">90 ms</text><text x="196" y="69">180 ms</text></g>
+        </svg>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <div class="ui-row"><span class="ui-toggle is-on ui-focus">Details</span><b>Shown</b></div>
+        <b>16 June at 10:30</b>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Appointment · D-1042</b>
+        <span>Usual reveal: 180&nbsp;ms ease-out</span>
+      </div>
+      <div class="ui-stack">
+        <b>Reduced motion on</b>
+        <svg class="ui-plot" viewBox="0 0 240 76" role="img" aria-label="Despite reduced motion the icon unfolds from a narrow header at 0 milliseconds through a partly open card at 90 milliseconds to a fully open card at 180 milliseconds.">
+          <g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M10 8h52v12H10zM90 8h52v30H90zM90 20h52M96 26h17m-17 6h12M170 8h52v38h-52zM170 20h52m-46 9h17m-17 8h12"/>
+            <ellipse cx="128" cy="29" rx="8" ry="5.5"/><circle cx="208" cy="33" r="8"/>
+            <path d="M128 26v3h4M208 28v5h4"/>
+          </g>
+          <g text-anchor="middle" fill="currentColor" font-size="16"><text x="36" y="69">0 ms</text><text x="116" y="69">90 ms</text><text x="196" y="69">180 ms</text></g>
+        </svg>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <div class="ui-row"><span class="ui-toggle is-on ui-focus">Details</span><b>Shown</b></div>
+        <b>16 June at 10:30</b>
+      </div>
+    </div>
+  why: "The open icon and appointment time appear together. Focus stays on Details so the clerk can hide the time again."
+  risk: "The time is correct, but the card still unfolds beside it. Checking only the final frame would miss the unwanted motion."
+
+- id: time-choreography
+  title: "Show both sides of a room change together"
+  lead: "Move booking B-12 from Room 2 to Room 4. One save releases the old room and reserves the new one. Which room can the desk offer next?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>B-12 · 16 June at 14:00</b>
+        <div class="ui-route">Room 2 → Room 4</div>
+      </div>
+      <table class="ui-table" aria-label="Room availability as soon as the move is saved">
+        <thead><tr><th scope="col">Room</th><th scope="col">Before</th><th scope="col">At save</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">2</th><td>B-12</td><td class="ui-highlight"><b>Free</b></td></tr>
+          <tr><th scope="row">4</th><td>Free</td><td class="ui-highlight"><b>B-12</b></td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <b>Move saved</b>
+        <span>Both rows change together.</span>
+        <span class="ui-action">Book Room 2</span>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>B-12 · 16 June at 14:00</b>
+        <div class="ui-route">Room 2 → Room 4</div>
+      </div>
+      <table class="ui-table" aria-label="Room availability as soon as the move is saved">
+        <thead><tr><th scope="col">Room</th><th scope="col">Before</th><th scope="col">At save</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">2</th><td>B-12</td><td><b>B-12</b></td></tr>
+          <tr><th scope="row">4</th><td>Free</td><td class="ui-highlight"><b>B-12</b></td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <b>Move saved</b>
+        <span>Room 2 clears after the Room 4 highlight fades.</span>
+        <span class="ui-action">Book Room 2</span>
+      </div>
+    </div>
+  why: "The paired highlights trace B-12 to Room 4 and show why Room 2 is available to book."
+  risk: "Waiting for one highlight to finish makes B-12 look double-booked. The desk sees a Book Room 2 action next to an apparently occupied room."
+
+- id: time-flashing
+  title: "Check the join in a looping kiosk guide"
+  lead: "An intake kiosk repeats a guide to scanning forms. Each peak marks a black–white–black flash covering 0.010 steradians in one 10° field. Check the second spanning the restart."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">How to scan a form</div>
+      <div class="ui-stack">
+        <b>One second across the loop</b>
+        <svg class="ui-plot" viewBox="0 0 240 118" role="img" aria-label="Two flashes in the last half second of the guide. The opening title is steady for the next half second.">
+          <g fill="currentColor" font-size="16" text-anchor="middle"><text x="62" y="18">End</text><text x="178" y="18">Start</text><text x="120" y="110">Restart</text></g>
+          <path d="M120 25V92" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>
+          <path d="M4 78H24l7-44 7 44H81l7-44 7 44H236" stroke="var(--blue)" stroke-width="3" fill="none"/>
+        </svg>
+        <span>Opening title stays steady.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>General flashes</span><b>2 + 0 = 2</b></div>
+        <div class="ui-row"><span>Red flashes</span><b>0</b></div>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">How to scan a form</div>
+      <div class="ui-stack">
+        <b>One second across the loop</b>
+        <svg class="ui-plot" viewBox="0 0 240 118" role="img" aria-label="Two flashes in the last half second of the guide and two more in the first half second of the next play.">
+          <g fill="currentColor" font-size="16" text-anchor="middle"><text x="62" y="18">End</text><text x="178" y="18">Start</text><text x="120" y="110">Restart</text></g>
+          <path d="M120 25V92" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>
+          <path d="M4 78H24l7-44 7 44H81l7-44 7 44H139l7-44 7 44H196l7-44 7 44H236" stroke="var(--blue)" stroke-width="3" fill="none"/>
+        </svg>
+        <span>Opening title flashes twice.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>General flashes</span><b>2 + 2 = 4</b></div>
+        <div class="ui-row"><span>Red flashes</span><b>0</b></div>
+      </div>
+    </div>
+  why: "A still title keeps this window to two flashes even when the guide restarts immediately."
+  risk: "Resetting the count at the restart hides four flashes in one second. The flashing region is too large for the small-area exception."
+
+- id: time-pause
+  title: "Hold the list still while reading out times"
+  lead: "Openings refresh every two seconds alongside a caller’s request. The clerk needs to read out the two afternoon options before checking what is still available."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Caller’s request</span>
+        <b>18 June · After 13:00</b>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Openings</b><span class="ui-tag">Every 2&nbsp;s</span></div>
+        <div class="ui-row"><span>Room 3</span><b>13:30</b></div>
+        <div class="ui-row"><span>Room 1</span><b>15:00</b></div>
+        <span class="ui-secondary">Pause updates</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">After pressing pause</span>
+        <span>Both rows stay still. Resume to check availability.</span>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Caller’s request</span>
+        <b>18 June · After 13:00</b>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Openings</b><span class="ui-tag">Every 2&nbsp;s</span></div>
+        <div class="ui-row"><span>Room 3</span><b>13:30</b></div>
+        <div class="ui-row"><span>Room 1</span><b>15:00</b></div>
+        <span class="ui-secondary">Mute updates</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">After pressing mute</span>
+        <span>Sound stops. New openings still push rows down.</span>
+      </div>
+    </div>
+  why: "Pausing gives the clerk a stable pair of times to read. It holds the view, not the rooms."
+  risk: "Silencing the chime does nothing to stop the list reordering. The clerk can lose the second time mid-sentence."
+
+- id: time-limits
+  title: "Count usable seconds on the extension button"
+  lead: "A clerk compares two scanned pages before the viewer closes. On each of ten trials in the same review, the warning appears with 30 seconds left. Can the clerk act on it?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Compare pages 1 and 2</b>
+        <div class="ui-panel ui-stack">
+          <b>Viewer closes in 30&nbsp;s</b>
+          <span class="ui-action">Add 2 minutes</span>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Time to extend</span>
+        <svg class="ui-plot" viewBox="0 0 240 86" role="img" aria-label="From the warning to the cutoff the button works for all 30 seconds.">
+          <g font-size="16" fill="currentColor"><text x="4" y="18">Warning</text><text x="236" y="18" text-anchor="end">Cutoff</text><text x="4" y="78">30 s left</text><text x="236" y="78" text-anchor="end">0 s</text></g>
+          <path d="M6 42H234" stroke="var(--blue)" stroke-width="6"/>
+          <path d="M6 29V55M234 29V55" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <b>30&nbsp;s available each time</b>
+        <span>10 of 10 extensions worked.</span>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Compare pages 1 and 2</b>
+        <div class="ui-panel ui-stack">
+          <b>Viewer closes in 30&nbsp;s</b>
+          <span class="ui-secondary">Add 2 minutes · Disabled</span>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Time to extend</span>
+        <svg class="ui-plot" viewBox="0 0 240 86" role="img" aria-label="The button is disabled for 25 seconds after the warning and works only during the final 5 seconds.">
+          <g font-size="16" fill="currentColor"><text x="4" y="18">Warning</text><text x="236" y="18" text-anchor="end">Cutoff</text><text x="4" y="78">30 s left</text><text x="196" y="78" text-anchor="end">5 s</text><text x="236" y="78" text-anchor="end">0 s</text></g>
+          <path d="M6 42H196" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="M196 42H234" stroke="var(--blue)" stroke-width="6"/>
+          <path d="M6 29V55M196 29V55M234 29V55" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <b>5&nbsp;s available each time</b>
+        <span>10 of 10 extensions worked.</span>
+      </div>
+    </div>
+  why: "The button works as soon as the warning appears. Each extension gives the clerk another two minutes without leaving the comparison."
+  risk: "A tester who presses at the last moment can succeed ten times. The disabled button still leaves everyone only five seconds to respond."
+
+- id: time-session-expiry
+  title: "Return the print setup to the clerk who chose it"
+  lead: "Jo steps away from a shared desk. The session expires, Pat signs in, then Jo returns. Only Jo may recover the large-print setting from this job. Both clerks must enter a fresh release code."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Jo’s print job · Large print</b>
+        <span>After 10 minutes idle, we sign you out and clear the release code.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>Sign-out in 30&nbsp;s</b>
+        <span>You’ll need a new code.</span>
+        <span class="ui-action">Stay signed in</span>
+      </div>
+      <div class="ui-stack">
+        <b>Sign-ins after expiry</b>
+        <table class="ui-table" aria-label="Print setup after each clerk signs in">
+          <thead><tr><th scope="col">Clerk</th><th scope="col">Setup</th><th scope="col">Code</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Pat</th><td>Default</td><td>Enter new</td></tr>
+            <tr><th scope="row">Jo</th><td><b>Large print</b></td><td>Enter new</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Jo’s print job · Large print</b>
+        <span>After 10 minutes idle, we sign you out and clear the release code.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>Sign-out in 30&nbsp;s</b>
+        <span>You’ll need a new code.</span>
+        <span class="ui-action">Stay signed in</span>
+      </div>
+      <div class="ui-stack">
+        <b>Sign-ins after expiry</b>
+        <table class="ui-table" aria-label="Print setup after each clerk signs in">
+          <thead><tr><th scope="col">Clerk</th><th scope="col">Setup</th><th scope="col">Code</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Pat</th><td><b>Large print</b></td><td>Enter new</td></tr>
+            <tr><th scope="row">Jo</th><td><b>Large print</b></td><td>Enter new</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  why: "Pat starts with a fresh setup. Jo gets the chosen size back after signing in, with a clear request for a new code."
+  risk: "The desk carries Jo’s setting into Pat’s job. Checking only Jo’s return would miss the handoff to the wrong person."
+
+- id: time-indicator-delay
+  title: "Clear the busy cue when the matching form appears"
+  lead: "A duplicate check finds an existing form at 180 ms. Reserve the status line for 300 ms from its first appearance. At what point can the clerk trust the result?"
+  do: |-
+    <div class="sample ui">
+      <b>Intake · Duplicate check</b>
+      <table class="ui-table" aria-label="One form lookup from request to removal of its status line">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Status</th><th scope="col">Match</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0&nbsp;ms</th><td>None</td><td>—</td></tr>
+          <tr><th scope="row" class="ui-num">100&nbsp;ms</th><td class="ui-highlight">Looking…</td><td>—</td></tr>
+          <tr><th scope="row" class="ui-num">180&nbsp;ms</th><td class="ui-highlight"><b>Done</b></td><td>F-32</td></tr>
+          <tr><th scope="row" class="ui-num">400&nbsp;ms</th><td>None</td><td>F-32</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Existing form</span>
+        <b>F-32 · Intake form</b>
+        <span class="ui-action">Review match</span>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <b>Intake · Duplicate check</b>
+      <table class="ui-table" aria-label="One form lookup from request to removal of its status line">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Status</th><th scope="col">Match</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0&nbsp;ms</th><td>None</td><td>—</td></tr>
+          <tr><th scope="row" class="ui-num">100&nbsp;ms</th><td class="ui-highlight">Looking…</td><td>—</td></tr>
+          <tr><th scope="row" class="ui-num">180&nbsp;ms</th><td class="ui-highlight"><b>Looking…</b></td><td>F-32</td></tr>
+          <tr><th scope="row" class="ui-num">400&nbsp;ms</th><td>None</td><td>F-32</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Existing form</span>
+        <b>F-32 · Intake form</b>
+        <span class="ui-action">Review match</span>
+      </div>
+    </div>
+  why: "Done replaces Looking in the same space when F-32 appears. The status line stays put until 400 ms without making the clerk wait."
+  risk: "The form is visible but Looking persists for another 220 ms. The clerk may wait for more matches even though the search has ended."
+
+- id: time-interruption
+  title: "Keep a late reply out of the other Mira Bell’s chart"
+  lead: "Switch from D-2071 to D-1042 while the first identity check is pending. Cancel the first request, then deliver its reply last. Which birth date remains under the selected record number?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Identity requests</b>
+        <svg class="ui-plot" viewBox="0 0 240 146" role="img" aria-label="D-2071 starts at 0 milliseconds and is cancelled at 120. D-1042 starts at 120 and returns at 260. The D-2071 reply arrives at 700 and is ignored.">
+          <g font-size="16" fill="currentColor">
+            <text x="4" y="17">D-2071 · Cancelled</text>
+            <text x="4" y="62">0 ms</text><text x="236" y="62" text-anchor="end">700 ms · Ignored</text>
+            <text x="43" y="96">D-1042 · Selected</text>
+            <text x="43" y="140">120 ms</text><text x="236" y="140" text-anchor="end">260 ms · Shown</text>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 35H44M39 30l10 10m0-10L39 40"/>
+            <path d="M52 35H234" stroke-dasharray="5 4"/>
+            <path d="M227 28l7 7-7 7"/>
+          </g>
+          <path d="M44 113H90l-7-7m7 7-7 7" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After both replies</span>
+        <b class="ui-title">Mira Bell · D-1042</b>
+        <div class="ui-row"><span>Born</span><b>12 Feb 1988</b></div>
+        <span class="ui-sub">Identity from D-1042</span>
+      </div>
+    </div>
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Identity requests</b>
+        <svg class="ui-plot" viewBox="0 0 240 146" role="img" aria-label="D-2071 starts at 0 milliseconds and is cancelled at 120. D-1042 starts at 120 and returns at 260. The D-2071 reply at 700 replaces the selected chart’s identity.">
+          <g font-size="16" fill="currentColor">
+            <text x="4" y="17">D-2071 · Cancelled</text>
+            <text x="4" y="62">0 ms</text><text x="236" y="62" text-anchor="end">700 ms · Shown</text>
+            <text x="43" y="96">D-1042 · Selected</text>
+            <text x="43" y="140">120 ms</text><text x="236" y="140" text-anchor="end">260 ms · Shown</text>
+          </g>
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 35H44M39 30l10 10m0-10L39 40"/>
+            <path d="M52 35H234" stroke-dasharray="5 4"/>
+            <path d="M227 28l7 7-7 7"/>
+          </g>
+          <path d="M44 113H90l-7-7m7 7-7 7" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After both replies</span>
+        <b class="ui-title">Mira Bell · D-1042</b>
+        <div class="ui-row"><span>Born</span><b>3 Nov 1970</b></div>
+        <span class="ui-sub">Identity from D-2071</span>
+      </div>
+    </div>
+  why: "The D-1042 reply supplies 12 Feb 1988. The cancelled reply arrives later but cannot change that chart."
+  risk: "The older request replaces the birth date without changing the chart number. Both records say Mira Bell, so the name gives no warning."
