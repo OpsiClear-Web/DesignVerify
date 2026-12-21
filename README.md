@@ -2,14 +2,16 @@
 
 DesignVerify helps you review an interface one task at a time. Compare designs, trace a rule to its evidence, then generate a brief with specific changes to try and checks that could prove them wrong.
 
-## Try it locally
+**[Try the live demos](https://opsiclear-web.github.io/DesignVerify/)** · [Browse the visual guide](https://opsiclear-web.github.io/DesignVerify/views/examples.html) · [Find a rule](https://opsiclear-web.github.io/DesignVerify/views/examples.html?find=rules)
+
+## Run offline
 
 ```sh
 git clone https://github.com/OpsiClear-Web/DesignVerify.git
 cd DesignVerify
 ```
 
-Double-click `index.html` in the cloned folder. GitHub shows HTML source, not a running demo. The local pages need no build or server.
+Open `index.html` in the cloned folder. The local pages need no build or server.
 
 - **Demos** — recover a seat booking, check a missing payment reply, resume a mix or repair a field mapping. These are simulations. Interactive tasks need JavaScript.
 - **Visual guide** — compare **Do** and **Avoid**, then use **Browse** to explore screens and journeys. You can read the guide without JavaScript.
