@@ -36,3 +36,7 @@ The CLI checks supplied records, not a live screen. [Lean proofs](docs/guide.md#
 | Check your own data | [Context](docs/guide.md#describe-your-context) · [Profiles](profiles/) · [Measurements](docs/measurements.md#measure-layouts) |
 | Make a release decision | [Plan, evidence and receipt](docs/release.md#verify-a-release) |
 | Change DesignVerify | [Authoring and builds](docs/authoring.md) · [Rule graph](graph/) · [Tools](tools/) · [Lean model](DesignVerify.lean) |
+
+## License
+
+DesignVerify is licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
