@@ -77,6 +77,25 @@ def controls_fit(page, selector):
     assert not issues, (page.url, issues)
 
 
+def _target_lemma(model, prefix):
+    for label in ("Model conclusion:", "Assumptions:", "Computed by Python:", "Still to observe:"):
+        expect(model).to_contain_text(label, use_inner_text=True)
+    conflict = model.locator('.theorem:has(> a[href$="#lean-target_row_conflict"])')
+    root = conflict.get_by_role("link", name="target_row_conflict", exact=True)
+    expect(root).to_be_visible()
+    expect(root).to_have_attribute("href", prefix + "#lean-target_row_conflict")
+    expect(model.locator('.theorem > a[href$="#lean-feasible_size_conflict"]')).to_have_count(0)
+    if "Lean not checked in this build." in model.inner_text():
+        expect(model).not_to_contain_text("Proved in Lean")
+        expect(model.locator(".support")).to_have_count(0)
+        return root
+    expect(conflict).to_contain_text("Supporting lemmas:")
+    support = conflict.locator(".support").get_by_role("link", name="feasible_size_conflict", exact=True)
+    expect(support).to_be_visible()
+    expect(support).to_have_attribute("href", prefix + "#lean-feasible_size_conflict")
+    return support
+
+
 def directories(page):
     # No script: visit each real directory, compare all its destinations with
     # the published reader, then follow a deep link back to a worked example.
@@ -93,16 +112,23 @@ def directories(page):
         expect(page).to_have_url((ROOT / f"views/{label.lower()}.html").as_uri())
         expect(page.get_by_role("heading", level=1)).to_have_text(title)
         site_links(page, label)
-        controls_fit(page, ".site-header a, main a")
-        links = page.locator('main a[href^="examples.html#"]')
+        links = page.locator('.case-links a' if kind == "lesson" else 'main a[href^="examples.html#"]')
         destinations = links.evaluate_all("links => links.map(a => a.hash.slice(1))")
         if kind == "lesson":
             assert sorted(destinations) == sorted(targets), label
             first = page.locator("#rule-color-contrast .case-links a").first
             expect(first).to_have_attribute("href", "examples.html#ehr-color-contrast")
             expect(first).to_have_accessible_name(re.compile("^Chart review · Medical EHR:"))
+            model = page.locator("#rule-state-target-size > details.model")
+            summary = model.locator("summary")
+            expect(summary).to_have_text("Model and limits")
+            expect(summary).to_have_accessible_name("Model and limits: state-target-size")
+            expect(model.locator(".theorem").first).to_be_hidden()
+            summary.press("Enter")
+            _target_lemma(model, "examples.html")
         else:
             assert destinations == targets and destinations[0].startswith("ehr-"), label
+        controls_fit(page, ".site-header a, main :is(a, summary):visible")
         jump = page.locator("main .contents a").first
         fragment = jump.get_attribute("href")
         jump.press("Enter")
@@ -274,10 +300,10 @@ def name_basis(lesson):
     expect(model).to_be_hidden()
     summary.press("Space")
     expect(model).to_be_visible()
-    for phrase in ("Reported local-name and qualifier ink assignments match the expected set.",
+    for phrase in ("If the projection passes, reported local-name and qualifier ink assignments match the expected set.",
                    "Stable name-part IDs", "Check rendered contrast"):
         expect(model).to_contain_text(phrase)
-    proof = model.locator("a", has_text="projection_exact")
+    proof = model.locator(".theorem > a", has_text="projection_exact")
     expect(proof).to_be_visible()
     expect(detail.locator(".source-kind")).to_contain_text("House rule")
     expect(detail.locator(".verification")).to_contain_text("Count qualified names")
@@ -471,6 +497,19 @@ def guide_entry(page, orders):
     query.fill("stockroom pick list")
     page.locator('#rule-list a[href="#shop-state-target-size--mixed-input"]').press("Enter")
     at_example(page, orders, "shop", "shop-state-target-size--mixed-input")
+    lesson = page.locator(".lesson:visible")
+    lesson.locator(".basis > summary").press("Enter")
+    link = _target_lemma(lesson.locator(".model"), "")
+    controls_fit(page, ".lesson:visible .model a:visible")
+    fragment = link.get_attribute("href")
+    link.click()
+    expect(page).to_have_url(GUIDE + fragment)
+    expect(page.locator(fragment)).to_be_in_viewport()
+    expect(page.locator(fragment)).to_contain_text("theorem " + fragment.removeprefix("#lean-"))
+    page.locator("#reference-back").press("Enter")
+    at_example(page, orders, "shop", "shop-state-target-size--mixed-input")
+    expect(link).to_be_focused()
+    expect(link).to_be_in_viewport()
 
     # A return from a demo restores only a filter that matches the actual lesson.
     page.goto(GUIDE + "?product=rail#" + anchor)
@@ -1771,7 +1810,7 @@ def basis(page):
     expect(lessons.locator(".basis > summary", has_text=re.compile("^How to verify$"))).to_have_count(lessons.count())
     expect(lessons.locator(".basis", has_text="Release proof:")).to_have_count(0)
     # Only the measured studies link to the trial accounting theorem.
-    study_links = lessons.locator('.basis a[href="#lean-trial_accounting_exact"]')
+    study_links = lessons.locator('.basis .theorem > a[href="#lean-trial_accounting_exact"]')
     study_rules = study_links.evaluate_all("links => links.map(a => a.closest('.lesson').dataset.rule)")
     assert set(study_rules) == {"type-glyph-distinct", "state-action-labels"}
     page.locator("#open-index").click()
@@ -1821,7 +1860,8 @@ def basis(page):
     expect(citation).to_be_hidden()
     summary.press("Enter")
     expect(detail.locator(".source-kind")).to_contain_text("Study + Local choice")
-    expect(detail.locator(".model a", has_text="proximity_robust")).to_be_visible()
+    expect(detail.locator(".model .theorem > a", has_text="proximity_robust")).to_be_visible()
+    expect(detail.locator(".model")).not_to_contain_text("Computed by Python:")
     expect(citation).to_be_visible()
     expect(detail.locator(".verification")).to_contain_text("Record smallest outer gap")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -1850,7 +1890,7 @@ def basis(page):
     detail = page.locator("#shop-state-action-labels .basis")
     detail.locator("summary").press("Enter")
     expect(detail.locator(".model")).to_contain_text("Measured study:")
-    expect(detail.locator('a[href="#lean-trial_accounting_exact"]')).to_be_visible()
+    expect(detail.locator('.theorem > a[href="#lean-trial_accounting_exact"]')).to_be_visible()
     detail.get_by_role("link", name="User test", exact=True).press("Enter")
     expect(page).to_have_url(GUIDE + "#check-user-test")
     expect(reference).to_contain_text("Specify users")
@@ -1885,7 +1925,7 @@ def basis(page):
     page.goto(GUIDE + "#shape-edge-direction")
     detail = page.locator("#shape-edge-direction .basis")
     detail.locator("summary").press("Enter")
-    expect(detail.locator(".model a")).to_have_text(["directed_route_sound", "directed_route_reversal"])
+    expect(detail.locator(".model .theorem > a")).to_have_text(["directed_route_sound", "directed_route_reversal"])
     expect(detail).to_contain_text("tally conflations, reversals, misses and endpoint errors")
     page.goto(GUIDE + "#space-common-region")
     detail = page.locator("#space-common-region .basis")

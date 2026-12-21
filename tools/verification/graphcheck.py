@@ -183,6 +183,7 @@ def _reposition(old, new, affected, **changes):
             x, y, right, bottom = _bounds(new.nodes[child])
             require(l <= x and t <= y and right <= r and bottom <= b,
                     f"{parent}: bounds must contain child {child}")
+    return ancestors
 
 
 def _collapse(step, paths, old, new, certificates):
@@ -304,10 +305,10 @@ def _move(step, old, new, certificates):
     require(any(old.nodes[n]["parent"] in moved for n in selected), "select both ancestor and descendant")
     require(any(old.nodes[n]["collapsed"] and old.nodes[n]["parent"] in moved for n in moved),
             "move a nested collapsed group with its parent")
-    _reposition(old, new, moved, delta=step["delta"])
+    refits = _reposition(old, new, moved, delta=step["delta"])
     if certificates is not None:
         from formal_graph import move_case
-        certificates.append(move_case(old, new, selected, moved, step["delta"]))
+        certificates.append(move_case(old, new, selected, moved, step["delta"], refits))
 
 
 def _attached(point, bounds):

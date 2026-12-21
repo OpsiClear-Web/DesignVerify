@@ -71,7 +71,7 @@ Compare `shape-icons` with the [compact toolbar](https://opsiclear-web.github.io
 ## Go further
 
 - **Have a design, not a page?** [Generate a brief](docs/guide.md#get-a-design-brief) with `uv run tools/design.py examples/editor.yaml`. Add `--layout examples/messy.json` to [inspect supplied records](docs/measurements.md#measure-layouts), not a live screen.
-- **Need a guarantee about a calculation?** [Lean proofs](docs/guide.md#what-lean-proves) establish specific consequences of stated assumptions. They don’t establish that the observations are true.
+- **What does a proof cover?** Try `uv run designverify explain time-limits`. [Compare the Lean conclusion with the Python calculation](docs/guide.md#what-lean-proves) and see what still needs observation.
 - **Need a release decision?** The optional [release workflow](docs/release.md) requires a risk inventory with at least one high-risk case, independent approval and evidence for a specific build. A second collector repeats every high-risk case and any others named in the plan. Teams retain the receipt and account for evidence disposal. Ordinary diagnostics never approve a release.
 - **Changing the guide?** See [authoring and builds](docs/authoring.md), the [rule graph](graph/) and [tools](tools/).
 

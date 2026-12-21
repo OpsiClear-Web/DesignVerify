@@ -1,4 +1,5 @@
 import Std
+import Lean.Data.Json
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
 
@@ -71,6 +72,10 @@ theorem missing_blocks (level : Level) (excepted : Bool) :
     sufficient level .missing excepted = false ∧ sufficient level .invalid excepted = false :=
   ⟨rfl, rfl⟩
 
+theorem must_pass (evidence : Evidence) (excepted : Bool) :
+    sufficient .must evidence excepted = true ↔ evidence = .passed := by
+  cases evidence <;> cases excepted <;> decide
+
 theorem should_pass (evidence : Evidence) (excepted : Bool) :
     sufficient .should evidence excepted = true ↔
       evidence = .passed ∨ (evidence = .failed ∧ excepted = true) := by
@@ -80,10 +85,9 @@ theorem should_pass (evidence : Evidence) (excepted : Bool) :
 theorem mandatory_pass (findings : List (Level × Evidence × Bool))
     (accepted : findings.all (fun (l, e, x) => sufficient l e x) = true)
     (evidence : Evidence) (excepted : Bool)
-    (included : (Level.must, evidence, excepted) ∈ findings) : evidence = .passed := by
-  have ok : sufficient .must evidence excepted = true :=
-    List.all_eq_true.mp accepted (Level.must, evidence, excepted) included
-  cases evidence <;> first | rfl | cases ok
+    (included : (Level.must, evidence, excepted) ∈ findings) : evidence = .passed :=
+  (must_pass evidence excepted).mp
+    (List.all_eq_true.mp accepted (Level.must, evidence, excepted) included)
 
 end DesignVerify
 
@@ -304,8 +308,7 @@ theorem covers_level_policy (accepted : covers expected observed = true) (req : 
   obtain ⟨e, member, legal, valid⟩ := covers_sufficient accepted req
   cases l with
   | must =>
-    have pass := mandatory_pass [(.must, e, x)] (by simpa using valid) e x List.mem_cons_self
-    rw [pass] at member
+    rw [(must_pass e x).mp valid] at member
     exact ⟨legal rfl, member⟩
   | should =>
     rcases (should_pass e x).mp valid with rfl | ⟨rfl, yes⟩
@@ -333,8 +336,20 @@ theorem covers_all_passed (nonempty : expected ≠ []) (sorted : (expected.map P
 end
 
 example : partitionOK [] [] = false ∧ partitionOK [0, 1, 0] [0, 1, 0] = false := by decide +kernel
-example : covers [] [] = false ∧ covers [(0, .must, true)] [(0, .passed)] = false ∧
-    covers [(0, .should, true)] [(0, .failed)] = true := by decide +kernel
+-- A waiver cannot change must evidence; the release plan separately forbids it even on a pass.
+example : sufficient .must .passed true = true ∧ sufficient .must .failed true = false ∧
+    covers [(0, .must, true)] [(0, .passed)] = false := by decide +kernel
+example : covers [(0, .should, true)] [(0, .failed)] = true ∧
+    covers [(0, .should, false)] [(0, .failed)] = false ∧
+    covers [(0, .should, true)] [(0, .missing)] = false ∧
+    covers [(0, .should, true)] [(0, .invalid)] = false := by decide +kernel
+example :
+    let plan : List (Nat × Level × Bool) := [(0, .must, false), (1, .should, true)]
+    covers plan [(0, .passed), (1, .failed)] = true ∧
+      covers plan [(0, .failed), (1, .failed)] = false ∧
+      covers plan [(0, .passed)] = false ∧
+      covers plan [(0, .passed), (1, .failed), (2, .passed)] = false := by decide +kernel
+example : covers [] [] = false := by decide +kernel
 example : covers [(0, .must, false), (0, .should, false)] [(0, .passed), (0, .passed)] = false ∧
     covers [(0, .must, false), (1, .should, false)] [(1, .passed), (0, .passed)] = false ∧
     covers [(0, .must, false)] [(2, .passed)] = false := by decide +kernel
@@ -1518,32 +1533,63 @@ theorem group_closure_exact (ok : groupClosureOK parents selected moved = true) 
 def shiftGraphBox (b : GraphBox) (δ : GraphPoint) : GraphBox :=
   ((b.1.1 + δ.1, b.1.2 + δ.2), b.2)
 
+-- The caller supplies the pre-move IDs except ancestors independently allowed to refit.
 def groupMoveOK (links : List (Nat × Nat)) (roots members : List Nat) (δ : GraphPoint)
-    (rows : List (Nat × GraphBox × GraphBox)) : Bool :=
+    (expected : List Nat) (rows : List (Nat × GraphBox × GraphBox)) : Bool :=
+  decide (roots ≠ []) && partitionOK expected (rows.map Prod.fst) &&
+  members.all (fun n => decide (n ∈ expected)) &&
   groupClosureOK links roots members && rows.all fun r =>
     decide (r.2.2 = if r.1 ∈ members then shiftGraphBox r.2.1 δ else r.2.1)
 
-variable {δ : GraphPoint} {rows : List (Nat × GraphBox × GraphBox)} {before after : GraphBox}
+variable {δ : GraphPoint} {expected : List Nat} {rows : List (Nat × GraphBox × GraphBox)}
+  {before after : GraphBox}
 
-theorem group_moves_once (ok : groupMoveOK parents selected moved δ rows = true)
+theorem group_move_coverage (ok : groupMoveOK parents selected moved δ expected rows = true) :
+    selected ≠ [] ∧ expected ≠ [] ∧ expected.Pairwise (· < ·) ∧
+      expected = rows.map Prod.fst ∧ ∀ i ∈ moved, i ∈ expected := by
+  simp only [groupMoveOK, Bool.and_eq_true_iff, partition_exact, List.all_eq_true,
+    decide_eq_true_eq, and_assoc] at ok
+  obtain ⟨chosen, nonempty, sorted, ids, included, _⟩ := ok
+  exact ⟨chosen, nonempty, sorted, ids, included⟩
+
+theorem group_moves_once (ok : groupMoveOK parents selected moved δ expected rows = true)
     (row : (n, before, after) ∈ rows) {a : Nat} (chosen : a ∈ selected) (path : GraphReach parents n a) :
     after = shiftGraphBox before δ := by
   simp only [groupMoveOK, Bool.and_eq_true_iff, List.all_eq_true, decide_eq_true_eq] at ok
-  have member : n ∈ moved := (group_closure_exact ok.1).mpr ⟨a, chosen, path⟩
+  have member : n ∈ moved := (group_closure_exact ok.1.2).mpr ⟨a, chosen, path⟩
   simpa only [if_pos member] using ok.2 _ row
 
-theorem group_nonmembers_fixed (ok : groupMoveOK parents selected moved δ rows = true)
+theorem group_nonmembers_fixed (ok : groupMoveOK parents selected moved δ expected rows = true)
     (row : (n, before, after) ∈ rows) (outside : ¬∃ a ∈ selected, GraphReach parents n a) :
     after = before := by
   simp only [groupMoveOK, Bool.and_eq_true_iff, List.all_eq_true, decide_eq_true_eq] at ok
-  have fixed : n ∉ moved := fun h => outside ((group_closure_exact ok.1).mp h)
+  have fixed : n ∉ moved := fun h => outside ((group_closure_exact ok.1.2).mp h)
   simpa only [if_neg fixed] using ok.2 _ row
 
 example : groupClosureOK [(1,0), (2,1)] [0,2] [0,1,2] = true ∧
     groupClosureOK [(1,0), (2,1)] [0,2] [0,2] = false ∧
     groupClosureOK [(1,0)] [0] [0,1,2] = false := by decide +kernel
-example : groupMoveOK [(1,0)] [0,1] [0,1] (2,0)
-    [(0, ((0,0),(4,4)), ((2,0),(4,4))), (1, ((1,1),(1,1)), ((5,1),(1,1)))] = false := by decide +kernel
+
+private def parentRow : Nat × GraphBox × GraphBox := (0, ((0,0),(4,4)), ((2,0),(4,4)))
+private def childRow : Nat × GraphBox × GraphBox := (1, ((1,1),(1,1)), ((3,1),(1,1)))
+private def peerRow : Nat × GraphBox × GraphBox := (2, ((8,0),(1,1)), ((8,0),(1,1)))
+
+-- Selecting a child and its parent still moves the child only once, and not the peer.
+example :
+    let move := groupMoveOK [(1,0)] [0,1] [0,1] (2,0) [0,1,2]
+    move [parentRow, childRow, peerRow] = true ∧
+      move [parentRow, (1, ((1,1),(1,1)), ((5,1),(1,1))), peerRow] = false ∧
+      move [parentRow, childRow, (2, ((8,0),(1,1)), ((10,0),(1,1)))] = false := by decide +kernel
+
+-- Even matching inventories cannot omit a moved descendant or repeat an ID.
+example :
+    let move := groupMoveOK [(1,0)] [0] [0,1] (2,0)
+    move [0,1] [parentRow, childRow] = true ∧
+      move [0,1,2] [parentRow, childRow] = false ∧
+      move [0,1] [parentRow, childRow, peerRow] = false ∧
+      move [0,1,1] [parentRow, childRow, childRow] = false ∧
+      move [0] [parentRow] = false ∧
+      groupMoveOK [] [] [] (2,0) [2] [peerRow] = false := by decide +kernel
 end
 
 section
@@ -2191,12 +2237,31 @@ namespace DesignVerify
 
 open Lean
 
+-- Walk local bodies, including private helpers, stopping at the first indexed
+-- theorem on each path. Imported constants are absent from this module's map.
+private def proofDependencies (decls : PHashMap Name ConstantInfo) (indexed : NameSet)
+    (root : TheoremVal) : Array String := Id.run do
+  let mut seen : NameSet := {root.name}
+  let mut pending := [root.value]
+  let mut deps : Array String := #[]
+  while let body :: rest := pending do
+    pending := rest
+    for name in body.getUsedConstants do
+      if seen.contains name then continue
+      let some info := decls.find? name | continue
+      seen := seen.insert name
+      if indexed.contains name then
+        deps := deps.push name.getString!
+      else if let some value := info.value? (allowOpaque := true) then
+        pending := value :: pending
+  return deps
+
 -- The hand-written `example`s above are elaboration tests, not retained claims.
 -- Audit this module's kernel declarations, including private helpers and unused
 -- axioms. The CLI adds GeneratedChecks.c0, c1, ... only to its stdin module.
 private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Command.CommandElabM Unit := do
   let decls := (← getEnv).checked.get.constants.map₂
-  for name in [`DesignVerify.mandatory_pass, `DesignVerify.missing_blocks,
+  for name in [`DesignVerify.must_pass, `DesignVerify.mandatory_pass, `DesignVerify.missing_blocks,
       `DesignVerify.style_change_only, `DesignVerify.brief_blockers, `DesignVerify.should_pass,
       `DesignVerify.share_excess, `DesignVerify.contrast_product, `DesignVerify.grid_quarters,
       `DesignVerify.undo_exact, `DesignVerify.universal_active, `DesignVerify.share_bounds, `DesignVerify.share_empty,
@@ -2204,7 +2269,7 @@ private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Comma
       `DesignVerify.grid_integral, `DesignVerify.undo_independent, `DesignVerify.undo_conflict,
       `DesignVerify.partition_exact, `DesignVerify.covers_exact, `DesignVerify.covers_sufficient,
       `DesignVerify.covers_level_policy, `DesignVerify.covers_valid_observations,
-      `DesignVerify.covers_all_passed] ++ linked do
+      `DesignVerify.covers_all_passed] do
     unless (decls.find? name).any (·.isTheorem) do
       throwError "missing required theorem {name}"
   for i in [:expected] do
@@ -2222,9 +2287,16 @@ private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Comma
         throwError "{name} depends on unapproved axiom {ax}"
   unless checked == expected do
     throwError "expected {expected} generated certificates, found {checked}"
+  let indexed := NameSet.ofList linked
+  let mut graph : Array (String × Array String) := #[]
+  for name in linked do
+    let some (.thmInfo proof) := decls.find? name
+      | throwError "missing required theorem {name}"
+    graph := graph.push (name.getString!, proofDependencies decls indexed proof)
   if expected == 0 then
     logInfo "DesignVerify: module audit complete"
   else
+    logInfo m!"DesignVerify: dependencies {(toJson graph).compress}"
     logInfo m!"DesignVerify: parity audit complete (certificates: {checked})"
 
 run_cmd auditProofs 0

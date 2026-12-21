@@ -18,7 +18,7 @@ Edit the source, not [generated views](../views/). The published pages also open
 | Optional design tools | [Rebuild a design](../examples/rebuild.html), [visual glossary](../examples/language.html), [style preview](../examples/style.html) and [preference brief](../examples/preferences.html). Keep appearance choices out of the verification policy. |
 | Public commands | [Project dependencies and entry point](../pyproject.toml), [command line](../tools/cli.py) and [page diagnostic](../tools/pagecheck.py) |
 | Source tools | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
-| Proofs and their links to observations | [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml) and [formal checks](../tools/formal.py) |
+| Proofs and their links to observations | [Model bindings](../tools/model_checks.py), [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml) and [formal checks](../tools/formal.py) |
 
 ## Build and check
 
@@ -59,7 +59,9 @@ lake build
 uv run tools/build.py --strict
 ```
 
-`lake build` checks the standalone `DesignVerify` library in the `design_verify` package. The strict build checks linked theorems, audits axioms and checks finite agreement cases before writing views. It rejects FAIL, UNKNOWN and unresolved evidence `verify` flags, including settings outside a particular brief. A profile or evidence failure can leave newly written reports; use the exit status, not the presence of files. See [What Lean proves](guide.md#what-lean-proves).
+`lake build` checks the standalone `DesignVerify` library in the `design_verify` package. Both catalogue builds validate rule bindings. Only `--strict` runs Lean to audit axioms, check finite agreement cases and derive [supporting lemmas](guide.md#what-lean-proves) from the checked proofs before writing views. Rebuilding without `--strict` replaces those views without the dependency information.
+
+The strict build rejects FAIL, UNKNOWN and unresolved evidence `verify` flags, including settings outside a particular brief. A profile or evidence failure can leave newly written reports; use the exit status, not the presence of files.
 
 To check a [custom profile](guide.md#choose-a-profile), use `uv run tools/build.py product --strict` for `profiles/product.yaml`. This writes to the same `views/` directory. The illustration reference remains the default profile. Rebuild with the default before publishing the shared views.
 
@@ -77,8 +79,16 @@ Start with a concrete failure. If an existing rule already covers it, improve th
 2. **Record the basis.** In [evidence.yaml](../graph/evidence.yaml), give each source one record with claim, citation and limits. `scope` is required for empirical and heuristic sources. Put open citation questions in `verify`. A flagged source doesn't count toward the basis; no flag doesn't mean independent verification. Sources for a diagnostic or check aren't automatically sources for the rule.
 3. **Separate policy from findings.** Mark local extensions and numbers `chosen: true` and state where they apply. Give inputs and formulas for derived values. Reference [shared limits](../tools/policy.py) as `{key}` in rules and `measure.formula`. For each diagnostic state `assumes` and `limits`. Use `threshold: null` when there's no standalone target; otherwise justify it in `threshold_basis`.
 4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, actionable `remedy` and `rules`. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform.
-5. **Link only relevant mathematics.** Omit both `model` and `proofs` when there's no specific property to establish. Otherwise supply both: `model` states `claim`, `assumes`, `via` and `open`; `proofs` names the relevant public theorems. For a [typed observation](measurements.md#row-formats), use the matching check and theorem. Don't add a counting theorem to a judgement about perception or change a verification method to fit a proof.
+5. **Link only relevant mathematics.** Omit `model` if there's no specific property to establish. Otherwise state the conditional conclusion in `claim`, its premises in `assumes`, the check route in `via` and what remains to observe in `open`. Use `{key}` for shared limits. Add `computed` when Python does more than the route description explains, as in [time limits](guide.md#what-lean-proves). `via: model` has no product calculation.
 6. **Illustrate and inspect.** Add a [primary comparison](#example-pairs-and-variants) for each current product when adopting a rule. When changing one, review those comparisons and their variants together. Rebuild and follow the rule to its examples, sources and any model. Run `uv run designverify explain space-proximity-ratio` with the relevant ID. Check the requirement, rationale, applicability, verification, evidence and remedy against the source records. For task-specific advice also try `uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio`.
+
+### Bind a model
+
+Register each modelled rule ID in [model checks](../tools/model_checks.py) with its route and principal theorem names. [Typed observations](measurements.md#row-formats) include the [route's theorem](../tools/verification/traces.py) automatically: use `("range",)` for a range check alone. Name only additional conclusions, never supporting lemmas.
+
+The build derives `proofs` for the catalogue. It rejects `proofs` in rule YAML, an unregistered pairing or a missing or unrelated conclusion. Review the statement against the claim: a valid binding can't tell you whether the prose overstates the theorem.
+
+For consequential guarantees, include checked counterexamples alongside the passing case. Test the boundary, a nearby failure and a broken premise. For example, keep the reported displacements correct but omit a required box. Check the generated case as well as the general predicate; a missing observation mustn't disappear from both sides of the comparison.
 
 ## Illustrate a decision
 

@@ -294,8 +294,17 @@ Follow the result beyond the screen. For a [return](../views/examples.html#shop-
 
 1. Find the [rule](../views/rules.md), level and measurement plan. Check its scope in [decisions](../graph/decisions.yaml). Trace the [source claim and limits](../graph/evidence.yaml), [shared limits](../tools/policy.py) and [profile inputs](../profiles/). Flagged sources don't support the rule.
 2. **Look for a specific claim, not a proof badge.** Some rules have no mathematical model. For example, [choosing a face](../views/rules.md#rule-type-face) calls for comparing readers' errors on real labels. Counting the responses correctly wouldn't tell you which face is easier to read.
-3. Where a [rule record](../graph/rules.yaml) has a `model`, read `claim` (the property), `assumes` (inputs and assumptions), `via` (the check route) and `open` (what remains to observe). Follow `proofs` to the statements. `via: model` checks no product input. A `projection` compares reported sets of IDs; it doesn't see what was displayed.
+3. Follow **Model conclusion** to the principal theorem or theorems. In [strict builds](authoring.md#check-the-model-and-catalogue), **Supporting lemmas** shows which other public results each proof uses, directly or indirectly. An ordinary build links the conclusions without running Lean. Missing dependency information there doesn't mean a proof uses no other results.
 4. For [supported typed observations](measurements.md#check-typed-observations), agree on samples **before** collection. `uv run tools/formal.py PLAN.json OBSERVED.json` compares those records with the plan, not the whole rule. Measured studies of transcription or action predictions use a separate [trial protocol](measurements.md#trials).
+
+**Example: [time limits](../views/rules.md#rule-time-limits), Extend option only.** Compare `uv run designverify explain time-limits` with the [recorded intervals](measurements.md#fixed-limits).
+
+| What to read | What it means here |
+| --- | --- |
+| Model conclusion | `sample_range_exact` says the range check passes exactly when the sample is nonempty, the bounds are ordered and every value lies between them, endpoints included. It doesn't choose 20 seconds or ten attempts. |
+| Assumptions | The rows describe successive opportunities for the same action. Each interval records continuous availability after the warning. |
+| Computed | Python checks the intervals and requires each of the first ten opportunities to succeed with at least 20 usable seconds. Ten successes at 20 seconds pass; one at 19 seconds fails even if an eleventh succeeds. Lean can check the resulting concrete case, not the Python code in general. |
+| Still to observe | Can people perceive the warning and use a simple action? Does the server actually extend the limit near the cutoff? Check advance controls and exemptions separately. |
 
 **Example: ordinary text.** The `visible-contrast` decision gives [`color-contrast`](../views/rules.md#rule-color-contrast) universal scope. [WCAG 1.4.3](https://www.w3.org/TR/WCAG22/#contrast-minimum) defines the AA minimum and exceptions; `{text_ratio}` supplies 4.5. For **each** normalised background luminance, opaque black or white meets 4.5:1. The choice can change. For **fixed** black across `[0.2, 1]`, the worst ratio is `(0.2 + 0.05) / 0.05 = 5`. Neither the interval proof nor bounds on alpha blending establish sRGB conversion, sampling or readability. Measure actual composited pairs and report the worst unrounded ratio by class and state.
 
@@ -305,6 +314,7 @@ Other limits matter in practice:
 - **Layout and type.** Box containment, overlap, grid relations, reflow order and line capacity depend on supplied geometry and font metrics. A centroid with nonnegative weights and positive total lies within the coordinate range; zero total gives no centre. This says nothing about perceived balance.
 - **Interaction.** Focus recovery needs stable IDs and an available fallback. Atomic handling of an effect and saved result for a durable intent key can establish at most one commit, not delivery. Fieldwise undo can't detect a change later reversed or a restored start date that invalidates an end date. [Concurrent undo](measurements.md#concurrent-undo) needs approved conflict units and write histories, not snapshots alone.
 - **Information.** Filtering preserves retained IDs and order. A directed path proves reachability; a set containing the source, excluding the target and closed under outgoing edges proves the opposite.
+- **Completeness.** For a [group move](release.md#workflow-evidence), correct displacements aren't enough. Lean checks a nonempty selection and exactly one row per expected ID, including every moved member. Python supplies the pre-move inventory minus ancestors allowed to refit and checks containment separately. If the original snapshot omits an unrelated node, matching the inventory can't reveal it.
 
 Install [Lean](https://lean-lang.org/install/) with the [pinned toolchain](../lean-toolchain) on `PATH`. [Build commands](authoring.md#build-and-check) distinguish the standalone model from the linked checks. Strict builds, `design.py --verify` and `formal.py` check the model, linked theorems, catalogue and finite Python agreement cases for the selected profile. These cases neither prove Python correct on all inputs nor exercise the application.
 

@@ -851,7 +851,7 @@ class ExampleTests(unittest.TestCase):
                 "check": "Ask what <Priced> does & record taps."}
 
     def pages(self, rules, *, highlights=None, others=None, journeys=None, screens=None, topics=None, evidence=(),
-              check_sources=(), without_examples=()):
+              check_sources=(), without_examples=(), dependencies=None):
         supporting = [dict(self.rule, id="fees", rule="Show fees.", principles=["review"]),
                       dict(self.rule, id="total", rule="Include fees.", level="must", principles=["clarity", "review"])]
         if topics is None:
@@ -889,7 +889,7 @@ class ExampleTests(unittest.TestCase):
                                  "evidence": check_sources}}
             elements = {eid: {"name": eid.title()} for r in rules for eid in r["elements"]}
             return build.view_directories({r["id"]: r for r in rules}, elements, self.principles, decisions,
-                                          {e["id"]: e for e in evidence}, checks,
+                                          {e["id"]: e for e in evidence}, checks, dependencies=dependencies,
                                           reference_profile=self.reference_profile, directory=path)
 
     def render(self, rules, **kwargs):
@@ -1331,31 +1331,45 @@ class ExampleTests(unittest.TestCase):
 
     def test_unmodelled_rules_keep_their_method_and_remedy_without_borrowing_a_proof(self):
         plain = {key: value for key, value in self.rule.items() if key not in ("model", "proofs")}
-        page = self.render([plain])
+        pages = self.pages([plain])
+        page = pages["examples.html"]
         lesson = self.section(page, "lesson", "fare")
         for value in ("<summary>How to verify</summary>", "Compare fares &amp; &lt;fees&gt;.",
                       "Put &lt;fees&gt; beside the fare.", 'href="#check-review"', 'href="#principle-clarity"',
                       "Count visible fares / listed trips.", "House rule"):
             self.assertIn(value, lesson)
-        self.assertNotIn('class="model"', lesson)
-        self.assertNotIn('href="#lean-', lesson)
-        other = self.section(page, "lesson", "fees")
-        self.assertIn("Record check:", other)
-        self.assertIn('href="#lean-projection_exact"', other)
+        row = pages["rules.html"].split('id="rule-fare"', 1)[1].split("</li>", 1)[0]
+        for unmodelled in (lesson, row):
+            self.assertNotIn('class="model"', unmodelled)
+            self.assertNotIn("#lean-", unmodelled)
+        fees = pages["rules.html"].split('id="rule-fees"', 1)[1].split("</li>", 1)[0]
+        for other, prefix in ((self.section(page, "lesson", "fees"), ""), (fees, "examples.html")):
+            self.assertIn("Model conclusion:", other)
+            self.assertIn("Computed by Python:", other)
+            self.assertIn(f'href="{prefix}#lean-projection_exact"', other)
+            self.assertIn("Lean not checked in this build.", other)
+            self.assertNotIn("Proved in Lean", other)
+            self.assertNotIn("Supporting lemmas:", other)
 
     def test_exact_policy_precedes_the_conditional_model_and_its_source_links(self):
         model = {"via": "release", "claim": "Missing <fare> & fee answers count as misses.", "assumes": "Known <fees>.",
-                 "open": "Check <legibility> & order."}
+                 "computed": "Compare <answers> & keys.", "open": "Check <legibility> & order."}
         rule = dict(self.rule, rule="Show <total> & fees.", model=model, proofs=["trial_accounting_exact", "trial_null_misses"])
-        page = self.render([rule])
+        dependencies = {"trial_accounting_exact": ("partition_exact",), "trial_null_misses": (),
+                        "partition_exact": (), "projection_exact": ()}
+        pages = self.pages([rule], dependencies=dependencies)
+        page = pages["examples.html"]
         positions = build.formal.theorem_lines()
-        for name in rule["proofs"]:
+        for name in (*rule["proofs"], "partition_exact"):
             self.assertEqual(page.count(f'id="lean-{name}"'), 1)
             self.assertIn(f'data-location="DesignVerify.lean:{positions[name]}">theorem {name} ', page)
         self.assertIn("0 &lt; minPeople ∧ minPeople ≤ minAttempts", page)
         self.assertNotIn('href="../DesignVerify.lean', page)
         self.assertIn("Compare &lt;fares&gt; before &amp; after.", page)
         self.assertIn("Ask people to name the &lt;fee&gt;.", page)
+        row = pages["rules.html"].split('id="rule-fare"', 1)[1].split("</li>", 1)[0]
+        self.assertIn("Model and limits</summary>", row)
+        models = [(row, "examples.html")]
         for prefix in ("", "shop-", "studio-"):
             lesson = page.split(f'<section class="lesson" id="{prefix}fare"', 1)[1].split("</section>", 1)[0]
             visible, details = lesson.split('<details class="basis">')
@@ -1369,13 +1383,21 @@ class ExampleTests(unittest.TestCase):
                           'Count visible fares / listed trips.</p>',
                           'href="#principle-clarity">Clarity &amp; &lt;costs&gt;</a>', "Put &lt;fees&gt; beside the fare."):
                 self.assertIn(value, details)
-            model = details.split('<div class="model">', 1)[1].split("</div>", 1)[0]
-            for value in ("Missing &lt;fare&gt; &amp; fee answers count as misses.", "Known &lt;fees&gt;.",
-                          "Check &lt;legibility&gt; &amp; order.",
-                          "Measured study", "does not verify the product",
-                          'href="#lean-trial_accounting_exact">trial_accounting_exact</a>',
-                          'href="#lean-trial_null_misses">trial_null_misses</a>'):
-                self.assertIn(value, model)
+            models.append((details.split('<div class="model">', 1)[1].split("</details>", 1)[0], ""))
+        for body, prefix in models:
+            for value in ("Model conclusion:", "Missing &lt;fare&gt; &amp; fee answers count as misses.",
+                          "Assumptions:", "Known &lt;fees&gt;.", "Computed by Python:", "Compare &lt;answers&gt; &amp; keys.",
+                          "Still to observe:", "Check &lt;legibility&gt; &amp; order.",
+                          "Measured study:", "Proved in Lean:", "does not verify the product"):
+                self.assertIn(value, body)
+            self.assertNotIn("Lean not checked", body)
+            first, last = rule["proofs"]
+            start = body.index(f'href="{prefix}#lean-{first}">{first}</a>')
+            end = body.index(f'href="{prefix}#lean-{last}">{last}</a>')
+            support = f'href="{prefix}#lean-partition_exact">partition_exact</a>'
+            self.assertIn("Supporting lemmas:", body[start:end])
+            self.assertIn(support, body[start:end])
+            self.assertNotIn(support, body[end:])
 
     def test_lesson_index_and_journey_distinguish_local_extensions_from_pending_sources(self):
         study = dict(id="fare-study", kind="empirical", claim="People read <b>totals</b>.",
@@ -1533,35 +1555,86 @@ class GraphTests(unittest.TestCase):
             self.assertEqual(self.rule_errors({}, [dict(source, scope="Paired columns only.")]), [])
 
     def test_proof_links_need_distinct_public_theorems_and_cannot_justify_a_number(self):
-        model = dict(via="model", claim="The share of aligned labels is in [0, 1].",
-                     assumes="A nonempty inventory with one observation per label.", open="Inspect the actual offsets.")
-        rule = dict(self.rule, proofs=["share_bounds"], model=model)
-        self.assertEqual(self.rule_errors({"align": rule}), [])
+        rid = "space-proximity-ratio"
+        model = dict(via="model", claim="The shorter gap stays shorter.",
+                     assumes="Bounded endpoint errors and enough separation.", open="Inspect the actual gaps.")
+        rule = dict(self.rule, id=rid, proofs=["proximity_robust"], model=model)
+        self.assertEqual(self.rule_errors({rid: rule}), [])
         local = dict(rule, rule="Align 2 labels.")
-        self.assertIn("chosen: true", " ".join(self.rule_errors({"align": local})))
-        for invalid in (None, [], "share_bounds", [{}], ["share_bounds"] * 2, ["share"], ["gap_sums"],
-                        ["DesignVerify.share_bounds"], ["share_bounds\n"]):
+        self.assertIn("chosen: true", " ".join(self.rule_errors({rid: local})))
+        for invalid in (None, [], "proximity_robust", [{}], ["proximity_robust"] * 2, ["share"], ["gap_sums"],
+                        ["DesignVerify.proximity_robust"], ["proximity_robust\n"], ["share_bounds"]):
             with self.subTest(proofs=invalid):
-                self.assertIn("proofs", " ".join(self.rule_errors({"align": dict(rule, proofs=invalid)})))
+                self.assertIn("proofs", " ".join(self.rule_errors({rid: dict(rule, proofs=invalid)})))
+        abstract = dict(rule, model=dict(model, computed="Check the product gaps."))
+        self.assertIn("computed", " ".join(self.rule_errors({rid: abstract})))
 
     def test_adopted_models_need_scope_and_the_specific_trace_theorem(self):
+        rid = "type-flush-left"
         model = dict(via="range", claim="Offsets lie within bounds.", assumes="CSS px.", open="Confirm legibility.")
-        rule = dict(self.rule, model=model, proofs=["sample_range_exact"])
-        catalog = {"align": rule, "manual": dict(self.rule, id="manual"),
-                   "gap": dict(self.rule, id="gap", status="proposed")}
-        self.assertEqual(self.rule_errors(catalog), [])
-        for rid in ("manual", "gap"):
-            with self.subTest(rule=rid):
-                for orphan, missing in (({"proofs": ["sample_range_exact"]}, "model"), ({"model": model}, "proofs")):
-                    errors = self.rule_errors(catalog | {rid: catalog[rid] | orphan})
+        plain = dict(self.rule, id=rid)
+        rule = dict(plain, model=model, proofs=["sample_range_exact"])
+        for status in ("adopted", "proposed"):
+            with self.subTest(status=status):
+                self.assertEqual(self.rule_errors({rid: dict(rule, status=status)}), [])
+                for orphan, missing in (({"proofs": rule["proofs"]}, "model"), ({"model": model}, "proofs")):
+                    errors = self.rule_errors({rid: dict(plain, status=status, **orphan)})
                     self.assertIn(missing, " ".join(errors))
-                mismatch = dict(catalog[rid], model=model, proofs=["share_bounds"])
-                self.assertIn("sample_range_exact", " ".join(self.rule_errors(catalog | {rid: mismatch})))
+                mismatch = dict(rule, status=status, proofs=["share_bounds"])
+                self.assertIn("sample_range_exact", " ".join(self.rule_errors({rid: mismatch})))
         for invalid in (None, [], dict(model, via=[]), dict(model, via="ranges"), dict(model, via="trials"),
-                        dict(model, claim=" "),
-                        dict(model, assumes=False), dict(model, result=True), dict(model, open="")):
+                        dict(model, claim=" "), dict(model, assumes=False), dict(model, result=True),
+                        dict(model, open=""), {k: v for k, v in model.items() if k != "open"}, dict(model, computed=" ")):
             with self.subTest(model=invalid):
-                self.assertIn("model", " ".join(self.rule_errors({"align": dict(rule, model=invalid)})))
+                self.assertIn("model", " ".join(self.rule_errors({rid: dict(rule, model=invalid)})))
+
+    def test_authors_cannot_override_bindings_or_switch_to_another_valid_trace(self):
+        from model_checks import bind_models
+
+        rid = "type-flush-left"
+        plain = dict(self.rule, id=rid)
+        model = dict(via="range", claim="Offsets lie within bounds.", assumes="CSS px.", open="Check glyph positions.")
+        raw = dict(plain, model=model)
+        bind_models({rid: raw})
+        self.assertEqual(raw["proofs"], ["sample_range_exact"])
+        self.assertEqual(self.rule_errors({rid: raw}), [])
+        # Even an otherwise correct binding cannot be injected as YAML.
+        with self.assertRaisesRegex(ValueError, "proofs"):
+            bind_models({rid: dict(plain, model=model, proofs=["sample_range_exact"])})
+        for key, candidate in ((rid, plain), ("unreviewed", dict(raw, id="unreviewed")),
+                               (rid, dict(raw, model=dict(model, via="projection"), proofs=["projection_exact"]))):
+            with self.subTest(candidate=candidate):
+                self.assertTrue(build.validate_models({key: candidate}))
+                unbound = {k: v for k, v in candidate.items() if k != "proofs"}
+                with self.assertRaises(ValueError):
+                    bind_models({key: unbound})
+
+    def test_catalogue_keeps_support_out_of_conclusions_and_timing_logic_out_of_the_range_lemma(self):
+        *_, rules = build.catalog("default")
+        rid = "state-target-size"
+        targets = rules[rid]
+        roots = targets["proofs"]
+        self.assertCountEqual(roots, ["target_minimum_exact", "target_row_witness", "target_row_conflict"])
+        lines = build.formal.theorem_lines()
+        for proofs in ([*roots, "share_bounds"], [*roots, "feasible_size_conflict"],
+                       [name for name in roots if name != "target_row_conflict"]):
+            with self.subTest(proofs=proofs):
+                errors = build.validate_models({rid: dict(targets, proofs=proofs)}, proof_lines=lines)
+                self.assertIn("proofs", " ".join(errors))
+
+        limits = rules["time-limits"]
+        self.assertEqual(limits["proofs"], ["sample_range_exact"])
+        model = limits["model"]
+        for key in ("extensions", "extend_s"):
+            self.assertIn(f"{LIMITS[key]:g}", model["computed"])
+            self.assertNotIn(f"{LIMITS[key]:g}", model["claim"])
+        for field in ("claim", "assumes", "open", "computed"):
+            with self.subTest(field=field):
+                bad = dict(limits, model={**model, field: "Use {unknown_limit}."})
+                errors = build.validate_models({"time-limits": bad}, proof_lines=lines)
+                self.assertIn("placeholder", " ".join(errors))
+        missing = dict(limits, model={k: v for k, v in model.items() if k != "computed"})
+        self.assertTrue(build.validate_models({"time-limits": missing}, proof_lines=lines))
 
     goal = {"id": "scan-row", "priority": "clarity", "when": "platform:mobile", "rules": ["align"],
             "intent": "Read across a row", "remedy": "Use a shared baseline."}
@@ -1569,17 +1642,21 @@ class GraphTests(unittest.TestCase):
     def test_conditional_model_stays_with_its_rule_not_unmodelled_neighbours(self):
         model = dict(via="range", claim="Offsets lie within bounds.", assumes="A | B cohorts.",
                      open="Observe <label> recognition.")
-        align = dict(self.rule, model=model, proofs=["sample_range_exact"])
+        rid = "type-flush-left"
+        align = dict(self.rule, id=rid, model=model, proofs=["sample_range_exact"])
         future = dict(id="future", rule="Align captions.", status="proposed", elements=["type"],
                       principles=["alignment"], tag="principle", why="Equal offsets put captions on the same row.")
-        rules = {"align": align, "gap": dict(self.rule, id="gap"), "future": future}
-        goal = dict(self.goal, rules=["align", "gap"])
+        rules = {rid: align, "gap": dict(self.rule, id="gap"), "future": future}
+        goal = dict(self.goal, rules=[rid, "gap"])
         catalogue = build.view_rules(rules, self.elements, {"alignment": self.alignment},
-                                     {"align": goal, "gap": goal}, {}, self.checks)
+                                     {rid: goal, "gap": goal}, {}, self.checks)
         modelled, rest = catalogue.split('id="rule-gap"')
         neighbour, proposal = rest.split('id="rule-future"')
-        for value in (model["claim"], model["assumes"], "Observe &lt;label&gt; recognition."):
+        for value in ("Model conclusion:", model["claim"], "Assumptions:", model["assumes"], "Computed by Python:",
+                      "Still to observe:", "Observe &lt;label&gt; recognition.", "Lean not checked in this build."):
             self.assertIn(value, modelled)
+        self.assertNotIn("Supporting lemmas:", modelled)
+        self.assertNotIn("Proved in Lean", modelled)
         location = build.formal.theorem_lines()["sample_range_exact"]
         self.assertIn(f"[sample_range_exact](../DesignVerify.lean#L{location})", modelled)
         self.assertNotIn("DesignVerify.lean", rest)
@@ -1590,6 +1667,28 @@ class GraphTests(unittest.TestCase):
         self.assertIn(future["why"], proposal)
         self.assertNotIn(self.goal["remedy"], proposal)
         self.assertNotIn("Universal", proposal)
+
+    def test_markdown_distinguishes_a_principal_theorem_from_its_use_in_another_proof(self):
+        rid = "shape-edge-direction"
+        sound, reverse = "directed_route_sound", "directed_route_reversal"
+        model = dict(via="graph", claim="Routes meet the endpoints and cannot be reversed.",
+                     assumes="Disjoint endpoint boundaries.", computed="Check <turns> & endpoints.",
+                     open="Observe arrow direction.")
+        rule = dict(self.rule, id=rid, model=model, proofs=[sound, reverse])
+        lines = build.formal.theorem_lines()
+        catalogue = build.view_rules({rid: rule}, self.elements, {"alignment": self.alignment},
+                                     {rid: dict(self.goal, rules=[rid])}, {}, self.checks, proof_lines=lines,
+                                     dependencies={sound: (), reverse: (sound,)})
+        before, after = catalogue.split(f"[{reverse}](../DesignVerify.lean#L{lines[reverse]})")
+        link = f"[{sound}](../DesignVerify.lean#L{lines[sound]})"
+        self.assertIn("Proved in Lean:", before)
+        self.assertIn(link, before)
+        self.assertIn("Supporting lemmas: none in the public index.", before)
+        self.assertIn("Supporting lemmas:", after)
+        self.assertIn(link, after)
+        self.assertIn("Check &lt;turns&gt; &amp; endpoints.", before)
+        self.assertIn(model["open"], catalogue)
+        self.assertNotIn("Lean not checked", catalogue)
 
     def test_unconfirmed_goal_and_unverified_source_remain_open_in_explanation(self):
         from decisions import owners, select

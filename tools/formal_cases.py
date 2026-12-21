@@ -1,6 +1,7 @@
 """Finite Python/Lean agreement checks, not proofs of Python, perception or submitted evidence."""
 from fractions import Fraction
 from itertools import chain, combinations, product
+from math import nextafter
 
 import build
 import layout_metrics
@@ -231,6 +232,24 @@ def _undo():
         yield f"undoField ({b} : Nat) {a} {c}", result
 
 
+def _time_limits(rules):
+    from verification import traces
+
+    plan = {"trial": {"simple_action": "stay"}}
+    via = rules["time-limits"]["model"]["via"]
+    needed, expiry = policy.LIMITS["extensions"], policy.LIMITS["extend_s"] + 1
+    ready = [expiry, 1, expiry, True]
+    # A one-step delay in availability costs usable time; a later success cannot replace it.
+    short = [expiry, nextafter(1, expiry), expiry, True]
+    for tail, expected in (([ready], True), ([short, ready], False)):
+        observed = {"trial": dict(plan["trial"], extensions=[ready] * (needed - 1) + tail)}
+        certificates = []
+        if traces.check("time-limits", via, plan, observed, certificates) is not expected:
+            raise ValueError(f"time-limits: expected extension sequence result {expected}")
+        certificate, = certificates
+        yield certificate
+
+
 def _examples(observations):
     """Check every observed result, emitting each distinct Lean input once."""
     seen = {}
@@ -244,12 +263,15 @@ def _examples(observations):
 
 
 def cases(rules, decisions, profile):
+    import formal_graph
     import formal_profile
     import formal_target
 
-    return _examples(chain(_partition(rules, decisions), _selection(rules, decisions),
-                           _brief_policy(rules), _profile(profile), formal_target.cases(profile),
-                           formal_profile.cases(profile), _quantities(), _undo()))
+    yield from _examples(chain(_partition(rules, decisions), _selection(rules, decisions),
+                               _brief_policy(rules), _profile(profile), formal_target.cases(profile),
+                               formal_profile.cases(profile), _quantities(), _undo()))
+    yield from formal_graph.move_examples()
+    yield from _time_limits(rules)
 
 
 def layout_cases(layout):

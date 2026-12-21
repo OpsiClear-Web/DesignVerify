@@ -3,8 +3,9 @@
 #   elements    what it constrains (the first one decides where it is listed)
 #   principles  what it serves
 #   evidence    source ids; no evidence or argument means a local convention
-#   model       optional checked property, input route, assumptions and remaining product checks
-#   proofs      public DesignVerify.lean theorems for that model; supply both fields or neither
+#   model       conditional claim, input route (via), assumptions and observations still open
+#   computed    within model: Python calculation when the route alone does not describe it
+#   proofs      derived from the rule ID and route in tools/model_checks.py; never supply here
 #   chosen      true for local targets or extensions not established by the cited sources
 #   {key}       executable limit from tools/policy.py; source claims retain their own values
 #   tag + why   only for rules justified by a one-line argument instead of an evidence node
@@ -15,11 +16,11 @@
 
 # ============================== TYPE ==============================
 - id: type-body-size
-  proofs: [angular_floor_exact]
   model:
     via: profile
     claim: "The body x-height angle meets its target exactly when the CSS size meets the derived floor."
-    assumes: "Positive sans x-height fraction and supplied degrees per CSS pixel."
+    computed: "Uses viewing distance and CSS pixel density to derive the size floor for {angle_deg}° and compares the configured body size before rounding."
+    assumes: "Positive sans x-height fraction and positive supplied degrees per CSS pixel."
     open: "Physical viewing geometry, rendered glyphs and actual reading."
   metric: "Record the body x-height in degrees from the profile’s CSS font size, x-height fraction and viewing geometry."
   rule: "For body text, use a local target of at least {angle_deg}° of x-height in the profile model: size_px >= {angle_deg} / (degrees_per_css_px * x_height). Check actual reading separately."
@@ -31,11 +32,11 @@
   params: [viewing.distance_cm, viewing.css_px_per_inch, fonts.sans.x_height, type_roles]
   check: auto
 - id: type-caps-size
-  proofs: [angular_floor_exact]
   model:
     via: profile
     claim: "The cap-angle target is equivalent to the derived size floor for every configured uppercase role."
-    assumes: "Nonempty uppercase roles, positive sans cap fraction and supplied degrees per CSS pixel."
+    computed: "Selects uppercase roles and compares each size with the floor for {angle_deg}° derived from viewing geometry and cap height."
+    assumes: "At least one uppercase role, a positive sans cap fraction and positive supplied degrees per CSS pixel."
     open: "Viewing geometry, rendered capitals and label recognition."
   metric: "Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials."
   rule: "For uppercase roles, use a local cap-height target of {angle_deg}°: size_px >= {angle_deg} / (degrees_per_css_px * cap_height). Test label recognition at the intended size."
@@ -52,7 +53,6 @@
     claim: "A common positive scale factor preserves order; geometric steps above unity increase size."
     assumes: "Positive base sizes and a fixed multiplier repeated whole steps."
     open: "Check adjacent profile ratios by weight and case. On the page, vary scale, weight or alignment one at a time and count how often readers mistake labels for headings or vice versa."
-  proofs: [type_scale_order, type_step_grows]
   metric: "For each weight and case, divide adjacent sizes in ascending order (larger / smaller). Record the minimum, including ties."
   rule: "Separate profile styles of the same weight and case by at least {step}× in size. This is a scale convention; compare real labels together before relying on size to distinguish them."
   level: should
@@ -63,10 +63,10 @@
   params: [type_roles]
   check: auto
 - id: type-role-count
-  proofs: [role_count_exact]
   model:
     via: profile
-    claim: "The count diagnostic checks the advisory range and distinct role names."
+    claim: "The role check passes exactly when the count is in range and no two positions have the same role ID."
+    computed: "Counts named profile roles and compares the total with the inclusive local range of {roles_min} to {roles_max}."
     assumes: "One identifier per configured role name."
     open: "Distinct purposes and consistent use at equal priority."
   metric: "Count named roles, distinct purposes and equal-priority content groups split across multiple roles."
@@ -79,10 +79,10 @@
   params: [type_roles]
   check: review
 - id: type-card-tiers
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Each supplied dense-card tier count stays within the local cap and any tighter approved range."
+    claim: "A passing range check puts each submitted tier count within the approved interval."
+    computed: "Requires whole, nonnegative counts and an approved interval capped at {card_tiers} tiers. Checks every submitted count against that interval."
     assumes: "A consistent text-tier classification and one whole count per sampled card."
     open: "Inspect which roles the tiers serve and whether any are misclassified."
   metric: "Count distinct text tiers per dense card and name any beyond eyebrow, title and supporting detail."
@@ -104,10 +104,9 @@
 - id: type-glyph-distinct
   model:
     via: release
-    claim: "Exact transcription shares lie between zero and one; empty or overfull counts give no share. Missing responses count as misses, and assigned trials determine each participant’s all-correct status."
+    claim: "Valid transcription shares lie between zero and one; empty or overfull counts give no share. In a matched trial roster, a null response is a miss and only participants matching every assignment count as all-correct."
     assumes: "Approved strings and trial assignments. Compare like tasks and the same grouping and load per reader, not recruitment codes."
     open: "Verify source strings, smallest rendered size, sampling, exposure and character confusions."
-  proofs: [share_bounds, share_empty, share_excess, trial_accounting_exact, trial_null_misses]
   metric: "Exact transcriptions / planned trials, counting omissions as misses. Report all-correct participants / participants and record character confusions."
   rule: "Have readers transcribe identifiers containing 1/l/I and 0/O at the smallest supported size. Compare each planned trial exactly with the source, count omissions as misses and record confusions."
   level: must
@@ -116,10 +115,10 @@
   chosen: true
   check: user-test
 - id: type-families
-  proofs: [weight_domain_coverage]
   model:
     via: profile
     claim: "Matching asset and stem weight sets cover each requested weight in a passing declaration check."
+    computed: "In the strict comparison, matches the declared asset and stem weight sets for each face and checks coverage of the requested sans weights."
     assumes: "Separate sans and mono declarations with role weights requested only of sans."
     open: "CSS weight validity, font bytes, actual loading, fallback, glyphs and synthesis."
   metric: "Count rendered UI and monospace families separately from script fallbacks, plus text runs using synthetic bold or missing glyphs."
@@ -129,11 +128,11 @@
   principles: [repetition, unity]
   check: review
 - id: type-stem-floor
-  proofs: [stem_floor_monotone]
   model:
     via: profile
     claim: "A passing estimated stem stays above or at the floor as size and pixel ratio increase."
-    assumes: "Fixed stem fraction per weight, positive CSS size and minimum device pixel ratio."
+    computed: "Multiplies each role size by its stem fraction and the profile minimum pixel ratio, then compares with {stem_px} device pixel."
+    assumes: "A passing reference size and pixel ratio, both positive, and a fixed nonnegative stem fraction per weight."
     open: "Untested glyphs, optical sizing, hinting and rasterisation."
   metric: "Minimum estimated stem width in device pixels per weight and tested device pixel ratio, including the profile minimum."
   rule: "Check each weight at its smallest size using the case's device pixel ratio: size_px * stem_ratio * dpr >= {stem_px} device pixel. Include the lowest supported ratio."
@@ -159,7 +158,6 @@
     claim: "Successive ink bounds are separated by at least twice the padding."
     assumes: "A fitting line box, baselines at least its height apart and ink within ascent and descent."
     open: "Measure default ratios by role and script and check ink after user overrides."
-  proofs: [line_ink_nonoverlap]
   metric: "Record minimum and maximum default line height divided by font size, both in CSS px, per role and script."
   rule: "Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides."
   level: should
@@ -171,10 +169,10 @@
 - id: type-box-height
   model:
     via: profile
-    claim: "The padded ascent and descent sum is the least height admitting a baseline."
-    assumes: "Profile role sizes paired with available face metrics and minimum padding in CSS px."
+    claim: "The line box admits a baseline with both clearances exactly when it fits the scaled ascent and descent plus padding on both sides."
+    computed: "For the strict comparison, pairs profile sizes with available metrics and probes the exact padded height and a shorter box omitting descent."
+    assumes: "Positive role size and face metrics, a positive box height and nonnegative per-side padding in CSS px."
     open: "Check actual face assignments, box heights and unclipped ink including marks and descenders."
-  proofs: [line_fit_baseline, line_ink_nonoverlap]
   metric: "Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders."
   rule: "Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping."
   level: must
@@ -184,10 +182,9 @@
   chosen: true
   check: auto
 - id: type-spacing-override
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported content and action outcomes after overrides match the eligible baseline set."
+    claim: "If the projection passes, reported content and action outcomes after overrides match the eligible baseline set."
     assumes: "Stable item and outcome IDs for the same view with all overrides applied together."
     open: "Exercise the actions and inspect the rendered content for actual loss."
   metric: "Count content items lost and actions that stop working with all spacing overrides applied together, relative to the same view before overrides."
@@ -198,10 +195,10 @@
   evidence: [wcag-1.4.12]
   check: visual
 - id: type-measure
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Each submitted line length lies within the approved character-count interval."
+    claim: "If the range check passes, each submitted line length lies within the approved character-count interval."
+    computed: "Checks nonnegative whole character counts against the inclusive interval approved for each sample, not a fixed minimum at every width."
     assumes: "Nonfinal Latin prose lines including spaces where the measure target applies."
     open: "Check available space, type size and horizontal overflow during narrow reflow."
   metric: "Record characters per nonfinal Latin prose line including spaces, font-size change and horizontal overflow in CSS px as panes narrow."
@@ -213,10 +210,9 @@
   chosen: true
   check: auto
 - id: type-flush-left
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Reported start-edge offsets or digit alignment spreads meet their respective bounds."
+    claim: "If the range check passes, reported start-edge offsets or digit alignment spreads meet their respective bounds."
     assumes: "Separate CSS pixel samples by direction and metric, grouping digits by place."
     open: "Verify actual alignment references and review which text is centred."
   metric: "Measure prose start-edge offsets and same-place digit alignment spread in CSS px by direction. Include numbers of different widths where supported. Count centred prose blocks."
@@ -228,10 +224,9 @@
   chosen: true
   check: review
 - id: type-case
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported passage and label case assignments match the planned set for eligible text."
+    claim: "If the projection passes, reported passage and label case assignments match the planned set for eligible text."
     assumes: "Text IDs paired with case categories for the relevant scripts."
     open: "Inspect rendered casing and assess label length in grapheme clusters."
   metric: "Count all-caps prose passages in cased scripts and record the longest all-caps label in grapheme clusters."
@@ -243,10 +238,9 @@
   chosen: true
   check: review
 - id: type-tracking
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Submitted numeric tracking samples meet the approved interval for each role and size."
+    claim: "If the range check passes, submitted numeric tracking samples meet the approved interval for each role and size."
     assumes: "Measured Latin spacing in em, with normal spacing recorded separately."
     open: "Check normal body spacing and inspect rendered letter pairs for collisions."
   metric: "Record Latin tracking in em by role and size, noting normal spacing separately, and count rendered letter pairs with overlapping ink."
@@ -258,10 +252,9 @@
   chosen: true
   check: auto
 - id: type-glyph-conventions
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported separator, ellipsis and arrow strings match the eligible source assignments by occurrence."
+    claim: "If the projection passes, reported separator, ellipsis and arrow strings match the eligible source assignments by occurrence."
     assumes: "Occurrence IDs paired with exact characters including spaces, classified as prose or code."
     open: "Verify context classification, unlisted occurrences and the displayed glyphs."
   metric: "Tally unspaced or substituted metadata separators, three-dot ellipses and ASCII arrows outside code, plus substituted arrow glyphs in code."
@@ -271,10 +264,9 @@
   principles: [repetition]
   check: review
 - id: type-tabular-numerals
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Each reported digit advance spread is within the declared bounds."
+    claim: "If the range check passes, each reported digit advance spread is within the declared bounds."
     assumes: "Widest minus narrowest digit advance in CSS pixels per rendered number style."
     open: "Measure all digits in the actual fonts used for changing and columnar numbers."
   metric: "Measure widest minus narrowest rendered digit advance in CSS px for each changing or columnar number style."
@@ -286,10 +278,10 @@
   why: "With equal digit widths, replacing a digit does not change the width of the number."
   check: auto
 - id: type-mono-scale
-  proofs: [inline_mono_match]
   model:
     via: profile
     claim: "Without size constraints, exactly one mono size matches the modelled sans x-height."
+    computed: "Divides the sans x-height fraction by the mono fraction for an unconstrained size multiplier. At shared slots, reports the modelled height difference instead."
     assumes: "Positive x-height fractions in em and role sizes in CSS pixels."
     open: "Check actual adjacent runs, fallback, perceived size and whether the target is feasible."
   metric: "Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot."
@@ -302,10 +294,9 @@
   params: [fonts.sans.x_height, fonts.mono.x_height]
   check: auto
 - id: type-qualified-names
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported local-name and qualifier ink assignments match the expected set."
+    claim: "If the projection passes, reported local-name and qualifier ink assignments match the expected set."
     assumes: "Stable name-part IDs paired with approved ink roles for each qualified name."
     open: "Check rendered contrast and whether the qualifier follows or sits below the name."
   metric: "Count qualified names with incorrect local or path ink roles, missing qualifiers or qualifiers preceding the local name."
@@ -315,10 +306,9 @@
   principles: [hierarchy]
   check: review
 - id: type-title-priority
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded title states follow an allowed path for the planned narrowing and reveal events."
+    claim: "If the transition check passes, recorded title states follow an allowed path for the planned narrowing and reveal events."
     assumes: "Approved endpoints and transitions tracking metadata, name truncation and full-title access."
     open: "Observe clipping at real widths and test focus, hover and tap separately."
   metric: "As width decreases, count names shortened before or alongside metadata and truncated titles unrecoverable by focus, hover or tap separately."
@@ -333,7 +323,6 @@
     claim: "Keyed summaries recover the original rows and a full logical copy returns the source string."
     assumes: "Unique keys retained alongside summaries and access to the unchanged source."
     open: "Inspect visible roots, leaves, distinguishing segments and access to the full value."
-  proofs: [overview_detail_exact, clipboard_full_source]
   metric: "Among shortened paths and IDs, count missing roots, missing leaves, unrecoverable originals and distinct values sharing a visible string."
   rule: "When shortening paths or qualified IDs, elide the middle, keep the root and leaf and expose the full value. If names still collide, show the distinguishing segment."
   level: should
@@ -343,10 +332,9 @@
   chosen: true
   check: visual
 - id: type-grapheme-integrity
-  proofs: [cluster_edit_exact]
   model:
     via: edit
-    claim: "The result deletes exactly one supplied cluster and preserves the surrounding code points."
+    claim: "If the edit check passes, the result deletes exactly one supplied cluster and preserves the surrounding code points."
     assumes: "Source text, independent full segmentation and deletion endpoints in Unicode code points."
     open: "Validate segmentation and test both deletion keys, caret stops, selection and truncation."
   metric: "Count within-cluster cuts, caret stops and selection endpoints; tally deletions differing from the expected remaining string by key and cluster type."
@@ -358,10 +346,10 @@
   chosen: true
   check: auto
 - id: type-pill-labels
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Each supplied default badge or pill line count meets the planned bounds."
+    claim: "If the range check passes, each supplied default badge or pill line count meets the planned bounds."
+    computed: "Requires the approved lower and upper bounds to be one line and compares every reported default line count with them."
     assumes: "Rendered label line counts under the declared default settings."
     open: "Inspect growth and clipping with translated or enlarged text."
   metric: "Record default line count and changes in pill width and height in CSS px, counting clipped labels by translation and scale."
@@ -372,10 +360,9 @@
   chosen: true
   check: visual
 - id: type-error-wrap
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported visible recovery instructions match the applicable source steps at each sampled width."
+    claim: "If the projection passes, reported visible recovery instructions match the applicable source steps at each sampled width."
     assumes: "IDs identifying each step and its full text, not just the enclosing message."
     open: "Inspect wrapping, overflow and partial clipping in errors and descriptions."
   metric: "Count overflowing descriptions and errors by available width, and compare visible recovery steps with the source to tally missing instructions."
@@ -390,7 +377,6 @@
     claim: "Each successive size in a geometric sequence is strictly larger."
     assumes: "Positive initial size and a constant multiplier greater than one."
     open: "Check each configured slot ratio and confirm rendered sizes use those slots."
-  proofs: [type_step_grows]
   metric: "Record consecutive canvas slot size ratios in configured order, including ties, and count rendered sizes absent from the slot list."
   rule: "Choose canvas text sizes from fixed zoom slots with adjacent ratios of {zoom_min}–{zoom_max}. These steps organise the scale, not the user's ability to detect a change."
   level: should
@@ -400,10 +386,10 @@
   params: [zoom.slots]
   check: auto
 - id: type-optical-centre
-  proofs: [cap_midpoint_offset]
   model:
     via: profile
     claim: "The signed cap offset equals the cap midpoint minus the ascent-to-descent midpoint."
+    computed: "Estimates the cap centre offset in em as (cap height − ascent + descent) / 2 from the profile metrics."
     assumes: "Shared baseline, upward axis, em metrics and positive descent magnitude."
     open: "Rendered ink centres, icon alignment and optical judgement."
   metric: "Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate."
@@ -416,10 +402,9 @@
   params: [fonts.sans]
   check: visual
 - id: type-scripts
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported retrievable text runs and values match the eligible source set."
+    claim: "If the projection passes, reported retrievable text runs and values match the eligible source set."
     assumes: "Stable run IDs paired with exact text identities per translation and font case."
     open: "Inspect shaping, mark placement, clipping and collisions in the rendered scripts."
   metric: "Count strings with broken shaping, displaced or missing marks, clipping, collisions or inaccessible text by script, rendered font and translation."
@@ -429,10 +414,9 @@
   principles: [legibility, forgiveness]
   check: visual
 - id: type-language
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported page and passage language assignments match the source after declared exemptions."
+    claim: "If the projection passes, reported page and passage language assignments match the source after declared exemptions."
     assumes: "Reference languages and accessible language readings keyed by passage and update state."
     open: "Review the languages and exemptions and test what assistive technology actually receives."
   metric: "Count missing or incorrect languages exposed to assistive technology for page defaults and nonexempt language changes, separating initial and updated content."
@@ -443,10 +427,9 @@
   evidence: [wcag-3.1.1, wcag-3.1.2]
   check: review
 - id: type-local-formats
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported display strings and parse outcomes match the eligible locale examples exactly."
+    claim: "If the projection passes, reported display strings and parse outcomes match the eligible locale examples exactly."
     assumes: "Example IDs paired with reference outputs for the specified locale, units and zone."
     open: "Validate the examples and exercise actual formatting, input acceptance and parsing."
   metric: "Tally display mismatches, rejected valid inputs and incorrect parsed values against known examples by locale and field type, including units and zones."
@@ -457,10 +440,9 @@
   chosen: true
   check: auto
 - id: type-bidirectional
-  proofs: [shared_order_exact]
   model:
     via: order
-    claim: "At least two shared token occurrences retain their reference relative order in the reported layout."
+    claim: "A passing order check has at least two shared token occurrences and preserves the relative order of all shared occurrences."
     assumes: "Distinct occurrence IDs in expected and observed visual order for one direction and string."
     open: "Check missing characters, isolation and layout and paragraph direction in both layouts."
   metric: "Count wrong layout or paragraph directions and mixed-direction strings with reordered ID or path segments, digits, punctuation or suffixes per layout."
@@ -475,7 +457,6 @@
     claim: "A line box fitting the maximum size and metrics fits smaller combinations."
     assumes: "Positive bounded size, ascent and descent with unchanged padding and box height."
     open: "Test content, actions and scrolling under text resizing and narrow or short viewport reflow."
-  proofs: [resize_capacity]
   metric: "Count lost content and failed actions separately for text resizing and reflow; measure nonexempt cross-axis overflow in CSS px during reflow."
   rule: "Preserve content and functionality when resizing text up to 200% without assistive technology, except captions and images of text. Separately, reflow without loss or two-axis scrolling at 320 CSS px wide for vertical scrolling or 256 CSS px high for horizontal scrolling. Exempt only parts needing two dimensions, not surrounding controls or prose."
   level: must
@@ -484,10 +465,10 @@
   evidence: [wcag-1.4.4, wcag-1.4.10]
   check: visual
 - id: type-zoom-floor
-  proofs: [zoom_floor_exists, zoom_floor_minimal]
   model:
     via: profile
     claim: "A slot is returned exactly when one reaches the role size, and it is the smallest adequate slot."
+    computed: "Searches the increasing slot list for the first slot at least as large as each role size and flags roles with no such slot."
     assumes: "Increasing zoom slots and role minima in CSS pixels."
     open: "Rendered detail, summaries below each transition and access on selection."
   metric: "Per role, record missing eligible slots, maximum detail-size shortfall in CSS px, missing summaries below transition and failed detail reveals."
@@ -504,10 +485,10 @@
 - id: color-contrast
   model:
     via: profile
-    claim: "The ordinary-text model tests a fixed ink against every luminance in a band. The profile checks discrete ink, border and focus pairs."
-    assumes: "Externally computed normalised luminances and correct classification of each pair."
+    claim: "For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range."
+    computed: "Converts the two profile palettes from sRGB and checks discrete pairs on each surface: {text_ratio}:1 for ink, {ui_ratio}:1 for borders and focus."
+    assumes: "Normalised rational ink and background luminances, an ordered closed band and the ordinary-text contrast criterion."
     open: "Verify actual backgrounds, composites, run styles, sample coverage, exceptions and changes on focus."
-  proofs: [contrast_product, contrast_black_or_white, contrast_band_exact, contrast_quantifier_gap, channel_alpha_bounds]
   metric: "Passing pairs / supplied pairs; incomplete colour data leaves the share unknown. Report minimum unrounded contrast by class and state. Classify each run or sample separately, including mixed canvas text and graphics."
   rule: "Check composited adjacent colours in each state, including focus. Require {text_ratio}:1 for ordinary text, including applicable canvas labels and images of text. Require {ui_ratio}:1 for large text (at least {large_pt} pt or {bold_pt} pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from {bold_weight} as bold locally. Never round up to pass."
   level: must
@@ -518,11 +499,11 @@
   params: [color]
   check: auto
 - id: color-polarity
-  proofs: [polarity_margin]
   model:
     via: profile
-    claim: "Dark ink within the target band by a given margin stays in range under deviations up to that margin."
-    assumes: "Validated palettes and supplied dark ink luminance; the profile tests the inclusive band."
+    claim: "The ink lies inside the band by the specified margin exactly when all luminance changes up to that margin stay in range."
+    computed: "Converts the configured dark-theme ink to relative luminance and compares it with the inclusive {ink_min}–{ink_max} band, without adding a margin."
+    assumes: "A supplied dark-theme ink luminance and a nonnegative margin."
     open: "Light theme availability, actual compositing and user preference."
   metric: "Record light theme availability and the minimum and maximum relative luminance of dark theme primary ink."
   rule: "Offer a light theme. For the dark theme, use a local target of {ink_min}-{ink_max} for primary ink relative luminance."
@@ -539,7 +520,6 @@
     claim: "Colour lookup succeeds in both themes exactly for declared roles."
     assumes: "Both theme key lists permute the same nonempty list of distinct roles."
     open: "Audit component declarations for raw values and incorrect semantic references."
-  proofs: [theme_role_stable]
   metric: "Divide component colour declarations lacking a semantic role reference by all component colour declarations."
   rule: "Components reference colours by semantic role, never by raw value."
   level: must
@@ -547,10 +527,9 @@
   principles: [repetition, unity]
   check: auto
 - id: color-not-alone
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported noncolour cues match the planned distinction-to-cue pairs after colour differences are removed."
+    claim: "If the projection passes, reported noncolour cues match the planned distinction-to-cue pairs after colour differences are removed."
     assumes: "Each required distinction paired with its visible noncolour cue."
     open: "Inspect the neutralised rendering and test whether people still distinguish the meanings."
   metric: "Distinctions lost / intended distinctions by state, action and data encoding. Equalise the colours encoding alternatives, including lightness, while retaining ink-to-background contrast."
@@ -562,10 +541,9 @@
   chosen: true
   check: visual
 - id: color-forced-colors
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported cue IDs match the expected set for each forced palette without shadows."
+    claim: "If the projection passes, reported cue IDs match the expected set for each forced palette without shadows."
     assumes: "All required cues, none hidden, and observed visible IDs per palette and component state."
     open: "Enable real system palettes and assess legibility and distinguishability."
   metric: "Count unreadable or indistinguishable cues / cues inspected by type under each forced palette with shadows disabled."
@@ -577,10 +555,10 @@
   chosen: true
   check: visual
 - id: color-accent-budget
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Each supplied count of distinct saturated accents falls within the approved regional budget."
+    claim: "If the range check passes, each supplied count of distinct saturated accents falls within the approved regional budget."
+    computed: "Requires whole, nonnegative counts and an approved upper bound no higher than {accent_limit}. Checks each reported regional count against its approved interval."
     assumes: "Regions, saturation criterion and method for counting distinct colours fixed before comparison."
     open: "Ask people to find ‘Resume’ on the full page. Keep palette, labels, positions and passing contrast fixed. Change only whether badges repeat the button colour. Separately vary only the gap to the target. Which cues compete?"
   metric: "Per region count distinct saturated accents, uses of each and visible area covered (%). For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions."
@@ -592,10 +570,9 @@
   chosen: true
   check: visual
 - id: color-palette
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported component and meaning assignments to palette entries match the approved set."
+    claim: "If the projection passes, reported component and meaning assignments to palette entries match the approved set."
     assumes: "Use-site IDs paired with their meanings and named palette entries."
     open: "Check rendered values, non-colour cues and contrast separately. Keep swatches, labels and positions fixed. Vary only the surrounds, then in a separate comparison only the preceding view. Can people tell which finishes match?"
   metric: "Count off-palette colours and unrelated uses of status colours. By viewing condition record false mismatches / identical pairs, false matches / different pairs and omissions / all pairs. Under each simulation record indistinguishable pairs / rendered pairs."
@@ -610,9 +587,8 @@
   model:
     via: model
     claim: "Changing between matched themes preserves which role lookups resolve."
-    assumes: "Each theme lists every declared role exactly once and no others."
+    assumes: "A nonempty set of declared roles. Each theme lists every role exactly once and no others."
     open: "Compare actual ink, surface, border and interaction role inventories across themes."
-  proofs: [theme_role_stable]
   metric: "Divide roles missing from either theme by the number of distinct roles across both themes, by role family."
   rule: "Match light and dark theme roles for ink, surface levels, borders and interaction states. Flag any missing counterparts."
   level: should
@@ -626,7 +602,6 @@
     claim: "Linear interpolation returns both endpoints and preserves their order along a channel."
     assumes: "An increasing scalar channel and ordered interpolation positions."
     open: "Test perceived lightness, category distinctions, reference labels and mapping consistency across views."
-  proofs: [gradient_endpoints, gradient_order]
   metric: "Record reversed, tied or unreadable ordinal pairs / pairs presented, category confusions, missing reference labels and mapping or legend discrepancies across views."
   rule: "Use distinct hues for categories, ordered lightness for ordinal data (darker need not mean more) and a labelled reference value for diverging scales. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend."
   level: should
@@ -640,10 +615,10 @@
 - id: space-grid
   model:
     via: profile
-    claim: "Divisibility determines whole device pixels per grid unit and permits exact integral subdivisions."
-    assumes: "Positive grid unit in CSS px and exact CSS-to-device factors. In browser cases multiply device pixel ratio by visual viewport scale."
+    claim: "If the scale denominator divides the unit, the device pitch is integral. Dividing an integral pitch into a number of parts that divides it gives equal whole-pixel steps."
+    computed: "Checks spacing bounds and tokens against the grid unit, then checks for whole device pixels at each exact scale. Browser cases use device pixel ratio times visual viewport scale."
+    assumes: "Positive integer unit and positive rational factor in the model. A fractional CSS unit contributes its denominator to the factor."
     open: "Check captured scales, origins and actual grid multiples. Separately, try modular alignment, a golden rectangle or rule-of-thirds placement one at a time. Compare clipping and wrong first choices with a layout fitted to the content."
-  proofs: [grid_integral, grid_quarters, grid_subdivision_integral]
   metric: "Record maximum deviation from a grid multiple (CSS px) and grid pitch minus the nearest whole device pixel per effective scale. Check exact products before rounding for display."
   rule: "Use grid multiples for fixed layout dimensions and spacing tokens. At each supported effective scale the grid pitch must span whole device pixels. Let text boxes grow off-grid."
   level: must
@@ -659,7 +634,6 @@
     claim: "The shorter of two axis gaps stays shorter after bounded endpoint movement."
     assumes: "The original gap difference exceeds four times the per-coordinate error bound."
     open: "Check the outer-to-inner token ratio, zero padding and perceived grouping separately."
-  proofs: [proximity_robust]
   metric: "Record smallest outer gap and largest inner padding in CSS px and divide the former by the latter, flagging zero denominators."
   rule: "Set the smallest outer gap to at least {gap_ratio}× the largest inner padding. This local ratio compares spacing tokens, not perceived group membership."
   level: should
@@ -684,7 +658,6 @@
     claim: "Two coordinates coincide after a common transform exactly when they coincided before."
     assumes: "The same positive scale and translation on one axis without rounding."
     open: "Check which fields correspond and measure rendered edges, centres and baselines, not just outer boxes."
-  proofs: [alignment_invariant]
   metric: "At each layout width, report maximum minus minimum coordinate per declared peer edge, centre or rendered baseline and maximum shift on highlight (CSS px)."
   rule: "Align corresponding fields in peer rows and columns to shared edges or baselines. Highlight a row without shifting them. Vary content widths and flag isolated offsets before and after reflow."
   level: should
@@ -699,7 +672,6 @@
     claim: "Peer boxes overlap in positive area exactly when they share a positive length on both axes."
     assumes: "Axis-aligned peer rectangles in common coordinates, excluding containment and intentional overlays. Edge contact has zero area."
     open: "Verify exclusions, peer coverage, visible routes and apparent false attachments after reflow, movement or collapse."
-  proofs: [peer_overlap_iff, row_placement]
   metric: "Positive-area overlaps / non-contained same-layer peer pairs excluding intentional overlays. Count missing visible routes, unrelated node interior crossings and apparent false attachments separately."
   rule: "After content changes and reflow, prevent collisions between peer cards, labels and controls. Exclude containment and intentional overlays. Route visible links clear of unrelated visible node interiors, including after moves where supported. At collapse use summary boundaries, not hidden descendants. An edge must not look attached to a node it passes."
   level: must
@@ -709,10 +681,10 @@
   chosen: true
   check: auto
 - id: space-card-height
-  proofs: [card_prefix_grid]
   model:
     via: profile
     claim: "Grid-aligned card parts yield an integral number of steps at every prefix and at the total height."
+    computed: "Checks each declared part against the profile grid pitch and sums the parts for each card."
     assumes: "Positive grid pitch and ordered padding, row and gap lengths in CSS pixels."
     open: "Rendered height, clipping and expansion with content or overrides."
   metric: "Measure default height minus summed rows, gaps and padding in CSS px; count clipped rows after content or setting changes."
@@ -729,7 +701,6 @@
     claim: "Uniform scaling leaves the width-to-height ratio unchanged."
     assumes: "Positive height and the same positive scale on both axes."
     open: "Fit the same graph to the same viewport in each orientation. Can people still distinguish similar labels and trace the requested path in the fuller view?"
-  proofs: [proportion_invariant]
   metric: "By orientation record fitted bounding-box area / usable viewport area, minimum text size (CSS px), maximum absolute change in node aspect ratio and wrong or unfinished traces / attempts."
   rule: "Compare layout orientations at fit-to-view. Prefer fuller use of the viewport only among layouts that preserve node shapes, meet text floors and keep labels and paths distinguishable."
   level: should
@@ -739,10 +710,9 @@
   chosen: true
   check: visual
 - id: space-zones
-  proofs: [shared_order_exact]
   model:
     via: order
-    claim: "At least two shared zones retain their relative order along the sampled axis."
+    claim: "A passing order check has at least two shared zones and preserves the relative order of all shared zones along the sampled axis."
     assumes: "Strict zone orderings from the same layout mode, compared separately by axis."
     open: "Inspect ties, absent zones and reflow between modes."
   metric: "Count zone pairs changing left–right or above–below order / zone pairs compared within each mode, noting ties and missing zones."
@@ -759,7 +729,6 @@
     claim: "A constant gap remains regular under common scaling and translation."
     assumes: "A sequence of positions with the same increment at every step."
     open: "Compare actual gaps and padding declarations with the named profile scale."
-  proofs: [rhythm_invariant]
   metric: "Divide gap and padding declarations outside the named spacing scale by all gap and padding declarations."
   rule: "Choose gaps and padding from the profile's named spacing scale."
   level: should
@@ -772,9 +741,8 @@
   model:
     via: model
     claim: "Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement."
-    assumes: "For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale."
+    assumes: "For area, two disjoint contained boxes. For displacement, fixed nonnegative integer weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale."
     open: "Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together."
-  proofs: [inside_box_iff, unused_area_conserved, centroid_bounds, centroid_displacement_invariant, centroid_reflection_pairs]
   metric: "Before and after reallocating space, record unused area (CSS px²) and clipped items per region, then wrong or missed group assignments / attempts."
   rule: "Compare neighbouring regions with sparse and dense content. Reallocate unused space where it would relieve crowding without obscuring group boundaries."
   level: should
@@ -789,7 +757,6 @@
     claim: "Shrinking capacity retains a primary-first prefix; appending hidden items restores the full order."
     assumes: "Fixed secondary order and at least one available item slot."
     open: "Match the task, prior knowledge and interruption. At each breakpoint compare a needed cue in view versus collapsed. On resuming, check for a wrong next step, a misremembered value or a failed lookup."
-  proofs: [responsive_priority]
   metric: "At each breakpoint, record collapse order, failed primary tasks / attempts and unreachable collapsed items / collapsed items."
   rule: "Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls."
   level: should
@@ -799,10 +766,9 @@
   chosen: true
   check: visual
 - id: space-device-orientation
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported content and operation outcomes match the eligible source set for each orientation."
+    claim: "If the projection passes, reported content and operation outcomes match the eligible source set for each orientation."
     assumes: "A common inventory of required content and operation outcomes, with essential restrictions justified separately."
     open: "Test on rotated devices. Distinguish author-imposed restrictions from device locks and changes due to available space."
   metric: "Per orientation, absent or unreadable items / all eligible items and unavailable or failed operations / all planned eligible operations. Report missing items and impossible attempts separately; leave untested outcomes open."
@@ -814,11 +780,11 @@
   chosen: true
   check: review
 - id: space-mental-map
-  proofs: [group_nonmembers_fixed]
   model:
     via: graph
-    claim: "In the supplied move rows, boxes outside the selected subtrees stay fixed."
-    assumes: "Matched IDs and graph coordinates. Separate affected ancestors needing a bounds refit from the fixed rows."
+    claim: "A passing move covers the expected IDs exactly once, including all moved members. Each covered box outside the selected subtrees stays fixed."
+    computed: "Derives the permitted ancestor refits from the pre-move hierarchy. Checks both snapshots against the selected subtrees and translation, including unchanged boxes and ancestor containment."
+    assumes: "A complete parent forest, approved nonempty selection and stable IDs in graph coordinates. The expected inventory contains all pre-move IDs except eligible refit ancestors."
     open: "Check refits, viewport anchors, collision handling and updates other than group moves."
   metric: "Measure maximum unaffected-node displacement in graph units and viewport anchor drift in CSS px per update, noting collision moves and lost anchors."
   rule: "Compare graph coordinates across filters, expansion and incremental updates: keep unaffected nodes fixed unless resolving a collision. Also compare viewport coordinates: anchor the zoom point during zoom and the active object during filtering or expansion; if it disappears, retain a nearby surviving reference rather than resetting the view."
@@ -829,10 +795,9 @@
   chosen: true
   check: auto
 - id: space-soft-keyboard
-  proofs: [preservation_exact]
   model:
     via: preserve
-    claim: "Each keyboard change preserves every recorded edit and its value."
+    claim: "In a passing comparison with no omissions, every recorded edit keeps its value across the sampled keyboard change."
     assumes: "Pseudonymous snapshots of all edits, with no omissions, across opening, supported rotations and closing."
     open: "Verify actual keyboard availability and check the caret, message and action on the device; touch emulation alone cannot show this."
   metric: "Per transition count lost or obscured edits / planned edits. For each correction record whether the caret was visible, the message readable and the action reachable and usable after scrolling."
@@ -855,10 +820,10 @@
   chosen: true
   check: visual
 - id: shape-single-divider
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Reported border stroke counts per shared boundary meet the declared bounds."
+    claim: "If the range check passes, reported border stroke counts per shared boundary meet the declared bounds."
+    computed: "Checks whole, nonnegative stroke counts against approved limits that allow at most one stroke per shared boundary."
     assumes: "Separate rendered stroke counts for the sampled shared boundaries."
     open: "Mask labels on a copy and reduce pictures to blocks of tone. Predict groups from lines, shapes, colour, value, texture and negative space. Restore labels, subject matter and interaction. If one stroke works as well as two, is spacing alone enough or does the remaining group border matter? Compare at the same spacing."
   metric: "Count shared boundaries with multiple strokes / boundaries inspected. Compare wrong groupings / assignments and section misidentifications / prompts. For each pair, record rated appeal separately from completion, errors and seconds per attempt. Flag any incomplete task, extra error or slower attempt, even if the average improves."
@@ -870,10 +835,9 @@
   chosen: true
   check: visual
 - id: shape-identity-cue
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported card and cue occurrences match the planned assignments for each card type."
+    claim: "If the projection passes, reported card and cue occurrences match the planned assignments for each card type."
     assumes: "A reference cue per type and distinct IDs even for repeated cue instances."
     open: "Verify the type assignments. Keep labels fixed and compare identical versus distinct cues on cards with different functions. Ask what each card does and note confusion or uncertainty."
   metric: "Count cards with absent, multiple or inconsistent identity cues / cards inspected per type."
@@ -890,7 +854,6 @@
     claim: "Filtered IDs form a duplicate-free subsequence of the source IDs."
     assumes: "Unique source IDs and filtering without rewriting retained records. Determine supported operations independently of the submitted trace."
     open: "Verify reloads, the history of issued IDs, copy mappings, endpoints and broken-link handling for the supported operations."
-  proofs: [filtered_ids_stable]
   metric: "Per operation, count unexpected ID changes or reuse, non-bijective copy mappings, incorrect references or endpoints and unflagged broken links."
   rule: "Even in read-only views, track nodes, ports and edges by stable IDs, not names or positions. With duplicate names, preserve IDs, references and endpoints on reload and through supported filtering, restoration, renaming and rearrangement. Where copying is supported, copy a connected selection twice. Use never-issued IDs, even after deletion. Remap internal references and endpoints one-to-one, apply the declared external-link policy and preserve originals and earlier copies. Where ports can change, preserve connections on reorder and require explicit resolution of deleted or incompatible endpoints; never silently retarget."
   level: must
@@ -908,10 +871,10 @@
   chosen: true
   check: visual
 - id: shape-edge-crossings
-  proofs: [proper_crossing_exact, crossing_count_exact]
   model:
     via: graph
-    claim: "Counts segment pairs from distinct source edges that cross strictly inside both segments, not unique points on screen. Endpoint and collinear contacts do not count."
+    claim: "A proper crossing requires each segment to cross the other’s line strictly in its interior. The count is the number of qualifying segment pairs, not unique points. Endpoint and collinear contacts do not count."
+    computed: "Selects segment pairs with overlapping bounds from different visible edges and tests which pairs strictly straddle each other’s lines."
     assumes: "All segment pairs with overlapping bounds from different source edges in the visible projection. Repeat each shared route once per represented edge ID, including aggregate links."
     open: "Check the projection, task paths, alternatives, obscured labels and crossings exactly at bends. Inspect shared strokes separately for visual clutter."
   metric: "For each routing of the same visible graph, count crossing pairs involving the task path, all crossing pairs and obscured node names separately."
@@ -923,10 +886,10 @@
   chosen: true
   check: auto
 - id: shape-edge-continuity
-  proofs: [zero_turns_exact, crossing_angle_normalized]
   model:
     via: graph
-    claim: "Counts heading changes and scores proper crossings by squared sine, maximal only at right angles."
+    claim: "A route has zero turns exactly when every consecutive pair continues straight ahead. Each proper crossing’s squared-sine score is positive and at most one, reaching one only at right angles."
+    computed: "Counts changes of heading, including reversals, and computes squared-sine scores for strict crossings of distinct edges."
     assumes: "Ordered nonzero visible segments in common Euclidean units, with exact coordinates."
     open: "Compare measured angles with the local target and inspect branch deflections, detours and traceability."
   metric: "Record branch deflection angles and minimum acute or right crossing angle in degrees, plus route length in graph units per alternative."
@@ -938,10 +901,10 @@
   chosen: true
   check: auto
 - id: shape-edge-direction
-  proofs: [directed_route_sound, directed_route_reversal]
   model:
     via: graph
-    claim: "Each supplied route starts and ends on the respective endpoint boundaries. Reversal fails for disjoint boundaries."
+    claim: "An accepted route starts and ends on the respective endpoint boundaries. Reversal fails for disjoint boundaries."
+    computed: "Derives visible endpoints from source edges, checks the route inventory and tests each polyline against its endpoint boxes and unrelated visible interiors."
     assumes: "Source port ownership, visible endpoint boxes after collapse and ordered route points."
     open: "Reconcile displayed links with source IDs. Check exact port placement, arrows and user traces of parallel or reciprocal links and loops."
   metric: "Compare reported and actual link counts by direction; tally conflations, reversals, misses and endpoint errors across all trace attempts."
@@ -952,10 +915,9 @@
   chosen: true
   check: user-test
 - id: shape-hidden-continuation
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded pan, reveal and return steps connect the planned views through allowed link states."
+    claim: "If the transition check passes, recorded pan, reveal and return steps connect the planned views through allowed link states."
     assumes: "Approved events and transitions encoding link status, direction, authorised endpoint and return view."
     open: "Check actual access, marker interpretation and successful navigation to the intended endpoint."
   metric: "Record mistaken link states, directions or endpoints and failed reveal-and-return attempts / attempts per authorised offscreen destination."
@@ -966,10 +928,9 @@
   chosen: true
   check: review
 - id: shape-dense-graph
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported route labels and endpoint associations match the expected set per interaction state."
+    claim: "If the projection passes, reported route labels and endpoint associations match the expected set per interaction state."
     assumes: "Route IDs paired with label and endpoint identities for each sampled crossing."
     open: "Trace the visible strokes through crossings and measure essential cue contrast."
   metric: "Record unlabelled routes, failed two-endpoint traces / traces attempted and minimum essential cue contrast ratio per interaction state."
@@ -986,7 +947,6 @@
     claim: "Equalising adjacent gaps maximises the smallest gap for fixed count and sum."
     assumes: "At least two circular ports in fixed order with fixed radii and end centres on an unobstructed side."
     open: "Check fit, corner insets, intervening obstacles and actual hit areas separately."
-  proofs: [equal_spacing_optimal]
   metric: "In CSS px per side, record straight length minus summed diameters, each end inset minus corner and end-port radii, and minimum and spread of adjacent clearances (centre distance minus both radii)."
   rule: "Inset each end centre by at least the corner radius plus that port’s radius. Use equal centre spacing for equal radii; for unequal radii equalise edge clearances. If the straight span cannot fit the diameters, change the layout rather than overlap ports."
   level: should
@@ -997,11 +957,11 @@
   chosen: true
   check: auto
 - id: shape-groups
-  proofs: [group_closure_exact, group_moves_once]
   model:
     via: graph
-    claim: "Each supplied selected or descendant box has net displacement equal to one translation, even for overlapping selections."
-    assumes: "Complete parent forest, before and after boxes and approved offset. Check affected unselected ancestors separately for refit."
+    claim: "A passing move covers the expected IDs exactly once, including all moved members. Each selected or descendant box has exactly one net translation, even for nested selections."
+    computed: "Expands the selected subtrees, identifies permitted ancestor refits from the pre-move hierarchy and compares both snapshots, including containment and changes to unrelated boxes."
+    assumes: "A complete parent forest, approved nonempty selection and offset, and matched before and after boxes. The expected inventory contains all pre-move IDs except eligible refit ancestors."
     open: "Inspect intermediate movement, ancestor containment, header clearance and collapsed summaries."
   metric: "Count header intersections, lost external links and out-of-bounds children. For moves, measure maximum displacement error in graph units for the selected subtrees and drift of unrelated boxes."
   rule: "Route links around group headers. Even in read-only views, show collapsed groups as centred summaries with aggregated external links preserving reachability. If moves are supported, translate the union of selected subtrees once, including hidden descendants and nested selections. Refit affected ancestor bounds to contain children; keep unrelated boxes fixed."
@@ -1013,10 +973,10 @@
 - id: shape-aggregation
   model:
     via: graph
-    claim: "A checked path proves directed reachability; a closed separating cut rules it out."
+    claim: "For each accepted path or separating cut, a path is reported exactly when the destination is reachable in the supplied directed graph."
+    computed: "Checks reported paths against the underlying links. For a missing path, searches from the source and uses the reachable set as the cut in the strict comparison."
     assumes: "Valid underlying links and approved ordered endpoint pairs outside the group, not paths inferred from the summary."
     open: "Check the visible projection, totals, members, disclosures and implied paths against the authorised source."
-  proofs: [path_reachable, cut_excludes_reachability, collapse_paths_exact]
   metric: "Record incorrect counts, member discrepancies and unexplained omissions. Tally false and missing paths over all planned pairs. Across collapse cases in one run test a real through-path and a false shortcut via disconnected members; the groups may differ."
   rule: "Show counts and inspectable membership for aggregated nodes and links. Explain omitted relationships, including internal or filtered links. Reconcile with the source in scope, even for static summaries and after each supported filter, collapse or expansion. Collapse must neither hide a real directed path nor imply one through disconnected members."
   level: must
@@ -1025,10 +985,9 @@
   chosen: true
   check: review
 - id: shape-icons
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "For each sampled state, reported icon and text assignments equal the planned set minus those marked hidden."
+    claim: "If the projection passes, for each sampled state, reported icon and text assignments equal the planned set minus those marked hidden."
     assumes: "An independent plan by input and state, with distinct IDs for each combination of icon instance, wording and placement (fixed label or tooltip)."
     open: "Check risk, unaided recognition by intended users and actual rendering. Inspect computed names with help closed. Try hover and keyboard focus separately, then switch inputs."
   metric: "Before help appears, compare wrong or missing identifications / presentations by label pattern, familiarity and input. Count missing or wrong names and required labels / controls. Per trigger, tally missed reveals, early closures on entry or pause, unintended activations and failed Escape dismissals / attempts. Measure grid and stroke deviations in CSS px."
@@ -1048,10 +1007,9 @@
   evidence: [wcag-1.1.1]
   check: review
 - id: shape-radius-stroke
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Each supplied absolute radius or stroke deviation lies within its approved interval."
+    claim: "If the range check passes, each supplied absolute radius or stroke deviation lies within its approved interval."
     assumes: "Rendered minus selected values in absolute CSS pixels, separated by kind and display scale."
     open: "Verify the named scale references and measure rendered corners and borders. On each target display, note where an edge breaks or merges with the focus ring as users zoom."
   metric: "Count unnamed radius and stroke values; measure maximum absolute rendered deviation from each selected value in CSS px per display scale."
@@ -1064,10 +1022,9 @@
   params: [shape.radius, shape.stroke]
   check: auto
 - id: shape-data-integrity
-  proofs: [scale_exact]
   model:
     via: scale
-    claim: "Reported marks match every source magnitude times one positive factor, including any supplied zero."
+    claim: "If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero."
     assumes: "Aligned source and mark sequences in declared units, using length or area as encoded."
     open: "Inspect the actual baseline, units and shared scales across comparison views."
   metric: "Measure maximum plotted value error and bar baseline offset in source units; count missing units, disproportionate marks and mismatched comparison scales."
@@ -1081,10 +1038,10 @@
 
 # ============================== DEPTH ==============================
 - id: depth-z-order
-  proofs: [layer_order_unique]
   model:
     via: profile
     claim: "Complete layers satisfying adjacent precedences have the unique required order and no cycle."
+    computed: "Checks that the profile names each required layer once and compares its sequence with the required back-to-front order."
     assumes: "Named profile layers and the required back-to-front sequence."
     open: "Actual stacking contexts, draw order and occlusion."
   metric: "Count reversed or tied layer pairs / ordered layer comparisons required by the profile, recording missing layers separately."
@@ -1095,10 +1052,10 @@
   params: [depth.z_order]
   check: auto
 - id: depth-figure-ground
-  proofs: [surface_step_positive]
   model:
     via: profile
     claim: "The absolute step between adjacent configured surfaces is positive exactly when their luminances differ."
+    computed: "Checks the configured palettes. The strict comparison calculates absolute luminance differences between successive surface levels, without prescribing a minimum."
     assumes: "Supplied opaque luminances for the four named surface levels in each theme."
     open: "Keep the same positive surface step, border and controls. Shift a background stripe from alignment with a panel edge to alignment with a row inside it. Which controls appear to belong to the panel?"
   metric: "Record absolute relative luminance difference per rendered adjacent surface pair, separating bordered pairs. Count masked foreground items and record wrong or missed panel assignments / attempts."
@@ -1111,10 +1068,9 @@
   params: [color.dark, color.light]
   check: visual
 - id: depth-effects
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "The supplied cue IDs match the planned set for the effects-off view."
+    claim: "If the projection passes, the supplied cue IDs match the planned set for the effects-off view."
     assumes: "A complete inventory of required cues, none hidden, and independent observations per state and fallback."
     open: "Inspect the actual composite and fallback. Test contrast, focus, hit targets, flashes and frame delivery separately."
   metric: "With effects combined and off, record the lowest rendered contrast per cue, lost cues / required cues, blocked taps / attempts and obscured focus stops. For moving effects compare dropped frames / total frames on the same device and task."
@@ -1126,10 +1082,9 @@
   chosen: true
   check: visual
 - id: depth-elevation
-  proofs: [shared_order_exact]
   model:
     via: order
-    claim: "At least two shared layer IDs retain their planned back-to-front order."
+    claim: "A passing order check has at least two shared layer IDs and preserves the back-to-front order of all shared IDs."
     assumes: "Strict reference and observed stacks for the relevant owner, modal and overlays."
     open: "Check missing or tied layers, actual occlusion and each overlay's shadow or scrim."
   metric: "Count overlays obscured by owners, prior layers visible above modals and overlays lacking both shadow and scrim, by type."
@@ -1151,10 +1106,9 @@
   params: [display.refresh_hz]
   check: auto
 - id: time-response-tiers
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported wait cues and actions match the eligible set for the supplied elapsed-time tier."
+    claim: "If the projection passes, reported wait cues and actions match the eligible set for the supplied elapsed-time tier."
     assumes: "Waits classified by measured seconds, with known estimates and safe cancellation identified."
     open: "Verify timing, progress accuracy, background availability and whether cancellation is safe. When comparing cues, match delays and ask about satisfaction with the wait separately after success, failure or cancellation."
   metric: "By elapsed tier, count waits with missing or late cues and waits with unsupported estimates per visible wait. Beyond 10 s, count blocked background work / waits and unavailable safe cancellations / waits safe to cancel."
@@ -1186,10 +1140,10 @@
 - id: time-motion
   model:
     via: preserve
-    claim: "Recorded functional keys and values match the instant reference exactly at the supplied checkpoint. Separately, removing action-free frames preserves the model's final state."
+    claim: "With no omissions, a passing snapshot comparison preserves every recorded key and value. Separately, removing action-free frames preserves the model’s final state."
+    computed: "Requires an empty omission list and compares every reported checkpoint map with the instant reference, including its exact set of keys."
     assumes: "Same start and actions; skipped frames have no state effects. At each checkpoint compare against a complete instant reference including focus, accessible state and available actions. Keep every key; omit none."
     open: "Verify reference completeness, actual playback, live preference changes, essential exceptions and transient differences."
-  proofs: [reduced_motion_equivalent, preservation_exact]
   metric: "Measure uninterrupted duration errors (ms) and count easing mismatches. Count non-essential animations surviving reduction and checkpoints with missing, extra or changed functional values / planned checkpoints, including mid-transition switches."
   rule: "Use the profile's named durations in milliseconds and easing curves for animation. Replay the same actions with and without reduced motion and switch it on mid-transition. Suppress non-essential interaction animations under reduction, including parallax, spins and animated blur. Keep a steady cue and the same result, accessible state, focus and available actions as an instant update."
   level: must
@@ -1200,10 +1154,9 @@
   params: [motion.duration_ms, motion.easing]
   check: auto
 - id: time-choreography
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded changes follow allowed steps between the planned endpoints."
+    claim: "If the transition check passes, recorded changes follow allowed steps between the planned endpoints."
     assumes: "Approved events and transitions identify the action, affected object, related updates and their dependencies."
     open: "Edit one row just before an independent refresh changes another. Keep event order and timing fixed but vary which row moves. Ask what changed in each row and which change the edit caused."
   metric: "Compare matched animated and instant tasks on first use and across repeated actions, including keyboard runs. By input and repetition, record wrong or missed objects and causes / attempts, seconds from action to identification and delays before the next action is usable (ms)."
@@ -1215,10 +1168,10 @@
   chosen: true
   check: review
 - id: time-flashing
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "In each supplied one-second window, both flash counts stay within the count limit or the peak combined area stays within the area limit."
+    claim: "Each range check passes exactly when a nonempty series of supplied counts or areas lies between zero and its upper bound, inclusive."
+    computed: "Checks each planned one-second window. Either the general and red counts must both be at most {flash_count}, or the peak combined area must be at most {flash_area_sr} steradians."
     assumes: "Independently detected general and red flashes and simultaneous union area for the same window of the final picture."
     open: "Verify detection, full window and visual field coverage, viewing geometry, loop boundaries and any fine, balanced pattern exception."
   metric: "Per rolling one-second window record separate general and red counts and the largest simultaneous union of flashing areas across all effects and both types in any 10° field at typical viewing distance (steradians). Count overlapping pixels once."
@@ -1229,10 +1182,9 @@
   evidence: [wcag-2.3.1]
   check: auto
 - id: time-pause
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported item and control outcomes match the planned set for applicable motion and updates."
+    claim: "If the projection passes, reported item and control outcomes match the planned set for applicable motion and updates."
     assumes: "Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item."
     open: "Verify applicability and exercise pause, stop, hide or update frequency controls."
   metric: "Record motion duration (s); count uncontrolled items / applicable items separately for motion and auto-updates, crediting adjustable frequency for updates."
@@ -1243,10 +1195,10 @@
   evidence: [wcag-2.2.2]
   check: review
 - id: time-limits
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "On the Extend path only, each of the first ten reported opportunities gives at least 20 usable seconds and a successful extension."
+    claim: "For one supplied interval, the range check accepts the required duration exactly when it lies between zero and the reported usable duration, inclusive."
+    computed: "On the Extend path, checks the approved action and each interval against warning and expiry. Requires success and at least {extend_s} usable seconds for each of the first {extensions} opportunities; fewer do not pass."
     assumes: "Successive opportunities in one sequence. Measure continuous availability after a perceivable warning through the effective cutoff."
     open: "Verify timing, warning delivery, action simplicity and actual extension near the server cutoff. Assess advance controls and any exemptions separately."
   metric: "Per limit record advance switch-off, adjustment range and default. For each extension record warning lead, usable seconds and outcome. Do not add disconnected intervals or count disabled time."
@@ -1257,10 +1209,9 @@
   evidence: [wcag-2.2.1]
   check: review
 - id: time-session-expiry
-  proofs: [preservation_exact]
   model:
     via: preserve
-    claim: "The reported post-expiry field map contains exactly the prior values approved for that returning user."
+    claim: "If the map comparison passes, the reported post-expiry field map contains exactly the prior values approved for that returning user."
     assumes: "Pseudonymous field and value IDs with a retention decision per field and user case."
     open: "Verify identity, safe-work classification, warnings and re-entry notices in real sessions."
   metric: "Measure warning lead (s); count missing disclosures, safe fields lost, undisclosed re-entry requirements and fields restored to another user."
@@ -1272,10 +1223,9 @@
   chosen: true
   check: review
 - id: time-indicator-delay
-  proofs: [sample_range_exact]
   model:
     via: range
-    claim: "Reported onset delays, stable durations and result or busy lags meet their separate bounds."
+    claim: "If the range check passes, reported onset delays, stable durations and result or busy lags meet their separate bounds."
     assumes: "Milliseconds from start to cue, stable-area duration, readiness to result or completion to idle."
     open: "Check actual indicator visibility, layout stability and busy state for work finishing before, at and after the delay."
   metric: "Per operation, measure onset delay and stable-area duration when shown, result delay after readiness and post-completion busy time (ms). Count missing indicators and indicators shown for already finished work separately."
@@ -1287,10 +1237,9 @@
   chosen: true
   check: auto
 - id: time-interruption
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded request and feedback states follow allowed steps between the planned endpoints."
+    claim: "If the transition check passes, recorded request and feedback states follow allowed steps between the planned endpoints."
     assumes: "Approved transitions track the current action or request, cancellation, visible and accessible state, result, error and progress."
     open: "Induce races and absent completion events. Check transient feedback and input availability after late callbacks. Dismiss a modal during entry, reopen during exit, then dismiss again and try the next keyboard and pointer actions."
   metric: "Per interruption trial count stale result, error, progress or feedback changes, missing or duplicate outcomes and blocked inputs. Separate background activations while modal from wrong focus returns and blocked actions after dismissal. Measure lag from state change to visible and accessible feedback separately (ms)."
@@ -1304,10 +1253,10 @@
 
 # ============================== STATE ==============================
 - id: state-component-states
-  proofs: [focus_edges_invariant]
   model:
     via: browser
-    claim: "All four box edges have zero displacement between baseline and keyboard focus."
+    claim: "A passing focus comparison gives zero displacement for all four box edges between baseline and keyboard focus."
+    computed: "Compares each reported Tab stop’s focused box with its baseline box and checks the reported layout shifts."
     assumes: "Paired CSS boxes for each recorded Tab stop."
     open: "Other states, intermediate movement, perceptual distinctions and which version each cue describes."
   metric: "Count missing applicable states, indistinguishable selection combinations, unrelated targets appearing focused at once and draft errors attributed to saved items. Measure maximum target-edge displacement (CSS px) during transient changes."
@@ -1322,9 +1271,9 @@
   model:
     via: brief
     claim: "Meeting the effective target floor satisfies every applicable minimum. For a capped single row, that floor is the least feasible height or exceeds the cap and rules out a fit."
+    computed: "Takes the largest applicable policy and profile minimum, including both pointer and touch floors when touch is available. Compares it with any supplied row cap."
     assumes: "Input modes available together, policy and profile minima, and an optional positive row cap in CSS px."
     open: "Verify actual input capability, hit geometry, exceptions and fit with neighbouring controls."
-  proofs: [bounds_compose, profile_refinement, feasible_size_witness, feasible_size_conflict, target_minimum_exact, target_row_witness, target_row_conflict]
   metric: "Record declared and observed input capabilities, smallest hit-area side (CSS px) and below-minimum boxes / interactive boxes per rendering. Check actual geometry and exceptions separately."
   rule: "Test the rendering for each supported input combination. Require actual hit areas of at least {pointer_px} by {pointer_px} CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require {touch_px} by {touch_px} CSS px locally. Honour stricter profile minima. A device label or bounding box alone is not evidence."
   level: must
@@ -1340,7 +1289,6 @@
     claim: "Cancelling a pending intent before commitment prevents any later commit for that key."
     assumes: "A matching cancellation is the next event in the pending intent model."
     open: "Test press effects, off-target release, available undo and essential press exceptions."
-  proofs: [cancel_before_commit]
   metric: "Count actions executing on press and effects persisting after off-target release; distinguish undoable effects and essential press actions."
   rule: "For each single-pointer action, press, move off target and release. No part executes on press unless release reverses its effects, completion on release allows abort beforehand or undo afterwards, or completion on press is essential."
   level: must
@@ -1349,10 +1297,10 @@
   evidence: [wcag-2.5.2]
   check: review
 - id: state-target-placement
-  proofs: [peer_enlargement_exact]
   model:
     via: browser
     claim: "Two peer interiors stay disjoint exactly up to their combined uniform expansion budget."
+    computed: "Checks the captured boxes of declared peers for overlap. It does not enlarge targets or predict hits."
     assumes: "Declared nonoverlapping pairs of axis-aligned CSS boxes, with touching edges allowed."
     open: "Check actual hit regions, undeclared neighbours and destructive misactivations. Match devices, starting points and speed versus accuracy instructions across layouts."
   metric: "Measure object-to-action distance, travel from the start, hit width along the approach and destructive-target clearance (CSS px). By input, frequency and edge behaviour, compare ms to first attempt, misses and misactivations / first attempts. For constrained paths compare length and width (CSS px), ms per successful pass and attempts with exits / attempts at matched latency."
@@ -1382,10 +1330,10 @@
   chosen: true
   check: user-test
 - id: state-platform-conventions
-  proofs: [distinct_keys_exact]
   model:
     via: profile
     claim: "The shortcut uniqueness check excludes equal normalized bindings at distinct action positions."
+    computed: "Case-folds configured shortcut strings, removes whitespace and groups equal bindings to flag duplicate assignments."
     assumes: "One binding per configured action, case-folded with whitespace removed."
     open: "Host shortcuts, keyboard layouts, gestures, assistive technology, blocked native commands and actual navigation outcomes."
   metric: "Count conflicts and blocked commands by host, keyboard layout, gesture and assistive technology. Try Copy Link and opening a new tab by modified or middle click where supported. For shareable searches, count wrong destinations or lost non-sensitive query, filters or page / visits via copied link, Back and Forward."
@@ -1398,10 +1346,9 @@
   params: [shortcuts]
   check: review
 - id: state-scroll-containment
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded region changes follow an allowed path for the planned scroll, zoom and handoff events."
+    claim: "If the transition check passes, recorded region changes follow an allowed path for the planned scroll, zoom and handoff events."
     assumes: "Approved endpoints and transitions encoding pane, canvas and page positions at boundaries."
     open: "Exercise each input and verify intended handoff, page scrolling and browser zoom."
   metric: "Count gestures moving unintended regions, failed parent handoffs and blocked page scroll or browser zoom attempts by input and boundary."
@@ -1412,10 +1359,9 @@
   chosen: true
   check: review
 - id: state-click-not-hover
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Reported context states follow the approved path for the planned hover, focus, change or activation events."
+    claim: "If the transition check passes, reported context states follow the approved path for the planned hover, focus, change or activation events."
     assumes: "Start and end states and edges tracking pane, selection, focus, submission and prior notice."
     open: "Check actual event effects, advance notice and whether any agreement was recorded without deliberate activation."
   metric: "By event and input method, count unintended pane or selection changes, forbidden context changes and false approvals separately per event tried. Include keyboard focus, dismissal and timeout."
@@ -1427,10 +1373,9 @@
   chosen: true
   check: review
 - id: state-consistency
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported replay outcomes and side effects match the reference set for the same action."
+    claim: "If the projection passes, reported replay outcomes and side effects match the reference set for the same action."
     assumes: "Matched inputs and contexts with distinct IDs for each result and effect occurrence."
     open: "Establish context equivalence and observe all effects. Map each visible handoff to the staff action and system record behind it."
   metric: "Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start."
@@ -1442,10 +1387,9 @@
   chosen: true
   check: auto
 - id: state-single-selection
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported visible selected IDs equal the canonical selection minus the declared hidden IDs."
+    claim: "If the projection passes, reported visible selected IDs equal the canonical selection minus the declared hidden IDs."
     assumes: "One canonical selection and a hidden subset per view, filter and collapse state."
     open: "Verify visibility decisions, group states, hidden counts and inspection and clearing actions."
   metric: "Per view, count missing or extra selected IDs and incorrect group states; record hidden-count discrepancies and failed inspection or clearing attempts."
@@ -1470,7 +1414,6 @@
     claim: "Retrieving details by overview keys restores the original rows in order."
     assumes: "The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged."
     open: "Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?"
-  proofs: [overview_detail_exact]
   metric: "Separately count common and safety-critical facts hidden before commitment. By task and pace, record failed selections, filters, detail lookups and returns to the original row / attempts at each."
   rule: "Show an overview and let people select, filter and revisit clearly labelled details at their own pace. Keep information most users need visible. Before acting, show what is needed to choose safely, even for rare decisions."
   level: should
@@ -1485,7 +1428,6 @@
     claim: "Search returns exactly allowed matching rows without duplicating or reordering IDs."
     assumes: "Unique source IDs and supplied authorization and matching predicates."
     open: "Validate matching rules, displayed scope, count completeness and access through collapsed groups."
-  proofs: [search_exact, filtered_ids_stable]
   metric: "Per scoped query, count missing, extra and unreachable matches against authorised IDs; record total discrepancies and unmarked partial counts."
   rule: "Show the search scope, fields, matching rules (including case, accents and partial matches) and what the count represents. With active filters and collapsed groups, reconcile result IDs and totals with known authorised matches. Mark partial counts and make every match reachable."
   level: must
@@ -1499,7 +1441,6 @@
     claim: "Filtering preserves uniqueness and relative order of surviving row IDs."
     assumes: "Distinct input IDs and fixed predicates for inclusion."
     open: "Check visible active values and individual removal without altering other filters, query or sort."
-  proofs: [filtered_ids_stable]
   metric: "Count hidden active values by result and pane state; tally failed removals and unintended filter, query or sort changes by input."
   rule: "Keep active filters and their values visible with the results, even with no matches or the filter pane closed. Remove each filter individually by keyboard and pointer; verify the remaining filters, query and sort still apply."
   level: must
@@ -1508,10 +1449,9 @@
   chosen: true
   check: review
 - id: state-sort-stability
-  proofs: [shared_order_exact]
   model:
     via: order
-    claim: "At least two shared record IDs retain their relative order within one unchanged tie class."
+    claim: "A passing order check has at least two shared records in the supplied tie class and preserves the relative order of all shared IDs."
     assumes: "Before and after orders restricted to the same tied key values across page boundaries."
     open: "Verify tie membership, displayed keys, directions and the actual deterministic tie-breaker."
   metric: "Count reversed pairs / surviving pairs tied on unchanged keys after each mutation and reordered refresh, including cross-page ties."
@@ -1522,10 +1462,9 @@
   chosen: true
   check: auto
 - id: state-reversible-canvas
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported canvas controls, guides and minimap match the eligible feature set for the case."
+    claim: "If the projection passes, reported canvas controls, guides and minimap match the eligible feature set for the case."
     assumes: "Expected features selected from edit support, node count and the profile threshold."
     open: "Exercise reset and fit and compare find-and-return performance with and without the map."
   metric: "Compare find-and-return completions / attempts and elapsed seconds per attempt with and without the minimap, by graph density."
@@ -1542,7 +1481,6 @@
     claim: "An accepted order respects every nonempty dependency path and excludes cycles."
     assumes: "Declared dependencies point forward in a duplicate-free order containing their endpoints."
     open: "Compare rendered structure with accessibility roles, headers and meaning-critical reading order after updates."
-  proofs: [dependency_precedes, hierarchy_acyclic]
   metric: "After each render change, count incorrect or missing heading levels, named regions, list relationships, cell headers and meaning-critical reading-order relationships."
   rule: "Compare the accessibility tree with the rendered structure after loading, reflow and updates. Expose heading levels, named regions, list membership and nesting, and each data cell's row and column headers. Where sequence matters, verify a programmatic reading order that preserves meaning without relying on visual position or Tab order."
   level: must
@@ -1552,10 +1490,9 @@
   chosen: true
   check: review
 - id: state-bypass-blocks
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Reported focus steps follow the planned keyboard path through bypass and subsequent navigation."
+    claim: "If the transition check passes, reported focus steps follow the planned keyboard path through bypass and subsequent navigation."
     assumes: "Approved key events, endpoints and focus transitions for the repeated block and main content."
     open: "Verify real keyboard operation, destination identity and continued navigation in context."
   metric: "Record keystrokes to main content, failed bypasses and immediate returns to skipped blocks on subsequent sequential navigation."
@@ -1567,10 +1504,9 @@
   chosen: true
   check: review
 - id: state-nonvisual-graph
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported text-view nodes, typed links and actions match the expected visible graph facts."
+    claim: "If the projection passes, reported text-view nodes, typed links and actions match the expected visible graph facts."
     assumes: "Stable IDs and a common authorised source, filter, expansion state and supported action inventory."
     open: "Check the canvas independently against the same source. Traverse links and operate available actions by keyboard and screen reader."
   metric: "Count missing or extra nodes, typed links and actions in each view against the expected projection, plus failed screen-reader traversals by direction."
@@ -1587,7 +1523,6 @@
     claim: "Every listed focus stop is reachable from any valid starting position."
     assumes: "A fixed linear list traversed by forward or backward steps."
     open: "Exercise actual functions without timed keystrokes and assess movement-path exceptions."
-  proofs: [keyboard_paths]
   metric: "Count keyboard-inaccessible or timing-dependent functions / functions tested; report movement-path exceptions separately."
   rule: "Make all functionality operable by keyboard without specific keystroke timing, except where the underlying function requires the path of movement, not just its endpoints."
   level: must
@@ -1596,10 +1531,9 @@
   evidence: [wcag-2.1.1]
   check: review
 - id: state-character-shortcuts
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Reported shortcut activations follow allowed transitions for the planned binding, focus and key events."
+    claim: "If the transition check passes, reported shortcut activations follow allowed transitions for the planned binding, focus and key events."
     assumes: "Approved endpoints and states encoding the binding, focus scope and command effects."
     open: "Test actual character sequences and the usability of disabling, remapping or focus restrictions."
   metric: "Count character bindings lacking safeguards and unintended original-binding activations after disabling, remapping or leaving the required focus scope."
@@ -1615,7 +1549,6 @@
     claim: "Finite forward and backward traversal can exit either end of the focus list."
     assumes: "A valid starting index and linear navigation without wrapping."
     open: "Test task order, traps and exit instructions. A modal cycle is not linear; test keyboard dismissal and return separately."
-  proofs: [keyboard_paths]
   metric: "Count focus transitions breaking task sequence, components trapping keyboard users and nonstandard exits lacking instructions."
   rule: "Where sequence matters, keyboard focus order preserves meaning and operation. Users can leave every component by keyboard; explain any nonstandard exit keys."
   level: must
@@ -1629,7 +1562,6 @@
     claim: "Recovery retains a surviving focus ID and otherwise selects the supplied fallback."
     assumes: "A surviving ID list and an available fallback after a change or modal dismissal."
     open: "Test recycled rows, deletion, view return, fallback choice and onward navigation."
-  proofs: [focus_recovery, modal_escape]
   metric: "Count lost focus, wrong focused item IDs and failed onward navigation by mutation, row recycling and view return."
   rule: "Scroll a virtualised list: keep focus tied to the item, not a recycled row. Delete, filter out or collapse a focused object, including the last item. On change or return to the view, verify focus moves to the documented surviving neighbour, enclosing control or empty-state action. Continue keyboard navigation there."
   level: must
@@ -1642,9 +1574,8 @@
   model:
     via: model
     claim: "Modelled entry, traversal and accepted activations stay in the modal list; Escape selects the surviving opener or fallback."
-    assumes: "Nonempty ordered modal stops with distinct IDs disjoint from the background, including the opener and available return target."
+    assumes: "A nonempty ordered list of distinct modal stops disjoint from the background, a prior opener and an available return target."
     open: "Test actual initial focus, both wrap points, inertness for all inputs, dismissal and suitability of the return target."
-  proofs: [modal_isolation, modal_escape]
   metric: "Per opening record entry ID and both traversal orders. Count skipped stops, wrong wraps, background activations, failed Escape dismissals and returns differing from the planned ID."
   rule: "Move focus inside the modal and make the background inert. Tab from the last stop wraps to the first; Shift+Tab from the first wraps to the last. Escape closes it. Return focus to the opener unless it is gone or the completed task calls for a logical next step."
   level: must
@@ -1653,11 +1584,11 @@
   evidence: [apg-modal]
   check: auto
 - id: state-accessible-names
-  proofs: [browser_name_coverage, browser_relations_exact]
   model:
     via: browser
-    claim: "Each approved control occurs once with its approved role and nonblank name, with no extra controls."
-    assumes: "Approved and discovered control IDs and interned accessibility properties."
+    claim: "In a passing control comparison, each approved ID occurs exactly once with its approved role and name, with no extra control IDs."
+    computed: "Compares the discovered control inventory with the recipe and matches recorded roles, names, descriptions and relationships to the approved records."
+    assumes: "Approved and discovered control IDs. Matching properties have the same code; positive name and role codes represent nonblank text."
     open: "Discovery completeness, meaning, state changes and assistive technology behaviour."
   metric: "Count missing or incorrect accessibility properties and custom bounds, failed assistive updates and missed change notifications by control type."
   rule: "Expose each control's name, role, states and values to assistive technology. Allow it to set user-adjustable properties, states and values and receive change notifications. Also expose bounds for custom-drawn items."
@@ -1668,10 +1599,9 @@
   chosen: true
   check: auto
 - id: state-label-in-name
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported wording extracted from accessible names matches the eligible visible control and wording pairs."
+    claim: "If the projection passes, reported wording extracted from accessible names matches the eligible visible control and wording pairs."
     assumes: "Independent visible labels and extracted wording keyed by control and locale."
     open: "Verify wording inclusion in computed names, including image text, and attempt speech selection."
   metric: "By locale, count names omitting visible wording / visibly labelled controls and failed speech selections / spoken targeting attempts."
@@ -1683,10 +1613,9 @@
   chosen: true
   check: review
 - id: state-announcements
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded announcement and focus states follow the allowed path for the planned asynchronous events."
+    claim: "If the transition check passes, recorded announcement and focus states follow the allowed path for the planned asynchronous events."
     assumes: "Approved endpoints and transitions tracking status exposure, announcement and focus identity."
     open: "Inspect roles and listen for real assistive announcements during results, errors and progress."
   metric: "By status type, count missing announcements and unexpected focus moves across asynchronous result, error and progress events."
@@ -1697,10 +1626,10 @@
   evidence: [wcag-4.1.3]
   check: review
 - id: state-focus-visible
-  proofs: [focus_outline_inside]
   model:
     via: browser
-    claim: "Every box expansion through the outer focus outline fits the visual viewport."
+    claim: "For a passing focus comparison, every box expansion through the outer focus outline fits the visual viewport."
+    computed: "Checks the outline extent against the scaled viewport. Separately samples the rendered indicator, its neighbours and the focused control’s paint."
     assumes: "Stable rectangular CSS boxes, positive stroke, nonnegative offset and captured scale."
     open: "Inspect occlusion, complete outline paint and the focused label and cues beyond sampled points."
   metric: "Count stops without visible focus and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately."
@@ -1712,10 +1641,9 @@
   chosen: true
   check: visual
 - id: state-task-model
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported task-to-navigation-path assignments match the eligible documented mappings."
+    claim: "If the projection passes, reported task-to-navigation-path assignments match the eligible documented mappings."
     assumes: "Task IDs paired with paths identifying their labels and groups."
     open: "Check rival explanations: did people miss the form, or find it but lack a required document? Check task coverage and path reachability. Remove one visual grouping cue at a time, keeping accessible names and structure intact. Can users still tell destinations apart?"
   metric: "Count tasks without evidence from people, tasks without a matching reachable path and labels or groups without a documented task. By task and access method, compare wrong first choices and failures per attempt with and without each cue."
@@ -1727,10 +1655,9 @@
   chosen: true
   check: review
 - id: state-absorb-complexity
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported prefilled field and value pairs match the approved defaults for the task."
+    claim: "If the projection passes, reported prefilled field and value pairs match the approved defaults for the task."
     assumes: "Pseudonymous choice IDs and independently reviewed eligibility for each repeated task."
     open: "Assess safety and editability and compare mistakes and time against explicit choice."
   metric: "In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake."
@@ -1742,10 +1669,9 @@
   chosen: true
   check: review
 - id: state-stable-nouns
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported object and function names match the eligible reference assignments for the locale."
+    claim: "If the projection passes, reported object and function names match the eligible reference assignments for the locale."
     assumes: "Shared object and function IDs paired with approved terms across comparable views."
     open: "Verify object and function identity across views. Check understanding separately from which name people suggest."
   metric: "By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label."
@@ -1757,10 +1683,9 @@
   chosen: true
   check: review
 - id: state-orientation
-  proofs: [shared_order_exact]
   model:
     via: order
-    claim: "At least two shared navigation items retain their relative order across the supplied pages."
+    claim: "A passing order check has at least two shared navigation items and preserves the relative order of all shared items across the supplied pages."
     assumes: "Distinct navigation IDs in page order with user-requested rearrangements excluded."
     open: "Check page titles, location cues, available destinations and return to the prior context."
   metric: "Count missing location cues, misleading or absent titles, unreachable returns and unrequested shared-item order reversals by navigation event."
@@ -1772,10 +1697,9 @@
   chosen: true
   check: review
 - id: state-mode-awareness
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded mode changes follow the allowed path for the planned entry, exit and repeated input."
+    claim: "If the transition check passes, recorded mode changes follow the allowed path for the planned entry, exit and repeated input."
     assumes: "Approved endpoints and transitions encoding active mode, pending work, commits and input effects."
     open: "Inspect mode cues and test actual keyboard and pointer exits without unintended commits."
   metric: "By mode and input method, count missing cues, failed exits, unintended commits and inputs still acting in the previous mode."
@@ -1796,10 +1720,9 @@
   chosen: true
   check: user-test
 - id: state-direct-links
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported fresh-open outcomes match the eligible target, context or failure facts for the link."
+    claim: "If the projection passes, reported fresh-open outcomes match the eligible target, context or failure facts for the link."
     assumes: "Independent access and target status with pseudonymous restoration or safe-return facts."
     open: "Verify live access checks, fresh-session restoration and absence of protected disclosures. Distinguish unaided use, advice and an authorised proxy acting for the user."
   metric: "By support mode, access and target status, count wrong or missing restorations, unauthorised actions, protected disclosures and failures without safe return on fresh opens."
@@ -1811,10 +1734,9 @@
   chosen: true
   check: review
 - id: state-accelerators
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported action-to-shortcut and action-to-control pairs match the planned set for frequent actions."
+    claim: "If the projection passes, reported action-to-shortcut and action-to-control pairs match the planned set for frequent actions."
     assumes: "A frequency-based action inventory with approved keyboard and visible control assignments."
     open: "Test shortcut discovery and both routes in use. For a retention claim, ask a separate trained group to recall the binding after a planned delay, before showing it again."
   metric: "Count frequent actions missing either route. By input method and practice, compare correct selections / attempts and seconds per attempt. Report correct shortcut selections / all correct selections separately from correct recall / assigned recall trials."
@@ -1826,10 +1748,9 @@
   chosen: true
   check: review
 - id: state-persistence
-  proofs: [preservation_exact]
   model:
     via: preserve
-    claim: "The reported workspace map contains exactly the retained settings and item IDs at prior values."
+    claim: "If the map comparison passes, the reported workspace map contains exactly the retained settings and item IDs at prior values."
     assumes: "Matched workspace snapshots with retention chosen by transition, sensitivity, survival and access."
     open: "Verify restoration, current permissions and keyboard focus. Observe whether people can resume the task, not just whether they return. A one-off task may need no repeat visit."
   metric: "By transition, count changed or lost eligible settings / all eligible settings and failed resumptions / planned returns. Compare selected and focused item IDs before and after. If repeat use matters, report separately what share of prior users with another opportunity in the stated window returned."
@@ -1841,10 +1762,9 @@
   chosen: true
   check: auto
 - id: state-no-focus-stealing
-  proofs: [preservation_exact]
   model:
     via: preserve
-    claim: "The reported post-update map matches every recorded focus, popup, viewport and target value."
+    claim: "If the map comparison passes, the reported post-update map matches every recorded focus, popup, viewport and target value."
     assumes: "Comparable snapshots in a common coordinate frame with stable IDs and no omitted keys."
     open: "Snapshots can miss transient changes and cannot establish what was hit. Compare recorded frames with buffered layout-shift entries where supported, including those flagged hadRecentInput."
   metric: "On a cold load and after interaction, delay fonts, media and async content in turn. Count unexpected focus changes and popups; measure peak viewport and active-target displacement (CSS px) per update. With test data, aim at an enabled control before the update and tap or click that point afterwards. Count misses and wrong activations / attempts."
@@ -1861,7 +1781,6 @@
     claim: "The successful empty view occurs exactly for an acknowledged commit with no rows."
     assumes: "Commit status, acknowledgement and result rows represented by the intent state."
     open: "Compare displayed and actual outcomes, including after retry. To check understanding separately, ask what people noticed, what it meant and whether the result met their goal."
-  proofs: [successful_empty_only]
   metric: "Count visually indistinguishable state pairs, failures shown as empty and statuses missing the object or time. Per operation, tally conflicting current states, unclear partial results and premature or incorrect outcome claims."
   rule: "For each object and operation, visibly distinguish working, complete, partial, stale, failed and unknown. Show which items changed, which remain and when the information was current. Separate current state from history and alternatives. Mark uncertainty until confirmation, then show the result. Show an empty result only after confirmed success with no rows."
   level: must
@@ -1876,7 +1795,6 @@
     claim: "Retry preserves committed rows after a lost response and can recover from a failed attempt."
     assumes: "A durable key per intent, atomic effect and result, precommit failure and possible loss of acknowledgement after commit."
     open: "Test cache freshness, pending cues and recovery through disconnect, reconnect, retry and restart."
-  proofs: [committed_result_stable, submission_recovery]
   metric: "By cache status, count missing freshness or pending indicators, premature sync claims and unresolved changes after reconnect and retry."
   rule: "Disconnect with and without cached data. Distinguish offline status, cached data and its freshness, and changes pending sync. Never show queued work as synchronised before confirmation. Reconnect and check both successful sync and recovery from a failed sync."
   level: must
@@ -1885,10 +1803,9 @@
   chosen: true
   check: review
 - id: state-progressive-failure
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Reported outage, unrelated work, recovery and retry events connect the planned states by allowed steps."
+    claim: "If the transition check passes, reported outage, unrelated work, recovery and retry events connect the planned states by allowed steps."
     assumes: "Approved transitions tracking dependency status, enabled actions, outcomes and unrelated edits."
     open: "Induce the outage and verify dependency safety, workflow completion and recovery. At handoffs, reconcile case ID, owner and outcome with the receiving team."
   metric: "Per outage, count unsafe actions still enabled, unrelated workflows blocked, failed retries and unrelated edits lost on recovery. Per lost confirmation, tally missing or wrong owners, unresolved cases and duplicates."
@@ -1900,10 +1817,9 @@
   chosen: true
   check: auto
 - id: state-permissions
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported denial or revocation messages and routes match the planned facts minus excluded disclosures."
+    claim: "If the projection passes, reported denial or revocation messages and routes match the planned facts minus excluded disclosures."
     assumes: "Independently approved disclosure scope and opaque IDs for explanations, routes and restricted facts."
     open: "Verify actual access, recovery, disclosures and data use before and after each choice. Check grounds for retaining each field and verify deletion when due."
   metric: "Per denial or revocation, count missing explanations, blocked recovery and leaks of data or object existence. By purpose and input (keyboard or pointer), compare actions, errors, failures and seconds per grant or withdrawal attempt. Count unauthorised reads or transfers per trial, including after reopening. For EU GDPR consent, tally missing advance notices and records retained without grounds or past their deletion deadline."
@@ -1915,10 +1831,9 @@
   chosen: true
   check: review
 - id: state-data-quality
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported value statuses, uncertainty labels and coverage notices match the eligible source assignments."
+    claim: "If the projection passes, reported value statuses, uncertainty labels and coverage notices match the eligible source assignments."
     assumes: "Stable value and total IDs with independently classified zero, missing, estimated or partial data."
     open: "Inspect visual distinctions, notice placement, uncertainty and coverage. Check quantities, units and totals against source records."
   metric: "Count missing entries visually indistinguishable from zero, estimates without adjacent uncertainty and partial values or totals without coverage notices. Before and after reflow, tally detached labels or units, mismatches with source records or active filters and double-counted observations."
@@ -1934,7 +1849,6 @@
     claim: "Cancelling a pending intent leaves it cancelled with zero commits for that key."
     assumes: "Cancellation precedes commitment and effects are counted only at commit."
     open: "Check the preview, pressure or barriers on each route, correction and cancellation side effects and actual outcomes. Cancelling a pending action does not prove that an existing subscription ended."
-  proofs: [cancel_before_commit]
   metric: "By keyboard and pointer, pair accept/refuse, enrol/cancel and open/close on matched offers and accounts. Record actions, errors, failures and seconds to finish or stop per attempt. Count missing terms, side effects of correction or pre-commit cancellation and mismatches between preview, choice, receipt and actual charges, access or data use through renewal or closure. For cancellations include the first renewal date on or after cancellation takes effect."
   rule: "Before a consequential action, show affected items, audience, total cost and lasting effects, including recurring charges, next billing date and how and when to cancel. Allow correction or cancellation before commit without side effects. Show optional acceptance and refusal together, equally prominent and plainly worded. Remove guilt, false urgency and repeated pressure. Let users cancel subscriptions or close accounts where they signed up, without forced surveys or a substitute pause. Explain necessary identity or loss checks. Give a redacted receipt with status and effective date. Cancel an active subscription and verify it ends as promised with no further renewal charge."
   level: must
@@ -1944,10 +1858,9 @@
   chosen: true
   check: review
 - id: state-bulk-actions
-  proofs: [bulk_partition_exact]
   model:
     via: partition
-    claim: "Reported successes, skips and failures partition affected IDs exactly, with retries confined to failures."
+    claim: "If the partition check passes, reported successes, skips and failures partition affected IDs exactly, with retries confined to failures."
     assumes: "A nonempty approved affected set and stable item IDs across outcomes and retry."
     open: "Verify preview scope, actual effects, outcome classification, explanations and retry recovery."
   metric: "Record preview count errors in items and count unaccounted, misclassified or repeated item outcomes after partial failure and retry."
@@ -1958,10 +1871,9 @@
   chosen: true
   check: review
 - id: state-unsaved-work
-  proofs: [preservation_exact]
   model:
     via: preserve
-    claim: "The reported draft after interruption contains exactly the prior edits marked for retention."
+    claim: "If the map comparison passes, the reported draft after interruption contains exactly the prior edits marked for retention."
     assumes: "Pseudonymous edit values and a retain or omit decision by user and save outcome."
     open: "Test actual save, cancel and discard choices, user isolation and re-entry notices."
   metric: "By interruption and save outcome, count safe edits lost without explicit discard, unannounced re-entry fields and drafts exposed across users."
@@ -1974,10 +1886,9 @@
 - id: state-undo-over-confirm
   model:
     via: model
-    claim: "The field model restores local differences, retains other values and rejects a field differing at both successive comparisons."
+    claim: "With no intervening change, fieldwise undo restores the prior state. It preserves independent concurrent changes and rejects a field differing at both successive comparisons."
     assumes: "Aligned atomic fields in three snapshots. Safe automatic undo also needs complete ordered writes by editor and independently approved conflict units grouping dependent fields."
     open: "Verify write history, domain validity, real conflict handling and consent. Equal endpoints cannot rule out intervening writes."
-  proofs: [undo_exact, undo_independent, undo_conflict]
   metric: "Safeguarded changes / logged changes. Separate exact undo, explicit conflict resolution and confirmation. Tally lost edits, invalid merges, silent overwrites, failed reloads and unconfirmed loss."
   rule: "Undo reversible edits, including layout changes. Restore the exact prior state or reverse only the local edit while preserving independent writes. Check the result is valid. If editors wrote to the same or coupled fields, even if a value returned to its earlier state, stop automatic undo. Compare versions, require explicit resolution and verify it on reload. Before irreversible loss, name the target and loss separately. Commit only to that target after affirmative activation, never on display, dismissal or cancellation."
   level: must
@@ -1987,10 +1898,9 @@
   chosen: true
   check: review
 - id: state-editing-history
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded edits, undo and redo follow the approved event sequence and allowed history states."
+    claim: "If the transition check passes, recorded edits, undo and redo follow the approved event sequence and allowed history states."
     assumes: "Planned endpoints and transitions encoding run boundaries, next command names and document versions."
     open: "Inspect actual command grouping, labels and unrelated edits in mixed editing sessions."
   metric: "Compare named and actual commands; count mislabelled, split or merged steps and unrelated changes per Undo and Redo sequence."
@@ -2006,7 +1916,6 @@
     claim: "Fieldwise undo rejects a field changed both locally and again concurrently."
     assumes: "Aligned atomic fields with distinct successive values in three snapshots."
     open: "Check write history, including changes later reversed, and domain dependencies not visible in the snapshots."
-  proofs: [undo_conflict]
   metric: "Per concurrent save pair, count silent overwrites, unavailable versions, invalid merges and resolutions differing after reload."
   rule: "Edit the same field in two sessions and save both in turn. Prevent silent overwrite, preserve both versions for comparison and let the user choose or merge them. Verify the chosen result is valid and survives reload."
   level: must
@@ -2018,10 +1927,9 @@
 - id: state-duplicate-submission
   model:
     via: model
-    claim: "Each intent commits at most once, retries retain committed rows and a fresh key can commit."
+    claim: "Each intent commits at most once. Retry preserves committed rows and can recover the first result after a lost reply. A fresh key can commit separately."
     assumes: "Events serialised per intent. The key, committed effect and saved result are atomic and durable across retries. Failure precedes commit; a lost reply need not."
     open: "Verify that coupling across real services, concurrent requests, crashes and restarts. At most once does not prove eventual success."
-  proofs: [submission_at_most_once, committed_result_stable, deliberate_submission, submission_recovery]
   metric: "Count actual committed effects per intent, including zero, missing or inconsistent results and premature success reports. Compare concurrent retries, restart after a lost reply and deliberate resubmission."
   rule: "Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately."
   level: must
@@ -2036,7 +1944,6 @@
     claim: "A logical slice returns the selected characters and the full slice reproduces the source."
     assumes: "Source Unicode code points and correct logical selection offsets and lengths."
     open: "Check actual write outcomes, compare plain-text paste with the source and inspect every format for sensitive data."
-  proofs: [clipboard_selection, clipboard_full_source]
   metric: "For app Copy commands, deny the write and count false success reports / denied writes. Retry with permission. Count plain-text insertions, deletions and substitutions in Unicode code points against the logical selection or full source identifier or path."
   rule: "Paste into plain text and compare with the source. Copy selection preserves only the selected text in logical order. Copy ID or path returns the full original even when truncated, without display-only ellipses or direction marks. Apply state-sensitive-data to every clipboard format."
   level: must
@@ -2051,7 +1958,6 @@
     claim: "Decoding the encoded authorized matches restores those rows in order."
     assumes: "Supplied authorization and filter predicates and a lossless codec for each matching row."
     open: "Reopen actual files and compare scope, values, units, relationships and sensitive fields with the source."
-  proofs: [export_roundtrip]
   metric: "Against the authorised filtered source, count missing or extra records, field mismatches and changed relationship types, directions or endpoints."
   rule: "State the export scope and applied filters. Reopen the file and compare full IDs, values, units, relationship types, directions and endpoints with the authorised source for that scope, including collapsed or offscreen items. Apply state-sensitive-data."
   level: must
@@ -2060,10 +1966,9 @@
   chosen: true
   check: auto
 - id: state-sensitive-data
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported exposed value IDs equal the channel inventory minus those designated hidden for that state."
+    claim: "If the projection passes, reported exposed value IDs equal the channel inventory minus those designated hidden for that state."
     assumes: "Opaque IDs only and independent disclosure decisions per channel, actor and reveal or hide state."
     open: "Verify necessity, authorisation, deliberate disclosure, actual remasking across outputs and deletion when due."
   metric: "By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline."
@@ -2086,10 +1991,9 @@
 - id: state-action-labels
   model:
     via: release
-    claim: "The exact prediction share lies between zero and one; no planned trials gives no share. Missing responses count as misses, and assigned trials determine each participant’s all-correct status."
+    claim: "A valid exact prediction share lies between zero and one; no planned trials gives no share. In a matched trial roster, a null response is a miss and only participants matching every assignment count as all-correct."
     assumes: "Approved outcomes and trial assignments. Compare like tasks and the same grouping and load per person, not recruitment codes."
     open: "Check the wording with intended users, control prior exposure and verify recording order. Confirm that the actual effect matches the approved outcome."
-  proofs: [share_bounds, share_empty, trial_accounting_exact, trial_null_misses]
   metric: "Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope."
   rule: "Collect the words people use for the task before showing candidate labels. Name the action and object in those terms instead of using OK or Yes. With a fresh group, record what each person predicts will change and on which object before activation. Compare the prediction exactly with the actual result using the same approved outcome labels."
   level: should
@@ -2099,10 +2003,9 @@
   chosen: true
   check: user-test
 - id: state-provenance
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported claim classifications and evidence links match the eligible reference assignments."
+    claim: "If the projection passes, reported claim classifications and evidence links match the eligible reference assignments."
     assumes: "Claim IDs paired with reviewed status and evidence IDs, including unverified claims."
     open: "Evaluate the evidence, including contradictory cases. Trace human participant and attempt counts to their sources. Reproduce derived values and exercise correction and override."
   metric: "Count unsupported claims marked verified, examples or model outputs presented as observations, synthetic cases in human trial totals and results that cannot be reproduced from disclosed inputs, transformations and assumptions."
@@ -2114,10 +2017,9 @@
   chosen: true
   check: review
 - id: state-contextual-help
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported action and inline help pairs match the approved set for the view."
+    claim: "If the projection passes, reported action and inline help pairs match the approved set for the view."
     assumes: "Stable action IDs paired with their intended help entries."
     open: "Follow the example in each layout and try the action without a tour. Test learning separately from first use. After the same planned delay, have one trained group repeat the practised task unaided (retention) and another tackle a new case unaided (transfer)."
   metric: "Per view, count actions missing adjacent help, giving unusable instructions or blocked by a tour. For learning claims, report correct completions / assigned tasks, missed sessions and dropouts separately for guided practice, delayed retention and transfer."
@@ -2129,10 +2031,10 @@
   chosen: true
   check: review
 - id: state-consistent-help
-  proofs: [shared_order_exact]
   model:
     via: order
-    claim: "Each planned help mechanism stays in the same order relative to every other shared item, including other help."
+    claim: "For one supplied pair, a passing order check preserves the relative order of both IDs."
+    computed: "Requires the planned help IDs and at least one other shared item. Compares each help mechanism with every other shared item, including other help, once per pair."
     assumes: "Serialised orders for one layout variant. The plan’s help list identifies every repeated mechanism by distinct ID. At least one shared non-help item anchors comparison."
     open: "Verify which mechanisms or direct links repeat and any user-requested rearrangement. A changed breakpoint or absence of help on a page alone is not a violation."
   metric: "Per page pair and variant count unrequested reversals / shared pairs involving repeated help. Ignore pairs containing no help."
@@ -2143,10 +2045,10 @@
   evidence: [wcag-3.2.6]
   check: review
 - id: state-boundary-data
-  proofs: [browser_tab_coverage]
   model:
     via: browser
-    claim: "One recorded forward pass visits exactly the discovered Tab stops once in approved order."
+    claim: "A passing traversal visits exactly the discovered Tab stops once in approved order."
+    computed: "Compares recorded forward focus steps with the approved sequence and checks the discovered focusable IDs against the plan."
     assumes: "Declared order and focusable IDs for the active scope: the page or an open modal, excluding its inert background."
     open: "Check page exit or modal wrap and return, boundary fixture coverage, activation and reporting of omitted or rejected data."
   metric: "In a narrow pane combine long translated labels with unbroken identifiers. Include RTL layouts where supported. Try keyboard alone and, on touch devices, tap without hovering. By input, pane size, locale and direction, count unreachable actions and omitted or rejected items missing from the report."
@@ -2158,10 +2060,9 @@
   chosen: true
   check: auto
 - id: state-gesture-alternative
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported single-pointer outcomes match the source gesture and result pairs minus declared exemptions."
+    claim: "If the projection passes, reported single-pointer outcomes match the source gesture and result pairs minus declared exemptions."
     assumes: "Matched starting contexts and outcome IDs for each gesture and its path-free alternative."
     open: "Exercise each alternative from the same starting state without keyboard assistance. Check path independence and justify essential gestures."
   metric: "By input, count gestures lacking a path-free single-pointer route / nonessential multipoint or path-based gestures tested, and different outcomes / alternative attempts."
@@ -2172,10 +2073,9 @@
   evidence: [wcag-2.5.1, wcag-2.5.7]
   check: review
 - id: state-drag-alternative
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported non-drag pointer outcomes match the eligible source drag and result pairs."
+    claim: "If the projection passes, reported non-drag pointer outcomes match the eligible source drag and result pairs."
     assumes: "Matched starting states, operation and result IDs, and independently declared drag exemptions."
     open: "Try different paths between the same endpoints. If leaving a track loses the drag, also check the path-based gesture. Test the alternative without keyboard assistance."
   metric: "By input and operation, count missing or inequivalent non-dragging single-pointer routes / nonexempt drag operations tested, and wrong results / alternative attempts from matched starts."
@@ -2186,10 +2086,9 @@
   evidence: [wcag-2.5.7, wcag-2.5.1]
   check: review
 - id: state-hover-content
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded content states follow allowed steps for the planned pointer, focus and dismissal events."
+    claim: "If the transition check passes, recorded content states follow allowed steps for the planned pointer, focus and dismissal events."
     assumes: "Approved endpoints and transitions encoding trigger, content visibility, pointer, focus and invalidation."
     open: "Inspect actual hover entry, persistence, obstruction and applicable dismissal exceptions."
   metric: "By trigger, count failed pointer entries, premature disappearances and required dismissals impossible without moving focus or pointer."
@@ -2200,11 +2099,11 @@
   evidence: [wcag-1.4.13]
   check: review
 - id: state-forms
-  proofs: [browser_relations_exact]
   model:
     via: browser
-    claim: "Control lookup preserves ordered label and description links and requires text for linked descriptions."
-    assumes: "Approved control records and captured ordered DOM references."
+    claim: "In a passing control comparison, lookup preserves ordered label and description links and requires a positive description code for linked descriptions."
+    computed: "Compares reported label, description and control links in order with the approved lists and matches the description text."
+    assumes: "Approved control records, captured ordered DOM references and positive description codes for nonblank text only."
     open: "Label links do not establish input purpose or autocomplete validity. Review omitted links, label visibility, validation timing and corrective guidance."
   metric: "Manually count missing or incorrect programmatic purposes / eligible fields. If using HTML technique H98, check autocomplete syntax and match tokens to the labelled purpose, e.g. given-name versus family-name. Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error."
   rule: "Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically."
@@ -2215,10 +2114,9 @@
   chosen: true
   check: review
 - id: state-ime-composition
-  proofs: [trace_steps_sound]
   model:
     via: transition
-    claim: "Recorded IME states follow an allowed path for the planned composition, commit, cancel or submit events."
+    claim: "If the transition check passes, recorded IME states follow an allowed path for the planned composition, commit, cancel or submit events."
     assumes: "Approved endpoints and transitions tracking composition, inserted text identity, commands and submissions."
     open: "Exercise each real IME and observe candidate handling, unintended effects and duplicate insertions."
   metric: "By IME, count unintended commands or submissions, missing or duplicate insertions, retained cancelled text and failed separate submissions."
@@ -2230,10 +2128,9 @@
   chosen: true
   check: review
 - id: state-input-normalization
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported submission and reload outcomes match the approved input and result pairs for each case."
+    claim: "If the projection passes, reported submission and reload outcomes match the approved input and result pairs for each case."
     assumes: "Typed or pasted example IDs paired with exact expected values or rejection outcomes."
     open: "Assess meaning changes and verify explicit approval before accepting transformed input."
   metric: "By typing or paste, count unapproved meaning changes at submission and reload, recording rejected and failed round trips separately."
@@ -2245,10 +2142,9 @@
   chosen: true
   check: auto
 - id: state-accessible-authentication
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported challenge and aid or alternative pairs match the approved set after declared exemptions."
+    claim: "If the projection passes, reported challenge and aid or alternative pairs match the approved set after declared exemptions."
     assumes: "Pseudonymous authentication steps and independently classified challenges, aids and alternative routes."
     open: "Check actual usability, cognitive demands and exemption validity at every factor."
   metric: "Count nonexempt cognitive challenges with neither a usable aid nor a test-free alternative at each authentication step. Where paste is the aid, paste a whole test code once, including into segmented fields. Count blocked or partial pastes / attempts."
@@ -2259,10 +2155,9 @@
   evidence: [wcag-3.3.8]
   check: review
 - id: state-redundant-entry
-  proofs: [projection_exact]
   model:
     via: projection
-    claim: "Reported prefill or selection outcomes match the planned repeat requests minus declared exemptions."
+    claim: "If the projection passes, reported prefill or selection outcomes match the planned repeat requests minus declared exemptions."
     assumes: "Request IDs paired with approved reuse outcomes for earlier information in the same process."
     open: "Test same-process reuse after reconnect, protect private values and justify each exception. Reuse need not entail durable storage."
   metric: "With browser autofill turned off for the trial, count forced manual re-entries / nonexempt repeat requests in the same process, by step including reconnect."
@@ -2273,10 +2168,9 @@
   evidence: [wcag-3.3.7]
   check: review
 - id: state-input-preservation
-  proofs: [preservation_exact]
   model:
     via: preserve
-    claim: "The reported retry map contains exactly the retained fields at their pre-failure values."
+    claim: "If the map comparison passes, the reported retry map contains exactly the retained fields at their pre-failure values."
     assumes: "Opaque field and value IDs only, with safe and omitted fields independently designated."
     open: "Check editability, re-entry notices and whether secrets persist outside the reported map."
   metric: "After each failure, count lost or uneditable safe fields, unannounced re-entry requirements and secrets retained for recovery."

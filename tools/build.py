@@ -29,6 +29,7 @@ import yaml
 
 sys.dont_write_bytecode = True  # keep tools/ free of __pycache__
 import formal  # noqa: E402
+import model_checks  # noqa: E402
 from decisions import scope_label  # noqa: E402
 from measure import MEASURES, exact, load_yaml as load, px_deg  # noqa: E402
 from policy import LIMITS, colour, luminance, luminance_ratio, render  # noqa: E402
@@ -109,27 +110,8 @@ def _proof_lines(rules, lines=None):
 
 
 def validate_models(rules, *, proof_lines=None):
-    """Check each optional model and its theorem links as a pair."""
-    from verification.traces import THEOREMS
-
-    errors = []
-    proof_lines = _proof_lines(rules, proof_lines)
-    for rid, rule in rules.items():
-        if "model" not in rule and "proofs" not in rule:
-            continue
-        proofs = refs(errors, rid, rule, "proofs", proof_lines, required=True)
-        model = rule.get("model")
-        if (not isinstance(model, dict) or model.keys() != {"via", "claim", "assumes", "open"}
-                or not all(map(text, model.values()))):
-            errors.append(f"{rid}: model needs exactly via, claim, assumes and open as nonempty text")
-            continue
-        via = model["via"]
-        if via in THEOREMS:
-            if THEOREMS[via] not in proofs:
-                errors.append(f"{rid}: model via {via} requires {THEOREMS[via]} in proofs")
-        elif via not in _MODEL_INPUTS:
-            errors.append(f"{rid}: unknown model via {via!r}")
-    return errors
+    """Validate resolved models against the supplied or current Lean index."""
+    return model_checks.validate_models(rules, _proof_lines(rules, proof_lines))
 
 
 def validate(rules, elements, principles, evidence, checks, profile, *, proof_lines=None):
@@ -1271,8 +1253,8 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
     return "\n".join(screens), stories, applications, by_product, by_challenge
 
 
-def _reference_link(kind, key, label):
-    return f'<a href="#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
+def _reference_link(kind, key, label, *, page=""):
+    return f'<a href="{page}#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
 
 
 def _reference(kind, key, label, title, parts):
@@ -1348,7 +1330,54 @@ def _example_lean(proof_lines):
                    + "\n".join(code) + "</code></pre></article>")
 
 
-def _example_basis(rule, entry, checks, principles, proof_lines):
+_MODEL_TITLE = "Model and limits"
+_MODEL_LIMIT = "Lean does not verify the product, the observations or the Python checks."
+
+
+def _model_fields(entry, *, markdown=False):
+    model = entry["model"]
+    yield "Model conclusion", model["claim"]
+    via = model["via"]
+    if via in _MODEL_INPUTS:
+        yield "Input", _MODEL_INPUTS[via]
+    else:
+        route = f"`{via}`" if markdown else via
+        yield "Input", f"{route} trace: plan and observations"
+    yield "Assumptions", model["assumes"]
+    if computed := model.get("computed"):
+        yield "Computed by Python", computed
+    yield "Still to observe", model["open"]
+
+
+def _theorem_heading(dependencies):
+    return "Lean not checked in this build." if dependencies is None else "Proved in Lean:"
+
+
+def _model_theorems(entry, dependencies, source):
+    for name in entry["proofs"]:
+        support = ""
+        if dependencies is not None:
+            links = ", ".join(map(source, dependencies[name]))
+            support = "Supporting lemmas: " + (links or "none in the public index.")
+        yield source(name), support
+
+
+def _model_html(entry, proof_lines, dependencies, *, page=""):
+    def source(name):
+        link = _reference_link("lean", name, name, page=page)
+        return f"{link} (DesignVerify.lean:{proof_lines[name]})"
+
+    parts = [f"<p><strong>{label}:</strong> {escape(value)}</p>" for label, value in _model_fields(entry)]
+    parts.append(f"<p><strong>{_theorem_heading(dependencies)}</strong></p>")
+    for conclusion, support in _model_theorems(entry, dependencies, source):
+        if support:
+            support = f' <span class="support">{support}</span>'
+        parts.append(f'<p class="theorem">{conclusion}{support}</p>')
+    parts.append(f"<p>{_MODEL_LIMIT}</p>")
+    return "\n".join(parts)
+
+
+def _example_basis(rule, entry, checks, principles, proof_lines, dependencies):
     rid, check = escape(entry["id"]), rule["check"]
     method = checks[check]["name"]
     verification = _reference_link("check", check, method) + escape(entry["verification"].removeprefix(method))
@@ -1366,18 +1395,8 @@ def _example_basis(rule, entry, checks, principles, proof_lines):
         parts.append(f"<p>{escape(note)}</p>")
     if entry["evidence"]:
         parts.append(_example_citations(entry["evidence"], "Rule sources"))
-    if model := entry.get("model"):
-        claim = "Conditional claim" if model["via"] in _MODEL_INPUTS else "Record check"
-        links = ", ".join(f'{_reference_link("lean", name, name)} (DesignVerify.lean:{proof_lines[name]})'
-                          for name in entry["proofs"])
-        parts.append(f"""<div class="model">
-<p><strong>{claim}:</strong> {escape(model["claim"])}</p>
-<p><strong>Input:</strong> {escape(_model_input(entry, markdown=False))}</p>
-<p><strong>Assumptions:</strong> {escape(model["assumes"])}</p>
-<p><strong>Still to check:</strong> {escape(model["open"])}</p>
-<p><strong>Lean source:</strong> {links}</p>
-<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
-</div>""")
+    if "model" in entry:
+        parts.append(f'<div class="model">\n{_model_html(entry, proof_lines, dependencies)}\n</div>')
     parts.append("</details>")
     return "\n".join(parts)
 
@@ -1487,7 +1506,7 @@ def _rule_cases(rid, examples):
             yield f'<a href="examples.html#{anchor}">{label}</a>'
 
 
-def _rules_directory(decisions, descriptions, examples):
+def _rules_directory(decisions, descriptions, examples, proof_lines, dependencies):
     from decisions import PRIORITIES
 
     grouped = defaultdict(list)
@@ -1513,10 +1532,17 @@ def _rules_directory(decisions, descriptions, examples):
                 entry = descriptions[rid]
                 cases = " ".join(_rule_cases(rid, examples))
                 rule = escape(rid)
+                model = ""
+                if "model" in entry:
+                    model = f"""
+<details class="model">
+<summary aria-label="{_MODEL_TITLE}: {rule}">{_MODEL_TITLE}</summary>
+{_model_html(entry, proof_lines, dependencies, page="examples.html")}
+</details>"""
                 sections.append(f"""<li id="rule-{rule}" tabindex="-1" aria-labelledby="title-{goal_id} title-rule-{rule}">
 <p class="rule-statement">{escape(entry["requirement"])}</p>
 <p class="row-meta">{escape(entry["level"])} · {escape(entry["applicability"])} · <span class="source-kind">{escape(entry["basis"])}</span> · <code id="title-rule-{rule}">{rule}</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> {cases}</div>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> {cases}</div>{model}
 </li>""")
             sections.append("</ul>\n</div>")
         sections.append("</section>")
@@ -1648,7 +1674,8 @@ def view_examples(template, motion_css, first_screen, domains, goals, rows, scre
 
 
 def view_directories(rules, elements, principles, decisions, evidence, checks, *,
-                     reference_profile=None, proof_lines=None, directory=Path(__file__).with_name("illustrations")):
+                     reference_profile=None, proof_lines=None, dependencies=None,
+                     directory=Path(__file__).with_name("illustrations")):
     """Read the illustrations once. Each directory links to the reader's actual cases and anchors."""
     from decisions import PRIORITIES, owners
 
@@ -1707,7 +1734,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
     rows, disclosures, initial = [], {}, None
     for key in order(openers):
         rule, entry = live[key], descriptions[key]
-        disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines)
+        disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines, dependencies)
         domain = next(product for product, records in examples.items() if key in records)
         anchor = _example_anchor(domain, key)
         initial = initial or anchor
@@ -1756,7 +1783,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
 
     references = chain(_example_references(checks, principles, evidence), (lean,))
     return {
-        "rules.html": _rules_directory(decisions, descriptions, examples),
+        "rules.html": _rules_directory(decisions, descriptions, examples, proof_lines, dependencies),
         "examples.html": view_examples(template, motion_css, first_screen, domains, goals, rows,
                                        screens, journeys, lessons, references),
         "screens.html": _screens_directory(by_product),
@@ -1764,15 +1791,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
     }
 
 
-def _model_input(rule, *, markdown=True):
-    via = rule["model"]["via"]
-    if via in _MODEL_INPUTS:
-        return _MODEL_INPUTS[via]
-    route = f"`{via}`" if markdown else via
-    return f"{route} trace: plan and observations"
-
-
-def _rule_entry(rule, decision, principles, evidence, checks, proof_lines):
+def _rule_entry(rule, decision, principles, evidence, checks, proof_lines, dependencies):
     entry = describe(rule, decision, evidence, checks)
     rid = entry["id"]
     title = f"### {_anchor('rule', rid)}`{escape(rid)}`"
@@ -1798,15 +1817,21 @@ def _rule_entry(rule, decision, principles, evidence, checks, proof_lines):
     goal = f"Goal: `{decision['id']}` · Priority: {decision['priority']} · " if decision else ""
     yield f"\n{goal}Principles: {related}"
     if "model" in entry:
-        model = entry["model"]
-        links = ", ".join(f"[{name}](../DesignVerify.lean#L{proof_lines[name]})" for name in entry["proofs"])
-        yield f"\n**Model input:** {_model_input(rule)} · **Lean:** {links}\n"
-        yield f"- **Conditional claim:** {escape(model['claim'], quote=False)}"
-        yield f"- **Assumptions:** {escape(model['assumes'], quote=False)}"
-        yield f"- **Still to check:** {escape(model['open'], quote=False)}"
+        def source(name):
+            return f"[{name}](../DesignVerify.lean#L{proof_lines[name]})"
+
+        yield f"\n<details>\n<summary>{_MODEL_TITLE}</summary>\n"
+        for label, value in _model_fields(entry, markdown=True):
+            yield f"- **{label}:** {escape(value, quote=False)}"
+        yield f"\n**{_theorem_heading(dependencies)}**\n"
+        for conclusion, support in _model_theorems(entry, dependencies, source):
+            yield f"- {conclusion}"
+            if support:
+                yield f"  - {support}"
+        yield f"\n{_MODEL_LIMIT}\n\n</details>"
 
 
-def view_rules(rules, elements, principles, by_rule, evidence, checks, *, proof_lines=None):
+def view_rules(rules, elements, principles, by_rule, evidence, checks, *, proof_lines=None, dependencies=None):
     from decisions import PRIORITIES
 
     grouped = defaultdict(list)
@@ -1836,7 +1861,7 @@ def view_rules(rules, elements, principles, by_rule, evidence, checks, *, proof_
         lines.append(f"\n## {element['name']}\n\n{element['definition']}")
         for rule in grouped[element["id"]]:
             decision = by_rule[rule["id"]] if adopted(rule) else None
-            lines.extend(_rule_entry(rule, decision, principles, evidence, checks, proof_lines))
+            lines.extend(_rule_entry(rule, decision, principles, evidence, checks, proof_lines, dependencies))
 
     lines.append("\n## Check methods\n\nCheck sources inform the method, not the rule’s basis.")
     for check in checks.values():
@@ -1962,6 +1987,7 @@ def _catalog(profile_name):
     evidence = index(load(GRAPH / "evidence.yaml"), "evidence", errors)
     checks = index(load(GRAPH / "checks.yaml"), "check", errors)
     rules = index(load(GRAPH / "rules.yaml"), "rule", errors)
+    model_checks.bind_models(rules)
     if not isinstance(profile, dict) or not text(profile.get("name")):
         errors.append("profile: expected a mapping with a nonempty name")
     proof_lines = _proof_lines(rules)
@@ -1983,10 +2009,12 @@ def main():
     try:
         (profile, elements, principles, evidence, checks, rules), proof_lines, reference_profile = _catalog(args.profile)
         decisions = load_decisions(GRAPH / "decisions.yaml", rules)
+        dependencies = None
         if args.strict:
-            print(formal.verify(rules, decisions, profile))
+            dependencies = {}
+            print(formal.verify(rules, decisions, profile, dependencies=dependencies))
         views = view_directories(rules, elements, principles, decisions, evidence, checks,
-                                 reference_profile=reference_profile, proof_lines=proof_lines)
+                                 reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies)
     except (ImportError, OSError, yaml.YAMLError, ValueError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
@@ -1995,7 +2023,8 @@ def main():
     results = check_profile(profile, rules)
     evidence_md, unused = view_evidence(rules, evidence, checks, principles)
     views.update({
-        "rules.md": view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lines=proof_lines),
+        "rules.md": view_rules(rules, elements, principles, by_rule, evidence, checks,
+                               proof_lines=proof_lines, dependencies=dependencies),
         "principles.md": view_principles(rules, principles, evidence),
         "evidence.md": evidence_md,
         "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),

@@ -13,29 +13,75 @@ def diagnostic(data, severity="information"):
     return json.dumps({"severity": severity, "data": data}) + "\r\n"
 
 
+def dependency_message(rows):
+    return diagnostic("DesignVerify: dependencies " + json.dumps(rows))
+
+
 class AuditTests(unittest.TestCase):
     module = diagnostic("DesignVerify: module audit complete")
+    lines = {"base": 4, "z_step": 8, "a_step": 15, "conclusion": 16}
+    links = dependency_message([["conclusion", ["a_step", "z_step"]], ["a_step", ["base"]],
+                                ["base", []], ["z_step", ["base"]]])
     parity = diagnostic("DesignVerify: parity audit complete (certificates: 2)")
+    complete = module + links + parity
 
-    def test_one_stage_cannot_stand_in_for_both(self):
-        for output in ("", self.module, self.parity, self.module * 2, self.parity + self.module):
+    def test_support_includes_shared_ancestors_once_in_source_order(self):
+        support = {}
+        formal._audit_messages(self.complete, 2, self.lines, support)
+        self.assertEqual(support, {"base": (), "z_step": ("base",), "a_step": ("base",),
+                                   "conclusion": ("base", "z_step", "a_step")})
+
+    def test_every_stage_is_required_exactly_once_in_order(self):
+        for output in ("", self.module, self.parity, self.module * 2, self.parity + self.module,
+                       self.module + self.parity, self.module + self.links, self.links + self.parity,
+                       self.module + self.parity + self.links, self.links + self.module + self.parity,
+                       self.module + self.links * 2 + self.parity, self.complete + self.parity,
+                       self.module + diagnostic("unrelated") + self.parity):
             with self.subTest(output=output), self.assertRaisesRegex(ValueError, "audit completion"):
-                formal._audit_messages(output, 2)
+                formal._audit_messages(output, 2, self.lines)
 
     def test_diagnostic_invalidates_otherwise_complete_run(self):
         for severity in ("warning", "error"):
-            output = self.module + diagnostic("unapproved axiom", severity) + self.parity
+            output = self.module + self.links + diagnostic("unapproved axiom", severity) + self.parity
             with self.subTest(severity=severity), self.assertRaisesRegex(ValueError, "unapproved axiom"):
-                formal._audit_messages(output, 2)
+                formal._audit_messages(output, 2, self.lines)
 
-    def test_partial_json_even_after_success_is_not_completion(self):
-        with self.assertRaisesRegex(ValueError, "Invalid Lean diagnostic"):
-            formal._audit_messages(self.module + self.parity + '{"severity":"error"', 2)
+    def test_stage_data_must_be_an_information_string(self):
+        for malformed in ("[]\n", diagnostic(None), diagnostic([["base", []]])):
+            output = self.module + malformed + self.parity
+            with self.subTest(malformed=malformed), self.assertRaisesRegex(ValueError, "Lean diagnostic"):
+                formal._audit_messages(output, 2, self.lines)
+
+    def test_invalid_or_ambiguous_json_cannot_report_success(self):
+        duplicate = '{"severity":"error","severity":"information","data":"DesignVerify: module audit complete"}\n'
+        for output in (self.complete + '{"severity":"error"', duplicate + self.links + self.parity,
+                       self.module + diagnostic("DesignVerify: dependencies [") + self.parity):
+            with self.subTest(output=output), self.assertRaisesRegex(ValueError, "Invalid Lean diagnostic"):
+                formal._audit_messages(output, 2, self.lines)
 
     def test_parity_success_cannot_hide_a_discarded_observation(self):
         for reported in (self.parity, diagnostic("DesignVerify: parity audit complete")):
             with self.subTest(reported=reported), self.assertRaisesRegex(ValueError, "3 generated certificates"):
-                formal._audit_messages(self.module + reported, 3)
+                formal._audit_messages(self.module + self.links + reported, 3, self.lines)
+
+    def test_even_unrequested_dependencies_must_be_an_exact_public_graph(self):
+        leaf, root = ["leaf", []], ["root", ["leaf"]]
+        for rows in (None, {"leaf": [], "root": ["leaf"]}, [], [leaf], [root],
+                     [leaf, root, ["other", []]], [leaf, root, root], [leaf, root, ["leaf", ["root"]]],
+                     [leaf, "root"], [leaf, ["root"]], [leaf, ["root", [], []]], [leaf, [[], []]],
+                     [leaf, ["root", "leaf"]], [leaf, ["root", [[]]]], [leaf, ["root", ["other"]]],
+                     [leaf, ["root", ["leaf", "leaf"]]]):
+            output = self.module + dependency_message(rows) + self.parity
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "Lean dependenc"):
+                formal._audit_messages(output, 2, {"leaf": 1, "root": 2})
+
+    def test_cycles_including_self_edges_publish_nothing(self):
+        for rows in ([["a", ["a"]], ["b", []]], [["a", ["b"]], ["b", ["a"]]]):
+            output = self.module + dependency_message([["leaf", []], *rows]) + self.parity
+            for support in (None, {}):
+                with self.subTest(rows=rows, support=support), self.assertRaisesRegex(ValueError, "cycle"):
+                    formal._audit_messages(output, 2, {"leaf": 1, "a": 2, "b": 3}, support)
+                self.assertFalse(support)
 
     def test_identical_readings_still_require_distinct_certificates(self):
         plan = {phase: {"min": 0, "max": 100} for phase in ("open", "submit")}
@@ -59,12 +105,19 @@ class AuditTests(unittest.TestCase):
     def test_strict_verifier_rejects_unauditable_links_even_without_graph_validation(self):
         for proofs in (["share_bounds]\nrun_cmd auditProofs 0"], ["sample_range_exact"] * 2,
                        [False], ["sample_range_exact", "not_a_model_theorem"], ["share_bounds"]):
-            rules = {"manual": {}, "offset": self.range_rule, "gap": dict(self.range_rule, status="proposed", proofs=proofs)}
+            rules = {"manual": {}, "type-flush-left": self.range_rule,
+                     "type-tracking": dict(self.range_rule, status="proposed", proofs=proofs)}
             with self.subTest(proofs=proofs), self.assertRaisesRegex(ValueError, "proofs"):
                 formal.verify(rules, [], {"name": "test"})
 
+    def test_matching_projection_and_theorem_cannot_replace_the_rules_range_check(self):
+        model = dict(self.range_rule["model"], via="projection")
+        rules = {"type-flush-left": {"model": model, "proofs": [traces.THEOREMS["projection"]]}}
+        with self.assertRaisesRegex(ValueError, "type-flush-left"):
+            formal.verify(rules, [], {"name": "test"})
+
     def test_strict_audit_needs_an_adopted_link_not_just_a_proposal(self):
-        for rules in ({"manual": {}}, {"manual": {}, "gap": dict(self.range_rule, status="proposed")}):
+        for rules in ({"manual": {}}, {"manual": {}, "type-tracking": dict(self.range_rule, status="proposed")}):
             with self.subTest(rules=rules), self.assertRaisesRegex(ValueError, "adopted rule"):
                 formal.verify(rules, [], {"name": "test"})
 
@@ -95,7 +148,7 @@ class AuditTests(unittest.TestCase):
 
     def test_link_alone_does_not_describe_what_is_checked(self):
         with self.assertRaisesRegex(ValueError, "model"):
-            formal.verify({"rule": {"proofs": ["share_bounds"]}}, [], {"name": "test"})
+            formal.verify({"type-flush-left": {"proofs": ["sample_range_exact"]}}, [], {"name": "test"})
 
 
 class TraceTests(unittest.TestCase):
@@ -113,8 +166,19 @@ class TraceTests(unittest.TestCase):
             with self.subTest(planned=planned), self.assertRaises(ValueError):
                 formal._trace_results(rules, plan, actual, [])
 
+    def test_negative_trace_reports_the_comparison_separately_from_the_claim(self):
+        rid = "type-flush-left"
+        plan = {rid: {"first": self.bounds, "second": self.bounds}}
+        observed = {rid: {"first": self.reading, "second": {"values": [2]}}}
+        row = formal._trace_results({rid: AuditTests.range_rule}, plan, observed, [])[rid]
+        self.assertFalse(row["satisfied"])
+        self.assertEqual(row["samples"], 2)
+        self.assertEqual(row["theorem"], "sample_range_exact")
+        self.assertTrue(row["computed"].strip())
+        self.assertNotEqual(row["computed"], row["claim"])
+
     def test_unmodeled_rule_cannot_receive_a_standalone_trace_result(self):
-        rules = {"manual": {}, "offset": AuditTests.range_rule}
+        rules = {"manual": {}, "type-flush-left": AuditTests.range_rule}
         plan = {"manual": {"sample": self.bounds}}
         observed = {"manual": {"sample": self.reading}}
         with self.assertRaisesRegex(ValueError, "manual: no standalone trace check"):

@@ -1,0 +1,258 @@
+"""Bind rule IDs to the principal conclusions of their models, not to supporting lemmas."""
+from measure import nonblank
+from policy import render
+from verification import timing
+from verification.traces import THEOREMS
+
+
+# (input route, additional conclusions...). Typed observations already name
+# their predicate theorem in THEOREMS. Lean supplies theorem dependencies.
+_BINDINGS = {
+    "type-body-size": ("profile", "angular_floor_exact"),
+    "type-caps-size": ("profile", "angular_floor_exact"),
+    "type-scale-step": ("model", "type_scale_order", "type_step_grows"),
+    "type-role-count": ("profile", "role_count_exact"),
+    "type-card-tiers": ("range",),
+    "type-glyph-distinct": (
+        "release", "share_bounds", "share_empty", "share_excess", "trial_accounting_exact", "trial_null_misses",
+    ),
+    "type-families": ("profile", "weight_domain_coverage"),
+    "type-stem-floor": ("profile", "stem_floor_monotone"),
+    "type-line-height": ("model", "line_ink_nonoverlap"),
+    "type-box-height": ("profile", "line_fit_baseline"),
+    "type-spacing-override": ("projection",),
+    "type-measure": ("range",),
+    "type-flush-left": ("range",),
+    "type-case": ("projection",),
+    "type-tracking": ("range",),
+    "type-glyph-conventions": ("projection",),
+    "type-tabular-numerals": ("range",),
+    "type-mono-scale": ("profile", "inline_mono_match"),
+    "type-qualified-names": ("projection",),
+    "type-title-priority": ("transition",),
+    "type-path-truncation": ("model", "overview_detail_exact", "clipboard_full_source"),
+    "type-grapheme-integrity": ("edit",),
+    "type-pill-labels": ("range",),
+    "type-error-wrap": ("projection",),
+    "type-zoom-slots": ("model", "type_step_grows"),
+    "type-optical-centre": ("profile", "cap_midpoint_offset"),
+    "type-scripts": ("projection",),
+    "type-language": ("projection",),
+    "type-local-formats": ("projection",),
+    "type-bidirectional": ("order",),
+    "type-user-scaling": ("model", "resize_capacity"),
+    "type-zoom-floor": ("profile", "zoom_floor_exists", "zoom_floor_minimal"),
+    "color-contrast": ("profile", "contrast_band_exact", "contrast_quantifier_gap"),
+    "color-polarity": ("profile", "polarity_margin"),
+    "color-tokens": ("model", "theme_role_stable"),
+    "color-not-alone": ("projection",),
+    "color-forced-colors": ("projection",),
+    "color-accent-budget": ("range",),
+    "color-palette": ("projection",),
+    "color-light-theme": ("model", "theme_role_stable"),
+    "color-data-encoding": ("model", "gradient_endpoints", "gradient_order"),
+    "space-grid": ("profile", "grid_integral", "grid_subdivision_integral"),
+    "space-proximity-ratio": ("model", "proximity_robust"),
+    "space-alignment-axes": ("model", "alignment_invariant"),
+    "space-no-overlap": ("model", "peer_overlap_iff"),
+    "space-card-height": ("profile", "card_prefix_grid"),
+    "space-aspect-ratio": ("model", "proportion_invariant"),
+    "space-zones": ("order",),
+    "space-scale": ("model", "rhythm_invariant"),
+    "space-balance": ("model", "unused_area_conserved", "centroid_displacement_invariant"),
+    "space-responsive-priority": ("model", "responsive_priority"),
+    "space-device-orientation": ("projection",),
+    "space-mental-map": ("graph", "group_nonmembers_fixed", "group_move_coverage"),
+    "space-soft-keyboard": ("preserve",),
+    "shape-single-divider": ("range",),
+    "shape-identity-cue": ("projection",),
+    "shape-identity-stability": ("model", "filtered_ids_stable"),
+    "shape-edge-crossings": ("graph", "proper_crossing_exact", "crossing_count_exact"),
+    "shape-edge-continuity": ("graph", "zero_turns_exact", "crossing_angle_normalized"),
+    "shape-edge-direction": ("graph", "directed_route_sound", "directed_route_reversal"),
+    "shape-hidden-continuation": ("transition",),
+    "shape-dense-graph": ("projection",),
+    "shape-anchor-inset": ("model", "equal_spacing_optimal"),
+    "shape-groups": ("graph", "group_moves_once", "group_move_coverage"),
+    "shape-aggregation": ("graph", "collapse_paths_exact"),
+    "shape-icons": ("projection",),
+    "shape-radius-stroke": ("range",),
+    "shape-data-integrity": ("scale",),
+    "depth-z-order": ("profile", "layer_order_unique"),
+    "depth-figure-ground": ("profile", "surface_step_positive"),
+    "depth-effects": ("projection",),
+    "depth-elevation": ("order",),
+    "time-response-tiers": ("projection",),
+    "time-motion": ("preserve", "reduced_motion_equivalent"),
+    "time-choreography": ("transition",),
+    "time-flashing": ("range",),
+    "time-pause": ("projection",),
+    "time-limits": ("range",),
+    "time-session-expiry": ("preserve",),
+    "time-indicator-delay": ("range",),
+    "time-interruption": ("transition",),
+    "state-component-states": ("browser", "focus_edges_invariant"),
+    "state-target-size": ("brief", "target_minimum_exact", "target_row_witness", "target_row_conflict"),
+    "state-pointer-cancellation": ("model", "cancel_before_commit"),
+    "state-target-placement": ("browser", "peer_enlargement_exact"),
+    "state-platform-conventions": ("profile", "distinct_keys_exact"),
+    "state-scroll-containment": ("transition",),
+    "state-click-not-hover": ("transition",),
+    "state-consistency": ("projection",),
+    "state-single-selection": ("projection",),
+    "state-staged-disclosure": ("model", "overview_detail_exact"),
+    "state-search-semantics": ("model", "search_exact", "filtered_ids_stable"),
+    "state-active-filters": ("model", "filtered_ids_stable"),
+    "state-sort-stability": ("order",),
+    "state-reversible-canvas": ("projection",),
+    "state-semantic-structure": ("model", "dependency_precedes", "hierarchy_acyclic"),
+    "state-bypass-blocks": ("transition",),
+    "state-nonvisual-graph": ("projection",),
+    "state-keyboard": ("model", "keyboard_paths"),
+    "state-character-shortcuts": ("transition",),
+    "state-focus-order": ("model", "keyboard_paths"),
+    "state-focus-recovery": ("model", "focus_recovery"),
+    "state-modal-focus": ("model", "modal_isolation", "modal_escape"),
+    "state-accessible-names": ("browser", "browser_name_coverage", "browser_relations_exact"),
+    "state-label-in-name": ("projection",),
+    "state-announcements": ("transition",),
+    "state-focus-visible": ("browser", "focus_outline_inside"),
+    "state-task-model": ("projection",),
+    "state-absorb-complexity": ("projection",),
+    "state-stable-nouns": ("projection",),
+    "state-orientation": ("order",),
+    "state-mode-awareness": ("transition",),
+    "state-direct-links": ("projection",),
+    "state-accelerators": ("projection",),
+    "state-persistence": ("preserve",),
+    "state-no-focus-stealing": ("preserve",),
+    "state-operational-states": ("model", "successful_empty_only"),
+    "state-offline": ("model", "committed_result_stable", "submission_recovery"),
+    "state-progressive-failure": ("transition",),
+    "state-permissions": ("projection",),
+    "state-data-quality": ("projection",),
+    "state-consequences": ("model", "cancel_before_commit"),
+    "state-bulk-actions": ("partition",),
+    "state-unsaved-work": ("preserve",),
+    "state-undo-over-confirm": ("model", "undo_exact", "undo_independent", "undo_conflict"),
+    "state-editing-history": ("transition",),
+    "state-edit-conflict": ("model", "undo_conflict"),
+    "state-duplicate-submission": (
+        "model", "submission_at_most_once", "committed_result_stable", "deliberate_submission", "submission_recovery",
+    ),
+    "state-clipboard": ("model", "clipboard_selection", "clipboard_full_source"),
+    "state-export-fidelity": ("model", "export_roundtrip"),
+    "state-sensitive-data": ("projection",),
+    "state-action-labels": ("release", "share_bounds", "share_empty", "trial_accounting_exact", "trial_null_misses"),
+    "state-provenance": ("projection",),
+    "state-contextual-help": ("projection",),
+    "state-consistent-help": ("order",),
+    "state-boundary-data": ("browser", "browser_tab_coverage"),
+    "state-gesture-alternative": ("projection",),
+    "state-drag-alternative": ("projection",),
+    "state-hover-content": ("transition",),
+    "state-forms": ("browser", "browser_relations_exact"),
+    "state-ime-composition": ("transition",),
+    "state-input-normalization": ("projection",),
+    "state-accessible-authentication": ("projection",),
+    "state-redundant-entry": ("projection",),
+    "state-input-preservation": ("preserve",),
+}
+
+_FIELDS = {"via", "claim", "assumes", "open"}
+_WITH_COMPUTED = _FIELDS | {"computed"}
+
+# Share a description only where the route performs the same comparison.
+_COMPUTATIONS = {
+    "projection": "Compares the reported IDs with the source set minus any permitted exclusions.",
+    "order": "Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.",
+    "preserve": "Compares the reported map with exactly the retained keys and their original values.",
+    "partition": "Checks for missing, repeated or extra outcomes by affected ID and for retries outside the failures.",
+    "transition": "Checks the event sequence, allowed transitions and continuity from the planned start to the end.",
+    "edit": "Checks that the offsets are consecutive supplied boundaries and compares the result with that slice removed.",
+    "range": "Compares every value in each nonempty sample with its approved inclusive bounds.",
+    "scale": "Multiplies each source value by the approved factor and compares the full sequence of marks.",
+    "release": ("Matches trials, participants and reference answers to the plan. Checks the trial and all-correct "
+                "participant scores and the width of the participant Wilson interval."),
+}
+
+
+def computation(rule):
+    """Describe the Python comparison, not its result or the Lean conclusion."""
+    model = rule.get("model")
+    if not model or model["via"] == "model":
+        return ""
+    return model.get("computed") or _COMPUTATIONS[model["via"]]
+
+
+def _conclusions(rid, rule, *, raw=False):
+    if not isinstance(rule, dict) or rule.get("id", rid) != rid:
+        raise ValueError(f"{rid}: expected a matching rule record")
+    if raw and "proofs" in rule:
+        raise ValueError(f"{rid}: proofs are derived from the model binding, not supplied by the rule")
+    binding = _BINDINGS.get(rid)
+    if "model" not in rule:
+        if binding or "proofs" in rule:
+            raise ValueError(f"{rid}: missing model for proofs")
+        return None
+    if not binding:
+        raise ValueError(f"{rid}: no registered model binding for proofs")
+
+    model = rule["model"]
+    if (not isinstance(model, dict) or model.keys() not in (_FIELDS, _WITH_COMPUTED)
+            or not all(map(nonblank, model.values()))):
+        raise ValueError(f"{rid}: model needs via, claim, assumes, open and optional computed as nonempty text")
+    via, *roots = binding
+    if model["via"] != via:
+        raise ValueError(f"{rid}: expected model via {via}, not {model['via']!r}")
+    if via == "model":
+        if "computed" in model:
+            raise ValueError(f"{rid}: an abstract model cannot have a computed check")
+    elif "computed" not in model and (via not in _COMPUTATIONS or rid in timing.CHECKS or rid == "state-consistent-help"):
+        raise ValueError(f"{rid}: model needs its own computed comparison")
+    for field, text in model.items():
+        if "{" in text or "}" in text:
+            try:
+                model[field] = render(text)
+            except ValueError as exc:
+                raise ValueError(f"{rid} model.{field}: {exc}") from exc
+
+    if via in THEOREMS:
+        roots.insert(0, THEOREMS[via])
+    if not roots:
+        raise ValueError(f"{rid}: model via {via} has no registered theorem")
+    return roots
+
+
+def bind_models(rules):
+    """Resolve raw catalogue records in place, before indexing any proof links."""
+    for rid, rule in rules.items():
+        roots = _conclusions(rid, rule, raw=True)
+        if roots:
+            rule["proofs"] = roots
+
+
+def validate_models(rules, proof_lines):
+    """Recheck resolved records, including inputs supplied directly to the verifier."""
+    errors = []
+    for rid, rule in rules.items():
+        try:
+            roots = _conclusions(rid, rule)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        if not roots:
+            continue
+        proofs = rule.get("proofs")
+        if not isinstance(proofs, list) or not proofs or not all(map(nonblank, proofs)):
+            errors.append(f"{rid}: proofs must be a nonempty list of references")
+            continue
+        names = set(proofs)
+        if len(names) != len(proofs):
+            errors.append(f"{rid}: duplicate reference in proofs")
+        if names != set(roots):
+            errors.append(f"{rid}: model via {rule['model']['via']} requires exactly these proofs: {', '.join(roots)}")
+        for name in proofs:
+            if name not in proof_lines:
+                errors.append(f"{rid}: unknown reference {name} in proofs")
+    return errors

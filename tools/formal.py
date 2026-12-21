@@ -9,13 +9,14 @@ import os
 import re
 import subprocess
 import sys
+from graphlib import TopologicalSorter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = (
     "lean-toolchain", "lakefile.toml", "DesignVerify.lean", "tools/formal.py", "tools/formal_browser.py",
     "tools/formal_cases.py", "tools/formal_graph.py", "tools/formal_profile.py", "tools/formal_target.py",
-    "tools/layout_metrics.py", "tools/verification/traces.py",
+    "tools/layout_metrics.py", "tools/model_checks.py", "tools/verification/traces.py",
     "tools/verification/trace_sets.py", "tools/verification/trace_steps.py", "tools/verification/trial.py",
 )
 _THEOREM = re.compile(r"^theorem[ \t]+([a-z][a-z0-9]*(?:_[a-z0-9]+)*)(?=[ \t:({\[]|$)")
@@ -44,7 +45,7 @@ def theorem_lines(source=None):
     return lines
 
 
-def _linked_proofs(rules, source):
+def _proof_index(rules, source):
     from build import adopted, validate_models
 
     lines = theorem_lines(source)
@@ -53,10 +54,7 @@ def _linked_proofs(rules, source):
         raise ValueError("\n  ".join(errors))
     if not any(adopted(rule) and "proofs" in rule for rule in rules.values()):
         raise ValueError("No adopted rule links to model proofs")
-    linked = {name for rule in rules.values() for name in rule.get("proofs", ())}
-    # Interpolate only closed names from this exact source. Lean must still find
-    # every corresponding theorem in the checked module, not just in the text.
-    return ", ".join(f"`DesignVerify.{name}" for name in lines if name in linked)
+    return lines
 
 
 def _retained(examples, start=0):
@@ -69,22 +67,75 @@ def _retained(examples, start=0):
         yield example.replace("example", f"theorem GeneratedChecks.c{index}", 1)
 
 
-def _audit_messages(output, expected):
+def _lean_json(text):
+    from measure import json_float, unique_object
+
+    try:
+        return json.loads(text, object_pairs_hook=unique_object, parse_constant=json_float)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"Invalid Lean diagnostic: {text}") from exc
+
+
+def _information(output):
     completed = []
     for line in output.splitlines():
-        try:
-            message = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"Invalid Lean diagnostic: {line}") from exc
-        if not isinstance(message, dict) or message.get("severity") != "information":
+        message = _lean_json(line)
+        if (not isinstance(message, dict) or message.get("severity") != "information"
+                or not isinstance(message.get("data"), str)):
             raise ValueError(f"Lean diagnostic: {line}")
-        completed.append(message.get("data"))
-    if completed != ["DesignVerify: module audit complete",
-                     f"DesignVerify: parity audit complete (certificates: {expected})"]:
-        raise ValueError(f"Expected Lean audit completion for the proof module and {expected} generated certificates")
+        completed.append(message["data"])
+    return completed
 
 
-def _lean(*args, source=None, expected=0):
+def _dependency_graph(rows, lines):
+    if not isinstance(rows, list):
+        raise ValueError("Expected a list of Lean dependencies")
+    graph = {}
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 2:
+            raise ValueError("Expected a Lean dependency pair for each theorem")
+        name, direct = row
+        if not isinstance(name, str) or name not in lines or name in graph:
+            raise ValueError(f"Unexpected or duplicate Lean dependency root: {name!r}")
+        if not isinstance(direct, list):
+            raise ValueError(f"Expected a list of Lean dependencies for {name}")
+        edges = set()
+        for dep in direct:
+            if not isinstance(dep, str) or dep not in lines or dep in edges:
+                raise ValueError(f"Unexpected or duplicate Lean dependency of {name}: {dep!r}")
+            edges.add(dep)
+        graph[name] = edges
+    if len(graph) != len(lines):
+        missing = ", ".join(name for name in lines if name not in graph)
+        raise ValueError(f"Missing Lean dependency records: {missing}")
+    return graph
+
+
+def _audit_messages(output, expected, lines, dependencies=None):
+    completed = _information(output)
+    prefix = "DesignVerify: dependencies "
+    if (len(completed) != 3 or completed[0] != "DesignVerify: module audit complete"
+            or not completed[1].startswith(prefix)
+            or completed[2] != f"DesignVerify: parity audit complete (certificates: {expected})"):
+        raise ValueError(f"Expected Lean audit completion for the proof module, dependencies and "
+                         f"{expected} generated certificates")
+
+    graph = _dependency_graph(_lean_json(completed[1][len(prefix):]), lines)
+    order = TopologicalSorter(graph)
+    if dependencies is None:
+        order.prepare()  # Reject cycles even when the caller needs no links.
+        return
+    # Expand each public theorem only after all its prerequisites, including
+    # theorems that are themselves conclusions for other rules.
+    for name in order.static_order():
+        direct = graph[name]
+        if direct:
+            graph[name] = direct.union(*(graph[dep] for dep in direct))
+    for name in lines:
+        dependencies[name] = tuple(sorted(graph[name], key=lines.__getitem__))
+
+
+def _lean(*args, source=None):
     # Let elan select lean-toolchain in ROOT, but never load project .oleans via Lake's path.
     env = os.environ.copy()
     env.pop("LEAN_PATH", None)
@@ -97,21 +148,23 @@ def _lean(*args, source=None, expected=0):
         raise ValueError(f"Lean timed out after {exc.timeout} seconds") from exc
     if result.stderr.strip():
         raise ValueError(f"Lean: {result.stderr.strip()}")
-    if source is not None:
-        _audit_messages(result.stdout, expected)
     if result.returncode:
+        if source is not None:
+            _information(result.stdout)  # Prefer the compiler's error over a bare exit status.
         raise ValueError(f"Lean exited with status {result.returncode}")
     return result.stdout
 
 
-def verify(rules, decisions, profile, *, certificates=()) -> str:
-    """Audit the current model and all trusted verifier-generated certificates together."""
+def verify(rules, decisions, profile, *, certificates=(), dependencies=None) -> str:
+    """Audit the model and certificates, optionally filling an empty dict with supporting theorems."""
     from formal_cases import cases
 
     if not isinstance(profile, dict) or not profile:
         raise ValueError("Expected a nonempty profile for Lean parity")
+    if dependencies is not None and (not isinstance(dependencies, dict) or dependencies):
+        raise ValueError("Expected an empty dict for Lean dependencies")
     source = (ROOT / "DesignVerify.lean").read_text(encoding="utf-8")
-    linked = _linked_proofs(rules, source)
+    lines = _proof_index(rules, source)
     parts = [source, "open DesignVerify"]
     start = len(parts)
     try:
@@ -123,19 +176,23 @@ def verify(rules, decisions, profile, *, certificates=()) -> str:
     except (ArithmeticError, KeyError, TypeError) as exc:
         raise ValueError(f"Invalid Lean parity input: {exc}") from exc
     total = len(parts) - start
-    parts.append(f"run_cmd auditProofs {total} [{linked}]\n")
+    # Ask Lean to resolve every public theorem in this exact source, not just rule links.
+    names = ", ".join(f"`DesignVerify.{name}" for name in lines)
+    parts.append(f"run_cmd auditProofs {total} [{names}]\n")
 
     toolchain = (ROOT / "lean-toolchain").read_text(encoding="utf-8").strip()
     version = _lean("--short-version").strip()
     if not version or toolchain != f"leanprover/lean4:v{version}":
         raise ValueError(f"Expected {toolchain}, found Lean {version!r}")
-    _lean("--stdin", "--json", "-DwarningAsError=true", source="\n".join(parts), expected=total)
+    output = _lean("--stdin", "--json", "-DwarningAsError=true", source="\n".join(parts))
+    _audit_messages(output, total, lines, dependencies)
     return (f"Lean {version}: model proofs and axiom audit passed; "
             f"certificates checked: {parity} parity, {total - parity} supplied")
 
 
 def _trace_results(rules, plan, observed, certificates):
     from build import adopted
+    from model_checks import computation
     from verification import traces
 
     if not isinstance(plan, dict) or not plan or not isinstance(observed, dict) or plan.keys() != observed.keys():
@@ -151,7 +208,8 @@ def _trace_results(rules, plan, observed, certificates):
         if not isinstance(via, str) or via not in traces.THEOREMS:
             raise ValueError(f"{rid}: no standalone trace check for {via!r}")
         satisfied = traces.check(rid, via, samples, observed[rid], certificates)
-        results[rid] = dict(model, theorem=traces.THEOREMS[via], samples=len(samples), satisfied=satisfied)
+        results[rid] = dict(model, computed=computation(rules[rid]), theorem=traces.THEOREMS[via],
+                            samples=len(samples), satisfied=satisfied)
     return results
 
 

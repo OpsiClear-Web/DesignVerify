@@ -51,15 +51,31 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("model", rule)
         text = self.command("explain", "type-face")
         self.assertIn(sources["dobres-2016"]["cite"], text)
-        self.assertNotIn("Conditional model:", text)
+        self.assertNotIn("Model conclusion:", text)
 
     def test_explanation_keeps_the_assumptions_and_open_questions_with_the_claim(self):
         rule = json.loads(self.command("explain", "color-contrast", "--json"))
         text = self.command("explain", "color-contrast")
         self.assertEqual(rule["url"], "https://opsiclear-web.github.io/DesignVerify/views/rules.html#rule-color-contrast")
         self.assertIn(rule["url"], text)
-        for field in ("claim", "assumes", "open"):
+        for field in ("claim", "assumes", "computed", "open"):
             self.assertIn(rule["model"][field], text)
+        self.assertIn("contrast_quantifier_gap", rule["proofs"])
+        self.assertIn("not checked here", text)
+        self.assertNotIn("Supporting lemmas:", text)
+
+    def test_range_theorem_does_not_select_or_count_successful_extensions(self):
+        rule = json.loads(self.command("explain", "time-limits", "--json"))
+        model = rule["model"]
+        self.assertEqual(rule["proofs"], ["sample_range_exact"])
+        self.assertNotRegex(model["claim"].lower(), r"first (?:10|ten)")
+        self.assertRegex(model["computed"].lower(), r"first (?:10|ten)")
+        self.assertRegex(model["computed"].lower(), r"success|succeed|extended")
+        self.assertIn("20", model["computed"])
+        text = self.command("explain", "time-limits")
+        self.assertIn(f"Model conclusion: {model['claim']}", text)
+        self.assertIn(f"Computed by Python: {model['computed']}", text)
+        self.assertIn("sample_range_exact", text)
 
     def test_repeated_findings_keep_each_location_but_share_one_route_to_examples(self):
         rule = json.loads(self.command("explain", "state-target-size", "--json"))

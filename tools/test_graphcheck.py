@@ -129,6 +129,38 @@ class GraphTests(unittest.TestCase):
             with self.subTest(key=key, patch=patch), self.assertRaisesRegex(ValueError, reason):
                 self.replay(before, (move, bad, {}), certificates=[])
 
+    def test_move_refit_does_not_exempt_any_node_from_the_snapshot(self):
+        before, after = nested(0), nested(20)
+        for graph, width in ((before, 9), (after, 29)):
+            graph["nodes"]["g"]["parent"] = "panel"
+            graph["nodes"]["panel"] = node([0, 0, width, 9])
+        move = dict(kind="move", selection=["g", "h"], delta=[20, 0])
+        self.replay(before, (move, after, {}), certificates=[])
+        for key in ("panel", "child", "peer"):
+            bad = deepcopy(after)
+            removed = bad["nodes"].pop(key)
+            if key == "panel":
+                bad["nodes"]["g"]["parent"] = None
+            elif key == "child":
+                bad["nodes"]["replacement"] = removed  # Still a valid collapsed subtree, same count.
+            with self.subTest(omitted=key), self.assertRaisesRegex(ValueError, "changed node identities"):
+                self.replay(before, (move, bad, {}), certificates=[])
+
+    def test_move_refit_stops_at_the_first_collapsed_parent(self):
+        before, after = nested(0), nested(20)
+        for graph in (before, after):
+            graph["nodes"]["g"]["parent"] = "panel"
+            graph["nodes"].update(panel=node([0, 0, 29, 9], parent="fold"),
+                                  fold=node([0, 0, 2, 2], parent="outer", collapsed=True),
+                                  outer=node([0, 0, 4, 4]))
+        move = dict(kind="move", selection=["g", "h"], delta=[20, 0])
+        self.replay(before, (move, after, {}), certificates=[])
+        for key in ("fold", "outer"):
+            bad = deepcopy(after)
+            bad["nodes"][key]["box"][2] += 1
+            with self.subTest(ancestor=key), self.assertRaisesRegex(ValueError, "unexpected node"):
+                self.replay(before, (move, bad, {}), certificates=[])
+
     def test_decimal_move_with_a_selected_grandchild(self):
         move = dict(kind="move", selection=["g", "child"], delta=[0.2, -1])
         before, after = nested(0.1), nested(0.3)

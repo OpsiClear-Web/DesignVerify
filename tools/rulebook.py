@@ -1,6 +1,7 @@
 """Explain a validated rule without treating its check or model as evidence."""
 from decisions import scope_label
 from measure import nonblank
+from model_checks import computation
 
 
 EVIDENCE_KINDS = {"empirical": "Study", "principle": "Derivation", "standard": "Standard", "heuristic": "Heuristic"}
@@ -35,6 +36,33 @@ def local_note(rule):
     return ""
 
 
+def model_record(rule):
+    """Include the route's calculation in JSON without changing the catalogue."""
+    model = rule["model"]
+    if "computed" not in model and (text := computation(rule)):
+        return model | {"computed": text}
+    return model
+
+
+def model_lines(rule, dependencies=None):
+    if "model" not in rule:
+        return
+    model = rule["model"]
+    yield f"Model conclusion: {model['claim']}"
+    if dependencies is None:
+        yield f"  Principal Lean theorems (not checked here): {', '.join(rule['proofs'])}"
+    else:
+        for name in rule["proofs"]:
+            yield f"  Principal Lean theorem: {name}"
+            yield f"    Supporting lemmas: {', '.join(dependencies[name]) or 'no other public theorems'}"
+    yield f"  Assumptions: {model['assumes']}"
+    if text := computation(rule):
+        yield f"  Computed by Python: {text}"
+    else:
+        yield "  This model checks no product input."
+    yield f"  Still to observe: {model['open']}"
+
+
 def describe(rule, decision, evidence, checks):
     """Join a rule to its authored or context-selected goal. Proposals have no owner."""
     rationale = rule.get("why", "")
@@ -58,6 +86,6 @@ def describe(rule, decision, evidence, checks):
         "remedy": remedy,
     }
     if "model" in rule:
-        entry["model"] = rule["model"]
+        entry["model"] = model_record(rule)
         entry["proofs"] = rule["proofs"]
     return entry

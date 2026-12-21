@@ -56,7 +56,7 @@ main :where(.requirements li, .comparisons li, .stories > li, .contents a):targe
   outline: 2px solid var(--site-accent);
   outline-offset: .375rem;
 }
-main :is(a, [tabindex="-1"]):focus-visible { outline: 3px solid var(--site-accent); outline-offset: 3px; }
+main :is(a, summary, [tabindex="-1"]):focus-visible { outline: 3px solid var(--site-accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
   main a { transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease); }
 }
@@ -145,6 +145,21 @@ main .key { max-width: 40rem; margin-top: 1.5rem; color: var(--site-muted); }
 .case-links { display: grid; justify-items: start; margin-top: .5rem; }
 .case-links > span { color: var(--site-muted); }
 .requirements li:not(:target) .case-links > span { display: none; }
+.model { max-width: 32em; margin-top: .5rem; color: var(--site-muted); }
+.model summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: .625rem;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--site-ink);
+}
+.model summary:hover { text-decoration: underline; text-underline-offset: .2em; }
+.model strong { color: var(--site-ink); }
+.model p { margin-top: .75rem; }
+.model p + .theorem { margin-top: 0; font-size: .875rem; }
+.theorem > a { font-weight: 700; }
+.theorem .support { display: block; padding-inline-start: 1rem; }
 
 /* Screen comparisons and the three steps of each journey. */
 .comparisons, .stories > li {
@@ -197,12 +212,14 @@ main h3 + p { margin-top: .25rem; color: var(--site-muted); }
   .contents { grid-template-columns: minmax(0, 1fr); }
 }
 @media (forced-colors: active) {
-  main :is(:target, a:focus-visible, [tabindex="-1"]:focus-visible) { outline: 2px solid Highlight; }
+  main :is(:target, a:focus-visible, summary:focus-visible, [tabindex="-1"]:focus-visible) { outline: 2px solid Highlight; }
 }
 @media print {
   .review, .match, .search, .contents, .goals, .chapter a, main footer { display: none; }
   .intro { display: block; padding: 0; }
   main { width: auto; --section-space: 2rem; --lead-space: 1rem; --list-space: 1rem; }
   main li { break-inside: avoid; }
+  .model::details-content { content-visibility: visible; }
+  .model summary { color: inherit; break-after: avoid; list-style: none; }
   main :is(h1, h2, h3) { break-after: avoid; }
 }

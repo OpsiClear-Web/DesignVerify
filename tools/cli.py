@@ -13,7 +13,7 @@ import yaml
 import build
 from decisions import load_decisions, owners
 from design import printable
-from rulebook import describe
+from rulebook import describe, model_lines
 
 
 class _Parser(argparse.ArgumentParser):
@@ -175,10 +175,7 @@ def _explanation(rule):
             yield f"    Limits: {source['scope']}"
         if "verify" in source:
             yield f"    Needs verification: {source['verify']}"
-    if model := rule.get("model"):
-        yield f"Conditional model: {model['claim']}"
-        yield f"  Assumptions: {model['assumes']}"
-        yield f"  Still open: {model['open']}"
+    yield from model_lines(rule)
     yield f"Remedy: {rule['remedy']}"
     yield f"Rule and examples: {rule['url']}"
 

@@ -21,6 +21,7 @@ from decisions import PRIORITIES, context_from, load_decisions, scope_label, sel
 from guidance import recommend
 from layout_metrics import ablation, summarize
 from policy import PROFILE_ISSUES, blocks_brief
+from rulebook import model_lines, model_record
 
 
 POLICY = ("Settings and recommendations are local policy, not perceptual findings. "
@@ -128,8 +129,11 @@ def report(args):
         row = formal_target.row(context, advice)
         case = formal_target.brief_case(context, active, profile, row)
         certificates = chain(_examples((case,)), layout_checks or ())
-        audit = formal.verify(rules, decisions, profile, certificates=certificates)
+        dependencies = {} if args.explain and "model" in rules[args.explain] else None
+        audit = formal.verify(rules, decisions, profile, certificates=certificates, dependencies=dependencies)
         data["verification"] = {"audit": audit, "row": row}
+        if dependencies is not None:
+            data["verification"]["dependencies"] = dependencies
         if layout_checks is not None:
             data["verification"]["layout"] = {
                 "certificates": len(layout_checks),
@@ -138,9 +142,14 @@ def report(args):
                           "They do not certify the full report, evidence quality, perception or compliance."),
             }
     if args.json:
-        data["rules"] = {rid: rules[rid] | {"decision": d["id"], "design_scope": d.get("when", "universal"),
-                                            "applicability": d["status"], "basis": build.basis(rules[rid], evidence)}
-                         for rid, d in owners.items()}
+        data["rules"] = {}
+        for rid, d in owners.items():
+            rule = rules[rid]
+            entry = rule | {"decision": d["id"], "design_scope": d.get("when", "universal"),
+                            "applicability": d["status"], "basis": build.basis(rule, evidence)}
+            if "model" in rule:
+                entry["model"] = model_record(rule)
+            data["rules"][rid] = entry
         data["evidence"] = {eid: source | {"needs_verification": "verify" in source} for eid, source in evidence.items()}
     return data
 
@@ -215,6 +224,7 @@ def explain(data, rid):
     yield f"Check ({check['name']}): {check['definition']}"
     if result := data["profile"]["checks"].get(rid):
         yield f"Profile {result['status']}: {result['detail']}"
+    yield from model_lines(rule, data.get("verification", {}).get("dependencies"))
 
     # Keep evidence for a diagnostic or check distinct from direct support for the rule.
     paths = {}

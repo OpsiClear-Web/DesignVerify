@@ -31,11 +31,23 @@ Words and scripts, typefaces and fallbacks, size, weight, spacing, wrapping and 
 
 Goal: `readable-type` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Profile settings · **Lean:** [angular_floor_exact](../DesignVerify.lean#L1263)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The body x-height angle meets its target exactly when the CSS size meets the derived floor.
-- **Assumptions:** Positive sans x-height fraction and supplied degrees per CSS pixel.
-- **Still to check:** Physical viewing geometry, rendered glyphs and actual reading.
+- **Model conclusion:** The body x-height angle meets its target exactly when the CSS size meets the derived floor.
+- **Input:** Profile settings
+- **Assumptions:** Positive sans x-height fraction and positive supplied degrees per CSS pixel.
+- **Computed by Python:** Uses viewing distance and CSS pixel density to derive the size floor for 0.2° and compares the configured body size before rounding.
+- **Still to observe:** Physical viewing geometry, rendered glyphs and actual reading.
+
+**Proved in Lean:**
+
+- [angular_floor_exact](../DesignVerify.lean#L1278)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-caps-size"></a>`type-caps-size` · should
 
@@ -49,11 +61,23 @@ Goal: `readable-type` · Priority: access · Principles: [Proportion](principles
 
 Goal: `readable-type` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Profile settings · **Lean:** [angular_floor_exact](../DesignVerify.lean#L1263)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The cap-angle target is equivalent to the derived size floor for every configured uppercase role.
-- **Assumptions:** Nonempty uppercase roles, positive sans cap fraction and supplied degrees per CSS pixel.
-- **Still to check:** Viewing geometry, rendered capitals and label recognition.
+- **Model conclusion:** The cap-angle target is equivalent to the derived size floor for every configured uppercase role.
+- **Input:** Profile settings
+- **Assumptions:** At least one uppercase role, a positive sans cap fraction and positive supplied degrees per CSS pixel.
+- **Computed by Python:** Selects uppercase roles and compares each size with the floor for 0.2° derived from viewing geometry and cap height.
+- **Still to observe:** Viewing geometry, rendered capitals and label recognition.
+
+**Proved in Lean:**
+
+- [angular_floor_exact](../DesignVerify.lean#L1278)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-scale-step"></a>`type-scale-step` · should
 
@@ -67,11 +91,24 @@ Goal: `readable-type` · Priority: access · Principles: [Proportion](principles
 
 Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy)
 
-**Model input:** Abstract inputs only · **Lean:** [type_scale_order](../DesignVerify.lean#L1012), [type_step_grows](../DesignVerify.lean#L1016)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** A common positive scale factor preserves order; geometric steps above unity increase size.
+- **Model conclusion:** A common positive scale factor preserves order; geometric steps above unity increase size.
+- **Input:** Abstract inputs only
 - **Assumptions:** Positive base sizes and a fixed multiplier repeated whole steps.
-- **Still to check:** Check adjacent profile ratios by weight and case. On the page, vary scale, weight or alignment one at a time and count how often readers mistake labels for headings or vice versa.
+- **Still to observe:** Check adjacent profile ratios by weight and case. On the page, vary scale, weight or alignment one at a time and count how often readers mistake labels for headings or vice versa.
+
+**Proved in Lean:**
+
+- [type_scale_order](../DesignVerify.lean#L1027)
+  - Supporting lemmas: none in the public index.
+- [type_step_grows](../DesignVerify.lean#L1031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-role-count"></a>`type-role-count` · should
 
@@ -85,11 +122,23 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 Goal: `utility-hierarchy` · Priority: clarity · Principles: [Repetition](principles.md#principle-repetition), [Hierarchy](principles.md#principle-hierarchy)
 
-**Model input:** Profile settings · **Lean:** [role_count_exact](../DesignVerify.lean#L1359)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The count diagnostic checks the advisory range and distinct role names.
+- **Model conclusion:** The role check passes exactly when the count is in range and no two positions have the same role ID.
+- **Input:** Profile settings
 - **Assumptions:** One identifier per configured role name.
-- **Still to check:** Distinct purposes and consistent use at equal priority.
+- **Computed by Python:** Counts named profile roles and compares the total with the inclusive local range of 5 to 7.
+- **Still to observe:** Distinct purposes and consistent use at equal priority.
+
+**Proved in Lean:**
+
+- [role_count_exact](../DesignVerify.lean#L1374)
+  - Supporting lemmas: [distinct_keys_exact](../DesignVerify.lean#L1358)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-card-tiers"></a>`type-card-tiers` · should
 
@@ -103,11 +152,23 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Repetition](princ
 
 Goal: `utility-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each supplied dense-card tier count stays within the local cap and any tighter approved range.
+- **Model conclusion:** A passing range check puts each submitted tier count within the approved interval.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** A consistent text-tier classification and one whole count per sampled card.
-- **Still to check:** Inspect which roles the tiers serve and whether any are misclassified.
+- **Computed by Python:** Requires whole, nonnegative counts and an approved interval capped at 3 tiers. Checks every submitted count against that interval.
+- **Still to observe:** Inspect which roles the tiers serve and whether any are misclassified.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-face"></a>`type-face` · should
 
@@ -133,11 +194,31 @@ Goal: `readable-type` · Priority: access · Principles: [Legibility](principles
 
 Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Measured study: approved plan and recorded answers · **Lean:** [share_bounds](../DesignVerify.lean#L102), [share_empty](../DesignVerify.lean#L96), [share_excess](../DesignVerify.lean#L99), [trial_accounting_exact](../DesignVerify.lean#L2142), [trial_null_misses](../DesignVerify.lean#L2161)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Exact transcription shares lie between zero and one; empty or overfull counts give no share. Missing responses count as misses, and assigned trials determine each participant’s all-correct status.
+- **Model conclusion:** Valid transcription shares lie between zero and one; empty or overfull counts give no share. In a matched trial roster, a null response is a miss and only participants matching every assignment count as all-correct.
+- **Input:** Measured study: approved plan and recorded answers
 - **Assumptions:** Approved strings and trial assignments. Compare like tasks and the same grouping and load per reader, not recruitment codes.
-- **Still to check:** Verify source strings, smallest rendered size, sampling, exposure and character confusions.
+- **Computed by Python:** Matches trials, participants and reference answers to the plan. Checks the trial and all-correct participant scores and the width of the participant Wilson interval.
+- **Still to observe:** Verify source strings, smallest rendered size, sampling, exposure and character confusions.
+
+**Proved in Lean:**
+
+- [share_bounds](../DesignVerify.lean#L106)
+  - Supporting lemmas: none in the public index.
+- [share_empty](../DesignVerify.lean#L100)
+  - Supporting lemmas: none in the public index.
+- [share_excess](../DesignVerify.lean#L103)
+  - Supporting lemmas: none in the public index.
+- [trial_accounting_exact](../DesignVerify.lean#L2188)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
+- [trial_null_misses](../DesignVerify.lean#L2207)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-families"></a>`type-families` · must
 
@@ -151,11 +232,23 @@ Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.m
 
 Goal: `utility-type` · Priority: clarity · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
 
-**Model input:** Profile settings · **Lean:** [weight_domain_coverage](../DesignVerify.lean#L1370)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Matching asset and stem weight sets cover each requested weight in a passing declaration check.
+- **Model conclusion:** Matching asset and stem weight sets cover each requested weight in a passing declaration check.
+- **Input:** Profile settings
 - **Assumptions:** Separate sans and mono declarations with role weights requested only of sans.
-- **Still to check:** CSS weight validity, font bytes, actual loading, fallback, glyphs and synthesis.
+- **Computed by Python:** In the strict comparison, matches the declared asset and stem weight sets for each face and checks coverage of the requested sans weights.
+- **Still to observe:** CSS weight validity, font bytes, actual loading, fallback, glyphs and synthesis.
+
+**Proved in Lean:**
+
+- [weight_domain_coverage](../DesignVerify.lean#L1385)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-stem-floor"></a>`type-stem-floor` · must
 
@@ -169,11 +262,23 @@ Goal: `utility-type` · Priority: clarity · Principles: [Repetition](principles
 
 Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Profile settings · **Lean:** [stem_floor_monotone](../DesignVerify.lean#L1283)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** A passing estimated stem stays above or at the floor as size and pixel ratio increase.
-- **Assumptions:** Fixed stem fraction per weight, positive CSS size and minimum device pixel ratio.
-- **Still to check:** Untested glyphs, optical sizing, hinting and rasterisation.
+- **Model conclusion:** A passing estimated stem stays above or at the floor as size and pixel ratio increase.
+- **Input:** Profile settings
+- **Assumptions:** A passing reference size and pixel ratio, both positive, and a fixed nonnegative stem fraction per weight.
+- **Computed by Python:** Multiplies each role size by its stem fraction and the profile minimum pixel ratio, then compares with 1 device pixel.
+- **Still to observe:** Untested glyphs, optical sizing, hinting and rasterisation.
+
+**Proved in Lean:**
+
+- [stem_floor_monotone](../DesignVerify.lean#L1298)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-weight-before-size"></a>`type-weight-before-size` · should
 
@@ -199,11 +304,22 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.md#principle-rhythm), [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Abstract inputs only · **Lean:** [line_ink_nonoverlap](../DesignVerify.lean#L1050)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Successive ink bounds are separated by at least twice the padding.
+- **Model conclusion:** Successive ink bounds are separated by at least twice the padding.
+- **Input:** Abstract inputs only
 - **Assumptions:** A fitting line box, baselines at least its height apart and ink within ascent and descent.
-- **Still to check:** Measure default ratios by role and script and check ink after user overrides.
+- **Still to observe:** Measure default ratios by role and script and check ink after user overrides.
+
+**Proved in Lean:**
+
+- [line_ink_nonoverlap](../DesignVerify.lean#L1065)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-box-height"></a>`type-box-height` · must
 
@@ -217,11 +333,23 @@ Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Profile settings · **Lean:** [line_fit_baseline](../DesignVerify.lean#L1028), [line_ink_nonoverlap](../DesignVerify.lean#L1050)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The padded ascent and descent sum is the least height admitting a baseline.
-- **Assumptions:** Profile role sizes paired with available face metrics and minimum padding in CSS px.
-- **Still to check:** Check actual face assignments, box heights and unclipped ink including marks and descenders.
+- **Model conclusion:** The line box admits a baseline with both clearances exactly when it fits the scaled ascent and descent plus padding on both sides.
+- **Input:** Profile settings
+- **Assumptions:** Positive role size and face metrics, a positive box height and nonnegative per-side padding in CSS px.
+- **Computed by Python:** For the strict comparison, pairs profile sizes with available metrics and probes the exact padded height and a shorter box omitting descent.
+- **Still to observe:** Check actual face assignments, box heights and unclipped ink including marks and descenders.
+
+**Proved in Lean:**
+
+- [line_fit_baseline](../DesignVerify.lean#L1043)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-spacing-override"></a>`type-spacing-override` · must
 
@@ -235,11 +363,23 @@ Goal: `resilient-layout` · Priority: access · Principles: [Proportion](princip
 
 Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported content and action outcomes after overrides match the eligible baseline set.
+- **Model conclusion:** If the projection passes, reported content and action outcomes after overrides match the eligible baseline set.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Stable item and outcome IDs for the same view with all overrides applied together.
-- **Still to check:** Exercise the actions and inspect the rendered content for actual loss.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Exercise the actions and inspect the rendered content for actual loss.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-measure"></a>`type-measure` · should
 
@@ -253,11 +393,23 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 Goal: `reading-column` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Movement](principles.md#principle-movement), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each submitted line length lies within the approved character-count interval.
+- **Model conclusion:** If the range check passes, each submitted line length lies within the approved character-count interval.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Nonfinal Latin prose lines including spaces where the measure target applies.
-- **Still to check:** Check available space, type size and horizontal overflow during narrow reflow.
+- **Computed by Python:** Checks nonnegative whole character counts against the inclusive interval approved for each sample, not a fixed minimum at every width.
+- **Still to observe:** Check available space, type size and horizontal overflow during narrow reflow.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-flush-left"></a>`type-flush-left` · should
 
@@ -271,11 +423,23 @@ Goal: `reading-column` · Priority: access · Principles: [Proportion](principle
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment](principles.md#principle-alignment), [Movement](principles.md#principle-movement)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported start-edge offsets or digit alignment spreads meet their respective bounds.
+- **Model conclusion:** If the range check passes, reported start-edge offsets or digit alignment spreads meet their respective bounds.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Separate CSS pixel samples by direction and metric, grouping digits by place.
-- **Still to check:** Verify actual alignment references and review which text is centred.
+- **Computed by Python:** Compares every value in each nonempty sample with its approved inclusive bounds.
+- **Still to observe:** Verify actual alignment references and review which text is centred.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-case"></a>`type-case` · should
 
@@ -289,11 +453,23 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported passage and label case assignments match the planned set for eligible text.
+- **Model conclusion:** If the projection passes, reported passage and label case assignments match the planned set for eligible text.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Text IDs paired with case categories for the relevant scripts.
-- **Still to check:** Inspect rendered casing and assess label length in grapheme clusters.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Inspect rendered casing and assess label length in grapheme clusters.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-tracking"></a>`type-tracking` · should
 
@@ -307,11 +483,23 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 Goal: `visual-hierarchy` · Priority: clarity · Principles: [Proportion](principles.md#principle-proportion)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Submitted numeric tracking samples meet the approved interval for each role and size.
+- **Model conclusion:** If the range check passes, submitted numeric tracking samples meet the approved interval for each role and size.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Measured Latin spacing in em, with normal spacing recorded separately.
-- **Still to check:** Check normal body spacing and inspect rendered letter pairs for collisions.
+- **Computed by Python:** Compares every value in each nonempty sample with its approved inclusive bounds.
+- **Still to observe:** Check normal body spacing and inspect rendered letter pairs for collisions.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-glyph-conventions"></a>`type-glyph-conventions` · should
 
@@ -325,11 +513,23 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Proportion](princi
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported separator, ellipsis and arrow strings match the eligible source assignments by occurrence.
+- **Model conclusion:** If the projection passes, reported separator, ellipsis and arrow strings match the eligible source assignments by occurrence.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Occurrence IDs paired with exact characters including spaces, classified as prose or code.
-- **Still to check:** Verify context classification, unlisted occurrences and the displayed glyphs.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify context classification, unlisted occurrences and the displayed glyphs.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-tabular-numerals"></a>`type-tabular-numerals` · must
 
@@ -343,11 +543,23 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment](principles.md#principle-alignment)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each reported digit advance spread is within the declared bounds.
+- **Model conclusion:** If the range check passes, each reported digit advance spread is within the declared bounds.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Widest minus narrowest digit advance in CSS pixels per rendered number style.
-- **Still to check:** Measure all digits in the actual fonts used for changing and columnar numbers.
+- **Computed by Python:** Compares every value in each nonempty sample with its approved inclusive bounds.
+- **Still to observe:** Measure all digits in the actual fonts used for changing and columnar numbers.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-mono-scale"></a>`type-mono-scale` · should
 
@@ -361,11 +573,23 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 Goal: `utility-type` · Priority: clarity · Principles: [Proportion](principles.md#principle-proportion), [Unity](principles.md#principle-unity)
 
-**Model input:** Profile settings · **Lean:** [inline_mono_match](../DesignVerify.lean#L1295)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Without size constraints, exactly one mono size matches the modelled sans x-height.
+- **Model conclusion:** Without size constraints, exactly one mono size matches the modelled sans x-height.
+- **Input:** Profile settings
 - **Assumptions:** Positive x-height fractions in em and role sizes in CSS pixels.
-- **Still to check:** Check actual adjacent runs, fallback, perceived size and whether the target is feasible.
+- **Computed by Python:** Divides the sans x-height fraction by the mono fraction for an unconstrained size multiplier. At shared slots, reports the modelled height difference instead.
+- **Still to observe:** Check actual adjacent runs, fallback, perceived size and whether the target is feasible.
+
+**Proved in Lean:**
+
+- [inline_mono_match](../DesignVerify.lean#L1310)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-qualified-names"></a>`type-qualified-names` · should
 
@@ -379,11 +603,23 @@ Goal: `utility-type` · Priority: clarity · Principles: [Proportion](principles
 
 Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported local-name and qualifier ink assignments match the expected set.
+- **Model conclusion:** If the projection passes, reported local-name and qualifier ink assignments match the expected set.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Stable name-part IDs paired with approved ink roles for each qualified name.
-- **Still to check:** Check rendered contrast and whether the qualifier follows or sits below the name.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Check rendered contrast and whether the qualifier follows or sits below the name.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-title-priority"></a>`type-title-priority` · must
 
@@ -397,11 +633,23 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded title states follow an allowed path for the planned narrowing and reveal events.
+- **Model conclusion:** If the transition check passes, recorded title states follow an allowed path for the planned narrowing and reveal events.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved endpoints and transitions tracking metadata, name truncation and full-title access.
-- **Still to check:** Observe clipping at real widths and test focus, hover and tap separately.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Observe clipping at real widths and test focus, hover and tap separately.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-path-truncation"></a>`type-path-truncation` · should
 
@@ -415,11 +663,24 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Abstract inputs only · **Lean:** [overview_detail_exact](../DesignVerify.lean#L870), [clipboard_full_source](../DesignVerify.lean#L896)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Keyed summaries recover the original rows and a full logical copy returns the source string.
+- **Model conclusion:** Keyed summaries recover the original rows and a full logical copy returns the source string.
+- **Input:** Abstract inputs only
 - **Assumptions:** Unique keys retained alongside summaries and access to the unchanged source.
-- **Still to check:** Inspect visible roots, leaves, distinguishing segments and access to the full value.
+- **Still to observe:** Inspect visible roots, leaves, distinguishing segments and access to the full value.
+
+**Proved in Lean:**
+
+- [overview_detail_exact](../DesignVerify.lean#L885)
+  - Supporting lemmas: none in the public index.
+- [clipboard_full_source](../DesignVerify.lean#L911)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-grapheme-integrity"></a>`type-grapheme-integrity` · must
 
@@ -433,11 +694,23 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `edit` trace: plan and observations · **Lean:** [cluster_edit_exact](../DesignVerify.lean#L2006)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The result deletes exactly one supplied cluster and preserves the surrounding code points.
+- **Model conclusion:** If the edit check passes, the result deletes exactly one supplied cluster and preserves the surrounding code points.
+- **Input:** `edit` trace: plan and observations
 - **Assumptions:** Source text, independent full segmentation and deletion endpoints in Unicode code points.
-- **Still to check:** Validate segmentation and test both deletion keys, caret stops, selection and truncation.
+- **Computed by Python:** Checks that the offsets are consecutive supplied boundaries and compares the result with that slice removed.
+- **Still to observe:** Validate segmentation and test both deletion keys, caret stops, selection and truncation.
+
+**Proved in Lean:**
+
+- [cluster_edit_exact](../DesignVerify.lean#L2052)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-pill-labels"></a>`type-pill-labels` · should
 
@@ -451,11 +724,23 @@ Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principl
 
 Goal: `resilient-layout` · Priority: access · Principles: [Alignment](principles.md#principle-alignment), [Rhythm](principles.md#principle-rhythm)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each supplied default badge or pill line count meets the planned bounds.
+- **Model conclusion:** If the range check passes, each supplied default badge or pill line count meets the planned bounds.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Rendered label line counts under the declared default settings.
-- **Still to check:** Inspect growth and clipping with translated or enlarged text.
+- **Computed by Python:** Requires the approved lower and upper bounds to be one line and compares every reported default line count with them.
+- **Still to observe:** Inspect growth and clipping with translated or enlarged text.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-error-wrap"></a>`type-error-wrap` · must
 
@@ -469,11 +754,23 @@ Goal: `resilient-layout` · Priority: access · Principles: [Alignment](principl
 
 Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported visible recovery instructions match the applicable source steps at each sampled width.
+- **Model conclusion:** If the projection passes, reported visible recovery instructions match the applicable source steps at each sampled width.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** IDs identifying each step and its full text, not just the enclosing message.
-- **Still to check:** Inspect wrapping, overflow and partial clipping in errors and descriptions.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Inspect wrapping, overflow and partial clipping in errors and descriptions.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-zoom-slots"></a>`type-zoom-slots` · should
 
@@ -487,11 +784,22 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 Goal: `graph-overview` · Priority: access · Principles: [Rhythm](principles.md#principle-rhythm)
 
-**Model input:** Abstract inputs only · **Lean:** [type_step_grows](../DesignVerify.lean#L1016)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each successive size in a geometric sequence is strictly larger.
+- **Model conclusion:** Each successive size in a geometric sequence is strictly larger.
+- **Input:** Abstract inputs only
 - **Assumptions:** Positive initial size and a constant multiplier greater than one.
-- **Still to check:** Check each configured slot ratio and confirm rendered sizes use those slots.
+- **Still to observe:** Check each configured slot ratio and confirm rendered sizes use those slots.
+
+**Proved in Lean:**
+
+- [type_step_grows](../DesignVerify.lean#L1031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-optical-centre"></a>`type-optical-centre` · should
 
@@ -505,11 +813,23 @@ Goal: `graph-overview` · Priority: access · Principles: [Rhythm](principles.md
 
 Goal: `visual-finish` · Priority: expression · Principles: [Alignment](principles.md#principle-alignment), [Balance](principles.md#principle-balance)
 
-**Model input:** Profile settings · **Lean:** [cap_midpoint_offset](../DesignVerify.lean#L1307)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The signed cap offset equals the cap midpoint minus the ascent-to-descent midpoint.
+- **Model conclusion:** The signed cap offset equals the cap midpoint minus the ascent-to-descent midpoint.
+- **Input:** Profile settings
 - **Assumptions:** Shared baseline, upward axis, em metrics and positive descent magnitude.
-- **Still to check:** Rendered ink centres, icon alignment and optical judgement.
+- **Computed by Python:** Estimates the cap centre offset in em as (cap height − ascent + descent) / 2 from the profile metrics.
+- **Still to observe:** Rendered ink centres, icon alignment and optical judgement.
+
+**Proved in Lean:**
+
+- [cap_midpoint_offset](../DesignVerify.lean#L1322)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-scripts"></a>`type-scripts` · must
 
@@ -523,11 +843,23 @@ Goal: `visual-finish` · Priority: expression · Principles: [Alignment](princip
 
 Goal: `distinguish-names` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported retrievable text runs and values match the eligible source set.
+- **Model conclusion:** If the projection passes, reported retrievable text runs and values match the eligible source set.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Stable run IDs paired with exact text identities per translation and font case.
-- **Still to check:** Inspect shaping, mark placement, clipping and collisions in the rendered scripts.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Inspect shaping, mark placement, clipping and collisions in the rendered scripts.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-language"></a>`type-language` · must
 
@@ -541,11 +873,23 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 Goal: `distinguish-names` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported page and passage language assignments match the source after declared exemptions.
+- **Model conclusion:** If the projection passes, reported page and passage language assignments match the source after declared exemptions.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Reference languages and accessible language readings keyed by passage and update state.
-- **Still to check:** Review the languages and exemptions and test what assistive technology actually receives.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Review the languages and exemptions and test what assistive technology actually receives.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-local-formats"></a>`type-local-formats` · must
 
@@ -559,11 +903,23 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principles.md#principle-legibility), [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported display strings and parse outcomes match the eligible locale examples exactly.
+- **Model conclusion:** If the projection passes, reported display strings and parse outcomes match the eligible locale examples exactly.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Example IDs paired with reference outputs for the specified locale, units and zone.
-- **Still to check:** Validate the examples and exercise actual formatting, input acceptance and parsing.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Validate the examples and exercise actual formatting, input acceptance and parsing.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-bidirectional"></a>`type-bidirectional` · must
 
@@ -577,11 +933,23 @@ Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principl
 
 Goal: `distinguish-names` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Movement](principles.md#principle-movement)
 
-**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** At least two shared token occurrences retain their reference relative order in the reported layout.
+- **Model conclusion:** A passing order check has at least two shared token occurrences and preserves the relative order of all shared occurrences.
+- **Input:** `order` trace: plan and observations
 - **Assumptions:** Distinct occurrence IDs in expected and observed visual order for one direction and string.
-- **Still to check:** Check missing characters, isolation and layout and paragraph direction in both layouts.
+- **Computed by Python:** Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.
+- **Still to observe:** Check missing characters, isolation and layout and paragraph direction in both layouts.
+
+**Proved in Lean:**
+
+- [shared_order_exact](../DesignVerify.lean#L1919)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-user-scaling"></a>`type-user-scaling` · must
 
@@ -595,11 +963,22 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Abstract inputs only · **Lean:** [resize_capacity](../DesignVerify.lean#L1040)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** A line box fitting the maximum size and metrics fits smaller combinations.
+- **Model conclusion:** A line box fitting the maximum size and metrics fits smaller combinations.
+- **Input:** Abstract inputs only
 - **Assumptions:** Positive bounded size, ascent and descent with unchanged padding and box height.
-- **Still to check:** Test content, actions and scrolling under text resizing and narrow or short viewport reflow.
+- **Still to observe:** Test content, actions and scrolling under text resizing and narrow or short viewport reflow.
+
+**Proved in Lean:**
+
+- [resize_capacity](../DesignVerify.lean#L1055)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-type-zoom-floor"></a>`type-zoom-floor` · must
 
@@ -613,11 +992,25 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Profile settings · **Lean:** [zoom_floor_exists](../DesignVerify.lean#L1317), [zoom_floor_minimal](../DesignVerify.lean#L1321)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** A slot is returned exactly when one reaches the role size, and it is the smallest adequate slot.
+- **Model conclusion:** A slot is returned exactly when one reaches the role size, and it is the smallest adequate slot.
+- **Input:** Profile settings
 - **Assumptions:** Increasing zoom slots and role minima in CSS pixels.
-- **Still to check:** Rendered detail, summaries below each transition and access on selection.
+- **Computed by Python:** Searches the increasing slot list for the first slot at least as large as each role size and flags roles with no such slot.
+- **Still to observe:** Rendered detail, summaries below each transition and access on selection.
+
+**Proved in Lean:**
+
+- [zoom_floor_exists](../DesignVerify.lean#L1332)
+  - Supporting lemmas: none in the public index.
+- [zoom_floor_minimal](../DesignVerify.lean#L1336)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## Color
 
@@ -635,11 +1028,25 @@ Hue, saturation, luminance and opacity of ink, surfaces and cues across themes.
 
 Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Profile settings · **Lean:** [contrast_product](../DesignVerify.lean#L150), [contrast_black_or_white](../DesignVerify.lean#L155), [contrast_band_exact](../DesignVerify.lean#L921), [contrast_quantifier_gap](../DesignVerify.lean#L935), [channel_alpha_bounds](../DesignVerify.lean#L976)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The ordinary-text model tests a fixed ink against every luminance in a band. The profile checks discrete ink, border and focus pairs.
-- **Assumptions:** Externally computed normalised luminances and correct classification of each pair.
-- **Still to check:** Verify actual backgrounds, composites, run styles, sample coverage, exceptions and changes on focus.
+- **Model conclusion:** For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range.
+- **Input:** Profile settings
+- **Assumptions:** Normalised rational ink and background luminances, an ordered closed band and the ordinary-text contrast criterion.
+- **Computed by Python:** Converts the two profile palettes from sRGB and checks discrete pairs on each surface: 4.5:1 for ink, 3:1 for borders and focus.
+- **Still to observe:** Verify actual backgrounds, composites, run styles, sample coverage, exceptions and changes on focus.
+
+**Proved in Lean:**
+
+- [contrast_band_exact](../DesignVerify.lean#L936)
+  - Supporting lemmas: none in the public index.
+- [contrast_quantifier_gap](../DesignVerify.lean#L950)
+  - Supporting lemmas: [contrast_black_or_white](../DesignVerify.lean#L159), [contrast_band_exact](../DesignVerify.lean#L936)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-polarity"></a>`color-polarity` · should
 
@@ -653,11 +1060,23 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Profile settings · **Lean:** [polarity_margin](../DesignVerify.lean#L1383)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Dark ink within the target band by a given margin stays in range under deviations up to that margin.
-- **Assumptions:** Validated palettes and supplied dark ink luminance; the profile tests the inclusive band.
-- **Still to check:** Light theme availability, actual compositing and user preference.
+- **Model conclusion:** The ink lies inside the band by the specified margin exactly when all luminance changes up to that margin stay in range.
+- **Input:** Profile settings
+- **Assumptions:** A supplied dark-theme ink luminance and a nonnegative margin.
+- **Computed by Python:** Converts the configured dark-theme ink to relative luminance and compares it with the inclusive 0.7–0.9 band, without adding a margin.
+- **Still to observe:** Light theme availability, actual compositing and user preference.
+
+**Proved in Lean:**
+
+- [polarity_margin](../DesignVerify.lean#L1398)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-tokens"></a>`color-tokens` · must
 
@@ -671,11 +1090,22 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](princip
 
 Goal: `stable-themes` · Priority: consistency · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
 
-**Model input:** Abstract inputs only · **Lean:** [theme_role_stable](../DesignVerify.lean#L999)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Colour lookup succeeds in both themes exactly for declared roles.
+- **Model conclusion:** Colour lookup succeeds in both themes exactly for declared roles.
+- **Input:** Abstract inputs only
 - **Assumptions:** Both theme key lists permute the same nonempty list of distinct roles.
-- **Still to check:** Audit component declarations for raw values and incorrect semantic references.
+- **Still to observe:** Audit component declarations for raw values and incorrect semantic references.
+
+**Proved in Lean:**
+
+- [theme_role_stable](../DesignVerify.lean#L1014)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-not-alone"></a>`color-not-alone` · must
 
@@ -689,11 +1119,23 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Repetition](princ
 
 Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported noncolour cues match the planned distinction-to-cue pairs after colour differences are removed.
+- **Model conclusion:** If the projection passes, reported noncolour cues match the planned distinction-to-cue pairs after colour differences are removed.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Each required distinction paired with its visible noncolour cue.
-- **Still to check:** Inspect the neutralised rendering and test whether people still distinguish the meanings.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Inspect the neutralised rendering and test whether people still distinguish the meanings.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-forced-colors"></a>`color-forced-colors` · must
 
@@ -707,11 +1149,23 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported cue IDs match the expected set for each forced palette without shadows.
+- **Model conclusion:** If the projection passes, reported cue IDs match the expected set for each forced palette without shadows.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** All required cues, none hidden, and observed visible IDs per palette and component state.
-- **Still to check:** Enable real system palettes and assess legibility and distinguishability.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Enable real system palettes and assess legibility and distinguishability.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-accent-budget"></a>`color-accent-budget` · should
 
@@ -725,11 +1179,23 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 Goal: `utility-hierarchy` · Priority: clarity · Principles: [Emphasis](principles.md#principle-emphasis)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each supplied count of distinct saturated accents falls within the approved regional budget.
+- **Model conclusion:** If the range check passes, each supplied count of distinct saturated accents falls within the approved regional budget.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Regions, saturation criterion and method for counting distinct colours fixed before comparison.
-- **Still to check:** Ask people to find ‘Resume’ on the full page. Keep palette, labels, positions and passing contrast fixed. Change only whether badges repeat the button colour. Separately vary only the gap to the target. Which cues compete?
+- **Computed by Python:** Requires whole, nonnegative counts and an approved upper bound no higher than 2. Checks each reported regional count against its approved interval.
+- **Still to observe:** Ask people to find ‘Resume’ on the full page. Keep palette, labels, positions and passing contrast fixed. Change only whether badges repeat the button colour. Separately vary only the gap to the target. Which cues compete?
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-palette"></a>`color-palette` · should
 
@@ -743,11 +1209,23 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Emphasis](princip
 
 Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](principles.md#principle-contrast), [Repetition](principles.md#principle-repetition)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported component and meaning assignments to palette entries match the approved set.
+- **Model conclusion:** If the projection passes, reported component and meaning assignments to palette entries match the approved set.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Use-site IDs paired with their meanings and named palette entries.
-- **Still to check:** Check rendered values, non-colour cues and contrast separately. Keep swatches, labels and positions fixed. Vary only the surrounds, then in a separate comparison only the preceding view. Can people tell which finishes match?
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Check rendered values, non-colour cues and contrast separately. Keep swatches, labels and positions fixed. Vary only the surrounds, then in a separate comparison only the preceding view. Can people tell which finishes match?
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-light-theme"></a>`color-light-theme` · should
 
@@ -761,11 +1239,22 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](princip
 
 Goal: `stable-themes` · Priority: consistency · Principles: [Unity](principles.md#principle-unity), [Repetition](principles.md#principle-repetition)
 
-**Model input:** Abstract inputs only · **Lean:** [theme_role_stable](../DesignVerify.lean#L999)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Changing between matched themes preserves which role lookups resolve.
-- **Assumptions:** Each theme lists every declared role exactly once and no others.
-- **Still to check:** Compare actual ink, surface, border and interaction role inventories across themes.
+- **Model conclusion:** Changing between matched themes preserves which role lookups resolve.
+- **Input:** Abstract inputs only
+- **Assumptions:** A nonempty set of declared roles. Each theme lists every role exactly once and no others.
+- **Still to observe:** Compare actual ink, surface, border and interaction role inventories across themes.
+
+**Proved in Lean:**
+
+- [theme_role_stable](../DesignVerify.lean#L1014)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-color-data-encoding"></a>`color-data-encoding` · should
 
@@ -779,11 +1268,24 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Unity](principles
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Repetition](principles.md#principle-repetition)
 
-**Model input:** Abstract inputs only · **Lean:** [gradient_endpoints](../DesignVerify.lean#L958), [gradient_order](../DesignVerify.lean#L965)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Linear interpolation returns both endpoints and preserves their order along a channel.
+- **Model conclusion:** Linear interpolation returns both endpoints and preserves their order along a channel.
+- **Input:** Abstract inputs only
 - **Assumptions:** An increasing scalar channel and ordered interpolation positions.
-- **Still to check:** Test perceived lightness, category distinctions, reference labels and mapping consistency across views.
+- **Still to observe:** Test perceived lightness, category distinctions, reference labels and mapping consistency across views.
+
+**Proved in Lean:**
+
+- [gradient_endpoints](../DesignVerify.lean#L973)
+  - Supporting lemmas: none in the public index.
+- [gradient_order](../DesignVerify.lean#L980)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## Space
 
@@ -801,11 +1303,25 @@ Position and extent: grids, gaps, padding, hit areas and room for content to gro
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](principles.md#principle-rhythm), [Alignment](principles.md#principle-alignment)
 
-**Model input:** Profile settings · **Lean:** [grid_integral](../DesignVerify.lean#L163), [grid_quarters](../DesignVerify.lean#L168), [grid_subdivision_integral](../DesignVerify.lean#L421)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Divisibility determines whole device pixels per grid unit and permits exact integral subdivisions.
-- **Assumptions:** Positive grid unit in CSS px and exact CSS-to-device factors. In browser cases multiply device pixel ratio by visual viewport scale.
-- **Still to check:** Check captured scales, origins and actual grid multiples. Separately, try modular alignment, a golden rectangle or rule-of-thirds placement one at a time. Compare clipping and wrong first choices with a layout fitted to the content.
+- **Model conclusion:** If the scale denominator divides the unit, the device pitch is integral. Dividing an integral pitch into a number of parts that divides it gives equal whole-pixel steps.
+- **Input:** Profile settings
+- **Assumptions:** Positive integer unit and positive rational factor in the model. A fractional CSS unit contributes its denominator to the factor.
+- **Computed by Python:** Checks spacing bounds and tokens against the grid unit, then checks for whole device pixels at each exact scale. Browser cases use device pixel ratio times visual viewport scale.
+- **Still to observe:** Check captured scales, origins and actual grid multiples. Separately, try modular alignment, a golden rectangle or rule-of-thirds placement one at a time. Compare clipping and wrong first choices with a layout fitted to the content.
+
+**Proved in Lean:**
+
+- [grid_integral](../DesignVerify.lean#L167)
+  - Supporting lemmas: none in the public index.
+- [grid_subdivision_integral](../DesignVerify.lean#L436)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-proximity-ratio"></a>`space-proximity-ratio` · should
 
@@ -819,11 +1335,22 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](p
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity](principles.md#principle-proximity)
 
-**Model input:** Abstract inputs only · **Lean:** [proximity_robust](../DesignVerify.lean#L432)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The shorter of two axis gaps stays shorter after bounded endpoint movement.
+- **Model conclusion:** The shorter of two axis gaps stays shorter after bounded endpoint movement.
+- **Input:** Abstract inputs only
 - **Assumptions:** The original gap difference exceeds four times the per-coordinate error bound.
-- **Still to check:** Check the outer-to-inner token ratio, zero padding and perceived grouping separately.
+- **Still to observe:** Check the outer-to-inner token ratio, zero padding and perceived grouping separately.
+
+**Proved in Lean:**
+
+- [proximity_robust](../DesignVerify.lean#L447)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-common-region"></a>`space-common-region` · should
 
@@ -849,11 +1376,22 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment](principles.md#principle-alignment)
 
-**Model input:** Abstract inputs only · **Lean:** [alignment_invariant](../DesignVerify.lean#L396)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Two coordinates coincide after a common transform exactly when they coincided before.
+- **Model conclusion:** Two coordinates coincide after a common transform exactly when they coincided before.
+- **Input:** Abstract inputs only
 - **Assumptions:** The same positive scale and translation on one axis without rounding.
-- **Still to check:** Check which fields correspond and measure rendered edges, centres and baselines, not just outer boxes.
+- **Still to observe:** Check which fields correspond and measure rendered edges, centres and baselines, not just outer boxes.
+
+**Proved in Lean:**
+
+- [alignment_invariant](../DesignVerify.lean#L411)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-no-overlap"></a>`space-no-overlap` · must
 
@@ -867,11 +1405,22 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 Goal: `resilient-layout` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility), [Movement](principles.md#principle-movement)
 
-**Model input:** Abstract inputs only · **Lean:** [peer_overlap_iff](../DesignVerify.lean#L457), [row_placement](../DesignVerify.lean#L478)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Peer boxes overlap in positive area exactly when they share a positive length on both axes.
+- **Model conclusion:** Peer boxes overlap in positive area exactly when they share a positive length on both axes.
+- **Input:** Abstract inputs only
 - **Assumptions:** Axis-aligned peer rectangles in common coordinates, excluding containment and intentional overlays. Edge contact has zero area.
-- **Still to check:** Verify exclusions, peer coverage, visible routes and apparent false attachments after reflow, movement or collapse.
+- **Still to observe:** Verify exclusions, peer coverage, visible routes and apparent false attachments after reflow, movement or collapse.
+
+**Proved in Lean:**
+
+- [peer_overlap_iff](../DesignVerify.lean#L472)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-card-height"></a>`space-card-height` · should
 
@@ -885,11 +1434,23 @@ Goal: `resilient-layout` · Priority: access · Principles: [Hierarchy](principl
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proportion](principles.md#principle-proportion), [Rhythm](principles.md#principle-rhythm)
 
-**Model input:** Profile settings · **Lean:** [card_prefix_grid](../DesignVerify.lean#L1413)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Grid-aligned card parts yield an integral number of steps at every prefix and at the total height.
+- **Model conclusion:** Grid-aligned card parts yield an integral number of steps at every prefix and at the total height.
+- **Input:** Profile settings
 - **Assumptions:** Positive grid pitch and ordered padding, row and gap lengths in CSS pixels.
-- **Still to check:** Rendered height, clipping and expansion with content or overrides.
+- **Computed by Python:** Checks each declared part against the profile grid pitch and sums the parts for each card.
+- **Still to observe:** Rendered height, clipping and expansion with content or overrides.
+
+**Proved in Lean:**
+
+- [card_prefix_grid](../DesignVerify.lean#L1428)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-aspect-ratio"></a>`space-aspect-ratio` · should
 
@@ -903,11 +1464,22 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proportio
 
 Goal: `graph-overview` · Priority: access · Principles: [Balance](principles.md#principle-balance), [Proportion](principles.md#principle-proportion)
 
-**Model input:** Abstract inputs only · **Lean:** [proportion_invariant](../DesignVerify.lean#L404)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Uniform scaling leaves the width-to-height ratio unchanged.
+- **Model conclusion:** Uniform scaling leaves the width-to-height ratio unchanged.
+- **Input:** Abstract inputs only
 - **Assumptions:** Positive height and the same positive scale on both axes.
-- **Still to check:** Fit the same graph to the same viewport in each orientation. Can people still distinguish similar labels and trace the requested path in the fuller view?
+- **Still to observe:** Fit the same graph to the same viewport in each orientation. Can people still distinguish similar labels and trace the requested path in the fuller view?
+
+**Proved in Lean:**
+
+- [proportion_invariant](../DesignVerify.lean#L419)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-zones"></a>`space-zones` · should
 
@@ -921,11 +1493,23 @@ Goal: `graph-overview` · Priority: access · Principles: [Balance](principles.m
 
 Goal: `desktop-zones` · Priority: task · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** At least two shared zones retain their relative order along the sampled axis.
+- **Model conclusion:** A passing order check has at least two shared zones and preserves the relative order of all shared zones along the sampled axis.
+- **Input:** `order` trace: plan and observations
 - **Assumptions:** Strict zone orderings from the same layout mode, compared separately by axis.
-- **Still to check:** Inspect ties, absent zones and reflow between modes.
+- **Computed by Python:** Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.
+- **Still to observe:** Inspect ties, absent zones and reflow between modes.
+
+**Proved in Lean:**
+
+- [shared_order_exact](../DesignVerify.lean#L1919)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-scale"></a>`space-scale` · should
 
@@ -939,11 +1523,22 @@ Goal: `desktop-zones` · Priority: task · Principles: [Unity](principles.md#pri
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](principles.md#principle-rhythm), [Repetition](principles.md#principle-repetition)
 
-**Model input:** Abstract inputs only · **Lean:** [rhythm_invariant](../DesignVerify.lean#L410)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** A constant gap remains regular under common scaling and translation.
+- **Model conclusion:** A constant gap remains regular under common scaling and translation.
+- **Input:** Abstract inputs only
 - **Assumptions:** A sequence of positions with the same increment at every step.
-- **Still to check:** Compare actual gaps and padding declarations with the named profile scale.
+- **Still to observe:** Compare actual gaps and padding declarations with the named profile scale.
+
+**Proved in Lean:**
+
+- [rhythm_invariant](../DesignVerify.lean#L425)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-balance"></a>`space-balance` · should
 
@@ -957,11 +1552,24 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](p
 
 Goal: `wayfinding` · Priority: task · Principles: [Balance](principles.md#principle-balance)
 
-**Model input:** Abstract inputs only · **Lean:** [inside_box_iff](../DesignVerify.lean#L463), [unused_area_conserved](../DesignVerify.lean#L496), [centroid_bounds](../DesignVerify.lean#L1099), [centroid_displacement_invariant](../DesignVerify.lean#L1143), [centroid_reflection_pairs](../DesignVerify.lean#L1177)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement.
-- **Assumptions:** For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale.
-- **Still to check:** Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.
+- **Model conclusion:** Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement.
+- **Input:** Abstract inputs only
+- **Assumptions:** For area, two disjoint contained boxes. For displacement, fixed nonnegative integer weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale.
+- **Still to observe:** Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.
+
+**Proved in Lean:**
+
+- [unused_area_conserved](../DesignVerify.lean#L511)
+  - Supporting lemmas: none in the public index.
+- [centroid_displacement_invariant](../DesignVerify.lean#L1158)
+  - Supporting lemmas: [centroid_affine](../DesignVerify.lean#L1144)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-responsive-priority"></a>`space-responsive-priority` · should
 
@@ -975,11 +1583,22 @@ Goal: `wayfinding` · Priority: task · Principles: [Balance](principles.md#prin
 
 Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Abstract inputs only · **Lean:** [responsive_priority](../DesignVerify.lean#L518)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Shrinking capacity retains a primary-first prefix; appending hidden items restores the full order.
+- **Model conclusion:** Shrinking capacity retains a primary-first prefix; appending hidden items restores the full order.
+- **Input:** Abstract inputs only
 - **Assumptions:** Fixed secondary order and at least one available item slot.
-- **Still to check:** Match the task, prior knowledge and interruption. At each breakpoint compare a needed cue in view versus collapsed. On resuming, check for a wrong next step, a misremembered value or a failed lookup.
+- **Still to observe:** Match the task, prior knowledge and interruption. At each breakpoint compare a needed cue in view versus collapsed. On resuming, check for a wrong next step, a misremembered value or a failed lookup.
+
+**Proved in Lean:**
+
+- [responsive_priority](../DesignVerify.lean#L533)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-device-orientation"></a>`space-device-orientation` · must
 
@@ -993,11 +1612,23 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 
 Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported content and operation outcomes match the eligible source set for each orientation.
+- **Model conclusion:** If the projection passes, reported content and operation outcomes match the eligible source set for each orientation.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** A common inventory of required content and operation outcomes, with essential restrictions justified separately.
-- **Still to check:** Test on rotated devices. Distinguish author-imposed restrictions from device locks and changes due to available space.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Test on rotated devices. Distinguish author-imposed restrictions from device locks and changes due to available space.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-mental-map"></a>`space-mental-map` · should
 
@@ -1011,11 +1642,25 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 Goal: `graph-overview` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Graph trace (where supported) · **Lean:** [group_nonmembers_fixed](../DesignVerify.lean#L1535)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** In the supplied move rows, boxes outside the selected subtrees stay fixed.
-- **Assumptions:** Matched IDs and graph coordinates. Separate affected ancestors needing a bounds refit from the fixed rows.
-- **Still to check:** Check refits, viewport anchors, collision handling and updates other than group moves.
+- **Model conclusion:** A passing move covers the expected IDs exactly once, including all moved members. Each covered box outside the selected subtrees stays fixed.
+- **Input:** Graph trace (where supported)
+- **Assumptions:** A complete parent forest, approved nonempty selection and stable IDs in graph coordinates. The expected inventory contains all pre-move IDs except eligible refit ancestors.
+- **Computed by Python:** Derives the permitted ancestor refits from the pre-move hierarchy. Checks both snapshots against the selected subtrees and translation, including unchanged boxes and ancestor containment.
+- **Still to observe:** Check refits, viewport anchors, collision handling and updates other than group moves.
+
+**Proved in Lean:**
+
+- [group_nonmembers_fixed](../DesignVerify.lean#L1562)
+  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1511)
+- [group_move_coverage](../DesignVerify.lean#L1547)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-space-soft-keyboard"></a>`space-soft-keyboard` · must
 
@@ -1029,11 +1674,23 @@ Goal: `graph-overview` · Priority: access · Principles: [Movement](principles.
 
 Goal: `on-screen-keyboard` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each keyboard change preserves every recorded edit and its value.
+- **Model conclusion:** In a passing comparison with no omissions, every recorded edit keeps its value across the sampled keyboard change.
+- **Input:** `preserve` trace: plan and observations
 - **Assumptions:** Pseudonymous snapshots of all edits, with no omissions, across opening, supported rotations and closing.
-- **Still to check:** Verify actual keyboard availability and check the caret, message and action on the device; touch emulation alone cannot show this.
+- **Computed by Python:** Compares the reported map with exactly the retained keys and their original values.
+- **Still to observe:** Verify actual keyboard availability and check the caret, message and action on the device; touch emulation alone cannot show this.
+
+**Proved in Lean:**
+
+- [preservation_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## Shape
 
@@ -1063,11 +1720,23 @@ Goal: `discover-actions` · Priority: task · Principles: [Contrast](principles.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.md#principle-unity)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported border stroke counts per shared boundary meet the declared bounds.
+- **Model conclusion:** If the range check passes, reported border stroke counts per shared boundary meet the declared bounds.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Separate rendered stroke counts for the sampled shared boundaries.
-- **Still to check:** Mask labels on a copy and reduce pictures to blocks of tone. Predict groups from lines, shapes, colour, value, texture and negative space. Restore labels, subject matter and interaction. If one stroke works as well as two, is spacing alone enough or does the remaining group border matter? Compare at the same spacing.
+- **Computed by Python:** Checks whole, nonnegative stroke counts against approved limits that allow at most one stroke per shared boundary.
+- **Still to observe:** Mask labels on a copy and reduce pictures to blocks of tone. Predict groups from lines, shapes, colour, value, texture and negative space. Restore labels, subject matter and interaction. If one stroke works as well as two, is spacing alone enough or does the remaining group border matter? Compare at the same spacing.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-identity-cue"></a>`shape-identity-cue` · should
 
@@ -1081,11 +1750,23 @@ Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Emphasis](principles.md#principle-emphasis)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported card and cue occurrences match the planned assignments for each card type.
+- **Model conclusion:** If the projection passes, reported card and cue occurrences match the planned assignments for each card type.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** A reference cue per type and distinct IDs even for repeated cue instances.
-- **Still to check:** Verify the type assignments. Keep labels fixed and compare identical versus distinct cues on cards with different functions. Ask what each card does and note confusion or uncertainty.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify the type assignments. Keep labels fixed and compare identical versus distinct cues on cards with different functions. Ask what each card does and note confusion or uncertainty.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-identity-stability"></a>`shape-identity-stability` · must
 
@@ -1099,11 +1780,22 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Abstract inputs only · **Lean:** [filtered_ids_stable](../DesignVerify.lean#L832)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Filtered IDs form a duplicate-free subsequence of the source IDs.
+- **Model conclusion:** Filtered IDs form a duplicate-free subsequence of the source IDs.
+- **Input:** Abstract inputs only
 - **Assumptions:** Unique source IDs and filtering without rewriting retained records. Determine supported operations independently of the submitted trace.
-- **Still to check:** Verify reloads, the history of issued IDs, copy mappings, endpoints and broken-link handling for the supported operations.
+- **Still to observe:** Verify reloads, the history of issued IDs, copy mappings, endpoints and broken-link handling for the supported operations.
+
+**Proved in Lean:**
+
+- [filtered_ids_stable](../DesignVerify.lean#L847)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-label-association"></a>`shape-label-association` · must
 
@@ -1129,11 +1821,25 @@ Goal: `trace-links` · Priority: access · Principles: [Proximity](principles.md
 
 Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement)
 
-**Model input:** Graph trace (where supported) · **Lean:** [proper_crossing_exact](../DesignVerify.lean#L1653), [crossing_count_exact](../DesignVerify.lean#L1667)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Counts segment pairs from distinct source edges that cross strictly inside both segments, not unique points on screen. Endpoint and collinear contacts do not count.
+- **Model conclusion:** A proper crossing requires each segment to cross the other’s line strictly in its interior. The count is the number of qualifying segment pairs, not unique points. Endpoint and collinear contacts do not count.
+- **Input:** Graph trace (where supported)
 - **Assumptions:** All segment pairs with overlapping bounds from different source edges in the visible projection. Repeat each shared route once per represented edge ID, including aggregate links.
-- **Still to check:** Check the projection, task paths, alternatives, obscured labels and crossings exactly at bends. Inspect shared strokes separately for visual clutter.
+- **Computed by Python:** Selects segment pairs with overlapping bounds from different visible edges and tests which pairs strictly straddle each other’s lines.
+- **Still to observe:** Check the projection, task paths, alternatives, obscured labels and crossings exactly at bends. Inspect shared strokes separately for visual clutter.
+
+**Proved in Lean:**
+
+- [proper_crossing_exact](../DesignVerify.lean#L1699)
+  - Supporting lemmas: none in the public index.
+- [crossing_count_exact](../DesignVerify.lean#L1713)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-edge-continuity"></a>`shape-edge-continuity` · should
 
@@ -1147,11 +1853,25 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement)
 
-**Model input:** Graph trace (where supported) · **Lean:** [zero_turns_exact](../DesignVerify.lean#L1573), [crossing_angle_normalized](../DesignVerify.lean#L1691)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Counts heading changes and scores proper crossings by squared sine, maximal only at right angles.
+- **Model conclusion:** A route has zero turns exactly when every consecutive pair continues straight ahead. Each proper crossing’s squared-sine score is positive and at most one, reaching one only at right angles.
+- **Input:** Graph trace (where supported)
 - **Assumptions:** Ordered nonzero visible segments in common Euclidean units, with exact coordinates.
-- **Still to check:** Compare measured angles with the local target and inspect branch deflections, detours and traceability.
+- **Computed by Python:** Counts changes of heading, including reversals, and computes squared-sine scores for strict crossings of distinct edges.
+- **Still to observe:** Compare measured angles with the local target and inspect branch deflections, detours and traceability.
+
+**Proved in Lean:**
+
+- [zero_turns_exact](../DesignVerify.lean#L1619)
+  - Supporting lemmas: none in the public index.
+- [crossing_angle_normalized](../DesignVerify.lean#L1737)
+  - Supporting lemmas: [proper_crossing_exact](../DesignVerify.lean#L1699)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-edge-direction"></a>`shape-edge-direction` · must
 
@@ -1165,11 +1885,25 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Legibility](principles.md#principle-legibility)
 
-**Model input:** Graph trace (where supported) · **Lean:** [directed_route_sound](../DesignVerify.lean#L1585), [directed_route_reversal](../DesignVerify.lean#L1593)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each supplied route starts and ends on the respective endpoint boundaries. Reversal fails for disjoint boundaries.
+- **Model conclusion:** An accepted route starts and ends on the respective endpoint boundaries. Reversal fails for disjoint boundaries.
+- **Input:** Graph trace (where supported)
 - **Assumptions:** Source port ownership, visible endpoint boxes after collapse and ordered route points.
-- **Still to check:** Reconcile displayed links with source IDs. Check exact port placement, arrows and user traces of parallel or reciprocal links and loops.
+- **Computed by Python:** Derives visible endpoints from source edges, checks the route inventory and tests each polyline against its endpoint boxes and unrelated visible interiors.
+- **Still to observe:** Reconcile displayed links with source IDs. Check exact port placement, arrows and user traces of parallel or reciprocal links and loops.
+
+**Proved in Lean:**
+
+- [directed_route_sound](../DesignVerify.lean#L1631)
+  - Supporting lemmas: none in the public index.
+- [directed_route_reversal](../DesignVerify.lean#L1639)
+  - Supporting lemmas: [directed_route_sound](../DesignVerify.lean#L1631)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-hidden-continuation"></a>`shape-hidden-continuation` · must
 
@@ -1183,11 +1917,23 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded pan, reveal and return steps connect the planned views through allowed link states.
+- **Model conclusion:** If the transition check passes, recorded pan, reveal and return steps connect the planned views through allowed link states.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved events and transitions encoding link status, direction, authorised endpoint and return view.
-- **Still to check:** Check actual access, marker interpretation and successful navigation to the intended endpoint.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Check actual access, marker interpretation and successful navigation to the intended endpoint.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-dense-graph"></a>`shape-dense-graph` · should
 
@@ -1201,11 +1947,23 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 Goal: `trace-links` · Priority: access · Principles: [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported route labels and endpoint associations match the expected set per interaction state.
+- **Model conclusion:** If the projection passes, reported route labels and endpoint associations match the expected set per interaction state.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Route IDs paired with label and endpoint identities for each sampled crossing.
-- **Still to check:** Trace the visible strokes through crossings and measure essential cue contrast.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Trace the visible strokes through crossings and measure essential cue contrast.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-anchor-inset"></a>`shape-anchor-inset` · should
 
@@ -1219,11 +1977,22 @@ Goal: `trace-links` · Priority: access · Principles: [Emphasis](principles.md#
 
 Goal: `trace-links` · Priority: access · Principles: [Balance](principles.md#principle-balance), [Rhythm](principles.md#principle-rhythm)
 
-**Model input:** Abstract inputs only · **Lean:** [equal_spacing_optimal](../DesignVerify.lean#L128)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Equalising adjacent gaps maximises the smallest gap for fixed count and sum.
+- **Model conclusion:** Equalising adjacent gaps maximises the smallest gap for fixed count and sum.
+- **Input:** Abstract inputs only
 - **Assumptions:** At least two circular ports in fixed order with fixed radii and end centres on an unobstructed side.
-- **Still to check:** Check fit, corner insets, intervening obstacles and actual hit areas separately.
+- **Still to observe:** Check fit, corner insets, intervening obstacles and actual hit areas separately.
+
+**Proved in Lean:**
+
+- [equal_spacing_optimal](../DesignVerify.lean#L132)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-groups"></a>`shape-groups` · must
 
@@ -1237,11 +2006,25 @@ Goal: `trace-links` · Priority: access · Principles: [Balance](principles.md#p
 
 Goal: `graph-integrity` · Priority: safety · Principles: [Proximity](principles.md#principle-proximity), [Unity](principles.md#principle-unity)
 
-**Model input:** Graph trace (where supported) · **Lean:** [group_closure_exact](../DesignVerify.lean#L1496), [group_moves_once](../DesignVerify.lean#L1528)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each supplied selected or descendant box has net displacement equal to one translation, even for overlapping selections.
-- **Assumptions:** Complete parent forest, before and after boxes and approved offset. Check affected unselected ancestors separately for refit.
-- **Still to check:** Inspect intermediate movement, ancestor containment, header clearance and collapsed summaries.
+- **Model conclusion:** A passing move covers the expected IDs exactly once, including all moved members. Each selected or descendant box has exactly one net translation, even for nested selections.
+- **Input:** Graph trace (where supported)
+- **Assumptions:** A complete parent forest, approved nonempty selection and offset, and matched before and after boxes. The expected inventory contains all pre-move IDs except eligible refit ancestors.
+- **Computed by Python:** Expands the selected subtrees, identifies permitted ancestor refits from the pre-move hierarchy and compares both snapshots, including containment and changes to unrelated boxes.
+- **Still to observe:** Inspect intermediate movement, ancestor containment, header clearance and collapsed summaries.
+
+**Proved in Lean:**
+
+- [group_moves_once](../DesignVerify.lean#L1555)
+  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1511)
+- [group_move_coverage](../DesignVerify.lean#L1547)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-aggregation"></a>`shape-aggregation` · must
 
@@ -1255,11 +2038,23 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Proximity](principle
 
 Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principles.md#principle-hierarchy), [Feedback](principles.md#principle-feedback), [Unity](principles.md#principle-unity)
 
-**Model input:** Graph trace (where supported) · **Lean:** [path_reachable](../DesignVerify.lean#L747), [cut_excludes_reachability](../DesignVerify.lean#L762), [collapse_paths_exact](../DesignVerify.lean#L780)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** A checked path proves directed reachability; a closed separating cut rules it out.
+- **Model conclusion:** For each accepted path or separating cut, a path is reported exactly when the destination is reachable in the supplied directed graph.
+- **Input:** Graph trace (where supported)
 - **Assumptions:** Valid underlying links and approved ordered endpoint pairs outside the group, not paths inferred from the summary.
-- **Still to check:** Check the visible projection, totals, members, disclosures and implied paths against the authorised source.
+- **Computed by Python:** Checks reported paths against the underlying links. For a missing path, searches from the source and uses the reachable set as the cut in the strict comparison.
+- **Still to observe:** Check the visible projection, totals, members, disclosures and implied paths against the authorised source.
+
+**Proved in Lean:**
+
+- [collapse_paths_exact](../DesignVerify.lean#L795)
+  - Supporting lemmas: [path_reachable](../DesignVerify.lean#L762), [cut_excludes_reachability](../DesignVerify.lean#L777)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-icons"></a>`shape-icons` · should
 
@@ -1273,11 +2068,23 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principle
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** For each sampled state, reported icon and text assignments equal the planned set minus those marked hidden.
+- **Model conclusion:** If the projection passes, for each sampled state, reported icon and text assignments equal the planned set minus those marked hidden.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** An independent plan by input and state, with distinct IDs for each combination of icon instance, wording and placement (fixed label or tooltip).
-- **Still to check:** Check risk, unaided recognition by intended users and actual rendering. Inspect computed names with help closed. Try hover and keyboard focus separately, then switch inputs.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Check risk, unaided recognition by intended users and actual rendering. Inspect computed names with help closed. Try hover and keyboard focus separately, then switch inputs.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-text-alternatives"></a>`shape-text-alternatives` · must
 
@@ -1303,11 +2110,23 @@ Goal: `accessible-structure` · Priority: access · Principles: [Unity](principl
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Rhythm](principles.md#principle-rhythm)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each supplied absolute radius or stroke deviation lies within its approved interval.
+- **Model conclusion:** If the range check passes, each supplied absolute radius or stroke deviation lies within its approved interval.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Rendered minus selected values in absolute CSS pixels, separated by kind and display scale.
-- **Still to check:** Verify the named scale references and measure rendered corners and borders. On each target display, note where an edge breaks or merges with the focus ring as users zoom.
+- **Computed by Python:** Compares every value in each nonempty sample with its approved inclusive bounds.
+- **Still to observe:** Verify the named scale references and measure rendered corners and borders. On each target display, note where an edge breaks or merges with the focus ring as users zoom.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-data-integrity"></a>`shape-data-integrity` · should
 
@@ -1321,11 +2140,23 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `scale` trace: plan and observations · **Lean:** [scale_exact](../DesignVerify.lean#L2061)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported marks match every source magnitude times one positive factor, including any supplied zero.
+- **Model conclusion:** If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero.
+- **Input:** `scale` trace: plan and observations
 - **Assumptions:** Aligned source and mark sequences in declared units, using length or area as encoded.
-- **Still to check:** Inspect the actual baseline, units and shared scales across comparison views.
+- **Computed by Python:** Multiplies each source value by the approved factor and compares the full sequence of marks.
+- **Still to observe:** Inspect the actual baseline, units and shared scales across comparison views.
+
+**Proved in Lean:**
+
+- [scale_exact](../DesignVerify.lean#L2107)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## Depth
 
@@ -1343,11 +2174,23 @@ Which surfaces appear in front, what they cover, what remains visible behind the
 
 Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy)
 
-**Model input:** Profile settings · **Lean:** [layer_order_unique](../DesignVerify.lean#L1460)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Complete layers satisfying adjacent precedences have the unique required order and no cycle.
+- **Model conclusion:** Complete layers satisfying adjacent precedences have the unique required order and no cycle.
+- **Input:** Profile settings
 - **Assumptions:** Named profile layers and the required back-to-front sequence.
-- **Still to check:** Actual stacking contexts, draw order and occlusion.
+- **Computed by Python:** Checks that the profile names each required layer once and compares its sequence with the required back-to-front order.
+- **Still to observe:** Actual stacking contexts, draw order and occlusion.
+
+**Proved in Lean:**
+
+- [layer_order_unique](../DesignVerify.lean#L1475)
+  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L818), [hierarchy_acyclic](../DesignVerify.lean#L829)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-depth-figure-ground"></a>`depth-figure-ground` · must
 
@@ -1361,11 +2204,23 @@ Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles
 
 Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Hierarchy](principles.md#principle-hierarchy)
 
-**Model input:** Profile settings · **Lean:** [surface_step_positive](../DesignVerify.lean#L1395)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The absolute step between adjacent configured surfaces is positive exactly when their luminances differ.
+- **Model conclusion:** The absolute step between adjacent configured surfaces is positive exactly when their luminances differ.
+- **Input:** Profile settings
 - **Assumptions:** Supplied opaque luminances for the four named surface levels in each theme.
-- **Still to check:** Keep the same positive surface step, border and controls. Shift a background stripe from alignment with a panel edge to alignment with a row inside it. Which controls appear to belong to the panel?
+- **Computed by Python:** Checks the configured palettes. The strict comparison calculates absolute luminance differences between successive surface levels, without prescribing a minimum.
+- **Still to observe:** Keep the same positive surface step, border and controls. Shift a background stripe from alignment with a panel edge to alignment with a row inside it. Which controls appear to belong to the panel?
+
+**Proved in Lean:**
+
+- [surface_step_positive](../DesignVerify.lean#L1410)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-depth-effects"></a>`depth-effects` · should
 
@@ -1379,11 +2234,23 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Emphasis](principles.md#principle-emphasis), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The supplied cue IDs match the planned set for the effects-off view.
+- **Model conclusion:** If the projection passes, the supplied cue IDs match the planned set for the effects-off view.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** A complete inventory of required cues, none hidden, and independent observations per state and fallback.
-- **Still to check:** Inspect the actual composite and fallback. Test contrast, focus, hit targets, flashes and frame delivery separately.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Inspect the actual composite and fallback. Test contrast, focus, hit targets, flashes and frame delivery separately.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-depth-elevation"></a>`depth-elevation` · must
 
@@ -1397,11 +2264,23 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 Goal: `overlay-focus` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** At least two shared layer IDs retain their planned back-to-front order.
+- **Model conclusion:** A passing order check has at least two shared layer IDs and preserves the back-to-front order of all shared IDs.
+- **Input:** `order` trace: plan and observations
 - **Assumptions:** Strict reference and observed stacks for the relevant owner, modal and overlays.
-- **Still to check:** Check missing or tied layers, actual occlusion and each overlay's shadow or scrim.
+- **Computed by Python:** Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.
+- **Still to observe:** Check missing or tied layers, actual occlusion and each overlay's shadow or scrim.
+
+**Proved in Lean:**
+
+- [shared_order_exact](../DesignVerify.lean#L1919)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## Time
 
@@ -1431,11 +2310,23 @@ Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.m
 
 Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported wait cues and actions match the eligible set for the supplied elapsed-time tier.
+- **Model conclusion:** If the projection passes, reported wait cues and actions match the eligible set for the supplied elapsed-time tier.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Waits classified by measured seconds, with known estimates and safe cancellation identified.
-- **Still to check:** Verify timing, progress accuracy, background availability and whether cancellation is safe. When comparing cues, match delays and ask about satisfaction with the wait separately after success, failure or cancellation.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify timing, progress accuracy, background availability and whether cancellation is safe. When comparing cues, match delays and ask about satisfaction with the wait separately after success, failure or cancellation.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-command-speed"></a>`time-command-speed` · should
 
@@ -1473,11 +2364,25 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `preserve` trace: plan and observations · **Lean:** [reduced_motion_equivalent](../DesignVerify.lean#L716), [preservation_exact](../DesignVerify.lean#L1915)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded functional keys and values match the instant reference exactly at the supplied checkpoint. Separately, removing action-free frames preserves the model's final state.
+- **Model conclusion:** With no omissions, a passing snapshot comparison preserves every recorded key and value. Separately, removing action-free frames preserves the model’s final state.
+- **Input:** `preserve` trace: plan and observations
 - **Assumptions:** Same start and actions; skipped frames have no state effects. At each checkpoint compare against a complete instant reference including focus, accessible state and available actions. Keep every key; omit none.
-- **Still to check:** Verify reference completeness, actual playback, live preference changes, essential exceptions and transient differences.
+- **Computed by Python:** Requires an empty omission list and compares every reported checkpoint map with the instant reference, including its exact set of keys.
+- **Still to observe:** Verify reference completeness, actual playback, live preference changes, essential exceptions and transient differences.
+
+**Proved in Lean:**
+
+- [preservation_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [reduced_motion_equivalent](../DesignVerify.lean#L731)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-choreography"></a>`time-choreography` · should
 
@@ -1491,11 +2396,23 @@ Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.
 
 Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Emphasis](principles.md#principle-emphasis), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded changes follow allowed steps between the planned endpoints.
+- **Model conclusion:** If the transition check passes, recorded changes follow allowed steps between the planned endpoints.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved events and transitions identify the action, affected object, related updates and their dependencies.
-- **Still to check:** Edit one row just before an independent refresh changes another. Keep event order and timing fixed but vary which row moves. Ask what changed in each row and which change the edit caused.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Edit one row just before an independent refresh changes another. Keep event order and timing fixed but vary which row moves. Ask what changed in each row and which change the edit caused.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-flashing"></a>`time-flashing` · must
 
@@ -1509,11 +2426,23 @@ Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.
 
 Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** In each supplied one-second window, both flash counts stay within the count limit or the peak combined area stays within the area limit.
+- **Model conclusion:** Each range check passes exactly when a nonempty series of supplied counts or areas lies between zero and its upper bound, inclusive.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Independently detected general and red flashes and simultaneous union area for the same window of the final picture.
-- **Still to check:** Verify detection, full window and visual field coverage, viewing geometry, loop boundaries and any fine, balanced pattern exception.
+- **Computed by Python:** Checks each planned one-second window. Either the general and red counts must both be at most 3, or the peak combined area must be at most 0.006 steradians.
+- **Still to observe:** Verify detection, full window and visual field coverage, viewing geometry, loop boundaries and any fine, balanced pattern exception.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-pause"></a>`time-pause` · must
 
@@ -1527,11 +2456,23 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 
 Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported item and control outcomes match the planned set for applicable motion and updates.
+- **Model conclusion:** If the projection passes, reported item and control outcomes match the planned set for applicable motion and updates.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item.
-- **Still to check:** Verify applicability and exercise pause, stop, hide or update frequency controls.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify applicability and exercise pause, stop, hide or update frequency controls.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-limits"></a>`time-limits` · must
 
@@ -1545,11 +2486,23 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 
 Goal: `session-continuity` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** On the Extend path only, each of the first ten reported opportunities gives at least 20 usable seconds and a successful extension.
+- **Model conclusion:** For one supplied interval, the range check accepts the required duration exactly when it lies between zero and the reported usable duration, inclusive.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Successive opportunities in one sequence. Measure continuous availability after a perceivable warning through the effective cutoff.
-- **Still to check:** Verify timing, warning delivery, action simplicity and actual extension near the server cutoff. Assess advance controls and any exemptions separately.
+- **Computed by Python:** On the Extend path, checks the approved action and each interval against warning and expiry. Requires success and at least 20 usable seconds for each of the first 10 opportunities; fewer do not pass.
+- **Still to observe:** Verify timing, warning delivery, action simplicity and actual extension near the server cutoff. Assess advance controls and any exemptions separately.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-session-expiry"></a>`time-session-expiry` · must
 
@@ -1563,11 +2516,23 @@ Goal: `session-continuity` · Priority: safety · Principles: [Forgiveness](prin
 
 Goal: `session-continuity` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The reported post-expiry field map contains exactly the prior values approved for that returning user.
+- **Model conclusion:** If the map comparison passes, the reported post-expiry field map contains exactly the prior values approved for that returning user.
+- **Input:** `preserve` trace: plan and observations
 - **Assumptions:** Pseudonymous field and value IDs with a retention decision per field and user case.
-- **Still to check:** Verify identity, safe-work classification, warnings and re-entry notices in real sessions.
+- **Computed by Python:** Compares the reported map with exactly the retained keys and their original values.
+- **Still to observe:** Verify identity, safe-work classification, warnings and re-entry notices in real sessions.
+
+**Proved in Lean:**
+
+- [preservation_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-indicator-delay"></a>`time-indicator-delay` · should
 
@@ -1581,11 +2546,23 @@ Goal: `session-continuity` · Priority: safety · Principles: [Feedback](princip
 
 Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
 
-**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported onset delays, stable durations and result or busy lags meet their separate bounds.
+- **Model conclusion:** If the range check passes, reported onset delays, stable durations and result or busy lags meet their separate bounds.
+- **Input:** `range` trace: plan and observations
 - **Assumptions:** Milliseconds from start to cue, stable-area duration, readiness to result or completion to idle.
-- **Still to check:** Check actual indicator visibility, layout stability and busy state for work finishing before, at and after the delay.
+- **Computed by Python:** Compares every value in each nonempty sample with its approved inclusive bounds.
+- **Still to observe:** Check actual indicator visibility, layout stability and busy state for work finishing before, at and after the delay.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2090)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-time-interruption"></a>`time-interruption` · should
 
@@ -1599,11 +2576,23 @@ Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.m
 
 Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded request and feedback states follow allowed steps between the planned endpoints.
+- **Model conclusion:** If the transition check passes, recorded request and feedback states follow allowed steps between the planned endpoints.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved transitions track the current action or request, cancellation, visible and accessible state, result, error and progress.
-- **Still to check:** Induce races and absent completion events. Check transient feedback and input availability after late callbacks. Dismiss a modal during entry, reopen during exit, then dismiss again and try the next keyboard and pointer actions.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Induce races and absent completion events. Check transient feedback and input availability after late callbacks. Dismiss a modal during entry, reopen during exit, then dismiss again and try the next keyboard and pointer actions.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## State
 
@@ -1621,11 +2610,23 @@ Object identity, focus, selection, available actions and transitions such as loa
 
 Goal: `stable-themes` · Priority: consistency · Principles: [Feedback](principles.md#principle-feedback), [Repetition](principles.md#principle-repetition)
 
-**Model input:** Browser report (browser cases only) · **Lean:** [focus_edges_invariant](../DesignVerify.lean#L1717)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** All four box edges have zero displacement between baseline and keyboard focus.
+- **Model conclusion:** A passing focus comparison gives zero displacement for all four box edges between baseline and keyboard focus.
+- **Input:** Browser report (browser cases only)
 - **Assumptions:** Paired CSS boxes for each recorded Tab stop.
-- **Still to check:** Other states, intermediate movement, perceptual distinctions and which version each cue describes.
+- **Computed by Python:** Compares each reported Tab stop’s focused box with its baseline box and checks the reported layout shifts.
+- **Still to observe:** Other states, intermediate movement, perceptual distinctions and which version each cue describes.
+
+**Proved in Lean:**
+
+- [focus_edges_invariant](../DesignVerify.lean#L1763)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-target-size"></a>`state-target-size` · must
 
@@ -1639,11 +2640,27 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Feedback](princip
 
 Goal: `pointer-targets` · Priority: access · Principles: [Proportion](principles.md#principle-proportion)
 
-**Model input:** Design brief: target minima and optional row cap · **Lean:** [bounds_compose](../DesignVerify.lean#L352), [profile_refinement](../DesignVerify.lean#L357), [feasible_size_witness](../DesignVerify.lean#L363), [feasible_size_conflict](../DesignVerify.lean#L374), [target_minimum_exact](../DesignVerify.lean#L1212), [target_row_witness](../DesignVerify.lean#L1221), [target_row_conflict](../DesignVerify.lean#L1226)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Meeting the effective target floor satisfies every applicable minimum. For a capped single row, that floor is the least feasible height or exceeds the cap and rules out a fit.
+- **Model conclusion:** Meeting the effective target floor satisfies every applicable minimum. For a capped single row, that floor is the least feasible height or exceeds the cap and rules out a fit.
+- **Input:** Design brief: target minima and optional row cap
 - **Assumptions:** Input modes available together, policy and profile minima, and an optional positive row cap in CSS px.
-- **Still to check:** Verify actual input capability, hit geometry, exceptions and fit with neighbouring controls.
+- **Computed by Python:** Takes the largest applicable policy and profile minimum, including both pointer and touch floors when touch is available. Compares it with any supplied row cap.
+- **Still to observe:** Verify actual input capability, hit geometry, exceptions and fit with neighbouring controls.
+
+**Proved in Lean:**
+
+- [target_minimum_exact](../DesignVerify.lean#L1227)
+  - Supporting lemmas: none in the public index.
+- [target_row_witness](../DesignVerify.lean#L1236)
+  - Supporting lemmas: none in the public index.
+- [target_row_conflict](../DesignVerify.lean#L1241)
+  - Supporting lemmas: [bounds_compose](../DesignVerify.lean#L367), [feasible_size_witness](../DesignVerify.lean#L378), [feasible_size_conflict](../DesignVerify.lean#L389), [target_minimum_exact](../DesignVerify.lean#L1227)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-pointer-cancellation"></a>`state-pointer-cancellation` · must
 
@@ -1657,11 +2674,22 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proportion](principl
 
 Goal: `pointer-targets` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Abstract inputs only · **Lean:** [cancel_before_commit](../DesignVerify.lean#L679)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Cancelling a pending intent before commitment prevents any later commit for that key.
+- **Model conclusion:** Cancelling a pending intent before commitment prevents any later commit for that key.
+- **Input:** Abstract inputs only
 - **Assumptions:** A matching cancellation is the next event in the pending intent model.
-- **Still to check:** Test press effects, off-target release, available undo and essential press exceptions.
+- **Still to observe:** Test press effects, off-target release, available undo and essential press exceptions.
+
+**Proved in Lean:**
+
+- [cancel_before_commit](../DesignVerify.lean#L694)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-target-placement"></a>`state-target-placement` · should
 
@@ -1675,11 +2703,23 @@ Goal: `pointer-targets` · Priority: access · Principles: [Forgiveness](princip
 
 Goal: `pointer-targets` · Priority: access · Principles: [Proximity](principles.md#principle-proximity), [Proportion](principles.md#principle-proportion)
 
-**Model input:** Browser report (browser cases only) · **Lean:** [peer_enlargement_exact](../DesignVerify.lean#L1742)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Two peer interiors stay disjoint exactly up to their combined uniform expansion budget.
+- **Model conclusion:** Two peer interiors stay disjoint exactly up to their combined uniform expansion budget.
+- **Input:** Browser report (browser cases only)
 - **Assumptions:** Declared nonoverlapping pairs of axis-aligned CSS boxes, with touching edges allowed.
-- **Still to check:** Check actual hit regions, undeclared neighbours and destructive misactivations. Match devices, starting points and speed versus accuracy instructions across layouts.
+- **Computed by Python:** Checks the captured boxes of declared peers for overlap. It does not enlarge targets or predict hits.
+- **Still to observe:** Check actual hit regions, undeclared neighbours and destructive misactivations. Match devices, starting points and speed versus accuracy instructions across layouts.
+
+**Proved in Lean:**
+
+- [peer_enlargement_exact](../DesignVerify.lean#L1788)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-primary-actions"></a>`state-primary-actions` · should
 
@@ -1717,11 +2757,23 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 
 Goal: `safe-shortcuts` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Profile settings · **Lean:** [distinct_keys_exact](../DesignVerify.lean#L1343)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The shortcut uniqueness check excludes equal normalized bindings at distinct action positions.
+- **Model conclusion:** The shortcut uniqueness check excludes equal normalized bindings at distinct action positions.
+- **Input:** Profile settings
 - **Assumptions:** One binding per configured action, case-folded with whitespace removed.
-- **Still to check:** Host shortcuts, keyboard layouts, gestures, assistive technology, blocked native commands and actual navigation outcomes.
+- **Computed by Python:** Case-folds configured shortcut strings, removes whitespace and groups equal bindings to flag duplicate assignments.
+- **Still to observe:** Host shortcuts, keyboard layouts, gestures, assistive technology, blocked native commands and actual navigation outcomes.
+
+**Proved in Lean:**
+
+- [distinct_keys_exact](../DesignVerify.lean#L1358)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-scroll-containment"></a>`state-scroll-containment` · must
 
@@ -1735,11 +2787,23 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Repetition](principle
 
 Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded region changes follow an allowed path for the planned scroll, zoom and handoff events.
+- **Model conclusion:** If the transition check passes, recorded region changes follow an allowed path for the planned scroll, zoom and handoff events.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved endpoints and transitions encoding pane, canvas and page positions at boundaries.
-- **Still to check:** Exercise each input and verify intended handoff, page scrolling and browser zoom.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Exercise each input and verify intended handoff, page scrolling and browser zoom.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-click-not-hover"></a>`state-click-not-hover` · must
 
@@ -1753,11 +2817,23 @@ Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#pri
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported context states follow the approved path for the planned hover, focus, change or activation events.
+- **Model conclusion:** If the transition check passes, reported context states follow the approved path for the planned hover, focus, change or activation events.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Start and end states and edges tracking pane, selection, focus, submission and prior notice.
-- **Still to check:** Check actual event effects, advance notice and whether any agreement was recorded without deliberate activation.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Check actual event effects, advance notice and whether any agreement was recorded without deliberate activation.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-consistency"></a>`state-consistency` · should
 
@@ -1771,11 +2847,23 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported replay outcomes and side effects match the reference set for the same action.
+- **Model conclusion:** If the projection passes, reported replay outcomes and side effects match the reference set for the same action.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Matched inputs and contexts with distinct IDs for each result and effect occurrence.
-- **Still to check:** Establish context equivalence and observe all effects. Map each visible handoff to the staff action and system record behind it.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Establish context equivalence and observe all effects. Map each visible handoff to the staff action and system record behind it.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-single-selection"></a>`state-single-selection` · must
 
@@ -1789,11 +2877,23 @@ Goal: `discover-actions` · Priority: task · Principles: [Predictability](princ
 
 Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported visible selected IDs equal the canonical selection minus the declared hidden IDs.
+- **Model conclusion:** If the projection passes, reported visible selected IDs equal the canonical selection minus the declared hidden IDs.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** One canonical selection and a hidden subset per view, filter and collapse state.
-- **Still to check:** Verify visibility decisions, group states, hidden counts and inspection and clearing actions.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify visibility decisions, group states, hidden counts and inspection and clearing actions.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-empty"></a>`state-empty` · must
 
@@ -1819,11 +2919,22 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 Goal: `refine-results` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
 
-**Model input:** Abstract inputs only · **Lean:** [overview_detail_exact](../DesignVerify.lean#L870)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Retrieving details by overview keys restores the original rows in order.
+- **Model conclusion:** Retrieving details by overview keys restores the original rows in order.
+- **Input:** Abstract inputs only
 - **Assumptions:** The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged.
-- **Still to check:** Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?
+- **Still to observe:** Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?
+
+**Proved in Lean:**
+
+- [overview_detail_exact](../DesignVerify.lean#L885)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-search-semantics"></a>`state-search-semantics` · must
 
@@ -1837,11 +2948,24 @@ Goal: `refine-results` · Priority: task · Principles: [Hierarchy](principles.m
 
 Goal: `find-matches` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Abstract inputs only · **Lean:** [search_exact](../DesignVerify.lean#L828), [filtered_ids_stable](../DesignVerify.lean#L832)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Search returns exactly allowed matching rows without duplicating or reordering IDs.
+- **Model conclusion:** Search returns exactly allowed matching rows without duplicating or reordering IDs.
+- **Input:** Abstract inputs only
 - **Assumptions:** Unique source IDs and supplied authorization and matching predicates.
-- **Still to check:** Validate matching rules, displayed scope, count completeness and access through collapsed groups.
+- **Still to observe:** Validate matching rules, displayed scope, count completeness and access through collapsed groups.
+
+**Proved in Lean:**
+
+- [search_exact](../DesignVerify.lean#L843)
+  - Supporting lemmas: none in the public index.
+- [filtered_ids_stable](../DesignVerify.lean#L847)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-active-filters"></a>`state-active-filters` · must
 
@@ -1855,11 +2979,22 @@ Goal: `find-matches` · Priority: task · Principles: [Feedback](principles.md#p
 
 Goal: `refine-results` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [filtered_ids_stable](../DesignVerify.lean#L832)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Filtering preserves uniqueness and relative order of surviving row IDs.
+- **Model conclusion:** Filtering preserves uniqueness and relative order of surviving row IDs.
+- **Input:** Abstract inputs only
 - **Assumptions:** Distinct input IDs and fixed predicates for inclusion.
-- **Still to check:** Check visible active values and individual removal without altering other filters, query or sort.
+- **Still to observe:** Check visible active values and individual removal without altering other filters, query or sort.
+
+**Proved in Lean:**
+
+- [filtered_ids_stable](../DesignVerify.lean#L847)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-sort-stability"></a>`state-sort-stability` · must
 
@@ -1873,11 +3008,23 @@ Goal: `refine-results` · Priority: task · Principles: [Feedback](principles.md
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability)
 
-**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** At least two shared record IDs retain their relative order within one unchanged tie class.
+- **Model conclusion:** A passing order check has at least two shared records in the supplied tie class and preserves the relative order of all shared IDs.
+- **Input:** `order` trace: plan and observations
 - **Assumptions:** Before and after orders restricted to the same tied key values across page boundaries.
-- **Still to check:** Verify tie membership, displayed keys, directions and the actual deterministic tie-breaker.
+- **Computed by Python:** Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.
+- **Still to observe:** Verify tie membership, displayed keys, directions and the actual deterministic tie-breaker.
+
+**Proved in Lean:**
+
+- [shared_order_exact](../DesignVerify.lean#L1919)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-reversible-canvas"></a>`state-reversible-canvas` · should
 
@@ -1891,11 +3038,23 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](
 
 Goal: `graph-overview` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported canvas controls, guides and minimap match the eligible feature set for the case.
+- **Model conclusion:** If the projection passes, reported canvas controls, guides and minimap match the eligible feature set for the case.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Expected features selected from edit support, node count and the profile threshold.
-- **Still to check:** Exercise reset and fit and compare find-and-return performance with and without the map.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Exercise reset and fit and compare find-and-return performance with and without the map.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-semantic-structure"></a>`state-semantic-structure` · must
 
@@ -1909,11 +3068,24 @@ Goal: `graph-overview` · Priority: access · Principles: [Forgiveness](principl
 
 Goal: `accessible-structure` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
 
-**Model input:** Abstract inputs only · **Lean:** [dependency_precedes](../DesignVerify.lean#L803), [hierarchy_acyclic](../DesignVerify.lean#L814)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** An accepted order respects every nonempty dependency path and excludes cycles.
+- **Model conclusion:** An accepted order respects every nonempty dependency path and excludes cycles.
+- **Input:** Abstract inputs only
 - **Assumptions:** Declared dependencies point forward in a duplicate-free order containing their endpoints.
-- **Still to check:** Compare rendered structure with accessibility roles, headers and meaning-critical reading order after updates.
+- **Still to observe:** Compare rendered structure with accessibility roles, headers and meaning-critical reading order after updates.
+
+**Proved in Lean:**
+
+- [dependency_precedes](../DesignVerify.lean#L818)
+  - Supporting lemmas: none in the public index.
+- [hierarchy_acyclic](../DesignVerify.lean#L829)
+  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L818)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-bypass-blocks"></a>`state-bypass-blocks` · must
 
@@ -1927,11 +3099,23 @@ Goal: `accessible-structure` · Priority: access · Principles: [Hierarchy](prin
 
 Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported focus steps follow the planned keyboard path through bypass and subsequent navigation.
+- **Model conclusion:** If the transition check passes, reported focus steps follow the planned keyboard path through bypass and subsequent navigation.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved key events, endpoints and focus transitions for the repeated block and main content.
-- **Still to check:** Verify real keyboard operation, destination identity and continued navigation in context.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Verify real keyboard operation, destination identity and continued navigation in context.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-nonvisual-graph"></a>`state-nonvisual-graph` · must
 
@@ -1945,11 +3129,23 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported text-view nodes, typed links and actions match the expected visible graph facts.
+- **Model conclusion:** If the projection passes, reported text-view nodes, typed links and actions match the expected visible graph facts.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Stable IDs and a common authorised source, filter, expansion state and supported action inventory.
-- **Still to check:** Check the canvas independently against the same source. Traverse links and operate available actions by keyboard and screen reader.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Check the canvas independently against the same source. Traverse links and operate available actions by keyboard and screen reader.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-keyboard"></a>`state-keyboard` · must
 
@@ -1963,11 +3159,22 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [keyboard_paths](../DesignVerify.lean#L549)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Every listed focus stop is reachable from any valid starting position.
+- **Model conclusion:** Every listed focus stop is reachable from any valid starting position.
+- **Input:** Abstract inputs only
 - **Assumptions:** A fixed linear list traversed by forward or backward steps.
-- **Still to check:** Exercise actual functions without timed keystrokes and assess movement-path exceptions.
+- **Still to observe:** Exercise actual functions without timed keystrokes and assess movement-path exceptions.
+
+**Proved in Lean:**
+
+- [keyboard_paths](../DesignVerify.lean#L564)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-character-shortcuts"></a>`state-character-shortcuts` · must
 
@@ -1981,11 +3188,23 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principl
 
 Goal: `safe-shortcuts` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported shortcut activations follow allowed transitions for the planned binding, focus and key events.
+- **Model conclusion:** If the transition check passes, reported shortcut activations follow allowed transitions for the planned binding, focus and key events.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved endpoints and states encoding the binding, focus scope and command effects.
-- **Still to check:** Test actual character sequences and the usability of disabling, remapping or focus restrictions.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Test actual character sequences and the usability of disabling, remapping or focus restrictions.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-focus-order"></a>`state-focus-order` · must
 
@@ -1999,11 +3218,22 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Forgiveness](principl
 
 Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [keyboard_paths](../DesignVerify.lean#L549)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Finite forward and backward traversal can exit either end of the focus list.
+- **Model conclusion:** Finite forward and backward traversal can exit either end of the focus list.
+- **Input:** Abstract inputs only
 - **Assumptions:** A valid starting index and linear navigation without wrapping.
-- **Still to check:** Test task order, traps and exit instructions. A modal cycle is not linear; test keyboard dismissal and return separately.
+- **Still to observe:** Test task order, traps and exit instructions. A modal cycle is not linear; test keyboard dismissal and return separately.
+
+**Proved in Lean:**
+
+- [keyboard_paths](../DesignVerify.lean#L564)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-focus-recovery"></a>`state-focus-recovery` · must
 
@@ -2017,11 +3247,22 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [focus_recovery](../DesignVerify.lean#L569), [modal_escape](../DesignVerify.lean#L599)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recovery retains a surviving focus ID and otherwise selects the supplied fallback.
+- **Model conclusion:** Recovery retains a surviving focus ID and otherwise selects the supplied fallback.
+- **Input:** Abstract inputs only
 - **Assumptions:** A surviving ID list and an available fallback after a change or modal dismissal.
-- **Still to check:** Test recycled rows, deletion, view return, fallback choice and onward navigation.
+- **Still to observe:** Test recycled rows, deletion, view return, fallback choice and onward navigation.
+
+**Proved in Lean:**
+
+- [focus_recovery](../DesignVerify.lean#L584)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-modal-focus"></a>`state-modal-focus` · must
 
@@ -2035,11 +3276,24 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 Goal: `overlay-focus` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [modal_isolation](../DesignVerify.lean#L588), [modal_escape](../DesignVerify.lean#L599)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Modelled entry, traversal and accepted activations stay in the modal list; Escape selects the surviving opener or fallback.
-- **Assumptions:** Nonempty ordered modal stops with distinct IDs disjoint from the background, including the opener and available return target.
-- **Still to check:** Test actual initial focus, both wrap points, inertness for all inputs, dismissal and suitability of the return target.
+- **Model conclusion:** Modelled entry, traversal and accepted activations stay in the modal list; Escape selects the surviving opener or fallback.
+- **Input:** Abstract inputs only
+- **Assumptions:** A nonempty ordered list of distinct modal stops disjoint from the background, a prior opener and an available return target.
+- **Still to observe:** Test actual initial focus, both wrap points, inertness for all inputs, dismissal and suitability of the return target.
+
+**Proved in Lean:**
+
+- [modal_isolation](../DesignVerify.lean#L603)
+  - Supporting lemmas: none in the public index.
+- [modal_escape](../DesignVerify.lean#L614)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-accessible-names"></a>`state-accessible-names` · must
 
@@ -2053,11 +3307,25 @@ Goal: `overlay-focus` · Priority: access · Principles: [Predictability](princi
 
 Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
 
-**Model input:** Browser report (browser cases only) · **Lean:** [browser_name_coverage](../DesignVerify.lean#L1779), [browser_relations_exact](../DesignVerify.lean#L1798)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each approved control occurs once with its approved role and nonblank name, with no extra controls.
-- **Assumptions:** Approved and discovered control IDs and interned accessibility properties.
-- **Still to check:** Discovery completeness, meaning, state changes and assistive technology behaviour.
+- **Model conclusion:** In a passing control comparison, each approved ID occurs exactly once with its approved role and name, with no extra control IDs.
+- **Input:** Browser report (browser cases only)
+- **Assumptions:** Approved and discovered control IDs. Matching properties have the same code; positive name and role codes represent nonblank text.
+- **Computed by Python:** Compares the discovered control inventory with the recipe and matches recorded roles, names, descriptions and relationships to the approved records.
+- **Still to observe:** Discovery completeness, meaning, state changes and assistive technology behaviour.
+
+**Proved in Lean:**
+
+- [browser_name_coverage](../DesignVerify.lean#L1825)
+  - Supporting lemmas: none in the public index.
+- [browser_relations_exact](../DesignVerify.lean#L1844)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-label-in-name"></a>`state-label-in-name` · must
 
@@ -2071,11 +3339,23 @@ Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](pr
 
 Goal: `accessible-structure` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported wording extracted from accessible names matches the eligible visible control and wording pairs.
+- **Model conclusion:** If the projection passes, reported wording extracted from accessible names matches the eligible visible control and wording pairs.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Independent visible labels and extracted wording keyed by control and locale.
-- **Still to check:** Verify wording inclusion in computed names, including image text, and attempt speech selection.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify wording inclusion in computed names, including image text, and attempt speech selection.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-announcements"></a>`state-announcements` · must
 
@@ -2089,11 +3369,23 @@ Goal: `accessible-structure` · Priority: access · Principles: [Repetition](pri
 
 Goal: `accessible-structure` · Priority: access · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded announcement and focus states follow the allowed path for the planned asynchronous events.
+- **Model conclusion:** If the transition check passes, recorded announcement and focus states follow the allowed path for the planned asynchronous events.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved endpoints and transitions tracking status exposure, announcement and focus identity.
-- **Still to check:** Inspect roles and listen for real assistive announcements during results, errors and progress.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Inspect roles and listen for real assistive announcements during results, errors and progress.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-focus-visible"></a>`state-focus-visible` · must
 
@@ -2107,11 +3399,23 @@ Goal: `accessible-structure` · Priority: access · Principles: [Feedback](princ
 
 Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.md#principle-emphasis), [Contrast](principles.md#principle-contrast)
 
-**Model input:** Browser report (browser cases only) · **Lean:** [focus_outline_inside](../DesignVerify.lean#L1725)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Every box expansion through the outer focus outline fits the visual viewport.
+- **Model conclusion:** For a passing focus comparison, every box expansion through the outer focus outline fits the visual viewport.
+- **Input:** Browser report (browser cases only)
 - **Assumptions:** Stable rectangular CSS boxes, positive stroke, nonnegative offset and captured scale.
-- **Still to check:** Inspect occlusion, complete outline paint and the focused label and cues beyond sampled points.
+- **Computed by Python:** Checks the outline extent against the scaled viewport. Separately samples the rendered indicator, its neighbours and the focused control’s paint.
+- **Still to observe:** Inspect occlusion, complete outline paint and the focused label and cues beyond sampled points.
+
+**Proved in Lean:**
+
+- [focus_outline_inside](../DesignVerify.lean#L1771)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-task-model"></a>`state-task-model` · should
 
@@ -2125,11 +3429,23 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.
 
 Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported task-to-navigation-path assignments match the eligible documented mappings.
+- **Model conclusion:** If the projection passes, reported task-to-navigation-path assignments match the eligible documented mappings.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Task IDs paired with paths identifying their labels and groups.
-- **Still to check:** Check rival explanations: did people miss the form, or find it but lack a required document? Check task coverage and path reachability. Remove one visual grouping cue at a time, keeping accessible names and structure intact. Can users still tell destinations apart?
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Check rival explanations: did people miss the form, or find it but lack a required document? Check task coverage and path reachability. Remove one visual grouping cue at a time, keeping accessible names and structure intact. Can users still tell destinations apart?
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-absorb-complexity"></a>`state-absorb-complexity` · should
 
@@ -2143,11 +3459,23 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 
 Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported prefilled field and value pairs match the approved defaults for the task.
+- **Model conclusion:** If the projection passes, reported prefilled field and value pairs match the approved defaults for the task.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Pseudonymous choice IDs and independently reviewed eligibility for each repeated task.
-- **Still to check:** Assess safety and editability and compare mistakes and time against explicit choice.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Assess safety and editability and compare mistakes and time against explicit choice.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-stable-nouns"></a>`state-stable-nouns` · must
 
@@ -2161,11 +3489,23 @@ Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principl
 
 Goal: `discover-actions` · Priority: task · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported object and function names match the eligible reference assignments for the locale.
+- **Model conclusion:** If the projection passes, reported object and function names match the eligible reference assignments for the locale.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Shared object and function IDs paired with approved terms across comparable views.
-- **Still to check:** Verify object and function identity across views. Check understanding separately from which name people suggest.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify object and function identity across views. Check understanding separately from which name people suggest.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-orientation"></a>`state-orientation` · must
 
@@ -2179,11 +3519,23 @@ Goal: `discover-actions` · Priority: task · Principles: [Repetition](principle
 
 Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** At least two shared navigation items retain their relative order across the supplied pages.
+- **Model conclusion:** A passing order check has at least two shared navigation items and preserves the relative order of all shared items across the supplied pages.
+- **Input:** `order` trace: plan and observations
 - **Assumptions:** Distinct navigation IDs in page order with user-requested rearrangements excluded.
-- **Still to check:** Check page titles, location cues, available destinations and return to the prior context.
+- **Computed by Python:** Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.
+- **Still to observe:** Check page titles, location cues, available destinations and return to the prior context.
+
+**Proved in Lean:**
+
+- [shared_order_exact](../DesignVerify.lean#L1919)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-mode-awareness"></a>`state-mode-awareness` · must
 
@@ -2197,11 +3549,23 @@ Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#pri
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded mode changes follow the allowed path for the planned entry, exit and repeated input.
+- **Model conclusion:** If the transition check passes, recorded mode changes follow the allowed path for the planned entry, exit and repeated input.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved endpoints and transitions encoding active mode, pending work, commits and input effects.
-- **Still to check:** Inspect mode cues and test actual keyboard and pointer exits without unintended commits.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Inspect mode cues and test actual keyboard and pointer exits without unintended commits.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-recognition"></a>`state-recognition` · should
 
@@ -2227,11 +3591,23 @@ Goal: `discover-actions` · Priority: task · Principles: [Feedback](principles.
 
 Goal: `authorised-destination` · Priority: safety · Principles: [Movement](principles.md#principle-movement), [Proximity](principles.md#principle-proximity), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported fresh-open outcomes match the eligible target, context or failure facts for the link.
+- **Model conclusion:** If the projection passes, reported fresh-open outcomes match the eligible target, context or failure facts for the link.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Independent access and target status with pseudonymous restoration or safe-return facts.
-- **Still to check:** Verify live access checks, fresh-session restoration and absence of protected disclosures. Distinguish unaided use, advice and an authorised proxy acting for the user.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify live access checks, fresh-session restoration and absence of protected disclosures. Distinguish unaided use, advice and an authorised proxy acting for the user.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-accelerators"></a>`state-accelerators` · should
 
@@ -2245,11 +3621,23 @@ Goal: `authorised-destination` · Priority: safety · Principles: [Movement](pri
 
 Goal: `safe-shortcuts` · Priority: access · Principles: [Movement](principles.md#principle-movement)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported action-to-shortcut and action-to-control pairs match the planned set for frequent actions.
+- **Model conclusion:** If the projection passes, reported action-to-shortcut and action-to-control pairs match the planned set for frequent actions.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** A frequency-based action inventory with approved keyboard and visible control assignments.
-- **Still to check:** Test shortcut discovery and both routes in use. For a retention claim, ask a separate trained group to recall the binding after a planned delay, before showing it again.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Test shortcut discovery and both routes in use. For a retention claim, ask a separate trained group to recall the binding after a planned delay, before showing it again.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-persistence"></a>`state-persistence` · must
 
@@ -2263,11 +3651,23 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Movement](principles.
 
 Goal: `wayfinding` · Priority: task · Principles: [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The reported workspace map contains exactly the retained settings and item IDs at prior values.
+- **Model conclusion:** If the map comparison passes, the reported workspace map contains exactly the retained settings and item IDs at prior values.
+- **Input:** `preserve` trace: plan and observations
 - **Assumptions:** Matched workspace snapshots with retention chosen by transition, sensitivity, survival and access.
-- **Still to check:** Verify restoration, current permissions and keyboard focus. Observe whether people can resume the task, not just whether they return. A one-off task may need no repeat visit.
+- **Computed by Python:** Compares the reported map with exactly the retained keys and their original values.
+- **Still to observe:** Verify restoration, current permissions and keyboard focus. Observe whether people can resume the task, not just whether they return. A one-off task may need no repeat visit.
+
+**Proved in Lean:**
+
+- [preservation_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-no-focus-stealing"></a>`state-no-focus-stealing` · must
 
@@ -2281,11 +3681,23 @@ Goal: `wayfinding` · Priority: task · Principles: [Unity](principles.md#princi
 
 Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The reported post-update map matches every recorded focus, popup, viewport and target value.
+- **Model conclusion:** If the map comparison passes, the reported post-update map matches every recorded focus, popup, viewport and target value.
+- **Input:** `preserve` trace: plan and observations
 - **Assumptions:** Comparable snapshots in a common coordinate frame with stable IDs and no omitted keys.
-- **Still to check:** Snapshots can miss transient changes and cannot establish what was hit. Compare recorded frames with buffered layout-shift entries where supported, including those flagged hadRecentInput.
+- **Computed by Python:** Compares the reported map with exactly the retained keys and their original values.
+- **Still to observe:** Snapshots can miss transient changes and cannot establish what was hit. Compare recorded frames with buffered layout-shift entries where supported, including those flagged hadRecentInput.
+
+**Proved in Lean:**
+
+- [preservation_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-operational-states"></a>`state-operational-states` · must
 
@@ -2299,11 +3711,22 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principl
 
 Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback)
 
-**Model input:** Abstract inputs only · **Lean:** [successful_empty_only](../DesignVerify.lean#L622)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The successful empty view occurs exactly for an acknowledged commit with no rows.
+- **Model conclusion:** The successful empty view occurs exactly for an acknowledged commit with no rows.
+- **Input:** Abstract inputs only
 - **Assumptions:** Commit status, acknowledgement and result rows represented by the intent state.
-- **Still to check:** Compare displayed and actual outcomes, including after retry. To check understanding separately, ask what people noticed, what it meant and whether the result met their goal.
+- **Still to observe:** Compare displayed and actual outcomes, including after retry. To check understanding separately, ask what people noticed, what it meant and whether the result met their goal.
+
+**Proved in Lean:**
+
+- [successful_empty_only](../DesignVerify.lean#L637)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-offline"></a>`state-offline` · must
 
@@ -2317,11 +3740,24 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 Goal: `interrupted-sync` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [committed_result_stable](../DesignVerify.lean#L668), [submission_recovery](../DesignVerify.lean#L700)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Retry preserves committed rows after a lost response and can recover from a failed attempt.
+- **Model conclusion:** Retry preserves committed rows after a lost response and can recover from a failed attempt.
+- **Input:** Abstract inputs only
 - **Assumptions:** A durable key per intent, atomic effect and result, precommit failure and possible loss of acknowledgement after commit.
-- **Still to check:** Test cache freshness, pending cues and recovery through disconnect, reconnect, retry and restart.
+- **Still to observe:** Test cache freshness, pending cues and recovery through disconnect, reconnect, retry and restart.
+
+**Proved in Lean:**
+
+- [committed_result_stable](../DesignVerify.lean#L683)
+  - Supporting lemmas: none in the public index.
+- [submission_recovery](../DesignVerify.lean#L715)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-progressive-failure"></a>`state-progressive-failure` · must
 
@@ -2335,11 +3771,23 @@ Goal: `interrupted-sync` · Priority: safety · Principles: [Feedback](principle
 
 Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported outage, unrelated work, recovery and retry events connect the planned states by allowed steps.
+- **Model conclusion:** If the transition check passes, reported outage, unrelated work, recovery and retry events connect the planned states by allowed steps.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved transitions tracking dependency status, enabled actions, outcomes and unrelated edits.
-- **Still to check:** Induce the outage and verify dependency safety, workflow completion and recovery. At handoffs, reconcile case ID, owner and outcome with the receiving team.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Induce the outage and verify dependency safety, workflow completion and recovery. At handoffs, reconcile case ID, owner and outcome with the receiving team.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-permissions"></a>`state-permissions` · must
 
@@ -2353,11 +3801,23 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported denial or revocation messages and routes match the planned facts minus excluded disclosures.
+- **Model conclusion:** If the projection passes, reported denial or revocation messages and routes match the planned facts minus excluded disclosures.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Independently approved disclosure scope and opaque IDs for explanations, routes and restricted facts.
-- **Still to check:** Verify actual access, recovery, disclosures and data use before and after each choice. Check grounds for retaining each field and verify deletion when due.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify actual access, recovery, disclosures and data use before and after each choice. Check grounds for retaining each field and verify deletion when due.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-data-quality"></a>`state-data-quality` · must
 
@@ -2371,11 +3831,23 @@ Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](pri
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported value statuses, uncertainty labels and coverage notices match the eligible source assignments.
+- **Model conclusion:** If the projection passes, reported value statuses, uncertainty labels and coverage notices match the eligible source assignments.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Stable value and total IDs with independently classified zero, missing, estimated or partial data.
-- **Still to check:** Inspect visual distinctions, notice placement, uncertainty and coverage. Check quantities, units and totals against source records.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Inspect visual distinctions, notice placement, uncertainty and coverage. Check quantities, units and totals against source records.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-consequences"></a>`state-consequences` · must
 
@@ -2389,11 +3861,22 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](princi
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [cancel_before_commit](../DesignVerify.lean#L679)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Cancelling a pending intent leaves it cancelled with zero commits for that key.
+- **Model conclusion:** Cancelling a pending intent leaves it cancelled with zero commits for that key.
+- **Input:** Abstract inputs only
 - **Assumptions:** Cancellation precedes commitment and effects are counted only at commit.
-- **Still to check:** Check the preview, pressure or barriers on each route, correction and cancellation side effects and actual outcomes. Cancelling a pending action does not prove that an existing subscription ended.
+- **Still to observe:** Check the preview, pressure or barriers on each route, correction and cancellation side effects and actual outcomes. Cancelling a pending action does not prove that an existing subscription ended.
+
+**Proved in Lean:**
+
+- [cancel_before_commit](../DesignVerify.lean#L694)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-bulk-actions"></a>`state-bulk-actions` · must
 
@@ -2407,11 +3890,23 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Predictability](pr
 
 Goal: `bulk-scope` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `partition` trace: plan and observations · **Lean:** [bulk_partition_exact](../DesignVerify.lean#L1896)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported successes, skips and failures partition affected IDs exactly, with retries confined to failures.
+- **Model conclusion:** If the partition check passes, reported successes, skips and failures partition affected IDs exactly, with retries confined to failures.
+- **Input:** `partition` trace: plan and observations
 - **Assumptions:** A nonempty approved affected set and stable item IDs across outcomes and retry.
-- **Still to check:** Verify preview scope, actual effects, outcome classification, explanations and retry recovery.
+- **Computed by Python:** Checks for missing, repeated or extra outcomes by affected ID and for retries outside the failures.
+- **Still to observe:** Verify preview scope, actual effects, outcome classification, explanations and retry recovery.
+
+**Proved in Lean:**
+
+- [bulk_partition_exact](../DesignVerify.lean#L1942)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-unsaved-work"></a>`state-unsaved-work` · must
 
@@ -2425,11 +3920,23 @@ Goal: `bulk-scope` · Priority: safety · Principles: [Predictability](principle
 
 Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The reported draft after interruption contains exactly the prior edits marked for retention.
+- **Model conclusion:** If the map comparison passes, the reported draft after interruption contains exactly the prior edits marked for retention.
+- **Input:** `preserve` trace: plan and observations
 - **Assumptions:** Pseudonymous edit values and a retain or omit decision by user and save outcome.
-- **Still to check:** Test actual save, cancel and discard choices, user isolation and re-entry notices.
+- **Computed by Python:** Compares the reported map with exactly the retained keys and their original values.
+- **Still to observe:** Test actual save, cancel and discard choices, user isolation and re-entry notices.
+
+**Proved in Lean:**
+
+- [preservation_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-undo-over-confirm"></a>`state-undo-over-confirm` · must
 
@@ -2443,11 +3950,26 @@ Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.m
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [undo_exact](../DesignVerify.lean#L209), [undo_independent](../DesignVerify.lean#L191), [undo_conflict](../DesignVerify.lean#L215)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The field model restores local differences, retains other values and rejects a field differing at both successive comparisons.
+- **Model conclusion:** With no intervening change, fieldwise undo restores the prior state. It preserves independent concurrent changes and rejects a field differing at both successive comparisons.
+- **Input:** Abstract inputs only
 - **Assumptions:** Aligned atomic fields in three snapshots. Safe automatic undo also needs complete ordered writes by editor and independently approved conflict units grouping dependent fields.
-- **Still to check:** Verify write history, domain validity, real conflict handling and consent. Equal endpoints cannot rule out intervening writes.
+- **Still to observe:** Verify write history, domain validity, real conflict handling and consent. Equal endpoints cannot rule out intervening writes.
+
+**Proved in Lean:**
+
+- [undo_exact](../DesignVerify.lean#L213)
+  - Supporting lemmas: [undo_independent](../DesignVerify.lean#L195)
+- [undo_independent](../DesignVerify.lean#L195)
+  - Supporting lemmas: none in the public index.
+- [undo_conflict](../DesignVerify.lean#L219)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-editing-history"></a>`state-editing-history` · must
 
@@ -2461,11 +3983,23 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 Goal: `recover-edits` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded edits, undo and redo follow the approved event sequence and allowed history states.
+- **Model conclusion:** If the transition check passes, recorded edits, undo and redo follow the approved event sequence and allowed history states.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Planned endpoints and transitions encoding run boundaries, next command names and document versions.
-- **Still to check:** Inspect actual command grouping, labels and unrelated edits in mixed editing sessions.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Inspect actual command grouping, labels and unrelated edits in mixed editing sessions.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-edit-conflict"></a>`state-edit-conflict` · must
 
@@ -2479,11 +4013,22 @@ Goal: `recover-edits` · Priority: safety · Principles: [Predictability](princi
 
 Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Abstract inputs only · **Lean:** [undo_conflict](../DesignVerify.lean#L215)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Fieldwise undo rejects a field changed both locally and again concurrently.
+- **Model conclusion:** Fieldwise undo rejects a field changed both locally and again concurrently.
+- **Input:** Abstract inputs only
 - **Assumptions:** Aligned atomic fields with distinct successive values in three snapshots.
-- **Still to check:** Check write history, including changes later reversed, and domain dependencies not visible in the snapshots.
+- **Still to observe:** Check write history, including changes later reversed, and domain dependencies not visible in the snapshots.
+
+**Proved in Lean:**
+
+- [undo_conflict](../DesignVerify.lean#L219)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-duplicate-submission"></a>`state-duplicate-submission` · must
 
@@ -2497,11 +4042,28 @@ Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.m
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
 
-**Model input:** Abstract inputs only · **Lean:** [submission_at_most_once](../DesignVerify.lean#L653), [committed_result_stable](../DesignVerify.lean#L668), [deliberate_submission](../DesignVerify.lean#L687), [submission_recovery](../DesignVerify.lean#L700)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each intent commits at most once, retries retain committed rows and a fresh key can commit.
+- **Model conclusion:** Each intent commits at most once. Retry preserves committed rows and can recover the first result after a lost reply. A fresh key can commit separately.
+- **Input:** Abstract inputs only
 - **Assumptions:** Events serialised per intent. The key, committed effect and saved result are atomic and durable across retries. Failure precedes commit; a lost reply need not.
-- **Still to check:** Verify that coupling across real services, concurrent requests, crashes and restarts. At most once does not prove eventual success.
+- **Still to observe:** Verify that coupling across real services, concurrent requests, crashes and restarts. At most once does not prove eventual success.
+
+**Proved in Lean:**
+
+- [submission_at_most_once](../DesignVerify.lean#L668)
+  - Supporting lemmas: none in the public index.
+- [committed_result_stable](../DesignVerify.lean#L683)
+  - Supporting lemmas: none in the public index.
+- [deliberate_submission](../DesignVerify.lean#L702)
+  - Supporting lemmas: none in the public index.
+- [submission_recovery](../DesignVerify.lean#L715)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-clipboard"></a>`state-clipboard` · must
 
@@ -2515,11 +4077,24 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 Goal: `value-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Abstract inputs only · **Lean:** [clipboard_selection](../DesignVerify.lean#L890), [clipboard_full_source](../DesignVerify.lean#L896)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** A logical slice returns the selected characters and the full slice reproduces the source.
+- **Model conclusion:** A logical slice returns the selected characters and the full slice reproduces the source.
+- **Input:** Abstract inputs only
 - **Assumptions:** Source Unicode code points and correct logical selection offsets and lengths.
-- **Still to check:** Check actual write outcomes, compare plain-text paste with the source and inspect every format for sensitive data.
+- **Still to observe:** Check actual write outcomes, compare plain-text paste with the source and inspect every format for sensitive data.
+
+**Proved in Lean:**
+
+- [clipboard_selection](../DesignVerify.lean#L905)
+  - Supporting lemmas: none in the public index.
+- [clipboard_full_source](../DesignVerify.lean#L911)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-export-fidelity"></a>`state-export-fidelity` · must
 
@@ -2533,11 +4108,22 @@ Goal: `value-integrity` · Priority: safety · Principles: [Unity](principles.md
 
 Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
-**Model input:** Abstract inputs only · **Lean:** [export_roundtrip](../DesignVerify.lean#L851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Decoding the encoded authorized matches restores those rows in order.
+- **Model conclusion:** Decoding the encoded authorized matches restores those rows in order.
+- **Input:** Abstract inputs only
 - **Assumptions:** Supplied authorization and filter predicates and a lossless codec for each matching row.
-- **Still to check:** Reopen actual files and compare scope, values, units, relationships and sensitive fields with the source.
+- **Still to observe:** Reopen actual files and compare scope, values, units, relationships and sensitive fields with the source.
+
+**Proved in Lean:**
+
+- [export_roundtrip](../DesignVerify.lean#L866)
+  - Supporting lemmas: [search_exact](../DesignVerify.lean#L843)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-sensitive-data"></a>`state-sensitive-data` · must
 
@@ -2551,11 +4137,23 @@ Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md
 
 Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported exposed value IDs equal the channel inventory minus those designated hidden for that state.
+- **Model conclusion:** If the projection passes, reported exposed value IDs equal the channel inventory minus those designated hidden for that state.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Opaque IDs only and independent disclosure decisions per channel, actor and reveal or hide state.
-- **Still to check:** Verify necessity, authorisation, deliberate disclosure, actual remasking across outputs and deletion when due.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Verify necessity, authorisation, deliberate disclosure, actual remasking across outputs and deletion when due.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-error-message"></a>`state-error-message` · must
 
@@ -2581,11 +4179,29 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback)
 
-**Model input:** Measured study: approved plan and recorded answers · **Lean:** [share_bounds](../DesignVerify.lean#L102), [share_empty](../DesignVerify.lean#L96), [trial_accounting_exact](../DesignVerify.lean#L2142), [trial_null_misses](../DesignVerify.lean#L2161)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The exact prediction share lies between zero and one; no planned trials gives no share. Missing responses count as misses, and assigned trials determine each participant’s all-correct status.
+- **Model conclusion:** A valid exact prediction share lies between zero and one; no planned trials gives no share. In a matched trial roster, a null response is a miss and only participants matching every assignment count as all-correct.
+- **Input:** Measured study: approved plan and recorded answers
 - **Assumptions:** Approved outcomes and trial assignments. Compare like tasks and the same grouping and load per person, not recruitment codes.
-- **Still to check:** Check the wording with intended users, control prior exposure and verify recording order. Confirm that the actual effect matches the approved outcome.
+- **Computed by Python:** Matches trials, participants and reference answers to the plan. Checks the trial and all-correct participant scores and the width of the participant Wilson interval.
+- **Still to observe:** Check the wording with intended users, control prior exposure and verify recording order. Confirm that the actual effect matches the approved outcome.
+
+**Proved in Lean:**
+
+- [share_bounds](../DesignVerify.lean#L106)
+  - Supporting lemmas: none in the public index.
+- [share_empty](../DesignVerify.lean#L100)
+  - Supporting lemmas: none in the public index.
+- [trial_accounting_exact](../DesignVerify.lean#L2188)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
+- [trial_null_misses](../DesignVerify.lean#L2207)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-provenance"></a>`state-provenance` · must
 
@@ -2599,11 +4215,23 @@ Goal: `discover-actions` · Priority: task · Principles: [Predictability](princ
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Contrast](principles.md#principle-contrast)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported claim classifications and evidence links match the eligible reference assignments.
+- **Model conclusion:** If the projection passes, reported claim classifications and evidence links match the eligible reference assignments.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Claim IDs paired with reviewed status and evidence IDs, including unverified claims.
-- **Still to check:** Evaluate the evidence, including contradictory cases. Trace human participant and attempt counts to their sources. Reproduce derived values and exercise correction and override.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Evaluate the evidence, including contradictory cases. Trace human participant and attempt counts to their sources. Reproduce derived values and exercise correction and override.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-contextual-help"></a>`state-contextual-help` · should
 
@@ -2617,11 +4245,23 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](princi
 
 Goal: `nearby-help` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported action and inline help pairs match the approved set for the view.
+- **Model conclusion:** If the projection passes, reported action and inline help pairs match the approved set for the view.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Stable action IDs paired with their intended help entries.
-- **Still to check:** Follow the example in each layout and try the action without a tour. Test learning separately from first use. After the same planned delay, have one trained group repeat the practised task unaided (retention) and another tackle a new case unaided (transfer).
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Follow the example in each layout and try the action without a tour. Test learning separately from first use. After the same planned delay, have one trained group repeat the practised task unaided (retention) and another tackle a new case unaided (transfer).
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-consistent-help"></a>`state-consistent-help` · must
 
@@ -2635,11 +4275,23 @@ Goal: `nearby-help` · Priority: task · Principles: [Feedback](principles.md#pr
 
 Goal: `nearby-help` · Priority: task · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Each planned help mechanism stays in the same order relative to every other shared item, including other help.
+- **Model conclusion:** For one supplied pair, a passing order check preserves the relative order of both IDs.
+- **Input:** `order` trace: plan and observations
 - **Assumptions:** Serialised orders for one layout variant. The plan’s help list identifies every repeated mechanism by distinct ID. At least one shared non-help item anchors comparison.
-- **Still to check:** Verify which mechanisms or direct links repeat and any user-requested rearrangement. A changed breakpoint or absence of help on a page alone is not a violation.
+- **Computed by Python:** Requires the planned help IDs and at least one other shared item. Compares each help mechanism with every other shared item, including other help, once per pair.
+- **Still to observe:** Verify which mechanisms or direct links repeat and any user-requested rearrangement. A changed breakpoint or absence of help on a page alone is not a violation.
+
+**Proved in Lean:**
+
+- [shared_order_exact](../DesignVerify.lean#L1919)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-boundary-data"></a>`state-boundary-data` · must
 
@@ -2653,11 +4305,23 @@ Goal: `nearby-help` · Priority: task · Principles: [Repetition](principles.md#
 
 Goal: `current-outcome` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Browser report (browser cases only) · **Lean:** [browser_tab_coverage](../DesignVerify.lean#L1826)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** One recorded forward pass visits exactly the discovered Tab stops once in approved order.
+- **Model conclusion:** A passing traversal visits exactly the discovered Tab stops once in approved order.
+- **Input:** Browser report (browser cases only)
 - **Assumptions:** Declared order and focusable IDs for the active scope: the page or an open modal, excluding its inert background.
-- **Still to check:** Check page exit or modal wrap and return, boundary fixture coverage, activation and reporting of omitted or rejected data.
+- **Computed by Python:** Compares recorded forward focus steps with the approved sequence and checks the discovered focusable IDs against the plan.
+- **Still to observe:** Check page exit or modal wrap and return, boundary fixture coverage, activation and reporting of omitted or rejected data.
+
+**Proved in Lean:**
+
+- [browser_tab_coverage](../DesignVerify.lean#L1872)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-gesture-alternative"></a>`state-gesture-alternative` · must
 
@@ -2671,11 +4335,23 @@ Goal: `current-outcome` · Priority: safety · Principles: [Forgiveness](princip
 
 Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported single-pointer outcomes match the source gesture and result pairs minus declared exemptions.
+- **Model conclusion:** If the projection passes, reported single-pointer outcomes match the source gesture and result pairs minus declared exemptions.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Matched starting contexts and outcome IDs for each gesture and its path-free alternative.
-- **Still to check:** Exercise each alternative from the same starting state without keyboard assistance. Check path independence and justify essential gestures.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Exercise each alternative from the same starting state without keyboard assistance. Check path independence and justify essential gestures.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-drag-alternative"></a>`state-drag-alternative` · must
 
@@ -2689,11 +4365,23 @@ Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](princip
 
 Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported non-drag pointer outcomes match the eligible source drag and result pairs.
+- **Model conclusion:** If the projection passes, reported non-drag pointer outcomes match the eligible source drag and result pairs.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Matched starting states, operation and result IDs, and independently declared drag exemptions.
-- **Still to check:** Try different paths between the same endpoints. If leaving a track loses the drag, also check the path-based gesture. Test the alternative without keyboard assistance.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Try different paths between the same endpoints. If leaving a track loses the drag, also check the path-based gesture. Test the alternative without keyboard assistance.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-hover-content"></a>`state-hover-content` · must
 
@@ -2707,11 +4395,23 @@ Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](princi
 
 Goal: `overlay-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded content states follow allowed steps for the planned pointer, focus and dismissal events.
+- **Model conclusion:** If the transition check passes, recorded content states follow allowed steps for the planned pointer, focus and dismissal events.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved endpoints and transitions encoding trigger, content visibility, pointer, focus and invalidation.
-- **Still to check:** Inspect actual hover entry, persistence, obstruction and applicable dismissal exceptions.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Inspect actual hover entry, persistence, obstruction and applicable dismissal exceptions.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-forms"></a>`state-forms` · must
 
@@ -2725,11 +4425,23 @@ Goal: `overlay-focus` · Priority: access · Principles: [Forgiveness](principle
 
 Goal: `correct-fields` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** Browser report (browser cases only) · **Lean:** [browser_relations_exact](../DesignVerify.lean#L1798)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Control lookup preserves ordered label and description links and requires text for linked descriptions.
-- **Assumptions:** Approved control records and captured ordered DOM references.
-- **Still to check:** Label links do not establish input purpose or autocomplete validity. Review omitted links, label visibility, validation timing and corrective guidance.
+- **Model conclusion:** In a passing control comparison, lookup preserves ordered label and description links and requires a positive description code for linked descriptions.
+- **Input:** Browser report (browser cases only)
+- **Assumptions:** Approved control records, captured ordered DOM references and positive description codes for nonblank text only.
+- **Computed by Python:** Compares reported label, description and control links in order with the approved lists and matches the description text.
+- **Still to observe:** Label links do not establish input purpose or autocomplete validity. Review omitted links, label visibility, validation timing and corrective guidance.
+
+**Proved in Lean:**
+
+- [browser_relations_exact](../DesignVerify.lean#L1844)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-ime-composition"></a>`state-ime-composition` · must
 
@@ -2743,11 +4455,23 @@ Goal: `correct-fields` · Priority: safety · Principles: [Feedback](principles.
 
 Goal: `value-integrity` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Recorded IME states follow an allowed path for the planned composition, commit, cancel or submit events.
+- **Model conclusion:** If the transition check passes, recorded IME states follow an allowed path for the planned composition, commit, cancel or submit events.
+- **Input:** `transition` trace: plan and observations
 - **Assumptions:** Approved endpoints and transitions tracking composition, inserted text identity, commands and submissions.
-- **Still to check:** Exercise each real IME and observe candidate handling, unintended effects and duplicate insertions.
+- **Computed by Python:** Checks the event sequence, allowed transitions and continuity from the planned start to the end.
+- **Still to observe:** Exercise each real IME and observe candidate handling, unintended effects and duplicate insertions.
+
+**Proved in Lean:**
+
+- [trace_steps_sound](../DesignVerify.lean#L2031)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-input-normalization"></a>`state-input-normalization` · must
 
@@ -2761,11 +4485,23 @@ Goal: `value-integrity` · Priority: safety · Principles: [Forgiveness](princip
 
 Goal: `value-integrity` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported submission and reload outcomes match the approved input and result pairs for each case.
+- **Model conclusion:** If the projection passes, reported submission and reload outcomes match the approved input and result pairs for each case.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Typed or pasted example IDs paired with exact expected values or rejection outcomes.
-- **Still to check:** Assess meaning changes and verify explicit approval before accepting transformed input.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Assess meaning changes and verify explicit approval before accepting transformed input.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-accessible-authentication"></a>`state-accessible-authentication` · must
 
@@ -2779,11 +4515,23 @@ Goal: `value-integrity` · Priority: safety · Principles: [Predictability](prin
 
 Goal: `accessible-sign-in` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported challenge and aid or alternative pairs match the approved set after declared exemptions.
+- **Model conclusion:** If the projection passes, reported challenge and aid or alternative pairs match the approved set after declared exemptions.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Pseudonymous authentication steps and independently classified challenges, aids and alternative routes.
-- **Still to check:** Check actual usability, cognitive demands and exemption validity at every factor.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Check actual usability, cognitive demands and exemption validity at every factor.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-redundant-entry"></a>`state-redundant-entry` · must
 
@@ -2797,11 +4545,23 @@ Goal: `accessible-sign-in` · Priority: access · Principles: [Forgiveness](prin
 
 Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
-**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** Reported prefill or selection outcomes match the planned repeat requests minus declared exemptions.
+- **Model conclusion:** If the projection passes, reported prefill or selection outcomes match the planned repeat requests minus declared exemptions.
+- **Input:** `projection` trace: plan and observations
 - **Assumptions:** Request IDs paired with approved reuse outcomes for earlier information in the same process.
-- **Still to check:** Test same-process reuse after reconnect, protect private values and justify each exception. Reuse need not entail durable storage.
+- **Computed by Python:** Compares the reported IDs with the source set minus any permitted exclusions.
+- **Still to observe:** Test same-process reuse after reconnect, protect private values and justify each exception. Reuse need not entail durable storage.
+
+**Proved in Lean:**
+
+- [projection_exact](../DesignVerify.lean#L1897)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-state-input-preservation"></a>`state-input-preservation` · must
 
@@ -2815,11 +4575,23 @@ Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principl
 
 Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
 
-**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+<details>
+<summary>Model and limits</summary>
 
-- **Conditional claim:** The reported retry map contains exactly the retained fields at their pre-failure values.
+- **Model conclusion:** If the map comparison passes, the reported retry map contains exactly the retained fields at their pre-failure values.
+- **Input:** `preserve` trace: plan and observations
 - **Assumptions:** Opaque field and value IDs only, with safe and omitted fields independently designated.
-- **Still to check:** Check editability, re-entry notices and whether secrets persist outside the reported map.
+- **Computed by Python:** Compares the reported map with exactly the retained keys and their original values.
+- **Still to observe:** Check editability, re-entry notices and whether secrets persist outside the reported map.
+
+**Proved in Lean:**
+
+- [preservation_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## Check methods
 

@@ -10,6 +10,7 @@ import yaml
 
 import build
 import design
+from policy import LIMITS
 
 
 class DesignCommandTests(unittest.TestCase):
@@ -286,6 +287,27 @@ class DesignCommandTests(unittest.TestCase):
                 if style is None:
                     self.assertIn("style: unconfirmed", explanation)
                     self.assertIn("context.style", explanation)
+
+    def test_explain_separates_flash_alternatives_from_the_generic_range_guarantee(self):
+        rules = json.loads(self.command("--json"))["rules"]
+        model = rules["time-flashing"]["model"]
+        self.assertEqual(rules["time-flashing"]["proofs"], ["sample_range_exact"])
+        calculation = model["computed"].lower()
+        for term in ("general", "red", " or ", "area"):
+            self.assertIn(term, calculation)
+        for limit in ("flash_count", "flash_area_sr"):
+            self.assertIn(str(LIMITS[limit]), calculation)
+            self.assertNotIn(str(LIMITS[limit]), model["claim"])
+        text = self.command("--explain", "time-flashing")
+        self.assertIn(f"Assumptions: {model['assumes']}", text)
+        self.assertIn(f"Computed by Python: {model['computed']}", text)
+        self.assertIn(f"Still to observe: {model['open']}", text)
+        self.assertNotIn("Supporting lemmas:", text)
+
+        self.assertNotIn("computed", rules["type-line-height"]["model"])
+        abstract = self.command("--explain", "type-line-height")
+        self.assertIn("line_ink_nonoverlap", abstract)
+        self.assertNotIn("Computed by Python:", abstract)
 
     def test_explain_credits_both_rules_for_the_recommendation_only(self):
         cases = (

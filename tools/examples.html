@@ -370,7 +370,10 @@
   }
   /* Keep punctuation beside the last line of a wrapping citation. */
   .citation a { max-width: calc(100% - 1ch); vertical-align: baseline; }
-  .basis-key strong { color: var(--ink); }
+  .basis-key strong, .model strong { color: var(--ink); }
+  .model p + .theorem { margin-top: 0; font-size: var(--compact); }
+  .theorem > a { font-weight: 700; }
+  .theorem .support { display: block; padding-inline-start: var(--lg); }
 
   .reference { margin-inline: auto; max-width: var(--measure); padding-block: var(--section-space); }
   .reference h2 { margin-bottom: var(--lead-space); scroll-margin-top: var(--xxl); }

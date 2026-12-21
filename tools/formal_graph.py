@@ -14,7 +14,7 @@ def _box(box):
     return f"({_point(box)}, ({_rat(box[2])}, {_rat(box[3])}))"
 
 
-def move_case(old, new, selected, moved, delta):
+def _move_term(old, new, selected, moved, delta, refits):
     # A smaller parent ordinal witnesses descent without sending one path per node.
     ids = {}
     pending = list(old.children[None])
@@ -25,10 +25,54 @@ def move_case(old, new, selected, moved, delta):
     parents = [(i, ids[parent]) for n, i in ids.items() if (parent := old.nodes[n]["parent"]) is not None]
     selection = [i for n, i in ids.items() if n in selected]
     closure = [i for n, i in ids.items() if n in moved]
-    # Closure uses the full forest. A refitted ancestor is not a fixed-box claim.
-    rows = ", ".join(f"({i}, {_box(old.nodes[n]['box'])}, {_box(new.nodes[n]['box'])})"
-                     for n, i in ids.items() if n in moved or old.nodes[n]["box"] == new.nodes[n]["box"])
-    return example(f"groupMoveOK {parents} {selection} {closure} {_point(delta)} [{rows}]")
+    # Plan from the full pre-move forest, never from which boxes appear unchanged.
+    expected = [i for n, i in ids.items() if n not in refits]
+    observed = sorted((n for n in new.nodes if n not in refits), key=ids.__getitem__)
+    rows = ", ".join(f"({ids[n]}, {_box(old.nodes[n]['box'])}, {_box(new.nodes[n]['box'])})"
+                     for n in observed)
+    return f"groupMoveOK {parents} {selection} {closure} {_point(delta)} {expected} [{rows}]"
+
+
+def move_case(old, new, selected, moved, delta, refits):
+    return example(_move_term(old, new, selected, moved, delta, refits))
+
+
+def move_examples():
+    """Exercise the release projection even when no editor trace was supplied."""
+    from verification import graphcheck
+
+    def snapshot(x):
+        def node(parent, box, collapsed=False):
+            return dict(parent=parent, box=box, collapsed=collapsed, ports=[])
+
+        return dict(nodes=dict(panel=node(None, [0, 0, x + 4, 4]),
+                               group=node("panel", [x, 0, 4, 4]),
+                               fold=node("group", [x + 1, 1, 2, 2], True),
+                               leaf=node("fold", [x + 1, 1, 1, 1]),
+                               peer=node(None, [8, 0, 1, 1])), edges={})
+
+    step = dict(id="drag", kind="move", selection=["group", "fold"], delta=[2, 0])
+    row = dict(id="drag", ms=1, before=snapshot(0), after=snapshot(2))
+    graphcheck.validate(step)
+    certificates = []
+    graphcheck.verify(step, row, issued=None, certificates=certificates)
+    accepted, = certificates
+    yield accepted
+
+    # Replay rejects both before certification. Challenge the kernel independently:
+    # neither a changed peer nor its omission can turn it into an allowed refit.
+    old = graphcheck._Graph(row["before"])
+    selected = set(step["selection"])
+    moved = old.expand(selected)
+
+    def rejected():
+        new = graphcheck._Graph(row["after"])
+        return example(_move_term(old, new, selected, moved, step["delta"], {"panel"}), False)
+
+    row["after"]["nodes"]["peer"]["box"][0] += 1
+    yield rejected()
+    del row["after"]["nodes"]["peer"]
+    yield rejected()
 
 
 def _direction(a, b):
