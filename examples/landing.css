@@ -1,0 +1,238 @@
+.landing, #art, .art-wave {
+  --paper: linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+           linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+}
+.landing {
+  --plot-ink: #006a59;
+  --grid-line: #0079620f;
+  background: var(--paper) center top / 24px 24px;
+  color: var(--site-ink);
+  border-bottom: 1px solid var(--site-line);
+}
+
+/* The two drawings share a sheet. The native range covers only that sheet. */
+#art {
+  --height: clamp(260px, 56svh, min(39vw, 620px));
+  --rail: clamp(40px, 4.5vw, 90px);
+  --edge: 1px solid #00735e99;
+  --grid-line: #0079623d;
+  --motion: paused;
+  display: grid;
+  grid-template: 'dots rail sheet wave orbit' 58% 'dots rail sheet wave swatch' 42%
+    / 1fr var(--rail) min(65%, var(--height) * 1.94) var(--rail) 1fr;
+  position: relative;
+  height: var(--height);
+  background-color: white;
+  border-block: var(--edge);
+  color: var(--plot-ink);
+}
+#art.running { --motion: running; }
+#art > div { position: relative; min-width: 0; }
+.art-field { grid-area: dots; }
+.art-rail { grid-area: rail; }
+.art-sheet { grid-area: sheet; }
+.art-wave { grid-area: wave; }
+.art-orbit { grid-area: orbit; }
+.art-swatch { grid-area: swatch; }
+.art-sheet, .art-orbit { background: var(--paper) center / 24px 24px; }
+.art-field, .art-swatch { overflow: hidden; }
+.art-swatch { border-top: var(--edge); background: #c1ff5a; }
+.art-rail, .art-wave, #art::before {
+  border-inline: var(--edge);
+  background: var(--paper) center / 10px 10px #9af1f0;
+}
+.art-wave { background-color: white; --grid-line: #0079622b; }
+.art-wave, .art-orbit svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: .85;
+  fill: none;
+}
+.art-orbit { overflow: hidden; }
+.art-orbit svg { position: absolute; inset: 0; animation: orbit 56s linear infinite var(--motion); }
+.art-orbit rect { fill: currentColor; }
+.art-rail::before, .art-sheet::before, .art-sheet::after, .art-orbit::after, .manifesto::before, .manifesto::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  top: -4px;
+  left: -4px;
+  background: var(--plot-ink);
+  pointer-events: none;
+}
+.art-rail::before, .art-sheet::before, .art-sheet::after {
+  box-shadow: 0 calc(var(--height) * .58) var(--plot-ink), 0 calc(var(--height) - 1px) var(--plot-ink);
+}
+.art-sheet::after, .manifesto::after { right: -4px; left: auto; }
+.art-orbit::after { left: 58%; top: auto; bottom: 0; }
+#art canvas, .art-still, #art-ink, #art-reveal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#art-ink { overflow: hidden; background-color: white; clip-path: inset(0 calc(100% - var(--reveal)) 0 0); }
+#art:not(.drawn) :is(#art-ink, .art-divider, canvas) { visibility: hidden; }
+#art.drawn .art-still { display: none; }
+#art:not(.drawn) :is(.art-field, .art-swatch) {
+  background-image: radial-gradient(var(--plot-ink) .7px, transparent .9px);
+  background-size: 7px 7px;
+}
+#art :is(#art-dots, #art-grain, #art-lattice) {
+  inset: -12px -18px;
+  width: calc(100% + 36px);
+  height: calc(100% + 24px);
+  animation: tide 12s ease-in-out infinite alternate var(--motion);
+}
+#art #art-grain { animation-direction: alternate-reverse; animation-duration: 8s; }
+@keyframes tide { from { transform: translate(-16px, 10px); } to { transform: translate(16px, -10px); } }
+@keyframes orbit { to { transform: rotate(1turn); } }
+#art-reveal {
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: ew-resize;
+  touch-action: pan-y pinch-zoom;
+}
+#art-reveal::-webkit-slider-thumb { appearance: none; width: 1px; height: 44px; }
+#art-reveal::-moz-range-thumb { width: 1px; height: 44px; border: none; }
+.art-divider {
+  position: absolute;
+  inset-block: 0;
+  left: var(--reveal);
+  z-index: 2;
+  width: 2px;
+  transform: translateX(-50%);
+  background: currentColor;
+  box-shadow: 0 0 0 1px white;
+  pointer-events: none;
+}
+.art-divider svg {
+  position: absolute;
+  top: 80%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  padding: 7px;
+  border: 2px solid;
+  border-radius: 50%;
+  background: white;
+  stroke-width: 2;
+  stroke: currentColor;
+  fill: none;
+}
+#art-reveal:focus-visible + .art-divider svg, #art-motion:focus-visible {
+  outline: 3px solid black;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px white;
+}
+#art-motion {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border: 1px solid;
+  border-radius: 50%;
+  background: #005747;
+  color: white;
+  cursor: pointer;
+}
+#art-motion svg { display: block; width: 100%; fill: currentColor; }
+#art.playing .art-play, #art:not(.playing) .art-pause { display: none; }
+@media (hover: hover) {
+  #art-motion:hover, #art-reveal:hover + .art-divider svg { background: var(--site-ink); color: white; }
+}
+
+.manifesto {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(var(--site-width), 100% - 2 * var(--site-gutter));
+  min-height: clamp(190px, 32svh, 284px);
+  margin-inline: auto;
+  border-inline: 1px solid var(--site-line);
+  background: var(--site-paper);
+  line-height: 1.2;
+}
+.manifesto > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(20px, 4svh, 40px) clamp(16px, 2.35vw, 32px);
+}
+.manifesto > div:first-child { font-size: clamp(1rem, 1.5vw, 1.25rem); }
+.manifesto > div + div { font-size: clamp(1.125rem, 1.9vw, 1.625rem); border-left: 1px solid var(--site-line); }
+.manifesto h1 {
+  margin-top: 8px;
+  font-size: clamp(2.25rem, 7.45vw, 5.75rem);
+  font-weight: 400;
+  letter-spacing: -.067em;
+  line-height: 1.06;
+}
+.landing-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px clamp(14px, 2vw, 26px);
+  margin-top: clamp(14px, 2.5svh, 24px);
+  font-size: clamp(.875rem, 1.2vw, 1rem);
+}
+.landing-links a { gap: .55em; }
+.landing-links svg { flex: none; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.landing-links a:first-child { padding: 10px 1.25em; border-radius: 2px; background: #98efed; text-decoration: none; }
+.landing-links a:first-child:is(:hover, :active) { background: var(--plot-ink); color: white; }
+
+@media (max-width: 760px) {
+  #art {
+    --height: clamp(max(224px, 49vw), min(50svh, 100svh - 375px), min(108vw, 560px));
+    --rail: clamp(24px, 7vw, 26px);
+    grid-template: 'rail sheet sheet side' 1fr 'wave wave wave wave' 8% 'orbit orbit swatch swatch' 24%
+      / var(--rail) 4fr 5fr var(--rail);
+  }
+  .art-field { display: none; }
+  #art::before { content: ''; grid-area: side; }
+  .art-rail::before { display: none; }
+  .art-sheet::before, .art-sheet::after { box-shadow: 0 calc(var(--height) * .68 - 1px) var(--plot-ink); }
+  .art-wave { border-inline: 0; border-block: var(--edge); }
+  .art-wave path { transform: rotate(-90deg); transform-origin: center; }
+  .art-swatch { border-top: 0; border-left: var(--edge); }
+  .manifesto {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(36rem, 100% - 2 * var(--site-gutter));
+    padding: clamp(18px, 3svh, 32px) 10px;
+    gap: clamp(14px, 2.4svh, 24px);
+    text-align: center;
+  }
+  .manifesto > div { padding: 0; align-items: center; }
+  .manifesto > div + div { border: 0; }
+  .manifesto h1 { font-size: clamp(2rem, 15vw, 5rem); }
+  .manifesto p { max-width: 31ch; text-wrap: balance; }
+  .landing-links { justify-content: center; }
+}
+@media (max-width: 375px) {
+  .landing-links { column-gap: 10px; }
+  .landing-links a { gap: .4em; }
+  .landing-links a:first-child { padding-inline: .7em; }
+  .manifesto > div + div { font-size: 1rem; }
+}
+@media (forced-colors: active) {
+  #art { forced-color-adjust: none; }
+  #art-motion, .art-divider svg, #art-reveal:focus-visible + .art-divider svg {
+    color: ButtonText;
+    background: ButtonFace;
+    outline-color: Highlight;
+  }
+  .landing-links a:first-child { text-decoration: underline; }
+}
+@media print {
+  #art { display: none; }
+  .manifesto { display: block; min-height: 0; width: 100%; border: 0; }
+  .manifesto > div, .manifesto > div + div { padding: 8px 0; border: 0; }
+}

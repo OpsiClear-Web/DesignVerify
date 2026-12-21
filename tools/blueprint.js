@@ -1,6 +1,8 @@
-// One static rendering in the checker's isolated world. DOM references and
-// computed styles stay here; only the allowlisted records at the end leave it.
-(() => {
+// One rendering in the CLI's isolated world or an inert preview. Keep DOM
+// references here; return only the allowlisted records at the end.
+function extractBlueprint(win) {
+    const {document, DOMRect, innerWidth, innerHeight, Node} = win;
+    const getComputedStyle = win.getComputedStyle.bind(win);
     const screen = new DOMRect(0, 0, innerWidth, innerHeight), range = document.createRange();
     const omissions = new Set(), nodes = [], styles = [], items = [];
     const media = 'iframe,frame,object,embed,img,video,audio,canvas,svg,math,input[type=image i]';
@@ -275,4 +277,4 @@
     emit(root, null, 1);
     return {version: 1, viewport: [screen.width, screen.height], omissions: [...omissions], nodes, styles,
             content: {title: '', lang: 'en', items}};
-})()
+}

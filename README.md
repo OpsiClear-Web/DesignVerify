@@ -30,6 +30,8 @@ This is [interface practice](docs/guide.md#medical-ehr-which-chart), not clinica
 
 **Try another task.** [Review two seats in Rail](docs/guide.md#rail-are-both-seats-booked), [check a missing payment reply in Online shop](https://opsiclear-web.github.io/DesignVerify/examples/shop.html), [resume a mix in Audio studio](https://opsiclear-web.github.io/DesignVerify/examples/studio.html) or [repair a field mapping](https://opsiclear-web.github.io/DesignVerify/examples/counterexample.html).
 
+**[Rebuild a design](https://opsiclear-web.github.io/DesignVerify/examples/rebuild.html)** in your browser. Take apart a sample or your own static HTML, add new words and links, then compare the measurements before and after. No installation needed.
+
 **Want a starting design?** In [Design style](https://opsiclear-web.github.io/DesignVerify/examples/style.html), choose a task priority for a suggestion or pick a direction yourself. [Try fresh text, export CSS or HTML and check the page](docs/guide.md#try-a-style-on-a-real-task). Explore effects in the [English–Chinese visual glossary](https://opsiclear-web.github.io/DesignVerify/examples/language.html) or [write a preference brief](https://opsiclear-web.github.io/DesignVerify/examples/preferences.html). These choices don’t change the checks. You can inspect any supported page without choosing a style.
 
 For offline use, clone the repository and open `index.html`. No build or server is needed.
@@ -49,7 +51,7 @@ uv run designverify explain color-contrast
 uv run designverify check https://example.com/
 ```
 
-- **`guide`** opens the local introduction. Use `guide language`, `guide style` or `guide preferences` to open a tool directly. Add `--no-open` to print its file URI instead.
+- **`guide`** opens the local introduction. Use `guide rebuild`, `guide language`, `guide style` or `guide preferences` to open a tool directly. Add `--no-open` to print its file URI instead.
 - **`explain RULE`** gives the requirement, rationale, applicability, verification method, evidence and remedy. No project description needed.
 - **`check TARGET`** needs [Google Chrome](https://www.google.com/chrome/). It inspects a static rendering of one public HTTPS page or a local HTML file. It doesn’t run page scripts, sign in, follow links or exercise the task. [Supported inputs and limits](docs/measurements.md#inspect-one-page).
 - **`decompose TARGET --out pattern.json`** checks a reference you have permission to reuse and saves a template with blank content. **`compose pattern.json --out fresh.html`** uses your new words and links to build a script-free page, then checks that file. Neither overwrites files. [Try both with D-1042](docs/measurements.md#adapt-a-reference).

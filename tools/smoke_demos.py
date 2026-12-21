@@ -3,6 +3,7 @@
 # dependencies = ["playwright==1.56.0"]
 # ///
 """Run uv run tools/smoke_demos.py after building the guide pages."""
+import json
 import re
 import wave
 from pathlib import Path
@@ -11,7 +12,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-from policy import LIMITS
+from policy import LIMITS, contrast
 from smoke import GUIDE, REVIEW, ROOT, TRIAL, filter_product
 
 HOME = (ROOT / "index.html").as_uri()
@@ -34,7 +35,7 @@ def shows(page, selector, *parts):
 
 def fits(page):
     assert page.evaluate("""minimum => document.documentElement.scrollWidth <= innerWidth &&
-        [...document.querySelectorAll('a, button, input, audio, summary')].every(item => {
+        [...document.querySelectorAll('a, button, input, select, textarea, audio, summary')].every(item => {
             const box = item.getBoundingClientRect();
             return !box.width || (box.left >= -0.5 && box.right <= innerWidth + 0.5 &&
                 Math.min(box.width, box.height) >= minimum);
@@ -71,10 +72,36 @@ def reading(page, grey, ratio, verdict):
     shows(page, '.observation', 'D-1042 on white', verdict)
 
 
+def artwork(page):
+    reveal, motion = page.locator('#art-reveal'), page.locator('#art-motion')
+    # Reduced motion starts still. Compare the middle of the illustration,
+    # away from the handle at either end, rather than pinning a golden image.
+    expect(motion).to_have_accessible_name('Play animation')
+    reveal.press('Home')
+    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% wireframe'))
+    centre = page.locator('#art-ink').evaluate("""ink => {
+        const {x, y, width, height} = ink.getBoundingClientRect();
+        return {x: x + width / 3, y: y + height / 3, width: width / 3, height: height / 3};
+    }""")
+    first = page.screenshot(clip=centre)
+    reveal.press('End')
+    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% ink'))
+    assert page.screenshot(clip=centre) != first, 'Revealing the ink did not change the artwork'
+    motion.press('Enter')
+    expect(motion).to_have_accessible_name('Pause animation')
+    motion.press('Space')
+    expect(motion).to_have_accessible_name('Play animation')
+
+
 def introduction(page, *, interactive):
     page.goto(HOME)
     navigation(page, 'DesignVerify', 'page')
-    layout(page, 'h1, #contrast', stacked=False)
+    if interactive:
+        artwork(page)
+    enter(page, 'a[href="#chart-check"]')
+    expect(page).to_have_url(HOME + '#chart-check')
+    expect(page.locator('#chart-check h2')).to_be_in_viewport()
+    layout(page, '#chart-check h2, #contrast', stacked=False)
     expect(page.locator('#minimum')).to_have_text(str(LIMITS['text_ratio']))
     expect(page.locator('#sample')).to_have_text('D-1042')
     expect(page.locator('#sample')).to_have_css('background-color', 'rgb(255, 255, 255)')
@@ -167,6 +194,134 @@ def style_downloads(page, css, copy):
             el.getAttributeNames().every(name => !name.startsWith('on')))""")
         assert visit_ticket(saved, **copy) == preview
         saved.close()
+
+
+def rendered_ratio(text):
+    # Read the actual flat paint, independently of the in-page report.
+    expect(text).to_be_visible()
+    ink, paper = text.evaluate(r"""el => {
+        const rgb = color => color.match(/\d+/g).map(Number);
+        const ink = getComputedStyle(el).color;
+        for (; el; el = el.parentElement) {
+            const paper = getComputedStyle(el).backgroundColor;
+            if (paper !== 'rgba(0, 0, 0, 0)') return [rgb(ink), rgb(paper)];
+        }
+        throw Error('Missing opaque background');
+    }""")
+    return contrast(ink, paper)
+
+
+def checked_preview(page, stage, text, *, below):
+    report = f'#{stage}-report'
+    shows(page, report + ' .contrast-count', f'{int(below)} below floor', f'{int(not below)} meet floor')
+    preview = page.frame_locator(f'#{stage}-preview iframe')
+    ratio = rendered_ratio(preview.get_by_text(text, exact=True))
+    assert (ratio < LIMITS['text_ratio']) == below, ratio
+    shows(page, report, f'{ratio:.2f}:1')
+    return ratio
+
+
+def rebuild(page):
+    enter(page, 'a[href="examples/rebuild.html"]')
+    navigation(page)
+    expect(page.locator('#decompose')).to_be_enabled()
+    programme = page.frame_locator('#source-preview iframe')
+    faint = rendered_ratio(programme.get_by_text('Doors open at 18:30', exact=True))
+    enter(page, '#decompose', '#edit-copy', '#compose')
+
+    # Rebuild the untouched example. Only the downloaded page has live destinations.
+    with page.expect_download() as download:
+        enter(page, '#download-html')
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / download.value.suggested_filename
+        download.value.save_as(path)
+        saved = page.context.browser.new_page(offline=True, java_script_enabled=False, viewport=page.viewport_size)
+        saved.goto(path.as_uri())
+        expect(saved.get_by_role('heading', level=1)).to_have_text('Open Rooms')
+        expect(saved.get_by_text('A weekend of installations', exact=True)).to_be_visible()
+        saved.get_by_role('link', name='Visitor details', exact=True).press('Enter')
+        expect(saved.locator(':target')).to_have_text('16 May · 11:00')
+        corrected = rendered_ratio(saved.get_by_text('Free entry via the garden', exact=True))
+        assert faint < LIMITS['text_ratio'] <= corrected, (faint, corrected)
+        saved.close()
+
+    enter(page, '#step-source')
+    page.locator('#source-choice').select_option('custom')
+    source = page.locator('#source-html')
+    source.fill('<p hidden>Not an observable text sample</p>')
+    enter(page, '#decompose')
+    expect(page.locator('#rebuild-error')).to_be_visible()
+    expect(page.locator('#step-inspect')).to_be_disabled()
+
+    # The offline request listener also catches attempted fetches, even if they fail.
+    source.fill("""<!doctype html>
+        <title>origin-signal title</title>
+        <meta http-equiv="refresh" content="0;url=https://origin-signal.invalid/redirect">
+        <link rel="stylesheet" href="https://origin-signal.invalid/sheet">
+        <style>:root { --origin-signal: escaped }</style>
+        <script>document.documentElement.dataset.executed = 'yes';
+            fetch('https://origin-signal.invalid/script')</script>
+        <p style="color:#999999;background:white;font-size:16px;width:480px">origin-signal copy</p>
+        <img src="https://origin-signal.invalid/image" alt="origin-signal photo">""")
+    fits(page)
+    enter(page, '#decompose')
+    original = checked_preview(page, 'source', 'origin-signal copy', below=True)
+    assert original == contrast('#999999', '#ffffff')
+    expect(page.locator('html')).not_to_have_attribute('data-executed', 'yes')
+    expect(page.frame_locator('#source-preview iframe').locator('html')).not_to_have_attribute('data-executed', 'yes')
+    assert not page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--origin-signal')")
+    shows(page, '#source-report .overflow', re.compile(r'[1-9]\d* px'))
+    blocks = page.locator('#block-select')
+    blocks.press('Home')
+    caption = page.locator('#block-caption')
+    group = caption.inner_text()
+    blocks.press('End')
+    expect(caption).not_to_have_text(group)
+    fits(page)
+
+    with page.expect_download() as download:
+        enter(page, '#download-blueprint')
+    blank = download.value.path().read_text(encoding='utf-8')
+    assert 'origin-signal' not in blank
+    pattern = json.loads(blank)
+    assert not pattern['content']['title']
+    item, = pattern['content']['items']
+    assert item['text'] == ''
+    paragraph = pattern['nodes'][item['node']]
+    assert pattern['styles'][paragraph['style']]['ink'] == '#999999'
+
+    enter(page, '#edit-copy')
+    field = page.locator(f'[data-node="{item["node"]}"][data-field="text"]')
+    expect(field).to_have_value('')
+    fresh = 'Matinee <b>West</b> & "East"'
+    page.locator('#page-title').fill('Today at the theatre')
+    field.fill(fresh)
+    fits(page)
+    enter(page, '#compose')
+    ratio = checked_preview(page, 'result', fresh, below=False)
+    shows(page, '#result-report .overflow', re.compile(r'\b0 px'))
+    fits(page)
+    with page.expect_download() as download:
+        enter(page, '#download-html')
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / download.value.suggested_filename
+        assert path.suffix == '.html'
+        download.value.save_as(path)
+        assert 'origin-signal' not in path.read_text(encoding='utf-8')
+
+        enter(page, '#step-edit')
+        field.fill('A different performance')
+        expect(page.locator('#step-result')).to_be_disabled()
+        expect(page.locator('#download-html')).to_be_disabled()
+        expect(page.locator('#result-preview iframe')).to_have_count(0)
+
+        # Open the saved file at phone width under the same offline request guard.
+        page.goto(path.as_uri())
+        expect(page).to_have_title('Today at the theatre')
+        expect(page.locator('script')).to_have_count(0)
+        assert rendered_ratio(page.get_by_text(fresh, exact=True)) == ratio
+        fits(page)
+        page.goto(DIRECTORY)
 
 
 def tool_resets(page):
@@ -660,12 +815,13 @@ def main():
         desktop = page.viewport_size
         phone = {'width': 320, 'height': 720}
         page.set_viewport_size(phone)
+        rebuild(page)
         tool_resets(page)
         layout(page, '.destinations a', stacked=True)
         glossary(page, interactive=True)
         page.get_by_role('link', name='DesignVerify', exact=True).press('Enter')
         expect(page).to_have_url(HOME)
-        layout(page, 'h1, #contrast', stacked=True)
+        layout(page, '#chart-check h2, #contrast', stacked=True)
         page.get_by_role('slider', name='Darken the record number').press('Home')
         reading(page, 153, 2.85, 'Below minimum')
         fits(page)

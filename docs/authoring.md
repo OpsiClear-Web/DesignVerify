@@ -15,7 +15,7 @@ Edit the source, not [generated views](../views/). The published pages also open
 | Introduction and shared navigation | [Introduction](../index.html) and [site styles](../site.css). Keep the same destinations and order on every public page; mark the current page. |
 | Rules, examples, screens and journeys | [Rule descriptions](../tools/rulebook.py), [generator](../tools/build.py), [directory styles](../directories.css), [reader template](../tools/examples.html) and [illustrations](../tools/illustrations/) |
 | Demos, studies and sample inputs | [Practice directory](../demos.html) and [examples](../examples/). These are source files, not build outputs. |
-| Optional design tools | [Visual glossary](../examples/language.html), [style preview](../examples/style.html) and [preference brief](../examples/preferences.html). Keep appearance choices out of the verification policy. |
+| Optional design tools | [Rebuild a design](../examples/rebuild.html), [visual glossary](../examples/language.html), [style preview](../examples/style.html) and [preference brief](../examples/preferences.html). Keep appearance choices out of the verification policy. |
 | Public commands | [Project dependencies and entry point](../pyproject.toml), [command line](../tools/cli.py) and [page diagnostic](../tools/pagecheck.py) |
 | Source tools | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
 | Proofs and their links to observations | [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml) and [formal checks](../tools/formal.py) |

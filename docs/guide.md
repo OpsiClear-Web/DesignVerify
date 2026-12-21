@@ -3,7 +3,7 @@
 [Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md)
 
 - **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically) · [Inspect a page](measurements.md#inspect-one-page) · [Design brief](#get-a-design-brief)
-- **Adapt:** [Try a style](#try-a-style-on-a-real-task) · [Adapt a reference](measurements.md#adapt-a-reference) · [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
+- **Adapt:** [Rebuild a design](#rebuild-a-design) · [Try a style](#try-a-style-on-a-real-task) · [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
 - **Evaluate:** [Layout diagnostics](#read-layout-diagnostics) · [Composition](#test-a-composition-not-a-doctrine) · [Lean proofs](#what-lean-proves) · [Blind studies](#run-a-blind-study)
 
 ## Use the visual guide
@@ -62,6 +62,14 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 **Explore an effect.** In the [English–Chinese visual glossary](../examples/language.html), select an illustration to run the example or its title to link to it. Still illustrations work without JavaScript.
 
+### Rebuild a design
+
+Open **Demos → [Rebuild a design](../examples/rebuild.html)** or run `uv run designverify guide rebuild`. Choose a sample, paste static HTML or open a file you may adapt, such as the cinema ticket download below.
+
+1. Decompose the page. Select a block to inspect its type, colours and spacing. Check what the blueprint left out.
+2. Supply a new title, text and link destinations. Rebuild, then compare the measured contrast and narrow-screen overflow with the original.
+3. Download the new HTML to test it with a keyboard, or save the blank blueprint as JSON for another design. See [browser limits and the command-line alternative](measurements.md#adapt-a-reference).
+
 ### Try a style on a real task
 
 Can a late arrival find the right cinema screen in a hurry? Open [Design style](../examples/style.html) with `uv run designverify guide style`.
@@ -70,7 +78,7 @@ Can a late arrival find the right cinema screen in a hurry? Open [Design style](
 2. Adjust the type, palette, corners, spacing and alignment. The [preference brief](../examples/preferences.html) link in the workshop carries your direction and those five choices, not the ticket text. Record why you prefer one version.
 3. Take the scoped CSS for your own page or download the standalone HTML. From the checkout, run `uv run designverify check design-style.html` with the path to the download, **not the editor**. [Inspect the measurements](measurements.md#interpret-the-findings), then ask someone to find the screen on each version. Contrast alone can’t answer that question.
 
-The workshop proposes a design. It doesn’t set your [brief’s `style`](#describe-your-context), change verification criteria or approve a page. To start from a page instead, [adapt a reference](measurements.md#adapt-a-reference).
+The workshop proposes a design. It doesn’t set your [brief’s `style`](#describe-your-context), change verification criteria or approve a page.
 
 ### Read a rule critically
 

@@ -1,6 +1,8 @@
-// Evaluated once in an isolated Chrome world. Return geometry and paint, never
-// text, form values, URLs, IDs, class names or other page-provided labels.
-(() => {
+// Use the measured window's DOM, including its realm's input constructor.
+// Return geometry and paint, never text, form values, URLs, IDs or class names.
+function samplePage(win) {
+    const {document, DOMRect, innerWidth, innerHeight, Node, NodeFilter, HTMLInputElement} = win;
+    const getComputedStyle = win.getComputedStyle.bind(win);
     const runs = [], targets = [], missing = [], reasons = new Set();
     const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     const range = document.createRange(), boxes = [], samples = [], generated = new WeakSet();
@@ -161,4 +163,4 @@
     if (document.fonts.status !== 'loaded' || Array.from(document.fonts).some(font => font.status === 'error'))
         unknown('fonts not settled or unavailable');
     return {runs, targets, missing};
-})()
+}

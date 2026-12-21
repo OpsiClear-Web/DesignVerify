@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DesignVerify · A field guide to interface design</title>
-  <meta name="description" content="Compare two fictional patient charts and test the contrast of a record number. Learn how DesignVerify helps you catch design system errors and find the evidence behind a rule.">
+  <meta name="description" content="Rebuild a design from its structure or check the contrast of a patient record number. Learn how DesignVerify catches measurable errors without choosing a style for you.">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     body, figure, h1, h2, p, dl, dd { margin: 0; }
@@ -14,7 +14,7 @@
       font: 1rem/1.5 var(--site-font);
       overflow-wrap: anywhere;
     }
-    main {
+    .intro, .method, .issues {
       width: min(var(--site-width), 100% - 2 * var(--site-gutter));
       margin-inline: auto;
     }
@@ -31,7 +31,7 @@
     :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 4px; }
     main:focus-visible { outline-offset: -3px; }
     h1, h2 { color: var(--site-ink); font-weight: 900; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
-    h1 { font-size: clamp(2.25rem, 5vw, 4.25rem); }
+    .intro h2 { font-size: clamp(2.25rem, 5vw, 4.25rem); }
     h2 { font-size: clamp(1.75rem, 3vw, 2.375rem); }
     p { text-wrap: pretty; }
     strong { color: var(--site-copy); }
@@ -178,7 +178,7 @@
     .issues div { display: flex; flex-wrap: wrap; column-gap: clamp(24px, 4vw, 56px); margin-block: 8px; }
 
     @media (max-width: 760px) {
-      main { max-width: 36rem; }
+      .intro, .method, .issues { max-width: 36rem; }
       .intro, .method { grid-template-columns: minmax(0, 1fr); gap: 32px; }
       .intro { gap: 24px; padding-block: 28px 40px; }
       .intro > div p { max-width: none; margin-top: 16px; }
@@ -215,6 +215,8 @@
     }
   </style>
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="examples/landing.css">
+  <script defer src="examples/landing.js"></script>
 </head>
 <body>
   <a class="site-skip" href="#main">Skip to main content</a>
@@ -231,11 +233,82 @@
     </div>
   </header>
   <main id="main" tabindex="-1">
-    <section class="intro" aria-labelledby="title">
+    <section class="landing" aria-labelledby="wordmark">
+      <figure id="art" aria-label="One check mark, drawn in free-flowing ink and as a measured wireframe">
+        <div class="art-field" aria-hidden="true"><canvas id="art-dots"></canvas></div>
+        <div class="art-rail" aria-hidden="true"></div>
+        <div class="art-sheet">
+          <svg class="art-still" aria-hidden="true" viewBox="0 0 840 420" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="enamel" x2=".9" y2=".4">
+                <stop stop-color="#087762"/><stop offset=".2" stop-color="#94f5ee"/>
+                <stop offset=".45" stop-color="#16bfa9"/><stop offset=".65" stop-color="#c1ff58"/>
+                <stop offset="1" stop-color="#069483"/>
+              </linearGradient>
+            </defs>
+            <g stroke="#006451" stroke-width="1.5" fill="url(#enamel)">
+              <path d="M38 131C117 48 219 157 296 247Q311 264 326 246C484 91 639 44 804 20C616 113 504 270 349 388C317 411 293 397 265 372C182 304 121 161 38 131Z"/>
+              <path d="M38 131C158 78 224 259 308 297C391 311 444 60 804 20C478 80 395 345 303 344C242 342 122 91 38 131Z" fill="white"/>
+              <path d="M38 131C128 87 205 234 265 285S386 285 484 191S677 61 804 20C585 83 395 359 310 359S153 80 38 131Z"/>
+            </g>
+          </svg>
+          <canvas id="art-wire" aria-hidden="true"></canvas>
+          <div id="art-ink" aria-hidden="true">
+            <canvas id="art-lattice"></canvas>
+            <canvas id="art-paint"></canvas>
+          </div>
+          <input type="range" id="art-reveal" min="0" max="100" value="68" hidden
+                 aria-label="Reveal ink over the wireframe" title="Drag to compare ink and wireframe">
+          <div class="art-divider" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m9 7-5 5 5 5m6-10 5 5-5 5"/></svg>
+          </div>
+        </div>
+        <svg class="art-wave" aria-hidden="true" viewBox="0 0 80 80" preserveAspectRatio="none">
+          <path d="M40 0Q104 5 40 10T40 20 40 30 40 40 40 50 40 60 40 70 40 80" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="art-orbit" aria-hidden="true">
+          <svg viewBox="-100 -100 200 200">
+            <g id="orbit-pair">
+              <ellipse rx="92" ry="47" vector-effect="non-scaling-stroke"/>
+              <ellipse rx="47" ry="92" vector-effect="non-scaling-stroke"/>
+            </g>
+            <use href="#orbit-pair" transform="rotate(18)"/><use href="#orbit-pair" transform="rotate(36)"/>
+            <use href="#orbit-pair" transform="rotate(54)"/><use href="#orbit-pair" transform="rotate(72)"/>
+            <rect x="88" y="-4" width="8" height="8"/>
+          </svg>
+        </div>
+        <div class="art-swatch" aria-hidden="true"><canvas id="art-grain"></canvas></div>
+        <button id="art-motion" type="button" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path class="art-play" d="M5 2 18 10 5 18Z"/>
+            <path class="art-pause" d="M4 3H8V17H4ZM12 3H16V17H12Z"/>
+          </svg>
+        </button>
+      </figure>
+
+      <div class="manifesto">
+        <div>
+          <p>A field guide to interface design</p>
+          <h1 id="wordmark">DesignVerify</h1>
+        </div>
+        <div>
+          <p>Catch errors you can measure, like text that’s too faint. The creative choices stay yours.</p>
+          <div class="landing-links">
+            <a href="examples/rebuild.html">Rebuild a design
+              <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
+            </a>
+            <a href="#chart-check">Check a chart
+              <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1v13m-6-6 6 6 6-6"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="intro" id="chart-check" aria-labelledby="title" tabindex="-1">
       <div>
-        <h1 id="title">Which chart gets the note?</h1>
+        <h2 id="title">Which chart gets the note?</h2>
         <p class="lede">You left a voicemail reminder for Mira Bell. Two fictional patients share that name. Compare the date of birth and medical record number (MRN) with the appointment request.</p>
-        <p>DesignVerify catches design system errors like a record number that’s too faint. It can’t choose the best design.</p>
         <p id="task" class="interactive" hidden>Move the slider all the way left to see the original grey. How light can the outlined number be and still meet the minimum?</p>
       </div>
 

@@ -27,7 +27,7 @@ class CommandTests(unittest.TestCase):
 
     def test_named_guides_print_the_bundled_demo_file_uri(self):
         examples = Path(__file__).resolve().parents[1] / "examples"
-        for name in ("language", "style", "preferences"):
+        for name in ("language", "style", "preferences", "rebuild"):
             with self.subTest(demo=name):
                 page = examples / f"{name}.html"
                 self.assertEqual(self.command("guide", name, "--no-open"), page.as_uri() + "\n")

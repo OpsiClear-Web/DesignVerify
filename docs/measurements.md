@@ -72,7 +72,9 @@ With `--json`, read `scope` first. `observations` gives anonymised measurements 
 
 ### Adapt a reference
 
-Return `record.html` to `#999999`. Keep the same layout, but this time help someone find a library hold:
+**In the browser**, [Rebuild a design](guide.md#rebuild-a-design) accepts static HTML or a version 1 blueprint in JSON (UTF-8, up to 1 MiB each). It measures a filtered preview, not a live site. It doesn't run page scripts or fetch URLs, linked stylesheets, images or fonts. A blueprint alone has no source preview to measure. The browser can reject links the CLI accepts, and the rebuilt layouts can differ.
+
+**On the command line**, use `decompose` for a public HTTPS page or a file with [supported stylesheets](#inspect-one-page). To try it locally, return `record.html` to `#999999`. Keep the same layout, but this time help someone find a library hold:
 
 ```sh
 uv run designverify decompose record.html --out pattern.json

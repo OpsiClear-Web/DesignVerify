@@ -216,9 +216,13 @@ def _observe(browser, source, touch, decompose):
             raise ValueError("Chrome could not read this static document.")
         return result["result"]["value"]
 
-    snapshot = evaluate(Path(__file__).with_suffix(".js").read_text(encoding="utf-8"))
+    def sample(filename):
+        function = Path(__file__).with_name(filename).read_text(encoding="utf-8")
+        return evaluate(f"({function})(globalThis)")
+
+    snapshot = sample("pagecheck.js")
     if decompose:
-        snapshot["blueprint"] = evaluate(Path(__file__).with_name("blueprint.js").read_text(encoding="utf-8"))
+        snapshot["blueprint"] = sample("blueprint.js")
     page.set_viewport_size({"width": 320, "height": 800})
     snapshot["overflow"] = evaluate("document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth")
     snapshot["incomplete"] = incomplete

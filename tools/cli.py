@@ -28,7 +28,7 @@ def _arguments(argv):
     parser = _Parser(prog="designverify", description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     guide = commands.add_parser("guide", allow_abbrev=False, help="open the local introduction or a demo")
-    guide.add_argument("demo", nargs="?", choices=("language", "style", "preferences"),
+    guide.add_argument("demo", nargs="?", choices=("language", "style", "preferences", "rebuild"),
                        help="open this standalone demo instead of the introduction")
     guide.add_argument("--no-open", action="store_true", help="print its file URI instead of opening a browser")
     explain = commands.add_parser("explain", allow_abbrev=False, help="read one adopted rule and its sources")
