@@ -1,0 +1,370 @@
+- id: time-direct-manipulation
+  title: "Trim a take at the pointer"
+  lead: "On a 60 Hz display, an editor drags the left edge of a vocal clip right to cut the breath before the first word."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · Take 3</b><span class="ui-tag">Trim start</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 110" role="img" aria-label="The trim edge follows the pointer into the gap between the breath and the first word.">
+        <rect x="0" y="26" width="280" height="64" rx="5" fill="#eee9fa"/>
+        <use href="#studio-wave" x="0" y="30" width="280" height="56"/>
+        <rect y="26" width="111" height="64" fill="white" opacity=".93"/>
+        <path d="M5 58h34l4-9 4 15 4-22 5 28 5-19 5 10 4-3h41" stroke="#837f92" stroke-width="2" fill="none"/>
+        <path d="M111 24v68" stroke="var(--blue)" stroke-width="5"/><path d="M115 55l24 11-11 3-4 12Z" stroke="white" stroke-width="2" fill="currentColor"/>
+        <g font-size="16" fill="currentColor"><text x="21" y="18">Breath</text><text x="146" y="18">First word</text></g>
+        <path d="M45 101h70l-8-6m8 6-8 6" stroke="currentColor" stroke-width="2" fill="none"/>
+      </svg>
+      <div class="ui-panel ui-stack"><div class="ui-row">Draw frame <b>11 ms</b></div><div class="ui-row">Input to screen <b>25 ms</b></div></div>
+    </div>
+  why: "The cut follows closely enough to see the breath grey out before releasing the edge."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · Take 3</b><span class="ui-tag">Trim start</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 110" role="img" aria-label="The pointer is past the breath but the displayed trim edge is still before it.">
+        <rect x="0" y="26" width="280" height="64" rx="5" fill="#eee9fa"/>
+        <use href="#studio-wave" x="0" y="30" width="280" height="56"/>
+        <rect y="26" width="111" height="64" fill="#eee9fa"/><rect y="26" width="34" height="64" fill="white"/>
+        <path d="M34 58h5l4-9 4 15 4-22 5 28 5-19 5 10 4-3h41" stroke="var(--blue)" stroke-width="2" fill="none"/>
+        <path d="M34 24v68" stroke="var(--blue)" stroke-width="5"/><path d="M115 55l24 11-11 3-4 12Z" stroke="white" stroke-width="2" fill="currentColor"/>
+        <g font-size="16" fill="currentColor"><text x="21" y="18">Breath</text><text x="146" y="18">First word</text></g>
+        <path d="M45 101h70l-8-6m8 6-8 6" stroke="currentColor" stroke-width="2" fill="none"/>
+      </svg>
+      <div class="ui-panel ui-stack"><div class="ui-row">Draw frame <b>11 ms</b></div><div class="ui-row">Input to screen <b>125 ms</b></div></div>
+    </div>
+  risk: "The pointer is past the breath, but the trim edge still trails behind it. Dragging farther risks clipping the first word."
+- id: time-command-speed
+  title: "Mark the beat while it plays"
+  lead: "A producer taps Add marker on the downbeat at 1:12 while playing Nightfall."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">On the downbeat</span>
+        <div class="ui-row"><span class="ui-mono">1:12.000</span><span class="ui-action">Add marker</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">180 ms after the tap</span>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Drums</b><span>Playing</span></div>
+          <svg class="ui-plot" viewBox="0 0 280 90" role="img" aria-label="A single marker is planted on the downbeat behind the moving playhead.">
+            <use href="#studio-wave" y="30" width="280" height="56"/><path d="M62 4v84M62 5h40l-8 10 8 10H62" stroke="currentColor" fill="currentColor" stroke-width="2"/>
+            <text x="72" y="20" fill="white" font-size="16">1</text><path d="M98 30v58" stroke="var(--blue)" stroke-width="3"/>
+          </svg>
+          <div class="ui-row"><b>Marker 1</b><span class="ui-mono">1:12.000</span></div>
+        </div>
+      </div>
+    </div>
+  why: "The flag is in place after 180 ms, confirming the beat was marked without stopping playback."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-mono">1:12.000</span><span class="ui-action">Add marker</span></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b>Drums</b><span>700 ms later</span></div>
+        <svg class="ui-plot" viewBox="0 0 280 90" role="img" aria-label="The playhead has passed the beat and the marker lane is still empty.">
+          <use href="#studio-wave" y="30" width="280" height="56"/><path d="M202 30v58" stroke="var(--blue)" stroke-width="3"/>
+        </svg>
+        <div class="ui-row"><b>No markers</b><span class="ui-mono">1:12.700</span></div>
+      </div>
+      <div class="ui-row"><span>Flag appears</span><b>940 ms later</b></div>
+    </div>
+  risk: "The empty lane lasts almost a second, inviting a second marker on a different beat."
+- id: time-first-glance
+  title: "Make separate track files easy to spot"
+  lead: "Can a producer recognise a track export at first glance? Decide beforehand to accept either Export tracks or the equivalent WAV preset."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Export tracks</div>
+      <div class="ui-stack"><b class="ui-title">One WAV per track</b><div class="ui-row"><span>Vocals</span><span class="ui-tag">Vocals.wav</span></div><div class="ui-row"><span>Bass</span><span class="ui-tag">Bass.wav</span></div></div>
+      <span class="ui-action">Export tracks</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Example first look</span>
+        <div class="ui-row"><b>Purpose · 2 s</b><b class="ui-good">✓ Correct</b></div>
+        <span>“Separate files.”</span>
+        <div class="ui-row"><b>Action · 3 s</b><b class="ui-good">✓ Correct</b></div>
+        <span>“Export tracks.”</span>
+      </div>
+    </div>
+  why: "The producer recognises separate files in two seconds and identifies Export tracks in three."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Output</div>
+      <div class="ui-stack"><b class="ui-title">Share your sound</b><div class="ui-row"><span>Vocals</span><span class="ui-tag">On</span></div><div class="ui-row"><span>Bass</span><span class="ui-tag">On</span></div></div>
+      <div class="ui-line"><span class="ui-action">Share mix</span><span>More</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Example first look</span><span><b>3 s</b> · “Send one mix?”</span><span><b>5 s</b> · “Share mix.”</span><b class="ui-bad">Both wrong</b></div>
+    </div>
+  risk: "The producer chooses a single mixed file because nothing visible points to the separate tracks under More."
+- id: time-motion
+  title: "Dismiss the pitch guide without a fade"
+  lead: "An editor hides a pitch overlay to inspect the original vocal waveform with reduced motion enabled."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-action">Hide pitch</span></div>
+      <div class="ui-stack"><span>Standard · 180 ms ease-in</span>
+        <svg class="ui-plot" viewBox="0 0 270 52" role="img" aria-label="The pitch line fades from solid to partly transparent to absent over three frames.">
+          <path fill="#eee9fa" d="M0 0h84v52H0zM93 0h84v52H93zM186 0h84v52h-84z"/>
+          <g stroke="var(--blue)" stroke-width="3"><path d="M5 34h74m-67-5v10m9-19v28m9-22v16m9-19v22m9-16v10m9-16v22m9-18v14M98 34h74m-67-5v10m9-19v28m9-22v16m9-19v22m9-16v10m9-16v22m9-18v14M191 34h74m-67-5v10m9-19v28m9-22v16m9-19v22m9-16v10m9-16v22m9-18v14"/></g>
+          <g stroke="#923b15" fill="none" stroke-width="4"><path d="M4 21H24L38 8H80"/><path opacity=".68" d="M97 21H117L131 8H173"/></g>
+        </svg>
+      </div>
+      <div class="ui-stack"><span>Reduced motion · 0 ms</span><div class="ui-panel ui-stack"><div class="ui-row"><b>Pitch off</b><span>Immediately</span></div><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+    </div>
+  why: "This studio chooses to skip even the fade. What matters is that Pitch off clears the guide and leaves the same unobstructed take."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-action">Hide pitch</span></div>
+      <div class="ui-stack"><span>Standard · 180 ms ease-in</span>
+        <svg class="ui-plot" viewBox="0 0 270 52" role="img" aria-label="The pitch guide fades out normally.">
+          <path fill="#eee9fa" d="M0 0h84v52H0zM93 0h84v52H93zM186 0h84v52h-84z"/>
+          <g stroke="var(--blue)" stroke-width="3"><path d="M5 34h74m-67-5v10m9-19v28m9-22v16m9-19v22m9-16v10m9-16v22m9-18v14M98 34h74m-67-5v10m9-19v28m9-22v16m9-19v22m9-16v10m9-16v22m9-18v14M191 34h74m-67-5v10m9-19v28m9-22v16m9-19v22m9-16v10m9-16v22m9-18v14"/></g>
+          <g stroke="#923b15" fill="none" stroke-width="4"><path d="M4 21H24L38 8H80"/><path opacity=".68" d="M97 21H117L131 8H173"/></g>
+        </svg>
+      </div>
+      <div class="ui-stack"><span>Reduced · 0 ms</span><div class="ui-panel ui-stack"><div class="ui-row"><b>Pitch off</b><span>1 s later</span></div>
+        <svg class="ui-plot" viewBox="0 0 280 56" role="img" aria-label="The brown pitch line remains across the take despite Pitch off."><use href="#studio-wave"/><path d="M0 32H64L88 12H172L192 28H280" fill="none" stroke="#923b15" stroke-width="5"/></svg>
+      </div></div>
+    </div>
+  risk: "Skipping the fade also skips removing the line, so the display contradicts Pitch off."
+- id: time-choreography
+  title: "Close the gap on both tracks together"
+  lead: "An editor cuts one silent bar from a live take. The vocal and bass clips start on the same beat and need to stay together."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" role="group" aria-labelledby="studio-cut-do-before">
+        <b id="studio-cut-do-before">1 · Before the cut</b>
+        <div class="ui-stack" style="grid-template-columns:4em minmax(0,1fr);align-items:center">
+          <span>Vocals</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="One bar of silence before the vocal clip.">
+            <g id="studio-cut-lane"><rect width="180" height="32" rx="4" fill="var(--well)"/><path d="M2 16H48" stroke="currentColor" stroke-dasharray="3 3"/></g>
+            <g id="studio-cut-voice" transform="translate(48)">
+              <rect x="1" y="1" width="130" height="30" rx="4" fill="var(--tag)" stroke="currentColor" stroke-width="2"/>
+              <use href="#studio-wave" x="4" y="3" width="124" height="26"/>
+            </g>
+          </svg>
+          <span>Bass</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Bass starts on the same beat as the vocals.">
+            <use href="#studio-cut-lane"/>
+            <g id="studio-cut-bass" transform="translate(48)">
+              <rect x="1" y="1" width="130" height="30" rx="4" fill="#d8f2ec" stroke="currentColor" stroke-width="2"/>
+              <path d="M4 16H128M7 5V27M12 7V25M17 9V23M22 11V21M27 13V19M32 14V18M47 6V26M52 9V23M57 11V21M62 13V19M67 14V18M87 5V27M92 7V25M97 9V23M102 11V21M107 13V19M112 14V18" stroke="#176553" stroke-width="3"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-cut-do-mid">
+        <b id="studio-cut-do-mid">2 · Halfway through</b>
+        <div class="ui-stack" style="grid-template-columns:4em minmax(0,1fr);align-items:center">
+          <span>Vocals</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Vocals have moved left half a bar."><use href="#studio-cut-lane"/><use href="#studio-cut-voice" x="-24"/></svg>
+          <span>Bass</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Bass has moved left half a bar too."><use href="#studio-cut-lane"/><use href="#studio-cut-bass" x="-24"/></svg>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-cut-do-end">
+        <b id="studio-cut-do-end">3 · At rest</b>
+        <div class="ui-stack" style="grid-template-columns:4em minmax(0,1fr);align-items:center">
+          <span>Vocals</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Vocals start at the cut."><use href="#studio-cut-lane"/><use href="#studio-cut-voice" x="-48"/></svg>
+          <span>Bass</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Bass starts at the cut."><use href="#studio-cut-lane"/><use href="#studio-cut-bass" x="-48"/></svg>
+        </div>
+      </div>
+    </div>
+  why: "The two leading edges travel together. Even halfway through the move, the editor can see that the tracks still line up."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" role="group" aria-labelledby="studio-cut-avoid-before">
+        <b id="studio-cut-avoid-before">1 · Before the cut</b>
+        <div class="ui-stack" style="grid-template-columns:4em minmax(0,1fr);align-items:center">
+          <span>Vocals</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="One bar of silence before the vocal clip."><use href="#studio-cut-lane"/><use href="#studio-cut-voice"/></svg>
+          <span>Bass</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Bass starts on the same beat as the vocals."><use href="#studio-cut-lane"/><use href="#studio-cut-bass"/></svg>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-cut-avoid-mid">
+        <b id="studio-cut-avoid-mid">2 · Halfway through</b>
+        <div class="ui-stack" style="grid-template-columns:4em minmax(0,1fr);align-items:center">
+          <span>Vocals</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Vocals have moved a full bar to the cut."><use href="#studio-cut-lane"/><use href="#studio-cut-voice" x="-48"/></svg>
+          <span>Bass</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Bass has not moved yet and appears a bar late."><use href="#studio-cut-lane"/><use href="#studio-cut-bass"/></svg>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-cut-avoid-end">
+        <b id="studio-cut-avoid-end">3 · At rest</b>
+        <div class="ui-stack" style="grid-template-columns:4em minmax(0,1fr);align-items:center">
+          <span>Vocals</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Vocals start at the cut."><use href="#studio-cut-lane"/><use href="#studio-cut-voice" x="-48"/></svg>
+          <span>Bass</span>
+          <svg class="ui-plot" viewBox="0 0 180 32" role="img" aria-label="Bass starts at the cut."><use href="#studio-cut-lane"/><use href="#studio-cut-bass" x="-48"/></svg>
+        </div>
+      </div>
+    </div>
+  risk: "Sliding the clips in sequence makes the bass look a bar late, even though the finished edit is in sync."
+- id: time-flashing
+  title: "Keep the recording light steady"
+  lead: "During a fast drum take, the recording display also shows a beat cue at 240 beats per minute."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><span class="ui-rec">REC</span><span>Drums · 240 bpm</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-stack"><span class="ui-label">One second · four beats</span>
+        <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="Beats one to four pass under a steady recording signal with no flashes.">
+          <g font-size="16" fill="currentColor" text-anchor="middle"><text x="30" y="19">1</text><text x="90" y="19">2</text><text x="150" y="19">3</text><text x="210" y="19">4</text></g>
+          <path stroke="#a81c32" stroke-width="5" d="M0 39H240"/><path stroke="currentColor" stroke-width="2" d="M30 49v10m60-10v10m60-10v10m60-10v10"/>
+        </svg>
+      </div>
+      <b>Steady REC · audio click</b>
+    </div>
+  why: "The drummer hears all four beats per second without a single flash across the recording view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><span style="background:#a81c32;padding:4px 8px;border-radius:4px">REC</span><span>Drums · 240 bpm</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-stack"><span class="ui-label">One second · four beats</span>
+        <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="The full recording view flashes from black to saturated red and back on each of four beats in one second.">
+          <g font-size="16" fill="currentColor" text-anchor="middle"><text x="30" y="19">1</text><text x="90" y="19">2</text><text x="150" y="19">3</text><text x="210" y="19">4</text></g>
+          <path fill="none" stroke="#a81c32" stroke-width="4" d="M0 57H20V30H40V57H80V30H100V57H140V30H160V57H200V30H220V57H240"/>
+        </svg>
+      </div>
+      <b>Full-screen red flash per beat</b>
+    </div>
+  risk: "At this tempo the entire view pulses from black to saturated red and back four times a second."
+- id: time-pause
+  title: "Freeze the mix notes while reading"
+  lead: "During playback a producer reads a collaborator’s note while new comments arrive automatically every two seconds."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Live notes</b><span class="ui-action">Pause updates</span></div>
+        <span class="ui-mono">0:42 · Lea</span>
+        <b>Soften the bass here.</b>
+        <span><u>Jump to 0:42</u></span>
+      </div>
+      <span class="ui-sub">2 seconds later · 1 new note arrives</span>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Paused</b><span class="ui-action">Resume updates</span></div>
+        <span class="ui-mono">0:42 · Lea</span>
+        <b>Soften the bass here.</b>
+        <span><u>Jump to 0:42</u></span>
+      </div>
+    </div>
+  why: "The producer can still jump to Lea’s bass cue while the next note waits."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Live notes</b><span class="ui-tag">Auto · every 2 s</span></div>
+      <div class="ui-box ui-stack"><span class="ui-mono">0:42 · Lea</span><b>Soften the bass here.</b><span class="ui-tag">Jump to 0:42</span></div>
+      <div class="ui-row"><span class="ui-sub">2 seconds later</span><b>Latest note</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-mono">2:16 · Ray</span><b>Bring up guitar.</b><span class="ui-tag">Jump to 2:16</span></div>
+    </div>
+  risk: "The incoming note replaces the jump target just as the producer reaches for 0:42."
+- id: time-limits
+  title: "Give the engineer another listen"
+  lead: "A temporary comparison of two vocal mixes closes after five minutes unless the engineer extends it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Compare vocals</b>
+        <span>Mix B · Room reverb</span>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-panel ui-stack"><b>Comparison closes in 30 s</b><span class="ui-action">Add 5 minutes</span><span class="ui-sub">10 extensions available</span></div>
+      <div class="ui-row"><span>After one tap</span><b class="ui-mono">5:30 left</b></div>
+    </div>
+  why: "A half-minute warning and ten one-tap extensions leave room to replay the same phrase."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Compare vocals</b><span class="ui-tag">B · Room reverb</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-panel ui-stack"><b>Comparison closes in 5 s</b><span class="ui-action">Add 5 minutes</span><span class="ui-sub">One extension only</span></div>
+      <div class="ui-row"><span>End of phrase</span><b>Comparison closed</b></div>
+    </div>
+  risk: "The comparison can close before a short vocal phrase ends. Even a quick response buys just one extension."
+- id: time-session-expiry
+  title: "Restore the right person’s release draft"
+  lead: "On a shared studio desk, Jo leaves a private release draft open and another engineer signs in before Jo returns."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Jo · Private release</b><span>Nightfall · Unpublished</span><span>After 30 minutes idle, we sign you out and clear the listening password.</span></div>
+      <div class="ui-panel ui-stack"><b>1 minute to sign-out</b><span>Listening password will be cleared.</span><span class="ui-action">Keep working</span></div>
+      <div class="ui-list">
+        <span class="ui-label">After sign-out</span>
+        <div class="ui-row"><b>Sam signs in</b><span>No drafts</span></div>
+        <div class="ui-stack"><b>Jo signs back in</b><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><span>Nightfall · Restored</span></div><span class="ui-field">Re-enter listening password</span></div>
+      </div>
+    </div>
+  why: "Only Jo gets the saved release back, with a clear prompt to replace the cleared password."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Jo · Private release</b><span>Nightfall · Unpublished</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">30 minutes later</span><b>Signed out</b><span class="ui-action">Sign in</span></div>
+      <div class="ui-stack ui-box"><b>Sam signs in</b><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><span>Nightfall · Restored</span></div><span>Jo’s private release</span><span class="ui-action">Preview mix</span></div>
+    </div>
+  risk: "Unconditional recovery exposes Jo’s unreleased mix to the next person at the desk."
+- id: time-indicator-delay
+  title: "Skip the busy cue for a cached take"
+  lead: "Switching takes loads one waveform in 70 ms and another in 210 ms, with a 300 ms minimum for any visible status strip."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Take 1 · Cached</b>
+        <span>Editable at 70 ms · No strip</span>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-stack">
+        <b>Take 2</b>
+        <table class="ui-table" aria-label="Take 2 after switching">
+          <thead><tr><th scope="col" class="ui-num">Time</th><th scope="col">Waveform</th><th scope="col">Status strip</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="ui-num">0 ms</th><td>—</td><td>Hidden</td></tr>
+            <tr><th scope="row" class="ui-num">100 ms</th><td>—</td><td class="ui-highlight">Loading…</td></tr>
+            <tr><th scope="row" class="ui-num">210 ms</th><td><b>Editable</b></td><td class="ui-highlight"><b>Ready</b></td></tr>
+            <tr><th scope="row" class="ui-num">400 ms</th><td><b>Editable</b></td><td>Hidden</td></tr>
+          </tbody>
+        </table>
+        <svg role="img" aria-label="Take 2 waveform, editable from 210 ms." class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave" transform="translate(280 0) scale(-1 1)"/></svg>
+      </div>
+    </div>
+  why: "Take 1 opens without a flicker; Take 2 is editable at 210 ms while the strip holds its space until 400 ms."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><div class="ui-row"><b>Take 1</b><span class="ui-tag">0 ms · Loading…</span></div><div class="ui-row"><span class="ui-mono">70 ms</span><b>Open</b></div><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div>
+      <div class="ui-stack"><b>Take 2</b>
+        <div class="ui-row ui-panel"><span class="ui-mono">0 ms</span><span>Loading…</span></div>
+        <div class="ui-row"><span class="ui-mono">210 ms</span><b>Open</b></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave" transform="translate(280 0) scale(-1 1)"/></svg>
+      </div>
+    </div>
+  risk: "Loading appears immediately for both takes. On the cached take the strip flashes for just 70 ms before disappearing."
+- id: time-interruption
+  title: "Keep an old export error off the new mix"
+  lead: "A producer cancels an upload of mix A, sends mix B instead and gets a late failure notice from A."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Send for review</div>
+      <table class="ui-table" aria-label="Upload history">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Upload event</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0:03</th><td>Mix A cancelled</td></tr>
+          <tr><th scope="row" class="ui-num">0:04</th><td>Sending mix B</td></tr>
+          <tr><th scope="row" class="ui-num">0:09</th><td>Mix B sent</td></tr>
+          <tr><th scope="row" class="ui-num">0:12</th><td>Mix A times out</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-stack">
+        <span class="ui-label">Still on screen at 0:12</span>
+        <div class="ui-stack ui-panel">
+          <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Mix B · Sent</b></div>
+          <span class="ui-action">Copy review link</span>
+        </div>
+      </div>
+    </div>
+  why: "Mix B’s working link stays available even after the cancelled upload reports a timeout."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Send for review</div>
+      <div class="ui-list">
+        <div class="ui-row"><span class="ui-mono">0:03</span><span>Mix A · Cancelled</span></div>
+        <div class="ui-row"><span class="ui-mono">0:04</span><span>Mix B · Sending</span></div>
+        <div class="ui-row"><span class="ui-mono">0:09</span><b>Mix B · Sent</b></div>
+      </div>
+      <div class="ui-stack ui-panel"><span class="ui-sub">0:12 · A times out</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b class="ui-bad">Mix B · Failed</b></div><span class="ui-action">Retry upload</span></div>
+    </div>
+  risk: "Mix A’s error replaces the success message for B, inviting a duplicate upload."

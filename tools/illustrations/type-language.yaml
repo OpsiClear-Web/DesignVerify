@@ -1,0 +1,400 @@
+- id: type-tracking
+  title: "Space letters by their role"
+  lead: "The figures beside this ticket show the letter spacing for the label, destination and seat assignment."
+  do: |-
+    <div class="sample ui" style="border-top:5px solid var(--blue)">
+      <div class="ui-row"><b style="letter-spacing:.06em;color:var(--blue)">RESERVED</b><span class="ui-mono">+0.06em</span></div>
+      <div class="ui-row"><b style="font-size:1.875rem;letter-spacing:-.02em">Kyoto</b><span class="ui-mono">−0.02em</span></div>
+      <div class="ui-row" style="border-top:1px dashed #9caac0;padding-top:10px"><span>Car 6 · Seat 4A</span><span class="ui-mono">normal</span></div>
+    </div>
+  why: "A little air separates the capitals, the large name pulls together and the seat line reads normally."
+  avoid: |-
+    <div class="sample ui" style="border-top:5px solid var(--blue)">
+      <div class="ui-row"><b style="letter-spacing:-.08em;color:var(--blue)">RESERVED</b><span class="ui-mono">−0.08em</span></div>
+      <div class="ui-row"><b style="font-size:1.875rem;letter-spacing:.12em">Kyoto</b><span class="ui-mono">+0.12em</span></div>
+      <div class="ui-row" style="border-top:1px dashed #9caac0;padding-top:10px"><span style="letter-spacing:.09em">Car 6 · Seat 4A</span><span class="ui-mono">+0.09em</span></div>
+    </div>
+  risk: "The capitals crowd each other while wide gaps break up Kyoto and the seat details."
+
+- id: type-glyph-conventions
+  title: "Distinguish a journey from code"
+  lead: "A timetable editor previews a route imported from a plain-text feed."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-label">Feed</span><span class="ui-mono" style="font-variant-ligatures:none">TYO -&gt; KYO</span></div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
+        <span>Hikari · 08:12 · Car 3</span>
+        <div class="ui-line"><span aria-hidden="true" style="width:1em;height:1em;border:2px solid var(--blue);border-right-color:transparent;border-radius:50%"></span><span>Finding seats…</span></div>
+      </div>
+    </div>
+  why: "The rider sees one arrow, spaced dots and an ellipsis while the feed keeps its two-character operator."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-label">Feed</span><span class="ui-mono">TYO → KYO</span></div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo -&gt; Kyoto</span></div>
+        <span>Hikari·08:12·Car 3</span>
+        <div class="ui-line"><span aria-hidden="true" style="width:1em;height:1em;border:2px solid var(--blue);border-right-color:transparent;border-radius:50%"></span><span>Finding seats...</span></div>
+      </div>
+    </div>
+  risk: "The journey reads like raw code, the fields run together and the feed loses its ASCII arrow."
+
+- id: type-tabular-numerals
+  title: "Keep the minutes in line"
+  lead: "A traveller scans Kyoto’s departures. The blue guide marks the colon in the first time."
+  do: |-
+    <div class="sample ui" style="background:var(--ink);color:white">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Kyoto departures</b></div>
+      <svg class="ui-plot" viewBox="0 0 260 116" role="img" aria-label="08:08 Nara, 11:11 Osaka, 18:18 Tokyo. All three colons sit on the blue guide.">
+        <rect x="36" width="12" height="116" rx="6" fill="#345696"/>
+        <path d="M0 38H260M0 78H260" stroke="#47526a"/>
+        <g fill="white" font-size="26" font-weight="600" style="font-variant-numeric:tabular-nums">
+          <text y="28" textLength="84" lengthAdjust="spacingAndGlyphs">08:08</text><text y="68" textLength="84" lengthAdjust="spacingAndGlyphs">11:11</text><text y="108" textLength="84" lengthAdjust="spacingAndGlyphs">18:18</text>
+        </g>
+        <g fill="white" font-size="20" text-anchor="end"><text x="258" y="26">Nara</text><text x="258" y="66">Osaka</text><text x="258" y="106">Tokyo</text></g>
+      </svg>
+    </div>
+  why: "Equal-width digits put every colon on the guide, even in 11:11."
+  avoid: |-
+    <div class="sample ui" style="background:var(--ink);color:white">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Kyoto departures</b></div>
+      <svg class="ui-plot" viewBox="0 0 260 116" role="img" aria-label="08:08 Nara, 11:11 Osaka, 18:18 Tokyo. Narrow ones pull the colons left of the guide.">
+        <rect x="36" width="12" height="116" rx="6" fill="#345696"/>
+        <path d="M0 38H260M0 78H260" stroke="#47526a"/>
+        <g fill="white" font-size="26" font-weight="600" style="font-variant-numeric:proportional-nums">
+          <text y="28" textLength="84" lengthAdjust="spacingAndGlyphs">08:08</text><text y="68" textLength="56" lengthAdjust="spacingAndGlyphs">11:11</text><text y="108" textLength="70" lengthAdjust="spacingAndGlyphs">18:18</text>
+        </g>
+        <g fill="white" font-size="20" text-anchor="end"><text x="258" y="26">Nara</text><text x="258" y="66">Osaka</text><text x="258" y="106">Tokyo</text></g>
+      </svg>
+    </div>
+  risk: "Narrow ones pull the minutes to a different starting point on each row."
+
+- id: type-mono-scale
+  title: "Match the height of lowercase letters"
+  lead: "The enlarged letters show the station log’s lowercase x. Its height is 50% of the text size in sans and 40% of the code size in monospace."
+  do: |-
+    <div class="sample ui">
+      <p class="ui-box" style="font-size:1rem;font-size-adjust:.5">Find <span style="font-family:var(--mono);font-size:1.25em;font-size-adjust:.4;color:var(--blue)">exit_w</span> in logs.</p>
+      <div class="ui-stack">
+        <svg class="ui-plot" viewBox="0 0 256 56" role="img" aria-label="Enlarged lowercase x in sans and monospace, both reaching the upper guide.">
+          <path d="M0 8H256M0 48H256" stroke="#7385a3" stroke-dasharray="4 3"/>
+          <path fill="currentColor" d="M43 8H54L63 22L72 8H83L69 28L83 48H72L63 34L54 48H43L57 28Z"/>
+          <path fill="var(--blue)" d="M174 8H184L193 22L202 8H212L199 28L212 48H202L193 34L184 48H174L187 28Z"/>
+        </svg>
+        <div class="ui-grid" style="text-align:center"><span>Sans · 16 px</span><span style="color:var(--blue)">Mono · 20 px</span></div>
+      </div>
+    </div>
+  why: "At 16 × 0.5 and 20 × 0.4, both lowercase letters reach the same 8 px height."
+  avoid: |-
+    <div class="sample ui">
+      <p class="ui-box" style="font-size:1rem;font-size-adjust:.5">Find <span style="font-family:var(--mono);font-size:1em;font-size-adjust:.4;color:var(--blue)">exit_w</span> in logs.</p>
+      <div class="ui-stack">
+        <svg class="ui-plot" viewBox="0 0 256 56" role="img" aria-label="Enlarged lowercase x in both fonts. The monospace letter falls short of the upper guide.">
+          <path d="M0 8H256M0 48H256" stroke="#7385a3" stroke-dasharray="4 3"/>
+          <path fill="currentColor" d="M43 8H54L63 22L72 8H83L69 28L83 48H72L63 34L54 48H43L57 28Z"/>
+          <path fill="var(--blue)" transform="translate(38.6 9.6) scale(.8)" d="M174 8H184L193 22L202 8H212L199 28L212 48H202L193 34L184 48H174L187 28Z"/>
+        </svg>
+        <div class="ui-grid" style="text-align:center"><span>Sans · 16 px</span><span style="color:var(--blue)">Mono · 16 px</span></div>
+      </div>
+    </div>
+  risk: "The same nominal size gives the code only 6.4 px of lowercase height beside 8 px of prose."
+
+- id: type-title-priority
+  title: "Shorten the date before the destination"
+  lead: "Two saved trips leave Kyoto on the same Saturday."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-label">Saved trips</span>
+      <p class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nara</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Saturday 4 April</span></p>
+      <p class="ui-line" style="padding-inline:var(--md);flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nagoya</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Saturday 4 April</span></p>
+      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → Nara · Saturday 4 April</b></div>
+    </div>
+  why: "Only the date shortens when space runs out. The preview shows the full date for the highlighted trip."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">Saved trips</span>
+      <p class="ui-box ui-focus"><b>Kyoto → N…</b> · Sat 4 Apr</p>
+      <p style="padding:0 10px"><b>Kyoto → N…</b> · Sat 4 Apr</p>
+      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → N… · Sat 4 Apr</b></div>
+    </div>
+  risk: "The trips look identical, and opening the preview still cannot tell Nara from Nagoya."
+
+- id: type-path-truncation
+  title: "Keep the fork in the path"
+  lead: "A station designer needs the lift drawing for Kyoto’s east gate, not the west gate."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6V4h7l3 3h10v13H2V6ZM2 10h20" stroke-width="1.8"/></svg><b>Gate drawings</b></div>
+      <div class="ui-stack ui-mono"><span style="color:var(--blue)">Rail/…/<b>East</b>/lift.svg ✓</span><span>Rail/…/<b>West</b>/lift.svg</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Selected path</span><span class="ui-mono">Rail/<wbr>Kyoto/<wbr>Gates/<wbr>East/<wbr>lift.svg</span></div>
+    </div>
+  why: "The root and file stay visible, East distinguishes the copy and selection restores every folder."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6V4h7l3 3h10v13H2V6ZM2 10h20" stroke-width="1.8"/></svg><b>Gate drawings</b></div>
+      <div class="ui-stack ui-mono"><span style="color:var(--blue)">Rail/Kyoto/Gates/…</span><span>Rail/Kyoto/Gates/…</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Selected path</span><span class="ui-mono">Rail/Kyoto/Gates/…</span></div>
+    </div>
+  risk: "Cutting off the tail hides both the gate and the file, even after selection."
+
+- id: type-grapheme-integrity
+  title: "Erase one whole letter"
+  lead: "A rider presses Backspace after the last ō in a trip name, typed as o plus a combining bar."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-label">Rename trip</span>
+      <p class="ui-field" style="font-size:1.25rem">To&#x304;ky<span style="background:#dce8ff;border-right:2px solid var(--blue)">o&#x304;</span> Bay</p>
+      <div class="ui-line" style="justify-content:center"><span aria-hidden="true">↓</span><span class="ui-key">Backspace</span><span>× 1</span></div>
+      <p class="ui-field" style="font-size:1.25rem"><span style="border-right:2px solid var(--blue)">To&#x304;ky</span> Bay</p>
+    </div>
+  why: "One press removes the base letter and its bar together, leaving both neighbours intact."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">Rename trip</span>
+      <p class="ui-field" style="font-size:1.25rem">To&#x304;ky<span style="background:#dce8ff;border-right:2px solid var(--blue)">o&#x304;</span> Bay</p>
+      <div class="ui-line" style="justify-content:center"><span aria-hidden="true">↓</span><span class="ui-key">Backspace</span><span>× 1</span></div>
+      <p class="ui-field" style="font-size:1.25rem">To&#x304;ky<span style="background:#ffe4d9;border-right:2px solid var(--blue)">o</span> Bay</p>
+    </div>
+  risk: "Removing only the bar silently changes ō to o instead of deleting the letter."
+
+- id: type-pill-labels
+  title: "Let the seat badge grow"
+  lead: "The same reservation appears in English and in German with larger text."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5l2 10h9v4H7L4 3ZM5 21l3-4m11 4-3-4" stroke-width="2" stroke-linejoin="round"/></svg><b>Car 6 · Seat 4A</b></div>
+      <div class="ui-list">
+        <div class="ui-row"><span>English</span><span class="ui-tag" style="border-radius:2em;font-size:.875rem;padding:5px 12px"><span>Reserved</span></span></div>
+        <div class="ui-row"><span>German · 150%</span><span class="ui-tag" lang="de" style="border-radius:2em;font-size:1.3125rem;padding:5px 12px;max-width:100%"><span>Platz reserviert</span></span></div>
+      </div>
+    </div>
+  why: "The English label stays compact while the wider German pill moves to a fresh line when needed."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5l2 10h9v4H7L4 3ZM5 21l3-4m11 4-3-4" stroke-width="2" stroke-linejoin="round"/></svg><b>Car 6 · Seat 4A</b></div>
+      <div class="ui-list">
+        <div class="ui-row"><span>English</span><span class="ui-tag" style="border-radius:2em;font-size:.875rem;padding:5px 12px;width:6.5rem;justify-content:center"><span>Reserved</span></span></div>
+        <div class="ui-row"><span>German · 150%</span><span class="ui-tag" lang="de" style="border-radius:2em;font-size:1.3125rem;padding:5px 12px;width:6.5rem;justify-content:center"><span>Platz…</span></span></div>
+      </div>
+    </div>
+  risk: "The fixed pill leaves the German word for seat but loses the word that confirms the reservation."
+
+- id: type-error-wrap
+  title: "Keep the recovery step visible"
+  lead: "A rider tries to change an Osaka booking after online changes close."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">08:17 · Osaka</b><span>Car 6</span></div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px">
+        <b class="ui-bad">Online changes closed</b>
+        <p>Show this ticket at the east counter before 08:17.</p>
+      </div>
+      <span class="ui-action"><span>Show ticket</span></span>
+    </div>
+  why: "The instruction wraps to keep both the counter and the deadline in view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">08:17 · Osaka</b><span>Car 6</span></div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px">
+        <b class="ui-bad">Online changes closed</b>
+        <p>Show this ticket at…</p>
+      </div>
+      <span class="ui-action"><span>Show ticket</span></span>
+    </div>
+  risk: "The button opens the ticket, but the rider has lost where and when to present it."
+
+- id: type-zoom-slots
+  title: "Give map labels regular zoom steps"
+  lead: "A map editor compares the Kyoto label at three successive zoom settings."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-label">Map zoom</span><span class="ui-sub">Far → near</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><div class="ui-line"><svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M0 25H12L32 5H44" stroke="var(--blue)" stroke-width="3" fill="none"/><circle cx="22" cy="15" r="5" fill="white" stroke="var(--blue)" stroke-width="3"/></svg><b style="font-size:16px">Kyoto</b></div><span class="ui-mono">16 px</span></div>
+        <div class="ui-row"><div class="ui-line"><svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M0 28H9L35 2H44" stroke="var(--blue)" stroke-width="4" fill="none"/><circle cx="22" cy="15" r="6" fill="white" stroke="var(--blue)" stroke-width="3"/></svg><b style="font-size:20px">Kyoto</b></div><span class="ui-mono">20 px</span></div>
+        <div class="ui-row"><div class="ui-line"><svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M7 30L37 0" stroke="var(--blue)" stroke-width="5"/><circle cx="22" cy="15" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/></svg><b style="font-size:25px">Kyoto</b></div><span class="ui-mono">25 px</span></div>
+      </div>
+    </div>
+  why: "The fixed sizes 16, 20 and 25 px give this map a consistent 1.25× step."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-label">Map zoom</span><span class="ui-sub">Far → near</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><div class="ui-line"><svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M0 25H12L32 5H44" stroke="var(--blue)" stroke-width="3" fill="none"/><circle cx="22" cy="15" r="5" fill="white" stroke="var(--blue)" stroke-width="3"/></svg><b style="font-size:16px">Kyoto</b></div><span class="ui-mono">16 px</span></div>
+        <div class="ui-row"><div class="ui-line"><svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M0 28H9L35 2H44" stroke="var(--blue)" stroke-width="4" fill="none"/><circle cx="22" cy="15" r="6" fill="white" stroke="var(--blue)" stroke-width="3"/></svg><b style="font-size:17px">Kyoto</b></div><span class="ui-mono">17 px</span></div>
+        <div class="ui-row"><div class="ui-line"><svg width="44" height="30" viewBox="0 0 44 30" aria-hidden="true"><path d="M7 30L37 0" stroke="var(--blue)" stroke-width="5"/><circle cx="22" cy="15" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/></svg><b style="font-size:25px">Kyoto</b></div><span class="ui-mono">25 px</span></div>
+      </div>
+    </div>
+  risk: "The jump from 17 to 25 px puts almost all the growth into the last step."
+
+- id: type-optical-centre
+  title: "Align the arrow with the capitals"
+  lead: "The dashed line marks the centre of a Kyoto exit sign."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto Station</b><span class="ui-sub">East hall</span></div>
+      <svg class="ui-plot" viewBox="0 0 264 100" role="img" aria-label="Exit right. The centreline passes through the middle of both the letters and the arrow.">
+        <rect x="6" y="8" width="252" height="84" rx="10" fill="var(--blue)"/>
+        <path d="M53 35H32V65H53M32 50H50M68 35L90 65M68 65L90 35M108 35V65M125 35H151M138 35V65" stroke="white" stroke-width="6" stroke-linecap="square" fill="none"/>
+        <path d="M184 50H230M213 33L230 50L213 67" stroke="white" stroke-width="6" fill="none"/>
+        <path d="M0 50H264" stroke="#ffd467" stroke-width="2" stroke-dasharray="5 4"/>
+      </svg>
+    </div>
+  why: "The middle bar of the E and the shaft of the arrow sit on the same line."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto Station</b><span class="ui-sub">East hall</span></div>
+      <svg class="ui-plot" viewBox="0 0 264 100" role="img" aria-label="Exit right. The capitals sit higher than the arrow and the sign’s centreline.">
+        <rect x="6" y="8" width="252" height="84" rx="10" fill="var(--blue)"/>
+        <path transform="translate(0 -8)" d="M53 35H32V65H53M32 50H50M68 35L90 65M68 65L90 35M108 35V65M125 35H151M138 35V65" stroke="white" stroke-width="6" stroke-linecap="square" fill="none"/>
+        <path d="M184 50H230M213 33L230 50L213 67" stroke="white" stroke-width="6" fill="none"/>
+        <path d="M0 50H264" stroke="#ffd467" stroke-width="2" stroke-dasharray="5 4"/>
+      </svg>
+    </div>
+  risk: "Centring the text box alone can leave the visible word floating above the arrow."
+
+- id: type-scripts
+  title: "Leave room for marks and translations"
+  lead: "The dashed edges show how much space a station display gives each version of a transfer notice."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Change at Kyoto</b></div>
+      <p lang="vi" style="position:relative;font-size:1.125rem;line-height:1.8"><span aria-hidden="true" style="position:absolute;inset:0;border-block:1px dashed #71829d"></span>Đổi tàu ở Kyoto</p>
+      <p lang="ar" dir="rtl" style="position:relative;font-size:1.125rem;line-height:1.8"><span aria-hidden="true" style="position:absolute;inset:0;border-block:1px dashed #71829d"></span>بَدِّل القِطار في كيوتو</p>
+      <p lang="de" style="border-block:1px dashed #71829d;padding:5px 0;font-size:1rem">Bitte wechseln Sie in Kyoto den Zug.</p>
+    </div>
+  why: "The frames clear the Vietnamese and Arabic marks, and the German instruction names both the station and what to change."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Change at Kyoto</b></div>
+      <p lang="vi" style="position:relative;font-size:1.125rem;line-height:1.8"><span aria-hidden="true" style="position:absolute;inset:.5em 0;border-block:1px dashed var(--red)"></span>Đổi tàu ở Kyoto</p>
+      <p lang="ar" dir="rtl" style="position:relative;font-size:1.125rem;line-height:1.8"><span aria-hidden="true" style="position:absolute;inset:.5em 0;border-block:1px dashed var(--red)"></span>بَدِّل القِطار في كيوتو</p>
+      <p lang="de" style="border-block:1px dashed var(--red);padding:5px 0;font-size:1rem">Bitte wechseln Sie in…</p>
+    </div>
+  risk: "Shallow frames cross the vowel marks, and the German notice cuts off before it names Kyoto."
+
+- id: type-language
+  title: "Keep language cues through updates"
+  lead: "A language inspector shows the codes reported to a screen reader before and after a platform change on an English departures page."
+  do: |-
+    <div class="sample ui" lang="en">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke-width="2" stroke-linecap="round"/></svg><span>Reader language</span></div>
+      <div class="ui-stack"><span class="ui-label">Page default</span><div class="ui-row"><b>Train to Nara</b><span class="ui-mono">en</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Previous notice</span><div class="ui-row"><span lang="fr">Départ voie 4.</span><span class="ui-mono">fr</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Live update</span><div class="ui-row"><b lang="fr">Départ voie 6.</b><span class="ui-mono">fr</span></div></div>
+    </div>
+  why: "The new announcement keeps its French cue so a screen reader can switch from the page’s English voice."
+  avoid: |-
+    <div class="sample ui" lang="en">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke-width="2" stroke-linecap="round"/></svg><span>Reader language</span></div>
+      <div class="ui-row"><b>Train to Nara</b><span class="ui-key">en</span></div>
+      <div class="ui-row"><span lang="fr">Départ voie 4.</span><span class="ui-key">fr</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Live update</span><div class="ui-row"><b lang="fr">Départ voie 6.</b><span class="ui-key">en</span></div></div>
+    </div>
+  risk: "The inspector shows an English code for the replacement notice even though the words are still French."
+
+- id: type-local-formats
+  title: "Keep the booking in one locale"
+  lead: "A Berlin agent enters 12,500 yen for a train leaving Tokyo at 18:40 on 4 May."
+  do: |-
+    <div class="sample ui" lang="de-DE">
+      <div class="ui-row"><b class="ui-title">Tokio → Kyoto</b><span class="ui-mono">de-DE</span></div>
+      <div class="ui-stack"><span class="ui-sub">Fahrpreis</span><div class="ui-field ui-row"><span class="ui-mono">12.500</span><b>JPY</b></div></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Abfahrt</span><b>04.05.2026</b></div>
+        <div class="ui-row"><span>Uhrzeit</span><b>18:40 JST</b></div>
+        <div class="ui-row"><span>Gesamt</span><b>12.500 JPY</b></div>
+      </div>
+    </div>
+  why: "The period groups thousands, the day comes first and JST ties the departure to Japan."
+  avoid: |-
+    <div class="sample ui" lang="de-DE">
+      <div class="ui-row"><b class="ui-title">Tokio → Kyoto</b><span class="ui-mono">de-DE</span></div>
+      <div class="ui-stack"><span class="ui-sub">Fahrpreis</span><div class="ui-field ui-row"><span class="ui-mono">12,500</span><b>JPY</b></div></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Abfahrt</span><b>05/04/2026</b></div>
+        <div class="ui-row"><span>Uhrzeit</span><b>6:40 PM</b></div>
+        <div class="ui-row"><span>Gesamt</span><b>¥12,500</b></div>
+      </div>
+    </div>
+  risk: "A German reader could take the comma for a decimal and the date for 5 April, with no zone to anchor the time."
+
+- id: type-bidirectional
+  title: "Keep the car number in place"
+  lead: "A crew member checks the same seat-plan path in English and Arabic."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8M8 16h8" stroke-width="1.8"/></svg><b>Car 12 · Seat plan</b></div>
+      <div class="ui-box ui-stack" lang="en" dir="ltr"><span class="ui-sub">English</span><p>File: <bdi class="ui-mono" dir="ltr">12/KY-B</bdi> (copy)</p></div>
+      <div class="ui-panel ui-stack" lang="ar" dir="rtl"><span class="ui-sub">العربية</span><p>ملف: <bdi class="ui-mono" dir="ltr">12/KY-B</bdi> (نسخة)</p></div>
+    </div>
+  why: "Isolating the path as left-to-right keeps 12 first, even in a right-to-left Arabic sentence."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8M8 16h8" stroke-width="1.8"/></svg><b>Car 12 · Seat plan</b></div>
+      <div class="ui-box ui-stack" lang="en" dir="ltr"><span class="ui-sub">English</span><p>File: <bdi class="ui-mono" dir="ltr">12/KY-B</bdi> (copy)</p></div>
+      <div class="ui-panel ui-stack" lang="ar" dir="rtl"><span class="ui-sub">العربية</span><p>ملف: <span class="ui-mono">12/KY-B</span> (نسخة)</p></div>
+    </div>
+  risk: "Without isolation, the Arabic sentence puts 12 on the other side of the slash, even though the file path hasn’t changed."
+
+- id: type-user-scaling
+  title: "Keep the pass within reach"
+  lead: "A rider opens a pass with larger text and, separately, in a narrow phone layout."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Text at 200%</span><span class="ui-action" style="font-size:1.75rem;line-height:1.2"><span>Show pass</span></span></div>
+      <div class="ui-stack">
+        <span class="ui-label">320 CSS px wide</span>
+        <div class="ui-box ui-stack" style="gap:8px"><div class="ui-row"><b>Hikari 511</b><span>Seat 4A</span></div><span class="ui-action"><span>Show pass</span></span></div>
+      </div>
+    </div>
+  why: "The button grows with the lettering, and the narrow layout moves it below the seat."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Text at 200%</span><span class="ui-action" style="font-size:1.75rem;line-height:1.2"><span>Show…</span></span></div>
+      <div class="ui-stack">
+        <span class="ui-label">320 CSS px wide</span>
+        <div class="ui-box ui-stack" style="gap:10px">
+          <div class="ui-row"><b>Hikari 511</b><span>Seat 4A</span><span class="ui-action" style="padding-inline:6px;border-radius:6px 0 0 6px"><span>Sh…</span></span></div>
+          <div aria-hidden="true" style="height:7px;background:var(--line);border-radius:5px"><div style="width:63%;height:100%;border-radius:5px;background:#71829d"></div></div>
+        </div>
+      </div>
+    </div>
+  risk: "The enlarged label loses the word pass, while the narrow view pushes the action off to the right."
+
+- id: type-zoom-floor
+  title: "Summarise the line at a distance"
+  lead: "Station names use the card title style, with a minimum of 16 CSS px. Fitting the whole route puts them in the 14 px slot."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Tokyo → Osaka</b><span class="ui-tag">14 px slot</span></div>
+      <svg class="ui-plot" viewBox="0 0 264 98" role="img" aria-label="Overview of the route with four station markers and one large label: 4 stations.">
+        <rect width="264" height="98" rx="8" fill="#dbeaff"/>
+        <path fill="#f3f4eb" d="M0 0H264V55L241 48L229 63L218 52L190 77L185 59L144 81L130 71L113 87L91 73L58 98H20L16 89L0 91Z"/>
+        <path d="M0 54H40L79 15H167L205 53H224M121 0V29L145 53H190M24 74L52 46H100" stroke="#c5ced6" stroke-width="3" fill="none"/>
+        <path d="M24 74H58L79 53H145L174 24H235" stroke="var(--blue)" stroke-width="5" fill="none"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="24" cy="74" r="6"/><circle cx="79" cy="53" r="5"/><circle cx="145" cy="53" r="5"/><circle cx="235" cy="24" r="6"/></g>
+        <rect x="8" y="6" width="122" height="31" rx="7" fill="var(--ink)"/><text x="69" y="29" text-anchor="middle" font-weight="600" font-size="20" fill="white">4 stations</text>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Selected at the 14 px slot</span><b style="font-size:16px;text-wrap:balance">Tokyo → Nagoya → Kyoto → Osaka</b></div>
+      <div class="ui-stack">
+        <span class="ui-sub">18 px slot · Station labels</span>
+        <div class="ui-route" style="font-size:18px"><span>Tokyo → Nagoya</span><span>→ Kyoto → Osaka</span></div>
+      </div>
+    </div>
+  why: "Selecting “4 stations” reveals the route without zooming. The first slot large enough for individual station labels is 18 px."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Tokyo → Osaka</b><span class="ui-tag">14 px slot</span></div>
+      <svg class="ui-plot" viewBox="0 0 264 98" role="img" aria-label="Overview with Tokyo, Nagoya, Kyoto and Osaka labelled below the card title minimum instead of a summary.">
+        <rect width="264" height="98" rx="8" fill="#dbeaff"/>
+        <path fill="#f3f4eb" d="M0 0H264V55L241 48L229 63L218 52L190 77L185 59L144 81L130 71L113 87L91 73L58 98H20L16 89L0 91Z"/>
+        <path d="M0 54H40L79 15H167L205 53H224M121 0V29L145 53H190M24 74L52 46H100" stroke="#c5ced6" stroke-width="3" fill="none"/>
+        <path d="M24 74H58L79 53H145L174 24H235" stroke="var(--blue)" stroke-width="5" fill="none"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="24" cy="74" r="6"/><circle cx="79" cy="53" r="5"/><circle cx="145" cy="53" r="5"/><circle cx="235" cy="24" r="6"/></g>
+        <g font-size="14" text-anchor="middle" fill="var(--ink)"><text x="24" y="94">Osaka</text><text x="79" y="40">Kyoto</text><text x="145" y="74">Nagoya</text><text x="235" y="13">Tokyo</text></g>
+      </svg>
+      <div class="ui-stack"><span class="ui-label">On selection</span><b class="ui-title">Tokyo → Nagoya → Kyoto → Osaka</b></div>
+    </div>
+  risk: "At 14 px the names fit, but they fall below the card title minimum and leave the rider without a readable summary."

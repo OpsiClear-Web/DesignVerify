@@ -1,0 +1,381 @@
+- id: state-search-semantics
+  title: "Count clips, not mentions"
+  lead: "Search approved Nightfall clips for ECHO while the editor is still loading the last track."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Nightfall · Clip names and notes</b>
+        <div class="ui-field ui-row"><b>ECHO</b><span class="ui-tag">Approved</span></div>
+        <span class="ui-sub">Any part · ignores case and accents</span>
+      </div>
+      <div class="ui-stack">
+        <b>2 clips so far</b>
+        <div class="ui-panel ui-stack">
+          <b>▾ Vocals · 1</b>
+          <span>V8 · <mark>Écho</mark>es</span>
+          <span class="ui-sub">Note: Keep the <mark>echo</mark></span>
+        </div>
+        <div class="ui-row"><b>▸ Guitar · 1</b><u>Reveal clip</u></div>
+      </div>
+      <div class="ui-stack ui-sub"><span>3 of 4 tracks searched</span><span>Searching Bass…</span></div>
+    </div>
+  why: "V8 counts once despite two hits, Guitar has another clip to reveal, and Bass may still add more."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-field ui-row"><b>ECHO</b><span class="ui-tag">Approved</span></div>
+      <b>3 clips</b>
+      <div class="ui-panel ui-stack">
+        <b>▾ Vocals · 2</b>
+        <span>V8 · Échoes</span>
+        <span>V8 · Keep the echo</span>
+      </div>
+      <b>▸ Guitar</b>
+    </div>
+  risk: "A note looks like a second take, and the count appears final even though Bass hasn’t loaded."
+
+- id: state-active-filters
+  title: "Widen the tempo range without losing the beat"
+  lead: "Look for a house kick loop, then drop the tempo limit when the sample browser comes up empty."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-field ui-row"><b>kick</b><span>Length ↑</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>No loops</b><span>Filters ▸</span></div>
+        <div class="ui-line"><span class="ui-secondary">House ×</span><span class="ui-secondary ui-focus">90–95 BPM ×</span></div>
+      </div>
+      <div class="ui-line">Click × or press <span class="ui-key">Space</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After removing 90–95 BPM</span>
+        <div class="ui-row"><b>kick · 2 loops</b><span>Length ↑</span></div>
+        <span class="ui-secondary">House ×</span>
+        <div class="ui-list">
+          <div class="ui-stack">
+            <div class="ui-row"><b>Hollow kick</b><span>120 BPM · 2 s</span></div>
+            <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+          </div>
+          <div class="ui-row"><b>Deep kick</b><span>120 BPM · 4 s</span></div>
+        </div>
+      </div>
+    </div>
+  why: "Removing just the BPM chip reveals two house loops, with the shorter audition first."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-field ui-row"><b>kick</b><span>Length ↑</span></div>
+      <div class="ui-row"><b>No loops</b><span>Filters ▸</span></div>
+      <div class="ui-panel ui-stack">
+        <b>Try another sound</b>
+        <span class="ui-action ui-focus">Clear search</span>
+      </div>
+      <div class="ui-field ui-row"><span class="ui-sub">Search loops</span><span>Length ↑</span></div>
+      <div class="ui-row"><b>Soft hats</b><span>90 BPM · 8 s</span></div>
+    </div>
+  risk: "The hidden tempo limit stays in force while Clear search removes the instrument the producer wanted."
+
+- id: state-sort-stability
+  title: "Keep cues in order at the same beat"
+  lead: "A collaborator adds a count-in marker while you step through two cues at the chorus."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Time ↑ · Cue number ↑</div>
+      <div class="ui-stack">
+        <span class="ui-label">Before sync</span>
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Synced · 1 new cue</span>
+        <div class="ui-row"><span class="ui-mono">01:10</span><span>#9 · Count in</span></div>
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
+      </div>
+    </div>
+  why: "Cue numbers break the tie at 01:12, so stepping forward from Lights still lands on Choir."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Time ↑</div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Synced · 1 new cue</span>
+        <div class="ui-row"><span class="ui-mono">01:10</span><span>#9 · Count in</span></div>
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
+        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
+      </div>
+    </div>
+  risk: "Sync reverses the chorus pair, so advancing from Lights now skips the choir entrance."
+
+- id: state-reversible-canvas
+  title: "Get back from a close-up of the gate"
+  lead: "Align the noise gate with the EQ in a six-module vocal chain, then inspect the final limiter."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal chain · 250%</b><span class="ui-tag">Snap on</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 144" role="img" aria-label="A horizontal snap line aligns Gate and EQ. The map shows this view near the start of six connected modules, with the limiter at the far right.">
+        <rect width="280" height="144" fill="#f4f1fb" rx="8"/>
+        <path d="M0 47H280" stroke="currentColor" stroke-width="3"/>
+        <g fill="white" stroke="currentColor" stroke-width="1.5"><rect x="29" y="20" width="92" height="54" rx="7"/><rect x="157" y="20" width="92" height="54" rx="7"/></g>
+        <path d="M6 20H274" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <g font-size="18" font-weight="700" fill="currentColor" text-anchor="middle"><text x="75" y="54">Gate</text><text x="203" y="54">EQ</text></g>
+        <rect x="10" y="92" width="260" height="42" rx="6" fill="white" stroke="#948da8"/>
+        <path d="M30 113H250" stroke="currentColor" stroke-width="2"/>
+        <path d="M22 113h20m23 0h20m23 0h20m23 0h20m23 0h20" stroke="#7b7588" stroke-width="14"/>
+        <rect x="237" y="104" width="20" height="18" fill="var(--blue)"/>
+        <rect x="56" y="98" width="81" height="30" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
+      </svg>
+      <b>Selected: Limiter · 6 of 6</b>
+      <div class="ui-line"><span class="ui-action">Fit selection</span><span class="ui-secondary">Reset view</span></div>
+    </div>
+  why: "The dashed guide lines up the effects; the map locates the limiter and Reset restores the whole chain."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal chain · 250%</b><span class="ui-tag">− &nbsp; +</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 144" role="img" aria-label="Only Gate and EQ are visible. Their ports are slightly out of line and cables run out of both sides of the view.">
+        <rect width="280" height="144" fill="#f4f1fb" rx="8"/>
+        <path d="M0 47H121L157 54H280" stroke="currentColor" stroke-width="3"/>
+        <g fill="white" stroke="currentColor" stroke-width="1.5"><rect x="29" y="20" width="92" height="54" rx="7"/><rect x="157" y="27" width="92" height="54" rx="7"/></g>
+        <g font-size="18" font-weight="700" fill="currentColor" text-anchor="middle"><text x="75" y="54">Gate</text><text x="203" y="61">EQ</text></g>
+      </svg>
+      <div class="ui-row"><b>Limiter · 6 of 6</b><span>Off screen</span></div>
+    </div>
+  risk: "The effects sit slightly askew, and the engineer must follow cables by hand to reach the limiter and return."
+
+- id: state-semantic-structure
+  title: "Hear the effects under the right track"
+  lead: "Check which effect runs first on Vocals after expanding the rack in a narrow mixer."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mixer</div>
+      <div class="ui-box ui-stack">
+        <b>Track effects</b>
+        <ol style="margin:0;padding-left:1.5em"><li>Vocals<ol style="padding-left:1.5em"><li>Gate</li><li>Delay</li></ol></li><li>Guitar · Clean</li></ol>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader</span>
+        <span>Mixer, region</span><span>Track effects, heading 2</span>
+        <span>Vocals, 1 of 2 tracks</span>
+        <div class="ui-stack" style="padding-left:1em"><b>Effects, list of 2</b><span>1. Gate · 2. Delay</span></div>
+        <span>Guitar, Clean, 2 of 2 tracks</span>
+      </div>
+    </div>
+  why: "The nested list puts Gate before Delay and keeps both effects inside Vocals as the layout changes."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mixer</div>
+      <div class="ui-box ui-stack">
+        <b>Track effects</b><span>1. Vocals</span>
+        <div class="ui-stack" style="padding-left:2em"><span>1. Gate</span><span>2. Delay</span></div>
+        <span>2. Guitar · Clean</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader</span>
+        <span>Track effects</span><span>Vocals</span><span>Guitar, Clean</span><b>Delay, Gate</b>
+      </div>
+    </div>
+  risk: "The spoken order puts both effects after Guitar and reverses the processing order shown on screen."
+
+- id: state-bypass-blocks
+  title: "Jump straight to the next mix"
+  lead: "Open a new project’s review page and play its latest mix without tabbing through the workspace tools again."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><u>Skip to mix</u><span class="ui-key">Enter</span></div>
+      <div class="ui-box ui-stack"><b>Workspace</b><span>Projects · People · Files</span><span>Invite · Share · Settings</span></div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-sub">Focus after Enter ↓</span>
+        <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Mix 4</b></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div class="ui-line"><span class="ui-key">Tab</span> → <span class="ui-action ui-focus">Play mix</span></div>
+      </div>
+    </div>
+  why: "Enter jumps over both tool rows to Nightfall, so one Tab reaches Play mix."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-tag ui-focus">Skip menu</span><span class="ui-key">Enter</span></div>
+      <div class="ui-box ui-stack"><b>Workspace</b><span>Projects · People · Files</span><div class="ui-line"><span class="ui-key">Tab</span> → <span class="ui-tag ui-focus">Invite</span></div><span>Share · Settings</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Mix 4</b></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <span class="ui-action">Play mix</span>
+      </div>
+    </div>
+  risk: "Skip menu clears the first row but leaves the reviewer in the same sharing toolbar on every project."
+
+- id: state-nonvisual-graph
+  title: "Follow the vocal send by ear"
+  lead: "Use a screen reader to trace Vocals to its reverb and find which other fader moves with it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal routes</b><span class="ui-tag">Fader links on</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 115" role="img" aria-label="Mic feeds Vocals, which sends to Hall. A dashed link joins the Vocals and Guitar faders.">
+        <path d="M60 26H97M181 26H219" stroke="currentColor" stroke-width="2"/>
+        <path d="M87 20l10 6-10 6m122-12 10 6-10 6" fill="currentColor"/>
+        <path d="M139 46V73" stroke="var(--blue)" stroke-width="3" stroke-dasharray="5 3"/>
+        <g stroke="currentColor" fill="white"><rect x="2" y="6" width="58" height="40" rx="10"/><rect x="219" y="6" width="59" height="40" rx="10"/><rect x="97" y="73" width="84" height="40" rx="10"/></g>
+        <rect x="97" y="6" width="84" height="40" rx="10" fill="var(--blue)"/>
+        <g font-size="17" text-anchor="middle" fill="currentColor"><text x="31" y="32">Mic</text><text x="139" y="32" fill="white">Vocals</text><text x="248" y="32">Hall</text><text x="139" y="99">Guitar</text></g>
+      </svg>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>▾ Vocals</b><span class="ui-toggle">Mute</span></div>
+        <div class="ui-row">Input from <u>Mic</u></div>
+        <div class="ui-row">Send to <u class="ui-focus">Hall</u></div>
+        <div class="ui-row">Fader linked with <u>Guitar</u></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Enter</span> → Open Hall</div>
+    </div>
+  why: "The engineer can open Hall from the send and hear that Guitar shares a fader link, not an audio feed."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal routes</b><span class="ui-tag">Show linked faders</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 115" role="img" aria-label="The diagram shows Mic feeding Vocals, a send to Hall and a link to Guitar.">
+        <path d="M60 26H97M181 26H219" stroke="currentColor" stroke-width="2"/>
+        <path d="M87 20l10 6-10 6m122-12 10 6-10 6" fill="currentColor"/>
+        <path d="M139 46V73" stroke="var(--blue)" stroke-width="3" stroke-dasharray="5 3"/>
+        <g stroke="currentColor" fill="white"><rect x="2" y="6" width="58" height="40" rx="10"/><rect x="219" y="6" width="59" height="40" rx="10"/><rect x="97" y="73" width="84" height="40" rx="10"/></g>
+        <rect x="97" y="6" width="84" height="40" rx="10" fill="var(--blue)"/>
+        <g font-size="17" text-anchor="middle" fill="currentColor"><text x="31" y="32">Mic</text><text x="139" y="32" fill="white">Vocals</text><text x="248" y="32">Hall</text><text x="139" y="99">Guitar</text></g>
+      </svg>
+      <div class="ui-box ui-stack"><b>▾ Vocals</b><div class="ui-row">Input from <u>Mic</u></div><div class="ui-row">Send to <u class="ui-focus">Hall</u></div></div>
+      <div class="ui-line"><span class="ui-key">Tab</span> → <span class="ui-tag">Close routes</span></div>
+    </div>
+  risk: "Turning on linked faders changes only the picture, so raising Vocals can unexpectedly raise Guitar too."
+
+- id: state-keyboard
+  title: "Trim to a time, not a mouse position"
+  lead: "Cut a breath from the start of a vocal clip by moving its left edge from 12.00 to 12.25 seconds."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · Verse</b><span>12.00–13.00 s</span></div>
+      <div class="ui-stack">
+        <div class="ui-row ui-mono"><span>12.00</span><span>13.00</span></div>
+        <div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span style="position:absolute;inset:0 75% 0 0;background:#e3e6ebcc;border-right:3px solid var(--blue)"></span></div>
+      </div>
+      <div class="ui-row"><b>Trim start</b><span class="ui-field ui-focus ui-mono">12.25| s</span></div>
+      <div class="ui-line"><span class="ui-key">Enter</span> Apply trim</div>
+      <div class="ui-panel ui-stack"><b>Trimmed clip · 0.75 s</b><span class="ui-mono">12.25–13.00 s</span></div>
+    </div>
+  why: "Typing the new start removes the first quarter second without dragging or timing a keypress to playback."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · Verse</b><span>12.00–13.00 s</span></div>
+      <div class="ui-stack">
+        <div class="ui-row ui-mono"><span>12.00</span><span>13.00</span></div>
+        <div style="border-left:5px solid var(--blue)"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div>
+      </div>
+      <b>Drag left edge to trim</b>
+      <div class="ui-panel ui-stack"><div class="ui-line"><span class="ui-key">T</span> Cut at playhead</div><span>Playing · Cut at 12.41 s</span></div>
+    </div>
+  risk: "The only keyboard route demands a precisely timed cut, losing 0.16 seconds of the vocal in this take."
+
+- id: state-character-shortcuts
+  title: "Take recording off the bare R key"
+  lead: "Remap Record before dictating a marker called ‘Rise’ during playback."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><b>Record shortcut</b><div class="ui-line"><s>R</s> → <span class="ui-key">Alt</span> + <span class="ui-key">R</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Marker · 00:42</span><div class="ui-field ui-focus">Rise|</div></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b>Playing</b><span>00:44</span></div><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div class="ui-line"><span class="ui-secondary">Record</span><span class="ui-key">Alt</span> + <span class="ui-key">R</span></div></div>
+    </div>
+  why: "The original R binding is gone, so naming the marker leaves playback running."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><b>Record shortcut</b><div class="ui-line"><s>R</s> → <span class="ui-key">Alt</span> + <span class="ui-key">R</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Marker · 00:42</span><div class="ui-field ui-focus">R|</div></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b class="ui-bad">Recording</b><span>00:44</span></div><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span>Vocals · Take 9</span></div>
+    </div>
+  risk: "The label changed but R still starts a new take as soon as the engineer begins the marker name."
+
+- id: state-focus-order
+  title: "Give the step editor an exit"
+  lead: "Program a kick on beats one and three, then return to the mixer without touching the pointer."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>1 · Drum sound</b><span class="ui-field">Kick ▾</span></div>
+      <div class="ui-panel ui-stack">
+        <b>2 · Edit steps</b>
+        <div class="ui-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-block:4px">
+          <span class="ui-toggle is-on">✓ 1</span><span class="ui-toggle">2</span>
+          <span class="ui-toggle is-on ui-focus">✓ 3</span><span class="ui-toggle">4</span>
+        </div>
+        <span>Tab: next beat</span><span>Space: toggle beat</span><b>Esc: leave steps</b>
+      </div>
+      <div class="ui-line"><span class="ui-key">Esc</span> → <b>3 · Mixer</b></div>
+    </div>
+  why: "The editor names its unusual exit key, so the musician can leave beat three and continue mixing."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>1 · Drum sound</b><span class="ui-field">Kick ▾</span></div>
+      <div class="ui-panel ui-stack">
+        <b>2 · Edit steps</b>
+        <div class="ui-line" style="padding:5px"><span class="ui-action">1</span><span class="ui-field">2</span><span class="ui-action ui-focus">3</span><span class="ui-field">4</span></div>
+        <span>Tab: next beat</span><span>Space: toggle beat</span><b>Tab: 3 → 4 → 1 → 2 → 3</b>
+      </div>
+      <span class="ui-tag">3 · Mixer</span>
+    </div>
+  risk: "Tab cycles through the same four beats indefinitely, with no keyboard route to Mixer."
+
+- id: state-focus-recovery
+  title: "Follow the take, not its row"
+  lead: "Focus the preview for Bass take 18, scroll through later recordings, then return to the takes panel."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Bass · Before scrolling</span>
+        <div class="ui-row"><b>Take 18</b><span class="ui-secondary ui-focus">Preview</span></div>
+        <div class="ui-row">Take 19 <span class="ui-secondary">Preview</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Scrolled down</span>
+        <div class="ui-row">Take 38 <span class="ui-secondary">Preview</span></div>
+        <div class="ui-row">Take 39 <span class="ui-secondary">Preview</span></div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <b>Back in Takes</b>
+        <div class="ui-row">Take 18 <span class="ui-secondary ui-focus">Preview</span></div>
+        <div class="ui-line"><span class="ui-key">Tab</span> → Take 19 preview</div>
+      </div>
+    </div>
+  why: "Returning brings take 18 back into view, and Tab continues to its original neighbour."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><span class="ui-label">Bass · Before scrolling</span><div class="ui-row"><b>Take 18</b><span class="ui-tag ui-focus">Preview</span></div><div class="ui-row">Take 19 <span>Preview</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Scrolled down</span><div class="ui-row">Take 38 <span>Preview</span></div><div class="ui-row">Take 39 <span>Preview</span></div></div>
+      <div class="ui-panel ui-stack"><b>Back in Takes</b><div class="ui-row">Take 38 <span class="ui-field ui-focus">Preview</span></div><div class="ui-line"><span class="ui-key">Enter</span> → Playing 38</div></div>
+    </div>
+  risk: "The top row keeps focus after its contents change, so the producer auditions take 38 by mistake."
+
+- id: state-modal-focus
+  title: "Cancel a mix export without losing your place"
+  lead: "Open the export dialog for Nightfall, check the file format and return to the mix."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row ui-sub"><span>Nightfall · Mixer</span><span>Inactive</span></div>
+      <div class="ui-box ui-stack" style="box-shadow:0 5px 12px #21134d21">
+        <b class="ui-title">Export Nightfall</b>
+        <div class="ui-field ui-focus ui-row" style="margin:6px"><span>Format</span><b>WAV ▾</b></div>
+        <div class="ui-line"><span class="ui-secondary">Cancel</span><span class="ui-action">Save file</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Focus inside the dialog</span>
+        <div>Shift+Tab: Format → Save file</div><div>Tab: Save file → Format</div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Esc</span> Dialog closes</div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-label">Back in the mixer</span>
+        <div class="ui-row"><b>Nightfall</b><span class="ui-secondary ui-focus">Export mix</span></div>
+      </div>
+    </div>
+  why: "Focus opens on WAV, wraps both ways inside the dialog and returns to Export mix on Escape."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span>Nightfall · Mixer</span><span class="ui-tag ui-focus">Solo Bass</span></div>
+      <div class="ui-box ui-stack" style="box-shadow:0 5px 12px #21134d21">
+        <b class="ui-title">Export Nightfall</b>
+        <div class="ui-field ui-row" style="margin:6px"><span>Format</span><b>WAV ▾</b></div>
+        <div class="ui-line"><span class="ui-tag">Cancel</span><span class="ui-action">Save file</span></div>
+        <div class="ui-sub">Shift+Tab: Format → Solo Bass</div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Space</span> → <b>Bass soloed</b></div>
+    </div>
+  risk: "Shift+Tab reaches Solo Bass behind the dialog, so pressing Space changes the mix while the export prompt is still open."

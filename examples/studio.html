@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finish both Nightfall exports · Audio studio practice · DesignVerify</title>
+  <link rel="stylesheet" href="demos.css">
+  <script defer src="demos.js"></script>
+  <style>
+    .track { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); padding-top: 1rem; }
+    .track h3 { margin: 0; font-size: 1rem; }
+    .track svg { display: block; width: 100%; height: 3rem; color: var(--accent); }
+    .track path { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+    .track audio { display: block; width: 100%; min-width: 0; }
+  </style>
+</head>
+<body class="demo" data-product="studio">
+  <header class="demo-head">
+    <a class="skip" href="#main">Skip to main content</a>
+    <nav class="demo-nav" aria-label="Site">
+      <span class="demo-brand">DesignVerify</span>
+      <a href="../index.html">Demos</a>
+      <a href="../views/examples.html">Visual guide</a>
+    </nav>
+  </header>
+  <main class="workbench" id="main" tabindex="-1">
+    <div class="brief">
+      <p class="eyebrow">Audio studio · Practice</p>
+      <h1>Finish both Nightfall exports</h1>
+      <p>Export both WAVs. When Hall fails, resume only the full mix. Listen for reverb after the last note.</p>
+      <p class="note">The interruption is simulated. This tab makes two downloadable WAVs using a synth in place of a vocal.</p>
+    </div>
+    <section class="work" aria-labelledby="session">
+      <h2 id="session">Nightfall · Mix 12</h2>
+      <noscript><p>Turn on JavaScript to make and play the two WAVs in this tab.</p></noscript>
+      <div id="queue" class="stack" hidden>
+        <p class="status" role="status" id="progress" tabindex="-1"></p>
+        <div class="track stack" id="dry">
+          <div class="row"><h3>Dry vocal.wav</h3><span class="note">No effects</span></div>
+          <svg aria-hidden="true" viewBox="0 -24 384 48" preserveAspectRatio="none"><path/></svg>
+        </div>
+        <div class="track stack" id="full">
+          <div class="row"><h3>Full mix.wav</h3><span class="note" id="send"></span></div>
+          <svg aria-hidden="true" viewBox="0 -24 384 48" preserveAspectRatio="none" hidden><path/></svg>
+          <p class="error" id="fault" hidden>Hall didn’t load. No mix file was written. Reload Hall to finish only Full mix.wav.</p>
+        </div>
+        <div class="actions">
+          <button class="primary" id="export">Export 2 WAVs</button>
+          <button class="primary" id="reload-hall" aria-describedby="fault" hidden>Reload Hall</button>
+          <button id="restart" hidden>Restart practice</button>
+        </div>
+      </div>
+    </section>
+    <a data-return href="../views/examples.html#studio-journey">Follow the worked journey</a>
+  </main>
+  <template id="preview">
+    <div>
+      <audio controls controlslist="nodownload" preload="metadata"></audio>
+      <div class="row"><span class="note"></span><a></a></div>
+    </div>
+  </template>
+  <script>
+    const rate = 24000;
+    const tau = 2 * Math.PI;
+    const byId = id => document.getElementById(id);
+
+    function synthVocal() {
+      const samples = new Float32Array(4 * rate);
+      // Start, duration (seconds), pitch (Hz). Leave the last second for Hall.
+      const notes = [[0, .43, 220], [.5, .23, 329.63], [.75, .84, 392], [1.75, .41, 293.66], [2.25, .75, 261.63]];
+      for (const [start, duration, pitch] of notes) {
+        for (let i = 0; i < duration * rate; i++) {
+          const t = i / rate;
+          const phase = tau * pitch * t + .22 * Math.sin(tau * 5 * t);
+          const envelope = Math.min(1, t * 25, (duration - t) * 9) * (1 - .4 * t);
+          samples[start * rate + i] = envelope * (.38 * Math.sin(phase) + .13 * Math.sin(2 * phase) + .06 * Math.sin(3 * phase));
+        }
+      }
+      return samples;
+    }
+
+    function fullMix({ vocal, sendDb }) {
+      const mix = new Float32Array(vocal.length);
+      const send = 10 ** (sendDb / 20);
+      // Four feedback delays model the reflections. Only the vocal feeds Hall.
+      for (const delay of [1093, 1381, 1789, 2269]) {
+        const line = new Float32Array(delay);
+        for (let i = 0; i < vocal.length; i++) {
+          const tap = i % delay;
+          const echo = line[tap];
+          line[tap] = vocal[i] * send + .63 * echo;
+          mix[i] += .38 * echo;
+        }
+      }
+      for (let i = 0; i < mix.length; i++) {
+        const t = i / rate;
+        const bass = .1 * Math.sin(tau * 110 * t) * Math.max(0, Math.min(1, 8 * t, 5 * (3 - t)));
+        mix[i] = (vocal[i] + bass + mix[i]) * Math.min(1, (mix.length - 1 - i) / 600);
+      }
+      return mix;
+    }
+
+    function wav(samples) {
+      const bytes = samples.length * 2;
+      const file = new DataView(new ArrayBuffer(44 + bytes));
+      function tag(offset, text) {
+        for (let i = 0; i < text.length; i++) file.setUint8(offset + i, text.charCodeAt(i));
+      }
+      tag(0, 'RIFF');
+      file.setUint32(4, 36 + bytes, true);
+      tag(8, 'WAVEfmt ');
+      file.setUint32(16, 16, true);
+      file.setUint16(20, 1, true); // Linear PCM
+      file.setUint16(22, 1, true); // Mono
+      file.setUint32(24, rate, true);
+      file.setUint32(28, rate * 2, true);
+      file.setUint16(32, 2, true);
+      file.setUint16(34, 16, true);
+      tag(36, 'data');
+      file.setUint32(40, bytes, true);
+      for (let i = 0; i < samples.length; i++) {
+        const sample = Math.max(-1, Math.min(1, samples[i]));
+        file.setInt16(44 + 2 * i, Math.round(32767 * sample), true);
+      }
+      return new Blob([file], { type: 'audio/wav' });
+    }
+
+    function waveform(track, samples) {
+      const bin = samples.length / 96;
+      let path = '';
+      for (let x = 0; x < 96; x++) {
+        let peak = 0;
+        for (let i = x * bin; i < (x + 1) * bin; i++) peak = Math.max(peak, Math.abs(samples[i]));
+        const height = Math.round(22 * Math.sqrt(peak));
+        path += `M${4 * x + 2} ${-height}v${2 * height}`;
+      }
+      track.wave.querySelector('path').setAttribute('d', path);
+    }
+
+    function output(id) {
+      const row = byId(id);
+      const name = row.querySelector('h3').textContent;
+      const preview = byId('preview').content.firstElementChild.cloneNode(true);
+      const player = preview.querySelector('audio');
+      const link = preview.querySelector('a');
+      player.setAttribute('aria-label', name);
+      link.textContent = `Download ${name}`;
+      link.download = name;
+      return { row, wave: row.querySelector('svg'), preview, player, link, writes: 0 };
+    }
+
+    const snapshot = { vocal: synthVocal(), sendDb: -12 };
+    const dry = output('dry');
+    const full = output('full');
+    const tracks = [dry, full];
+    for (const { player } of tracks) {
+      player.addEventListener('play', () => {
+        if (player.paused) return;
+        for (const other of tracks) if (other.player !== player && !other.player.paused) other.player.pause();
+      });
+    }
+
+    function save(track, samples) {
+      const url = URL.createObjectURL(wav(samples));
+      track.player.src = url;
+      track.link.href = url;
+      track.writes++;
+      track.preview.querySelector('span').textContent = `${track.writes} write · ${samples.length / rate} s`;
+      track.row.append(track.preview);
+    }
+
+    function showQueue() {
+      let ready = 0;
+      for (const track of tracks) if (track.writes) ready++;
+      const paused = ready === 1;
+      byId('progress').textContent = ready === 0 ? '4 seconds · Mono · 24 kHz' :
+        `${ready} of ${tracks.length} WAVs ready. ${paused ? 'Full mix paused.' : 'Dry vocal unchanged. Compare the last second of each file.'}`;
+      full.wave.toggleAttribute('hidden', !full.writes);
+      byId('fault').hidden = !paused;
+      byId('export').hidden = ready !== 0;
+      byId('reload-hall').hidden = !paused;
+      byId('restart').hidden = ready === 0;
+    }
+
+    byId('export').addEventListener('click', () => {
+      // The simulated Hall load failure stops only the second job.
+      save(dry, snapshot.vocal);
+      showQueue();
+      byId('reload-hall').focus();
+    });
+    byId('reload-hall').addEventListener('click', () => {
+      const samples = fullMix(snapshot);
+      save(full, samples);
+      waveform(full, samples);
+      showQueue();
+      byId('progress').focus();
+    });
+    byId('restart').addEventListener('click', () => {
+      for (const track of tracks) {
+        if (!track.writes) continue;
+        track.player.pause();
+        track.player.removeAttribute('src');
+        track.player.load();
+        URL.revokeObjectURL(track.link.href);
+        track.link.removeAttribute('href');
+        track.preview.remove();
+        track.writes = 0;
+      }
+      showQueue();
+      byId('export').focus();
+    });
+
+    byId('send').textContent = `Bass · Hall send ${String(snapshot.sendDb).replace('-', '−')} dB`;
+    waveform(dry, snapshot.vocal);
+    showQueue();
+    byId('queue').hidden = false;
+  </script>
+</body>
+</html>

@@ -1,0 +1,306 @@
+# Order breaks ties within each priority. Scope selects a decision for attention;
+# the individual rules retain their conditions, exceptions and evidence.
+
+- id: deliberate-commit
+  priority: safety
+  intent: Apply only the change I approved, once
+  remedy: Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
+  rules: [state-click-not-hover, state-mode-awareness, state-consequences,
+          state-duplicate-submission, state-undo-over-confirm]
+
+- id: current-outcome
+  priority: safety
+  intent: Know what actually succeeded and what to fix
+  remedy: Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+  rules: [time-interruption, state-operational-states, state-progressive-failure,
+          state-empty, state-error-message, type-error-wrap, state-boundary-data]
+
+- id: value-integrity
+  priority: safety
+  intent: Keep the meaning of entered and copied values
+  remedy: Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
+  rules: [state-ime-composition, type-grapheme-integrity, type-local-formats,
+          state-input-normalization, state-clipboard]
+
+- id: automatic-content
+  priority: safety
+  intent: Avoid hazardous flashes and control interruptions
+  remedy: Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page.
+  rules: [time-flashing, time-pause]
+
+- id: recover-edits
+  priority: safety
+  when: editing
+  intent: Recover my work without overwriting another change
+  remedy: Keep safe drafts per account and record named edits against a version. Offer a side-by-side merge if saving or undoing would overwrite a later change.
+  rules: [state-unsaved-work, state-editing-history, state-edit-conflict]
+
+- id: correct-fields
+  priority: safety
+  when: forms
+  intent: Correct a submission without starting over
+  remedy: Link the error summary to each labelled field. Put the fix beside the input and keep safe answers editable. If earlier information is needed again in the same process, prefill it or offer it for selection. Require re-entry only when essential, needed to secure the content or when the earlier information is no longer valid.
+  rules: [state-forms, state-input-preservation, state-redundant-entry]
+
+- id: graph-integrity
+  priority: safety
+  when: graph
+  intent: Preserve the actual connections and selected objects
+  remedy: Track selection and group members by stable ID. Show a path through a collapsed group only if its actual links connect the entry to the exit.
+  rules: [shape-identity-stability, shape-groups, shape-aggregation, state-single-selection]
+
+- id: faithful-comparison
+  priority: safety
+  when: data
+  intent: Compare values without mistaking gaps or estimates for facts
+  remedy: Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+  rules: [state-data-quality, state-provenance, shape-data-integrity,
+          color-data-encoding, state-sort-stability]
+
+- id: authorised-destination
+  priority: safety
+  when: permissions
+  intent: Open the intended object only while access is valid
+  remedy: Resolve links by ID under current rights. Give denied and missing targets a neutral unavailable view with a safe return or access request. Explain withdrawal before seeking EU GDPR consent. Withdraw consent for one purpose with the account open and verify deletion where due.
+  rules: [state-permissions, state-direct-links]
+
+- id: private-values
+  priority: safety
+  when: sensitive
+  intent: Control where private values appear
+  remedy: Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.
+  rules: [state-sensitive-data]
+
+- id: bulk-scope
+  priority: safety
+  when: bulk
+  intent: Act on the intended set and recover partial failures
+  remedy: Preview this page vs all matches, selected vs affected counts and whether hidden items are included. Freeze the reviewed, authorised IDs; recheck access on commit and retry. Show each result and offer Retry failed without repeating successes.
+  rules: [state-bulk-actions]
+
+- id: faithful-export
+  priority: safety
+  when: sharing
+  intent: Receive the data I chose to share
+  remedy: Export from the authorised source query, not the visible rows. Include scope and units, then reopen the file and reconcile it with that query.
+  rules: [state-export-fidelity]
+
+- id: interrupted-sync
+  priority: safety
+  when: offline
+  intent: Know what is saved when connectivity changes
+  remedy: Show offline status and the age of any cached view. If edits are queued, keep them pending until server acknowledgement and let people resolve rejected changes after reconnecting.
+  rules: [state-offline]
+
+- id: session-continuity
+  priority: safety
+  when: timeouts
+  intent: Finish a timed task without losing work
+  remedy: Offer time controls before starting and an Extend action in the warning. After expiry, reopen safe drafts only for the original account after sign-in.
+  rules: [time-limits, time-session-expiry]
+
+- id: visible-contrast
+  priority: access
+  intent: Distinguish text, boundaries and state cues
+  remedy: Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
+  rules: [color-contrast, depth-figure-ground, color-not-alone, color-forced-colors, depth-effects]
+
+- id: readable-type
+  priority: access
+  intent: Read ordinary text and tell similar characters apart
+  remedy: Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+  rules: [type-body-size, type-caps-size, type-stem-floor, type-face, type-glyph-distinct]
+
+- id: distinguish-names
+  priority: access
+  intent: Identify the right item in any supported language
+  remedy: Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+  rules: [type-scripts, type-language, type-bidirectional, type-qualified-names,
+          type-title-priority, type-path-truncation]
+
+- id: resilient-layout
+  priority: access
+  intent: Keep content and controls usable as text or the viewport changes
+  remedy: Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+  rules: [type-box-height, type-line-height, type-user-scaling, type-spacing-override,
+          type-pill-labels, space-device-orientation, space-no-overlap]
+
+- id: on-screen-keyboard
+  priority: access
+  intent: See what I am editing and correct it with the on-screen keyboard open
+  remedy: Where text entry supports an on-screen keyboard, resize the pane to the visible area or add scroll space for the keyboard. Try correcting the last field in each supported orientation.
+  rules: [space-soft-keyboard]
+
+- id: pointer-targets
+  priority: access
+  when: pointer
+  intent: Hit the intended control and cancel a slip
+  remedy: Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
+  rules: [state-target-size, state-target-placement, state-pointer-cancellation]
+
+- id: keyboard-focus
+  priority: access
+  intent: Reach every action and keep track of keyboard focus
+  remedy: Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
+  rules: [state-keyboard, state-bypass-blocks, state-focus-order, state-focus-visible,
+          state-focus-recovery, state-no-focus-stealing]
+
+- id: accessible-structure
+  priority: access
+  intent: Understand and operate the view without relying on its appearance
+  remedy: Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+  rules: [state-semantic-structure, state-accessible-names, state-label-in-name,
+          shape-text-alternatives, state-announcements]
+
+- id: safe-shortcuts
+  priority: access
+  intent: Use shortcuts without disrupting typing or host commands
+  remedy: Keep commands visible. Bind printable keys only in a focused, non-editing surface and leave host shortcuts such as browser zoom untouched.
+  rules: [state-character-shortcuts, state-platform-conventions, state-accelerators]
+
+- id: overlay-focus
+  priority: access
+  when: overlay
+  intent: Inspect or dismiss a layer without losing my place
+  remedy: Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+  rules: [depth-elevation, state-hover-content, state-modal-focus]
+
+- id: drag-free-action
+  priority: access
+  when: drag
+  intent: Complete an action without holding a drag
+  remedy: Offer pick-up and place by clicking or tapping a source and then a compatible destination. Check for the same result without holding down a pointer or using a keyboard. Keep a keyboard route too. If leaving a track cancels the drag, also test a path-free alternative.
+  rules: [state-drag-alternative]
+
+- id: simple-gestures
+  priority: access
+  when: gestures
+  intent: Work without precise paths or multiple fingers
+  remedy: Put discrete controls beside gestural content, such as Zoom in and Zoom out for pinch or Next for swipe.
+  rules: [state-gesture-alternative]
+
+- id: accessible-sign-in
+  priority: access
+  when: authentication
+  intent: Sign in without a memory or transcription barrier
+  remedy: Offer a passkey route and accept password-manager fill or pasted codes, including at later authentication steps.
+  rules: [state-accessible-authentication]
+
+- id: reduced-motion
+  priority: access
+  when: motion
+  intent: Follow a change without needing to watch animation
+  remedy: Mark the changed item with a steady cue and provide a reduced-motion path straight to the result. Move related items together rather than delaying each row. Compare how quickly and accurately people find the change with an instant update.
+  rules: [time-motion, time-choreography]
+
+- id: graph-overview
+  priority: access
+  when: graph
+  intent: Keep my bearings at any canvas scale
+  remedy: Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
+  rules: [type-zoom-floor, type-zoom-slots, space-aspect-ratio, space-mental-map,
+          state-reversible-canvas, depth-z-order]
+
+- id: trace-links
+  priority: access
+  when: graph
+  intent: Follow the right connection through a dense graph
+  remedy: Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+  rules: [shape-label-association, shape-edge-direction, shape-hidden-continuation,
+          shape-dense-graph, shape-anchor-inset, shape-edge-crossings,
+          shape-edge-continuity, state-nonvisual-graph]
+
+- id: reading-column
+  priority: access
+  when: reading
+  intent: Find the next line of prose comfortably
+  remedy: Cap wide prose columns in character units. Let lines wrap at zoom.
+  rules: [type-measure]
+
+- id: wayfinding
+  priority: task
+  intent: Find the right workspace and return to my place
+  remedy: Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+  rules: [state-task-model, state-navigation-shape, state-orientation, state-persistence,
+          state-scroll-containment, space-responsive-priority, space-balance]
+
+- id: desktop-zones
+  priority: task
+  when: platform:desktop
+  intent: Find familiar workspace regions when I switch items
+  remedy: Dock an inspector beside the stage in a wide layout or below it in a compact one. Switch items and compare region order within each layout.
+  rules: [space-zones]
+
+- id: discover-actions
+  priority: task
+  intent: Predict what I can do next and to which object
+  remedy: Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+  rules: [state-primary-actions, state-recognition, shape-signifiers, state-action-labels,
+          state-stable-nouns, state-consistency, state-absorb-complexity]
+
+- id: prompt-feedback
+  priority: task
+  intent: Tell that input registered and follow ongoing work
+  remedy: Paint input feedback first and defer expensive work. Delay only the busy cue; skip it on a quick finish. Show results immediately and keep the space stable rather than prolonging the cue. For an unknown duration show the activity and a safe way to stop.
+  rules: [time-direct-manipulation, time-command-speed, time-response-tiers, time-indicator-delay]
+
+- id: find-matches
+  priority: task
+  when: search
+  intent: Understand which items matched and reach them
+  remedy: Show scope and matching rules beside the query. Count authorised matches by ID, label partial totals and offer Reveal for hidden matches.
+  rules: [state-search-semantics]
+
+- id: refine-results
+  priority: task
+  when: filters
+  intent: Narrow or widen results without losing context
+  remedy: Keep removable filter chips above results even when empty. Let selection open detail without clearing the query, sort or remaining filters.
+  rules: [state-active-filters, state-staged-disclosure]
+
+- id: nearby-help
+  priority: task
+  when: help
+  intent: Get help at the point of difficulty
+  remedy: Offer a short example people can skip, using controls available here. Keep repeated help in the same relative order unless the user moves it. Compare demonstration with hands-on practice. After the same delay, test two trained groups unaided, one on the original task and one on a new case.
+  rules: [state-contextual-help, state-consistent-help]
+
+- id: visual-hierarchy
+  priority: clarity
+  intent: Recognise the task and its most important information
+  remedy: Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
+  rules: [time-first-glance, type-scale-step, type-weight-before-size, type-case, type-tracking]
+
+- id: utility-type
+  priority: clarity
+  when: style:utility
+  intent: Read an identifier in a task label without a jump in apparent size
+  remedy: Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.
+  rules: [type-families, type-mono-scale]
+
+- id: utility-hierarchy
+  priority: clarity
+  when: style:utility
+  intent: Spot the next action among repeated cards and controls
+  remedy: Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
+  rules: [type-role-count, type-card-tiers, color-accent-budget]
+
+- id: spacing-and-alignment
+  priority: consistency
+  intent: Scan related items and compare rows
+  remedy: Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+  rules: [space-grid, space-scale, space-card-height, space-proximity-ratio,
+          space-common-region, space-alignment-axes, type-flush-left, type-tabular-numerals]
+
+- id: stable-themes
+  priority: consistency
+  intent: Recognise the same states across themes
+  remedy: Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
+  rules: [color-tokens, color-palette, color-light-theme, color-polarity, state-component-states]
+
+- id: visual-finish
+  priority: expression
+  intent: Recognise a coherent family of shapes and symbols
+  remedy: Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+  rules: [shape-identity-cue, shape-icons, shape-radius-stroke, shape-single-divider,
+          type-optical-centre, type-glyph-conventions]

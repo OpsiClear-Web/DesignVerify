@@ -1,0 +1,455 @@
+- id: space-grid
+  title: "Build the level meter from whole blocks"
+  lead: "Watch the stereo output meter on a display scaled to 150%."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Main out</b><span class="ui-tag">Stereo</span></div>
+      <div class="ui-panel ui-stack" style="grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px">
+        <b>L</b><span aria-hidden="true" style="height:16px;width:140px;background:repeating-linear-gradient(90deg,var(--blue) 0 8px,transparent 8px 12px)"></span>
+        <b>R</b><span aria-hidden="true" style="height:16px;width:116px;background:repeating-linear-gradient(90deg,var(--blue) 0 8px,transparent 8px 12px)"></span>
+      </div>
+      <span class="ui-label">One block · 150%</span>
+      <svg class="ui-plot" viewBox="0 0 216 54" role="img" aria-label="At 150%, the eight CSS pixel block spans twelve whole device-pixel columns.">
+        <rect x="0" y="5" width="108" height="44" fill="var(--blue)"/>
+        <path d="M0 5H108V49H0ZM9 5V49M18 5V49M27 5V49M36 5V49M45 5V49M54 5V49M63 5V49M72 5V49M81 5V49M90 5V49M99 5V49" stroke="#bab1d4" fill="none"/>
+        <g fill="currentColor" font-size="14"><text x="118" y="22">8 CSS px</text><text x="118" y="42" font-weight="700">12 device px</text></g>
+      </svg>
+    </div>
+  why: "Each 8 CSS px block takes two of the profile’s 4 px steps and covers exactly 12 device pixels at 150%."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Main out</b><span class="ui-tag">Stereo</span></div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <div class="ui-line" style="gap:12px"><b>L</b><span aria-hidden="true" style="height:16px;width:128px;background:repeating-linear-gradient(90deg,var(--blue) 0 7px,transparent 7px 11px)"></span></div>
+        <div class="ui-line" style="gap:12px"><b>R</b><span aria-hidden="true" style="height:16px;width:106px;background:repeating-linear-gradient(90deg,var(--blue) 0 7px,transparent 7px 11px)"></span></div>
+      </div>
+      <span class="ui-label">One block · 150%</span>
+      <svg class="ui-plot" viewBox="0 0 216 54" role="img" aria-label="At 150%, the seven CSS pixel block ends halfway through device-pixel column eleven.">
+        <rect x="0" y="5" width="94.5" height="44" fill="var(--blue)"/>
+        <path d="M0 5H108V49H0ZM9 5V49M18 5V49M27 5V49M36 5V49M45 5V49M54 5V49M63 5V49M72 5V49M81 5V49M90 5V49M99 5V49" stroke="#bab1d4" fill="none"/>
+        <g fill="currentColor" font-size="14"><text x="118" y="22">7 CSS px</text><text x="118" y="42" font-weight="700">10½ device px</text></g>
+      </svg>
+    </div>
+  risk: "With 7 CSS px blocks and 4 px gaps, every other block starts half a device pixel off the grid."
+
+- id: space-proximity-ratio
+  title: "Separate the two headphone mixes"
+  lead: "Compare the click levels sent to the drummer and the singer."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Click sends</b><span class="ui-sub">Nightfall</span></div>
+      <div class="ui-stack" style="gap:24px">
+        <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+          <div class="ui-row"><b>A · Drums</b><span class="ui-mono">−6 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 75%,#d2c9eb 75%)"></div>
+        </div>
+        <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
+          <div class="ui-row"><b>B · Vocals</b><span class="ui-mono">−12 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 50%,#d2c9eb 50%)"></div>
+        </div>
+      </div>
+    </div>
+  why: "The 24 px break between sends is still 1½ times the larger inset, 16 px around Vocals."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Click sends</b><span class="ui-sub">Nightfall</span></div>
+      <div class="ui-stack" style="gap:12px">
+        <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+          <div class="ui-row"><b>A · Drums</b><span class="ui-mono">−6 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 75%,#d2c9eb 75%)"></div>
+        </div>
+        <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
+          <div class="ui-row"><b>B · Vocals</b><span class="ui-mono">−12 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 50%,#d2c9eb 50%)"></div>
+        </div>
+      </div>
+    </div>
+  risk: "The gap between mixes is only 12 px, less than the padding around the singer’s level."
+
+- id: space-alignment-axes
+  title: "Give Solo a column of its own"
+  lead: "Move down one channel from Guitar to solo the bass."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mixer</div>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center">
+        <b>Guitar</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span>
+        <b>Bass</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span>
+        <b>Drums</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span>
+      </div>
+    </div>
+  why: "Going straight down from Guitar’s Solo lands on the same control for Bass."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mixer</div>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 48px 48px;gap:8px;align-items:center"><b>Guitar</b><span class="ui-tag" style="width:100%;min-height:32px">Solo</span><span class="ui-tag" style="width:100%;min-height:32px">Mute</span></div>
+        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 48px 48px;gap:8px;align-items:center;margin-right:56px"><b>Bass</b><span class="ui-tag" style="width:100%;min-height:32px">Solo</span><span class="ui-tag" style="width:100%;min-height:32px">Mute</span></div>
+        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 48px 48px;gap:8px;align-items:center"><b>Drums</b><span class="ui-tag" style="width:100%;min-height:32px">Solo</span><span class="ui-tag" style="width:100%;min-height:32px">Mute</span></div>
+      </div>
+    </div>
+  risk: "The offset puts Bass’s Mute directly under Guitar’s Solo, reversing the intended result."
+
+- id: space-no-overlap
+  title: "Stagger the punch markers when they get close"
+  lead: "Zoom out on a short vocal repair and check where replacement recording starts and ends."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-tag">Punch range</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 136" role="img" aria-label="Punch in and Punch out occupy separate rows with guides to opposite ends of the shaded audio range.">
+        <rect x="78" y="82" width="48" height="52" fill="#e4dafb"/>
+        <use href="#studio-wave" x="0" y="86" width="218" height="44"/>
+        <path d="M78 35V134M126 75V134" stroke="var(--blue)" stroke-width="2"/>
+        <rect x="30" y="3" width="96" height="32" rx="6" fill="var(--blue)"/>
+        <rect x="88" y="43" width="100" height="32" rx="6" fill="var(--ink)"/>
+        <g fill="white" font-weight="600" font-size="15" text-anchor="middle"><text x="78" y="24">Punch in</text><text x="138" y="64">Punch out</text></g>
+      </svg>
+    </div>
+  why: "Both names stay readable and their guides still mark the exact edges of the repair."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-tag">Punch range</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 136" role="img" aria-label="Both flags occupy the same row. Punch out covers the end of Punch in.">
+        <rect x="78" y="82" width="48" height="52" fill="#e4dafb"/>
+        <use href="#studio-wave" x="0" y="86" width="218" height="44"/>
+        <path d="M78 75V134M126 75V134" stroke="var(--blue)" stroke-width="2"/>
+        <rect x="30" y="43" width="96" height="32" rx="6" fill="var(--blue)"/>
+        <text x="78" y="64" fill="white" font-weight="600" font-size="15" text-anchor="middle">Punch in</text>
+        <rect x="88" y="43" width="100" height="32" rx="6" fill="var(--ink)"/>
+        <text x="138" y="64" fill="white" font-weight="600" font-size="15" text-anchor="middle">Punch out</text>
+      </svg>
+    </div>
+  risk: "Punch out covers the part of the first flag that identifies the start."
+
+- id: space-card-height
+  title: "Let the preset grow with the type"
+  lead: "Find the Soft lead preset again after doubling the editor’s text size."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-sub">Text · 100%</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:12px;line-height:1.333333">Voice</span>
+        <b style="font-size:16px;line-height:1.5">Soft lead</b>
+      </div>
+      <span class="ui-sub">Text · 200%</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:24px;line-height:1.333333">Voice</span>
+        <b style="font-size:32px;line-height:1.5">Soft lead</b>
+      </div>
+    </div>
+  why: "The two text rows double while the gap and padding stay put. The card grows from 68 to 108 px."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-sub">Text · 100%</span>
+      <div class="ui-panel ui-stack" style="height:68px;grid-auto-rows:max-content;overflow:hidden">
+        <span class="ui-label" style="font-size:12px;line-height:1.333333">Voice</span>
+        <b style="font-size:16px;line-height:1.5">Soft lead</b>
+      </div>
+      <span class="ui-sub">Text · 200%</span>
+      <div class="ui-panel ui-stack" style="height:68px;grid-auto-rows:max-content;overflow:hidden">
+        <span class="ui-label" style="font-size:24px;line-height:1.333333">Voice</span>
+        <b style="font-size:32px;line-height:1.5">Soft lead</b>
+      </div>
+    </div>
+  risk: "The fixed 68 px slot cuts through the enlarged name, leaving the category easier to read than the preset."
+
+- id: space-aspect-ratio
+  title: "Run the signal across the routing strip"
+  lead: "Fit the microphone’s full path into the shallow panel below the mixer."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal path</b><span class="ui-tag">Fit chain</span></div>
+      <svg class="ui-plot" style="max-width:216px;justify-self:center;background:#f4f0fc;border-radius:8px" viewBox="0 0 216 96" role="img" aria-label="At fit, three full-size blocks run across the strip: Mic to Gate to Mix.">
+        <path d="M59 48H79M137 48H157" stroke="var(--blue)" stroke-width="2"/>
+        <path d="M70 43L79 48L70 53ZM148 43L157 48L148 53Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)"><rect x="1" y="28" width="58" height="40" rx="6"/><rect x="79" y="28" width="58" height="40" rx="6" fill="var(--blue)"/><rect x="157" y="28" width="58" height="40" rx="6"/></g>
+        <g fill="currentColor" font-weight="700" font-size="16" text-anchor="middle"><text x="30" y="54">Mic</text><text x="108" y="54" fill="white">Gate</text><text x="186" y="54">Mix</text></g>
+      </svg>
+    </div>
+  why: "The chain uses the width of the strip, so you can read Gate at 16 px between Mic and Mix."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal path</b><span class="ui-tag">Fit chain</span></div>
+      <svg class="ui-plot" style="max-width:216px;justify-self:center;background:#f4f0fc;border-radius:8px" viewBox="0 0 216 96" role="img" aria-label="At fit, a vertical Mic, Gate and Mix chain shrinks to a narrow stack in the middle of the strip.">
+        <g transform="translate(90.6 0) scale(.6)">
+          <path d="M29 40V60M29 100V120" stroke="var(--blue)" stroke-width="2"/>
+          <path d="M24 51L29 60L34 51ZM24 111L29 120L34 111Z" fill="var(--blue)"/>
+          <g fill="white" stroke="var(--blue)"><rect width="58" height="40" rx="6"/><rect y="60" width="58" height="40" rx="6" fill="var(--blue)"/><rect y="120" width="58" height="40" rx="6"/></g>
+          <g fill="currentColor" font-weight="700" font-size="16" text-anchor="middle"><text x="29" y="26">Mic</text><text x="29" y="86" fill="white">Gate</text><text x="29" y="146">Mix</text></g>
+        </g>
+      </svg>
+    </div>
+  risk: "Fitting the same blocks vertically scales the labels down to 9.6 px despite all the empty space on both sides."
+
+- id: space-zones
+  title: "Keep the clip inspector beside the tracks"
+  lead: "Switch from Drums to Bass to compare clip gain at the same playhead position."
+  do: |-
+    <div class="sample ui" style="gap:4px">
+      <span class="ui-label">Before</span>
+      <div class="ui-box ui-stack">
+        <div class="ui-grid" style="grid-template-columns:64px minmax(0,1fr)">
+          <div class="ui-stack" style="align-content:start"><span class="ui-toggle is-on"><u>Drums</u></span><span class="ui-toggle">Bass</span></div>
+          <div class="ui-stack"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div class="ui-panel ui-row" style="padding:8px"><span>Gain</span><b>+2 dB</b></div></div>
+        </div>
+        <span class="ui-sub">00:32 · Stopped</span>
+      </div>
+      <span class="ui-label" style="margin-top:12px">After switching tracks</span>
+      <div class="ui-box ui-stack">
+        <div class="ui-grid" style="grid-template-columns:64px minmax(0,1fr)">
+          <div class="ui-stack" style="align-content:start"><span class="ui-toggle">Drums</span><span class="ui-toggle is-on"><u>Bass</u></span></div>
+          <div class="ui-stack"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave" transform="translate(280 0) scale(-1 1)"/></svg><div class="ui-panel ui-row" style="padding:8px"><span>Gain</span><b>−3 dB</b></div></div>
+        </div>
+        <span class="ui-sub">00:32 · Stopped</span>
+      </div>
+    </div>
+  why: "Tracks stay on the left, Gain stays below the waveform and the playhead time stays at the foot."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-grid" style="grid-template-columns:64px minmax(0,1fr)">
+          <div class="ui-stack" style="align-content:start"><span class="ui-action" style="padding:6px 8px">Drums</span><span class="ui-tag">Bass</span></div>
+          <div class="ui-stack"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div class="ui-panel ui-row" style="padding:8px"><span>Gain</span><b>+2 dB</b></div></div>
+        </div>
+        <span class="ui-sub">00:32 · Stopped</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-sub">00:32 · Stopped</span>
+        <div class="ui-panel ui-row" style="padding:8px"><span>Gain</span><b>−3 dB</b></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave" transform="translate(280 0) scale(-1 1)"/></svg>
+        <div class="ui-line"><span class="ui-tag">Drums</span><span class="ui-action" style="padding:6px 8px">Bass</span></div>
+      </div>
+    </div>
+  risk: "Selecting Bass moves the tracks to the bottom and puts Gain above the waveform, forcing a fresh search."
+
+- id: space-soft-keyboard
+  title: "Keep the loop correction in reach"
+  lead: "Open the phone keypad and enter 8 for the end bar. Rotate the phone, then dismiss the keypad and check that 8 remains."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal loop</b><span class="ui-tag">Start: bar 12</span></div>
+      <svg class="ui-plot" viewBox="0 0 204 240" role="img" aria-label="The end bar field shows 8 and its caret. Above the keypad, a warning says to end after bar 12 and a button offers the clip end at bar 16.">
+        <g fill="currentColor" font-size="15">
+          <text x="6" y="18" font-weight="600">End bar</text>
+          <rect x="4" y="28" width="196" height="36" rx="6" fill="white" stroke="var(--blue)" stroke-width="2"/>
+          <text x="14" y="53" font-size="19">8</text>
+          <path d="M27 35V57" stroke="var(--blue)" stroke-width="2"/>
+          <text x="6" y="86" fill="var(--red)">End after bar 12.</text>
+          <rect x="4" y="96" width="196" height="32" rx="6" fill="var(--blue)"/>
+          <text x="102" y="117" text-anchor="middle" font-weight="600" fill="white">Use clip end · Bar 16</text>
+        </g>
+        <rect y="140" width="204" height="100" rx="6" fill="#d2dae7"/>
+        <path d="M6 154H198M6 178H198M6 202H198M72 226H132" stroke="white" stroke-width="19" stroke-dasharray="60 6"/>
+        <g fill="currentColor" font-size="15" text-anchor="middle">
+          <text x="36 102 168" y="159">123</text><text x="36 102 168" y="183">456</text><text x="36 102 168" y="207">789</text>
+          <text x="102" y="231">0</text><text x="168" y="231">Delete</text>
+        </g>
+      </svg>
+    </div>
+  why: "Scrolling the waveform out of view leaves room to edit the end bar or choose bar 16 with the keypad open."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal loop</b><span class="ui-tag">Start: bar 12</span></div>
+      <svg class="ui-plot" viewBox="0 0 204 240" role="img" aria-label="The waveform and the end bar value 8 stay visible, but the number pad cuts through the warning and covers the option to use bar 16.">
+        <rect width="204" height="48" rx="6" fill="var(--panel)"/>
+        <use href="#studio-wave" x="4" y="4" width="196" height="40"/>
+        <g transform="translate(0 58)" fill="currentColor" font-size="15">
+          <text x="6" y="18" font-weight="600">End bar</text>
+          <rect x="4" y="28" width="196" height="36" rx="6" fill="white" stroke="var(--blue)" stroke-width="2"/>
+          <text x="14" y="53" font-size="19">8</text>
+          <path d="M27 35V57" stroke="var(--blue)" stroke-width="2"/>
+          <text x="6" y="86" fill="var(--red)">End after bar 12.</text>
+          <rect x="4" y="96" width="196" height="32" rx="6" fill="var(--blue)"/>
+          <text x="102" y="117" text-anchor="middle" font-weight="600" fill="white">Use clip end · Bar 16</text>
+        </g>
+        <rect y="140" width="204" height="100" rx="6" fill="#d2dae7"/>
+        <path d="M6 154H198M6 178H198M6 202H198M72 226H132" stroke="white" stroke-width="19" stroke-dasharray="60 6"/>
+        <g fill="currentColor" font-size="15" text-anchor="middle">
+          <text x="36 102 168" y="159">123</text><text x="36 102 168" y="183">456</text><text x="36 102 168" y="207">789</text>
+          <text x="102" y="231">0</text><text x="168" y="231">Delete</text>
+        </g>
+      </svg>
+    </div>
+  risk: "Stopping the scroll at the field keeps the caret visible but hides the reason 8 won’t work and the shortcut to fix it."
+
+- id: space-scale
+  title: "Set a steady gap between drum pads"
+  lead: "Move from the kick and snare on the bottom row to the toms above."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Drum pads</b><span class="ui-sub">Bank A</span></div>
+      <div class="ui-box ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(44px,auto);gap:8px;padding:12px">
+        <span class="ui-secondary" style="padding-inline:4px">Hat</span><span class="ui-secondary" style="padding-inline:4px">Ride</span><span class="ui-secondary" style="padding-inline:4px">Crash</span>
+        <span class="ui-secondary" style="padding-inline:4px">Tom 1</span><span class="ui-secondary" style="padding-inline:4px">Tom 2</span><span class="ui-secondary" style="padding-inline:4px">Tom 3</span>
+        <span class="ui-action" style="width:100%;padding-inline:4px">Kick</span><span class="ui-secondary" style="padding-inline:4px">Snare</span><span class="ui-secondary" style="padding-inline:4px">Clap</span>
+      </div>
+    </div>
+  why: "The bank has an md inset (12 px) and the same sm gap (8 px) between pads in both directions."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Drum pads</b><span class="ui-sub">Bank A</span></div>
+      <div class="ui-box ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:21px 2px;padding:5px">
+        <span class="ui-tag" style="width:100%;min-height:44px">Hat</span><span class="ui-tag" style="width:100%;min-height:44px">Ride</span><span class="ui-tag" style="width:100%;min-height:44px">Crash</span>
+        <span class="ui-tag" style="width:100%;min-height:44px">Tom 1</span><span class="ui-tag" style="width:100%;min-height:44px">Tom 2</span><span class="ui-tag" style="width:100%;min-height:44px">Tom 3</span>
+        <span class="ui-action" style="width:100%;min-height:44px;padding:8px">Kick</span><span class="ui-tag" style="width:100%;min-height:44px">Snare</span><span class="ui-tag" style="width:100%;min-height:44px">Clap</span>
+      </div>
+    </div>
+  risk: "The kick nearly touches the snare across a 2 px gap, yet the tom above is 21 px away."
+
+- id: space-balance
+  title: "Set the chorus apart"
+  lead: "A backing singer joins Nightfall for the chorus. Which timestamp looks like their cue?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Lyrics</b></div>
+      <div class="ui-stack" style="gap:32px">
+        <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
+          <span class="ui-tag ui-mono" style="width:100%">00:12</span><span>The city turns blue</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:18</span><span>A porch light burns</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:24</span><span>The stars go out</span>
+        </div>
+        <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
+          <span class="ui-tag ui-mono" style="width:100%">00:30</span><span>Take me home</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:36</span><span>By the river road</span>
+        </div>
+      </div>
+    </div>
+  why: "The 32 px break marks the chorus at 00:30. The smaller 8 px gaps hold the three verse lines together and the two chorus lines together."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Lyrics</b></div>
+      <div class="ui-stack" style="gap:32px">
+        <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
+          <span class="ui-tag ui-mono" style="width:100%">00:12</span><span>The city turns blue</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:18</span><span>A porch light burns</span>
+        </div>
+        <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
+          <span class="ui-tag ui-mono" style="width:100%">00:24</span><span>The stars go out</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:30</span><span>Take me home</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:36</span><span>By the river road</span>
+        </div>
+      </div>
+    </div>
+  risk: "The same 56 px of space between rows now puts the wide break inside the verse. Does 00:24 look like the cue, six seconds early?"
+
+- id: space-responsive-priority
+  title: "Keep Stop in sight while recording"
+  lead: "Narrow the recording panel during a vocal take without losing the ability to end it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b class="ui-rec">Rec · 01:42</b><span class="ui-label">Wide</span></div>
+        <span>Input 2 · Vocals</span>
+        <div class="ui-line"><span class="ui-action">Stop</span><u>Add marker</u></div>
+      </div>
+      <div class="ui-box ui-stack" style="width:92%">
+        <div class="ui-row"><b class="ui-rec">Rec · 01:42</b><span class="ui-label">Medium</span></div>
+        <div class="ui-line" style="gap:8px"><span class="ui-action">Stop</span><u>Add marker</u><u>Input ›</u></div>
+      </div>
+      <div class="ui-box ui-stack" style="width:80%">
+        <div class="ui-row"><b class="ui-rec">Rec · 01:42</b><span class="ui-label">Narrow</span></div>
+        <div class="ui-line"><span class="ui-action">Stop</span><u>Tools ›</u></div>
+      </div>
+    </div>
+  why: "Input details collapse first, then markers join them under Tools. Stop stays one press away."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b class="ui-bad">Rec · 01:42</b><span class="ui-label">Wide</span></div>
+        <span>Input 2 · Vocals</span>
+        <div class="ui-line"><span class="ui-action">Stop</span><span class="ui-tag">Add marker</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="width:92%">
+        <div class="ui-row"><b class="ui-bad">Rec · 01:42</b><span class="ui-label">Medium</span></div>
+        <span>Input 2 · Vocals</span>
+        <div class="ui-line"><span class="ui-tag">Add marker</span><span class="ui-tag">More ›</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="width:80%">
+        <div class="ui-row"><b class="ui-bad">Rec · 01:42</b><span class="ui-label">Narrow</span></div>
+        <span>Input 2 · Vocals</span><span class="ui-tag">Add marker</span>
+      </div>
+    </div>
+  risk: "At the smallest width the take is still running, but the panel only lets you add a marker."
+
+- id: space-device-orientation
+  title: "Offer the bass loop upright too"
+  lead: "Audition bars five through eight with the device on a stand or held upright."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="width:216px;max-width:100%;justify-self:center;border:3px solid var(--ink);border-radius:16px">
+        <b>Bass · Bars 5–8</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div class="ui-line"><span class="ui-action">Play</span><span class="ui-toggle is-on">✓ Loop</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="width:142px;max-width:100%;min-height:202px;align-content:space-evenly;justify-self:center;border:3px solid var(--ink);border-radius:16px">
+        <b>Bass · Bars 5–8</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <span class="ui-action" style="width:100%">Play</span><span class="ui-toggle is-on">✓ Loop</span>
+      </div>
+    </div>
+  why: "Play and the loop setting stack in portrait, so the same four bars can be heard either way."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="width:216px;max-width:100%;justify-self:center;border:3px solid var(--ink);border-radius:16px">
+        <b>Bass · Bars 5–8</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div class="ui-line"><span class="ui-action">Play</span><span class="ui-tag">Loop on</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="width:142px;max-width:100%;min-height:202px;place-items:center;align-content:center;justify-self:center;border:3px solid var(--ink);border-radius:16px;text-align:center">
+        <svg aria-hidden="true" width="64" height="48" viewBox="0 0 64 48" fill="none" stroke="var(--blue)" stroke-width="2.5"><rect x="8" y="18" width="48" height="25" rx="4"/><path d="M50 27V34M17 13Q27 -2 45 10M37 12L45 10L43 2"/></svg>
+        <b>Turn sideways to play</b>
+      </div>
+    </div>
+  risk: "A player with the device fixed upright can’t see the selection or start playback."
+
+- id: space-mental-map
+  title: "Zoom into the socket under the pointer"
+  lead: "Magnify the cable entering Mix to inspect its connection to the equaliser."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Output routing</b><span class="ui-tag">100%</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="The pointer rests on the input socket of Mix, where the cable from EQ ends.">
+        <rect width="218" height="118" rx="8" fill="#f5f2fc"/>
+        <path d="M150 0V118M0 86H218" stroke="#b9afd2" stroke-dasharray="3 4"/>
+        <path d="M118 86H150" stroke="var(--blue)" stroke-width="3"/>
+        <g stroke="var(--blue)" fill="white"><rect x="74" y="70" width="44" height="32" rx="6"/><rect x="150" y="70" width="42" height="32" rx="6" fill="var(--blue)"/><circle cx="150" cy="86" r="4" stroke-width="2"/></g>
+        <g text-anchor="middle" font-size="16" font-weight="700" fill="currentColor"><text x="96" y="92">EQ</text><text x="171" y="92" fill="white">Mix</text></g>
+        <path d="M150 86L128 97L137 99L141 108Z" fill="var(--ink)" stroke="white" stroke-width="1.5"/>
+      </svg>
+      <div class="ui-row"><b>Zoom in</b><span class="ui-tag">150%</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="The blocks and cable are one and a half times larger, with the Mix socket still under the stationary pointer.">
+        <rect width="218" height="118" rx="8" fill="#f5f2fc"/>
+        <path d="M150 0V118M0 86H218" stroke="#b9afd2" stroke-dasharray="3 4"/>
+        <g transform="translate(-75 -43) scale(1.5)">
+          <path d="M118 86H150" stroke="var(--blue)" stroke-width="3"/>
+          <g stroke="var(--blue)" fill="white"><rect x="74" y="70" width="44" height="32" rx="6"/><rect x="150" y="70" width="42" height="32" rx="6" fill="var(--blue)"/><circle cx="150" cy="86" r="4" stroke-width="2"/></g>
+          <g text-anchor="middle" font-size="16" font-weight="700" fill="currentColor"><text x="96" y="92">EQ</text><text x="171" y="92" fill="white">Mix</text></g>
+        </g>
+        <path d="M150 86L128 97L137 99L141 108Z" fill="var(--ink)" stroke="white" stroke-width="1.5"/>
+      </svg>
+    </div>
+  why: "The socket stays on the same point of the screen as both blocks grow, ready for another zoom step."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Output routing</b><span class="ui-tag">100%</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="The pointer rests on the input socket of Mix, where the cable from EQ ends.">
+        <rect width="218" height="118" rx="8" fill="#f5f2fc"/>
+        <path d="M150 0V118M0 86H218" stroke="#b9afd2" stroke-dasharray="3 4"/>
+        <path d="M118 86H150" stroke="var(--blue)" stroke-width="3"/>
+        <g stroke="var(--blue)" fill="white"><rect x="74" y="70" width="44" height="32" rx="6"/><rect x="150" y="70" width="42" height="32" rx="6" fill="var(--blue)"/><circle cx="150" cy="86" r="4" stroke-width="2"/></g>
+        <g text-anchor="middle" font-size="16" font-weight="700" fill="currentColor"><text x="96" y="92">EQ</text><text x="171" y="92" fill="white">Mix</text></g>
+        <path d="M150 86L128 97L137 99L141 108Z" fill="var(--ink)" stroke="white" stroke-width="1.5"/>
+      </svg>
+      <div class="ui-row"><b>Zoom in</b><span class="ui-tag">150%</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="The enlarged chain is centred. The pointer is now on blank canvas below Mix.">
+        <rect width="218" height="118" rx="8" fill="#f5f2fc"/>
+        <path d="M150 0V118M0 86H218" stroke="#b9afd2" stroke-dasharray="3 4"/>
+        <g transform="translate(-90.5 -70) scale(1.5)">
+          <path d="M118 86H150" stroke="var(--blue)" stroke-width="3"/>
+          <g stroke="var(--blue)" fill="white"><rect x="74" y="70" width="44" height="32" rx="6"/><rect x="150" y="70" width="42" height="32" rx="6" fill="var(--blue)"/><circle cx="150" cy="86" r="4" stroke-width="2"/></g>
+          <g text-anchor="middle" font-size="16" font-weight="700" fill="currentColor"><text x="96" y="92">EQ</text><text x="171" y="92" fill="white">Mix</text></g>
+        </g>
+        <path d="M150 86L128 97L137 99L141 108Z" fill="var(--ink)" stroke="white" stroke-width="1.5"/>
+      </svg>
+    </div>
+  risk: "Centring the chain on zoom leaves the pointer in empty space below Mix."

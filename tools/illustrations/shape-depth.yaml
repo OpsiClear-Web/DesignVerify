@@ -1,0 +1,448 @@
+- id: shape-signifiers
+  title: "Show where to drag"
+  lead: "A rider wants to move Osaka ahead of Nara in a day plan."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Kansai stops</b><span class="ui-tag">Day 1</span></div>
+      <div class="ui-stack" style="gap:8px;background:linear-gradient(var(--blue),var(--blue)) calc(.875rem - 1px) center/2px 70% no-repeat">
+        <div class="ui-line">
+          <b style="display:grid;place-items:center;width:1.75rem;aspect-ratio:1;border-radius:50%;background:var(--blue);color:white">1</b>
+          <div class="ui-row ui-box" style="flex:1;padding:7px 10px;min-height:40px">
+            <b>Kyoto</b>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--blue)" role="img" aria-label="Drag grip">
+              <circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/>
+            </svg>
+          </div>
+        </div>
+        <div class="ui-line">
+          <b style="display:grid;place-items:center;width:1.75rem;aspect-ratio:1;border-radius:50%;background:var(--blue);color:white">2</b>
+          <div class="ui-row ui-box" style="flex:1;padding:7px 10px;min-height:40px">
+            <b>Nara</b>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--blue)" role="img" aria-label="Drag grip">
+              <circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/>
+            </svg>
+          </div>
+        </div>
+        <div class="ui-line">
+          <b style="display:grid;place-items:center;width:1.75rem;aspect-ratio:1;border-radius:50%;background:var(--blue);color:white">3</b>
+          <div class="ui-row ui-box" style="flex:1;padding:7px 10px;min-height:40px">
+            <b>Osaka</b>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--blue)" role="img" aria-label="Drag grip">
+              <circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="19" r="2"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  why: "The six-dot grip shows where to grab each stop before the pointer arrives."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Kansai stops</b><span class="ui-tag">Day 1</span></div>
+      <div class="ui-stack" style="gap:8px;background:linear-gradient(var(--blue),var(--blue)) 13px center/2px 70% no-repeat">
+        <div class="ui-line">
+          <b style="width:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--blue);color:white">1</b>
+          <div class="ui-row ui-box" style="flex:1;padding:7px 10px;min-height:40px"><b>Kyoto</b></div>
+        </div>
+        <div class="ui-line">
+          <b style="width:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--blue);color:white">2</b>
+          <div class="ui-row ui-box" style="flex:1;padding:7px 10px;min-height:40px"><b>Nara</b></div>
+        </div>
+        <div class="ui-line">
+          <b style="width:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--blue);color:white">3</b>
+          <div class="ui-row ui-box" style="flex:1;padding:7px 10px;min-height:40px"><b>Osaka</b></div>
+        </div>
+      </div>
+    </div>
+  risk: "If the grips only appear on hover, the order looks fixed at first glance."
+
+- id: shape-single-divider
+  title: "Draw each ticket seam once"
+  lead: "A passenger checks the car, row and seat on a Tokyo–Kyoto reservation."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
+      <div>
+        <div class="ui-bar" style="border-radius:8px 8px 0 0;justify-content:space-between"><b>Hikari 507</b><span>09:03</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border:2px solid var(--ink);border-top:0;border-radius:0 0 8px 8px">
+          <div class="ui-stack" style="padding:10px 0"><span>Car</span><b class="ui-value">6</b></div>
+          <div class="ui-stack" style="padding:10px 0;border-left:2px solid var(--ink)"><span>Row</span><b class="ui-value">12</b></div>
+          <div class="ui-stack" style="padding:10px 0;border-left:2px solid var(--ink)"><span>Seat</span><b class="ui-value">A</b></div>
+        </div>
+      </div>
+      <div class="ui-line">
+        <svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><rect x="2" y="2" width="24" height="20" rx="5" fill="#dbeaff" stroke="var(--ink)" stroke-width="2"/><path d="M4 17L12 9L17 14L20 11L24 15V18H4Z" fill="var(--blue)"/><circle cx="19" cy="7" r="2" fill="#e49527"/></svg>
+        <span>Window seat</span>
+      </div>
+    </div>
+  why: "A single line at each join keeps the dividers as light as the ticket outline."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
+      <div>
+        <div class="ui-bar" style="border-radius:8px 8px 0 0;justify-content:space-between"><b>Hikari 507</b><span>09:03</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;border:2px solid var(--ink);border-top:0;border-radius:0 0 8px 8px">
+          <div class="ui-stack" style="padding:10px 0;border-right:2px solid var(--ink)"><span>Car</span><b class="ui-value">6</b></div>
+          <div class="ui-stack" style="padding:10px 0;border-inline:2px solid var(--ink)"><span>Row</span><b class="ui-value">12</b></div>
+          <div class="ui-stack" style="padding:10px 0;border-left:2px solid var(--ink)"><span>Seat</span><b class="ui-value">A</b></div>
+        </div>
+      </div>
+      <div class="ui-line">
+        <svg width="28" height="24" viewBox="0 0 28 24" aria-hidden="true"><rect x="2" y="2" width="24" height="20" rx="5" fill="#dbeaff" stroke="var(--ink)" stroke-width="2"/><path d="M4 17L12 9L17 14L20 11L24 15V18H4Z" fill="var(--blue)"/><circle cx="19" cy="7" r="2" fill="#e49527"/></svg>
+        <span>Window seat</span>
+      </div>
+    </div>
+  risk: "When both cells draw the same join, the two seams become twice as heavy as the outline."
+
+- id: shape-identity-cue
+  title: "Mark both train bookings alike"
+  lead: "A rider scans a weekend itinerary for the outward and return trains."
+  do: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-box ui-line">
+        <svg class="icon" style="width:1.75rem;height:1.75rem;color:var(--blue)" viewBox="0 0 24 24" role="img" aria-label="Train"><use href="#rail"/></svg>
+        <div class="ui-stack"><b>Hikari 507</b><span>Tokyo → Kyoto</span></div>
+      </div>
+      <div class="ui-box ui-line">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#895124" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="Hotel">
+          <path d="M3 6V23M3 18H25V23M3 14H12V10H21Q25 10 25 14V18M12 14V18"/><circle cx="8" cy="10" r="2"/>
+        </svg>
+        <div class="ui-stack"><b>Kamogawa Inn</b><span>Kyoto · 1 night</span></div>
+      </div>
+      <div class="ui-box ui-line">
+        <svg class="icon" style="width:1.75rem;height:1.75rem;color:var(--blue)" viewBox="0 0 24 24" role="img" aria-label="Train"><use href="#rail"/></svg>
+        <div class="ui-stack"><b>Hikari 512</b><span>Kyoto → Tokyo</span></div>
+      </div>
+    </div>
+  why: "The same train symbol picks out both rides, with a bed marking the stay between them."
+  avoid: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-box ui-line">
+        <svg class="icon" style="width:1.75rem;height:1.75rem;color:var(--blue)" viewBox="0 0 24 24" role="img" aria-label="Train"><use href="#rail"/></svg>
+        <div class="ui-stack"><b>Hikari 507</b><span>Tokyo → Kyoto</span></div>
+      </div>
+      <div class="ui-box ui-line">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="#895124" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="Hotel">
+          <path d="M3 6V23M3 18H25V23M3 14H12V10H21Q25 10 25 14V18M12 14V18"/><circle cx="8" cy="10" r="2"/>
+        </svg>
+        <div class="ui-stack"><b>Kamogawa Inn</b><span>Kyoto · 1 night</span></div>
+      </div>
+      <div class="ui-box ui-line" style="border-left:7px solid var(--blue)">
+        <div class="ui-stack"><b>Hikari 512</b><span>Kyoto → Tokyo</span></div>
+      </div>
+    </div>
+  risk: "Switching from a train to a stripe makes the return booking look like a different kind of card."
+
+- id: shape-icons
+  title: "Tell luggage services apart"
+  lead: "At Kyoto Station, a rider needs the staffed luggage counter rather than a locker."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Kyoto Station</span><b class="ui-title">Luggage services</b></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center;background:#edf3ff;border-radius:10px;padding:14px 0;min-height:98px">
+        <div class="ui-stack" style="justify-items:center;gap:8px">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="9" r="4"/><path d="M4 21V19Q4 15 11 15T18 19V21M3 21H33M6 21V31H30V21M21 21V12H31V21M24 12V9H28V12"/>
+          </svg>
+          <b>Counter</b>
+        </div>
+        <div class="ui-stack" style="justify-items:center;gap:8px">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="4" width="26" height="27" rx="2"/><path d="M18 4V31M5 18H31M13 10V13M13 23V26M26 10V13M26 23V26"/>
+          </svg>
+          <b>Lockers</b>
+        </div>
+        <div class="ui-stack" style="justify-items:center;gap:8px">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 11V7H22V25H14M6 25H3V21M22 13H28L33 19V25H30M22 19H33M2 14H12M4 18H10"/><circle cx="10" cy="26" r="4"/><circle cx="26" cy="26" r="4"/>
+          </svg>
+          <b>Delivery</b>
+        </div>
+      </div>
+    </div>
+  why: "Equal frames and strokes make a set, and the labels distinguish staffed storage from lockers."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Kyoto Station</span><b class="ui-title">Luggage services</b></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;background:#edf3ff;border-radius:10px;padding:14px 0;min-height:98px">
+        <svg width="25" height="25" viewBox="0 0 36 36" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Unlabelled person and suitcase">
+          <circle cx="11" cy="9" r="4"/><path d="M4 21V19Q4 15 11 15T18 19V21M3 21H33M6 21V31H30V21M21 21V12H31V21M24 12V9H28V12"/>
+        </svg>
+        <svg width="48" height="48" viewBox="0 0 36 36" fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Unlabelled heavy cabinet symbol">
+          <rect x="5" y="4" width="26" height="27" rx="2"/><path d="M18 4V31M5 18H31M13 10V13M13 23V26M26 10V13M26 23V26"/>
+        </svg>
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Unlabelled van">
+          <path d="M7 11V7H22V25H14M6 25H3V21M22 13H28L33 19V25H30M22 19H33M2 14H12M4 18H10"/><circle cx="10" cy="26" r="4"/><circle cx="26" cy="26" r="4"/>
+        </svg>
+      </div>
+    </div>
+  risk: "The oversized lockers draw attention while the tiny, unlabelled counter symbol leaves riders guessing."
+
+- id: shape-text-alternatives
+  title: "Say where the lift is"
+  lead: "A rider using a screen reader wants to save a platform map and board near the lift."
+  do: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-row">
+        <div class="ui-line"><b class="ui-title">Platform 6</b><svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 15L10 1M10 15L18 1M18 15L26 1" stroke="#95acd9" stroke-width="4"/></svg></div>
+        <svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Save map"><path d="M5 3H19V21L12 16L5 21Z" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/></svg>
+      </div>
+      <svg class="ui-plot" style="max-width:240px;justify-self:center" viewBox="0 0 200 80" role="img" aria-label="Three cars in order from left to right. The lift is beside car 1 and the stairs are beside car 3.">
+        <g fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2" width="18" height="17" rx="2"/><path d="M12 15V6M9 9L12 6L15 9M18 6V15M15 12L18 15L21 12M130 18H136V13H142V8H148V3"/>
+          <path d="M33 23V33M29 29L33 33L37 29M167 23V33M163 29L167 33L171 29"/>
+        </g>
+        <g fill="var(--ink)" font-size="14" font-weight="600"><text x="29" y="16">Lift</text><text x="154" y="16">Stairs</text></g>
+        <path d="M1 76H199M61 56H139" stroke="var(--muted)" stroke-width="3"/>
+        <g fill="#edf3ff" stroke="var(--blue)" stroke-width="2">
+          <rect x="3" y="38" width="60" height="32" rx="6"/><rect x="70" y="38" width="60" height="32" rx="6"/><rect x="137" y="38" width="60" height="32" rx="6"/>
+        </g>
+        <path d="M3 63H63M70 63H130M137 63H197" stroke="var(--blue)" stroke-width="4"/>
+        <g fill="var(--ink)" font-size="14" font-weight="600" text-anchor="middle"><text x="33" y="55">Car 1</text><text x="100" y="55">Car 2</text><text x="167" y="55">Car 3</text></g>
+      </svg>
+      <div class="ui-stack ui-panel"><span class="ui-label">Spoken preview</span><span>Save map, button. Lift by car 1, stairs by car 3.</span></div>
+    </div>
+  why: "The rider hears the save action and both locations, without a detour through the decorative stripes."
+  avoid: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-row">
+        <div class="ui-line"><b class="ui-title">Platform 6</b><svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path d="M2 15L10 1M10 15L18 1M18 15L26 1" stroke="#95acd9" stroke-width="4"/></svg></div>
+        <svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Bookmark symbol for saving this map"><path d="M5 3H19V21L12 16L5 21Z" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/></svg>
+      </div>
+      <svg class="ui-plot" style="max-width:240px;justify-self:center" viewBox="0 0 200 80" role="img" aria-label="Three cars in order from left to right. The lift is beside car 1 and the stairs are beside car 3.">
+        <g fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2" width="18" height="17" rx="2"/><path d="M12 15V6M9 9L12 6L15 9M18 6V15M15 12L18 15L21 12M130 18H136V13H142V8H148V3"/>
+          <path d="M33 23V33M29 29L33 33L37 29M167 23V33M163 29L167 33L171 29"/>
+        </g>
+        <g fill="var(--ink)" font-size="14" font-weight="600"><text x="29" y="16">Lift</text><text x="154" y="16">Stairs</text></g>
+        <path d="M1 76H199M61 56H139" stroke="var(--muted)" stroke-width="3"/>
+        <g fill="#edf3ff" stroke="var(--blue)" stroke-width="2">
+          <rect x="3" y="38" width="60" height="32" rx="6"/><rect x="70" y="38" width="60" height="32" rx="6"/><rect x="137" y="38" width="60" height="32" rx="6"/>
+        </g>
+        <path d="M3 63H63M70 63H130M137 63H197" stroke="var(--blue)" stroke-width="4"/>
+        <g fill="var(--ink)" font-size="14" font-weight="600" text-anchor="middle"><text x="33" y="55">Car 1</text><text x="100" y="55">Car 2</text><text x="167" y="55">Car 3</text></g>
+      </svg>
+      <div class="ui-stack ui-panel"><span class="ui-label">Spoken preview</span><span>Stripes, image. Bookmark, button. Platform map, image.</span></div>
+    </div>
+  risk: "Naming the artwork leaves out what the bookmark does and which car is by the lift."
+
+- id: shape-radius-stroke
+  title: "Name the corners and outlines"
+  lead: "In this booking form’s scale, a medium corner is 10 px and a thin outline is 2 px."
+  do: |-
+    <div class="sample ui" style="--radius-md:10px;--stroke-thin:2px">
+      <span class="ui-label">Reservation · field styles</span>
+      <div class="ui-stack">
+        <div class="ui-line" style="padding:10px;border:var(--stroke-thin) solid var(--blue);border-radius:var(--radius-md)">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3V7M17 3V7M3 10H21M8 15H11"/></svg>
+          <b>Sat, 12 Apr</b>
+        </div>
+        <div class="ui-row ui-mono"><span>radius.md</span><span>stroke.thin</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-line" style="padding:10px;border:var(--stroke-thin) solid var(--blue);border-radius:var(--radius-md)">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4Q9 1 10 5L12 12H18Q21 12 21 16H8ZM12 16V21M8 21H17"/></svg>
+          <b>Seat 12A</b>
+        </div>
+        <div class="ui-row ui-mono"><span>radius.md</span><span>stroke.thin</span></div>
+      </div>
+    </div>
+  why: "Both fields refer to the same two names, so a change to either scale reaches both fields."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">Reservation · field styles</span>
+      <div class="ui-stack">
+        <div class="ui-line" style="padding:10px;border:1px solid var(--blue);border-radius:4px">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3V7M17 3V7M3 10H21M8 15H11"/></svg>
+          <b>Sat, 12 Apr</b>
+        </div>
+        <div class="ui-row ui-mono"><span>radius: 4px</span><span>stroke: 1px</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-line" style="padding:10px;border:4px solid var(--blue);border-radius:22px">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4Q9 1 10 5L12 12H18Q21 12 21 16H8ZM12 16V21M8 21H17"/></svg>
+          <b>Seat 12A</b>
+        </div>
+        <div class="ui-row ui-mono"><span>radius: 22px</span><span>stroke: 4px</span></div>
+      </div>
+    </div>
+  risk: "Separate pixel values give the seat field a heavier, rounder outline and leave it outside future scale changes."
+
+- id: shape-data-integrity
+  title: "Start both waits at zero"
+  lead: "A station planner compares sample queue times at the east and west ticket counters."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Wait time (minutes)</b>
+      <svg class="ui-plot" viewBox="0 0 200 102" role="img" aria-label="East 8 minutes, West 10 minutes. On a common zero-to-ten scale the west bar is 25 percent longer." font-size="14">
+        <path d="M74 4V82M102 4V82M130 4V82M158 4V82M186 4V82" stroke="#c9d3e6"/>
+        <path d="M46 4V82H186" stroke="var(--muted)" fill="none"/>
+        <g fill="var(--blue)"><rect x="46" y="10" width="112" height="26"/><rect x="46" y="48" width="140" height="26"/></g>
+        <g fill="var(--ink)"><text x="0" y="28">East</text><text x="0" y="66">West</text></g>
+        <g fill="white" text-anchor="end" font-weight="700"><text x="152" y="28">8</text><text x="180" y="66">10</text></g>
+        <g fill="var(--muted)" text-anchor="middle"><text x="46" y="98">0</text><text x="74" y="98">2</text><text x="102" y="98">4</text><text x="130" y="98">6</text><text x="158" y="98">8</text><text x="186" y="98">10</text></g>
+      </svg>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-label">Log</span><span>East 8 min · West 10 min</span></div>
+    </div>
+  why: "From a shared zero, the west bar is a quarter longer, just like the wait in the log."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Wait time (minutes)</b>
+      <svg class="ui-plot" viewBox="0 0 200 102" role="img" aria-label="East 8 minutes, West 10 minutes. Starting at 6 makes the west bar twice as long as the east bar." font-size="14">
+        <path d="M81 4V82M116 4V82M151 4V82M186 4V82" stroke="#c9d3e6"/>
+        <path d="M46 4V82H186" stroke="var(--muted)" fill="none"/>
+        <g fill="var(--blue)"><rect x="46" y="10" width="70" height="26"/><rect x="46" y="48" width="140" height="26"/></g>
+        <g fill="var(--ink)"><text x="0" y="28">East</text><text x="0" y="66">West</text></g>
+        <g fill="white" text-anchor="end" font-weight="700"><text x="110" y="28">8</text><text x="180" y="66">10</text></g>
+        <g fill="var(--muted)" text-anchor="middle"><text x="46" y="98">6</text><text x="81" y="98">7</text><text x="116" y="98">8</text><text x="151" y="98">9</text><text x="186" y="98">10</text></g>
+      </svg>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-label">Log</span><span>East 8 min · West 10 min</span></div>
+    </div>
+  risk: "Starting the bars at six minutes makes the west wait look twice as long."
+
+- id: depth-z-order
+  title: "Keep the selected stop in front"
+  lead: "A planner selects Nara where two cards overlap in the route editor."
+  do: |-
+    <div class="sample" style="overflow:hidden">
+      <svg class="ui-plot" viewBox="0 0 224 184" role="img" aria-label="The Kansai group sits on the grid. Tracks cross the guides behind the station cards. Selected Nara overlaps Osaka. The minimap floats over the group, clear of all four selection handles.">
+        <path d="M8 0V184M24 0V184M40 0V184M56 0V184M72 0V184M88 0V184M104 0V184M120 0V184M136 0V184M152 0V184M168 0V184M184 0V184M200 0V184M216 0V184M0 8H224M0 24H224M0 40H224M0 56H224M0 72H224M0 88H224M0 104H224M0 120H224M0 136H224M0 152H224M0 168H224" stroke="#dae2ef"/>
+        <rect x="12" y="12" width="186" height="132" rx="12" fill="#e6effd" stroke="#9eb9da"/>
+        <text x="24" y="33" fill="var(--muted)" font-weight="600" font-size="14">Kansai</text>
+        <path d="M63 0V14M63 39V184M0 108H224M114 0V184" stroke="#9a548a" stroke-dasharray="4 3" stroke-width="1.5"/>
+        <path d="M63 117V62H128Q141 62 141 75V108" fill="none" stroke="#223e62" stroke-width="4"/>
+        <path d="M114 55L125 62L114 69Z" fill="#223e62"/>
+        <g fill="white" stroke="#6680a4" stroke-width="1.5"><rect x="25" y="44" width="76" height="36" rx="7"/><rect x="25" y="100" width="96" height="34" rx="7"/></g>
+        <g fill="var(--ink)" font-size="15" font-weight="600" text-anchor="middle"><text x="63" y="67">Kyoto</text><text x="63" y="122">Osaka</text></g>
+        <rect x="95" y="84" width="92" height="48" fill="white" stroke="var(--blue)" stroke-width="1.5"/>
+        <rect x="99" y="88" width="84" height="40" rx="6" fill="var(--blue)"/>
+        <text x="141" y="113" fill="white" font-size="15" font-weight="700" text-anchor="middle">Nara</text>
+        <path d="M92 81H98V87H92ZM184 81H190V87H184ZM92 129H98V135H92ZM184 129H190V135H184Z" fill="white" stroke="var(--blue)" stroke-width="2"/>
+        <rect x="165" y="140" width="54" height="38" rx="5" fill="white" stroke="var(--muted)" stroke-width="1.5"/>
+        <path d="M179 167V151H202V165" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <path d="M173 147H185V155H173ZM173 163H188V171H173Z" fill="#9db1cc"/><rect x="195" y="160" width="15" height="10" rx="2" fill="var(--blue)"/>
+      </svg>
+    </div>
+  why: "Nara sits above Osaka and the tracks. The minimap stays on top without covering any selection handles."
+  avoid: |-
+    <div class="sample" style="overflow:hidden">
+      <svg class="ui-plot" viewBox="0 0 224 162" role="img" aria-label="Osaka covers the edge of selected Nara, Nara obscures the minimap, and the tracks and guides cross station names.">
+        <path d="M8 0V162M24 0V162M40 0V162M56 0V162M72 0V162M88 0V162M104 0V162M120 0V162M136 0V162M152 0V162M168 0V162M184 0V162M200 0V162M216 0V162M0 8H224M0 24H224M0 40H224M0 56H224M0 72H224M0 88H224M0 104H224M0 120H224M0 136H224M0 152H224" stroke="#dae2ef"/>
+        <rect x="12" y="12" width="186" height="132" rx="12" fill="#e6effd" stroke="#9eb9da"/>
+        <text x="24" y="33" fill="var(--muted)" font-weight="600" font-size="14">Kansai</text>
+        <rect x="165" y="118" width="54" height="38" rx="5" fill="white" stroke="var(--muted)" stroke-width="1.5"/>
+        <path d="M179 145V129H202V143" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <path d="M173 125H185V133H173ZM173 141H188V149H173Z" fill="#9db1cc"/><rect x="195" y="138" width="15" height="10" rx="2" fill="var(--blue)"/>
+        <rect x="95" y="84" width="92" height="48" fill="white" stroke="var(--blue)" stroke-width="1.5"/>
+        <rect x="99" y="88" width="84" height="40" rx="6" fill="var(--blue)"/>
+        <text x="141" y="113" fill="white" font-size="15" font-weight="700" text-anchor="middle">Nara</text>
+        <path d="M92 81H98V87H92ZM184 81H190V87H184ZM92 129H98V135H92ZM184 129H190V135H184Z" fill="white" stroke="var(--blue)" stroke-width="2"/>
+        <g fill="white" stroke="#6680a4" stroke-width="1.5"><rect x="25" y="44" width="76" height="36" rx="7"/><rect x="25" y="100" width="96" height="34" rx="7"/></g>
+        <g fill="var(--ink)" font-size="15" font-weight="600" text-anchor="middle"><text x="63" y="67">Kyoto</text><text x="63" y="122">Osaka</text></g>
+        <path d="M63 117V62H128Q141 62 141 75V108" fill="none" stroke="#223e62" stroke-width="4"/>
+        <path d="M114 55L125 62L114 69Z" fill="#223e62"/>
+        <path d="M63 0V162M0 108H224M114 0V162" stroke="#9a548a" stroke-dasharray="4 3" stroke-width="1.5"/>
+      </svg>
+    </div>
+  risk: "Tracks cut through names while the cards hide a selection handle and part of the minimap."
+
+- id: depth-elevation
+  title: "Keep the seat menu on top"
+  lead: "A rider opens a seat menu inside a dialog over the carriage plan."
+  do: |-
+    <div class="sample" role="img" aria-label="The carriage is dimmed behind the seat preference dialog. Its open menu shows Window, Aisle and Either in front of the dialog." style="position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto max-content auto;padding:2.4rem 10% 1rem;line-height:1.4">
+      <div style="position:absolute;inset:0;z-index:-3;background:var(--well)">
+        <div class="ui-line" style="padding:8px 12px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Hikari 507 · Car 4</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 210" aria-hidden="true" fill="none">
+          <path d="M8 18H96M144 18H232M8 62H96M144 62H232M8 106H96M144 106H232M8 150H96M144 150H232M8 194H96M144 194H232" stroke="#a5bce6" stroke-width="32" stroke-dasharray="38 12"/>
+          <path d="M8 32H96M144 32H232M8 76H96M144 76H232M8 120H96M144 120H232M8 164H96M144 164H232M8 208H96M144 208H232" stroke="#597498" stroke-width="4" stroke-dasharray="38 12"/>
+        </svg>
+      </div>
+      <div style="position:absolute;inset:0;z-index:-1;background:rgba(21,29,48,.45)"></div>
+      <div style="grid-area:1/1/3/2;border-radius:12px;background:white;box-shadow:0 10px 24px #151d3040"></div>
+      <div class="ui-stack" style="grid-area:1/1;gap:8px;padding:12px 12px 0">
+        <b>Seat preference</b>
+        <div class="ui-row ui-field" style="border:2px solid var(--blue);padding:7px 10px"><span>Window</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11L8 5L14 11" stroke="var(--blue)" stroke-width="2" fill="none"/></svg></div>
+      </div>
+      <div class="ui-row" style="grid-area:2/1;padding:12px"><span>Cancel</span><span class="ui-action">Apply</span></div>
+      <div class="ui-stack" style="grid-area:2/1/4/2;z-index:1;margin:4px 12px 0;gap:0;padding:4px;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #151d3040">
+        <div class="ui-row" style="background:#e1ecff;color:var(--blue);padding:6px 8px;border-radius:5px"><b>Window</b><span>✓</span></div>
+        <span style="padding:6px 8px">Aisle</span><span style="padding:6px 8px">Either</span>
+      </div>
+    </div>
+  why: "The scrim dims the carriage plan while a shadow lifts all three choices above the dialog."
+  avoid: |-
+    <div class="sample" role="img" aria-label="The seat preference dialog and dimming layer cover its own menu. Only the dimmed bottom of the list extends below the dialog." style="position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto max-content auto;padding:2.4rem 10% 1rem;line-height:1.4">
+      <div style="position:absolute;inset:0;z-index:-3;background:var(--well)">
+        <div class="ui-line" style="padding:8px 12px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Hikari 507 · Car 4</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 210" aria-hidden="true" fill="none">
+          <path d="M8 18H96M144 18H232M8 62H96M144 62H232M8 106H96M144 106H232M8 150H96M144 150H232M8 194H96M144 194H232" stroke="#a5bce6" stroke-width="32" stroke-dasharray="38 12"/>
+          <path d="M8 32H96M144 32H232M8 76H96M144 76H232M8 120H96M144 120H232M8 164H96M144 164H232M8 208H96M144 208H232" stroke="#597498" stroke-width="4" stroke-dasharray="38 12"/>
+        </svg>
+      </div>
+      <div style="position:absolute;inset:0;z-index:-1;background:rgba(21,29,48,.45)"></div>
+      <div style="grid-area:1/1/3/2;border-radius:12px;background:white;box-shadow:0 10px 24px #151d3040"></div>
+      <div class="ui-stack" style="grid-area:1/1;gap:8px;padding:12px 12px 0">
+        <b>Seat preference</b>
+        <div class="ui-row ui-field" style="border:2px solid var(--blue);padding:7px 10px"><span>Window</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11L8 5L14 11" stroke="var(--blue)" stroke-width="2" fill="none"/></svg></div>
+      </div>
+      <div class="ui-row" style="grid-area:2/1;padding:12px"><span>Cancel</span><span class="ui-action">Apply</span></div>
+      <div class="ui-stack" style="grid-area:2/1/4/2;z-index:-2;margin:4px 12px 0;gap:0;padding:4px;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #151d3040">
+        <div class="ui-row" style="background:#e1ecff;color:var(--blue);padding:6px 8px;border-radius:5px"><b>Window</b><span>✓</span></div>
+        <span style="padding:6px 8px">Aisle</span><span style="padding:6px 8px">Either</span>
+      </div>
+    </div>
+  risk: "The dialog hides the first choices and the dimming layer makes the rest look unavailable."
+
+- id: depth-effects
+  title: "Keep the exit number clear over the map"
+  lead: "A rider checks which Kyoto Station exit leads to the meeting point. The map sits behind a floating directions label."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" role="group" aria-labelledby="rail-exit-do-on">
+        <b id="rail-exit-do-on">1 · Blur and shadow on</b>
+        <div style="display:grid;place-items:center;isolation:isolate;position:relative;overflow:hidden;border-radius:8px;min-height:7rem;padding:12px;background:var(--well)">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1">
+            <g id="rail-exit-map" fill="none">
+              <path d="M0 0H280V112H0Z" fill="#e7ecf4"/>
+              <path d="M0 0H56L35 39H0ZM223 82H280V112H223Z" fill="#b8d9c4"/>
+              <path d="M-5 19H286M-5 92H286M79 0V112M108 0V112M182 0V112M218 0V112M248 0V112M0 76L44 0M21 116L90-4" stroke="white" stroke-width="6"/>
+              <path d="M-5 57H285" stroke="#354565" stroke-width="16"/>
+              <path d="M-5 57H285" stroke="white" stroke-width="6" stroke-dasharray="12 4"/>
+              <path d="M50 119L139 30Q148 21 162 21H285" stroke="#bb4b13" stroke-width="9"/>
+              <path d="M-5 102H33Q45 102 57 90L135 12V-5" stroke="var(--blue)" stroke-width="7"/>
+              <circle cx="221" cy="57" r="8" fill="white" stroke="#354565" stroke-width="4"/>
+              <circle cx="33" cy="102" r="6" fill="white" stroke="var(--blue)" stroke-width="4"/>
+            </g>
+          </svg>
+          <div style="padding:8px;border-radius:12px;backdrop-filter:blur(6px);background:#ffffff40">
+            <b class="ui-box" style="display:block;background:white;border:2px solid var(--ink);box-shadow:0 4px 10px #13284440">Kyoto · Exit 4</b>
+          </div>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="rail-exit-do-off">
+        <b id="rail-exit-do-off">2 · Effects off</b>
+        <div style="display:grid;place-items:center;isolation:isolate;position:relative;overflow:hidden;border-radius:8px;min-height:7rem;padding:12px;background:var(--well)">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><use href="#rail-exit-map"/></svg>
+          <b class="ui-box" style="background:white;border:2px solid var(--ink)">Kyoto · Exit 4</b>
+        </div>
+      </div>
+    </div>
+  why: "A solid label covers the tracks and a dark edge separates it from the streets. Exit 4 stays readable even without the blur and shadow."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" role="group" aria-labelledby="rail-exit-avoid-on">
+        <b id="rail-exit-avoid-on">1 · Blur and shadow on</b>
+        <div style="display:grid;place-items:center;isolation:isolate;position:relative;overflow:hidden;border-radius:8px;min-height:7rem;padding:12px;background:var(--well)">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><use href="#rail-exit-map"/></svg>
+          <b style="padding:12px;border-radius:8px;backdrop-filter:blur(6px);background:#ffffff40;box-shadow:0 4px 10px #13284440">Kyoto · Exit 4</b>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="rail-exit-avoid-off">
+        <b id="rail-exit-avoid-off">2 · Effects off</b>
+        <div style="display:grid;place-items:center;isolation:isolate;position:relative;overflow:hidden;border-radius:8px;min-height:7rem;padding:12px;background:var(--well)">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><use href="#rail-exit-map"/></svg>
+          <b style="padding:12px;border-radius:8px;background:#ffffff40">Kyoto · Exit 4</b>
+        </div>
+      </div>
+    </div>
+  risk: "The translucent label depends on the blur. Without it, the track markings cut straight through the exit number."

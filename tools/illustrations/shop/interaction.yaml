@@ -1,0 +1,402 @@
+- id: state-component-states
+  title: "Keep the chosen pickup time marked"
+  lead: "Compare the 2 pm slot when reserved, hovered or focused. Then tab back to the reserved slot with the pointer over it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Collect Saturday</b><span class="ui-tag">Oak Street</span></div>
+      <span class="ui-label">2 pm slot states</span>
+      <div class="ui-stack" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;text-align:center;align-items:start">
+        <div class="ui-stack"><b class="ui-toggle" style="padding:10px 0">2 pm</b><span class="ui-sub">Open</span></div>
+        <div class="ui-stack"><b class="ui-toggle" style="padding:10px 0;box-shadow:inset 0 -4px currentColor">2 pm</b><span class="ui-sub">Hover</span></div>
+        <div class="ui-stack"><b class="ui-toggle" style="padding:10px 0;background:var(--ink);color:white">2 pm</b><span class="ui-sub">Pressed</span></div>
+        <div class="ui-stack"><b class="ui-toggle ui-focus" style="padding:10px 0">2 pm</b><span class="ui-sub">Focus</span></div>
+        <div class="ui-stack"><b class="ui-toggle is-on" style="padding:10px 0">✓ 2 pm</b><span class="ui-sub">Chosen</span></div>
+        <div class="ui-stack"><s class="ui-toggle" style="padding:10px 0;background:var(--well);color:var(--muted)">2 pm</s><span class="ui-sub">Full</span></div>
+        <div class="ui-stack"><b class="ui-toggle" style="padding:10px 0">···</b><span class="ui-sub">Saving</span></div>
+        <div class="ui-stack"><b class="ui-toggle ui-bad" style="padding:10px 0;border-color:currentColor">! 2 pm</b><span class="ui-sub">Failed</span></div>
+        <div class="ui-stack"><b class="ui-toggle is-on ui-focus" style="padding:10px 0;box-shadow:inset 0 -4px currentColor">✓ 2 pm</b><span class="ui-sub">Chosen + focus + hover</span></div>
+      </div>
+    </div>
+  why: "The tick stays inside the same tile as the focus ring and hover line appear."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Collect Saturday</b><span class="ui-tag">Oak Street</span></div>
+      <div class="ui-stack"><span class="ui-label">After reserving</span><div class="ui-line"><span class="ui-field">1 pm</span><b class="ui-action">2 pm</b><span class="ui-field">3 pm</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Pointer over 2 pm</span><div class="ui-line"><span class="ui-field">1 pm</span><b class="ui-action">2 pm</b><span class="ui-field">3 pm</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Tab back to 2 pm</span><div class="ui-line"><span class="ui-field">1 pm</span><b class="ui-action">2 pm</b><span class="ui-field">3 pm</span></div></div>
+    </div>
+  risk: "The same solid fill could mean reserved, under the pointer or ready for a keypress."
+
+- id: state-target-size
+  title: "Let the whole plus button add a mug"
+  lead: "On a touch laptop, tap just inside the left edge of the plus button to buy a second Dune mug."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug</b><span class="ui-sub">$24 each</span></div></div>
+      <div class="ui-stack">
+        <svg width="156" height="52" viewBox="0 0 156 52" role="img" aria-label="Quantity one. The tap ring falls inside the shaded plus button, left of the plus sign.">
+          <g fill="var(--blue)"><rect x="4" y="4" width="44" height="44" rx="5"/><rect x="108" y="4" width="44" height="44" rx="5"/></g>
+          <path d="M18 26h16m88 0h16m-8-8v16" stroke="white" stroke-width="2"/><text x="78" y="32" text-anchor="middle" font-size="18">1</text>
+          <circle cx="115" cy="26" r="5" fill="none" stroke="white" stroke-width="2"/>
+        </svg>
+        <span class="ui-sub">Shaded hit area · 44 × 44 CSS px</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After tap</span><div class="ui-row"><b>2 in Bag</b><span class="ui-value">$48</span></div></div>
+    </div>
+  why: "The full button meets the local 44 px touch minimum, so the off-centre tap adds a mug."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug</b><span class="ui-sub">$24 each</span></div></div>
+      <div class="ui-stack">
+        <svg width="156" height="52" viewBox="0 0 156 52" role="img" aria-label="Quantity one. The tap is inside the button outline but misses the small shaded square around the plus.">
+          <g fill="var(--well)" stroke="var(--muted)"><rect x="4" y="4" width="44" height="44" rx="5"/><rect x="108" y="4" width="44" height="44" rx="5"/></g>
+          <path d="M18 18h16v16H18zm104 0h16v16h-16z" fill="var(--blue)"/><path d="M18 26h16m88 0h16m-8-8v16" stroke="white" stroke-width="2"/><text x="78" y="32" text-anchor="middle" font-size="18">1</text>
+          <circle cx="115" cy="26" r="5" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        </svg>
+        <span class="ui-sub">Shaded hit area · 16 × 16 CSS px</span>
+      </div>
+      <div class="ui-panel ui-row"><b>1 in Bag</b><span class="ui-value">$24</span></div>
+    </div>
+  risk: "Only the 16 × 16 CSS px square around the plus responds. The same tap leaves one mug in the bag."
+  variants:
+    - key: mixed-input
+      title: "Size the stockroom pick list for mouse and touch"
+      lead: "Tick the mug with a mouse, then tap the lamp on the same laptop. The list has 96 CSS px of space and a 32 CSS px cap per row."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>Pick list</b><span class="ui-tag">Mouse + touch</span></div>
+          <div class="ui-stack" style="gap:0">
+            <div class="ui-line" style="min-height:48px">
+              <svg width="44" height="44" role="img" aria-label="Picked"><rect width="44" height="44" fill="var(--blue)"/><path d="M12 22l7 7 13-15" fill="none" stroke="white" stroke-width="3"/></svg>
+              <span>A1 · Dune mug</span>
+            </div>
+            <div class="ui-line" style="min-height:48px">
+              <svg width="44" height="44" role="img" aria-label="Not picked"><rect x="1" y="1" width="42" height="42" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/></svg>
+              <span>A4 · Arc lamp</span>
+            </div>
+          </div>
+          <span class="ui-sub">1–2 of 3 · Scroll for the towel</span>
+          <div class="ui-panel ui-stack">
+            <div class="ui-row"><span>Row height</span><b>48 CSS px</b></div>
+            <div class="ui-row"><span>Hit areas</span><b>44 × 44 CSS px</b></div>
+          </div>
+        </div>
+      why: "Lifting the row cap leaves room for the local 44 px touch minimum and a gap between boxes. Two items fit instead of three."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>Pick list</b><span class="ui-tag">Mouse + touch</span></div>
+          <div class="ui-stack" style="gap:0">
+            <div class="ui-line" style="min-height:32px">
+              <svg width="24" height="24" role="img" aria-label="Picked"><rect width="24" height="24" fill="var(--blue)"/><path d="M5 12l5 5 9-10" fill="none" stroke="white" stroke-width="3"/></svg>
+              <span>A1 · Dune mug</span>
+            </div>
+            <div class="ui-line" style="min-height:32px">
+              <svg width="24" height="24" role="img" aria-label="Not picked"><rect x="1" y="1" width="22" height="22" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/></svg>
+              <span>A4 · Arc lamp</span>
+            </div>
+            <div class="ui-line" style="min-height:32px">
+              <svg width="24" height="24" role="img" aria-label="Not picked"><rect x="1" y="1" width="22" height="22" fill="var(--panel)" stroke="var(--blue)" stroke-width="2"/></svg>
+              <span>B2 · Linen towel</span>
+            </div>
+          </div>
+          <span class="ui-sub">1–3 of 3</span>
+          <div class="ui-panel ui-stack">
+            <div class="ui-row"><span>Row height</span><b>32 CSS px</b></div>
+            <div class="ui-row"><span>Hit areas</span><b>24 × 24 CSS px</b></div>
+          </div>
+        </div>
+      risk: "The 24 px squares meet the pointer minimum, but using a mouse doesn’t rule out taps. A 44 px square can’t fit in a 32 px row."
+    - key: inline-link
+      title: "Separate the inline link from refund actions"
+      lead: "On a checkout with mouse input but no touch, read the returns policy and choose where to send a $24 refund."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-bar">Dune mug · $24 refund</div>
+          <span>See our <u>returns policy</u> for refund times.</span>
+          <div class="ui-stack">
+            <b>Where should we send $24?</b>
+            <span class="ui-secondary">Original card</span>
+            <span class="ui-secondary">Store credit</span>
+          </div>
+          <span class="ui-sub">Refund targets · at least 44 CSS px high</span>
+        </div>
+      why: "WCAG 2.5.8 allows the policy link to fit the sentence. That exception doesn’t waive the local touch minimum or stricter profile limits."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-bar">Dune mug · $24 refund</div>
+          <span>See our <u>returns policy</u> for refund times.</span>
+          <div class="ui-stack">
+            <b>Where should we send $24?</b>
+            <div class="ui-stack" style="gap:0;line-height:20px;text-align:center">
+              <u>Original card</u>
+              <u>Store credit</u>
+            </div>
+          </div>
+          <span class="ui-sub">Refund targets · 20 CSS px high, no gap</span>
+        </div>
+      risk: "Underlining standalone choices doesn’t make them part of a sentence. Their centres are only 20 CSS px apart, so the 24 px spacing circles overlap too."
+
+- id: state-pointer-cancellation
+  title: "Leave room to back out of payment"
+  lead: "Press Pay for an Arc lamp, notice the old address and slide off the button before letting go."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp · $68</b><span class="ui-sub">To 14 Pine Row</span></div></div>
+      <svg class="ui-plot" viewBox="0 0 252 86" role="img" aria-label="Press on Pay 68 dollars, move right and release outside the button.">
+        <rect x="2" y="5" width="115" height="48" rx="7" fill="var(--blue)"/><text x="14" y="35" font-size="17" fill="white">Pay $68</text>
+        <path d="M98 30Q168 24 210 48" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="5 4"/><path d="m200 37 11 11-16 1" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+        <circle cx="98" cy="30" r="6" fill="white"/><circle cx="222" cy="54" r="8" stroke="var(--ink)" stroke-width="2" fill="white"/>
+        <g font-size="15" fill="var(--ink)"><text x="61" y="76">Press</text><text x="174" y="80">Release</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><b>Still in Checkout</b><span>Not charged</span><span class="ui-secondary">Edit address</span></div>
+    </div>
+  why: "Lifting outside cancels the press, leaving the address editable and the card untouched."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp · $68</b><span class="ui-sub">To 14 Pine Row</span></div></div>
+      <svg class="ui-plot" viewBox="0 0 252 86" role="img" aria-label="The charge goes through on press, before the pointer moves off Pay and releases.">
+        <rect x="2" y="5" width="115" height="48" rx="7" fill="var(--blue)"/><text x="14" y="35" font-size="17" fill="white">Pay $68</text>
+        <path d="M98 30Q168 24 210 48" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="5 4"/><path d="m200 37 11 11-16 1" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+        <circle cx="98" cy="30" r="6" fill="white"/><circle cx="222" cy="54" r="8" stroke="var(--ink)" stroke-width="2" fill="white"/>
+        <g font-size="15"><text x="4" y="76" fill="var(--red)">Press: $68 paid</text><text x="174" y="80" fill="var(--ink)">Release</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><b>Order 842 confirmed</b><span>$68 charged</span><span>Shipping to 14 Pine Row</span></div>
+    </div>
+  risk: "The $68 charge goes through on press. Sliding away can’t stop the order going to the old address."
+
+- id: state-target-placement
+  title: "Keep Add to Bag beside each favourite"
+  lead: "Add the Arc lamp to the bag and keep it in Favourites."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Favourites · 2</div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+        <div class="ui-grid" style="text-align:center"><span class="ui-action" style="width:100%">Add to Bag</span><span class="ui-secondary">Options ▴</span></div>
+        <div class="ui-box ui-list"><span>Share lamp</span><span class="ui-bad">Remove from Favourites</span></div>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24</b></div>
+        <div class="ui-grid" style="text-align:center"><span class="ui-action" style="width:100%">Add to Bag</span><span class="ui-secondary">Options ▾</span></div>
+      </div>
+    </div>
+  why: "The lamp has its own generous Add button, with removal a separate choice inside Options."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Favourites · 2</div>
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>✓ Arc lamp · $68</b></div>
+      <div class="ui-box ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24</b></div>
+      <div class="ui-stack" style="margin-top:28px"><span class="ui-sub">1 selected</span><div class="ui-line" style="gap:0;justify-content:flex-end"><span class="ui-action" style="padding:4px 7px">Add to Bag</span><span class="ui-action" style="padding:4px 7px;background:var(--red)">Remove</span></div></div>
+    </div>
+  risk: "The shared bar sits under the mug, and a small overshoot deletes the saved lamp instead."
+
+- id: state-primary-actions
+  title: "Keep an address fix beside tracking"
+  lead: "Most visits to Orders are to track a parcel, but today you need to correct its address before 4 pm."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Order 506</b><span class="ui-tag">Packing</span></div>
+      <div class="ui-panel ui-stack"><b>2 Linen towels · $32</b><span>16 West Court</span><span class="ui-sub">Address changes until 4 pm</span><span class="ui-secondary">Edit address</span></div>
+      <div class="ui-grid" style="text-align:center"><span class="ui-action" style="width:100%">Track parcel</span><span class="ui-secondary">Actions ▴</span></div>
+      <div class="ui-box ui-list"><span>Get receipt</span><span>Buy again</span><span>Contact shop</span></div>
+    </div>
+  why: "Tracking is easy to spot, and the time-sensitive fix sits beside the address rather than in the menu."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Order 506</b><span class="ui-tag">Packing</span></div>
+      <div class="ui-panel ui-stack"><b>2 Linen towels · $32</b><span>16 West Court</span><span class="ui-sub">Address changes until 4 pm</span></div>
+      <div class="ui-line"><span class="ui-field">Receipt</span><span class="ui-field">Order again</span><span class="ui-field">Track parcel</span><span class="ui-field">Share</span><span class="ui-field">Help ▾</span></div>
+      <div class="ui-sub">Help › Delivery › Edit address</div>
+    </div>
+  risk: "The only way to fix a wrong address is buried under Help while less urgent choices fill the screen."
+
+- id: state-navigation-shape
+  title: "Try the same return in three account menus"
+  lead: "Compare routes to the return form for an Arc lamp before choosing an account menu."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Arc lamp · Example trials</div>
+      <div class="ui-list">
+        <div class="ui-stack">
+          <span class="ui-label">One-level menu</span>
+          <div class="ui-line"><span>Receipts</span><b>Start a return</b><span>Help</span></div>
+          <div class="ui-panel ui-stack"><b>Found in 17 s</b><span>1 wrong turn · 1 backtrack</span></div>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">Two-level menu</span>
+          <span>Orders › <b>Start a return</b></span>
+          <div class="ui-panel ui-stack"><b>Found in 9 s</b><span>0 wrong turns · 0 backtracks</span></div>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">Three-level menu</span>
+          <span>Account › Orders › <b>Start a return</b></span>
+          <div class="ui-panel ui-stack"><b>Gave up after 24 s</b><span>2 wrong turns · 1 backtrack</span></div>
+        </div>
+      </div>
+    </div>
+  why: "The example shopper reaches the form faster through Orders than by scanning the one-level menu."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Arc lamp · Shortest route</div>
+      <div class="ui-panel ui-stack"><div class="ui-line"><span class="ui-sub">Receipts</span><span class="ui-action">Start a return</span><span class="ui-sub">Help</span></div><b>1 tap · Winner</b></div>
+      <div class="ui-stack"><div class="ui-line"><span class="ui-field">Orders ›</span><span class="ui-tag">Start a return</span></div><b>2 taps</b></div>
+      <div class="ui-stack"><div class="ui-line"><span class="ui-field">Account ›</span><span class="ui-field">Orders ›</span><span class="ui-tag">Start a return</span></div><b>3 taps</b></div>
+    </div>
+  risk: "Counting taps along the ideal route ignores time spent scanning, wrong turns and abandoned returns."
+
+- id: state-platform-conventions
+  title: "Give Select All to the gift note"
+  lead: "With the caret in a gift note, use Ctrl+A to replace the entire message with ‘For Kai’."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Bag · 2 items</b><span class="ui-sub">0 selected</span></div>
+      <div class="ui-line"><span>□ Dune mug</span><span>□ Linen towel</span></div>
+      <div class="ui-stack" style="gap:var(--sm)"><div class="ui-line"><b>Gift note after</b><span class="ui-key">Ctrl+A</span></div><div class="ui-field ui-focus"><span style="background:var(--blue);color:white">For Jo</span></div></div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)"><span class="ui-label">After typing</span><div class="ui-field ui-focus">For Kai<span style="border-left:2px solid var(--ink)"></span></div></div>
+    </div>
+  why: "Only the note is selected, so typing replaces the old name and leaves both items alone."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Bag · 2 items</b><span class="ui-tag">2 selected</span></div>
+      <div class="ui-line"><span class="ui-tag">✓ Dune mug</span><span class="ui-tag">✓ Linen towel</span></div>
+      <div class="ui-stack"><div class="ui-row"><b>Gift note</b><span class="ui-key">Ctrl+A</span></div><div class="ui-field ui-focus">For Jo<span style="border-left:2px solid var(--ink)"></span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After typing</span><div class="ui-field">For JoFor Kai</div></div>
+    </div>
+  risk: "The bag takes over Ctrl+A, leaving both names in the gift note."
+
+- id: state-scroll-containment
+  title: "End the swipe at the last pickup point"
+  lead: "Swipe up inside the pickup list to reach its last shop, then swipe on the page to reach the gift note."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · Delivery</div>
+      <div class="ui-stack"><span class="ui-label">Swipe up inside the list</span>
+        <div class="ui-field" style="display:grid;grid-template-columns:minmax(0,1fr) 6px;gap:10px">
+          <div class="ui-list"><div class="ui-row"><span>○ Mill Lane</span><span class="ui-sub">7 of 8</span></div><div class="ui-row"><b>○ Oak Street</b><span class="ui-sub">8 of 8</span></div></div>
+          <div style="background:var(--well);border-radius:6px;display:grid;align-content:end"><div style="height:26px;background:var(--muted);border-radius:6px"></div></div>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">New swipe on page</span><b>Gift note</b><div class="ui-field ui-sub">Add a message</div></div>
+    </div>
+  why: "Oak Street stays in reach until a new swipe outside the list moves checkout down to the note."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · Delivery</div>
+      <div class="ui-stack"><span class="ui-label">Swipe up inside the list</span><div class="ui-field ui-row"><b>○ Oak Street</b><span class="ui-sub">8 of 8</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Same swipe continues ↑</span>
+        <div class="ui-panel ui-stack"><div style="height:8px;border:1px solid var(--muted);border-top:0;border-radius:0 0 5px 5px"></div><b>Gift note</b><div class="ui-field ui-sub">Add a message</div><b>Payment</b></div>
+      </div>
+    </div>
+  risk: "The page takes the rest of the swipe and carries the last shop offscreen before it can be picked."
+
+- id: state-click-not-hover
+  title: "Let Tab pass over pickup without switching"
+  lead: "Tab to Pickup to inspect the option while keeping Saturday’s home delivery selected."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>How to receive it</b><span class="ui-key">Tab</span></div>
+      <div class="ui-line"><span class="ui-toggle is-on">✓ Delivery</span><span class="ui-toggle ui-focus">Pickup</span></div>
+      <div class="ui-panel ui-stack"><b>Saturday · 2–4 pm</b><span>Delivery to 14 Pine Row</span><span class="ui-tag">Slot held</span></div>
+      <div class="ui-line"><span class="ui-key">Enter</span><span>Switch to pickup</span></div>
+    </div>
+  why: "Tab focuses Pickup without releasing Saturday’s delivery. Pressing Enter would switch to pickup."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>How to receive it</b><span class="ui-key">Tab</span></div>
+      <div class="ui-line"><span class="ui-field">Delivery</span><span class="ui-action ui-focus">✓ Pickup</span></div>
+      <div class="ui-panel ui-stack"><b>Choose a shop</b><div class="ui-field ui-sub">Postcode</div><span class="ui-action">Find shops</span></div>
+      <span class="ui-bad">Saturday delivery released</span>
+    </div>
+  risk: "Simply tabbing through the choices gives up Saturday’s slot and opens a different form."
+
+- id: state-consistency
+  title: "Make saving a lamp mean the same thing everywhere"
+  lead: "Try Save from search and from the product page. Start each trial with the Arc lamp unsaved and sale emails off."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">From search · Lighting</span>
+        <div class="ui-row"><span>Arc lamp · $68</span><span class="ui-action">Save</span></div>
+        <div class="ui-panel ui-stack"><span class="ui-label">After Save</span><b>✓ In Favourites</b><span>Sale emails off</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Or from the product page</span>
+        <div class="ui-line"><svg aria-hidden="true" width="60" height="60" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp · $68</b><span class="ui-action">Save</span></div></div>
+        <div class="ui-panel ui-stack"><span class="ui-label">After Save</span><b>✓ In Favourites</b><span>Sale emails off</span></div>
+      </div>
+    </div>
+  why: "Either Save adds the lamp to Favourites without changing the email preference."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Search · Lighting</span><div class="ui-row"><span>Arc lamp · $68</span><span class="ui-field">Save</span></div><div class="ui-panel ui-row"><b>✓ Saved</b><span>Sale emails off</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Product page</span><div class="ui-line"><svg aria-hidden="true" width="60" height="60" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp · $68</b><span class="ui-field">Save</span></div></div><div class="ui-panel ui-row"><b>✓ Saved</b><b class="ui-bad">Sale emails on</b></div></div>
+    </div>
+  risk: "Saving on the product page also signs the shopper up for emails they turned off."
+
+- id: state-single-selection
+  title: "Account for stock picks behind folded shelves"
+  lead: "Mark two mugs and a lamp for a stock count, then filter to shelf A and collapse Lighting."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Stock count</b><span class="ui-secondary">Shelf A ×</span></div>
+      <div class="ui-box ui-stack"><b>▾ [−] Kitchen · 2 of 3</b><div style="padding-left:16px">✓ A1 Dune mug<br>□ A2 Tea jar</div><b>▸ [✓] Lighting · 1 of 1</b><span>▸ [ ] Linen · 0 of 1</span></div>
+      <div class="ui-stack"><span class="ui-sub">Kitchen › A1 › Dune mug</span><div class="ui-grid"><div class="ui-panel ui-stack"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>✓ A1</b></div><div class="ui-box ui-stack"><span>Tea jar</span><span>□ A2</span></div></div></div>
+      <div class="ui-panel ui-stack">
+        <b>3 marked · 2 hidden ▴</b>
+        <div class="ui-list">
+          <div class="ui-stack"><span>B3 Moss mug</span><span class="ui-sub">Kitchen · filtered out</span></div>
+          <div class="ui-stack"><span>A4 Arc lamp</span><span class="ui-sub">Lighting · folded</span></div>
+        </div>
+        <span class="ui-secondary">Clear hidden</span>
+      </div>
+    </div>
+  why: "The shelf shows one tick, but the count still names both hidden items and offers to clear them."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Stock count</b><span class="ui-tag">Shelf A ×</span></div>
+      <div class="ui-box ui-stack"><b>▾ [✓] Kitchen</b><div style="padding-left:16px">✓ A1 Dune mug<br>□ A2 Tea jar</div><span>▸ [ ] Lighting</span><span>▸ [ ] Linen</span></div>
+      <div class="ui-stack"><span class="ui-sub">Kitchen › A1 › Dune mug</span><div class="ui-grid"><div class="ui-panel ui-stack"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>✓ A1</b></div><div class="ui-box ui-stack"><span>Tea jar</span><span>□ A2</span></div></div></div>
+      <div class="ui-panel ui-stack"><b>1 marked</b><span>A1 Dune mug</span><span class="ui-action">Print count sheet</span></div>
+      <div class="ui-sub">Printed · 3 items</div>
+    </div>
+  risk: "The sheet includes a second mug and the lamp even though the selection panel reports only A1."
+
+- id: state-empty
+  title: "Help a guest find a missing order"
+  lead: "Open Orders in a new account to start a return for a Dune mug bought as a guest."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Orders · 0</div>
+      <div class="ui-stack"><b>No orders linked yet</b><span>Guest orders aren’t added to a new account automatically.</span></div>
+      <div class="ui-panel ui-stack"><b>Find a guest order</b><span class="ui-sub">Order number from your receipt</span><div class="ui-field">842</div><span class="ui-action">Look up order</span></div>
+    </div>
+  why: "The shop explains why the mug is missing and offers a lookup by the order number on the receipt."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Orders · 0</div>
+      <div class="ui-box ui-stack" style="text-align:center;padding-block:40px"><b>Nothing here</b><span class="ui-sub">0 of 0</span></div>
+      <div class="ui-row ui-sub"><span>‹ Previous</span><span>Next ›</span></div>
+    </div>
+  risk: "An empty list with only paging controls gives no clue that the guest purchase can be found."
+
+- id: state-staged-disclosure
+  title: "Show the refund before issuing the label"
+  lead: "Compare mail returns for a $68 Arc lamp and check how much will come back to the card."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Return Arc lamp</b><span class="ui-field">By mail ▾</span></div>
+      <div class="ui-stack"><div class="ui-toggle is-on ui-row"><b>✓ Standard</b><span>$8 label</span></div><div class="ui-toggle ui-row"><span>○ Express</span><span>$14 label</span></div></div>
+      <div class="ui-row"><b>Card refund</b><span class="ui-value">$60</span></div>
+      <div class="ui-box ui-stack"><b>Calculation ▴</b><div class="ui-row"><span>Lamp price</span><span>$68</span></div><div class="ui-row"><span>Standard label</span><span>−$8</span></div></div>
+      <span class="ui-action">Get standard label</span>
+    </div>
+  why: "The shopper sees the $60 refund before requesting the label. Calculation shows how the $8 fee comes out of the $68 price."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Return Arc lamp</b><span class="ui-tag">By mail ▾</span></div>
+      <div class="ui-stack"><div class="ui-panel"><b>✓ Standard</b></div><div class="ui-field">○ Express</div></div>
+      <div class="ui-row"><b>Purchase price</b><span class="ui-value">$68</span></div>
+      <span class="ui-action">Get standard label</span>
+      <div class="ui-box ui-stack"><span class="ui-label">Label issued</span><span>$8 deducted</span><b>Card refund · $60</b></div>
+    </div>
+  risk: "Only the $68 purchase price is visible until the label is issued, so the smaller refund comes as a surprise."

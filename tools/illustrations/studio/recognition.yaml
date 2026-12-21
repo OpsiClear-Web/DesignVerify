@@ -1,0 +1,224 @@
+- id: state-accessible-names
+  title: "Reach one fader in the mixer"
+  lead: "Using a screen reader, a musician wants to raise the bass by one decibel without touching the drums."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-tag">Mixer</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 132" role="img" aria-label="Mixer with Drums at minus 4, Bass at minus 6 and Guitar at minus 9 decibels. The touch focus outline encloses just Bass.">
+        <rect x="3" y="3" width="274" height="126" rx="10" fill="#f4f1fc"/>
+        <path d="M48 34v60m92-60v60m92-60v60" stroke="#645b79" stroke-width="5" stroke-linecap="round"/>
+        <g fill="var(--blue)"><rect x="30" y="43" width="36" height="14" rx="4"/><rect x="122" y="56" width="36" height="14" rx="4"/><rect x="214" y="73" width="36" height="14" rx="4"/></g>
+        <g font-size="17" text-anchor="middle" fill="var(--ink)"><text x="48" y="24">Drums</text><text x="140" y="24">Bass</text><text x="232" y="24">Guitar</text><text x="48" y="119">−4 dB</text><text x="140" y="119">−6 dB</text><text x="232" y="119">−9 dB</text></g>
+        <rect x="98" y="3" width="84" height="126" rx="10" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><b>“Bass level, slider, −6 dB.”</b><div class="ui-line"><span class="ui-tag">Swipe up</span><span>→ “−5 dB.”</span></div></div>
+    </div>
+  why: "Touch finds the bass fader alone, and the musician hears its new level after the adjustment."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-tag">Mixer</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 132" role="img" aria-label="Mixer with Drums at minus 4, Bass at minus 6 and Guitar at minus 9 decibels. One touch focus outline surrounds the whole mixer.">
+        <rect x="3" y="3" width="274" height="126" rx="10" fill="#f4f1fc"/>
+        <path d="M48 34v60m92-60v60m92-60v60" stroke="#645b79" stroke-width="5" stroke-linecap="round"/>
+        <g fill="var(--blue)"><rect x="30" y="43" width="36" height="14" rx="4"/><rect x="122" y="56" width="36" height="14" rx="4"/><rect x="214" y="73" width="36" height="14" rx="4"/></g>
+        <g font-size="17" text-anchor="middle" fill="var(--ink)"><text x="48" y="24">Drums</text><text x="140" y="24">Bass</text><text x="232" y="24">Guitar</text><text x="48" y="119">−4 dB</text><text x="140" y="119">−6 dB</text><text x="232" y="119">−9 dB</text></g>
+        <rect x="3" y="3" width="274" height="126" rx="10" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><b>“Mixer, graphic.”</b><div class="ui-line"><span class="ui-tag">Swipe up</span><span>Still −6 dB</span></div></div>
+    </div>
+  risk: "The mixer exposes one picture, so the musician can’t target or change a single track by touch."
+
+- id: state-label-in-name
+  title: "Make the cover’s play label speakable"
+  lead: "A producer sees “Play demo” on the cover artwork and gives that command by voice."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="96" height="96" viewBox="0 0 80 80" role="img" aria-label="Nightfall cover with the words Play demo"><use href="#studio-cover"/><rect x="2" y="51" width="76" height="25" rx="5" fill="#1d1636"/><text x="40" y="68" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Play demo</text></svg>
+        <div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Rough mix · 2:38</span></div>
+      </div>
+      <div class="ui-box ui-stack"><span class="ui-label">Button name</span><b>Play demo of Nightfall</b></div>
+      <div class="ui-panel ui-stack"><span>“Click Play demo”</span><div class="ui-row"><b>Playing</b><span class="ui-mono">0:03 / 2:38</span></div></div>
+    </div>
+  why: "The button name includes the words drawn on the cover, so the producer can start playback by reading them aloud."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="80" height="80" viewBox="0 0 80 80" role="img" aria-label="Nightfall cover with the words Play demo"><use href="#studio-cover"/><rect x="2" y="51" width="76" height="25" rx="5" fill="#1d1636"/><text x="40" y="68" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Play demo</text></svg>
+        <div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Rough mix · 2:38</span></div>
+      </div>
+      <div class="ui-box ui-stack"><span class="ui-label">Button name</span><b>Preview Nightfall</b></div>
+      <div class="ui-panel ui-stack"><span>“Click Play demo”</span><div class="ui-row"><b>No match</b><span class="ui-mono">0:00 / 2:38</span></div></div>
+    </div>
+  risk: "“Preview” means much the same thing, but the voice command can’t find “Play demo.”"
+
+- id: state-announcements
+  title: "Report a failed upload without interrupting the mix"
+  lead: "A sound engineer adjusts Guitar while a new vocal take uploads to the shared project."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Guitar</b><span class="ui-field ui-focus">Pan · 20% left</span></div>
+      <div class="ui-box ui-stack">
+        <b>Vocals · Take 4</b>
+        <b class="ui-bad">Upload failed at 62%</b>
+        <div class="ui-row"><span>Saved locally</span><span class="ui-secondary">Retry</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader · at start</span><span>“Uploading Take 4.”</span>
+        <span class="ui-label">On failure</span><b>“Take 4 upload failed. Saved locally.”</b>
+      </div>
+    </div>
+  why: "The engineer hears that the take is safe but not shared, with focus still on Guitar pan."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Guitar</b><span class="ui-field ui-focus">Pan · 20% left</span></div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Vocals · Take 4</b><span>62%</span></div>
+        <div style="height:7px;border-radius:4px;background:linear-gradient(to right,var(--blue) 62%,#ded9eb 62%)"></div>
+        <div class="ui-row"><b class="ui-bad">Upload failed</b><span class="ui-tag">Retry</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Uploading Take 4.”</span><span class="ui-sub">No further announcement</span></div>
+    </div>
+  risk: "The engineer hears that the upload started but may send the band looking for a take that never arrived."
+
+- id: state-focus-visible
+  title: "Keep keyboard focus clear of the time display"
+  lead: "An editor tabs from Play to Loop while the floating clock is open over the track."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-key">Tab</span></div>
+      <div class="ui-stack">
+        <svg aria-hidden="true" class="ui-plot" style="grid-area:1/1" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div class="ui-bar ui-mono" style="grid-area:1/1;place-self:start end">01:12.6</div>
+      </div>
+      <div class="ui-line"><span class="ui-secondary">Play</span><span class="ui-toggle ui-focus">Loop</span></div>
+    </div>
+  why: "The clock stays above the controls, leaving a distinct ring around Loop before the editor presses Space."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-key">Tab</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-line"><span class="ui-field">Play</span><span class="ui-field" style="position:relative;outline:2px solid #e4dfef;outline-offset:2px">Loop<span class="ui-bar ui-mono" style="position:absolute;left:34%;top:-8px;width:max-content">01:12.6</span></span></div>
+    </div>
+  risk: "The clock covers most of Loop and the faint remaining outline gives little clue where Space will act."
+
+- id: state-task-model
+  title: "Group recording tools around the retake"
+  lead: "A singer wants to replace just one missed line, from 0:42 to 0:48, without losing the rest of the take."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-mono">0:42–0:48</span></div>
+      <div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div style="position:absolute;inset:0 26% 0 38%;background:#5a36ab20;border-inline:2px solid var(--blue)"></div></div>
+      <div class="ui-panel ui-stack"><b>Record again</b><span class="ui-action">Replace selection</span><u>Record a full take</u></div>
+    </div>
+  why: "The singer can choose a six-second retake instead of recording the entire song again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-mono">0:42–0:48</span></div>
+      <div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div style="position:absolute;inset:0 26% 0 38%;background:#5a36ab20;border-inline:2px solid var(--blue)"></div></div>
+      <div class="ui-panel ui-list"><span>Source files ›</span><span>Region references ›</span><span>Take containers ›</span></div>
+    </div>
+  risk: "The singer must understand how the editor stores regions and takes just to fix a line."
+
+- id: state-absorb-complexity
+  title: "Carry the project format into each export"
+  lead: "An engineer exports a fresh stereo mix of Nightfall every evening for review."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Mix 12 · 2:38</span></div></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b>Project preset</b><u>Edit preset</u></div><span>WAV · Stereo</span><span>48 kHz · 24 bit</span></div>
+      <span class="ui-action">Export mix 12</span>
+    </div>
+  why: "The engineer can inspect the saved format at a glance and change it before writing the new file."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Mix 12 · 2:38</span></div></div>
+      <div class="ui-stack"><div class="ui-field ui-row">File type <span>Choose ▾</span></div><div class="ui-field ui-row">Channels <span>Choose ▾</span></div><div class="ui-field ui-row">Sample rate <span>Choose ▾</span></div><div class="ui-field ui-row">Bit depth <span>Choose ▾</span></div></div>
+      <span class="ui-sub">Choose all four to export.</span>
+    </div>
+  risk: "Setting all four choices again each evening makes it easy to send a mono mix by mistake."
+
+- id: state-stable-nouns
+  title: "Name the effect that will go silent"
+  lead: "An engineer compares Vocals with and without its echo, first in the mixer and then in the effects rack."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><span class="ui-label">Mixer · Vocals</span><div class="ui-row"><b>Echo</b><span class="ui-toggle">Bypass Echo</span></div></div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">Effects rack · Vocals</span>
+        <div class="ui-list">
+          <div class="ui-row"><b>Echo</b><span class="ui-toggle ui-focus">Bypass Echo</span></div>
+          <div class="ui-row"><b>Reverb</b><span class="ui-toggle">Bypass Reverb</span></div>
+        </div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Screen reader</span><b>“Bypass Echo, toggle button, off.”</b></div>
+    </div>
+  why: "“Bypass Echo” targets the same effect in both views and is distinct from the reverb control by ear."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><span class="ui-label">Mixer · Vocals</span><div class="ui-row"><b>Echo</b><span class="ui-tag">Bypass Echo</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Effects rack · Vocals</span><div class="ui-list"><div class="ui-row"><b>Delay 1</b><span class="ui-tag">Skip</span></div><div class="ui-row"><b>Reverb</b><span class="ui-tag">Skip</span></div></div></div>
+      <div class="ui-stack"><span class="ui-label">Screen reader</span><b>“Skip, button. Skip, button.”</b></div>
+    </div>
+  risk: "Echo becomes Delay 1, and neither Skip button says which effect it turns off."
+
+- id: state-orientation
+  title: "Keep the edit in reach from the mixer"
+  lead: "While editing the chorus of Nightfall, a producer opens the mixer to check levels and then returns to the chorus."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Tab · Nightfall — Edit</div>
+        <div class="ui-row"><b><u>Edit</u></b><span>Mixer</span><span>Export</span></div>
+        <div class="ui-row"><b>Chorus</b><span class="ui-mono">01:12</span></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">After opening Mixer</span>
+        <div class="ui-bar">Tab · Nightfall — Mixer</div>
+        <div class="ui-row"><span>Edit</span><b><u>Mixer</u></b><span>Export</span></div>
+        <div class="ui-row"><b>Drums</b><span>−4 dB</span></div>
+        <span class="ui-secondary">← Chorus · 01:12</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">After Back</span><b>Tab · Nightfall — Edit</b></div>
+    </div>
+  why: "The tab and highlight follow the view, the links stay in order and the return control names the exact edit point."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Tab · Studio</div>
+        <div class="ui-row"><span class="ui-tag">Edit</span><span>Mixer</span><span>Export</span></div>
+        <div class="ui-row"><b>Chorus</b><span class="ui-mono">01:12</span></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Tab · Studio</div>
+        <div class="ui-row"><span>Export</span><span>Edit</span><span>Mixer</span></div>
+        <div class="ui-row"><b>Drums</b><span>−4 dB</span></div>
+        <span class="ui-action">← Project home</span>
+      </div>
+      <div class="ui-line"><span class="ui-key">Back</span><span>Tab · Studio</span></div>
+    </div>
+  risk: "A generic tab and reordered links obscure the view, and Project home sends the producer away from the chorus."
+
+- id: state-mode-awareness
+  title: "Leave fade drawing without changing the take"
+  lead: "An editor starts sketching a fade on Guitar, then decides to select the ending instead."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Draw fade · Guitar</b><span class="ui-action">Apply</span></div>
+        <span>Drag to shape the volume.</span>
+        <div class="ui-line"><span class="ui-secondary">Discard fade</span> or <span class="ui-key">Esc</span></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Preview</span><div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><svg class="ui-plot" style="position:absolute;inset:0" viewBox="0 0 280 56" role="img" aria-label="A dashed fade slopes down over the end of the waveform."><path d="M2 4H130L277 52" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 3"/></svg></div></div>
+      <div class="ui-stack"><b>After Esc · Drag to select</b><div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div style="position:absolute;inset:0 0 0 46%;background:#5a36ab20;border:2px solid var(--blue)"></div></div></div>
+    </div>
+  why: "Discard fade or Esc removes the preview, so the next drag selects audio without altering its volume."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row"><b>Guitar</b><span class="ui-action">Apply</span></div>
+      <div class="ui-stack"><span class="ui-label">Preview</span><div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><svg class="ui-plot" style="position:absolute;inset:0" viewBox="0 0 280 56" role="img" aria-label="A dashed fade slopes down over the end of the waveform."><path d="M2 4H130L277 52" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 3"/></svg></div></div>
+      <div class="ui-stack"><b>After Esc · Drag again</b><div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><svg class="ui-plot" style="position:absolute;inset:0" viewBox="0 0 280 56" role="img" aria-label="The drag redraws the fade as a flat line halfway down the waveform instead of selecting audio."><path d="M2 4H125L130 30H277" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 3"/></svg></div></div>
+    </div>
+  risk: "Apply is the only visible way out, and the next drag redraws the fade instead of selecting the ending."

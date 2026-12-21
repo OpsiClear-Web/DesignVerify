@@ -1,0 +1,278 @@
+- id: shape-identity-stability
+  title: "Give each vocal double its own room"
+  lead: "You duplicate a connected EQ and Room reverb twice to process three vocal takes separately."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Vocals</strong><span class="ui-tag">2 copies</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 166" role="img" aria-label="Original E1 feeds Room R1 via send S1. Copy E2 feeds R2 via S2. Copy E3 feeds R3 via S3. All three chains are separate." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="#efeafb"><rect y="5" width="66" height="36" rx="7"/><rect y="65" width="66" height="36" rx="7"/><rect y="125" width="66" height="36" rx="7"/></g>
+        <text x="33" y="28">EQ E1</text><text x="33" y="88">EQ E2</text><text x="33" y="148">EQ E3</text>
+        <rect x="133" y="5" width="85" height="36" rx="7"/><rect x="133" y="65" width="85" height="36" rx="7"/><rect x="133" y="125" width="85" height="36" rx="7"/>
+        <g fill="white"><text x="175" y="28">Room R1</text><text x="175" y="88">Room R2</text><text x="175" y="148">Room R3</text></g>
+        <path d="M66 25H124M66 85H124M66 145H124" stroke="var(--blue)" stroke-width="3"/><path d="M133 25l-10 -5v10ZM133 85l-10 -5v10ZM133 145l-10 -5v10Z" fill="var(--blue)"/>
+        <text x="97" y="17">S1</text><text x="97" y="77">S2</text><text x="97" y="137">S3</text>
+      </svg>
+    </div>
+  why: "The newest send, S3, ends at R3, so adjusting that room leaves the first two takes alone."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Vocals</strong><span class="ui-tag">2 copies</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 166" role="img" aria-label="E1 feeds R1 via S1 and E2 feeds R2 via S2. The second copy E3 also feeds R2 via S3, leaving its own Room R3 disconnected." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="#efeafb"><rect y="5" width="66" height="36" rx="7"/><rect y="65" width="66" height="36" rx="7"/><rect y="125" width="66" height="36" rx="7"/></g>
+        <text x="33" y="28">EQ E1</text><text x="33" y="88">EQ E2</text><text x="33" y="148">EQ E3</text>
+        <rect x="133" y="5" width="85" height="36" rx="7"/><rect x="133" y="65" width="85" height="36" rx="7"/><rect x="133" y="125" width="85" height="36" rx="7"/>
+        <g fill="white"><text x="175" y="28">Room R1</text><text x="175" y="88">Room R2</text><text x="175" y="148">Room R3</text></g>
+        <path d="M66 25H124M66 85H124M66 145C104 145 86 96 124 96" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M133 25l-10 -5v10ZM133 85l-10 -5v10ZM133 96l-10 -5v10Z" fill="var(--blue)"/>
+        <text x="97" y="17">S1</text><text x="97" y="77">S2</text><text x="113" y="140">S3</text>
+      </svg>
+    </div>
+  risk: "S3 still points to the first copy’s R2, so two takes share a room and R3 gets no signal."
+
+- id: shape-label-association
+  title: "Identify the right overhead mic"
+  lead: "After narrowing the Drums strip, check which overhead microphone feeds the right channel."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Drums · Stereo input</div>
+      <svg class="ui-plot" viewBox="0 0 218 168" role="img" aria-label="The two microphone cables cross. Leaders from the input sockets show Mic 1 feeding Right and Mic 2 feeding Left." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="4" y="2" width="76" height="32" rx="7"/><rect x="138" y="2" width="76" height="32" rx="7"/>
+        <g fill="white"><text x="42" y="23">Mic 1</text><text x="176" y="23">Mic 2</text></g>
+        <rect x="8" y="98" width="202" height="68" rx="9" fill="#efeafb"/>
+        <path d="M176 34Q176 42 152 42Q130 42 119 53L97 75Q92 80 92 84" stroke="var(--blue)" stroke-width="3" fill="none"/>
+        <path d="M101 55L117 71" stroke="white" stroke-width="8"/>
+        <path d="M42 34Q42 42 66 42Q88 42 99 53L121 75Q126 80 126 84" stroke="var(--blue)" stroke-width="3" fill="none"/><path d="M126 93l-5 -10h10ZM92 93l-5 -10h10Z" fill="var(--blue)"/>
+        <path d="M92 103L51 130M126 103L167 130" stroke="var(--muted)" stroke-width="2"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="92" cy="98" r="5"/><circle cx="126" cy="98" r="5"/></g>
+        <text x="51" y="150">Left</text><text x="167" y="150">Right</text>
+      </svg>
+    </div>
+  why: "Follow the Right label up to its socket and the crossed cable leads back to Mic 1."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Drums · Stereo input</div>
+      <svg class="ui-plot" viewBox="0 0 218 168" role="img" aria-label="Mic 1 and Mic 2 cross into adjacent sockets. Left and Right are stacked midway between them, with no indication of which socket each names." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="4" y="2" width="76" height="32" rx="7"/><rect x="138" y="2" width="76" height="32" rx="7"/>
+        <g fill="white"><text x="42" y="23">Mic 1</text><text x="176" y="23">Mic 2</text></g>
+        <rect x="8" y="98" width="202" height="68" rx="9" fill="#efeafb"/>
+        <path d="M42 34C42 60 126 58 126 84M176 34C176 60 92 58 92 84" stroke="var(--blue)" stroke-width="3" fill="none"/><path d="M126 93l-5 -10h10ZM92 93l-5 -10h10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="92" cy="98" r="5"/><circle cx="126" cy="98" r="5"/></g>
+        <text x="109" y="127">Left</text><text x="109" y="150">Right</text>
+      </svg>
+    </div>
+  risk: "The channel names float between the sockets, so the engineer could swap the stereo image."
+
+- id: shape-edge-crossings
+  title: "Is the dry guitar still in the mix?"
+  lead: "Trace the direct Guitar feed while both Guitar and Drums send to the Hall reverb."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Nightfall</strong><span class="ui-tag">Guitar · Dry</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 168" role="img" aria-label="Guitar goes directly to Mix and also down to Hall. Drums reaches Hall around the left edge, clear of the direct Guitar line." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M136 19H17Q6 19 6 30V138Q6 149 17 149H20M66 84V123" stroke="var(--muted)" stroke-width="2.5" fill="none"/><path d="M29 149l-10 -5v10ZM66 132l-5 -10h10Z" fill="var(--muted)"/>
+        <path d="M106 67C160 67 175 80 175 123" stroke="var(--blue)" stroke-width="3.5" fill="none"/><path d="M175 132l-6 -11h12Z" fill="var(--blue)"/>
+        <g fill="#efeafb"><rect x="136" y="2" width="80" height="34" rx="7"/><rect x="29" y="132" width="77" height="34" rx="7"/></g>
+        <text x="176" y="24">Drums</text><text x="67" y="154">Hall</text>
+        <rect x="29" y="50" width="77" height="34" rx="7"/><rect x="135" y="132" width="81" height="34" rx="7"/>
+        <g fill="white"><text x="67" y="72">Guitar</text><text x="175" y="154">Mix</text></g>
+      </svg>
+    </div>
+  why: "The drum send skirts the guitar, leaving the direct feed to Mix easy to follow."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Nightfall</strong><span class="ui-tag">Guitar · Dry</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 168" role="img" aria-label="Guitar goes to Mix and Hall as before, but the Drums cable now crosses the direct Guitar feed on its way to Hall." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M176 36C176 96 89 96 89 123M66 84V123" stroke="var(--muted)" stroke-width="2.5" fill="none"/><path d="M89 132l-5 -10h10ZM66 132l-5 -10h10Z" fill="var(--muted)"/>
+        <path d="M106 67C160 67 175 80 175 123" stroke="var(--blue)" stroke-width="3.5" fill="none"/><path d="M175 132l-6 -11h12Z" fill="var(--blue)"/>
+        <g fill="#efeafb"><rect x="136" y="2" width="80" height="34" rx="7"/><rect x="29" y="132" width="77" height="34" rx="7"/></g>
+        <text x="176" y="24">Drums</text><text x="67" y="154">Hall</text>
+        <rect x="29" y="50" width="77" height="34" rx="7"/><rect x="135" y="132" width="81" height="34" rx="7"/>
+        <g fill="white"><text x="67" y="72">Guitar</text><text x="175" y="154">Mix</text></g>
+      </svg>
+    </div>
+  risk: "The shorter drum cable cuts through the dry feed, making it easy to turn toward Hall by mistake."
+
+- id: shape-edge-continuity
+  title: "Cross the patch cables cleanly"
+  lead: "Check which instrument feeds the amp where two cables cross in the patch bay."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-label">Instrument sends</div>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="Bass rises to Amp and Keys descends to FX. The two straight diagonals cross at a right angle." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M54 26H65L153 114H159M54 114H65L153 26H159" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/><path d="M168 26l-10 -5v10ZM168 114l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="#efeafb"><rect y="8" width="54" height="36" rx="7"/><rect y="96" width="54" height="36" rx="7"/></g>
+        <text x="27" y="31">Keys</text><text x="27" y="119">Bass</text>
+        <rect x="168" y="8" width="50" height="36" rx="7"/><rect x="168" y="96" width="50" height="36" rx="7"/>
+        <g fill="white"><text x="193" y="31">Amp</text><text x="193" y="119">FX</text></g>
+      </svg>
+    </div>
+  why: "The rising cable keeps its angle through the X, carrying Bass straight across to Amp."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-label">Instrument sends</div>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="Bass still feeds Amp and Keys feeds FX, but both cables bend toward a shallow crossing and then bend apart again." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M54 26H65L80 63L138 77L153 114H159M54 114H65L80 77L138 63L153 26H159" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/><path d="M168 26l-10 -5v10ZM168 114l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="#efeafb"><rect y="8" width="54" height="36" rx="7"/><rect y="96" width="54" height="36" rx="7"/></g>
+        <text x="27" y="31">Keys</text><text x="27" y="119">Bass</text>
+        <rect x="168" y="8" width="50" height="36" rx="7"/><rect x="168" y="96" width="50" height="36" rx="7"/>
+        <g fill="white"><text x="193" y="31">Amp</text><text x="193" y="119">FX</text></g>
+      </svg>
+    </div>
+  risk: "The cables bend almost parallel at the crossing, so Keys can look like the amp source."
+
+- id: shape-hidden-continuation
+  title: "Find the compressor’s hidden trigger"
+  lead: "You pan to the Bass compressor and need to find the signal driving its Key input."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>1 · Compressor</strong><span class="ui-tag">Sidechain</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 122" role="img" aria-label="Bass feeds the compressor’s In socket. An inward arrow at the left boundary identifies the offscreen Kick K2 feeding the Key socket." fill="var(--ink)" font-size="15">
+        <path d="M3 1V121" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+        <rect x="18" y="17" width="66" height="32" rx="7"/><text x="33" y="38" fill="white">Bass</text>
+        <rect x="132" y="3" width="84" height="116" rx="8" fill="#efeafb"/>
+        <text x="148" y="38">In</text><text x="148" y="94">Key</text><path d="M140 60H208" stroke="var(--line)"/>
+        <path d="M84 33H118M4 89H118" stroke="var(--blue)" stroke-width="3"/><path d="M127 33l-10 -5v10ZM127 89l-10 -5v10ZM19 89l-14 -7v14Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2.5"><circle cx="132" cy="33" r="5"/><circle cx="132" cy="89" r="5"/></g>
+        <text x="26" y="79" font-weight="700">Kick K2</text>
+      </svg>
+      <span class="ui-action">Show Kick K2</span>
+      <div class="ui-panel ui-stack"><b>2 · Source track</b><strong>Kick K2</strong><span class="ui-secondary">Back to compressor</span></div>
+    </div>
+  why: "The inward arrow names Kick K2, and the source view offers a way back to the compressor."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Bass</strong><span class="ui-tag">Sidechain</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 122" role="img" aria-label="Bass feeds In. The Key cable begins flush at the left boundary without a track name or continuation marker." fill="var(--ink)" font-size="15">
+        <path d="M3 1V121" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+        <rect x="18" y="17" width="66" height="32" rx="7"/><text x="33" y="38" fill="white">Bass</text>
+        <rect x="132" y="3" width="84" height="116" rx="8" fill="#efeafb"/>
+        <text x="148" y="38">In</text><text x="148" y="94">Key</text><path d="M140 60H208" stroke="var(--line)"/>
+        <path d="M84 33H118M3 89H118" stroke="var(--blue)" stroke-width="3"/><path d="M127 33l-10 -5v10ZM127 89l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2.5"><circle cx="132" cy="33" r="5"/><circle cx="132" cy="89" r="5"/></g>
+      </svg>
+      <div class="ui-box ui-row"><span>Key source</span><strong>—</strong></div>
+    </div>
+  risk: "The clipped cable and blank source leave the engineer guessing whether the trigger is offscreen or missing."
+
+- id: shape-dense-graph
+  title: "Pick out the slapback send"
+  lead: "Before raising a −8 dB send, check that it adds slapback delay to Guitar rather than Vocals."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Send · −8 dB</strong><span class="ui-tag">Guitar → Slap</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 212" role="img" aria-label="Vocals and Guitar both feed Slap, Hall and Mix. Both effects return to Mix. The thick highlighted send runs from Guitar across the other feeds to Slap." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M26 34V94M68 34C68 69 171 64 171 94M192 34V94M47 34C47 75 98 72 98 168M171 34C171 75 120 72 120 168M32 135Q32 193 62 193M186 135Q186 193 156 193" fill="none" stroke="#65748a" stroke-width="2"/>
+        <path d="M26 103l-5 -10h10ZM171 103l-5 -10h10ZM192 103l-5 -10h10ZM98 177l-5 -10h10ZM120 177l-5 -10h10ZM71 193l-10 -5v10ZM147 193l10 -5v10Z" fill="#65748a"/>
+        <path d="M150 34C150 69 47 64 47 94" fill="none" stroke="white" stroke-width="10"/><path d="M150 34C150 69 47 64 47 94" fill="none" stroke="var(--blue)" stroke-width="5"/><path d="M47 103l-6 -11h12Z" fill="var(--blue)"/>
+        <g fill="#efeafb"><rect x="6" y="2" width="84" height="32" rx="7"/><rect x="156" y="103" width="60" height="32" rx="7"/><rect x="71" y="177" width="76" height="32" rx="7"/></g>
+        <text x="48" y="23">Vocals</text><text x="186" y="124">Hall</text><text x="109" y="198">Mix</text>
+        <g fill="var(--blue)"><rect x="128" y="2" width="84" height="32" rx="7"/><rect x="2" y="103" width="60" height="32" rx="7"/></g>
+        <g fill="white" font-weight="700"><text x="170" y="23">Guitar</text><text x="32" y="124">Slap</text></g>
+      </svg>
+    </div>
+  why: "The wider cable and matching end labels carry the −8 dB selection from Guitar all the way to Slap."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Send · −8 dB</strong><span class="ui-tag">Selected</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 212" role="img" aria-label="Vocals and Guitar both feed Slap, Hall and Mix. Both effects return to Mix. Only the Slap effect is highlighted, not either of its two incoming cables." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M26 34V94M68 34C68 69 171 64 171 94M192 34V94M47 34C47 75 98 72 98 168M171 34C171 75 120 72 120 168M32 135Q32 193 62 193M186 135Q186 193 156 193M150 34C150 69 47 64 47 94" fill="none" stroke="#65748a" stroke-width="2"/>
+        <path d="M26 103l-5 -10h10ZM47 103l-5 -10h10ZM171 103l-5 -10h10ZM192 103l-5 -10h10ZM98 177l-5 -10h10ZM120 177l-5 -10h10ZM71 193l-10 -5v10ZM147 193l10 -5v10Z" fill="#65748a"/>
+        <g fill="#efeafb"><rect x="6" y="2" width="84" height="32" rx="7"/><rect x="128" y="2" width="84" height="32" rx="7"/><rect x="156" y="103" width="60" height="32" rx="7"/><rect x="71" y="177" width="76" height="32" rx="7"/></g>
+        <text x="48" y="23">Vocals</text><text x="170" y="23">Guitar</text><text x="186" y="124">Hall</text><text x="109" y="198">Mix</text>
+        <rect x="2" y="103" width="60" height="32" rx="7" fill="var(--blue)"/><text x="32" y="124" fill="white" font-weight="700">Slap</text>
+      </svg>
+    </div>
+  risk: "Slap lights up for both feeds, so the engineer can’t tell which track will get more delay."
+
+- id: shape-anchor-inset
+  title: "Spread the monitor outputs along the bus"
+  lead: "Patch the monitor bus to the main speakers and two headphone mixes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-label">Control room</div>
+      <svg class="ui-plot" viewBox="0 0 218 154" role="img" aria-label="Three evenly spaced jacks on the flat lower edge of Monitor bus point straight down to Main, Cue A and Cue B." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="7" y="4" width="204" height="62" rx="18" fill="#efeafb" stroke="var(--blue)" stroke-width="2"/>
+        <text x="109" y="40" font-weight="700">Monitor bus</text>
+        <path d="M37 72V108M109 72V108M181 72V108" stroke="var(--blue)" stroke-width="3"/><path d="M37 117l-5 -10h10ZM109 117l-5 -10h10ZM181 117l-5 -10h10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="37" cy="66" r="6"/><circle cx="109" cy="66" r="6"/><circle cx="181" cy="66" r="6"/></g>
+        <rect x="5" y="117" width="64" height="34" rx="7"/><rect x="77" y="117" width="64" height="34" rx="7"/><rect x="149" y="117" width="64" height="34" rx="7"/>
+        <g fill="white"><text x="37" y="139">Main</text><text x="109" y="139">Cue A</text><text x="181" y="139">Cue B</text></g>
+      </svg>
+    </div>
+  why: "Each output sits above its destination, with both outer jacks clear of the curves."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-label">Control room</div>
+      <svg class="ui-plot" viewBox="0 0 218 154" role="img" aria-label="The Main jack sits on the left curve of Monitor bus next to Cue A. Cue B sits on the far right curve. All three cables must bend." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="7" y="4" width="204" height="62" rx="18" fill="#efeafb" stroke="var(--blue)" stroke-width="2"/>
+        <text x="109" y="40" font-weight="700">Monitor bus</text>
+        <path d="M13 67C13 90 37 90 37 108M30 72C30 92 109 88 109 108M205 67C205 90 181 90 181 108" stroke="var(--blue)" stroke-width="3" fill="none"/><path d="M37 117l-5 -10h10ZM109 117l-5 -10h10ZM181 117l-5 -10h10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="13" cy="61" r="6"/><circle cx="30" cy="66" r="6"/><circle cx="205" cy="61" r="6"/></g>
+        <rect x="5" y="117" width="64" height="34" rx="7"/><rect x="77" y="117" width="64" height="34" rx="7"/><rect x="149" y="117" width="64" height="34" rx="7"/>
+        <g fill="white"><text x="37" y="139">Main</text><text x="109" y="139">Cue A</text><text x="181" y="139">Cue B</text></g>
+      </svg>
+    </div>
+  risk: "Main and Cue A crowd one corner while the centre of the bus goes unused."
+
+- id: shape-groups
+  title: "Route the mic around the track name"
+  lead: "After folding the EQ and gate into Clean-up, trace the mic signal through the Vocals group."
+  do: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 0 218 226" role="img" aria-label="The Mic cable runs around the Vocals header into the side of the centred Clean-up summary, which contains two inserts. Its output feeds Mix." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="24" y="52" width="170" height="114" rx="10" fill="#efeafb" stroke="var(--muted)"/>
+        <text x="109" y="77" font-weight="700">Vocals</text><path d="M32 86H186" stroke="var(--muted)"/>
+        <rect x="47" y="96" width="124" height="58" rx="8" fill="white" stroke="var(--blue)" stroke-width="2"/>
+        <text x="109" y="121" font-weight="700">Clean-up</text><text x="109" y="142">2 inserts</text>
+        <path d="M73 18H18Q7 18 7 29V114Q7 125 18 125H38M109 154V181" stroke="var(--blue)" stroke-width="3" fill="none"/><path d="M47 125l-10 -5v10ZM109 190l-5 -10h10Z" fill="var(--blue)"/>
+        <rect x="73" y="2" width="72" height="32" rx="7"/><rect x="73" y="190" width="72" height="34" rx="7"/>
+        <g fill="white"><text x="109" y="23">Mic</text><text x="109" y="212">Mix</text></g>
+      </svg>
+      <div class="ui-row"><span class="ui-tag">Clean-up</span><span>EQ → Gate</span></div>
+    </div>
+  why: "The mic cable enters the folded pair from the side, leaving Vocals readable above it."
+  avoid: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 0 218 226" role="img" aria-label="The Mic cable passes straight through the word Vocals before reaching Clean-up. The same two inserts feed Mix." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="24" y="52" width="170" height="114" rx="10" fill="#efeafb" stroke="var(--muted)"/>
+        <text x="109" y="77" font-weight="700">Vocals</text><path d="M32 86H186" stroke="var(--muted)"/>
+        <rect x="47" y="96" width="124" height="58" rx="8" fill="white" stroke="var(--blue)" stroke-width="2"/>
+        <text x="109" y="121" font-weight="700">Clean-up</text><text x="109" y="142">2 inserts</text>
+        <path d="M109 34V87M109 154V181" stroke="var(--blue)" stroke-width="3"/><path d="M109 96l-5 -10h10ZM109 190l-5 -10h10Z" fill="var(--blue)"/>
+        <rect x="73" y="2" width="72" height="32" rx="7"/><rect x="73" y="190" width="72" height="34" rx="7"/>
+        <g fill="white"><text x="109" y="23">Mic</text><text x="109" y="212">Mix</text></g>
+      </svg>
+      <div class="ui-row"><span class="ui-tag">Clean-up</span><span>EQ → Gate</span></div>
+    </div>
+  risk: "The wire cuts through the track name, making the header look like another stage in the chain."
+
+- id: shape-aggregation
+  title: "Count the layers behind one mix cable"
+  lead: "With sends hidden, check which processors in the folded Punch rack feed the drum mix."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Drum routing</strong><span class="ui-tag">Sends hidden</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 94" role="img" aria-label="One link from Drums enters the Punch rack of three processors. Two links leave the rack for Mix, drawn together as one arrow labelled ×2." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect y="30" width="61" height="36" rx="7"/><rect x="170" y="30" width="48" height="36" rx="7"/>
+        <g fill="white"><text x="30" y="53">Drums</text><text x="194" y="53">Mix</text></g>
+        <rect x="84" y="14" width="63" height="68" rx="9" fill="#efeafb" stroke="var(--blue)" stroke-width="2"/>
+        <text x="115" y="43" font-weight="700">Punch</text><text x="115" y="66">3 units</text>
+        <path d="M61 48H75M147 48H161" stroke="var(--blue)" stroke-width="3"/><path d="M84 48l-10 -5v10ZM170 48l-10 -5v10Z" fill="var(--blue)"/>
+        <text x="72" y="36">×1</text><text x="158" y="36">×2</text>
+      </svg>
+      <div class="ui-panel ui-stack"><strong>Punch · 3 members</strong><span>Drums → EQ</span><span>EQ → Drive, Comp</span><span>Drive, Comp → Mix</span><span class="ui-sub">2 internal links folded</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Filtered send · 1</span><span>Comp → Hall</span></div>
+    </div>
+  why: "The two outputs to Mix come from Drive and Comp. The filter hides Comp’s separate send to Hall."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Drum routing</strong><span class="ui-tag">Hide sends</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 94" role="img" aria-label="One unlabelled arrow leads from Drums to Punch and another from Punch to Mix. No rack members, link counts or filtered connections are shown." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect y="30" width="61" height="36" rx="7"/><rect x="170" y="30" width="48" height="36" rx="7"/>
+        <g fill="white"><text x="30" y="53">Drums</text><text x="194" y="53">Mix</text></g>
+        <rect x="84" y="14" width="63" height="68" rx="9" fill="#efeafb" stroke="var(--blue)" stroke-width="2"/>
+        <text x="115" y="53" font-weight="700">Punch</text>
+        <path d="M61 48H75M147 48H161" stroke="var(--blue)" stroke-width="3"/><path d="M84 48l-10 -5v10ZM170 48l-10 -5v10Z" fill="var(--blue)"/>
+      </svg>
+      <div class="ui-panel ui-stack"><strong>Punch</strong><span>1 input · 1 output</span></div>
+    </div>
+  risk: "Counting the drawn cable as one output hides the second mix layer and gives no clue about the Hall send."

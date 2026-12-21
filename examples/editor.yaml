@@ -1,0 +1,11 @@
+context:
+  platform: desktop
+  style: utility
+  product: node-editor
+  density: high
+  input: [mouse, keyboard]
+  audience: professional
+  theme: dark
+  task: connect
+  goal: Connect Orders — Total to Ledger — Amount, verify the direction, then undo without changing the other connection.
+  features: [editing, motion]

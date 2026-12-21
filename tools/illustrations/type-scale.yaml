@@ -1,0 +1,402 @@
+- id: type-body-size
+  title: "Size the x in exit"
+  lead: "The diagrams compare x-height with the dashed target line. They model Inter at 55 cm and 96 CSS pixels per inch, not the font on your screen."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto Station</b><span class="ui-mono">14 px</span></div>
+      <p style="font-size:14px">Take the east exit for taxis. The queue starts by the clock.</p>
+      <div class="ui-panel ui-line">
+        <svg width="64" height="60" viewBox="0 0 64 60" aria-hidden="true">
+          <path d="M2 52H62M52 12h8m-4 0v40" fill="none" stroke="currentColor"/>
+          <path d="M2 12H52" stroke="currentColor" stroke-dasharray="3 3"/>
+          <path fill="var(--blue)" d="M9 10h9l10 15 10-15h9L33 30l15 22h-9L28 36 17 52H8l15-22Z"/>
+        </svg>
+        <div class="ui-stack"><b>0.21° x-height</b><span>Target 0.20°</span></div>
+      </div>
+    </div>
+  why: "At 14 px the lowercase letters clear the model’s target; still try reading the directions at that distance."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto Station</b><span class="ui-mono">10 px</span></div>
+      <p style="font-size:10px">Take the east exit for taxis. The queue starts by the clock.</p>
+      <div class="ui-panel ui-line">
+        <svg width="64" height="60" viewBox="0 0 64 60" aria-hidden="true">
+          <path d="M2 52H62M52 12h8m-4 0v40" fill="none" stroke="currentColor"/>
+          <path d="M2 12H52" stroke="currentColor" stroke-dasharray="3 3"/>
+          <path fill="var(--blue)" d="M14 22h7l7 10 7-10h7L32 37l11 15h-7l-8-11-8 11h-7l11-15Z"/>
+        </svg>
+        <div class="ui-stack"><b>0.15° x-height</b><span>Target 0.20°</span></div>
+      </div>
+    </div>
+  risk: "At 10 px the directions fall short even though the station name stays large."
+
+- id: type-caps-size
+  title: "Can you spot the car number?"
+  lead: "Read the ticket labels at a glance, then compare cap heights modeled for the default profile: Inter at 55 cm."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Hikari 507</span></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));font-size:11px;font-weight:600">
+        <div class="ui-stack"><span>TRACK</span><span class="ui-value">14</span></div>
+        <div class="ui-stack"><span>CAR</span><span class="ui-value">6</span></div>
+        <div class="ui-stack"><span>SEAT</span><span class="ui-value">12A</span></div>
+      </div>
+      <div class="ui-stack" style="border-top:1px dashed #a7b3c6;padding-top:10px;gap:7px">
+        <div class="ui-row"><span>11 px labels</span><b>0.22°</b></div>
+        <div aria-hidden="true" style="position:relative;height:8px;background:var(--well)"><span style="display:block;height:100%;width:88.2%;background:var(--blue)"></span><span style="position:absolute;left:80%;top:-4px;bottom:-4px;border-left:2px solid var(--ink)"></span></div>
+        <span class="ui-sub" style="text-align:end">Cap-height target 0.20°</span>
+      </div>
+    </div>
+  why: "At 11 px the labels clear the model’s target. Check that riders can tell CAR from SEAT before reading the larger values."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Hikari 507</span></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));font-size:8px;font-weight:600">
+        <div class="ui-stack"><span>TRACK</span><span class="ui-value">14</span></div>
+        <div class="ui-stack"><span>CAR</span><span class="ui-value">6</span></div>
+        <div class="ui-stack"><span>SEAT</span><span class="ui-value">12A</span></div>
+      </div>
+      <div class="ui-stack" style="border-top:1px dashed #a7b3c6;padding-top:10px;gap:7px">
+        <div class="ui-row"><span>8 px labels</span><b>0.16°</b></div>
+        <div aria-hidden="true" style="position:relative;height:8px;background:var(--well)"><span style="display:block;height:100%;width:64.2%;background:var(--blue)"></span><span style="position:absolute;left:80%;top:-4px;bottom:-4px;border-left:2px solid var(--ink)"></span></div>
+        <span class="ui-sub" style="text-align:end">Cap-height target 0.20°</span>
+      </div>
+    </div>
+  risk: "Large numbers cannot make up for 8 px labels that fall below the target."
+
+- id: type-scale-step
+  title: "Distinguish the destination from an intermediate stop"
+  lead: "On the platform board, both lines use the same weight and case. Only the size of “To Nara” changes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span style="font-size:18px;font-weight:600">To Nara</span><span class="ui-mono">18 px</span></div>
+      <div class="ui-row"><span style="font-size:16px;font-weight:600">Via Uji</span><span class="ui-mono">16 px</span></div>
+      <span class="ui-mono" style="border-top:1px solid var(--line);padding-top:8px">18 ÷ 16 = 1.125×</span>
+    </div>
+  why: "This step exactly meets the local 1.125× minimum. Still check that riders can read both names and spot the destination at a glance."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span style="font-size:17px;font-weight:600">To Nara</span><span class="ui-mono">17 px</span></div>
+      <div class="ui-row"><span style="font-size:16px;font-weight:600">Via Uji</span><span class="ui-mono">16 px</span></div>
+      <span class="ui-mono" style="border-top:1px solid var(--line);padding-top:8px">17 ÷ 16 = 1.0625×</span>
+    </div>
+  risk: "At 17 px the destination is just one pixel larger than the stop. That step falls below the local minimum even if both names are readable."
+
+- id: type-role-count
+  title: "Reuse roles across saved trips"
+  lead: "The right margin names the type role assigned to each line in a rider’s itinerary."
+  do: |-
+    <div class="sample ui" style="grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 8px">
+      <b style="font-size:1.125rem;font-weight:600">Saved trips</b><span class="ui-sub">Heading</span>
+      <span class="ui-label">Saturday</span><span class="ui-sub">Day</span>
+      <span style="grid-column:1/-1;border-top:1px solid var(--line)"></span>
+      <b style="font-size:1rem">Nara</b><span class="ui-sub">City</span>
+      <span>09:23 · Local</span><span class="ui-sub">Service</span>
+      <span style="font-size:.75rem;color:var(--muted)">Saved 2 Apr</span><span class="ui-sub">Note</span>
+      <span style="grid-column:1/-1;border-top:1px solid var(--line)"></span>
+      <b style="font-size:1rem">Osaka</b><span class="ui-sub">City</span>
+      <span>15:30 · Rapid</span><span class="ui-sub">Service</span>
+      <span style="font-size:.75rem;color:var(--muted)">Saved 3 Apr</span><span class="ui-sub">Note</span>
+    </div>
+  why: "Five roles cover the list because both trips use City, Service and Note in the same way."
+  avoid: |-
+    <div class="sample ui" style="grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 8px">
+      <b style="font-size:1.125rem;font-weight:600">Saved trips</b><span class="ui-sub">Heading</span>
+      <span class="ui-label">Saturday</span><span class="ui-sub">Day</span>
+      <span style="grid-column:1/-1;border-top:1px solid var(--line)"></span>
+      <b style="font-size:1rem">Nara</b><span class="ui-sub">First city</span>
+      <span>09:23 · Local</span><span class="ui-sub">First service</span>
+      <span style="font-size:.75rem;color:var(--muted)">Saved 2 Apr</span><span class="ui-sub">First note</span>
+      <span style="grid-column:1/-1;border-top:1px solid var(--line)"></span>
+      <b style="font-size:1.4rem">Osaka</b><span class="ui-sub">Next city</span>
+      <b style="font-size:1rem;font-weight:600">15:30 · Rapid</b><span class="ui-sub">Next service</span>
+      <span style="font-style:italic;color:var(--muted)">Saved 3 Apr</span><span class="ui-sub">Next note</span>
+    </div>
+  risk: "Eight roles give Osaka extra emphasis even though the two trips have equal priority."
+
+- id: type-card-tiers
+  title: "Give the reservation one headline"
+  lead: "A passenger is matching a saved ticket to the train on the departure board."
+  do: |-
+    <div class="sample ui" style="border-left:5px solid var(--blue);gap:7px">
+      <div class="ui-row"><span class="ui-label">Reserved · 18 Apr</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg></div>
+      <b class="ui-title">Hikari 512</b>
+      <span>Kyoto → Tokyo</span>
+      <div class="ui-row" style="border-top:1px dashed #a7b3c6;padding-top:10px"><span>15:02</span><span>Car 6 · Seat 12A</span></div>
+    </div>
+  why: "The reservation label sits above the train name, with one quieter style for all the journey details."
+  avoid: |-
+    <div class="sample ui" style="border-left:5px solid var(--blue);gap:7px">
+      <div class="ui-row"><span class="ui-label">Reserved · 18 Apr</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg></div>
+      <b class="ui-title">Hikari 512</b>
+      <span style="font-size:1.3125rem">Kyoto → Tokyo</span>
+      <div class="ui-row" style="border-top:1px dashed #a7b3c6;padding-top:10px"><b style="font-size:1.75rem">15:02</b><span>Car 6 · Seat 12A</span></div>
+    </div>
+  risk: "The route and departure time each introduce another headline that competes with Hikari 512."
+
+- id: type-face
+  title: "Try both faces in station search"
+  lead: "At 14 px, can riders distinguish Meguro from Mejiro in the results for ‘Me’?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Station search</b><span class="ui-mono">14 px</span></div>
+      <div class="ui-field ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><span>Me</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack"><span class="ui-label">A · Sans</span><div class="ui-stack" style="font-family:Verdana,sans-serif;font-size:14px"><span>Mejiro</span><span>Meguro</span></div></div>
+        <div class="ui-stack"><span class="ui-label">B · Serif</span><div class="ui-stack" style="font-family:Georgia,serif;font-size:14px"><span>Mejiro</span><span>Meguro</span></div></div>
+      </div>
+    </div>
+  why: "Compare the openings in e and the height of the lowercase letters, then check which name riders pick."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Station search</b><span class="ui-mono">24 px</span></div>
+      <div class="ui-field ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><span>Me</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack"><span class="ui-label">A · Sans</span><div class="ui-stack" style="font-family:Verdana,sans-serif;font-size:24px"><span>Mejiro</span><span>Meguro</span></div></div>
+        <div class="ui-stack"><span class="ui-label">B · Serif</span><div class="ui-stack" style="font-family:Georgia,serif;font-size:24px"><span>Mejiro</span><span>Meguro</span></div></div>
+      </div>
+    </div>
+  risk: "A serif label and a 24 px preview say little about recognition at the real list size."
+
+- id: type-glyph-distinct
+  title: "Score every service code exactly"
+  lead: "These invented replies illustrate a transcription test at the ticket desk’s smallest code size, 14 px."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Mock trial log</b><span class="ui-mono">14 px</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Shown</th><th scope="col">Typed</th><th scope="col">Error</th></tr></thead>
+        <tbody style="font:14px/1.4 var(--mono);font-variant-numeric:slashed-zero">
+          <tr><th scope="row">I1l0O</th><td>I1l<u>O</u>O</td><td>Zero as O</td></tr>
+          <tr><th scope="row">lI1O0</th><td><u>1</u>I1O0</td><td>Small L as 1</td></tr>
+          <tr><th scope="row">1lI0O</th><td>—</td><td>No entry</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel"><b>3 misses in 3 trials</b></div>
+    </div>
+  why: "The log identifies zero typed as O and lowercase L typed as 1, then counts the unanswered trial too."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Mock trial log</b><span class="ui-mono">14 px</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px 6px;font-family:var(--mono);font-size:14px;font-variant-numeric:slashed-zero">
+        <span class="ui-sub">Shown</span><span class="ui-sub">Typed</span><span class="ui-sub">Log</span>
+        <span>I1l0O</span><span>I1lOO</span><b>Close</b>
+        <span>lI1O0</span><span>1I1O0</span><b>Close</b>
+        <span>1lI0O</span><span>—</span><b>Skip</b>
+      </div>
+      <div class="ui-panel"><b>2 accepted · 1 skipped</b></div>
+    </div>
+  risk: "Accepting near matches and dropping the blank hides every error in this example."
+
+- id: type-families
+  title: "Pair a UI face with mono"
+  lead: "A bilingual arrival board needs station names in two scripts, a train code and an arrival time."
+  do: |-
+    <div class="sample ui" style="font-family:system-ui,'Yu Gothic','Hiragino Sans','Noto Sans JP',sans-serif;font-synthesis:none">
+      <div class="ui-bar" style="font-weight:700"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Next stop</span></div>
+      <div class="ui-row" style="font-size:1.5rem;font-weight:700"><span>Kyoto</span><span lang="ja">京都</span></div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:8px">
+        <div class="ui-row"><span>Service</span><span class="ui-mono">HK-511</span></div>
+        <div class="ui-row"><span>Arrival</span><span class="ui-mono">14:12</span></div>
+      </div>
+    </div>
+  why: "The board allows Japanese fallbacks, disables synthetic bold and uses regular mono for both values. Check that the installed fonts supply the requested weights."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Next stop</span></div>
+      <div class="ui-row" style="font:400 1.5rem/1.4 Georgia,serif;text-shadow:1px 0 currentColor"><span>Kyoto</span><span lang="ja">京都</span></div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:8px">
+        <div class="ui-row"><span>Service</span><span style="font-family:'Courier New',monospace">HK-511</span></div>
+        <div class="ui-row"><span>Arrival</span><span style="font:italic 1rem Georgia,serif">14:12</span></div>
+      </div>
+    </div>
+  risk: "Overprinting Kyoto to imitate bold thickens the letters unevenly, and the numbers change face between rows."
+
+- id: type-stem-floor
+  title: "Check the sampled stems at 1×"
+  lead: "For each weight in booking history, the chart models the narrowest sampled Inter stem at the smallest size used and the lowest supported pixel ratio (1×)."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Inter · 1×</b><span style="border-left:2px solid var(--ink);padding-left:6px">1 device px</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>400 at 12 px</span><span class="ui-mono">1.055 px</span></div>
+        <div aria-hidden="true" style="position:relative;height:9px;background:var(--well)"><span style="display:block;height:100%;width:42.19%;background:var(--blue)"></span><span style="position:absolute;left:40%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)"></span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span style="font-weight:600">600 at 11 px</span><span class="ui-mono">1.396 px</span></div>
+        <div aria-hidden="true" style="position:relative;height:9px;background:var(--well)"><span style="display:block;height:100%;width:55.86%;background:var(--blue)"></span><span style="position:absolute;left:40%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)"></span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>700 at 16 px</b><span class="ui-mono">2.344 px</span></div>
+        <div aria-hidden="true" style="position:relative;height:9px;background:var(--well)"><span style="display:block;height:100%;width:93.75%;background:var(--blue)"></span><span style="position:absolute;left:40%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)"></span></div>
+      </div>
+    </div>
+  why: "At 1× even the regular 12 px text has a modeled stroke just over one device pixel wide."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Inter · 1×</b><span style="border-left:2px solid var(--ink);padding-left:6px">1 device px</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>400 at 10 px</span><span class="ui-mono">0.879 px</span></div>
+        <div aria-hidden="true" style="position:relative;height:9px;background:var(--well)"><span style="display:block;height:100%;width:35.16%;background:var(--blue)"></span><span style="position:absolute;left:40%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)"></span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span style="font-weight:600">600 at 11 px</span><span class="ui-mono">1.396 px</span></div>
+        <div aria-hidden="true" style="position:relative;height:9px;background:var(--well)"><span style="display:block;height:100%;width:55.86%;background:var(--blue)"></span><span style="position:absolute;left:40%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)"></span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>700 at 16 px</b><span class="ui-mono">2.344 px</span></div>
+        <div aria-hidden="true" style="position:relative;height:9px;background:var(--well)"><span style="display:block;height:100%;width:93.75%;background:var(--blue)"></span><span style="position:absolute;left:40%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)"></span></div>
+      </div>
+    </div>
+  risk: "Reducing regular text to 10 px puts its stroke below the line, a problem a 2× preview could hide."
+
+- id: type-weight-before-size
+  title: "Emphasize the pass without enlarging it"
+  lead: "A rider comparing Nara fares needs to see both prices side by side."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Nara fares</b>
+      <div class="ui-grid">
+        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 12h19m-6-6 6 6-6 6"/></svg>
+          <span style="color:var(--muted)">One way</span><span class="ui-mono">¥720</span>
+        </div>
+        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 7h19l-5-5m6 15H3l5 5"/></svg>
+          <b style="color:var(--ink)">Day pass</b><span class="ui-mono">¥1,800</span>
+        </div>
+      </div>
+    </div>
+  why: "Darker bold type draws attention to Day pass while the prices stay level."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Nara fares</b>
+      <div class="ui-grid">
+        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 12h19m-6-6 6 6-6 6"/></svg>
+          <span style="color:var(--muted)">One way</span><span class="ui-mono">¥720</span>
+        </div>
+        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 7h19l-5-5m6 15H3l5 5"/></svg>
+          <span style="font-size:2rem;line-height:1.15;color:var(--muted)">Day pass</span><span class="ui-mono">¥1,800</span>
+        </div>
+      </div>
+    </div>
+  risk: "Enlarging the label pushes the pass price below the single fare and makes comparison harder."
+
+- id: type-line-height
+  title: "Fit line spacing to the task"
+  lead: "Each figure beside the pass shows line height as a multiple of the text size."
+  do: |-
+    <div class="sample ui" style="grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px">
+      <b style="font-size:1.5rem;line-height:1.15">Kyoto pass</b><span class="ui-mono">1.15×</span>
+      <span class="ui-mono" style="line-height:1.4">KYO-1D · ¥1,800</span><span class="ui-mono">1.40×</span>
+      <p style="line-height:1.5;background:#edf3ff">Show this pass each time you enter or leave a station.</p><span class="ui-mono">1.50×</span>
+      <span class="ui-action" style="line-height:1.25"><span>Show pass</span></span><span class="ui-mono">1.25×</span>
+    </div>
+  why: "The title and action stay compact, while the instructions leave room to find the next line."
+  avoid: |-
+    <div class="sample ui" style="grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px">
+      <b style="font-size:1.5rem;line-height:1">Kyoto pass</b><span class="ui-mono">1.00×</span>
+      <span class="ui-mono" style="line-height:1">KYO-1D · ¥1,800</span><span class="ui-mono">1.00×</span>
+      <p style="line-height:1;background:#edf3ff">Show this pass each time you enter or leave a station.</p><span class="ui-mono">1.00×</span>
+      <span class="ui-action" style="line-height:1"><span>Show pass</span></span><span class="ui-mono">1.00×</span>
+    </div>
+  risk: "One tight setting squeezes successive lines of the instructions together."
+
+- id: type-box-height
+  title: "Keep the bar above Ōmiya"
+  lead: "Check both station fields, from the mark above Ō to the tail below y."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">From</span><div class="ui-field"><div style="font-size:1.75rem;line-height:1.25">Tōkyō</div></div></div>
+      <div class="ui-stack"><span class="ui-label">To</span><div class="ui-field"><div style="font-size:1.75rem;line-height:1.25">Ōmiya</div></div></div>
+    </div>
+  why: "The fields allow space for the whole name above and below the baseline, plus padding."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">From</span><div class="ui-field"><div style="font-size:1.75rem;line-height:.66;overflow:hidden">Tōkyō</div></div></div>
+      <div class="ui-stack"><span class="ui-label">To</span><div class="ui-field"><div style="font-size:1.75rem;line-height:.66;overflow:hidden">Ōmiya</div></div></div>
+    </div>
+  risk: "The inner box clips the macron and the y even though the field still has padding."
+
+- id: type-spacing-override
+  title: "Stretch the notice, keep the map"
+  lead: "Test 1.5 line height, 2 em after paragraphs, 0.12 em letter spacing and 0.16 em word spacing together."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto · Gate alert</span></div>
+      <div style="line-height:1.5;letter-spacing:.12em;word-spacing:.16em">
+        <p style="margin:0 0 2em">Gate 3 is shut.</p>
+        <p style="margin:0 0 2em">Use the east gate.</p>
+        <span class="ui-action" style="line-height:1.5"><span>View map</span></span>
+      </div>
+    </div>
+  why: "With the test settings applied, the notice grows and the map action stays in view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto · Gate alert</span></div>
+      <div style="line-height:1.5;letter-spacing:.12em;word-spacing:.16em;height:7.6em;overflow:hidden">
+        <p style="margin:0 0 2em">Gate 3 is shut.</p>
+        <p style="margin:0 0 2em">Use the east gate.</p>
+        <span class="ui-action" style="line-height:1.5"><span>View map</span></span>
+      </div>
+    </div>
+  risk: "The fixed-height notice leaves only a sliver of the map action after the paragraphs spread out."
+
+- id: type-measure
+  title: "Reflow the refund notice"
+  lead: "A 55-character sentence fits one line on the wide help page but has less room in the ticket drawer."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><span>Wide page</span><span class="ui-sub">55 characters</span></div>
+        <svg class="ui-plot" viewBox="0 0 275 14" aria-hidden="true"><path d="M0 7h275" stroke="var(--blue)" stroke-width="8" stroke-dasharray="35 5 10 5 20 5 10 5 15 5 20 5 15 5 20 5 10 5 15 5 15 5 35 5"/></svg>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Ticket drawer</span>
+        <p>Refunds go back to the card you used to buy the ticket.</p>
+      </div>
+    </div>
+  why: "The wide page fits the 45–75 character range; in the drawer, shorter lines keep every word visible."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><span>Wide page</span><span class="ui-sub">55 characters</span></div>
+        <svg class="ui-plot" viewBox="0 0 275 14" aria-hidden="true"><path d="M0 7h275" stroke="var(--blue)" stroke-width="8" stroke-dasharray="35 5 10 5 20 5 10 5 15 5 20 5 15 5 20 5 10 5 15 5 15 5 35 5"/></svg>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Ticket drawer</span>
+        <div style="overflow:hidden"><p style="min-width:55ch;white-space:nowrap">Refunds go back to the card you used to buy the ticket.</p></div>
+        <span aria-hidden="true" style="display:block;margin-top:6px;background:var(--line);border-radius:4px"><span style="display:block;width:48%;height:7px;background:var(--muted);border-radius:4px"></span></span>
+      </div>
+    </div>
+  risk: "Keeping the sentence on one line hides the end of the refund instructions beyond the drawer’s right edge."
+
+- id: type-flush-left
+  title: "Align the receipt by its content"
+  lead: "A passenger checks the booking fee and reads how to use the receipt."
+  do: |-
+    <div class="sample ui" style="text-align:start">
+      <b class="ui-label" style="text-align:center">Receipt</b>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 5rem;gap:5px 8px;font-variant-numeric:tabular-nums">
+        <span>Rail fare</span><span style="text-align:end">¥1,200</span>
+        <span>Booking fee</span><span style="text-align:end">¥80</span>
+        <span style="grid-column:1/-1;border-top:1px solid var(--line)"></span>
+        <b>Total</b><b style="text-align:end">¥1,280</b>
+      </div>
+      <p>Keep this receipt if you need to change your seat or claim a refund.</p>
+    </div>
+  why: "The note starts at a steady left edge and the last digits of the yen amounts line up."
+  avoid: |-
+    <div class="sample ui" style="text-align:center">
+      <b class="ui-label">Receipt</b>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 5rem;gap:5px 8px;font-variant-numeric:tabular-nums">
+        <span>Rail fare</span><span>¥1,200</span>
+        <span>Booking fee</span><span>¥80</span>
+        <span style="grid-column:1/-1;border-top:1px solid var(--line)"></span>
+        <b>Total</b><b>¥1,280</b>
+      </div>
+      <p>Keep this receipt if you need to change your seat or claim a refund.</p>
+    </div>
+  risk: "Centering everything shifts the start of each line and moves the fee’s digits out of their columns."

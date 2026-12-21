@@ -1,0 +1,85 @@
+title: "Find the cheapest train that makes it by noon"
+lead: "Two adults need to reach Kyoto by 12:00 on 14 May. They want the lowest total from Tokyo, including reserved seats. The cheapest train arrives five minutes too late."
+steps:
+  - title: "Check the arrival cutoff"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
+        <div class="ui-stack"><b>Arrive by 12:00</b><span class="ui-sub">Total for 2 · Seats included</span></div>
+        <div class="ui-list">
+          <div class="ui-stack"><div class="ui-row"><b>08:30 → 11:10</b><span>¥28,000</span></div><span class="ui-good">50 min early</span></div>
+          <div class="ui-stack"><div class="ui-row"><b>08:52 → 11:50</b><span>¥26,400</span></div><span class="ui-good">10 min early</span></div>
+          <div class="ui-stack"><div class="ui-row"><b>09:00 → 12:05</b><span>¥25,200</span></div><span class="ui-bad">5 min too late</span></div>
+        </div>
+        <span class="ui-secondary">Compare 2 that fit</span>
+      </div>
+    why: "The words next to each trip tell the riders which trains make the deadline, even without the red and green cues."
+    rule: "color-not-alone"
+  - title: "Price the extra time"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>Arrive by 12:00 · Kyoto</b><span class="ui-sub">Total for 2 · Seats included</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>08:30 → 11:10</span><b>¥28,000</b></div>
+          <div style="background:var(--well)"><div style="height:12px;width:93.333333%;background:var(--blue)"></div></div>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>08:52 → 11:50</span><b>¥26,400</b></div>
+          <div style="background:var(--well)"><div style="height:12px;width:88%;background:var(--blue)"></div></div>
+          <div class="ui-row ui-sub"><span>¥0</span><span>¥30,000</span></div>
+        </div>
+        <div class="ui-panel ui-stack"><b>Save ¥1,600 on the 08:52</b><span>Arrive 40 min later, still 10 min early.</span></div>
+        <span class="ui-action">Review 08:52</span>
+      </div>
+    why: "Both bars start at zero and use the same yen scale. The exact totals show what the extra 40 minutes in Kyoto would cost."
+    rule: "shape-data-integrity"
+  - title: "Check the fare before paying"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
+        <div class="ui-stack"><b class="ui-title">08:52 → 11:50</b><span>10 min before 12:00</span><u>Change train</u></div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><span>2 adult fares</span><span>¥25,400</span></div>
+          <div class="ui-row"><span>2 reserved seats</span><span>¥1,000</span></div>
+          <div class="ui-row"><b>Total</b><b>¥26,400</b></div>
+        </div>
+        <b>No refunds after payment</b>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay ¥26,400</span></div>
+      </div>
+    why: "The two seat fees are part of the quoted total, not an extra charge. The riders can still change trains or cancel before buying nonrefundable tickets."
+    rule: "state-consequences"
+risk: "A rider sorting by price could pick the 09:00 and miss the deadline. Hiding it entirely makes it hard to tell what a later cutoff would save."
+question: "Should the comparison include the train that misses noon?"
+options:
+  - title: "Show only trains that fit"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>Kyoto by 12:00 · 2 of 3</b><span class="ui-sub">Total for 2 · Seats included</span></div>
+        <table class="ui-table">
+          <thead><tr><th>Leave</th><th>Arrive</th><th class="ui-num">Total</th></tr></thead>
+          <tbody>
+            <tr><th><u>08:52</u></th><td>11:50</td><td class="ui-num">¥26,400</td></tr>
+            <tr><th><u>08:30</u></th><td>11:10</td><td class="ui-num">¥28,000</td></tr>
+          </tbody>
+        </table>
+        <span class="ui-secondary">Show 1 later arrival</span>
+      </div>
+    why: "The first price is the lowest that works. A rider with a flexible deadline needs one more tap to see the cheaper train."
+    rule: "state-staged-disclosure"
+  - title: "Set later arrivals apart"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>Kyoto by 12:00 · 2 of 3</b><span class="ui-sub">Total for 2 · Seats included</span></div>
+        <table class="ui-table">
+          <thead><tr><th>Leave</th><th>Arrive</th><th class="ui-num">Total</th></tr></thead>
+          <tbody>
+            <tr><th><u>08:52</u></th><td>11:50</td><td class="ui-num">¥26,400</td></tr>
+            <tr><th><u>08:30</u></th><td>11:10</td><td class="ui-num">¥28,000</td></tr>
+          </tbody>
+        </table>
+        <div class="ui-panel ui-stack"><b>After 12:00 · 5 min too late</b><div class="ui-row"><span><u>09:00</u> → 12:05</span><span>¥25,200</span></div></div>
+      </div>
+    why: "A separate group shows the ¥1,200 saving for relaxing the deadline. The lowest price can still draw attention away from the cutoff."
+    rule: "space-common-region"
+choice: "Show only trains that fit when the arrival time is firm. Keep the count of later arrivals and a way to see them."
+check: "In both layouts, ask riders to find the cheapest pair by noon, then change the cutoff to 12:05. Expect the 08:52 at ¥26,400, then the 09:00 at ¥25,200. Count late choices and wrong totals, and time correct reviews. Switch to separate groups if riders handle the change faster without more errors at either cutoff."

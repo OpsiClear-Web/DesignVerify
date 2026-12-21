@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field mapping</title>
+<script defer src="demos.js"></script>
+<style>
+:root {
+  color-scheme: dark;
+  --canvas:#111216; --group:#181A20; --card:#1F222A; --selected:#262B36;
+  --ink:#E6EAF0; --muted:#B6BFCE; --edge:#727B8D; --rule:#3B414E;
+  --accent:#8DE4C5; --focus:#A8EAFF;
+  font: 100%/1.45 "Segoe UI", system-ui, sans-serif;
+  color:var(--ink); background:var(--canvas);
+}
+* { box-sizing:border-box }
+body, h1, h2, p, ul, ol, dl, dd { margin:0 }
+body { min-height:100vh; display:grid; grid-template-rows:auto 1fr; font-size:.875rem; overflow-wrap:anywhere }
+h1, .inspector h2 { font-size:1.125rem; font-weight:600 }
+h2 { font-size:1rem; font-weight:700 }
+ul, ol { padding:0; list-style:none }
+[hidden] { display:none !important }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.icon { width:1.125rem; height:1.125rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+button {
+  display:inline-flex; justify-content:center; align-items:center; gap:8px; cursor:pointer;
+  min-inline-size:44px; min-block-size:44px; max-width:100%; padding:8px 12px;
+  overflow-wrap:anywhere;
+  font:inherit; font-weight:600; background:var(--selected); color:inherit;
+  border:1px solid var(--edge); border-radius:6px;
+}
+button:hover:not(:disabled) { background:#343C4B; border-color:var(--muted) }
+button:active:not(:disabled) { background:var(--canvas) }
+button:disabled { color:var(--muted); border:1px dashed var(--edge); background:transparent; cursor:default }
+:focus-visible { outline:2px solid var(--focus); outline-offset:3px }
+.toolbar, .title, .views, .node-head, .guide, .panel-title, .field, .type, .state, .kind, #message {
+  display:flex; align-items:center; gap:8px;
+}
+.toolbar { flex-wrap:wrap; gap:16px 24px; background:var(--group); border-bottom:1px solid var(--rule); padding:12px 24px }
+.title { gap:12px }
+.title .icon { color:var(--accent); width:28px; height:28px }
+.views { flex-wrap:wrap; max-width:100%; background:var(--canvas); border:1px solid var(--rule); padding:4px; border-radius:8px; gap:4px }
+.views button { flex:1 1 auto; background:transparent; border-color:transparent; color:var(--muted) }
+.views [aria-pressed=true] { background:var(--selected); border-color:var(--edge); color:var(--ink); text-decoration:underline 2px var(--accent); text-underline-offset:4px }
+#undo { margin-inline-start:auto }
+main { display:grid; grid-template-columns:minmax(0,1fr) clamp(18rem,23vw,22rem) }
+.workspace {
+  display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:24px; min-width:0;
+}
+.sheet { width:min(100%,64rem); min-width:0 }
+.guide {
+  flex-wrap:wrap; gap:12px; margin-block-end:24px; padding:8px 12px;
+  background:var(--group); border:1px solid var(--rule); border-radius:8px;
+}
+#message { flex:1 1 24rem; min-width:0; min-height:44px; font-weight:600 }
+#message .icon { color:var(--accent) }
+#cancel { margin-inline-start:auto; flex-wrap:wrap }
+kbd { padding:0 4px; font:400 .75rem/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); border:1px solid var(--edge); border-radius:4px }
+.nodes { display:grid; position:relative; grid-template-columns:minmax(0, .93fr) minmax(0, 1.07fr); gap:clamp(5rem,9vw,9rem); align-items:start }
+.node { position:relative; background:var(--card); border:1px solid var(--edge); border-radius:12px }
+.node-head { flex-wrap:wrap; padding:12px 16px; min-height:56px; gap:4px 12px; background:var(--group); border-radius:11px 11px 0 0 }
+.node-head .icon { color:var(--muted); width:24px; height:24px }
+.eyebrow { margin-inline-start:auto; font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted) }
+.field { position:relative; flex-wrap:wrap; gap:8px 12px; padding:12px 16px; min-height:72px; border-block-start:1px solid var(--rule) }
+.field:last-child { border-radius:0 0 11px 11px }
+.field:focus-visible { outline-offset:-4px }
+.info { flex:1 1 7rem; min-width:0 }
+.destination .info { flex-basis:11rem }
+.path { font-weight:600 }
+.root, .type, .state, dt { color:var(--muted); font-weight:400 }
+.type { margin-block-start:4px }
+.type .icon, .state .icon, .kind .icon { width:16px; height:16px }
+.state, .field button { margin-inline-start:auto }
+.field button::after { content:""; position:absolute; inset:0 -9px 0 0 }
+.destination button::after { inset:0 0 0 -9px }
+.field:has(button:hover:not([hidden])), .field:has(button:focus-visible), .chosen { background:var(--selected) }
+.chosen { box-shadow:inset 4px 0 var(--accent) }
+.chosen .state, .connected .state { font-weight:600 }
+.connected .state, .chosen .state, .kind { color:var(--accent) }
+.destination .field button { color:#10231E; background:var(--accent); border-color:var(--accent) }
+.destination .field button:hover:not(:disabled) { background:#AFF5E1; border-color:#AFF5E1 }
+.destination .field button:active:not(:disabled) { background:#6EC9B3 }
+body:has(> .practice-shell) { grid-template-rows:auto auto 1fr auto }
+.practice-shell, #practice-footer { padding-inline:clamp(12px, 3vw, 24px) }
+.practice-shell .exercise {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin-block:12px;
+  background:var(--group); border-inline-start:3px solid var(--accent); padding:12px;
+}
+.practice-shell strong { color:var(--accent) }
+.practice-shell p { flex:1 1 24rem }
+#reorder { display:flex; margin:12px 12px 12px auto; max-width:calc(100% - 24px) }
+.pin { position:absolute; width:14px; height:14px; top:50%; right:-8px; transform:translateY(-50%); border-radius:50%; border:2px solid var(--muted); background:var(--card); pointer-events:none }
+.destination .pin { left:-8px; right:auto }
+.fixed .pin { background:var(--muted); border-radius:4px }
+.connected .pin, .chosen .pin { background:var(--accent); border-color:var(--accent) }
+.ready .pin { border-color:var(--accent) }
+#wires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:2.5; stroke:var(--accent) }
+#wires .locked { stroke:var(--muted) }
+#wires .gap { stroke:var(--canvas); stroke-width:8 }
+#wires .preview { stroke-dasharray:5 6 }
+.text .sheet { max-width:48rem }
+.text .nodes { grid-template-columns:minmax(0,1fr); gap:24px; padding:0 }
+.text .pin, .text #wires { display:none }
+.text .field { min-height:56px }
+.text .field button::after { inset:0 }
+.inspector { min-width:0; background:var(--group); padding:24px 16px; border-inline-start:1px solid var(--rule) }
+.panel-title { flex-wrap:wrap; justify-content:space-between; gap:4px 12px }
+#count { color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums }
+.inspector p { margin:4px 0 24px; color:var(--muted) }
+#connections { display:grid; gap:16px; align-items:start }
+.link { padding:16px; background:var(--card); border:1px solid var(--rule); border-radius:8px }
+.kind { font-weight:600; margin-block-end:12px; padding-block-end:8px; border-bottom:1px solid var(--rule) }
+.link:first-child .kind { color:var(--muted) }
+dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px }
+@media (min-width:40rem) {
+  .text .field { display:grid; grid-template-columns:minmax(0,1fr) 7rem minmax(8rem,auto) }
+  .text .info { display:contents }
+  .text .type { margin:0 }
+}
+@media (max-width:72rem) {
+  main { grid-template-columns:minmax(0,1fr); grid-template-rows:1fr auto }
+  .inspector { border-inline-start:0; border-block-start:1px solid var(--rule); padding:16px 24px }
+  #connections { grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr)) }
+}
+@media (max-width:50rem) {
+  .nodes { grid-template-columns:minmax(0,1fr); padding-inline-end:68px; gap:24px }
+  .destination .pin { right:-8px; left:auto }
+  .destination button::after { inset:0 -9px 0 0 }
+  .workspace { padding:16px }
+}
+@media (max-width:36rem) {
+  .toolbar, .inspector { gap:12px; padding:12px }
+  .title { width:100% }
+  .views { flex:1 1 auto }
+  .views button, #undo { padding-inline:8px }
+  .workspace, .guide, .node-head, .field, .link { padding:12px }
+  #message:has(span) { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 8px }
+  #message span:first-child { grid-column:1 / -1 }
+  .node-head { display:grid; grid-template-columns:24px minmax(0,1fr); column-gap:8px }
+  .eyebrow { grid-column:2; margin:0 }
+  .info { flex-basis:100% }
+  .state { margin-inline-start:0 }
+  .field button { width:100% }
+}
+@media (max-width:24rem) {
+  dl { grid-template-columns:minmax(0,1fr); gap:4px }
+  dd + dt { margin-block-start:8px }
+}
+@media (forced-colors:active) {
+  :focus-visible { outline-color:Highlight }
+  .chosen, .views [aria-pressed=true] { outline:2px dashed CanvasText; outline-offset:-3px }
+  .views [aria-pressed=true]:focus-visible, .chosen:focus-visible { outline:2px solid Highlight; outline-offset:2px }
+  .views [aria-pressed=true] { text-decoration-color:ButtonText }
+  button:disabled { border-color:GrayText; color:GrayText }
+  .pin, #wires { forced-color-adjust:none }
+  .pin { border-color:CanvasText; background:Canvas }
+  .ready .pin { border-color:Highlight }
+  .connected .pin, .fixed .pin, .chosen .pin { background:CanvasText; border-color:CanvasText }
+  #wires, #wires .locked { stroke:CanvasText }
+  #wires .gap { stroke:Canvas }
+}
+</style>
+</head>
+<body>
+<template data-practice-nav>
+  <div class="practice-shell">
+    <link rel="stylesheet" href="demos.css">
+    <div class="demo-head">
+      <button class="skip">Skip to main content</button>
+      <nav class="demo-nav" aria-label="Site">
+        <span class="demo-brand">DesignVerify</span>
+        <a href="../index.html">Demos</a>
+        <a href="../views/examples.html">Visual guide</a>
+      </nav>
+    </div>
+    <div class="exercise">
+      <strong>Swap practice</strong>
+      <p id="practice-progress" class="status" role="status" aria-atomic="true" data-step="start">Connect Orders Total to Ledger Sales / Amount, not Returns / Amount. Swap the amount rows, then undo just your link. Keep ID connected to Reference.</p>
+      <button id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
+    </div>
+  </div>
+  <button id="reorder" aria-describedby="practice-progress">Swap amount rows</button>
+  <footer class="demo-head" id="practice-footer">
+    <nav class="demo-nav" aria-label="More field mapping">
+      <a data-practice href="counterexample.html">Static example</a>
+      <a data-practice href="route-a.html">Route A: cards</a>
+      <a data-practice href="route-b.html">Route B: table</a>
+      <a data-return href="../views/examples.html#shape-identity-stability">Lesson: stable connections</a>
+    </nav>
+  </footer>
+</template>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="map" viewBox="0 0 24 24"><rect x="2" y="3" width="7" height="7" rx="2"/><rect x="15" y="14" width="7" height="7" rx="2"/><path d="M9 6.5h6a3.5 3.5 0 0 1 3.5 3.5v4M15 17.5H9A3.5 3.5 0 0 1 5.5 14v-4"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="10" rx="1"/><rect x="15" y="10" width="6" height="10" rx="1"/><path d="M9 9c4 0 2 6 6 6"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1m-1 7h1m-1 7h1"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h12a6 6 0 0 1 6 6v3"/></symbol>
+  <symbol id="orders" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h4"/></symbol>
+  <symbol id="ledger" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18m4-13h4m-4 4h4"/></symbol>
+  <symbol id="Text" viewBox="0 0 24 24"><path d="M5 8V5h14v3m-7-3v14m-3 0h6"/></symbol>
+  <symbol id="Money" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+</svg>
+<header class="toolbar">
+  <div class="title"><svg class="icon" aria-hidden="true"><use href="#map"/></svg><h1>Field mapping</h1></div>
+  <div class="views" role="group" aria-label="View">
+    <button id="canvas" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#grid"/></svg>Canvas</button>
+    <button id="text" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#list"/></svg>Text view</button>
+  </div>
+  <button id="undo" disabled aria-describedby="undo-info"><svg class="icon" aria-hidden="true"><use href="#back"/></svg>Undo</button>
+  <span class="sr" id="undo-info"></span>
+</header>
+<main>
+  <section class="workspace" id="workspace" aria-label="Field editor">
+    <div class="sheet">
+      <div class="guide">
+        <div id="message"></div>
+        <button id="cancel" aria-keyshortcuts="Escape" hidden>Cancel <kbd aria-hidden="true">Esc</kbd></button>
+      </div>
+      <div class="nodes" id="nodes">
+        <svg id="wires" aria-hidden="true"></svg>
+        <section class="node" aria-labelledby="source-head">
+          <div class="node-head" id="source-head"><svg class="icon" aria-hidden="true"><use href="#orders"/></svg><h2>Orders</h2><span class="eyebrow">Outputs</span></div>
+          <ul id="outputs"></ul>
+        </section>
+        <section class="node destination" aria-labelledby="destination-head">
+          <div class="node-head" id="destination-head"><svg class="icon" aria-hidden="true"><use href="#ledger"/></svg><h2>Ledger</h2><span class="eyebrow">Inputs</span></div>
+          <ul id="inputs"></ul>
+        </section>
+      </div>
+    </div>
+  </section>
+  <aside class="inspector" aria-labelledby="connections-title">
+    <div class="panel-title"><h2 id="connections-title">Connections</h2><span id="count"></span></div>
+    <p>One connection per field.</p>
+    <ol id="connections"></ol>
+  </aside>
+</main>
+<div class="sr" id="origin"></div>
+<div class="sr" id="status" role="status" aria-atomic="true"></div>
+<script src="practice.js"></script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+const undo = byId('undo'), cancel = byId('cancel'), wires = byId('wires');
+const workspace = byId('workspace'), message = byId('message'), statusLine = byId('status');
+const links = [{from:'order-id', to:'ledger-reference'}]; // Fixed first, then additions in edit order.
+let draft = null, preview = null;
+let practice = null;
+
+function fields(list, root, entries, action) {
+  const group = new Map();
+  for (const [id, name, type] of entries) {
+    const path = `${root} / ${name}`;
+    const row = document.createElement('li');
+    const typeId = `${id}-type`;
+    row.id = id;
+    row.tabIndex = -1;
+    row.innerHTML = `<div class="info">
+        <div class="path"><span class="root">${root} / </span>${name}</div>
+        <div class="type" id="${typeId}">${icon(type)}${type}</div>
+      </div>
+      <span class="state"></span>
+      <button aria-label="${action} ${path}" aria-describedby="${typeId}${list === 'inputs' ? ' origin' : ''}">${action}</button>
+      <span class="pin" aria-hidden="true"></span>`;
+    byId(list).append(row);
+    group.set(id, {
+      path, type, row, lane:group.size,
+      button:row.querySelector('button'), state:row.querySelector('.state'), pin:row.querySelector('.pin')
+    });
+  }
+  return group;
+}
+const outputs = fields('outputs', 'Orders', [
+  ['order-id','ID','Text'], ['order-tax','Tax','Money'], ['order-total','Total','Money']
+], 'Connect from');
+const inputs = fields('inputs', 'Ledger', [
+  ['ledger-reference','Reference','Text'],
+  ['ledger-returns','Returns / Amount','Money'],
+  ['ledger-sales','Sales / Amount','Money']
+], 'Connect to');
+const labels = {
+  fixed:icon('lock') + 'Fixed', connected:icon('check') + 'Connected',
+  chosen:'Selected', open:'Available', incompatible:'Type mismatch'
+};
+
+function updateFields() {
+  for (const [side, group] of [['from', outputs], ['to', inputs]]) {
+    group.forEach((field, id) => {
+      const used = links.findIndex(link => link[side] === id);
+      let state;
+      if (used !== -1) state = used === 0 ? 'fixed' : 'connected';
+      else if (draft === null) state = side === 'from' ? 'start' : 'open';
+      else if (side === 'from') state = draft === id ? 'chosen' : 'open';
+      else state = outputs.get(draft).type === field.type ? 'ready' : 'incompatible';
+      field.row.className = `field ${state}`;
+      field.button.hidden = state !== 'start' && state !== 'ready';
+      field.state.hidden = !field.button.hidden;
+      field.state.innerHTML = labels[state] || '';
+    });
+  }
+  cancel.hidden = draft === null;
+  byId('origin').textContent = draft === null ? '' : `From ${outputs.get(draft).path}`;
+  draw();
+}
+
+function route({from, to}) {
+  return `from ${outputs.get(from).path} to ${inputs.get(to).path}`;
+}
+function updateConnections() {
+  byId('count').textContent = `${links.length} of ${outputs.size}`;
+  byId('connections').innerHTML = links.map(({from, to}, i) => {
+    const kind = i === 0 ? icon('lock') + 'Fixed' : icon('check') + (i === links.length - 1 ? 'Last added' : 'Added');
+    return `<li class="link"><div class="kind">${kind}</div>
+      <dl><dt>From</dt><dd>${outputs.get(from).path}</dd><dt>To</dt><dd>${inputs.get(to).path}</dd></dl></li>`;
+  }).join('');
+  undo.disabled = links.length === 1;
+  byId('undo-info').textContent = undo.disabled ? 'No additions to undo.' : `Remove the connection ${route(links.at(-1))}.`;
+}
+
+function draw() {
+  if (workspace.classList.contains('text')) return;
+  const box = wires.getBoundingClientRect();
+  function center(pin) {
+    const rect = pin.getBoundingClientRect();
+    return [rect.left - box.left + rect.width / 2, rect.top - box.top + rect.height / 2];
+  }
+  function wire(from, to, pending) {
+    const source = outputs.get(from);
+    const [x,y] = center(source.pin), [u,v] = center(inputs.get(to).pin);
+    const across = u > x + 16;
+    let path;
+    if (across) {
+      const mid = (x + u) / 2;
+      path = `M${x} ${y} C${mid} ${y} ${mid} ${v} ${u-22} ${v} H${u-10}`;
+    } else {
+      // In a stacked canvas each output gets a separate track in the right gutter.
+      const track = x + 60 - source.lane * 16;
+      path = `M${x} ${y} H${track-8} q8 0 8 8 V${v-8} q0 8 -8 8 H${u+10}`;
+    }
+    const sign = across ? 1 : -1;
+    return `<g class="${from === links[0].from ? 'locked' : ''}"><path class="gap" d="${path}"/>
+      <path class="${pending ? 'preview' : ''}" d="${path}"/>
+      <path d="M${u-sign*17} ${v-5} l${sign*7} 5 ${-sign*7} 5"/></g>`;
+  }
+  let lines = '';
+  for (const {from, to} of links) lines += wire(from, to, false);
+  if (preview !== null) lines += wire(draft, preview, true);
+  wires.innerHTML = lines;
+}
+
+function guide() {
+  if (draft === null) {
+    message.innerHTML = `${icon('arrow')}Choose an output, then an input of the same type.`;
+    return;
+  }
+  const source = outputs.get(draft);
+  const target = preview === null ? `Choose a ${source.type.toLowerCase()} input` : inputs.get(preview).path;
+  message.innerHTML = `<span>${preview === null ? 'From' : 'Preview:'} ${source.path}</span>${icon('arrow')}<span>${target}</span>`;
+}
+function showPreview(id) {
+  if (draft === null || preview === id) return;
+  preview = id;
+  guide();
+  draw();
+}
+outputs.forEach(({button, row, path}, id) => {
+  button.onclick = () => {
+    draft = id;
+    practice?.();
+    guide();
+    updateFields();
+    row.focus({preventScroll:true});
+    statusLine.textContent = `Connecting from ${path}. Choose a matching input or cancel.`;
+  };
+});
+inputs.forEach(({button, row}, id) => {
+  button.onpointerenter = button.onfocus = () => showPreview(id);
+  button.onpointerleave = button.onblur = () => { if (preview === id) showPreview(null); };
+  button.onclick = () => {
+    links.push({from:draft, to:id});
+    draft = preview = null;
+    const confirmation = `Connected ${route(links.at(-1))}.`;
+    message.innerHTML = icon('check') + confirmation;
+    updateConnections();
+    updateFields();
+    row.focus({preventScroll:true});
+    statusLine.textContent = confirmation;
+    practice?.();
+  };
+});
+cancel.onclick = () => {
+  const source = outputs.get(draft).button;
+  draft = preview = null;
+  guide();
+  updateFields();
+  source.focus();
+  statusLine.textContent = 'Connection cancelled.';
+};
+undo.onclick = () => {
+  const removed = links.pop();
+  preview = null;
+  guide();
+  updateConnections();
+  updateFields();
+  const complete = practice?.(removed);
+  if (undo.disabled && !complete) (draft === null ? outputs.get(removed.from).button : outputs.get(draft).row).focus();
+  statusLine.textContent = `Undid the connection ${route(removed)}.`;
+};
+function setView(text) {
+  workspace.classList.toggle('text', text);
+  byId('canvas').setAttribute('aria-pressed', !text);
+  byId('text').setAttribute('aria-pressed', text);
+}
+for (const view of [byId('canvas'), byId('text')]) {
+  view.onclick = () => {
+    setView(view.id === 'text');
+    draw();
+  };
+}
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || draft === null || event.defaultPrevented || event.isComposing ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.isContentEditable ||
+      event.target.closest('input, textarea, select, [role="textbox"]')) return;
+  event.preventDefault();
+  cancel.click();
+});
+
+function resetEditor() {
+  links.length = 1;
+  draft = preview = null;
+  const sales = inputs.get('ledger-sales').row, returns = inputs.get('ledger-returns').row;
+  if (sales.nextElementSibling === returns) sales.before(returns);
+  setView(false);
+  statusLine.textContent = '';
+  guide();
+  updateConnections();
+  updateFields();
+}
+
+// The same document can switch between an exercise and an unhinted session.
+const trialTitle = document.title;
+function syncPractice(event) {
+  const active = location.hash === '#practice';
+  if (event && active === Boolean(practice)) return;
+  const main = document.querySelector('main');
+  document.title = active ? 'Swap amount rows · Field mapping practice · DesignVerify' : trialTitle;
+  if (active) {
+    const controls = document.querySelector('template[data-practice-nav]').content.cloneNode(true);
+    // A fragment link here would leave #practice and reset the exercise.
+    main.tabIndex = -1;
+    main.setAttribute('aria-describedby', 'practice-progress');
+    controls.querySelector('.skip').onclick = () => main.focus();
+    byId('inputs').after(controls.querySelector('#reorder'));
+    main.after(controls.querySelector('footer'));
+    document.body.prepend(controls.firstElementChild);
+    practice = mappingPractice({
+      links,
+      fixed: link => link.from === 'order-id' && link.to === 'ledger-reference',
+      target: link => link.from === 'order-total' && link.to === 'ledger-sales',
+      rowsMoved: () => inputs.get('ledger-sales').row.nextElementSibling === inputs.get('ledger-returns').row,
+      restart() {
+        resetEditor();
+        byId('canvas').focus();
+      },
+      swap() {
+        const sales = inputs.get('ledger-sales'), returns = inputs.get('ledger-returns');
+        const [first, second] = sales.row.nextElementSibling === returns.row ? [returns, sales] : [sales, returns];
+        second.row.before(first.row);
+        draw();
+        statusLine.textContent = `Amount rows swapped. ${first.path} is now before ${second.path}. Connections unchanged.`;
+      }
+    });
+  } else if (practice) {
+    main.removeAttribute('tabindex');
+    main.removeAttribute('aria-describedby');
+    document.querySelector('.practice-shell').remove();
+    byId('practice-footer').remove();
+    byId('reorder').remove();
+    practice = null;
+  }
+  resetEditor();
+  if (event) byId('canvas').focus();
+}
+syncPractice();
+window.addEventListener('hashchange', syncPractice);
+const layout = new ResizeObserver(draw);
+layout.observe(byId('nodes'));
+for (const group of [outputs, inputs]) {
+  for (const field of group.values()) layout.observe(field.row);
+}
+</script>
+</body>
+</html>

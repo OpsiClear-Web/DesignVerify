@@ -1,0 +1,507 @@
+- id: state-component-states
+  title: "Keep selection distinct from focus"
+  lead: "The seat picker needs to show what happens when the pointer and keyboard focus meet on the chosen seat."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Seat 8A</b><span class="ui-label">Car 6</span></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));text-align:center">
+        <div class="ui-grid">
+          <div class="ui-stack"><b class="ui-toggle" style="padding-inline:0">8A</b><span>Idle</span></div>
+          <div class="ui-stack"><b class="ui-toggle" style="padding-inline:0;box-shadow:inset 0 -4px var(--blue)">8A</b><span>Hover</span></div>
+          <div class="ui-stack"><b class="ui-toggle" style="padding-inline:0;background:var(--ink);color:white;box-shadow:inset 0 4px #050914">8A</b><span>Press</span></div>
+          <div class="ui-stack"><b class="ui-toggle ui-focus" style="padding-inline:0">8A</b><span>Focus</span></div>
+        </div>
+        <div class="ui-grid">
+          <div class="ui-stack"><b class="ui-toggle is-on" style="padding-inline:0">✓ 8A</b><span>Chosen</span></div>
+          <div class="ui-stack"><s class="ui-toggle" style="padding-inline:0;color:var(--muted);background:var(--well)">8A</s><span>Taken</span></div>
+          <div class="ui-stack"><span class="ui-toggle" style="padding-inline:0"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 1 1-8 8" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/></svg></span><span>Busy</span></div>
+          <div class="ui-stack"><b class="ui-toggle ui-bad" style="padding-inline:0;border-color:currentColor">! 8A</b><span>Error</span></div>
+        </div>
+      </div>
+      <div class="ui-line" style="gap:14px;border-top:1px solid var(--line);padding-top:12px">
+        <b class="ui-toggle is-on ui-focus" style="position:relative;box-shadow:inset 0 -4px currentColor">✓ 8A<svg width="18" height="22" viewBox="0 0 18 22" style="position:absolute;right:-9px;bottom:-5px" aria-hidden="true"><path d="M1 1l16 11-7 1 4 7-4 1-4-7-5 5Z" fill="var(--ink)" stroke="white"/></svg></b>
+        <span style="flex:1">Chosen + focus + hover</span>
+      </div>
+    </div>
+  why: "The check stays on 8A under the focus ring and hover line, and the seat keeps its size while busy."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Seat 8A</b><span class="ui-label">Car 6</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 9px;text-align:center">
+        <div class="ui-stack"><b class="ui-field" style="padding:10px 0">8A</b><span class="ui-sub">Idle</span></div>
+        <div class="ui-stack"><b class="ui-field" style="padding:10px 0;background:var(--blue);color:white">8A</b><span class="ui-sub">Hover</span></div>
+        <div class="ui-stack"><b class="ui-field" style="padding:10px 0;background:var(--ink);color:white;box-shadow:inset 0 4px #050914">8A</b><span class="ui-sub">Press</span></div>
+        <div class="ui-stack"><b class="ui-field" style="padding:10px 0;background:var(--blue);color:white">8A</b><span class="ui-sub">Focus</span></div>
+        <div class="ui-stack"><b class="ui-field" style="padding:10px 0;background:var(--blue);color:white">8A</b><span class="ui-sub">Chosen</span></div>
+        <div class="ui-stack"><s class="ui-field" style="padding:10px 0;color:var(--muted);background:var(--well)">8A</s><span class="ui-sub">Taken</span></div>
+        <div class="ui-stack"><span class="ui-field" style="padding:2px;place-self:center"><svg width="18" height="18" viewBox="0 0 20 20" style="vertical-align:middle" aria-hidden="true"><path d="M10 2a8 8 0 1 1-8 8" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/></svg></span><span class="ui-sub">Busy</span></div>
+        <div class="ui-stack"><b class="ui-field ui-bad" style="padding:10px 0;border-color:currentColor">! 8A</b><span class="ui-sub">Error</span></div>
+      </div>
+      <div class="ui-line" style="gap:14px;border-top:1px solid var(--line);padding-top:12px">
+        <b class="ui-field" style="position:relative;background:var(--blue);color:white">8A<svg width="18" height="22" viewBox="0 0 18 22" style="position:absolute;right:-9px;bottom:-5px" aria-hidden="true"><path d="M1 1l16 11-7 1 4 7-4 1-4-7-5 5Z" fill="var(--ink)" stroke="white"/></svg></b>
+        <span style="flex:1">Chosen + focus + hover</span>
+      </div>
+    </div>
+  risk: "One blue fill makes hovering or tabbing to 8A look just like choosing it."
+
+- id: state-target-size
+  title: "Size the hit area, not the icon"
+  lead: "On a touchscreen laptop, a traveller taps 16 CSS pixels to the right of the bookmark’s centre."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row">
+        <div class="ui-stack"><b class="ui-title">Hikari 511</b><span>Tokyo → Kyoto</span></div>
+        <svg width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="The tap at right lands inside the shaded 44 by 44 CSS pixel hit area around a 16 pixel bookmark.">
+          <rect x="12" y="12" width="44" height="44" rx="5" fill="#dce8ff" stroke="var(--blue)" stroke-dasharray="3 2"/>
+          <path d="M27 26h14v16l-7-5-7 5Z" fill="var(--blue)"/>
+          <g fill="none" stroke="var(--ink)"><circle cx="50" cy="34" r="12"/><circle cx="50" cy="34" r="8"/><circle cx="50" cy="34" r="2" fill="var(--ink)"/></g>
+        </svg>
+      </div>
+      <div class="ui-stack" style="border-block:1px dashed var(--line);padding-block:8px">
+        <div class="ui-row"><span>Bookmark</span><span class="ui-mono">16 px</span></div>
+        <div class="ui-row"><b>Hit area</b><b class="ui-mono" style="color:var(--blue)">44 × 44 CSS px</b></div>
+      </div>
+      <div class="ui-row"><span class="ui-label">After tap</span><b class="ui-good">✓ Trip saved</b></div>
+    </div>
+  why: "The local 44 × 44 CSS px touch target catches the tap without enlarging the bookmark."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row">
+        <div class="ui-stack"><b class="ui-title">Hikari 511</b><span>Tokyo → Kyoto</span></div>
+        <svg width="68" height="68" viewBox="0 0 68 68" role="img" aria-label="The same tap lands outside the shaded 24 by 24 CSS pixel hit area around the 16 pixel bookmark.">
+          <rect x="22" y="22" width="24" height="24" rx="5" fill="#dce8ff" stroke="var(--blue)" stroke-dasharray="3 2"/>
+          <path d="M27 26h14v16l-7-5-7 5Z" fill="var(--blue)"/>
+          <g fill="none" stroke="var(--ink)"><circle cx="50" cy="34" r="12"/><circle cx="50" cy="34" r="8"/><circle cx="50" cy="34" r="2" fill="var(--ink)"/></g>
+        </svg>
+      </div>
+      <div class="ui-stack" style="border-block:1px dashed var(--line);padding-block:8px">
+        <div class="ui-row"><span>Bookmark</span><span class="ui-mono">16 px</span></div>
+        <div class="ui-row"><b>Hit area</b><b class="ui-mono" style="color:var(--blue)">24 × 24 CSS px</b></div>
+      </div>
+      <div class="ui-row"><span class="ui-label">After tap</span><b>Not saved</b></div>
+    </div>
+  risk: "A 24 × 24 CSS px pointer target misses the same tap on a device that also accepts touch."
+
+- id: state-pointer-cancellation
+  title: "Let the rider pull away"
+  lead: "A rider presses Cancel, thinks better of it and releases outside the button."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Hikari 511</b><span class="ui-tag"><span>Seat 6B</span></span></div>
+      <div class="ui-panel" style="padding-bottom:6px">
+        <div class="ui-row"><span class="ui-action" style="background:var(--red);box-shadow:inset 0 3px #7f241e"><span>Cancel</span></span><span class="ui-label">Release</span></div>
+        <svg class="ui-plot" viewBox="0 0 240 44" style="margin-top:-14px" role="img" aria-label="The pointer presses inside Cancel, moves right and releases in the empty space.">
+          <path d="M70 17Q134 55 207 23" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+          <path d="m199 19 10 3-5 9" fill="none" stroke="var(--muted)" stroke-width="2"/>
+          <path d="M56 2l21 14-9 2 5 10-5 2-5-10-7 7Z" fill="var(--ink)" stroke="white" stroke-width="2"/>
+          <path d="M214 14l19 13-8 1 4 9-4 2-5-9-6 6Z" fill="white" stroke="var(--ink)" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>On press</span><span>6B still booked</span></div>
+        <div class="ui-row"><span>On release</span><b class="ui-good">Booking kept</b></div>
+      </div>
+    </div>
+  why: "Cancellation only completes on release over Cancel, so moving away keeps the seat."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Hikari 511</b><span class="ui-tag"><span>Seat 6B</span></span></div>
+      <div class="ui-panel" style="padding-bottom:6px">
+        <div class="ui-row"><span class="ui-action" style="background:var(--red);box-shadow:inset 0 3px #7f241e"><span>Cancel</span></span><span class="ui-label">Release</span></div>
+        <svg class="ui-plot" viewBox="0 0 240 44" style="margin-top:-14px" role="img" aria-label="The pointer presses inside Cancel, moves right and releases in the empty space.">
+          <path d="M70 17Q134 55 207 23" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+          <path d="m199 19 10 3-5 9" fill="none" stroke="var(--muted)" stroke-width="2"/>
+          <path d="M56 2l21 14-9 2 5 10-5 2-5-10-7 7Z" fill="var(--ink)" stroke="white" stroke-width="2"/>
+          <path d="M214 14l19 13-8 1 4 9-4 2-5-9-6 6Z" fill="white" stroke="var(--ink)" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>On press</span><span>6B released</span></div>
+        <div class="ui-row"><span>On release</span><b>Seat reassigned</b></div>
+      </div>
+    </div>
+  risk: "Putting 6B back on sale at the first press can make the cancellation irreversible before the rider lets go."
+
+- id: state-target-placement
+  title: "Give Edit room beside the stop"
+  lead: "A planner aims a little to the right while editing Kyoto on a three-stop itinerary."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:12px;background:linear-gradient(var(--blue),var(--blue)) 7px center/2px 80% no-repeat">
+        <div class="ui-row"><span class="ui-line"><b aria-hidden="true" style="width:16px;text-align:center;color:var(--blue);background:white">●</b>Tokyo</span><span class="ui-mono">07:33</span></div>
+        <div class="ui-row">
+          <b class="ui-line"><span aria-hidden="true" style="width:16px;text-align:center;color:var(--blue);background:white">●</span>Kyoto</b>
+          <span class="ui-action" style="position:relative;min-width:min(100%,7rem);padding-right:24px">Edit stop
+            <svg width="21" height="25" viewBox="0 0 21 25" style="position:absolute;right:3px;top:50%" role="img" aria-label="The pointer lands inside Edit stop."><path d="M2 2l17 12-7 1 4 7-4 2-4-8-6 6Z" fill="var(--ink)" stroke="white" stroke-width="1.6"/></svg>
+          </span>
+        </div>
+        <div class="ui-row"><span class="ui-line"><b aria-hidden="true" style="width:16px;text-align:center;color:var(--blue);background:white">●</b>Osaka</span><span class="ui-mono">10:14</span></div>
+      </div>
+      <span class="ui-bad" style="justify-self:center;padding:6px;text-decoration:underline">Remove Kyoto…</span>
+      <div class="ui-row ui-panel"><span class="ui-label">Click shown</span><b>Edit Kyoto</b></div>
+    </div>
+  why: "The broad Edit target sits beside Kyoto, with Remove set apart from routine changes."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:14px;margin-left:5px;gap:10px">
+        <div class="ui-row"><span style="margin-left:-21px"><b style="color:var(--blue);background:white">●</b> Tokyo</span><span class="ui-sub">07:33</span></div>
+        <div class="ui-row" style="gap:5px">
+          <b style="margin-left:-21px"><span style="color:var(--blue);background:white">●</span> Kyoto</b>
+          <div style="display:flex;position:relative;width:112px;min-height:44px">
+            <span class="ui-action" style="width:68px;justify-content:center;border-radius:8px 0 0 8px"><span>Edit</span></span>
+            <span style="width:44px;display:grid;place-items:center;background:#fae3df;border-radius:0 8px 8px 0">
+              <svg width="22" height="22" viewBox="0 0 24 24" role="img" aria-label="Remove Kyoto"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7" fill="none" stroke="var(--red)" stroke-width="2"/></svg>
+            </span>
+            <svg width="21" height="25" viewBox="0 0 21 25" style="position:absolute;right:3px;top:22px" role="img" aria-label="The same pointer position lands on Remove Kyoto."><path d="M2 2l17 12-7 1 4 7-4 2-4-8-6 6Z" fill="var(--ink)" stroke="white" stroke-width="1.6"/></svg>
+          </div>
+        </div>
+        <div class="ui-row"><span style="margin-left:-21px"><b style="color:var(--blue);background:white">●</b> Osaka</span><span class="ui-sub">10:14</span></div>
+      </div>
+      <div class="ui-row ui-panel"><span class="ui-label">Opens</span><b>Remove Kyoto?</b></div>
+    </div>
+  risk: "The bin takes the end of the Edit target, so the same click opens “Remove Kyoto?” instead."
+
+- id: state-primary-actions
+  title: "Keep the usual recovery in reach"
+  lead: "Reprinting receipts is a ticket clerk’s most frequent task, and the printer has just recovered from a jam."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row" style="border-bottom:2px dashed var(--line);padding-bottom:8px"><b>Receipt · Kyoto</b><b class="ui-mono">¥14,000</b></div>
+      <div class="ui-line">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="var(--ink)" stroke-width="1.8" aria-hidden="true"><path d="M7 10V2h16v8M7 22H2V10h26v12h-5M7 17h16v11H7Z"/><path d="M10 21h10m-10 3h7m5-11h3" stroke="var(--blue)"/></svg>
+        <span>Jam cleared · print stopped</span>
+      </div>
+      <div class="ui-row"><span class="ui-action">Retry print</span><span class="ui-secondary">Sale options ▴</span></div>
+      <div class="ui-box ui-stack" style="justify-self:end;min-width:65%;box-shadow:0 4px 12px #151d3012">
+        <span>Email PDF</span><span>Save a copy</span><span class="ui-bad" style="border-top:1px solid var(--line);padding-top:4px">Void sale…</span>
+      </div>
+    </div>
+  why: "The clerk can retry immediately, while the labelled menu groups less frequent actions and separates Void sale."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row" style="border-bottom:2px dashed var(--line);padding-bottom:8px"><b>Receipt · Kyoto</b><b class="ui-mono">¥14,000</b></div>
+      <div class="ui-line">
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="var(--ink)" stroke-width="1.8" aria-hidden="true"><path d="M7 10V2h16v8M7 22H2V10h26v12h-5M7 17h16v11H7Z"/><path d="M10 21h10m-10 3h7m5-11h3" stroke="var(--blue)"/></svg>
+        <span>Jam cleared · print stopped</span>
+      </div>
+      <div class="ui-grid" style="text-align:center;gap:6px">
+        <b class="ui-field" style="padding:6px 3px">Void sale…</b><b class="ui-field" style="padding:6px 3px">Email PDF</b>
+        <b class="ui-field" style="padding:6px 3px">Save a copy</b><b class="ui-field" style="padding:6px 3px">More ▴</b>
+      </div>
+      <div class="ui-box" style="justify-self:end;min-width:49%;box-shadow:0 4px 12px #151d3012"><span>Retry print</span></div>
+    </div>
+  risk: "Void sale gets first place while the clerk has to open More to find Retry print."
+
+- id: state-navigation-shape
+  title: "Give every menu the same task"
+  lead: "A station team is planning rider trials of three kiosk menus, from a broad first screen to nested choices."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto kiosk</b><span class="ui-label">Trial routes</span></div>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-line">
+          <svg width="44" height="32" viewBox="0 0 44 32" role="img" aria-label="One level, five choices"><path d="M22 3v10M4 22v-9h36v9m-27-9v9m9-9v9m9-9v9" fill="none" stroke="#71829d" stroke-width="1.5"/><path d="M1 22h6v6H1zm9 0h6v6h-6zm18 0h6v6h-6zm9 0h6v6h-6z" fill="#71829d"/><circle cx="22" cy="25" r="5" fill="var(--blue)"/></svg>
+          <span class="ui-tag"><span>Kyoto map</span></span>
+        </div>
+        <div class="ui-line">
+          <svg width="44" height="32" viewBox="0 0 44 32" role="img" aria-label="Two levels"><path d="M22 2v5M8 13V7h28v6M22 7v12m-7 7v-7h14v7" fill="none" stroke="#71829d" stroke-width="1.5"/><circle cx="8" cy="13" r="3" fill="#71829d"/><circle cx="36" cy="13" r="3" fill="#71829d"/><circle cx="15" cy="26" r="3" fill="#71829d"/><circle cx="29" cy="26" r="5" fill="var(--blue)"/></svg>
+          <span>Kyoto › <span class="ui-tag"><span>Map</span></span></span>
+        </div>
+        <div class="ui-line">
+          <svg width="44" height="32" viewBox="0 0 44 32" role="img" aria-label="Three levels"><path d="M6 1v6h15v10h14v10M6 7v5m15 5v8" fill="none" stroke="#71829d" stroke-width="1.5"/><circle cx="6" cy="12" r="3" fill="#71829d"/><circle cx="21" cy="25" r="3" fill="#71829d"/><circle cx="35" cy="27" r="5" fill="var(--blue)"/></svg>
+          <span style="flex:1">Stops › Kyoto › <span class="ui-tag"><span>Map</span></span></span>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Record each attempt</span><span>Found it? · Time</span><span>Wrong turns · Backtracks</span></div>
+    </div>
+  why: "Looking for the Kyoto map every time lets the team compare success, time and detours across menu depths."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto kiosk</b><span class="ui-label">Trial routes</span></div>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-line">
+          <svg width="44" height="32" viewBox="0 0 44 32" role="img" aria-label="One level, five choices"><path d="M22 3v10M4 22v-9h36v9m-27-9v9m9-9v9m9-9v9" fill="none" stroke="#71829d" stroke-width="1.5"/><path d="M1 22h6v6H1zm9 0h6v6h-6zm18 0h6v6h-6zm9 0h6v6h-6z" fill="#71829d"/><circle cx="22" cy="25" r="5" fill="var(--blue)"/></svg>
+          <span class="ui-tag"><span>Kyoto map</span></span>
+        </div>
+        <div class="ui-line">
+          <svg width="44" height="32" viewBox="0 0 44 32" role="img" aria-label="Two levels"><path d="M22 2v5M8 13V7h28v6M22 7v12m-7 7v-7h14v7" fill="none" stroke="#71829d" stroke-width="1.5"/><circle cx="8" cy="13" r="3" fill="#71829d"/><circle cx="36" cy="13" r="3" fill="#71829d"/><circle cx="15" cy="26" r="3" fill="#71829d"/><circle cx="29" cy="26" r="5" fill="var(--blue)"/></svg>
+          <span>Kyoto › <span class="ui-tag"><span>Fares</span></span></span>
+        </div>
+        <div class="ui-line">
+          <svg width="44" height="32" viewBox="0 0 44 32" role="img" aria-label="Three levels"><path d="M6 1v6h15v10h14v10M6 7v5m15 5v8" fill="none" stroke="#71829d" stroke-width="1.5"/><circle cx="6" cy="12" r="3" fill="#71829d"/><circle cx="21" cy="25" r="3" fill="#71829d"/><circle cx="35" cy="27" r="5" fill="var(--blue)"/></svg>
+          <span style="flex:1">Stops › Kyoto › <span class="ui-tag"><span>Gates</span></span></span>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Record each attempt</span><span>Found it? · Time</span><span>Wrong turns · Backtracks</span></div>
+    </div>
+  risk: "With a different destination in each menu, a delay might come from finding Gates rather than going three levels deep."
+
+- id: state-platform-conventions
+  title: "Leave the print shortcut alone"
+  lead: "A rider presses Ctrl+P in a Windows browser to print a Kyoto ticket."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-key">Ctrl</span><span>+</span><span class="ui-key">P</span><span>→</span><b>Print</b></div>
+      <div class="ui-box" style="padding:0">
+        <div class="ui-bar" style="border-radius:7px 7px 0 0"><svg width="28" height="8" viewBox="0 0 28 8" fill="#ced9f6" aria-hidden="true"><circle cx="4" cy="4" r="3"/><circle cx="14" cy="4" r="3"/><circle cx="24" cy="4" r="3"/></svg><span>Print preview</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px;background:var(--well);padding:10px;border-radius:0 0 7px 7px">
+          <div class="ui-stack" style="padding:8px;background:white;box-shadow:0 2px 5px #151d3025">
+            <svg class="icon" viewBox="0 0 24 24" style="color:var(--blue)" aria-hidden="true"><use href="#rail"/></svg>
+            <b>Kyoto</b><span class="ui-sub" style="border-top:1px dashed #71829d;padding-top:4px">Hikari 511</span>
+          </div>
+          <div class="ui-stack" style="gap:8px"><span>1 page</span><span>1 copy</span><span class="ui-action"><span>Print</span></span></div>
+        </div>
+      </div>
+    </div>
+  why: "The familiar browser command opens a preview with the ticket ready to print."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-key">Ctrl</span><span>+</span><span class="ui-key">P</span><span>→</span><b>Pin ticket</b></div>
+      <div class="ui-box" style="padding:0">
+        <div class="ui-bar" style="border-radius:7px 7px 0 0"><svg width="28" height="8" viewBox="0 0 28 8" fill="#ced9f6" aria-hidden="true"><circle cx="4" cy="4" r="3"/><circle cx="14" cy="4" r="3"/><circle cx="24" cy="4" r="3"/></svg><span>Pinned tickets</span></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px;background:var(--well);padding:10px;border-radius:0 0 7px 7px">
+          <div class="ui-stack" style="padding:8px;background:white;box-shadow:0 2px 5px #151d3025">
+            <svg class="icon" viewBox="0 0 24 24" style="color:var(--blue)" aria-hidden="true"><use href="#rail"/></svg>
+            <b>Kyoto</b><span class="ui-sub" style="border-top:1px dashed #71829d;padding-top:4px">Hikari 511</span>
+          </div>
+          <div class="ui-stack" style="gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 10 10-3 1-3 4-1 4-5-5-7 6 5-8-5-5 5-1 3-3Z" fill="var(--blue)"/></svg><span>Pinned</span><span class="ui-action"><span>Unpin</span></span></div>
+        </div>
+      </div>
+    </div>
+  risk: "Assigning Ctrl+P to Pin changes the rider’s saved tickets instead of opening Print."
+
+- id: state-scroll-containment
+  title: "Keep one scroll in one pane"
+  lead: "With the pointer over the last stop in a train’s stop list, the rider rolls the wheel down once more."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-label">After one tick</span><b>Page at top</b></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 6px;gap:10px">
+        <div class="ui-stack" style="gap:8px">
+          <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Hikari 511</span></div>
+          <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) 40px 5px;gap:8px">
+            <div class="ui-stack"><span>Nagoya</span><span>Kyoto</span><b>Shin-Osaka</b></div>
+            <svg width="40" height="56" viewBox="0 0 40 56" style="align-self:end" role="img" aria-label="Wheel down inside the list at its lower limit."><rect x="2" y="4" width="23" height="39" rx="11" fill="white" stroke="var(--ink)" stroke-width="2"/><path d="M13.5 4v20M2 23h23" stroke="var(--ink)"/><rect x="11" y="11" width="5" height="10" rx="2" fill="var(--blue)"/><path d="M32 17v25m-6-6 6 7 6-7" fill="none" stroke="var(--blue)" stroke-width="2.5"/></svg>
+            <div style="display:flex;align-items:end;background:#c3d2ee;border-radius:3px" aria-hidden="true"><span style="width:100%;height:40%;background:var(--blue);border-radius:3px"></span></div>
+          </div>
+          <div class="ui-row"><b>Reserved seat</b><span>¥14,000</span></div>
+        </div>
+        <div style="display:flex;align-items:start;background:var(--line);border-radius:3px" aria-hidden="true"><span style="width:100%;height:40%;background:var(--muted);border-radius:3px"></span></div>
+      </div>
+    </div>
+  why: "The list stays at Shin-Osaka and the page waits for a separate scroll outside the list."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-label">After one wheel tick</span><b>Page moved</b></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 6px;gap:10px">
+        <div class="ui-stack" style="gap:8px">
+          <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) 40px 5px;gap:8px">
+            <div class="ui-stack"><span>Nagoya</span><span>Kyoto</span><b>Shin-Osaka</b></div>
+            <svg width="40" height="56" viewBox="0 0 40 56" style="align-self:end" role="img" aria-label="Wheel down inside the list at its lower limit."><rect x="2" y="4" width="23" height="39" rx="11" fill="white" stroke="var(--ink)" stroke-width="2"/><path d="M13.5 4v20M2 23h23" stroke="var(--ink)"/><rect x="11" y="11" width="5" height="10" rx="2" fill="var(--blue)"/><path d="M32 17v25m-6-6 6 7 6-7" fill="none" stroke="var(--blue)" stroke-width="2.5"/></svg>
+            <div style="display:flex;align-items:end;background:#c3d2ee;border-radius:3px" aria-hidden="true"><span style="width:100%;height:40%;background:var(--blue);border-radius:3px"></span></div>
+          </div>
+          <div class="ui-row"><b>Reserved seat</b><span>¥14,000</span></div>
+          <span class="ui-action"><span>Choose seat</span></span>
+        </div>
+        <div style="display:flex;align-items:center;background:var(--line);border-radius:3px" aria-hidden="true"><span style="width:100%;height:40%;background:var(--muted);border-radius:3px"></span></div>
+      </div>
+    </div>
+  risk: "The wheel movement spills into the page and carries the train name out of sight."
+
+- id: state-click-not-hover
+  title: "Wait for a deliberate switch"
+  lead: "While reading Times, a rider tabs to Fares and rests the pointer there without activating it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Tokyo → Kyoto</b><span class="ui-key">Tab</span></div>
+      <div class="ui-grid" style="text-align:center;gap:16px;border-bottom:1px solid var(--line)">
+        <b style="padding:8px;color:var(--blue);border-bottom:4px solid var(--blue)">Times</b>
+        <span class="ui-focus" style="position:relative;background:var(--well);padding:8px;border-radius:4px">Fares<svg width="20" height="24" viewBox="0 0 20 24" style="position:absolute;right:7px;bottom:-9px" aria-hidden="true"><path d="M1 1l18 12-8 1 5 8-5 1-4-8-6 6Z" fill="var(--ink)" stroke="white" stroke-width="1.5"/></svg></span>
+      </div>
+      <div class="ui-list">
+        <div class="ui-row"><span>Hikari 511</span><b class="ui-mono">07:33 → 09:45</b></div>
+        <div class="ui-row"><span>Hikari 513</span><b class="ui-mono">08:03 → 10:15</b></div>
+      </div>
+    </div>
+  why: "The ring moves to Fares, but Times stays underlined and the departures remain available."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Tokyo → Kyoto</b><span class="ui-key">Tab</span></div>
+      <div class="ui-grid" style="text-align:center;gap:16px;border-bottom:1px solid var(--line)">
+        <span style="padding:8px">Times</span>
+        <b class="ui-focus" style="position:relative;background:var(--well);padding:8px;border-radius:4px;color:var(--blue);border-bottom:4px solid var(--blue)">Fares<svg width="20" height="24" viewBox="0 0 20 24" style="position:absolute;right:7px;bottom:-9px" aria-hidden="true"><path d="M1 1l18 12-8 1 5 8-5 1-4-8-6 6Z" fill="var(--ink)" stroke="white" stroke-width="1.5"/></svg></b>
+      </div>
+      <div class="ui-list">
+        <div class="ui-row"><span>Hikari 511</span><b class="ui-mono">¥14,000</b></div>
+        <div class="ui-row"><span>Hikari 513</span><b class="ui-mono">¥14,000</b></div>
+      </div>
+    </div>
+  risk: "Simply passing over Fares replaces the timetable before the rider asks to switch."
+
+- id: state-consistency
+  title: "Give Save the same effects"
+  lead: "Try saving Hikari 511 from two views, each time starting with an unsaved train and alerts off."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Hikari 511</b><span class="ui-tag"><span>Alerts off</span></span></div>
+      <div class="ui-grid" style="text-align:center">
+        <div class="ui-box ui-stack" style="justify-items:center;padding:10px 4px">
+          <b>Results</b><span class="ui-action">Save</span><span aria-hidden="true">↓</span><b class="ui-good">✓ Saved</b>
+          <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><path d="M11 26h22l-3-5v-8a8 8 0 0 0-16 0v8Zm8 3q3 6 6 0" fill="none" stroke="var(--muted)" stroke-width="2.5"/><path d="M8 4l28 28" stroke="white" stroke-width="6"/><path d="M8 4l28 28" stroke="var(--ink)" stroke-width="2.5"/></svg>
+          <span>Alerts off</span>
+        </div>
+        <div class="ui-box ui-stack" style="justify-items:center;padding:10px 4px">
+          <b>Details</b><span class="ui-action">Save</span><span aria-hidden="true">↓</span><b class="ui-good">✓ Saved</b>
+          <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><path d="M11 26h22l-3-5v-8a8 8 0 0 0-16 0v8Zm8 3q3 6 6 0" fill="none" stroke="var(--muted)" stroke-width="2.5"/><path d="M8 4l28 28" stroke="white" stroke-width="6"/><path d="M8 4l28 28" stroke="var(--ink)" stroke-width="2.5"/></svg>
+          <span>Alerts off</span>
+        </div>
+      </div>
+    </div>
+  why: "Both views save the train and leave the rider’s notification preference alone."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Hikari 511</b><span class="ui-tag"><span>Alerts off</span></span></div>
+      <div class="ui-grid" style="text-align:center">
+        <div class="ui-box ui-stack" style="justify-items:center;padding:10px 4px">
+          <b>Results</b><span class="ui-action"><span>Save</span></span><span aria-hidden="true">↓</span><b>✓ Saved</b>
+          <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><path d="M11 26h22l-3-5v-8a8 8 0 0 0-16 0v8Zm8 3q3 6 6 0" fill="none" stroke="var(--muted)" stroke-width="2.5"/><path d="M8 4l28 28" stroke="white" stroke-width="6"/><path d="M8 4l28 28" stroke="var(--ink)" stroke-width="2.5"/></svg>
+          <span>Alerts off</span>
+        </div>
+        <div class="ui-box ui-stack" style="justify-items:center;padding:10px 4px">
+          <b>Details</b><span class="ui-action"><span>Save</span></span><span aria-hidden="true">↓</span><b>✓ Saved</b>
+          <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><path d="M11 26h22l-3-5v-8a8 8 0 0 0-16 0v8Zm8 3q3 6 6 0" fill="var(--blue)" stroke="var(--blue)" stroke-width="2.5"/><path d="M10 6Q4 12 8 20M5 3Q-1 12 3 21M34 6q6 6 2 14M39 3q6 9 2 18" fill="none" stroke="var(--blue)" stroke-width="2"/></svg>
+          <b>Alerts on</b>
+        </div>
+      </div>
+    </div>
+  risk: "Saving from Details also turns on alerts, a side effect the same command in Results never has."
+
+- id: state-single-selection
+  title: "Account for hidden stops"
+  lead: "A planner selects Kyoto and Nara on a route map, then collapses the branch that contains Nara."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-route"><span>Network</span><span>›</span><span>2 selected</span></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 80px;align-items:center;gap:6px">
+        <div class="ui-stack">
+          <span>▾ <b style="color:var(--blue)">−</b> Main 1/2</span>
+          <b style="padding-left:18px;color:var(--blue)">✓ Kyoto</b>
+          <span style="padding-left:18px">□ Osaka</span>
+          <span>▸ <b style="color:var(--blue)">✓</b> Branch 1/1</span>
+          <span>▸ □ Depot 0/1</span>
+        </div>
+        <svg width="80" height="116" viewBox="0 0 80 116" role="img" aria-label="Route map: Kyoto and Nara selected, Osaka unselected.">
+          <rect width="80" height="116" rx="8" fill="#edf3ff"/>
+          <path d="M13 0v116M13 44v13q0 9 7 15t7 13v8" stroke="#71829d" stroke-width="3" fill="none"/>
+          <circle cx="13" cy="20" r="9" fill="var(--blue)"/><circle cx="13" cy="52" r="6" fill="white" stroke="var(--ink)" stroke-width="2"/><circle cx="27" cy="93" r="9" fill="var(--blue)"/>
+          <path d="m8 20 4 4 6-8m4 77 4 4 6-8" stroke="white" stroke-width="2" fill="none"/>
+          <g font-size="14" fill="var(--ink)"><text x="26" y="25">Kyoto</text><text x="26" y="57">Osaka</text><text x="39" y="98">Nara</text></g>
+        </svg>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Inspector</b><b>2 stops</b></div>
+        <span>Kyoto · Nara</span>
+        <span class="ui-sub">1 hidden in tree: Nara</span>
+        <div class="ui-line" style="color:var(--blue)"><u>Reveal Nara</u><u>Clear Nara</u></div>
+      </div>
+    </div>
+  why: "The count still matches the map, and the planner can reveal or clear Nara without losing Kyoto."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-route"><span>Network</span><span>›</span><span>2 selected</span></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 80px;align-items:center;gap:6px">
+        <div class="ui-stack">
+          <span>▾ <b style="color:var(--blue)">−</b> Main 1/2</span>
+          <b style="padding-left:18px;color:var(--blue)">✓ Kyoto</b>
+          <span style="padding-left:18px">□ Osaka</span>
+          <span>▸ <b style="color:var(--blue)">✓</b> Branch 1/1</span>
+          <span>▸ □ Depot 0/1</span>
+        </div>
+        <svg width="80" height="116" viewBox="0 0 80 116" role="img" aria-label="Route map: Kyoto and Nara selected, Osaka unselected.">
+          <rect width="80" height="116" rx="8" fill="#edf3ff"/>
+          <path d="M13 0v116M13 44v13q0 9 7 15t7 13v8" stroke="#71829d" stroke-width="3" fill="none"/>
+          <circle cx="13" cy="20" r="9" fill="var(--blue)"/><circle cx="13" cy="52" r="6" fill="white" stroke="var(--ink)" stroke-width="2"/><circle cx="27" cy="93" r="9" fill="var(--blue)"/>
+          <path d="m8 20 4 4 6-8m4 77 4 4 6-8" stroke="white" stroke-width="2" fill="none"/>
+          <g font-size="14" fill="var(--ink)"><text x="26" y="25">Kyoto</text><text x="26" y="57">Osaka</text><text x="39" y="98">Nara</text></g>
+        </svg>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Inspector</b><b>1 stop</b></div>
+        <span>Kyoto · None hidden</span>
+        <div class="ui-line" style="color:var(--blue)"><u>Reveal Kyoto</u><u>Clear Kyoto</u></div>
+      </div>
+    </div>
+  risk: "The inspector suggests an edit will affect only Kyoto, but the map still includes Nara."
+
+- id: state-empty
+  title: "Explain the empty timetable"
+  lead: "A traveller at Nara checks for a Kyoto departure just before midnight."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nara → Kyoto</b><span class="ui-mono">23:58</span></div>
+      <svg class="ui-plot" viewBox="0 0 286 78" aria-hidden="true">
+        <rect width="286" height="78" rx="8" fill="#172852"/>
+        <circle cx="231" cy="21" r="12" fill="#ffeab0"/><circle cx="236" cy="17" r="11" fill="#172852"/>
+        <path d="M0 49 39 37 61 44 101 24 146 45 189 32 222 46 261 31 286 43V65H0Z" fill="#334e87"/>
+        <path d="m0 53 61-10 35 5 36-12 46 14 37-7 37 5 34-8v25H0Z" fill="#243d72"/>
+        <path d="M10 22h80l13 6H10Zm14 6h4v30h-4zm54 0h4v30h-4zM37 47h28v4H37zm3 4h3v7h-3zm19 0h3v7h-3z" fill="#cadcff"/>
+        <path d="M14 29h61M159 48h6m4 0h4m80 2h8" stroke="#ffeab0" stroke-width="2"/>
+        <path d="M0 59h286M6 69h274M8 74h270" stroke="#9fbdec" stroke-width="2"/>
+        <path d="M11 63h264" stroke="#ffeab0" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="82" cy="29" r="10" fill="#fffaf0" stroke="#172852" stroke-width="2"/><path d="m79 23 3 6v-5" stroke="#172852" stroke-width="1.8" fill="none"/>
+        <path d="M21 10h2m91 4h2m56 6h2m24-10h2m64 6h2" stroke="white" stroke-width="2"/>
+      </svg>
+      <b>Today’s last train left at 23:42.</b>
+      <span class="ui-action"><span>See tomorrow’s trains</span></span>
+    </div>
+  why: "The last departure explains the gap and tomorrow’s timetable is one step away."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nara → Kyoto</b><span class="ui-mono">23:58</span></div>
+      <svg class="ui-plot" viewBox="0 0 286 78" aria-hidden="true">
+        <rect width="286" height="78" rx="8" fill="#172852"/>
+        <circle cx="231" cy="21" r="12" fill="#ffeab0"/><circle cx="236" cy="17" r="11" fill="#172852"/>
+        <path d="M0 49 39 37 61 44 101 24 146 45 189 32 222 46 261 31 286 43V65H0Z" fill="#334e87"/>
+        <path d="m0 53 61-10 35 5 36-12 46 14 37-7 37 5 34-8v25H0Z" fill="#243d72"/>
+        <path d="M10 22h80l13 6H10Zm14 6h4v30h-4zm54 0h4v30h-4zM37 47h28v4H37zm3 4h3v7h-3zm19 0h3v7h-3z" fill="#cadcff"/>
+        <path d="M14 29h61M159 48h6m4 0h4m80 2h8" stroke="#ffeab0" stroke-width="2"/>
+        <path d="M0 59h286M6 69h274M8 74h270" stroke="#9fbdec" stroke-width="2"/>
+        <path d="M11 63h264" stroke="#ffeab0" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="82" cy="29" r="10" fill="#fffaf0" stroke="#172852" stroke-width="2"/><path d="m79 23 3 6v-5" stroke="#172852" stroke-width="1.8" fill="none"/>
+        <path d="M21 10h2m91 4h2m56 6h2m24-10h2m64 6h2" stroke="white" stroke-width="2"/>
+      </svg>
+      <b>0 departures</b>
+    </div>
+  risk: "A bare zero leaves the traveller guessing whether service has ended for the night or the route never runs."
+
+- id: state-staged-disclosure
+  title: "Show the fee before refunding"
+  lead: "A clerk filters the ticket list to today’s sales and selects seat 6B for a refund."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Tickets · 2</b><span class="ui-field">Today ▾</span></div>
+      <div class="ui-stack">
+        <div class="ui-row" style="background:#edf3ff;color:var(--blue);padding:6px;border-radius:6px"><b>✓ 6B · Hikari 511</b><b>¥14,000</b></div>
+        <div class="ui-row" style="padding:0 6px"><span>□ 8D · Hikari 513</span><span>¥14,000</span></div>
+      </div>
+      <div class="ui-stack" style="border-top:1px dashed #9aa8c0;padding-top:8px">
+        <div class="ui-row"><span>6B · Fee</span><span class="ui-mono">−¥320</span></div>
+        <div class="ui-row"><b>Rider gets</b><b class="ui-title">¥13,680</b></div>
+      </div>
+      <div class="ui-row"><span>▸ Ticket history</span><span class="ui-action"><span>Issue refund</span></span></div>
+    </div>
+  why: "Before issuing the refund, the clerk can see the fee and payout for 6B and open its history if needed."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Tickets · 2</b><span class="ui-tag"><span>Today ▾</span></span></div>
+      <div class="ui-stack">
+        <div class="ui-row" style="background:#edf3ff;color:var(--blue);padding:6px;border-radius:6px"><b>✓ 6B · Hikari 511</b><b>¥14,000</b></div>
+        <div class="ui-row" style="padding:0 6px"><span>□ 8D · Hikari 513</span><span>¥14,000</span></div>
+      </div>
+      <div class="ui-stack" style="border-top:1px dashed #9aa8c0;padding-top:8px">
+        <div class="ui-row"><span>6B · Issued</span><span class="ui-mono">09:38</span></div>
+        <div class="ui-row"><span>Reprinted</span><span class="ui-mono">09:41</span></div>
+      </div>
+      <div class="ui-row"><span>▸ Fee &amp; payout</span><span class="ui-action"><span>Issue refund</span></span></div>
+    </div>
+  risk: "The reprint history takes centre stage while the ¥320 deduction stays hidden behind a closed panel."

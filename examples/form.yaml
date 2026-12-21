@@ -1,0 +1,10 @@
+context:
+  platform: mobile
+  product: form
+  density: regular
+  input: [touch]
+  audience: general
+  theme: light
+  task: submit
+  goal: Submit a delivery address, correcting an invalid postcode without retyping the other fields.
+  features: [forms, editing]

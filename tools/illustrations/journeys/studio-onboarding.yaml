@@ -1,0 +1,106 @@
+title: "Put a snare on two and four"
+lead: "You’re learning to write drum parts. Nightfall opens with a bass line and no drums. Make a one-bar backbeat you can hear with the bass. At your next practice, you’ll want to write a different rhythm."
+steps:
+  - title: "Add the first drum"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span>96&nbsp;BPM</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Bass</b><span class="ui-sub">Bar 1</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        </div>
+        <div class="ui-panel ui-stack">
+          <b>No drums yet</b>
+          <span>Choose a sound to start a rhythm.</span>
+          <span class="ui-action">Add snare</span>
+          <u>Other drums</u>
+        </div>
+      </div>
+    why: "The empty drum part offers a sound you can use in the song. There’s no tour to finish before you can start."
+    rule: "state-empty"
+  - title: "Pick the beats"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span>96&nbsp;BPM</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Bass</b><span class="ui-sub">Bar 1</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Snare</b><span>Beat 2</span></div>
+          <svg class="ui-plot" viewBox="0 0 192 48" role="img" aria-label="Four beat buttons. Only beat 2 is on.">
+            <path d="M2 2h44v44H2zM50 2h44v44H50zM98 2h44v44H98zM146 2h44v44H146z" fill="var(--surface)" stroke="var(--blue)" stroke-width="1.5"/>
+            <path d="M50 2h44v44H50z" fill="var(--blue)"/>
+            <g text-anchor="middle" font-size="16" fill="var(--ink)"><text x="24" y="30">1</text><text x="72" y="30" fill="var(--surface)">2</text><text x="120" y="30">3</text><text x="168" y="30">4</text></g>
+          </svg>
+          <span class="ui-sub">Tap a beat to add a hit. Tap again to remove it.</span>
+        </div>
+        <span class="ui-action">Loop with bass</span>
+      </div>
+    why: "After the first hit, 2 stays marked. The other beats are still in reach, including 4, and the player can see how to listen to both parts together."
+    rule: "state-recognition"
+  - title: "Hear the backbeat"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span>96&nbsp;BPM</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Bass</b><span class="ui-sub">Bar 1</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Snare</b><span>Beats 2 and 4</span></div>
+          <svg class="ui-plot" viewBox="0 0 192 48" role="img" aria-label="Four beat buttons. Beats 2 and 4 are on.">
+            <path d="M2 2h44v44H2zM50 2h44v44H50zM98 2h44v44H98zM146 2h44v44H146z" fill="var(--surface)" stroke="var(--blue)" stroke-width="1.5"/>
+            <path d="M50 2h44v44H50zM146 2h44v44H146z" fill="var(--blue)"/>
+            <g text-anchor="middle" font-size="16" fill="var(--ink)"><text x="24" y="30">1</text><text x="72" y="30" fill="var(--surface)">2</text><text x="120" y="30">3</text><text x="168" y="30" fill="var(--surface)">4</text></g>
+          </svg>
+        </div>
+        <div class="ui-stack"><b>Looping bar 1</b><span>Bass and snare</span><span class="ui-action">Stop loop</span></div>
+      </div>
+    why: "The first bar repeats with the new snare hits. Stop loop ends the repeat, not the drum part."
+    rule: "state-mode-awareness"
+risk: "Someone can hear the right rhythm once and still have no idea how to make the next one. A finished pattern can hide what the four buttons do."
+question: "How much help should the first blank bar offer?"
+options:
+  - title: "Offer the pattern in one tap"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span>96&nbsp;BPM</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Bass</b><span class="ui-sub">Bar 1</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Snare</b><span>No hits</span></div>
+          <svg class="ui-plot" viewBox="0 0 192 48" role="img" aria-label="Four beat buttons, all off.">
+            <path d="M2 2h44v44H2zM50 2h44v44H50zM98 2h44v44H98zM146 2h44v44H146z" fill="var(--surface)" stroke="var(--blue)" stroke-width="1.5"/>
+            <g text-anchor="middle" font-size="16" fill="var(--ink)"><text x="24" y="30">1</text><text x="72" y="30">2</text><text x="120" y="30">3</text><text x="168" y="30">4</text></g>
+          </svg>
+          <span class="ui-secondary">Set beats 2 and 4</span>
+        </div>
+        <span class="ui-action">Loop with bass</span>
+      </div>
+    why: "The shortcut names the two hits it will set. It leaves them editable, but the player can reach playback without ever using a beat button."
+    rule: "state-action-labels"
+  - title: "Suggest the same two beats"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span>96&nbsp;BPM</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Bass</b><span class="ui-sub">Bar 1</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>Snare</b><span>No hits</span></div>
+          <svg class="ui-plot" viewBox="0 0 192 48" role="img" aria-label="Four beat buttons, all off.">
+            <path d="M2 2h44v44H2zM50 2h44v44H50zM98 2h44v44H98zM146 2h44v44H146z" fill="var(--surface)" stroke="var(--blue)" stroke-width="1.5"/>
+            <g text-anchor="middle" font-size="16" fill="var(--ink)"><text x="24" y="30">1</text><text x="72" y="30">2</text><text x="120" y="30">3</text><text x="168" y="30">4</text></g>
+          </svg>
+          <span class="ui-sub">For a backbeat, tap 2 and 4.</span>
+        </div>
+        <span class="ui-action">Loop with bass</span>
+      </div>
+    why: "The player makes both hits with the controls they’ll use for the next pattern. It takes an extra tap to get the same sound."
+    rule: "state-contextual-help"
+choice: "Start with the hint when the player is learning to write drum parts. Try the shortcut for singers who just want a backing rhythm."
+check: "For each version, assign separate groups to first use, retention and transfer. Time first correct playback and count wrong or unfinished bars. Train both later groups on beats 2 and 4 in Nightfall. A week later, start with blank bars and no preset, hint or coach. One group repeats 2 and 4 in Nightfall; the other plays 1 and 3 in a new song. Report correct playbacks with bass / all assigned for each version and task, including practice. List missed sessions and dropouts separately. Prefer the shortcut only if first playback is faster without more first-bar errors or a lower success rate on either delayed task."

@@ -1,0 +1,428 @@
+- id: state-recognition
+  title: "Show which stops can connect"
+  lead: "A new planner looks for a passenger connection from Kyoto on the map or by ear."
+  do: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><span class="ui-action">Link stop</span><span class="ui-key">Alt+L</span></div>
+      <div style="display:grid;grid-template-columns:auto minmax(1rem,1fr) auto;align-items:center;background:var(--well);padding:8px;border-radius:8px">
+        <b style="background:var(--ink);color:white;padding:6px;border-radius:6px">Kyoto</b>
+        <svg class="ui-plot" viewBox="0 0 60 100" preserveAspectRatio="none" style="height:100%;contain:size" aria-hidden="true">
+          <path d="M0 50H14L40 23H60" fill="none" stroke="var(--blue)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+          <path d="M14 50L40 77H60" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="ui-stack" style="grid-auto-rows:1fr;gap:8px">
+          <div class="ui-stack" style="background:white;border:2px solid var(--blue);padding:6px;border-radius:6px;gap:0"><b style="color:var(--blue)">✓ Uji</b><span>Available</span></div>
+          <div class="ui-stack" style="background:white;color:var(--muted);padding:8px;border-radius:6px;gap:0"><b>× Yard</b><span>Freight only</span></div>
+        </div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Spoken choices</span><span>“Uji, available. Yard, unavailable: freight only.”</span></div>
+    </div>
+  why: "Both views mark Uji as eligible; a first-use trial would still need to record unaided success and detours."
+  avoid: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><b>Kyoto selected</b><span class="ui-field">•••</span></div>
+      <div style="display:grid;grid-template-columns:auto minmax(1rem,1fr) auto;align-items:center;background:var(--well);padding:8px;border-radius:8px">
+        <b style="background:var(--ink);color:white;padding:6px;border-radius:6px">Kyoto</b>
+        <svg class="ui-plot" viewBox="0 0 60 100" preserveAspectRatio="none" style="height:5rem" aria-hidden="true">
+          <path d="M0 50H14L40 23H60M14 50L40 77H60" fill="none" stroke="var(--muted)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="ui-stack" style="gap:8px">
+          <b class="ui-field" style="background:white;padding:8px 18px">Uji</b>
+          <b class="ui-field" style="background:white;padding:8px 18px">Yard</b>
+        </div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Spoken choices</span><span>“Uji, button. Yard, button.”</span></div>
+      <span class="ui-bad">After choosing Yard: Freight only</span>
+    </div>
+  risk: "The menu hides Link, and neither view explains the freight restriction until the planner tries the yard."
+
+- id: state-direct-links
+  title: "Reopen the right shuttle"
+  lead: "A dispatcher follows a saved link after signing in again; two depots run a “Kyoto shuttle”."
+  do: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-line ui-field" style="padding:6px 8px;gap:6px">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="ui-mono">west/board/42?late</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">If access is granted</span>
+        <div class="ui-row"><b>West board</b><span class="ui-tag" style="background:white">Late only</span></div>
+        <div class="ui-row"><span>Kyoto shuttle</span><b class="ui-mono">#42</b></div>
+      </div>
+      <div class="ui-stack" style="padding-left:10px;border-left:3px solid var(--line)">
+        <span class="ui-label">If access has expired</span>
+        <b>Access required</b>
+        <u style="color:var(--blue)">← My boards</u>
+      </div>
+    </div>
+  why: "With access, the dispatcher gets West’s run #42 and the Late only filter. Without it, the link offers a way back instead of showing run details."
+  avoid: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-line ui-field" style="padding:6px 8px;gap:6px">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="ui-mono">west/board/42?late</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>East board</b><span class="ui-tag" style="background:white">All runs</span></div>
+        <div class="ui-row"><span>Kyoto shuttle</span><b class="ui-mono">#17</b></div>
+      </div>
+      <div class="ui-stack" style="padding-left:10px;border-left:3px solid var(--line)">
+        <span class="ui-label">If access has expired</span>
+        <b>Kyoto shuttle · #42</b>
+        <span>Yard 6 · Access denied</span>
+      </div>
+    </div>
+  risk: "Matching by name opens East’s shuttle, and even the denial discloses West’s yard assignment."
+
+- id: state-accelerators
+  title: "Make the shortcut optional"
+  lead: "A station clerk posts platform notices throughout the day."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-route">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l11-5v15L8 14H3zM8 9v5l2 6H6l-2-6m17-5v5" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <b>Kyoto notice</b>
+      </div>
+      <div class="ui-field" style="min-height:4.5rem">The Nara local now leaves from platform 6.</div>
+      <div class="ui-row">
+        <span class="ui-action ui-focus">Post</span>
+        <span><span class="ui-key">Ctrl</span> + <span class="ui-key">Enter</span></span>
+      </div>
+    </div>
+  why: "Post has a visible focus ring and shows Ctrl+Enter as an alternative to using the button."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-route">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l11-5v15L8 14H3zM8 9v5l2 6H6l-2-6m17-5v5" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <b>Kyoto notice</b>
+      </div>
+      <div class="ui-field ui-focus" style="min-height:4.5rem">The Nara local now leaves from platform 6.</div>
+      <div class="ui-row">
+        <span>To post</span>
+        <span><span class="ui-key">Ctrl</span> + <span class="ui-key">Enter</span></span>
+      </div>
+    </div>
+  risk: "The shortcut is advertised, but there’s no Post control to click or reach with Tab."
+
+- id: state-persistence
+  title: "Return to the same map"
+  lead: "A planner opens Kyoto station details from the West map, then goes Back."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label">Before details</span><b>150%</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="West map zoomed in on the selected Kyoto interchange with keyboard focus" style="background:var(--well);border-radius:6px">
+          <path d="M-4 47H76L108 15H284" fill="none" stroke="var(--blue)" stroke-width="6"/>
+          <path d="M145-4V35L176 66" fill="none" stroke="#ba6415" stroke-width="6"/>
+          <g fill="white" stroke="var(--ink)" stroke-width="3"><circle cx="44" cy="47" r="5"/><circle cx="145" cy="15" r="8"/><circle cx="234" cy="15" r="5"/></g>
+          <rect x="132" y="2" width="26" height="26" rx="6" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        </svg>
+        <span>Kyoto only · Longest delay first</span>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label">Back in West</span><b>150%</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="The same map position, bend and zoom, with selection and focus still on Kyoto" style="background:var(--well);border-radius:6px">
+          <path d="M-4 47H76L108 15H284" fill="none" stroke="var(--blue)" stroke-width="6"/>
+          <path d="M145-4V35L176 66" fill="none" stroke="#ba6415" stroke-width="6"/>
+          <g fill="white" stroke="var(--ink)" stroke-width="3"><circle cx="44" cy="47" r="5"/><circle cx="145" cy="15" r="8"/><circle cx="234" cy="15" r="5"/></g>
+          <rect x="132" y="2" width="26" height="26" rx="6" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        </svg>
+        <span>Kyoto only · Longest delay first</span>
+      </div>
+    </div>
+  why: "The same bend, zoom and delay order return with keyboard focus still on the selected interchange."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label">Before details</span><b>150%</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="West map zoomed in on the selected Kyoto interchange with keyboard focus" style="background:var(--well);border-radius:6px">
+          <path d="M-4 47H76L108 15H284" fill="none" stroke="var(--blue)" stroke-width="6"/>
+          <path d="M145-4V35L176 66" fill="none" stroke="#ba6415" stroke-width="6"/>
+          <g fill="white" stroke="var(--ink)" stroke-width="3"><circle cx="44" cy="47" r="5"/><circle cx="145" cy="15" r="8"/><circle cx="234" cy="15" r="5"/></g>
+          <rect x="132" y="2" width="26" height="26" rx="6" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        </svg>
+        <span>Kyoto only · Longest delay first</span>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label">Back in West</span><b>Fit all</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="The whole network at default scale with no selection or focus" style="background:var(--well);border-radius:6px">
+          <path d="M20 40H84L105 19H239L261 41" fill="none" stroke="var(--blue)" stroke-width="3"/>
+          <path d="M48 8H114L161 55H232" fill="none" stroke="#ba6415" stroke-width="3"/>
+          <path d="M184 6V33L164 53H66" fill="none" stroke="#328571" stroke-width="3"/>
+          <g fill="white" stroke="var(--ink)" stroke-width="2"><circle cx="20" cy="40" r="3"/><circle cx="48" cy="8" r="3"/><circle cx="66" cy="53" r="3"/><circle cx="77" cy="40" r="3"/><circle cx="125" cy="19" r="4"/><circle cx="184" cy="19" r="4"/><circle cx="162" cy="54" r="4"/><circle cx="232" cy="55" r="3"/><circle cx="239" cy="19" r="3"/><circle cx="261" cy="41" r="3"/></g>
+        </svg>
+        <span>All stations · A–Z</span>
+      </div>
+    </div>
+  risk: "Resetting the view loses the Kyoto filter and leaves the planner hunting for the interchange again."
+
+- id: state-no-focus-stealing
+  title: "Keep typing through an update"
+  lead: "A platform change arrives while a rider types a pickup note."
+  do: |-
+    <div class="sample ui">
+      <b>Pickup note</b>
+      <div class="ui-field ui-focus" style="min-height:5rem">Meet at the east gate<span style="border-right:2px solid var(--blue)" aria-hidden="true"></span></div>
+      <div class="ui-panel ui-line">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg>
+        <div class="ui-stack"><span class="ui-label">Kyoto departure</span><b>Platform 6 → 8</b></div>
+      </div>
+    </div>
+  why: "The platform changes below the note without moving the field or its caret."
+  avoid: |-
+    <div class="sample ui" style="background:var(--well)">
+      <b>Pickup note</b>
+      <div class="ui-field" style="min-height:5rem;background:white">Meet at the east gate</div>
+      <div class="ui-box ui-stack" style="position:relative;margin:-2rem 6px 0;background:white;box-shadow:0 6px 18px #151d3033;gap:8px">
+        <span class="ui-label">Kyoto departure</span>
+        <b>Platform 6 → 8</b>
+        <span class="ui-action ui-focus" style="justify-self:end">OK</span>
+      </div>
+    </div>
+  risk: "The next Enter dismisses the popup instead of starting a new line in the note."
+
+- id: state-operational-states
+  title: "Tell zero departures from failure"
+  lead: "At 09:00 a dispatcher checks how many trains are due from five stations."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar ui-row"><b>Departures</b><span class="ui-mono">09:00</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Station</th><th scope="col" class="ui-num">Trains</th><th scope="col">Feed</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Kyoto</th><td class="ui-num">—</td><td>Loading…</td></tr>
+          <tr><th scope="row">Nara</th><td class="ui-num">0</td><td class="ui-good">Complete</td></tr>
+          <tr><th scope="row">Osaka</th><td class="ui-num">3</td><td>Partial</td></tr>
+          <tr><th scope="row">Tokyo</th><td class="ui-num">6</td><td>Stale · 08:10</td></tr>
+          <tr><th scope="row">Nagoya</th><td class="ui-num">—</td><td class="ui-bad">Failed</td></tr>
+        </tbody>
+      </table>
+    </div>
+  why: "Only Nara reports a confirmed zero; Osaka’s count is incomplete and Tokyo’s is old."
+  avoid: |-
+    <div class="sample ui" style="background:var(--ink);color:white;gap:10px">
+      <div class="ui-row" style="border-bottom:1px solid #60728e;padding-bottom:8px"><b>Departures</b><span class="ui-mono">09:00</span></div>
+      <div class="ui-row"><span>Kyoto</span><b>0 trains</b></div>
+      <div class="ui-row"><span>Nara</span><b>0 trains</b></div>
+      <div class="ui-row"><span>Osaka</span><b>3 trains</b></div>
+      <div class="ui-row"><span>Tokyo</span><b>6 trains</b></div>
+      <div class="ui-row"><span>Nagoya</span><b>0 trains</b></div>
+    </div>
+  risk: "Nagoya’s failed feed and Kyoto’s unfinished request look just like Nara’s empty schedule."
+
+- id: state-offline
+  title: "Separate queued pins from synced pins"
+  lead: "A rider pins two stations in a tunnel; only Kyoto’s pin is accepted on reconnect."
+  do: |-
+    <div class="sample ui" style="gap:10px">
+      <div class="ui-panel ui-stack" style="gap:7px">
+        <div class="ui-line">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q12-1 22 8M5 12Q12 6 19 12M9 16Q12 13 15 16M12 19v1M3 3l18 18" stroke-width="2" stroke-linecap="round"/></svg>
+          <b>Offline · 2 pins queued</b>
+        </div>
+        <span class="ui-label">Cached timetables</span>
+        <div class="ui-row"><b>Kyoto</b><span>Saved at 08:40</span></div>
+        <div class="ui-row"><b>Nara</b><span>No cached times</span></div>
+      </div>
+      <div class="ui-stack" style="gap:7px">
+        <span class="ui-label">Back online</span>
+        <div class="ui-row"><b>Kyoto</b><span class="ui-good">✓ Pin synced</span></div>
+        <div class="ui-row"><div class="ui-stack"><b>Nara</b><span class="ui-bad">Pin sync failed</span></div><span class="ui-action">Retry pin</span></div>
+      </div>
+    </div>
+  why: "The cache time applies only to Kyoto’s timetable, and Nara’s failed pin stays available to retry."
+  avoid: |-
+    <div class="sample ui" style="gap:10px">
+      <div class="ui-panel ui-stack" style="gap:7px">
+        <div class="ui-line">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8Q12-1 22 8M5 12Q12 6 19 12M9 16Q12 13 15 16M12 19v1M3 3l18 18" stroke-width="2" stroke-linecap="round"/></svg>
+          <b>Offline · 2 pins synced</b>
+        </div>
+        <div class="ui-row"><b>Kyoto</b><span>Live departures</span></div>
+        <div class="ui-row"><b>Nara</b><span>No trains</span></div>
+      </div>
+      <div class="ui-stack" style="gap:7px">
+        <span class="ui-label">Back online</span>
+        <div class="ui-row"><b>Kyoto</b><span class="ui-good">✓ Pin synced</span></div>
+        <div class="ui-row"><b>Nara</b><span class="ui-good">✓ Pin synced</span></div>
+      </div>
+    </div>
+  risk: "The app calls old data live, treats missing times as no service and claims both pins synced before confirmation."
+
+- id: state-progressive-failure
+  title: "Contain a seat inventory outage"
+  lead: "A rider saves a Kyoto itinerary while the seat service is down, then retries when it returns."
+  do: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Tokyo → Kyoto</b></div>
+      <div class="ui-box ui-stack" style="gap:7px">
+        <span class="ui-label">During the outage</span>
+        <b class="ui-bad">Seat check failed</b>
+        <span>Reservations paused</span>
+        <span class="ui-good">✓ Itinerary saved</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After retrying seat check</span>
+        <b class="ui-good">12 seats available</b>
+        <span>Itinerary still saved</span>
+        <span class="ui-action">Reserve</span>
+      </div>
+    </div>
+  why: "Saving the trip still works, and retrying just the seat check unlocks booking without losing that save."
+  avoid: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Tokyo → Kyoto</b></div>
+      <div class="ui-box ui-stack" style="gap:7px">
+        <b>Seat check failed</b>
+        <div class="ui-row"><span class="ui-action">Reserve</span><b style="color:var(--blue)">Reload all</b></div>
+        <span class="ui-bad">Save unavailable</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">After reload · 12 seats</span>
+        <div class="ui-row"><span>Draft lost</span><span class="ui-action">Reserve</span></div>
+      </div>
+    </div>
+  risk: "Booking stays open without a seat check, yet saving is blocked and reloading wipes the itinerary."
+
+- id: state-permissions
+  title: "Keep restricted lists private"
+  lead: "A clerk tries to export passenger lists after a change of role."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v6h16v-6M12 16V3m-5 5 5-5 5 5" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span>Passenger export</span>
+      </div>
+      <div class="ui-line">
+        <svg width="38" height="44" viewBox="0 0 38 44" aria-hidden="true" style="color:var(--blue)">
+          <path d="M9 19V13a10 10 0 1 1 20 0v6" fill="none" stroke="currentColor" stroke-width="4"/>
+          <rect x="2" y="17" width="34" height="25" rx="5" fill="currentColor"/>
+          <path d="M19 27v6" stroke="white" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <span style="flex:1">Your role no longer allows passenger exports.</span>
+      </div>
+      <span class="ui-action">Request export access</span>
+    </div>
+  why: "The clerk can request the missing permission without seeing which trains have passenger lists."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v6h16v-6M12 16V3m-5 5 5-5 5 5" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span>Passenger export</span>
+      </div>
+      <div class="ui-list">
+        <div class="ui-row"><b>Hikari 511</b><span>28 riders</span></div>
+        <div class="ui-row"><b>Hikari 513</b><span>14 riders</span></div>
+      </div>
+      <span class="ui-mono ui-bad">403 · Forbidden</span>
+    </div>
+  risk: "The error reveals two protected lists and their passenger counts but offers no route to request access."
+
+- id: state-data-quality
+  title: "Count only the reporting lanes"
+  lead: "Kyoto staff total a sample hour of entries across six ticket lanes at four gates."
+  do: |-
+    <div class="sample ui" style="gap:9px;font-variant-numeric:tabular-nums">
+      <div class="ui-row"><b>Kyoto entries</b><span class="ui-mono">08:00–09:00</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Gate</th><th scope="col" class="ui-num">Entries</th><th scope="col" class="ui-num">Lanes</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td class="ui-num">0</td><td class="ui-num">1 of 1</td></tr>
+          <tr><th scope="row">B</th><td class="ui-num">Missing</td><td class="ui-num">0 of 1</td></tr>
+          <tr><th scope="row">C</th><td class="ui-num">Est. 48–56</td><td class="ui-num">1 of 1</td></tr>
+          <tr><th scope="row">D</th><td class="ui-num">30</td><td class="ui-num"><b>2 of 3</b></td></tr>
+          <tr class="ui-highlight"><th scope="row"><b>Partial</b></th><td class="ui-num"><b>Est. 78–86</b></td><td class="ui-num">4 of 6</td></tr>
+        </tbody>
+      </table>
+    </div>
+  why: "Gate A counted zero, B never reported, and the range includes C’s estimate and just two lanes at D."
+  avoid: |-
+    <div class="sample ui" style="gap:9px;font-variant-numeric:tabular-nums">
+      <div class="ui-row"><b>Kyoto entries</b><span class="ui-mono">08:00–09:00</span></div>
+      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:baseline">
+        <span class="ui-label">Gate</span><span class="ui-label">Entries</span><span class="ui-label">Lanes</span>
+        <b>A</b><span>0</span><span>1</span>
+        <b>B</b><span>0</span><span>1</span>
+        <b>C</b><span>52</span><span>1</span>
+        <b>D</b><span>30</span><span>3</span>
+      </div>
+      <div class="ui-panel ui-row" style="padding:8px 10px">
+        <div class="ui-stack"><b>Station total</b><span>6 lanes</span></div>
+        <span class="ui-value">82</span>
+      </div>
+    </div>
+  risk: "An exact-looking 82 hides two missing lanes and treats the midpoint of Gate C’s estimate as a count."
+
+- id: state-consequences
+  title: "Price the seats before payment"
+  lead: "A rider reviews two seats on a special fare to Kyoto."
+  do: |-
+    <div class="sample ui" style="gap:10px">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>14 June · 09:12 to Kyoto</b></div>
+      <div class="ui-stack">
+        <span class="ui-label">Review before payment</span>
+        <div class="ui-row"><b>Car 4 · 8A, 8B</b><span class="ui-secondary">Edit seats</span></div>
+        <span>2 seats at ¥3,100 each</span>
+        <b>No refunds after payment</b>
+      </div>
+      <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay ¥6,200</span></div>
+      <div class="ui-stack" style="border-top:2px dashed var(--line);padding-top:9px">
+        <span class="ui-label">Receipt after payment</span>
+        <div class="ui-row"><span>Car 4 · 8A, 8B</span><b>Paid ¥6,200</b></div>
+        <span>Booking confirmed · Effective 14 June 2026</span>
+      </div>
+    </div>
+  why: "The rider can correct the seats or cancel before the charge, and the example receipt matches the preview."
+  avoid: |-
+    <div class="sample ui" style="gap:10px">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>14 June · 09:12 to Kyoto</b></div>
+      <div class="ui-row"><b>Special fare</b><span>2 seats</span></div>
+      <span class="ui-action" style="justify-self:end">Continue</span>
+      <div class="ui-stack" style="border-top:2px dashed var(--line);padding-top:9px">
+        <span class="ui-label">Receipt after Continue</span>
+        <div class="ui-row"><span>Car 4 · 8A, 8B</span><b>¥6,200</b></div>
+        <span>Paid · No refunds</span>
+      </div>
+    </div>
+  risk: "“Continue” charges the card before showing the seat numbers, total or no-refund terms."
+
+- id: state-bulk-actions
+  title: "Retry just the failed slip"
+  lead: "A clerk prints matching seat slips across two pages; one slip is void and the printer runs out of paper."
+  do: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-stack">
+        <span class="ui-label">Print preview</span>
+        <b>All 4 matches selected</b>
+        <span>2 on each page · 1 void</span>
+        <b>3 slips to print</b>
+      </div>
+      <span class="ui-label" style="border-top:2px dashed var(--line);padding-top:9px">Print results</span>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:5px 14px;align-items:baseline">
+        <b class="ui-mono">8A</b><span class="ui-good">✓ Printed</span>
+        <b class="ui-mono">8B</b><span>Skipped · Void</span>
+        <b class="ui-mono">9A</b><span class="ui-good">✓ Printed</span>
+        <b class="ui-mono">9B</b><span class="ui-bad">Failed · No paper</span>
+      </div>
+      <span class="ui-action" style="justify-self:end">Retry 9B only</span>
+    </div>
+  why: "Three of four selected slips can print, and after loading paper the clerk can retry 9B without duplicating 8A or 9A."
+  avoid: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-stack">
+        <b>Page 1 of 2</b>
+        <div class="ui-row"><span class="ui-mono">✓ 8A　✓ 8B</span><span class="ui-action">Print</span></div>
+      </div>
+      <div class="ui-stack" style="border-top:2px dashed var(--line);padding-top:9px">
+        <span class="ui-label">Print job</span>
+        <b class="ui-title">2 of 4 printed</b>
+        <svg class="ui-plot" viewBox="0 0 240 14" role="img" aria-label="Half the job printed, no item details">
+          <path d="M0 7h57m4 0h57" stroke="var(--blue)" stroke-width="12"/>
+          <path d="M122 7h57m4 0h57" stroke="var(--line)" stroke-width="12"/>
+        </svg>
+        <span>Job incomplete</span>
+      </div>
+      <span class="ui-action" style="justify-self:end">Retry all</span>
+    </div>
+  risk: "The two visible checks hide a four-slip job, and retrying everything could print two duplicates."

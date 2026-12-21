@@ -1,0 +1,340 @@
+- id: state-recognition
+  title: "Mark pickup points that fit the box"
+  lead: "A packer routing an Arc lamp needs to connect its 60 cm carton to a pickup point."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-action">Link pickup point</span><span class="ui-key">Alt+P</span></div>
+      <div style="display:grid;grid-template-columns:auto minmax(32px,1fr) minmax(0,3fr);align-items:center">
+        <div class="ui-stack"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>60 cm</b></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 60 120" preserveAspectRatio="none" style="height:8rem"><path d="M0 60H14L43 30H60" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M14 60L43 90H60" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/></svg>
+        <div class="ui-stack" style="gap:10px"><div class="ui-stack ui-panel"><b>Oak desk</b><span class="ui-sub">Fits · up to 90 cm</span></div><div class="ui-stack ui-box"><b>Pine locker</b><span class="ui-sub">Too long · 40 cm max</span></div></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Spoken choices</span>Oak desk, available. Pine locker, unavailable: box exceeds 40 cm.</div>
+    </div>
+  why: "The diagram and spoken choices identify Oak as a fit and give Pine’s limit. Test whether new packers find Link and Oak unaided in each view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Pickup points</b><span class="ui-field">•••</span></div>
+      <div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center">
+        <div class="ui-stack"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>60 cm</b></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 60 100" preserveAspectRatio="none" style="height:6rem"><path d="M0 50H14L43 25H60M14 50L43 75H60" fill="none" stroke="var(--muted)" stroke-width="2"/></svg>
+        <div class="ui-stack"><b class="ui-field">Oak desk</b><b class="ui-field">Pine locker</b></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Spoken choices</span>Oak desk, button. Pine locker, button.</div>
+      <div class="ui-box ui-bad">Link failed · Box too long for Pine</div>
+    </div>
+  risk: "Link is buried in a menu, and the locker looks usable until it rejects the carton."
+
+- id: state-direct-links
+  title: "Open the saved list, not its namesake"
+  lead: "After signing in on a new phone, Mae follows a link to the unbought items on a shared Housewarming list."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">If access is granted</span><div class="ui-bar">Family / Lists / #84</div></div>
+      <div class="ui-stack"><b class="ui-title">Housewarming</b><span class="ui-toggle is-on" style="justify-self:start">✓ Unbought</span></div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug · $24</b><span class="ui-sub">Requested by Noor</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">If access has ended</span>This link is unavailable for your account.<span class="ui-action">Back to my lists</span></div>
+    </div>
+  why: "The link opens Family list #84 with Unbought active or offers a safe exit if access has changed."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Personal / Lists / #12</div>
+      <div class="ui-row"><b class="ui-title">Housewarming</b><span class="ui-tag">All items</span></div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp · $68</b><span class="ui-sub">Already bought</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Opened from link #84</span>Showing the first list called Housewarming.<span class="ui-action">Add lamp to bag</span></div>
+    </div>
+  risk: "A name match drops Mae into her own list and offers a gift someone has already bought."
+
+- id: state-accelerators
+  title: "Put quick saves on the product card"
+  lead: "A shopper builds a shortlist of lamps while moving through the catalogue by keyboard."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">Arc lamp</b><span>$68 · In stock</span></div></div>
+      <span class="ui-label">Favourites · Tab to Save</span>
+      <div class="ui-row"><span class="ui-action ui-focus">Save</span><span class="ui-key">Alt+Shift+F</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After pressing Enter</span><b>Arc lamp saved</b><span>Favourites · 4 items</span></div>
+    </div>
+  why: "Tab reaches Save, Enter adds the lamp, and the key combination is there for the next card."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">Arc lamp</b><span>$68 · In stock</span></div></div>
+      <div class="ui-row"><span class="ui-action">Add to bag</span><span class="ui-sub">Favourites · 3 items</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Next Tab</span><b class="ui-field ui-focus">Reed lamp · $54</b></div>
+      <span class="ui-sub">Keyboard guide: Alt+Shift+F to save</span>
+    </div>
+  risk: "Tab skips straight to the next lamp; only someone who knows the shortcut can save the first one."
+
+- id: state-persistence
+  title: "Return to the lamp beside the sofa"
+  lead: "A shopper opens the Arc lamp details from a furnished room plan and then goes back."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Living room</b><span class="ui-tag">150%</span></div>
+      <div class="ui-panel" style="display:grid;grid-template-columns:1fr auto;align-items:end;gap:14px">
+        <b style="grid-column:1/-1">Sofa corner</b>
+        <div style="border:6px solid #997856;border-top-width:12px;border-radius:10px;background:#fff4dc;padding:20px 0;text-align:center">Sofa</div>
+        <div class="ui-stack ui-focus" style="padding:4px;background:white;border-radius:6px"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc</b></div>
+      </div>
+      <div class="ui-stack"><div class="ui-field">lamp</div><div class="ui-line"><span class="ui-tag">Under $80</span><span class="ui-sub">Price ↑</span></div><span class="ui-sub">Desk lamps collapsed · Row 6</span></div>
+      <div class="ui-row"><b>Arc lamp · $68</b><span class="ui-tag">Selected</span></div>
+    </div>
+  why: "Back restores the close-up and keyboard focus on Arc, with the filtered catalogue still at row six."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Living room</b><span class="ui-tag">Whole room · 50%</span></div>
+      <div class="ui-panel" style="display:grid;grid-template-columns:1fr auto;gap:28px;align-items:start">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span></span>
+        <span></span><span style="border:3px solid #997856;border-radius:5px;background:#fff4dc;padding:3px 10px">Sofa</span>
+      </div>
+      <div class="ui-stack"><div class="ui-field ui-focus">Search furniture</div><div class="ui-line"><span class="ui-tag">All prices</span><span class="ui-sub">Featured</span></div><span class="ui-sub">Desk lamps expanded · Row 1</span></div>
+      <div class="ui-row"><b>Pivot light · $95</b><span class="ui-sub">No selection</span></div>
+    </div>
+  risk: "Back resets the search and scatters the layout, so the shopper has to find and position Arc again."
+
+- id: state-no-focus-stealing
+  title: "Keep the cursor in the gift note"
+  lead: "A delivery slot opens while a shopper types the last word of a gift message."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · Gift wrap</div>
+      <div class="ui-stack"><b>Gift note</b><div class="ui-field ui-focus">Enjoy your new home<span style="border-left:2px solid var(--blue)"></span></div></div>
+      <div class="ui-row"><span class="ui-sub">Delivery</span><span class="ui-tag">Friday now available</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After typing !</span><b>Enjoy your new home!</b></div>
+    </div>
+  why: "The new slot appears in the delivery row and the exclamation mark lands in the note."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · Gift wrap</div>
+      <div class="ui-stack"><b>Gift note</b><div class="ui-field">Enjoy your new home</div></div>
+      <div class="ui-box ui-stack" style="box-shadow:0 5px 16px #40200c26"><b>Friday just opened!</b><span class="ui-sub">Delivery instructions</span><div class="ui-field ui-focus">!<span style="border-left:2px solid var(--blue)"></span></div><span class="ui-action">Switch to Friday</span></div>
+    </div>
+  risk: "A delivery popup takes focus mid-sentence and turns the next keystroke into a courier instruction."
+
+- id: state-operational-states
+  title: "Separate a stock check from a stock count"
+  lead: "A shopper compares pickup locations for two Dune mugs while stock reports arrive."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 Dune mugs · $48</b></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Store</th><th scope="col" class="ui-num">Mugs</th><th scope="col">Stock check</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Oak</th><td class="ui-num">—</td><td>Checking…</td></tr>
+          <tr class="ui-highlight"><th scope="row">Hill</th><td class="ui-num">3</td><td><b class="ui-good">Confirmed</b></td></tr>
+          <tr><th scope="row">Park</th><td class="ui-num">1</td><td>Partial · Shelf only<br><span class="ui-sub">Back room pending</span></td></tr>
+          <tr><th scope="row">Quay</th><td class="ui-num">4</td><td>Out of date<br><span class="ui-sub">Yesterday’s count</span><br><u>Check again</u></td></tr>
+          <tr><th scope="row">Lake</th><td class="ui-num">—</td><td><span class="ui-bad">Check failed</span><br><u>Retry</u></td></tr>
+        </tbody>
+      </table>
+      <span class="ui-action">Pick up at Hill</span>
+    </div>
+  why: "Only Hill confirms enough mugs now; Lake needs another check, not a sold-out sign."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 Dune mugs · $48</b></div>
+      <div class="ui-list">
+        <div class="ui-row"><b>Oak</b><span>Sold out</span></div>
+        <div class="ui-row"><b>Hill</b><span>3 left</span></div>
+        <div class="ui-row"><b>Park</b><span>1 left</span></div>
+        <div class="ui-row"><b>Quay</b><span>4 left</span></div>
+        <div class="ui-row"><b>Lake</b><span>Sold out</span></div>
+      </div>
+      <span class="ui-action">Pick up at Quay</span>
+    </div>
+  risk: "Yesterday’s four mugs outrank today’s confirmed three, and both a pending check and a failure read as sold out."
+
+- id: state-offline
+  title: "Track each change to a shared wish list"
+  lead: "While offline, Rafi adds a mug and a lamp to a shared list, then gets a connection back."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Offline · Family wish list</div>
+      <div class="ui-stack"><b>Saved copy · 10:15</b><span>Linen towel</span><span class="ui-sub">No saved copy of other lists</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">On this phone · 2 pending</span><b>+ Dune mug</b><b>+ Arc lamp</b></div>
+      <div class="ui-stack"><span class="ui-label">Reconnected · 10:22</span><span class="ui-good">Dune mug added to Family</span><span class="ui-bad">Arc lamp unconfirmed · Timed out</span><span class="ui-action">Retry lamp only</span></div>
+    </div>
+  why: "Rafi sees when the copy was saved and which addition is still unconfirmed after reconnecting."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Family wish list · Up to date</div>
+      <div class="ui-list"><b>Linen towel</b><b>Dune mug</b><b>Arc lamp</b></div>
+      <div class="ui-row"><span>Other lists</span><span class="ui-tag">0</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Family’s view · 10:22</span><b>Linen towel</b><b>Dune mug</b></div>
+    </div>
+  risk: "The phone says the list is up to date, but the lamp is missing from the family’s view at 10:22."
+
+- id: state-progressive-failure
+  title: "Keep checkout moving around a failed balance check"
+  lead: "A shopper applies a $10 gift card to a $40 bag just as the card service goes down."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Mug + towel</b><span class="ui-value">$40</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">During the outage</span><b class="ui-bad">Gift card not verified</b><span>Payment paused · No credit applied</span><span class="ui-good">Hill pickup saved</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After retrying the balance check</span>
+        <div class="ui-row"><span>Hill pickup</span><span>Free</span></div>
+        <div class="ui-row"><span>Gift card applied</span><b>−$10</b></div>
+        <span class="ui-action">Pay $30</span>
+      </div>
+    </div>
+  why: "The shopper saves pickup while payment is paused, then retries just the card and gets the right balance."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Mug + towel</b><span class="ui-value">$40</span></div>
+      <div class="ui-box ui-stack"><span class="ui-bad">Balance check failed</span><div class="ui-row"><b>Gift card</b><span>−$10</span></div><span class="ui-action">Pay $30</span></div>
+      <div class="ui-row"><span>Free pickup · Hill</span><b class="ui-good">Saved</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Payment rejected</span>Start checkout again<div class="ui-field">Choose pickup location</div></div>
+    </div>
+  risk: "Checkout offers unverified credit, then wipes the saved pickup choice when payment fails."
+
+- id: state-permissions
+  title: "Withdraw consent without closing the account"
+  lead: "A shopper agrees to personal recommendations, views two lamps, withdraws consent, then returns to view a third."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Privacy · History off</span>
+        <b>May the shop save what you view just to suggest products?</b>
+        <span>Withdraw here any time. We’ll delete this history.</span>
+      </div>
+      <div class="ui-grid"><span class="ui-secondary">Allow</span><span class="ui-secondary">Decline</span></div>
+      <span>If declined: no views saved. Checkout still works.</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After Allow</span>
+        <b>2 views saved</b>
+        <span class="ui-secondary">Withdraw consent</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Check after withdrawal</span>
+        <b>Account open · Both views deleted</b>
+        <span>On return: 0 history reads, 0 new views saved</span>
+        <span>Invoices kept as tax law requires</span>
+      </div>
+    </div>
+  why: "Privacy explains withdrawal up front and offers it in one action, just like granting consent. The check shows that the shop stopped using the history and deleted it, but kept the required invoices."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Privacy · History off</span>
+        <b>May the shop save what you view just to suggest products?</b>
+      </div>
+      <div class="ui-grid"><span class="ui-secondary">Allow</span><span class="ui-secondary">Decline</span></div>
+      <span>If declined: no views saved. Checkout still works.</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After Allow</span>
+        <b>2 views saved</b>
+        <span>Email support to withdraw.</span>
+        <span>Reply: “Consent withdrawn.”</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Check after withdrawal</span>
+        <b>Account open · Both views kept</b>
+        <span>On return: 2 history reads, 1 new view saved</span>
+        <span>Invoices kept as tax law requires</span>
+      </div>
+    </div>
+  risk: "Only after agreeing does the shopper learn that withdrawal requires email. Despite the reply, the shop still keeps, reads and adds to the history."
+
+- id: state-data-quality
+  title: "Count the mugs that stores can account for"
+  lead: "A buyer checks how many Dune mugs are left across four branches before placing a restock order."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · Stocktake</b></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Store</th><th scope="col" class="ui-num">Mugs</th><th scope="col">Report</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hill</th><td class="ui-num">0</td><td>Counted</td></tr>
+          <tr><th scope="row">Oak</th><td class="ui-num">—</td><td>No report</td></tr>
+          <tr><th scope="row">Quay</th><td class="ui-num">8–12</td><td>Estimated</td></tr>
+          <tr><th scope="row">Park</th><td class="ui-num">6</td><td>Shelf only</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">14–18 mugs</b><span>Excludes Oak and Park’s store room</span></div>
+    </div>
+  why: "Hill is empty, Oak is unknown, and the subtotal carries both Quay’s range and the gaps in coverage."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · Stocktake</b></div>
+      <div class="ui-list"><div class="ui-row"><b>Hill</b><span>0</span></div><div class="ui-row"><b>Oak</b><span>0</span></div><div class="ui-row"><b>Quay</b><span>10</span></div><div class="ui-row"><b>Park</b><span>6</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">All branches</span><b class="ui-value">16 mugs in stock</b></div>
+    </div>
+  risk: "A missing report becomes zero and a shelf count passes for the whole branch, making 16 look exact."
+
+- id: state-consequences
+  title: "Stop a delivery pass before renewal"
+  lead: "A shopper reviews an optional delivery pass on 1 May, subscribes, then asks to cancel on 20 May."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Delivery pass · 1 May</span>
+        <b>Unlimited standard delivery</b>
+        <span>$5 today, then $5 monthly from 1 June.</span>
+        <span>Cancel here by 31 May to avoid renewal.</span>
+        <div class="ui-grid"><span class="ui-secondary">Add pass</span><span class="ui-secondary">Decline</span></div>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Review before payment</span>
+        <div class="ui-grid"><span class="ui-secondary">Pay $5</span><span class="ui-secondary">Remove</span></div>
+        <span>If removed: no pass, no charge.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Delivery pass · 20 May</span>
+        <b>Active · $5 paid on 1 May</b>
+        <span class="ui-secondary">Cancel subscription</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Receipt · 20 May</span><b>Cancelled · Effective 1 June 2026</b></div>
+      <div class="ui-stack"><span class="ui-label">Billing check · 2 June</span><b class="ui-good">Pass ended · No charge on 1 June</b></div>
+    </div>
+  why: "Add pass and Decline have equal weight. Remove reverses a pending choice; cancellation ends a paid pass at renewal. The billing record confirms there was no second charge."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Delivery pass · 1 May</span>
+        <b>Unlimited standard delivery</b>
+        <span>$5 today, then $5 monthly from 1 June.</span>
+        <span>Cancel here by 31 May to avoid renewal.</span>
+        <div class="ui-row"><span class="ui-action">Add pass</span><u class="ui-sub">Decline</u></div>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Review before payment</span>
+        <div class="ui-grid"><span class="ui-secondary">Pay $5</span><span class="ui-secondary">Remove</span></div>
+        <span>If removed: no pass, no charge.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Delivery pass · 20 May</span>
+        <b>Active · $5 paid on 1 May</b>
+        <span class="ui-secondary">Cancel subscription</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Receipt · 20 May</span><b>All done! Pass paused until 1 June</b></div>
+      <div class="ui-stack"><span class="ui-label">Billing check · 2 June</span><b class="ui-bad">Pass active · $5 charged on 1 June</b></div>
+    </div>
+  risk: "Decline is less prominent than Add pass. Even for someone who meant to subscribe, Cancel subscription only pauses the pass until the day it bills again."
+
+- id: state-bulk-actions
+  title: "Retry only the failed price change"
+  lead: "A seller selects four matching products for a $2 price rise, including two on the next page."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><span class="ui-label">Price preview · +$2 each</span><b>All 4 matches selected</b><span>2 on each page</span><span>3 editable · 1 price locked</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">Results · Page 1</span>
+        <div class="ui-row"><b>Dune mug</b><span class="ui-good">$24 → $26</span></div>
+        <b>Linen towel · Skipped</b><span class="ui-sub">Sale price locked at $16</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Results · Page 2</span>
+        <div class="ui-row"><b>Arc lamp</b><span class="ui-good">$68 → $70</span></div>
+        <b class="ui-bad">Reed tray · Failed</b><span>Timed out · Still $32</span>
+        <span class="ui-action">Retry tray · $32 → $34</span>
+      </div>
+    </div>
+  why: "The seller can account for both pages and retry the tray without raising the lamp or mug twice."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><b>Page 1 of 2</b><div class="ui-row"><span>Dune mug</span><span>$24</span></div><div class="ui-row"><span>Linen towel</span><span>$16</span></div><span class="ui-action">Add $2 to selection</span></div>
+      <div class="ui-stack"><b class="ui-bad">Some prices didn’t change</b><span class="ui-action">Run again</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">After retry · Page 2</span><div class="ui-row"><b>Arc lamp</b><span>$68 → $72</span></div><div class="ui-row"><b>Reed tray</b><span>$32 → $34</span></div></div>
+    </div>
+  risk: "The seller cannot see that the hidden lamp succeeded, so Run again adds another $2 to it."

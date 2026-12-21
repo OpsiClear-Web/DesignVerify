@@ -1,0 +1,2030 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual guide · DesignVerify</title>
+<style>
+  :root {
+    --paper: #f8f9fa;
+    --ink: #151d30;
+    --muted: #526077;
+    --link: #285276;
+    --blue: #234ecc;
+    --green: #116847;
+    --red: #b02e22;
+    --line: #dce1ea;
+    --well: #eff3f9;
+    --mono: ui-monospace, Consolas, "Liberation Mono", monospace;
+    --surface: #fff;
+    --secondary: #3b485e;
+    --control-edge: #64748b;
+    --pressed: #d3e0fc;
+    --focus: #002a61;
+    /* MOTION_TOKENS */
+    --xs: .25rem;
+    --sm: .5rem;
+    --md: .75rem;
+    --lg: 1rem;
+    --xl: 1.5rem;
+    --xxl: 2rem;
+    --compact: .875rem;
+    --heading: 1.125rem;
+    --radius: .5rem;
+    --target: max(44px, 2.75rem);
+    --measure: 62ch;
+    --bar-height: 4rem;
+    --sticky-height: var(--bar-height);
+    scroll-padding-block: calc(var(--sticky-height) + var(--sm)) var(--sm);
+    scrollbar-gutter: stable;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body, h1, h2, h3, p, figure, ul { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  button, select, input { color: inherit; font: inherit; max-width: 100%; }
+  button, select, summary { cursor: pointer; }
+  button, select, input, summary, .picker, .skip, .context-bar a, #demos, .try-demo,
+  .journey-rule, .principle, .basis a, .reference a, #rule-list a, #journeys a, .journey .kicker a,
+  .variants a, .applications a { min-width: var(--target); min-height: var(--target); }
+  button, .verdict { display: flex; align-items: center; }
+  button { justify-content: center; gap: var(--sm); background: none; border: 0; padding: 0; }
+  button:disabled { cursor: default; }
+  :focus-visible, .picker:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .skip {
+    position: fixed;
+    z-index: 3;
+    inset: var(--sm) auto auto var(--sm);
+    transform: translateY(calc(-100% - 1rem));
+    max-width: calc(100% - 1rem);
+    padding: var(--md) var(--lg);
+    background: var(--surface);
+    color: var(--link);
+    font-weight: 600;
+    border-radius: var(--radius);
+  }
+  .skip:focus { transform: none; }
+  .frame { width: min(50rem, 100% - 2 * clamp(var(--md), 4vw, 4rem)); margin-inline: auto; }
+  .icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .masthead .frame {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sm) var(--xl);
+    min-height: 4rem;
+    padding-block: var(--sm);
+  }
+  .identity { margin-inline-end: auto; line-height: 1.25; }
+  .identity span { font-size: var(--compact); color: var(--muted); }
+  h1 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+  }
+  #demos, .try-demo, #open-index, #browse-toggle, #reference-back, .picker, .context-bar, #show-all, .replay, summary {
+    font-size: var(--compact);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  #demos, .try-demo { display: block; width: fit-content; align-content: center; color: var(--link); text-underline-offset: .2em; }
+  #demos { text-decoration: none; }
+  .try-demo { margin-top: var(--xs); padding-block: var(--sm); }
+  .try-demo:hover { text-decoration-thickness: 2px; }
+  .try-demo + :is(.pair, .journey-steps) { margin-top: var(--md); }
+  #open-index, #browse-toggle, #reference-back, #show-all, summary, .levels a, #browse-rules, .steps button, .close { color: var(--link); }
+  #demos:hover, #open-index:hover, #browse-toggle:hover, #reference-back:hover, #browse-rules:hover, .context-bar a[href]:hover,
+  .variants a:hover, #show-all:enabled:hover, summary:hover {
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  .picker, .steps { display: flex; align-items: center; }
+  .picker {
+    position: relative;
+    justify-content: space-between;
+    gap: var(--sm);
+    padding: var(--sm) var(--md);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--secondary);
+  }
+  .picker:hover { color: var(--link); background: var(--well); }
+  /* The whole visible picker, including its edge, belongs to the native select. */
+  .picker::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--control-edge);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .picker:hover::before { border-color: currentColor; }
+  .picker::after, #browse-toggle::after, #filter-toggle::after {
+    content: "";
+    pointer-events: none;
+    flex: none;
+    width: .5rem;
+    height: .5rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-.125rem) rotate(45deg);
+  }
+  #browse-toggle::after { margin-inline-end: var(--xs); }
+  .picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .steps button, .close { flex: none; width: var(--target); border-radius: var(--radius); }
+  .steps button:enabled:hover, .close:hover { background: var(--well); color: var(--ink); }
+  .steps button:disabled { color: var(--control-edge); }
+  #filter-toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--sm);
+    align-content: center;
+    flex-shrink: 1;
+    width: auto;
+    margin-inline-end: var(--sm);
+    padding-inline: var(--sm);
+    border: 1px solid var(--control-edge);
+    font-size: var(--compact);
+    line-height: 1.35;
+    text-align: start;
+  }
+  #filter-toggle::after { grid-column: 2; grid-row: 1 / 3; }
+  #filter-toggle:hover { border-color: currentColor; }
+  #filter-toggle #reading-scope { font-weight: 600; }
+  .progress { min-width: 16ch; color: var(--secondary); text-align: center; font-size: var(--compact); line-height: 1.4; }
+  .progress #reading-scope { display: block; color: var(--muted); }
+  #position .number { color: var(--ink); font-weight: 600; }
+  #announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  main, #browse { container-type: inline-size; }
+  #browse { width: min(32rem, 100% - 2rem); padding: var(--lg) var(--pad); }
+  #browse[open] { display: block; }
+  .context-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--md); }
+  .context-bar label, .index-filters label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--xs); color: var(--muted); }
+  .destination { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--xs) var(--md); }
+  #pick-label { grid-column: 1 / -1; }
+  .domains, main > .context-bar, main .levels {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--md);
+  }
+  .steps[hidden], #filter-toggle[hidden], #reference-back[hidden], .context-bar [hidden] { display: none; }
+  .context-bar a { align-content: center; text-align: center; text-decoration: none; }
+  .domains { border-bottom: 1px solid var(--line); }
+  #domain-label { flex-basis: 100%; color: var(--muted); }
+  .domains a { color: var(--link); border-bottom: 2px solid transparent; }
+  .domains a[aria-current] { color: var(--ink); border-color: currentColor; }
+  #filter-note { color: var(--secondary); font-weight: 400; }
+  #browse .levels { border-bottom: 1px solid var(--line); }
+  #browse .levels > div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: center;
+    min-height: var(--target);
+    padding-block: var(--xs);
+    border-top: 1px solid var(--line);
+    font-size: 1rem;
+  }
+  .levels p { color: var(--muted); text-align: end; font-size: var(--compact); font-weight: 400; }
+  .levels p > span + span::before { content: " · "; }
+  .levels a, #browse-rules { display: flex; align-items: center; gap: var(--sm); width: fit-content; }
+  .levels a::after, #browse-rules::after {
+    content: "";
+    flex: none;
+    width: .5rem;
+    height: .5rem;
+    border-top: 2px solid;
+    border-right: 2px solid;
+    transform: rotate(45deg);
+  }
+  .levels .back { flex-direction: row-reverse; }
+  .levels .back::after { transform: rotate(-135deg); }
+  main > .context-bar { margin-block: var(--sm); }
+  main > .context-bar :is(.interactive, .levels p, label, .destination, #domain-label) { display: none; }
+  @container (width < 23rem) {
+    .levels p > span + span { display: block; }
+    .levels p > span + span::before { content: none; }
+    .domains { column-gap: var(--xs); }
+    .destination { grid-template-columns: minmax(0, 1fr); }
+    #go { margin-top: var(--sm); }
+  }
+
+  .kicker, .basis-meta, .source-kind, .basis-key, #query-help, .index-status, #rule-list small {
+    color: var(--muted);
+    font-size: var(--compact);
+  }
+  #missing { margin-top: var(--lg); color: var(--red); }
+  .lesson, .screen, .journey, #journeys { padding-block: var(--xxl); }
+  .lesson { max-width: 46rem; margin-inline: auto; }
+  .example-origin { display: block; scroll-margin-top: var(--xl); }
+  .kicker .product { color: var(--secondary); font-weight: 600; }
+  .variants {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--xs);
+    margin-inline-start: var(--xl);
+    vertical-align: middle;
+    color: var(--muted);
+    font-size: var(--compact);
+  }
+  .variants a {
+    text-align: center;
+    align-content: center;
+    color: var(--link);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+  .variants a[aria-current] { color: var(--ink); border-color: currentColor; }
+  .rule-id {
+    margin-inline-end: var(--md);
+    color: var(--muted);
+    font: var(--compact)/1.4 var(--mono);
+  }
+  main h2 {
+    max-width: 32ch;
+    margin-top: var(--sm);
+    font-size: clamp(1.625rem, 4.5cqi, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+  }
+  main h2 + p {
+    max-width: var(--measure);
+    margin-top: var(--md);
+    font-size: var(--heading);
+    color: var(--secondary);
+    text-wrap: pretty;
+  }
+  .pair, .journey-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 320px));
+    justify-content: space-between;
+    gap: var(--md) 5cqi;
+    max-width: 46rem;
+    margin-top: var(--xxl);
+  }
+  .screen .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+  .screen .scene { grid-template-rows: auto 1fr; }
+  .screen .scene > .sample { width: min(100%, 396px); align-content: start; }
+  .pair > figure, .journey figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+  .scene {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--md);
+  }
+  .verdict { gap: var(--sm); font-weight: 700; line-height: 1.25; }
+  .verdict svg { width: 1.25rem; height: 1.25rem; }
+  .do .verdict { color: var(--green); }
+  .avoid .verdict { color: var(--red); }
+  /* Only the illustration has an edge. Keep both drawing widths identical. */
+  .scene > .sample, .journey figure > .sample {
+    width: min(100%, 320px);
+    background: var(--surface);
+    border: 1px solid #d9dee6;
+    border-radius: 14px;
+    color: var(--ink);
+    font-size: var(--compact);
+  }
+  .pair figcaption, .journey figcaption { max-width: var(--measure); color: var(--secondary); text-wrap: pretty; }
+
+  .references {
+    margin-top: var(--xxl);
+    padding-top: var(--lg);
+    border-top: 1px solid var(--line);
+  }
+  .rule-statement { max-width: var(--measure); margin-top: var(--xs); text-wrap: pretty; }
+  #purpose:not([hidden]) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--xs) var(--lg);
+    margin-block: var(--lg) var(--sm);
+    color: var(--secondary);
+    font-size: var(--compact);
+  }
+  #purpose dt { font-weight: 600; }
+  #purpose dd { margin: 0; }
+  .applications h3 { margin-top: var(--md); font-size: 1rem; }
+  .applications a { display: block; padding-block: var(--sm); align-content: center; }
+  .rule, .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a, .applications a {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  .rule:hover, .basis a:hover, .reference a:hover, .journey-rule:hover, .principle:hover, #rule-list a:hover,
+  .journey .kicker a:hover, .applications a:hover { text-decoration-thickness: 2px; }
+  .rule, .journey-rule, #rule-list code { font: var(--compact)/1.4 var(--mono); }
+  .rule { display: inline-flex; vertical-align: middle; margin-inline-end: var(--sm); text-align: start; overflow-wrap: anywhere; }
+  summary { padding-block: var(--md); }
+  main summary { width: fit-content; }
+  :is(.journey, .screen) summary { margin-block: var(--sm); }
+  #matches summary { outline-offset: -3px; }
+  .basis > p, .basis-key, .model, .screen-source { max-width: var(--measure); }
+  .model { color: var(--secondary); }
+  .model, .basis-key { padding-bottom: var(--lg); }
+  .basis p + p, .reference p + p, .basis-key p + p { margin-top: var(--md); }
+  .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
+    align-content: center;
+    padding-block: var(--sm);
+  }
+  /* Keep punctuation beside the last line of a wrapping citation. */
+  .citation a { max-width: calc(100% - 1ch); vertical-align: baseline; }
+  .basis-key strong { color: var(--ink); }
+
+  .reference { margin-inline: auto; max-width: var(--measure); padding-block: var(--xxl); }
+  .reference h2 { scroll-margin-top: var(--xxl); }
+  .lean { max-width: none; }
+  .lean pre { white-space: pre-wrap; }
+  .lean code { font: var(--compact)/1.5 var(--mono); }
+  .lean span::before { content: attr(data-location) "\A"; color: var(--muted); }
+  .lean span:focus, :root:not(.browsing) .lean span:target { background: var(--pressed); }
+  :root:not(.browsing) .reference:not(:has(:target)) { display: none; }
+
+  #journeys h2 { margin-top: 0; }
+  #journeys > p { margin-block: var(--sm) var(--xl); color: var(--muted); font-size: 1rem; }
+  #journeys > div {
+    display: grid;
+    grid-template-columns: 35% minmax(0, 1fr);
+    column-gap: var(--xl);
+    border-top: 1px solid var(--line);
+  }
+  #journeys h3, #journeys a { padding-block: var(--md); font-size: 1rem; line-height: 1.4; }
+  #journeys h3 { font-weight: 600; text-wrap: balance; }
+  #journeys a {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    align-content: center;
+    column-gap: var(--lg);
+    color: var(--link);
+    text-decoration: none;
+    text-underline-offset: .2em;
+  }
+  #journeys a:is(:hover, :focus-visible) { text-decoration: underline; }
+  #journeys .product { font-size: var(--compact); color: var(--muted); }
+  .journey .kicker { display: block; text-wrap: balance; }
+  .journey .product { display: inline-block; }
+  .journey-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--md) var(--xl);
+    margin-top: var(--xl);
+  }
+  .journey-options { margin-top: var(--lg); }
+  .journey figure { grid-row: span 4; }
+  .journey h4 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sm);
+    margin: 0;
+    font-size: var(--heading);
+    line-height: 1.3;
+    letter-spacing: -.015em;
+    text-wrap: balance;
+  }
+  .journey h4 span { flex: none; color: var(--muted); font: 600 var(--compact)/1.4 var(--mono); }
+  .journey figure > .sample { align-self: start; }
+  .journey figcaption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    justify-items: start;
+    row-gap: var(--xs);
+  }
+  .journey-source { max-width: 100%; }
+  :is(.screen-source, .journey-source) .source-kind { display: block; }
+  :is(.screen-source, .journey-source) p { color: var(--muted); font-size: var(--compact); text-wrap: pretty; }
+  .journey-risk, .journey-choice, .journey-check, .screen-check { margin-top: var(--xl); max-width: var(--measure); text-wrap: pretty; }
+  .journey h3 {
+    margin-top: var(--xxl);
+    max-width: 42ch;
+    font-size: 1.375rem;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+  }
+  .journey-check { margin-top: var(--md); }
+  @media screen {
+    .browsing :is(.lesson, .screen, .journey, #journeys) { scroll-margin-top: calc(var(--bar-height) - var(--sticky-height)); }
+    .browsing .rule-id { display: none; }
+    .browsing .sample:has(.motion-demo) .bag-still { display: none; }
+    @container (width < 50rem) {
+      .journey-steps { grid-template-columns: minmax(0, 1fr); row-gap: var(--xxl); }
+      .journey-steps figure {
+        grid-row: auto;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto auto;
+        gap: var(--md) var(--xl);
+      }
+      .journey-steps h4 { grid-column: 1 / -1; }
+      .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
+    }
+    @container (width < 38rem) {
+      .lesson, .screen, .journey, #journeys { padding-top: var(--xl); }
+      .variants { display: flex; margin-inline-start: 0; margin-top: var(--xs); }
+      #journeys > div { display: block; padding-block: var(--md) var(--xs); }
+      #journeys h3 { padding-block: 0 var(--xs); }
+      #journeys a { padding-block: var(--sm); }
+      main h2 + p { margin-top: var(--sm); font-size: 1rem; }
+      .pair, .screen .pair, .journey-options { grid-template-columns: minmax(0, 1fr); row-gap: var(--xxl); margin-top: var(--xl); }
+      .pair, .journey-options { max-width: 320px; }
+      .screen .pair, .cue-demo { max-width: 396px; }
+      .pair > figure, .journey-options figure, .journey-options figcaption { grid-row: auto; grid-template-rows: auto; }
+      .pair > figure, .scene { row-gap: var(--sm); }
+    }
+    @container (width < 34rem) {
+      .journey-steps figure { grid-template-columns: minmax(0, 1fr); }
+    }
+    @container (width < 26rem) {
+      #journeys a { grid-template-columns: minmax(0, 1fr); }
+    }
+  }
+
+  [data-domain="rail"] :is(.sample, .motion-demo) { --panel: #edf3ff; --tag: #e5ecff; }
+  [data-domain="shop"] :is(.sample, .motion-demo) { --blue: #99401c; --panel: #fff3e9; --tag: #ffe6d5; }
+  [data-domain="studio"] :is(.sample, .motion-demo) { --blue: #5a36ab; --panel: #f4f0ff; --tag: #eae3ff; }
+  .motion-demo {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--xs) var(--md);
+    width: min(100%, 320px);
+    font-size: var(--compact);
+    font-weight: 600;
+  }
+  .motion-demo button, .replay, #go {
+    padding: var(--xs) var(--sm);
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+    color: var(--blue);
+    background: var(--surface);
+    line-height: 1.25;
+  }
+  .motion-demo button[aria-pressed="true"] { background: var(--panel); }
+  .motion-demo button:hover, .replay:hover { border-color: var(--focus); }
+  #go { background: var(--blue); color: var(--surface); border-color: var(--blue); }
+  #go:hover { background: var(--focus); border-color: var(--focus); }
+  .motion-demo button:active { background: var(--tag); }
+  .replay { display: none; color: var(--link); margin-top: var(--lg); }
+  .motion-demo [aria-pressed] svg { width: 4rem; max-width: 40%; fill: var(--surface); stroke: currentColor; stroke-width: 2; }
+  .motion-state { grid-column: 1 / -1; text-align: center; }
+  .motion-demo label, .motion-instant {
+    grid-column: 1 / -1;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    min-height: var(--target);
+  }
+  .motion-demo label { display: none; gap: var(--sm); cursor: pointer; }
+  .motion-demo input {
+    min-width: 0;
+    min-height: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--blue);
+    cursor: pointer;
+  }
+  .motion-demo[data-domain="shop"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: var(--sm);
+  }
+  .motion-demo > .ui-label, .bag-stage { grid-column: 1 / -1; }
+  .motion-demo [aria-expanded] { gap: var(--xs); padding: 0 var(--xs); }
+  .motion-demo [aria-expanded] .icon { width: 1rem; height: 1rem; }
+  .motion-demo [aria-expanded="false"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
+  .motion-demo button[aria-expanded="false"]:is(:hover, :active) { background: #783214; }
+  .motion-demo[data-domain="shop"] :is(label, .motion-instant) { grid-area: 2 / 2; gap: var(--xs); }
+  .bag-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    min-height: 5.5rem;
+    overflow: clip;
+    border-radius: var(--radius);
+    outline: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .bag-stage svg { width: 100%; align-self: center; }
+  .bag-stage > div {
+    grid-area: 1 / 2;
+    align-content: center;
+    padding: var(--md);
+    font-weight: 400;
+  }
+  .bag-stage .motion-cue { background: var(--surface); border-left: 1px solid var(--line); }
+  .bag-stage .ui-row:last-child b { font-size: 1rem; color: var(--blue); }
+  .motion-cue { transition: none; }
+  [data-domain="rail"] [aria-pressed="false"] .motion-cue { transform: translateY(10px); }
+  .bag-stage .motion-cue[inert] { transform: translateX(100%); }
+  [data-domain="studio"] [aria-pressed="false"] .motion-cue { opacity: 0; }
+  @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .replay { display: flex; }
+    .replay + .pair { margin-top: var(--md); }
+    .replaying .update, .replaying .avoid .distraction {
+      animation: arrive calc(2 * var(--motion-quick)) var(--motion-enter);
+    }
+    .replaying .avoid .distraction { animation-name: pop; }
+    @keyframes arrive { from { transform: translateY(var(--sm)); } }
+    @keyframes pop { from { transform: scale(.85); } 50% { transform: scale(1.08); } }
+    @container (width < 38rem) {
+      /* Keep the control beside the current verdict, only for the length of the pair. */
+      .replay, .replay + .pair .verdict { position: sticky; top: var(--sticky-height); }
+      .replay { z-index: 1; margin-inline-start: auto; margin-bottom: calc(-1 * var(--target)); outline-offset: -3px; }
+      .replay + .pair { margin-top: 0; }
+      .replay + .pair .verdict { min-height: var(--target); background: var(--paper); }
+    }
+    .motion-demo:has(input) label { display: flex; }
+    .motion-demo:has(input) .motion-instant { display: none; }
+    [data-domain="studio"] .motion-cue { --cue-property: opacity; }
+    [aria-pressed="true"] .motion-cue, .bag-stage .motion-cue:not([inert]) { --cue-easing: var(--motion-enter); }
+    .motion-demo:has(input:not(:checked)) .motion-cue {
+      transition: var(--cue-property, transform) var(--motion-quick) var(--cue-easing, var(--motion-exit));
+    }
+  }
+
+  /* Both sides start with the same layout and controls. The drawings supply measurements inline. */
+  .ui, .ui-stack, .ui-list, .ui-grid { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .ui {
+    --ui-inset: var(--lg);
+    --bleed: calc(-1 * var(--ui-inset));
+    padding: var(--ui-inset);
+    gap: var(--md);
+    line-height: 1.4;
+  }
+  .ui-stack { gap: var(--xs); }
+  .ui-list > :not(:last-child) { padding-bottom: var(--sm); }
+  .ui-list > * + * { padding-top: var(--sm); border-top: 1px solid var(--line); }
+  .ui-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md); }
+  .ui-grid > * { min-width: 0; }
+  @container (width < 48rem) {
+    .ui { --ui-inset: var(--md); }
+    .ui-grid { gap: var(--sm); }
+  }
+  /* The fixed fare bar bleeds 16px to the sample edges. */
+  #state-focus-visible .ui { --ui-inset: 16px; }
+  .ui-panel, .ui-box, .ui-bar { padding: var(--md); border-radius: var(--radius); }
+  .ui-panel { background: var(--panel); }
+  .ui-box { border: 1px solid var(--line); }
+  .ui-bar { background: var(--ink); color: var(--surface); font-size: 1rem; font-weight: 600; }
+  .ui-route { justify-content: center; color: var(--blue); font-size: 1rem; font-weight: 600; }
+  .ui-sub, .ui-label { color: var(--muted); font-size: var(--compact); }
+  .ui-label { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  :is([data-rule="type-role-count"], [data-rule="type-card-tiers"], [data-rule="space-card-height"]) .ui-label {
+    font-size: .75rem;
+  }
+  .ui-mono { font-family: var(--mono); font-size: var(--compact); }
+  .ui-title, .rail-title { color: var(--ink); font-size: var(--heading); line-height: 1.25; font-weight: 700; }
+  .ui-value, .kyo-pass dd, #depth-figure-ground .sample strong { font-size: 1.375rem; line-height: 1.2; font-weight: 700; }
+  .ui-value { color: var(--ink); }
+  .ui-tag, .ui-action, .ui-secondary, .ui-toggle, .ui-rec {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--xs);
+    max-width: 100%;
+  }
+  .ui-tag, .ui-action, .ui-secondary, .ui-toggle {
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: var(--compact);
+  }
+  .ui-tag, .ui-action { width: fit-content; }
+  .ui-tag {
+    padding: var(--xs) var(--sm);
+    border-radius: var(--xs);
+    background: var(--tag);
+    color: var(--blue);
+    font-weight: 500;
+  }
+  .ui-action, .ui-secondary, .ui-toggle, .ui-field, .screen .avoid .status {
+    min-height: var(--target);
+    min-width: min(100%, var(--target));
+    padding: var(--sm) var(--md);
+    border-radius: var(--radius);
+    align-content: center;
+  }
+  .ui-action, .ui-secondary, .ui-toggle, .screen .avoid .status { font-weight: 600; line-height: 1.25; text-align: center; }
+  .ui-secondary, .ui-toggle, .screen .avoid .compact-view .ui-action {
+    border: 1px solid currentColor; color: var(--blue); background: var(--surface);
+  }
+  .ui-toggle { padding-inline: var(--sm); }
+  .ui-action, .ui-toggle.is-on, .screen .avoid :is(.alternative, .status), .screen .avoid .compact-view .ui-secondary {
+    background: var(--blue); color: var(--surface); border-color: var(--blue);
+  }
+  .screen .avoid .alternative, .screen .avoid .compact-view .ui-secondary { border-style: none; }
+  .ui-field { max-width: 100%; border: 1px solid var(--control-edge); background: var(--surface); font-size: var(--compact); }
+  :where(span, b, s).ui-field:where(:not(.ui-line, .ui-row)) { display: inline-block; }
+  .ui-bar, .ui-row, .ui-line, .ui-route, .rail-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
+  .ui-row, .rail-row { justify-content: space-between; }
+  .ui-key {
+    display: inline-block;
+    padding: var(--xs) var(--sm);
+    font-family: var(--mono);
+    border: 1px solid var(--control-edge);
+    border-bottom-width: 2px;
+    border-radius: var(--xs);
+  }
+  .ui-focus { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .ui-good, .kyo-ok { color: var(--green); }
+  .ui-bad, .kyo-off { color: var(--red); }
+  .ui-rec { color: var(--blue); font-weight: 600; flex-wrap: nowrap; }
+  .ui-bar > .ui-rec { color: inherit; }
+  .ui-rec::before { content: ""; flex: none; border: .3em solid currentColor; border-radius: 50%; }
+
+  /* Keep the deliberately crowded controls and the single line-height comparison. */
+  :is([data-rule="state-target-placement"], [data-rule="state-primary-actions"], [data-rule="type-line-height"]) .avoid :is(.ui-action, .ui-field),
+  #state-component-states .avoid .ui-field { min-width: 0; min-height: 0; }
+  [data-rule="type-line-height"] .avoid .ui-action { line-height: inherit; }
+  :where(.do, .journey) .sample svg { max-width: 100%; }
+  .ui-plot, .kyo-map svg, .export-track { display: block; width: 100%; height: auto; }
+  .ui-table { width: 100%; border-collapse: collapse; overflow-wrap: normal; }
+  .ui-table :is(th, td) { padding: var(--xs); text-align: start; vertical-align: top; }
+  .ui-table thead th { color: var(--muted); font-weight: 600; }
+  .ui-table tbody th { font-weight: 400; }
+  .ui-table tbody tr { border-top: 1px solid var(--line); }
+  .ui-table .ui-num { text-align: end; white-space: nowrap; }
+  .ui-table .ui-highlight { background: var(--well); }
+
+  /* Whole screens share the same drawing. Only the cue under discussion changes. */
+  .screen .group { gap: var(--sm); padding: var(--sm); margin-inline: calc(-1 * var(--sm)); }
+  .screen .part { padding: var(--xs) var(--sm); }
+  .screen .avoid :is(.group, .part) { border-radius: var(--radius); outline: 1px solid var(--line); }
+  .screen .avoid .group { background: var(--panel); }
+  .screen .avoid .part { background: var(--surface); }
+  .screen .avoid .editorial .ui-title { font: italic 700 1.375rem/1.2 Georgia, serif; color: var(--blue); }
+  .screen .avoid .inset { padding: var(--sm) var(--md); border-inline-start: var(--xs) solid var(--blue); background: var(--panel); }
+  .screen .avoid .inset .ui-title { font: 700 1rem/1.4 var(--mono); }
+  .screen .compact-view { width: min(100%, 14rem); margin-top: var(--sm); }
+  .screen .distraction { display: inline-flex; padding: var(--xs) var(--sm); border-radius: var(--xs); color: var(--muted); }
+  .screen .avoid .distraction { color: var(--surface); background: var(--blue); font-weight: 600; }
+  .screen .ui-table :is(th, td) { padding-block: var(--sm); }
+  .screen .avoid .overview { padding-block: 3rem; }
+  .screen .avoid .ui-table :is(th, td) { padding-block: 0; }
+  .screen .avoid .candidate {
+    background: var(--panel);
+    margin: calc(-1 * var(--sm));
+    padding: var(--sm);
+    border-radius: var(--radius);
+  }
+  .screen .avoid .candidate .ui-row > :last-child { font-size: 1rem; font-weight: 700; color: var(--blue); }
+
+  /* Rail tickets, departure board and map. */
+  .kyo-head, .kyo-route { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+  .kyo-board > div, .kyo-route, .kyo-stub, .kyo-key, .kyo-ends {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sm);
+  }
+  .kyo-board > div, .kyo-stub, .kyo-key { flex-wrap: wrap; }
+  .kyo-stub {
+    padding: var(--md) var(--lg);
+    column-gap: var(--md);
+    border-top: 1px dashed var(--line);
+    color: var(--secondary);
+  }
+  .kyo-route svg { color: var(--blue); }
+
+  .kyo-board, .kyo-pass, .kyo-map { line-height: 1.4; }
+  .kyo-head { padding: var(--md); background: var(--ink); color: var(--surface); font-size: 1rem; font-weight: 600; }
+  .kyo-head span, .kyo-stub { font: 600 var(--compact)/1.4 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+  .kyo-head span { margin-left: auto; }
+  .kyo-board .kyo-run { justify-content: flex-start; margin-inline: var(--md); padding-block: var(--md); }
+  .kyo-run + .kyo-run { border-top: 1px solid var(--line); }
+  .kyo-run time { font: 700 var(--compact)/1.4 var(--mono); }
+  .kyo-run small { display: block; color: var(--muted); font-size: var(--compact); }
+  .kyo-status { display: flex; align-items: center; gap: var(--xs); margin-left: auto; font-weight: 600; }
+  .kyo-status:has(svg) { min-width: min(100%, 6.4em); }
+  .kyo-status svg { flex: none; width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .kyo-late { color: #995000; }
+  .kyo-route { padding: var(--md) 0 var(--md) var(--lg); background: var(--panel); font-size: var(--heading); font-weight: 600; }
+  .kyo-route svg { width: 34%; }
+  .kyo-pass dl { display: flex; flex-wrap: wrap; gap: var(--xl) var(--md); margin: 0; padding: var(--lg); }
+  .kyo-pass dl div { flex: 1 0 42%; min-width: min(100%, 5.4rem); }
+  .kyo-pass dt { color: var(--muted); }
+  .kyo-pass dd { margin: var(--xs) 0 0; }
+  .kyo-stub svg { width: 42%; }
+  .kyo-map { --local: #b54a19; padding: var(--lg); text-align: center; }
+  .kyo-key { justify-content: center; column-gap: var(--xl); padding-bottom: var(--md); border-bottom: 1px solid var(--line); font-weight: 600; }
+  .kyo-key span::before { content: ""; display: inline-block; width: 2em; margin-right: var(--sm); vertical-align: middle; border-top: 6px solid var(--blue); }
+  .kyo-key span + span::before { border-top: 7px double var(--local); }
+  .kyo-ends { margin-top: var(--lg); font-size: 1rem; }
+  .avoid .kyo-status { margin-right: var(--xs); border: .55em solid; border-radius: 50%; }
+  .avoid .kyo-pass dl { row-gap: var(--xs); }
+  .avoid .kyo-pass dd { margin-top: var(--lg); }
+
+  :is(#depth-figure-ground, #time-response-tiers, #state-undo-over-confirm) .sample {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    min-height: 12.5rem;
+    padding: var(--lg);
+    gap: var(--lg);
+  }
+  #depth-figure-ground .sample { position: relative; justify-items: center; text-align: center; }
+  #depth-figure-ground .sample svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+  #depth-figure-ground .sample strong { position: relative; padding: var(--sm) var(--md); border: 2px solid transparent; border-radius: var(--radius); }
+  #depth-figure-ground .do strong { background: var(--surface); border-color: currentColor; }
+  #depth-figure-ground .do strong::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -2px;
+    transform: translate(-50%, 50%) rotate(45deg);
+    width: .5em;
+    height: .5em;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    background: inherit;
+  }
+  .rail-row b { display: inline-flex; align-items: center; gap: var(--sm); color: var(--blue); }
+  .rail-meta { color: var(--muted); font: var(--compact)/1.4 var(--mono); }
+  .rail-title { display: block; }
+  .export-track { margin: var(--md) 0 var(--sm); }
+  #time-response-tiers .avoid .rail-title { display: flex; align-items: center; gap: var(--md); min-height: 4.5rem; }
+  #time-response-tiers .avoid .rail-title::before {
+    content: "";
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: var(--xs) solid var(--line);
+    border-top-color: var(--blue);
+  }
+  .saved-trip { display: grid; grid-template-columns: minmax(0, 1fr) 30%; gap: var(--sm); align-items: center; margin-inline-end: var(--sm); }
+  .saved-trip svg { width: 100%; transform: rotate(5deg); }
+  .saved-trip .rail-title { margin-block: var(--xs); }
+  #state-undo-over-confirm .rail-row { padding-top: var(--lg); border-top: 1px dashed var(--line); }
+  #state-undo-over-confirm .rail-row b { min-height: var(--target); }
+
+  html:has(dialog[open]) { overflow: hidden; }
+  dialog {
+    --edge: min(6dvh, 3rem);
+    --pad: var(--xl);
+    margin: var(--edge) auto auto;
+    width: min(42rem, 100% - 2rem);
+    max-width: none;
+    max-height: calc(100dvh - 2 * var(--edge));
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--sm);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: #151d3066; }
+  .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--line); }
+  dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
+  dialog h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -.02em; }
+  .close { margin-right: -.5rem; }
+  .index-head label[for="query"] { display: block; margin-block: var(--sm); font-weight: 500; }
+  #query { width: 100%; padding: var(--sm) var(--md); border: 1px solid var(--control-edge); border-radius: var(--radius); }
+  #query-help { margin-top: var(--xs); }
+  .index-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--sm) var(--md);
+    margin-top: var(--md);
+    font-size: var(--compact);
+    font-weight: 600;
+  }
+  .index-status { flex-wrap: wrap; gap: 0 var(--lg); margin-top: var(--xs); }
+  #show-all:disabled { visibility: hidden; }
+  #matches {
+    min-height: 6rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--sm);
+    padding-inline: var(--pad);
+    outline-offset: -3px;
+  }
+  #rule-list { list-style: none; padding: 0; }
+  #rule-list li:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--xs) var(--md);
+    padding-block: var(--lg) var(--sm);
+    border-top: 1px solid var(--line);
+  }
+  #rule-list p { flex-basis: 100%; margin-bottom: var(--xs); font-weight: 500; text-wrap: pretty; }
+  #rule-list code, #rule-list .obligation { color: var(--muted); font-size: var(--compact); }
+  #rule-list a { flex-basis: 100%; font-weight: 600; }
+  #rule-list a span { font-weight: 400; }
+  #rule-list a span::before { content: " → "; }
+  #empty { padding-block: var(--xl); }
+  #demos:active, .try-demo:active, #open-index:active, #browse-toggle:active, #reference-back:active, .picker:active, .rule:active, .steps button:enabled:active,
+  .context-bar a[href]:active, #go:active, .close:active, .replay:active, #show-all:active, summary:active,
+  .basis a:active, .reference a:active, .journey-rule:active, .principle:active, #rule-list a:active,
+  #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active, #browse-rules:active {
+    background: var(--pressed);
+    color: var(--focus);
+  }
+
+  @media (max-width: 50rem) {
+    .masthead .frame { gap: var(--sm); min-height: 0; }
+    .progress { min-width: 10ch; }
+    :root[data-level="lessons"] #position .unit { display: block; }
+  }
+  @media (max-width: 43rem) {
+    .steps { flex-basis: 100%; justify-content: space-between; }
+    #filter-toggle { margin-inline-end: auto; }
+    #filter-toggle:not([hidden]) + #previous { margin-inline-start: var(--sm); }
+  }
+  @media (max-width: 38rem) {
+    dialog { --edge: var(--sm); --pad: var(--lg); width: calc(100% - 1rem); }
+    .index-head { padding-block: var(--sm); }
+  }
+  @media (max-width: 29rem) {
+    .index-filters { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 24rem) {
+    h1 { font-size: var(--compact); }
+    #open-index .icon, #browse-toggle::after { display: none; }
+    #filter-toggle { column-gap: var(--xs); padding-inline: var(--xs); }
+    .progress { min-width: 9ch; }
+  }
+  @media (max-width: 19rem) {
+    .steps { flex-wrap: wrap; row-gap: var(--sm); }
+    #filter-toggle { flex-basis: 100%; }
+  }
+  @media (max-height: 30rem), (max-width: 19rem) {
+    :root { --sticky-height: 0px; }
+    .masthead { position: static; }
+  }
+  @media (max-height: 34rem), (max-width: 29rem) and (max-height: 42rem) {
+    dialog[open] { --edge: var(--sm); display: block; }
+    #matches { overflow: visible; }
+  }
+  @media (forced-colors: active) {
+    :root { --focus: Highlight; --control-edge: ButtonBorder; }
+    .domains a[aria-current], .variants a[aria-current], #journeys a { text-decoration: underline; text-underline-offset: .2em; }
+    summary, .picker { color: ButtonText; }
+    :where(.do, .journey) .ui-action:not(.ui-focus) { outline: 1px solid ButtonText; outline-offset: -1px; }
+    :where(.do, .journey) .ui-focus { outline-color: Highlight; }
+  }
+  :root:not(.browsing) { --sticky-height: 0px; }
+  :root:not(.browsing) .masthead { position: static; }
+  :root:not(.browsing) :is(.steps, #browse-toggle, #open-index, .rule) { display: none; }
+  :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
+  @media print {
+    :root:has(dialog[open]) { overflow: visible; }
+    .skip, .context-bar, .steps, #demos, .try-demo, #practice-links, #browse-toggle, #open-index, #reference-back, .rule, .motion-demo, dialog[open], #browse[open],
+    .variants, #purpose:not([hidden]) { display: none; }
+    .frame { width: 100%; }
+    .masthead { position: static; }
+    :root[data-level="lessons"][data-domain="rail"] .lesson[data-domain="rail"],
+    :root[data-level="lessons"][data-domain="shop"] .lesson[data-domain="shop"],
+    :root[data-level="lessons"][data-domain="studio"] .lesson[data-domain="studio"] { display: block; }
+    #journeys > div, .pair, .journey figure, .journey > p, .screen-check { break-inside: avoid; }
+    .journey-steps { display: block; }
+    .journey-steps figure { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md); margin-bottom: var(--xl); }
+    .journey-steps h4 { grid-column: 1 / -1; }
+    .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
+    .journey h3, main h2, main h2 + p, .basis-meta, .rule-statement { break-after: avoid; }
+    main details::details-content { content-visibility: visible; }
+    summary { color: inherit; break-after: avoid; list-style: none; }
+    .basis-key, .model p { break-inside: avoid; }
+    .basis a[href^="#check-"]::after, .basis a[href^="#principle-"]::after,
+    .reference a[href^="https://"]::after { content: " (" attr(href) ")"; }
+    .scene, .journey { print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="yes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/>
+    </symbol>
+    <symbol id="no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m0-6-6 6"/>
+    </symbol>
+    <symbol id="rail" viewBox="0 0 24 24">
+      <rect x="5" y="2.5" width="14" height="16" rx="4"/><path d="M5 11h14M8 6h8M9 15h.1M15 15h.1M8 18l-3 4m11-4 3 4"/>
+    </symbol>
+
+     <linearGradient id="shop-glaze">
+       <stop stop-color="#b54b2d"/><stop offset=".24" stop-color="#e78958"/>
+       <stop offset=".62" stop-color="#ca603a"/><stop offset="1" stop-color="#923921"/>
+     </linearGradient>
+     <symbol id="shop-mug" viewBox="0 0 80 80">
+       <rect width="80" height="80" rx="9" fill="#faead7"/>
+       <path d="M0 45 80 29V71Q80 80 71 80H9Q0 80 0 71Z" fill="#efd5b5"/>
+       <ellipse cx="43" cy="62" rx="31" ry="6" fill="#ab6139" opacity=".19"/>
+       <ellipse cx="37" cy="62" rx="19" ry="3.5" fill="#823c20" opacity=".24"/>
+       <path d="M52 30C75 19 74 49 51 50" stroke="#a34729" stroke-width="7" fill="none"/>
+       <path d="M54 28Q67 23 68 34" stroke="#e78655" stroke-width="2" fill="none"/>
+       <path d="M14 23H56L54 51Q53 63 35 63T16 51Z" fill="url(#shop-glaze)"/>
+       <path d="M17 55Q35 63 53 55Q50 64 35 64T17 55" fill="#cb915f"/>
+       <ellipse cx="35" cy="23" rx="21" ry="7.5" fill="#ffbb86"/>
+       <ellipse cx="35" cy="23" rx="18.5" ry="5.5" fill="#88361f"/>
+       <path d="M20 26Q34 20 51 26Q36 31 20 26" fill="#bb5532"/>
+       <path d="M19 31 20 46" stroke="#ffd29e" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+       <path d="M24 35h.1M39 33h.2M44 39h.1M26 48h.3M35 42h.1M49 48h.2M32 53h.1M23 41h.2M41 50h.1" stroke="#77321f" stroke-linecap="round" stroke-width="1.4" opacity=".65"/>
+     </symbol>
+     <symbol id="shop-lamp" viewBox="0 0 80 80">
+       <rect width="80" height="80" rx="9" fill="#eee5d5"/>
+       <path d="M0 56H80V71Q80 80 71 80H9Q0 80 0 71Z" fill="#d8b694"/>
+       <path d="M42 35H63L80 65Q54 73 25 65Z" fill="#fff0b3"/>
+       <ellipse cx="24" cy="67" rx="21" ry="3" fill="#7f522e" opacity=".25"/>
+       <path d="M19 64V32C19 5 53 5 53 24" stroke="#36443c" stroke-width="3.5" fill="none"/>
+       <path d="M19 48V64M53 19V25" stroke="#b87837" stroke-width="4"/>
+       <path d="M6 66Q6 60 19 60T32 66Z" fill="#446454"/>
+       <rect x="6" y="65" width="26" height="3" rx="1.5" fill="#233d38"/>
+       <path d="M36 36Q38 22 53 22T70 36Z" fill="#416652"/>
+       <path d="M39 34Q41 25 51 24L46 34Z" fill="#70937c"/>
+       <ellipse cx="53" cy="36" rx="17" ry="3.5" fill="#223f37"/>
+       <ellipse cx="53" cy="36.5" rx="14" ry="2" fill="#f6c266"/>
+       <path d="M48 36A5 5 0 0 0 58 36Z" fill="#fffdf1"/>
+     </symbol>
+     <symbol id="studio-wave" viewBox="0 0 280 56" preserveAspectRatio="none">
+       <path d="M0 28H280" stroke="#b59ce8"/>
+       <path stroke="#693fc0" stroke-width="2.6" stroke-linecap="round" d="
+         M2 27V29M6 26V30M10 23V33M14 20V37M18 11V43M22 5V50M26 14V42M30 8V47M34 17V37M38 21V35
+         M42 24V32M46 20V36M50 15V41M54 21V33M58 25V31M62 26V30M66 27V29M70 25V31M74 17V38M78 20V35
+         M82 12V44M86 4V52M90 10V48M94 15V40M98 7V47M102 20V37M106 12V44M110 16V39M114 22V34M118 24V32
+         M122 19V38M126 23V33M130 24V31M134 26V30M138 27V29M142 27V29M146 25V31M150 21V35M154 18V37M158 11V45
+         M162 17V39M166 7V48M170 11V44M174 19V37M178 22V34M182 18V38M186 24V33M190 26V30M194 27V29M198 26V30
+         M202 23V33M206 16V39M210 8V46M214 4V52M218 12V43M222 18V37M226 13V43M230 21V35M234 24V32M238 20V37
+         M242 15V40M246 19V36M250 24V32M254 22V34M258 25V31M262 23V33M266 25V31M270 26V30M274 27V29M278 27V29"/>
+     </symbol>
+     <linearGradient id="studio-dusk" x2="0" y2="1">
+       <stop stop-color="#231b58"/><stop offset=".39" stop-color="#8352bb"/>
+       <stop offset=".63" stop-color="#ff9d96"/><stop offset="1" stop-color="#582e8b"/>
+     </linearGradient>
+     <symbol id="studio-cover" viewBox="0 0 80 80">
+       <rect width="80" height="80" rx="8" fill="url(#studio-dusk)"/>
+       <circle cx="53" cy="26" r="16" fill="#ffc3d2" opacity=".14"/>
+       <circle cx="53" cy="26" r="10" fill="#fff0cd"/>
+       <path d="M12 11h.1M27 18h.4M32 8h.1M21 29h.1M60 9h.2M69 21h.2M40 16h.1" stroke="#f9e3ff" stroke-width="1.6" stroke-linecap="round"/>
+       <path d="M13 19 14 22 17 23 14 24 13 27 12 24 9 23 12 22Z" fill="#fff6ff"/>
+       <path d="M0 36Q15 31 31 41T60 40L80 31V49H0Z" fill="#9755a1"/>
+       <path d="M0 47 19 40 34 46 53 43 69 37 80 39V50H0Z" fill="#603489"/>
+       <path d="M0 49H80V72Q80 80 72 80H8Q0 80 0 72Z" fill="#54359e" opacity=".5"/>
+       <path d="M42 51H64M48 54H59M44 57H62M49 61H55M53 65H59" stroke="#ffccaf" stroke-width="1.4" stroke-linecap="round"/>
+       <path d="M0 39Q17 44 32 53L0 59ZM80 41 64 51 80 54Z" fill="#34205e"/>
+       <path d="M0 57 22 61 47 76 80 57V72Q80 80 72 80H8Q0 80 0 72Z" fill="#1d153f"/>
+     </symbol>
+
+    <path id="cedar" d="M0 0 9 23 5 21 15 40 10 38 21 57 14 54 26 74 17 71 31 94 4 89 4 105H-4V89L-30 95-17 72-25 74-13 53-20 57-9 37-15 40-5 21-9 23Z"/>
+    <g id="pier">
+      <path fill="#24477d" d="M-26 0H26L13 15V44H-13V15Z"/>
+      <path fill="#5785ad" d="M-14 4H26L13 15V44H0V15Z"/>
+    </g>
+    <rect id="window" width="11" height="12" rx="3" fill="#123468"/>
+    <g id="windows">
+      <use href="#window"/><use href="#window" x="18"/><use href="#window" x="36"/>
+      <use href="#window" x="54"/><use href="#window" x="72"/><use href="#window" x="90"/>
+    </g>
+    <g id="train-door">
+      <rect width="18" height="40" rx="3" fill="none" stroke="#8ca7c2" stroke-width="1.5"/>
+      <rect x="5" y="5" width="8" height="13" rx="2" fill="#173b6b"/>
+    </g>
+    <symbol id="fuji" viewBox="0 0 640 272">
+      <path fill="#bcdefb" d="M0 0H640V272H0Z"/>
+      <circle fill="#ff5936" cx="469" cy="74" r="49"/>
+      <g fill="#fff9e9">
+        <path d="M0 40H73a5 5 0 0 1 0 10h41a4 4 0 0 1 0 8H58a3 3 0 0 0 0 6h93a3 3 0 0 1 0 6H0Z"/>
+        <rect x="93" y="34" width="49" height="5" rx="2.5"/>
+        <path d="M640 61H565a6 6 0 0 0 0 12h-71a4 4 0 0 0 0 8h60a3 3 0 0 1 0 6h-25a3 3 0 0 0 0 6h111Z"/>
+        <rect x="397" y="96" width="81" height="5" rx="2.5"/>
+      </g>
+      <path d="M333 43q7-1 12 5 3-7 10-9m8-12q6-1 10 4 2-5 8-7m-8 30q5 0 8 4 2-5 7-6" fill="none" stroke="#285487" stroke-width="2.5" stroke-linecap="round"/>
+
+      <path fill="#497dcf" d="M-32 174 67 137 119 112 170 81 208 47 219 34 231 33 240 35 250 32 263 35 289 63 326 94 368 120 414 143 503 174Z"/>
+      <path fill="#2b57b2" d="M-32 174 67 137 119 112 170 81 208 47 229 36 208 77 148 130 187 105 171 128 109 174ZM180 166 227 100 210 141 225 134 212 166Z"/>
+      <path fill="#76a6ed" d="M255 35 263 35 289 63 326 94 368 120 414 143 503 174H384L305 110 338 147 284 104ZM247 67 269 120 297 151 262 131Z"/>
+      <path fill="#fffef4" d="M145 96 170 81 208 47 219 34 231 33 240 35 250 32 263 35 289 63 326 94 354 111 303 90 314 104 277 75 286 96 256 63 265 91 248 76 232 107 234 73 220 88 223 68 186 105 198 82 149 111 177 84Z"/>
+      <path fill="#cee5fc" d="M145 96 170 81 208 47 219 34 231 33 240 35 215 66 220 53 186 87 198 68ZM245 47 248 76 232 107 240 69ZM267 50 294 77 280 69Z"/>
+      <path fill="#98bef0" d="M0 98 33 105 67 123 115 133 146 145 198 161 325 151 384 125 407 122 439 108 466 116 512 101 552 110 586 94 640 88V178H0Z"/>
+      <path fill="#597ec9" d="M0 115 40 121 92 138 140 141 188 153 246 157 283 144 322 142 348 134 376 137 433 123 482 137 542 115 566 116 618 94 640 96V178H0Z"/>
+      <path fill="#2e5baa" d="M0 105 25 109 63 127 88 130 139 152 227 166H364L430 147 474 145 523 128 565 130 612 111 640 106V180H0Z"/>
+      <path fill="#8bd0ef" d="M0 163H640V272H0Z"/>
+      <path stroke="#fff7d9" stroke-width="3" d="M413 170h68m-44 8h82m-50 7h21M78 243h59m188 6h93m28 13h38m-225-3h26"/>
+      <path stroke="#4c98c9" stroke-width="4" d="M477 192h84M92 252h94m4-9h48m-136 23h70m198-4h48m7-21h79"/>
+      <path fill="#24518b" d="M536 175 561 151 598 143 640 116V272H525L548 249 563 214Z"/>
+      <g fill="#1b4471">
+        <use href="#cedar" transform="translate(568 131) scale(.6)"/>
+        <use href="#cedar" transform="translate(593 101) scale(.9)"/>
+        <use href="#cedar" transform="translate(635 84)"/>
+      </g>
+
+      <use href="#pier" x="48" y="233"/><use href="#pier" x="185" y="233"/>
+      <use href="#pier" x="322" y="233"/><use href="#pier" x="459" y="233"/>
+      <path fill="#122e58" d="M0 218H640V235H0Z"/>
+      <path fill="#5586ad" d="M0 225H640V231H0Z"/>
+      <path fill="#153260" d="M0 184H417L515 211 499 222H0Z"/>
+      <path fill="#fffff7" d="M0 163H374C413 163 422 168 452 182 480 195 525 195 540 205 549 211 538 217 518 218H0Z"/>
+      <path fill="#bed5eb" d="M0 210H485Q526 211 543 208C547 214 534 218 518 218H0Z"/>
+      <path fill="#123468" d="M398 167Q420 167 451 182L469 189 432 185Q413 183 398 167Z"/>
+      <path fill="#477fae" d="M410 169Q432 172 450 183L439 182Z"/>
+      <use href="#windows" x="19" y="176"/><use href="#windows" x="223" y="176"/>
+      <use href="#window" x="331" y="176"/><use href="#window" x="349" y="176"/>
+      <use href="#train-door" x="138" y="171"/><use href="#train-door" x="185" y="171"/>
+      <use href="#train-door" x="376" y="171"/>
+      <path fill="#174dbb" d="M0 194H401Q447 194 489 204L418 201H0ZM0 204H413L444 207H0Z"/>
+      <path stroke="#4a6487" stroke-width="4" d="M170 163V218"/>
+      <path stroke="#d9e6f0" stroke-width="2" d="M175 163V218"/>
+      <g fill="#112f54">
+        <use href="#cedar" transform="translate(12 130) scale(1.4)"/>
+        <use href="#cedar" transform="translate(53 190) scale(.84)"/>
+        <use href="#cedar" transform="translate(608 125) scale(1.4)"/>
+        <use href="#cedar" transform="translate(564 164) scale(1.05)"/>
+        <use href="#cedar" transform="translate(524 216) scale(.65)"/>
+        <path d="M0 219 38 241 83 252 138 272H0ZM640 154 607 207 566 236 523 255 474 272H640Z"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#content">Skip to content</a>
+<header class="masthead">
+  <div class="frame">
+    <div class="identity"><span>DesignVerify</span><h1>Visual guide</h1></div>
+    <a id="demos" href="../index.html">Demos</a>
+    <button id="browse-toggle" type="button" aria-controls="browse" aria-haspopup="dialog">Browse</button>
+    <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Rule index</span></button>
+    <button id="reference-back" type="button" hidden>Back</button>
+    <nav class="steps" aria-label="Examples">
+      <button id="filter-toggle" type="button" aria-controls="browse" aria-haspopup="dialog">
+        <span>Product filter</span>
+        <span id="reading-scope"></span>
+      </button>
+      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <span class="progress">
+        <span id="position"><span class="unit">Example</span> <span class="number"></span> of <span class="total"></span></span>
+      </span>
+      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </nav>
+    <span id="announcement" role="status"></span>
+  </div>
+</header>
+<div class="frame guide">
+  <main id="content" tabindex="-1">
+    <div class="context-bar">
+      <nav class="levels" aria-label="Guide contents">
+        <div class="interactive">
+          <button id="browse-rules" type="button" aria-haspopup="dialog" aria-controls="rule-index">Rule index</button>
+          <p><span id="rules-total"></span> by goal or principle</p>
+        </div>
+        <div class="interactive">
+          <span id="lessons-level">Examples</span>
+          <p><span id="examples-scope"></span> <span><span id="examples-total"></span> total</span></p>
+        </div>
+        <div>
+          <span id="screens-level"><a id="screen-link" data-level="screens" href="#FIRST_SCREEN">Screens</a></span>
+          <p><span id="screens-scope"></span> <span><span id="screens-total"></span> total</span></p>
+        </div>
+        <div>
+          <span id="journeys-level"><a id="journey-link" data-level="journeys" href="#journeys">Journeys</a></span>
+          <p><span id="journeys-total"></span> across all products</p>
+        </div>
+      </nav>
+      <nav class="domains" aria-label="Product">
+        <span id="domain-label"></span>
+        <!-- DOMAINS -->
+      </nav>
+      <label>
+        <span id="filter-label">Filter examples by product</span>
+        <span class="picker">
+          <span id="product-label" aria-hidden="true"></span>
+          <select id="product" aria-labelledby="filter-label" aria-describedby="filter-note" autocomplete="off">
+            <option value="">All products</option>
+          </select>
+        </span>
+        <span id="filter-note" hidden>Open the example to apply this filter.</span>
+      </label>
+      <label>
+        <span id="jump-kind">Element</span>
+        <span class="picker">
+          <span id="jump-label" aria-hidden="true"></span>
+          <select id="jump" autocomplete="off">
+            <option value="">Choose an element</option>
+            <option value="type">Type</option>
+            <option value="color">Color</option>
+            <option value="space">Space</option>
+            <option value="shape">Shape</option>
+            <option value="depth">Depth</option>
+            <option value="time">Time</option>
+            <option value="state">State</option>
+          </select>
+        </span>
+      </label>
+      <div class="destination">
+        <label id="pick-label" for="example">Examples</label>
+        <span class="picker">
+          <span id="selection" aria-hidden="true"></span>
+          <select id="example" autocomplete="off"></select>
+        </span>
+        <button id="go" type="button">Open example</button>
+      </div>
+    </div>
+    <p id="missing" role="status" hidden>Example not found. Showing the first example.</p>
+    <dl id="purpose" hidden>
+      <dt>Goal</dt><dd id="purpose-goal"></dd>
+      <dt>Principles</dt><dd id="purpose-principles"></dd>
+    </dl>
+    <details class="help">
+      <summary>Scope, evidence and example notes</summary>
+      <div class="basis-key">
+        <p><strong>Design scope</strong> tells you where a rule applies. <strong>Universal</strong> covers every platform and style, subject to the rule’s own conditions. Switching examples does not change the scope.</p>
+        <p>Within scope, <strong>MUST</strong> means required and <strong>SHOULD</strong> means recommended. Neither rates the evidence.</p>
+        <p><strong>Study</strong> reports observations, <strong>Derivation</strong> follows from assumptions, <strong>Standard</strong> cites a specification and <strong>Heuristic</strong> offers practical advice.</p>
+        <p>A <strong>House rule</strong> is local policy (design dogma). <strong>Local choice</strong> marks what we added to a source. <strong>Unverified</strong> means support is missing. <strong>Measure</strong> describes a local test, not a result.</p>
+        <p>Illustrations show optional ways to follow the rules. Profile-dependent numbers use the default desktop reference, not your custom product profile.</p>
+        <p>On screen with JavaScript, “Try it” lets you toggle the same control twice to see the change and reverse it. “Replay cues” shows which parts of a screen move together. Motion follows your system settings.</p>
+        <p>Static illustrations are not measurements or compliance checks.</p>
+      </div>
+    </details>
+    <details id="practice-links">
+      <summary>Try a demo</summary>
+      <a class="try-demo" data-lessons="journey state-input-preservation state-offline" href="../examples/rail.html">Try an offline rail booking</a>
+      <a class="try-demo" data-lessons="shop-journey shop-state-duplicate-submission state-duplicate-submission" href="../examples/shop.html">Try recovering a shop payment</a>
+      <a class="try-demo" data-lessons="studio-journey studio-state-progressive-failure" href="../examples/studio.html">Try recovering a studio export</a>
+      <a class="try-demo" data-lessons="shape-edge-direction" href="../examples/counterexample.html">Try tracing an ambiguous connection</a>
+      <a class="try-demo" data-lessons="shape-anchor-inset" href="../examples/route-a.html">Try connecting two ports</a>
+      <a class="try-demo" data-lessons="state-semantic-structure" href="../examples/route-b.html">Try mapping fields in a table</a>
+      <a class="try-demo" data-lessons="shape-identity-stability" href="../examples/trial-x.html#practice">Try the field mapping exercise</a>
+    </details>
+    <!-- SCREENS -->
+    <!-- JOURNEYS -->
+    <!-- LESSONS -->
+    <!-- REFERENCES -->
+  </main>
+</div>
+
+<dialog id="browse" aria-labelledby="browse-title" closedby="any">
+  <header>
+    <h2 id="browse-title">Browse</h2>
+    <button class="close" id="close-browse" type="button" aria-label="Close browse menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+  </header>
+</dialog>
+<dialog id="rule-index" aria-labelledby="index-title" closedby="any">
+  <div class="index-head">
+    <header>
+      <h2 id="index-title">Rule index</h2>
+      <button class="close" id="close-index" type="button" aria-label="Close rule index"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    </header>
+    <label for="query">Search all rules · Examples: <strong id="scope"></strong></label>
+    <input id="query" type="search" aria-describedby="query-help" autocomplete="off" spellcheck="false" autofocus>
+    <p id="query-help">Match all terms across a rule, its source labels and one example. Partial words count. Search ignores case and Latin accents.</p>
+    <div class="index-filters">
+      <label>Design goal
+        <span class="picker">
+          <span id="goal-label" aria-hidden="true">All goals</span>
+          <select id="goal" autocomplete="off">
+            <option value="">All goals</option>
+            <!-- GOALS -->
+          </select>
+        </span>
+      </label>
+      <label>Design principle
+        <span class="picker">
+          <span id="principle-label" aria-hidden="true">All principles</span>
+          <select id="principle" autocomplete="off">
+            <option value="">All principles</option>
+          </select>
+        </span>
+      </label>
+    </div>
+    <div class="index-status">
+      <p id="count" role="status"></p>
+      <button id="show-all" type="button">Show all</button>
+    </div>
+  </div>
+  <div id="matches" role="region" aria-label="Matching rules" tabindex="0">
+    <ul id="rule-list">
+      <!-- RULE_INDEX -->
+    </ul>
+    <p id="empty" hidden>Try a different word or choose Show all to browse the complete index.</p>
+  </div>
+</dialog>
+<template id="motion-mode">
+  <label><input type="checkbox" autocomplete="off">Skip animation</label>
+  <span class="motion-instant">Instant</span>
+</template>
+<template id="motion-demos">
+  <div class="motion-demo" data-domain="rail">
+    <span>Try it</span>
+    <button type="button" aria-pressed="false">
+      <svg viewBox="0 0 64 40" aria-hidden="true">
+        <g class="motion-cue">
+          <rect x="10" y="2" width="44" height="25" rx="3"/>
+          <path d="M15 8h15m-15 5h19m11-5v9m4-9v9M39 2v20" stroke-dasharray="15 0 3 2"/>
+        </g>
+        <path d="M6 21h18q8 8 16 0h18v13q0 4-4 4H10q-4 0-4-4Z" fill="currentColor"/>
+      </svg>
+      Hikari ticket
+    </button>
+    <span class="motion-state" role="status" data-on="Hikari · Seat 7A">Ticket closed</span>
+  </div>
+  <div class="motion-demo" data-domain="shop">
+    <span class="ui-label">Try it</span>
+    <button type="button" aria-expanded="false" aria-controls="shop-motion-bag">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3ZM8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <span class="motion-state" data-on="Close bag">Open bag</span>
+    </button>
+    <div class="bag-stage">
+      <svg viewBox="0 0 96 80" aria-hidden="true">
+        <ellipse cx="48" cy="60" rx="39" ry="8" fill="#e5c8aa"/>
+        <path fill="#c59a74" d="M13 43 81 31q7 5 0 12L59 63q-3 3-9 2L15 58Q5 55 13 43Z"/>
+        <path fill="#f5dbb8" d="M13 43 59 52q-5 5 0 11L15 55q-7-2-2-12Z"/>
+        <path fill="#ab7955" d="m14 42 44 8 22-19 2 4-23 21-44-8Z"/>
+        <path fill="#e7c098" d="m12 35 70-13q6 6 0 12L59 54l-46-9q-5-3-1-10Z"/>
+        <path fill="#fffaf0" d="M12 35 34 16q3-3 8-2l37 7q5 1 1 5L58 46Z"/>
+        <path fill="#f8e5ca" d="m12 35 46 11q-3 4 1 8l-46-9q-5-3-1-10Z"/>
+        <path fill="#bc5832" d="m38 41 23-23 5 1-23 23q-3 4 0 9l-5-1q-3-4 0-9Z"/>
+        <path fill="none" stroke="#bc5832" stroke-width="1.5" d="M70 20 47 43q-3 4 0 9M39 53q-2 3 0 7m5-6q-2 3 0 7"/>
+        <path stroke="#fff4e2" stroke-width="2" stroke-linecap="round" d="m61 49 3 3m1-7 3 3m1-7 3 3m1-7 3 3m1-7 3 3m1-7 3 3"/>
+      </svg>
+      <div class="ui-stack bag-notice"><b>Added to bag</b><span class="ui-sub">1 item</span></div>
+      <div class="ui-list motion-cue" id="shop-motion-bag" inert>
+        <div class="ui-row"><b>Linen towel</b><span class="ui-sub">× 1</span></div>
+        <div class="ui-row"><span>Subtotal</span><b>$16</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="motion-demo" data-domain="studio">
+    <span>Try it</span>
+    <button type="button" aria-pressed="false">
+      <svg viewBox="0 0 64 40" aria-hidden="true">
+        <path d="M2 25h60M6 21v8m5-12v16m5-13v10m5-8v6m5-12v18m5-14v10m5-7v4m5-11v18m5-16v14m5-11v8m5-6v4"/>
+        <path class="motion-cue" d="M2 13h18l7-8h17l6 5h12" fill="none" stroke="#923b15" stroke-width="3"/>
+      </svg>
+      Pitch guide
+    </button>
+    <span class="motion-state" role="status" data-on="Vocals · Pitch on">Vocals · Pitch off</span>
+  </div>
+</template>
+<script>
+  const masthead = document.querySelector('.masthead');
+  const skip = document.querySelector('.skip');
+  const browse = document.getElementById('browse');
+  const browseToggle = document.getElementById('browse-toggle');
+  const filterToggle = document.getElementById('filter-toggle');
+  const readingScope = document.getElementById('reading-scope');
+  const progress = document.querySelector('.progress');
+  const purpose = document.getElementById('purpose');
+  browse.append(document.querySelector('.context-bar'));
+  document.getElementById('close-browse').addEventListener('click', () => browse.close());
+  const domainLinks = browse.querySelector('.domains');
+  const levelLinks = browse.querySelectorAll('.levels a');
+  const levelNames = { lessons: 'Examples', screens: 'Screens', journeys: 'Journeys' };
+  const product = document.getElementById('product');
+  const jump = document.getElementById('jump');
+  const destination = browse.querySelector('.destination');
+  const picker = document.getElementById('example');
+  const go = document.getElementById('go');
+  const steps = document.querySelector('.steps');
+  const previous = document.getElementById('previous');
+  const next = document.getElementById('next');
+  const number = document.querySelector('#position .number');
+  const total = document.querySelector('#position .total');
+  const announcement = document.getElementById('announcement');
+  const missing = document.getElementById('missing');
+  const referenceBack = document.getElementById('reference-back');
+  referenceBack.addEventListener('click', () => history.back());
+
+  function collection(key, name) {
+    const chapters = new Map();
+    for (const option of jump.options) {
+      if (option.value) chapters.set(option.value, { name: option.text, items: [] });
+    }
+    return {
+      key, name, lessons: [], chapters, cases: new Map(),
+      saved: { query: '', goal: '', principle: '', scroll: 0 }
+    };
+  }
+  const allProducts = collection('', product.options[0].text);
+  const domains = new Map();
+  for (const link of domainLinks.querySelectorAll('a')) {
+    const key = link.dataset.domain;
+    domains.set(key, {
+      ...collection(key, link.textContent), link, prefix: key === 'rail' ? '#' : `#${key}-`, screens: []
+    });
+  }
+  const positions = new Map();
+  const journeys = [];
+  const catalogue = { level: 'journeys', section: document.getElementById('journeys') };
+
+  function register(position) {
+    const { section } = position;
+    position.heading = section.querySelector('h2');
+    positions.set('#' + section.id, position);
+    positions.set('#' + position.heading.id, position);
+    section.hidden = true;
+  }
+  register(catalogue);
+  // Legacy fragments are destinations, never additional examples.
+  let screenCount = 0;
+  for (const section of document.querySelectorAll('main > section')) {
+    const domain = domains.get(section.dataset.domain);
+    const { element, rule, screen } = section.dataset;
+    const chapter = domain.chapters.get(element);
+    const level = chapter ? 'lessons' : screen ? 'screens' : 'journeys';
+    const topic = section.querySelector('.kicker .topic')?.textContent;
+    const position = { domain, chapter, level, section, topic };
+    register(position);
+    if (chapter) {
+      if (!domain.cases.has(rule)) domain.cases.set(rule, []);
+      domain.cases.get(rule).push(position);
+      for (const origin of section.querySelectorAll(':scope > .example-origin')) {
+        positions.set('#' + origin.id, position);
+        positions.set('#' + origin.id + '-title', position);
+      }
+    } else {
+      position.items = screen ? domain.screens : journeys;
+      position.i = position.items.push(position) - 1;
+      if (screen) screenCount++;
+    }
+  }
+  document.getElementById('screens-total').textContent = screenCount;
+  document.getElementById('journeys-total').textContent = journeys.length;
+
+  // The continuous guide keeps a single demo menu. In reading mode put each
+  // link just after the lead, outside the illustration and its searchable text.
+  const practice = document.getElementById('practice-links');
+  for (const link of practice.querySelectorAll('a')) {
+    const path = link.getAttribute('href').split('#')[0];
+    for (const id of link.dataset.lessons.split(' ')) {
+      const position = positions.get('#' + id);
+      if (position?.section.id !== id) continue;
+      const action = link.parentElement === practice ? link : link.cloneNode(true);
+      position.demo = { action, from: `${path}?from=${encodeURIComponent(id)}` };
+      position.section.querySelector('h2 + p').after(action);
+    }
+  }
+  practice.remove();
+
+  // References are shared by all products. In the continuous guide the same
+  // fragments reveal their article via :target, including a line in the Lean file.
+  for (const heading of document.querySelectorAll('.reference [id]')) {
+    const section = heading.closest('.reference');
+    section.hidden = true;
+    positions.set('#' + heading.id, { heading, section, level: 'reference' });
+  }
+  function lookup(hash) {
+    try { return positions.get(decodeURIComponent(hash)); }
+    catch { return; } // Malformed percent escapes in an incoming fragment.
+  }
+  function address(position) {
+    return '#' + (position.level === 'reference' ? encodeURIComponent(position.heading.id) : position.section.id);
+  }
+
+  function counterpart(position, domain) {
+    if (position.chapter) {
+      const { rule, variant } = position.section.dataset;
+      const cases = domain.cases.get(rule);
+      return cases?.find(item => item.section.dataset.variant === variant) ?? cases?.[0];
+    }
+    const key = address(position).slice(position.domain.prefix.length);
+    return positions.get(domain.prefix + key);
+  }
+
+  function showContents(position, listing) {
+    const { domain, level } = position;
+    let available = 0;
+    for (const target of domains.values()) {
+      const item = !listing && counterpart(position, target);
+      target.link.hidden = !item;
+      if (item) available++;
+      if (item && target !== domain) target.link.href = address(item);
+      else target.link.removeAttribute('href');
+      if (item && target === domain) target.link.setAttribute('aria-current', 'true');
+      else target.link.removeAttribute('aria-current');
+    }
+    domainLinks.hidden = available < 2;
+    const topic = position.chapter ? 'rule' : level === 'screens' ? 'screen topic' : 'challenge';
+    document.getElementById('domain-label').textContent = `Switch product now · same ${topic}`;
+    // Keep the contents in a fixed order. The active level is a label;
+    // the link it replaces leads back to the last comparison.
+    for (const link of levelLinks) {
+      const back = level === link.dataset.level;
+      const destination = back ? 'lessons' : link.dataset.level;
+      let item;
+      if (back) {
+        const saved = lookup(history.state?.example);
+        item = saved?.chapter ? counterpart(saved, domain) ?? saved : domain.lessons[0] ?? firstLesson;
+      } else item = destination === 'journeys' ? catalogue : domain.screens[0];
+      link.href = address(item);
+      link.textContent = back && item.domain !== domain ? `Examples · ${item.domain.name}` : levelNames[destination];
+      link.classList.toggle('back', back);
+      const slot = document.getElementById(destination + '-level');
+      if (link.parentElement !== slot) {
+        slot.removeAttribute('aria-current');
+        slot.replaceChildren(link);
+      }
+    }
+    const active = level === 'reference' ? 'lessons' : level;
+    const label = document.getElementById(active + '-level');
+    label.textContent = levelNames[active];
+    if (level === 'reference') label.removeAttribute('aria-current');
+    else label.setAttribute('aria-current', 'true');
+  }
+
+  let current, scope, pages, cursor, renderedHash;
+  let returnLink;
+  function showPosition(position, focusHeading = false, traversal = false) {
+    if (browse.open) browse.close();
+    // Escape can queue a dialog close event that arrives after Back restores the link.
+    opener = null;
+    if (index.open) index.close();
+    renderedHash = location.hash;
+    missing.hidden = !!position || !renderedHash;
+    position ??= firstLesson;
+    const lastDomain = current?.domain;
+    const reference = position.level === 'reference';
+    const listing = position === catalogue || reference;
+    // Keep the opening context for Browse and the index even after a reload.
+    if (listing) position.domain = domains.get(history.state?.domain) ?? firstLesson.domain;
+    const { domain, chapter, level, section, heading, topic } = position;
+    const switched = lastDomain !== domain;
+    const selected = history.state?.product === domain.key ? domain : allProducts;
+    const scopeChanged = scope !== selected;
+    scope = selected;
+    pages = chapter ? scope.lessons : position.items;
+    cursor = chapter && scope === allProducts ? position.allIndex : position.i;
+    const label = chapter?.name ?? topic;
+    const unit = chapter ? 'example' : level === 'screens' ? 'screen' : 'journey';
+    const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
+      : listing ? heading.textContent : `${heading.textContent} — ${label} / ${domain.name}`;
+    document.title = `${title} · Visual guide · DesignVerify`;
+    skip.href = '#' + heading.id;
+    if (position.demo) {
+      const { action, from } = position.demo;
+      action.href = from + (scope.key ? `&product=${scope.key}` : '') + action.hash;
+    }
+    if (switched) {
+      document.documentElement.dataset.domain = domain.key;
+      document.getElementById('screens-scope').textContent = `${domain.screens.length} in ${domain.name}`;
+    }
+    product.value = scope.key;
+    if (scopeChanged) document.getElementById('scope').textContent = scope.name;
+    document.documentElement.dataset.level = level;
+    if (!reference && (scopeChanged || level !== current?.level || (switched && level === 'screens'))) {
+      const name = levelNames[level];
+      const range = chapter ? scope : level === 'screens' ? domain : allProducts;
+      filterToggle.hidden = !chapter;
+      (chapter ? filterToggle : progress).append(readingScope);
+      readingScope.textContent = range.name;
+      steps.setAttribute('aria-label', range === allProducts ? `${name} across all products` : `${name} in ${range.name}`);
+      document.querySelector('#position .unit').textContent = name.slice(0, -1);
+      previous.setAttribute('aria-label', `Previous ${unit}`);
+      next.setAttribute('aria-label', `Next ${unit}`);
+    }
+    if (current && current !== position) current.section.hidden = true;
+    current = position;
+    section.hidden = false;
+    if (chapter) {
+      const rule = rules.get(section.dataset.rule);
+      document.getElementById('purpose-goal').textContent = goals.get(rule.goalID);
+      document.getElementById('purpose-principles').textContent = rule.names;
+      section.querySelector('.basis').before(purpose);
+      purpose.hidden = false;
+    }
+    showContents(position, listing);
+    // Return to the precise link, even for a principle repeated in several steps.
+    const restore = traversal && returnLink && section.contains(returnLink) ? returnLink : null;
+    const origin = reference && lookup(history.state?.from);
+    const link = origin && origin.section.querySelectorAll('a')[history.state.link];
+    returnLink = link && lookup(link.hash) === position ? link : null;
+    referenceBack.hidden = !returnLink;
+    steps.hidden = listing;
+    number.textContent = listing ? '' : cursor + 1;
+    total.textContent = listing ? '' : pages.length;
+    previous.disabled = listing || cursor === 0;
+    next.disabled = listing || cursor === pages.length - 1;
+    announcement.textContent = listing || focusHeading ? '' : `${domain.name}, ${label}, ${unit} ${cursor + 1} of ${pages.length}: ${heading.textContent}`;
+    const target = focusHeading || reference ? restore ?? heading : null;
+    if (target) {
+      if (restore) restore.closest('details')?.setAttribute('open', '');
+      sizeMasthead();
+      target.focus({ preventScroll: true });
+    }
+    // A pending fragment scroll can run during layout when the pager reappears.
+    window.scrollTo(0, 0);
+    target?.scrollIntoView({ block: heading.dataset.location ? 'start' : 'nearest' });
+  }
+
+  function navigate(position, focusHeading, link, filter = scope) {
+    const hash = address(position);
+    if (location.hash !== hash || filter !== scope) {
+      // Exact links win over an explicit filter. An unfiltered reader stays unfiltered.
+      const state = { product: filter.key };
+      if (!position.chapter) state.example = current.chapter ? address(current) : history.state?.example;
+      if (position === catalogue || position.level === 'reference') state.domain = current.domain.key;
+      else if (filter !== allProducts) state.product = position.domain.lessons.length ? position.domain.key : '';
+      if (position.level === 'reference') {
+        state.from = address(current);
+        state.link = Array.prototype.indexOf.call(current.section.querySelectorAll('a'), link);
+      }
+      history.pushState(state, '', hash);
+    }
+    showPosition(position, focusHeading);
+  }
+
+  previous.addEventListener('click', () => navigate(pages[cursor - 1], cursor === 1));
+  next.addEventListener('click', () => navigate(pages[cursor + 1], cursor === pages.length - 2));
+  function restorePosition() {
+    showPosition(lookup(location.hash), true, true);
+  }
+  window.addEventListener('hashchange', restorePosition);
+  window.addEventListener('popstate', () => {
+    // A filter change on the same example has no hashchange event.
+    if (renderedHash === location.hash) restorePosition();
+  });
+
+  // Preview the product, chapter and exact case together. Only opening the selection commits them.
+  let optionsFor, browseOpener;
+  function previewScope() {
+    return domains.get(product.value) ?? allProducts;
+  }
+  function showSelection() {
+    document.getElementById('selection').textContent = picker.selectedOptions[0].text;
+  }
+  function previewElement(preview) {
+    document.getElementById('jump-label').textContent = jump.selectedOptions[0].text;
+    const selected = previewScope();
+    const chapter = selected.chapters.get(jump.value);
+    destination.hidden = !chapter && current.level !== 'screens';
+    if (destination.hidden) return;
+    const items = chapter?.items ?? current.items;
+    if (items !== optionsFor) {
+      optionsFor = items;
+      const name = chapter ? `Examples in ${chapter.name} (${items.length})` : levelNames.screens;
+      document.getElementById('pick-label').textContent = name;
+      go.textContent = chapter ? 'Open example' : 'Open screen';
+      picker.setAttribute('aria-label', `${name}: ${chapter ? selected.name : current.domain.name}`);
+      picker.replaceChildren();
+      for (const item of items) {
+        const title = item.heading.textContent;
+        const context = chapter && selected === allProducts ? item.domain.name : item.topic;
+        picker.add(new Option(context ? `${context} — ${title}` : title, item.section.id));
+      }
+    }
+    if (!chapter) preview = current;
+    else if (preview.section.dataset.element !== jump.value) preview = items[0];
+    else if (selected !== allProducts && selected !== preview.domain) preview = counterpart(preview, selected) ?? items[0];
+    picker.value = preview.section.id;
+    showSelection();
+  }
+  function previewProduct(preview) {
+    const selected = previewScope();
+    document.getElementById('product-label').textContent = selected.name;
+    document.getElementById('filter-note').hidden = selected === scope;
+    document.getElementById('examples-scope').textContent = selected === allProducts
+      ? selected.name : `${selected.lessons.length} in ${selected.name}`;
+    const examples = !!current.chapter || selected !== scope;
+    const screens = !examples && current.level === 'screens';
+    document.getElementById('jump-kind').textContent = screens ? 'Screen or example element' : 'Element';
+    jump.options[0].text = screens ? 'Whole screens' : 'Choose an element';
+    for (const option of jump.options) {
+      option.hidden = option.disabled = option.value ? !selected.chapters.get(option.value).items.length : examples;
+    }
+    if (jump.selectedOptions[0].disabled) jump.value = selected.lessons[0].section.dataset.element;
+    previewElement(preview);
+  }
+  function openBrowse(event) {
+    browseOpener = event.currentTarget;
+    product.value = scope.key;
+    jump.value = current.section.dataset.element ?? '';
+    previewProduct(current);
+    browse.showModal();
+    if (browseOpener === filterToggle) product.focus();
+  }
+  browseToggle.addEventListener('click', openBrowse);
+  filterToggle.addEventListener('click', openBrowse);
+  product.addEventListener('change', () => previewProduct(destination.hidden ? current : lookup('#' + picker.value)));
+  jump.addEventListener('change', () => previewElement(current));
+  picker.addEventListener('change', showSelection);
+  go.addEventListener('click', () => navigate(lookup('#' + picker.value), true, null, previewScope()));
+
+  const index = document.getElementById('rule-index');
+  const closeIndex = document.getElementById('close-index');
+  const query = document.getElementById('query');
+  const goal = document.getElementById('goal');
+  const goalLabel = document.getElementById('goal-label');
+  const goals = new Map();
+  for (const option of goal.options) goals.set(option.value, option.textContent);
+  const principle = document.getElementById('principle');
+  const principleLabel = document.getElementById('principle-label');
+  const principles = new Map([['', principle.options[0].text]]);
+  const showAll = document.getElementById('show-all');
+  const matches = document.getElementById('matches');
+  // In the continuous, script-free guide the key introduces all the examples.
+  matches.prepend(document.querySelector('main > .help'));
+  const count = document.getElementById('count');
+  const empty = document.getElementById('empty');
+  function fold(text) {
+    return text.toLowerCase().normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC');
+  }
+
+  // Follow the same links as the reader. Index citation labels, never the
+  // claims, limits, proof text or URL destinations behind those labels.
+  function sourcesFor(section) {
+    const sources = [];
+    function addSources(container, kind) {
+      for (const link of container.querySelectorAll('a[href^="#evidence-"]')) {
+        const source = lookup(link.hash);
+        source.names ??= fold(source.heading.textContent + ' ' +
+          source.section.querySelector('.citation').textContent.replace(/\b(?:\w+:\/\/|www\.)\S+/gi, ''));
+        sources.push({ text: source.names, hint: `${kind} source: ${source.heading.textContent}` });
+      }
+    }
+    addSources(section, 'Rule');
+    for (const link of section.querySelectorAll('a[href^="#check-"], a[href^="#principle-"]')) {
+      const kind = link.hash.startsWith('#check-') ? 'check' : 'diagnostic';
+      addSources(lookup(link.hash).section, `${link.textContent} ${kind}`);
+    }
+    return sources;
+  }
+
+  const rules = new Map();
+  for (const row of document.querySelectorAll('#rule-list li')) {
+    const id = row.querySelector('code').textContent;
+    const goalID = row.dataset.goal;
+    const link = row.querySelector('a');
+    // One reading order: rule index, then product, then the real variants.
+    const cases = [];
+    const chapter = allProducts.chapters.get(row.dataset.element);
+    for (const domain of domains.values()) {
+      const local = domain.cases.get(id);
+      if (!local) continue;
+      for (const item of local) {
+        item.i = domain.lessons.push(item) - 1;
+        item.allIndex = allProducts.lessons.push(item) - 1;
+        item.chapter.items.push(item);
+        chapter.items.push(item);
+        cases.push(item);
+      }
+    }
+    allProducts.cases.set(id, cases);
+    const first = cases[0];
+    const basis = first.section.querySelector('.basis');
+    const principleIDs = Array.from(basis.querySelectorAll('a[href^="#principle-"]'), ref => {
+      const heading = lookup(ref.hash).heading;
+      const key = heading.id.slice('principle-'.length);
+      principles.set(key, heading.textContent);
+      return key;
+    });
+    const names = principleIDs.map(key => principles.get(key)).join(', ');
+    const hint = document.createElement('small');
+    row.append(hint);
+    rules.set(id, {
+      row, id, hint, goalID, principleIDs, names, first, basis, link, title: link.querySelector('span'),
+      text: fold([row.dataset.element, goalID, goals.get(goalID), id, names, ...principleIDs,
+        row.querySelector('.obligation').textContent.replace(': ', ':'), row.querySelector('.source-kind').textContent,
+        row.querySelector('p').textContent].join(' '))
+    });
+  }
+  const firstLesson = allProducts.lessons[0];
+  document.getElementById('examples-total').textContent = allProducts.lessons.length;
+  for (const domain of domains.values()) {
+    if (domain.lessons.length) product.add(new Option(domain.name, domain.key));
+    for (const [element, chapter] of domain.chapters) {
+      positions.set(domain.prefix + element, chapter.items[0] ?? allProducts.chapters.get(element).items[0]);
+    }
+  }
+  for (const [key, name] of Array.from(principles).sort((a, b) => a[1].localeCompare(b[1]))) {
+    if (key) principle.add(new Option(name, key));
+  }
+  document.getElementById('rules-total').textContent = rules.size;
+
+  function pointTo(rule, example) {
+    if (rule.target === example) return;
+    rule.target = example;
+    rule.link.href = address(example);
+    rule.link.firstChild.data = `View ${example.domain.name} example`;
+    rule.title.textContent = example.heading.textContent;
+  }
+
+  let opener;
+  let exactID;
+  let lastMatch;
+  function searchTerms(text) {
+    return fold(text.trim()).split(/\s+/);
+  }
+
+  function exampleText(section) {
+    const parts = section.querySelectorAll(':scope > h2, :scope > p, .pair figcaption, .pair .sample');
+    const { domain, rule, variant } = section.dataset;
+    const key = variant ? `${rule}--${variant} ` : '';
+    return fold(domains.get(domain).name + ' ' + key + Array.from(parts, part => part.textContent).join(' '));
+  }
+  function searchMatch(rule, words, filters, hints) {
+    if (filters.goal && rule.goalID !== filters.goal) return;
+    if (filters.principle && !rule.principleIDs.includes(filters.principle)) return;
+    const cases = scope.cases.get(rule.id);
+    let caseWords;
+    for (const word of words) {
+      if (rule.text.includes(word)) continue;
+      rule.sources ??= sourcesFor(rule.basis);
+      const source = rule.sources.find(item => item.text.includes(word));
+      if (source) hints?.add(source.hint);
+      else if (!cases) return;
+      else (caseWords ??= []).push(word);
+    }
+    if (!cases) hints?.add(`No ${scope.name} example`);
+    if (!caseWords) return cases?.[0] ?? rule.first;
+    // One comparison must supply every remaining term, even across all products.
+    hints?.add('Match in example');
+    return cases.find(example => {
+      example.text ??= exampleText(example.section);
+      return caseWords.every(word => word === example.section.id || example.text.includes(word));
+    });
+  }
+
+  function filterRules(id, offset = 0) {
+    exactID = id;
+    const saved = scope.saved;
+    if (id) {
+      goal.value = rules.get(id).goalID;
+      principle.value = '';
+    } else {
+      saved.query = query.value;
+      saved.goal = goal.value;
+      saved.principle = principle.value;
+      saved.scroll = offset;
+    }
+    const words = id ? null : searchTerms(query.value);
+    const hints = new Set();
+    let shown = 0;
+    lastMatch = null;
+    for (const rule of rules.values()) {
+      hints.clear();
+      const example = id ? rule.id === id && current : searchMatch(rule, words, saved, hints);
+      rule.row.hidden = !example;
+      if (example) {
+        pointTo(rule, example);
+        rule.hint.hidden = !hints.size;
+        if (hints.size) rule.hint.textContent = Array.from(hints).join(' · ');
+        lastMatch = rule.link;
+        shown++;
+      }
+    }
+    count.textContent = shown ? `${shown} of ${rules.size} rules` : 'No matching rules';
+    empty.hidden = shown !== 0;
+    goalLabel.textContent = goals.get(goal.value);
+    principleLabel.textContent = principles.get(principle.value);
+    showAll.disabled = !query.value && !goal.value && !principle.value;
+    // On short screens the dialog itself scrolls. Don't scroll a live filter out of view.
+    matches.scrollTop = offset;
+  }
+
+  // Either the dialog or its results scroll. Keep the last visible position
+  // even in browsers that don't fire beforetoggle when a dialog closes.
+  function rememberScroll() {
+    if (index.open && !exactID && index.clientHeight) {
+      scope.saved.scroll = Math.max(0, matches.scrollTop + index.scrollTop);
+    }
+  }
+  index.addEventListener('scroll', rememberScroll, true);
+  index.addEventListener('beforetoggle', rememberScroll);
+
+  function openIndex(button) {
+    opener = button;
+    const id = button.dataset.rule;
+    const saved = scope.saved;
+    query.value = id || saved.query;
+    if (!id) {
+      goal.value = saved.goal;
+      principle.value = saved.principle;
+    }
+    index.showModal();
+    query.focus();
+    query.select();
+    filterRules(id, id ? 0 : saved.scroll);
+    index.scrollTop = id ? 0 : saved.scroll;
+    // On short screens the search field can be above the restored results.
+    if (index.scrollTop > 0) {
+      const { top, bottom } = index.getBoundingClientRect();
+      if (query.getBoundingClientRect().top < top) {
+        for (const { row, link } of rules.values()) {
+          if (row.hidden) continue;
+          const rect = link.getBoundingClientRect();
+          if (rect.top >= top && rect.bottom <= bottom) {
+            link.focus({ preventScroll: true });
+            return;
+          }
+        }
+        matches.focus({ preventScroll: true });
+      }
+    }
+  }
+  for (const button of document.querySelectorAll('#open-index, .rule')) {
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', index.id);
+    if (button.dataset.rule) button.setAttribute('aria-label', `${button.dataset.rule} — open in rule index`);
+    button.addEventListener('click', () => openIndex(button));
+  }
+  document.getElementById('browse-rules').addEventListener('click', () => {
+    browse.close();
+    openIndex(browseOpener);
+  });
+  query.addEventListener('input', () => filterRules());
+  for (const filter of [goal, principle]) {
+    filter.addEventListener('change', () => {
+      if (exactID) query.value = '';
+      filterRules();
+    });
+  }
+  index.addEventListener('keydown', event => {
+    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'Escape' && event.target === query) {
+      // Dismiss the dialog rather than clearing the native search field.
+      event.preventDefault();
+      index.close();
+    } else if (event.key === 'Tab') {
+      const last = lastMatch ?? matches.querySelector('summary');
+      if (event.target === (event.shiftKey ? closeIndex : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : closeIndex).focus();
+      }
+    }
+  });
+  showAll.addEventListener('click', () => {
+    query.value = '';
+    goal.value = '';
+    principle.value = '';
+    filterRules();
+    query.focus();
+  });
+  closeIndex.addEventListener('click', () => index.close());
+  index.addEventListener('close', () => {
+    if (!opener || index.open) return;
+    opener.focus({ preventScroll: true });
+    const { top, bottom } = opener.getBoundingClientRect();
+    if (top < 0 || bottom > innerHeight || (opener.dataset.rule && top < masthead.getBoundingClientRect().bottom)) {
+      opener.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const position = lookup(link.hash);
+    if (!position) return;
+    event.preventDefault();
+    if (link === skip) {
+      current.heading.focus({ preventScroll: true });
+      current.heading.scrollIntoView({ block: 'start' });
+    } else {
+      navigate(position, true, link);
+    }
+  });
+
+  for (const pair of document.querySelectorAll('[data-screen="restraint"] .pair')) {
+    const demo = document.createElement('div');
+    demo.className = 'cue-demo';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'replay';
+    button.textContent = 'Replay cues';
+    pair.before(demo);
+    demo.append(button, pair);
+    button.addEventListener('click', () => {
+      pair.classList.add('replaying');
+      for (const cue of pair.getAnimations({ subtree: true })) cue.currentTime = 0;
+    });
+    const reset = () => pair.classList.remove('replaying');
+    pair.addEventListener('animationend', reset);
+    pair.addEventListener('animationcancel', reset);
+  }
+
+  const demos = document.getElementById('motion-demos').content;
+  const motionMode = document.getElementById('motion-mode').content;
+  for (const lesson of document.querySelectorAll('.lesson[data-rule="time-motion"]:not([data-variant])')) {
+    const demo = demos.querySelector(`[data-domain="${lesson.dataset.domain}"]`);
+    const button = demo.querySelector('button');
+    const state = demo.querySelector('.motion-state');
+    const off = state.textContent;
+    const drawer = demo.querySelector('.bag-stage .motion-cue');
+    const notice = demo.querySelector('.bag-notice');
+    const attribute = drawer ? 'aria-expanded' : 'aria-pressed';
+    button.addEventListener('click', () => {
+      const on = button.getAttribute(attribute) === 'false';
+      button.setAttribute(attribute, on);
+      state.textContent = on ? state.dataset.on : off;
+      if (drawer) {
+        drawer.inert = !on;
+        notice.inert = on;
+      }
+    });
+    demo.append(motionMode.cloneNode(true));
+    if (drawer) {
+      // Index the static example before adding the live controls inside the card.
+      positions.get('#' + lesson.id).text = exampleText(lesson);
+      lesson.querySelector('.do .sample').append(demo);
+    } else {
+      lesson.querySelector('.do .scene').append(demo);
+    }
+  }
+
+  // Launch instructions belong to this entry only, not to copied lesson links.
+  const initial = lookup(location.hash);
+  const launch = new URL(location.href);
+  const findRules = launch.searchParams.get('find') === 'rules';
+  const requestedProduct = launch.searchParams.get('product');
+  if (findRules || requestedProduct !== null) {
+    if (findRules) launch.searchParams.delete('find');
+    launch.searchParams.delete('product');
+    const state = requestedProduct && initial?.domain?.key === requestedProduct && initial.domain.lessons.length
+      ? { ...history.state, product: requestedProduct } : history.state;
+    history.replaceState(state, '', launch);
+  }
+  document.documentElement.classList.add('browsing');
+  showPosition(initial);
+  function sizeMasthead() {
+    document.documentElement.style.setProperty('--bar-height', `${masthead.offsetHeight}px`);
+  }
+  // The browser can scroll to an initial fragment before the first resize callback.
+  sizeMasthead();
+  new ResizeObserver(sizeMasthead).observe(masthead);
+
+  // Hand off just this guide's general search to a same-tab reload.
+  const indexKey = `design-verify:index:v4:${location.pathname}`;
+  function publicQuery(filters) {
+    const text = filters.query;
+    if (typeof text !== 'string' || text.length > 128 || /[\u0000-\u001f\u007f]/.test(text)) return false;
+    if (!text) return true;
+    const words = searchTerms(text);
+    if (!words[0]) return false;
+    for (const rule of rules.values()) if (searchMatch(rule, words, filters)) return true;
+    return false;
+  }
+
+  window.addEventListener('pagehide', () => {
+    rememberScroll();
+    const { saved } = scope;
+    const safe = publicQuery(saved);
+    const state = {
+      product: scope.key, open: index.open && !exactID,
+      goal: goals.has(saved.goal) ? saved.goal : '',
+      principle: principles.has(saved.principle) ? saved.principle : '',
+      query: safe ? saved.query : '', scroll: safe ? saved.scroll : 0
+    };
+    try {
+      if (state.open || state.goal || state.principle || state.query || state.scroll) sessionStorage.setItem(indexKey, JSON.stringify(state));
+      else sessionStorage.removeItem(indexKey);
+    } catch { /* Storage may be blocked or full. */ }
+  });
+
+  window.addEventListener('pageshow', () => {
+    if (findRules) openIndex(document.getElementById('open-index'));
+    const reload = !findRules && performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    let state;
+    try {
+      const raw = reload && sessionStorage.getItem(indexKey);
+      sessionStorage.removeItem(indexKey);
+      if (!raw || raw.length > 1024) return;
+      state = JSON.parse(raw);
+    } catch { return; }
+    if (state?.product !== scope.key || typeof state.open !== 'boolean' ||
+        Object.keys(state).length !== 6 || !goals.has(state.goal) || !principles.has(state.principle) ||
+        !Number.isFinite(state.scroll) || state.scroll < 0 || !publicQuery(state)) return;
+    scope.saved = { query: state.query, goal: state.goal, principle: state.principle, scroll: state.scroll };
+    if (state.open) openIndex(document.getElementById('open-index'));
+  }, { once: true });
+</script>
+</body>
+</html>

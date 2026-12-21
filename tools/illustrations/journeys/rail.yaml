@@ -1,0 +1,73 @@
+title: "Keep two seats together through a disconnect"
+lead: "Book seats 8A and 8B in Car 4 from Tokyo to Kyoto. The connection drops before the request leaves the device."
+steps:
+  - title: "Recover the draft"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
+        <div class="ui-stack"><b class="ui-bad">Offline · Request not sent</b><span>No seats held. Nothing queued.</span></div>
+        <div class="ui-panel ui-stack">
+          <span><b>Draft</b> · 14 May · 09:12</span>
+          <div class="ui-row"><b>Car 4 · 8A, 8B</b><span class="ui-secondary">Edit pair</span></div>
+        </div>
+        <div class="ui-stack"><b>Pass PIN not saved</b><span>When you’re back online, re-enter your PIN to check both seats.</span></div>
+      </div>
+    why: "The rider can still edit both seat choices, but the draft contains neither the pass PIN nor a request waiting to buy tickets."
+    rule: "state-input-preservation"
+  - title: "Recheck before paying"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
+        <div class="ui-stack"><span>Online · Pass PIN accepted</span><b class="ui-good">Both seats available</b></div>
+        <div class="ui-panel ui-stack">
+          <span>14 May · 09:12</span>
+          <div class="ui-row"><b>Car 4 · 8A, 8B</b><span class="ui-secondary">Edit pair</span></div>
+          <div class="ui-row"><span>2 × ¥3,100</span><b>¥6,200 total</b></div>
+        </div>
+        <div class="ui-stack"><b>No refunds after payment</b><div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay ¥6,200</span></div></div>
+      </div>
+    why: "After the rider re-enters the PIN, the fresh seat check leads to a review, not a charge, so there’s still time to edit or cancel."
+    rule: "state-consequences"
+  - title: "Match the booking on return"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>My trips</span></div>
+        <div class="ui-row"><b>1 booking</b><span class="ui-good">Confirmed</span></div>
+        <div class="ui-box ui-stack" style="border-top:4px solid var(--blue)">
+          <b class="ui-title">Tokyo → Kyoto</b>
+          <span>14 May · 09:12</span>
+          <b>Car 4 · 8A, 8B</b>
+          <div class="ui-row" style="border-top:1px dashed #71829d;padding-top:8px;margin-top:4px"><span>Booking #41</span><b>Paid ¥6,200</b></div>
+        </div>
+        <span class="ui-action">View tickets for #41</span>
+      </div>
+    why: "After Pay, the rider can match the departure, car, seats and fare to the review, then open the tickets for booking #41."
+    rule: "state-stable-nouns"
+risk: "If 8B disappears during an edit, a stale review could sell the wrong pair. Either layout must recheck both seats, stop on a mismatch and show the revised pair and fare before Pay."
+question: "In the draft, should each seat get an Edit button, or should the pair share one?"
+options:
+  - title: "Edit beside each seat"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Car 4 · 2 seats</b></div>
+        <div class="ui-list">
+          <div class="ui-row"><div class="ui-stack"><b>8A</b><span class="ui-sub">Window</span></div><span class="ui-action">Edit 8A</span></div>
+          <div class="ui-row"><div class="ui-stack"><b>8B</b><span class="ui-sub">Middle</span></div><span class="ui-action">Edit 8B</span></div>
+        </div>
+      </div>
+    why: "A rider changing only 8B can go straight to it, but moving both companions takes two trips to the seat map."
+    rule: "state-target-placement"
+  - title: "Open one map for the pair"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Car 4 · 2 seats</b></div>
+        <div class="ui-grid" style="text-align:center">
+          <div class="ui-panel ui-stack" style="border-bottom:4px solid var(--blue)"><b>8A</b><span>Window</span></div>
+          <div class="ui-panel ui-stack" style="border-bottom:4px solid var(--blue)"><b>8B</b><span>Middle</span></div>
+        </div>
+        <div class="ui-row"><span class="ui-action">Edit pair</span><span class="ui-sub">Move one or both</span></div>
+      </div>
+    why: "One prominent action opens both seats together, but a rider changing just 8B must pick it on the map first."
+    rule: "state-primary-actions"
+choice: "Start with Edit pair if companions usually move together and separating them would spoil the trip. That assumes paired changes outnumber single-seat fixes."
+check: "In each layout, try moving only 8B and then moving both, by keyboard and pointer. Count wrong-seat starts and time each correct review. Switch to separate buttons if they save time across the observed mix of edits without more wrong starts or split pairs. Make 8B unavailable during an edit and check that the old pair can’t be bought. In separate trials, verify that Cancel costs nothing and Pay yields one matching booking and charge."

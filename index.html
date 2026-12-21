@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demos · DesignVerify</title>
+  <link rel="stylesheet" href="examples/demos.css">
+</head>
+<body class="demo home">
+  <header class="demo-head">
+    <a class="skip" href="#main">Skip to main content</a>
+    <nav class="demo-nav" aria-label="Site">
+      <span class="demo-brand">DesignVerify</span>
+      <a href="views/examples.html?find=rules">Find a rule</a>
+      <a class="guide-cta" href="views/examples.html">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M12 6v14M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Z"/>
+        </svg>
+        Visual guide
+      </a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>Try a task</h1>
+    <p>See design rules in action. Practice offline with no real bookings or payments.</p>
+    <noscript><p>Interactive tasks need JavaScript. You can still read the visual guide.</p></noscript>
+
+    <nav class="destinations" aria-label="Practice tasks">
+      <a href="examples/rail.html" data-product="rail">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <path d="M14 96h132"/>
+            <g id="seat">
+              <path d="M34 84v12m28-12v12"/>
+              <rect x="24" y="16" width="48" height="66" rx="11" fill="var(--surface)"/>
+              <path d="M35 16h26v10a5 5 0 0 1-5 5H40a5 5 0 0 1-5-5Z" fill="currentColor"/>
+              <rect x="24" y="63" width="48" height="21" rx="7" fill="var(--tint)"/>
+              <path d="M26 76h44"/>
+              <rect x="19" y="56" width="9" height="21" rx="4" fill="var(--surface)"/>
+              <rect x="68" y="56" width="9" height="21" rx="4" fill="var(--surface)"/>
+            </g>
+            <use href="#seat" x="64"/>
+            <g fill="currentColor" stroke="none" font-size="16" font-weight="700" text-anchor="middle">
+              <text x="48" y="53">8A</text><text x="112" y="53">8B</text>
+            </g>
+          </svg>
+        </span>
+        <div class="caption"><h2>Rail</h2><p>Keep two seats together after going offline.</p></div>
+      </a>
+      <a href="examples/shop.html" data-product="shop">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <path d="M21 96h115"/>
+            <path fill="var(--surface)" fill-rule="evenodd" d="M98 35h15a20 20 0 0 1 0 40H98ZM98 44h15a11 11 0 0 1 0 22H98Z"/>
+            <path fill="var(--surface)" d="M35 26h70l-5 54c-2 21-58 21-60 0Z"/>
+            <ellipse cx="70" cy="26" rx="35" ry="9" fill="var(--tint)"/>
+            <path d="M45 28q25-8 50 0"/>
+            <circle cx="57" cy="52" r="5" fill="currentColor"/>
+            <path d="M39 66c26 0 33-21 63-14"/>
+            <path d="M40 76c22-15 43 4 61-14l-1 13c-13 14-44-3-60 9Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <div class="caption"><h2>Online shop</h2><p>Order two mugs for pickup and pay only once.</p></div>
+      </a>
+      <a href="examples/studio.html" data-product="studio">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <path d="M10 58h140" stroke-opacity=".35"/>
+            <path stroke-width="4" d="M14 54v8m7-17v26m7-35v44m7-54v64m7-48v32m7-24v16m7-23v30m7-44v58m7-66v74m7-59v44m7-30v15"/>
+            <path stroke-width="4" stroke-opacity=".55" d="M100 47v22m7-33v44m7-51v58m7-46v34m7-24v14m7-22v30m7-20v10"/>
+            <path d="M92 22v76M86 14h12v5l-6 6-6-6Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <div class="caption"><h2>Audio studio</h2><p>Resume a paused export and compare two WAVs.</p></div>
+      </a>
+      <a href="examples/counterexample.html" data-product="mapping">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <g id="fields">
+              <rect x="10" y="16" width="50" height="54" rx="6" fill="var(--surface)"/>
+              <path d="M10 30v-8a6 6 0 0 1 6-6h38a6 6 0 0 1 6 6v8Z" fill="currentColor"/>
+              <path d="M20 41h25M20 58h16"/>
+              <path d="M11 50h48" stroke-opacity=".3"/>
+            </g>
+            <use href="#fields" x="90" y="26"/>
+            <path d="M60 41c27 0 11 43 39 43m-7-7 7 7-7 7"/>
+            <circle cx="60" cy="41" r="4" fill="currentColor"/>
+          </svg>
+        </span>
+        <div class="caption"><h2>Field mapping</h2><p>Spot unclear links, then make and undo one.</p></div>
+      </a>
+    </nav>
+
+    <nav class="reading" aria-labelledby="learn">
+      <strong id="learn">In the visual guide</strong>
+      <a href="views/examples.html#screen-economy">Compare screens</a>
+      <a href="views/examples.html#journeys">Follow worked journeys</a>
+    </nav>
+  </main>
+</body>
+</html>

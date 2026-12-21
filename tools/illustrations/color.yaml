@@ -1,0 +1,271 @@
+- id: color-contrast
+  title: "Check the colours after blending"
+  lead: "A rider tabs through departures printed in translucent black on a white screen."
+  do: |-
+    <div class="sample ui" style="background:#fff">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto departures</span></div>
+      <div class="ui-row" style="margin:5px;padding:8px 12px;border-radius:6px;outline:3px solid #00000077;outline-offset:2px;color:#00000077">
+        <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">07:42</b><span style="color:#00000099">Nara · Local</span></div>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg>
+      </div>
+      <div class="ui-row"><span>Route <b>5.74:1</b></span><span>Time &amp; ring <b>3.54:1</b></span></div>
+    </div>
+  why: "Against white, the route clears 4.5:1 and the large time and keyboard focus ring both clear 3:1."
+  avoid: |-
+    <div class="sample ui" style="background:#fff">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto departures</span></div>
+      <div class="ui-row" style="margin:5px;padding:8px 12px;border-radius:6px;outline:3px solid #00000033;outline-offset:2px;color:#00000033">
+        <div class="ui-stack"><b style="font-size:1.5rem;line-height:1.1">07:42</b><span style="color:#00000055">Nara · Local</span></div>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg>
+      </div>
+      <div class="ui-row"><span>Route <b>2.32:1</b></span><span>Time &amp; ring <b>1.61:1</b></span></div>
+    </div>
+  risk: "Lower opacity washes out both the departure details and the ring showing which train has focus."
+
+- id: color-polarity
+  title: "Give riders a light option"
+  lead: "A passenger previews the next-stop display before an evening trip."
+  do: |-
+    <div class="sample ui" style="background:#111827;color:#fff">
+      <div class="ui-row"><b>Theme</b><div class="ui-line"><span class="ui-toggle" style="background:transparent;color:inherit;border-color:#9caac2">Light</span><span class="ui-toggle is-on" style="background:#345082;color:inherit;border-color:#c9dfff">Dark ✓</span></div></div>
+      <div class="ui-stack" style="color:#e6e6e6;text-align:center">
+        <span>Next stop</span><b style="font-size:1.625rem;line-height:1.2">Kyoto · <span lang="ja">京都</span></b>
+        <svg class="ui-plot" viewBox="0 0 240 28" aria-hidden="true">
+          <path d="M0 14h240" stroke="#50617e" stroke-width="4"/><path d="M0 14h120" stroke="#8dbbff" stroke-width="4"/>
+          <circle cx="26" cy="14" r="4" fill="#8dbbff"/><circle cx="214" cy="14" r="4" fill="#96a6bf"/><circle cx="120" cy="14" r="9" fill="#111827" stroke="#8dbbff" stroke-width="4"/><path d="m71 7 8 7-8 7" stroke="#8dbbff" fill="none" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="ui-row"><span>Ink luminance</span><b class="ui-mono">0.79</b></div>
+    </div>
+  why: "Light is available, and the station name on dark falls within the guide’s 0.7–0.9 relative luminance target."
+  avoid: |-
+    <div class="sample ui" style="background:#111827;color:#fff">
+      <div class="ui-row"><b>Theme</b><span style="background:#345082;border:1px solid #c9dfff;border-radius:6px;padding:4px 8px">Dark ✓</span></div>
+      <div class="ui-stack" style="color:#999;text-align:center">
+        <span>Next stop</span><b style="font-size:1.625rem;line-height:1.2">Kyoto · 京都</b>
+        <svg class="ui-plot" viewBox="0 0 240 28" aria-hidden="true">
+          <path d="M0 14h240" stroke="#50617e" stroke-width="4"/><path d="M0 14h120" stroke="#8dbbff" stroke-width="4"/>
+          <circle cx="26" cy="14" r="4" fill="#8dbbff"/><circle cx="214" cy="14" r="4" fill="#96a6bf"/><circle cx="120" cy="14" r="9" fill="#111827" stroke="#8dbbff" stroke-width="4"/><path d="m71 7 8 7-8 7" stroke="#8dbbff" fill="none" stroke-width="3"/>
+        </svg>
+      </div>
+      <div class="ui-row"><span>Ink luminance</span><b class="ui-mono">0.32</b></div>
+    </div>
+  risk: "The station name is dimmer than the target, and riders cannot switch to a light background."
+
+- id: color-tokens
+  title: "Name the job of the colour"
+  lead: "The ticket app changes its primary action colour from blue to violet."
+  do: |-
+    <div class="sample ui" style="--action:#6738b8">
+      <div class="ui-row"><b>Action</b><div class="ui-line" style="gap:6px"><span style="background:var(--blue);color:white;border-radius:5px;padding:4px 8px">Blue</span><span>→</span><span style="background:var(--action);color:white;border-radius:5px;padding:4px 8px">Violet</span></div></div>
+      <div class="ui-row"><span>Button fill</span><code class="ui-mono">var(--action)</code></div>
+      <div class="ui-stack" style="border-top:1px dashed #abb7cc;padding-top:12px;gap:10px">
+        <div class="ui-row"><b>Hikari 511</b><span>Tokyo → Kyoto</span></div>
+        <span class="ui-action" style="width:100%;justify-content:center;background:var(--action)">Reserve a seat</span>
+      </div>
+    </div>
+  why: "The reservation button takes its fill from the action role, so it picks up violet automatically."
+  avoid: |-
+    <div class="sample ui" style="--action:#6738b8">
+      <div class="ui-row"><b>Action</b><div class="ui-line" style="gap:6px"><span style="background:var(--blue);color:white;border-radius:5px;padding:4px 8px">Blue</span><span>→</span><span style="background:var(--action);color:white;border-radius:5px;padding:4px 8px">Violet</span></div></div>
+      <div class="ui-row"><span>Button fill</span><code class="ui-mono">#234ecc</code></div>
+      <div class="ui-stack" style="border-top:1px dashed #abb7cc;padding-top:12px;gap:10px">
+        <div class="ui-row"><b>Hikari 511</b><span>Tokyo → Kyoto</span></div>
+        <span class="ui-action" style="width:100%;justify-content:center;background:#234ecc">Reserve a seat</span>
+      </div>
+    </div>
+  risk: "The button keeps the old blue because it stores the colour value instead of referring to its role."
+
+- id: color-forced-colors
+  title: "Keep seats distinct in forced colours"
+  lead: "A traveller chooses a seat with the system’s black palette in effect and shadows removed."
+  do: |-
+    <div class="sample ui" style="background:#000;color:#fff;gap:18px">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Car 6 · Choose a seat</b></div>
+      <div role="img" aria-label="Seat 4A selected, keyboard focus on available seat 4B, seat 4C sold" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 5px">
+        <span class="ui-stack" style="place-items:center;background:#ffef69;color:#000;border:2px solid #ffef69;border-bottom-width:6px;border-radius:12px 12px 5px 5px;padding:6px 0"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="3"/></svg><b>4A</b></span>
+        <span class="ui-stack" style="place-items:center;border:2px solid white;border-bottom-width:6px;border-radius:12px 12px 5px 5px;padding:6px 0;outline:3px dashed #5cfaff;outline-offset:3px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke-width="2"/></svg><b>4B</b></span>
+        <span class="ui-stack" style="place-items:center;border:2px solid white;border-bottom-width:6px;border-radius:12px 12px 5px 5px;padding:6px 0"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5" stroke-width="3"/></svg><b>4C</b></span>
+      </div>
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20ZM12 9v5m0 2v2" stroke-width="2"/></svg><span>4C just sold</span></div>
+    </div>
+  why: "The tick marks 4A as selected. The dashed ring shows that 4B has keyboard focus, and the cross marks 4C as sold."
+  avoid: |-
+    <div class="sample ui" style="background:#000;color:#fff;gap:18px">
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Car 6 · Choose a seat</b></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 5px;place-items:center;min-height:4rem"><b>4A</b><b>4B</b><b>4C</b></div>
+      <div class="ui-line"><span>4C just sold</span></div>
+    </div>
+  risk: "Once the fills, background icons and shadows disappear, the seat numbers reveal neither selection nor focus."
+
+- id: color-accent-budget
+  title: "Save accents for the task"
+  lead: "A commuter checks a delay and opens the ticket for the Kyoto–Osaka rapid."
+  do: |-
+    <div class="sample ui">
+      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center">
+        <div class="ui-stack"><b class="ui-value">08:05</b><span>Kyoto</span></div>
+        <svg class="ui-plot" viewBox="0 0 100 22" aria-hidden="true"><path d="M7 11h86m-49-8 9 8-9 8" fill="none" stroke="#526077" stroke-width="3"/><g fill="#fff" stroke="#526077" stroke-width="3"><circle cx="7" cy="11" r="5"/><circle cx="93" cy="11" r="5"/></g></svg>
+        <div class="ui-stack" style="text-align:right"><b class="ui-value">08:34</b><span>Osaka</span></div>
+      </div>
+      <div class="ui-line" style="gap:6px">
+        <span class="ui-tag" style="background:#edf0f4;color:var(--ink)">Rapid</span><span class="ui-tag" style="background:#edf0f4;color:var(--ink)">Adult</span><span class="ui-tag" style="background:#edf0f4;color:var(--ink)">One way</span>
+      </div>
+      <div class="ui-row" style="border-top:1px dashed #abb7cc;padding-top:12px">
+        <b class="ui-line" style="color:#a2370e;gap:5px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M12 6v6l4 2" stroke-width="2"/></svg><span>8 min late</span></b><span class="ui-action">Show ticket</span>
+      </div>
+    </div>
+  why: "The delay and ticket action get the two strong colours, while the fare details stay neutral."
+  avoid: |-
+    <div class="sample ui">
+      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center">
+        <div class="ui-stack"><b class="ui-value">08:05</b><span>Kyoto</span></div>
+        <svg class="ui-plot" viewBox="0 0 100 22" aria-hidden="true"><path d="M7 11h86m-49-8 9 8-9 8" fill="none" stroke="#526077" stroke-width="3"/><g fill="#fff" stroke="#526077" stroke-width="3"><circle cx="7" cy="11" r="5"/><circle cx="93" cy="11" r="5"/></g></svg>
+        <div class="ui-stack" style="text-align:right"><b class="ui-value">08:34</b><span>Osaka</span></div>
+      </div>
+      <div class="ui-line" style="gap:6px">
+        <span class="ui-tag" style="background:#762ac4;color:white">Rapid</span><span class="ui-tag" style="background:#007068;color:white">Adult</span><span class="ui-tag" style="background:#b41471;color:white">One way</span>
+      </div>
+      <div class="ui-row" style="border-top:1px dashed #abb7cc;padding-top:12px">
+        <b class="ui-line" style="color:#a2370e;gap:5px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M12 6v6l4 2" stroke-width="2"/></svg><span>+8 min</span></b><span class="ui-action">Show ticket</span>
+      </div>
+    </div>
+  risk: "Three bright fare tags compete with the delay and the action the commuter needs at the gate."
+
+- id: color-palette
+  title: "Keep status colours out of categories"
+  lead: "A dispatcher compares departure counts by line on a board where green means running and red means cancelled."
+  do: |-
+    <div class="sample ui" style="--running:#148036;--cancelled:#b42f3f;--nara:#172554;--osaka:#00807a;gap:9px">
+      <div class="ui-row"><b style="color:var(--running)">✓ Running</b><b style="color:var(--cancelled)">× Cancelled</b></div>
+      <div class="ui-grid" style="text-align:center"><b style="color:var(--nara);border:2px solid;border-radius:6px;padding:5px">● Nara</b><b style="color:var(--osaka);border:2px solid;border-radius:6px;padding:5px">◆ Osaka</b></div>
+      <div class="ui-stack">
+        <span>Departures by line</span>
+        <div style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:var(--nara);padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:var(--osaka);padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
+      </div>
+      <div class="ui-stack">
+        <span>Deuteranopia preview</span>
+        <div role="img" aria-label="In the simulation, Nara’s 12 departures stay dark blue and Osaka’s 8 turn grey." style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:#002653;padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:#696d7b;padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
+      </div>
+    </div>
+  why: "The filters and bars share a line palette that stays distinct in the preview without borrowing either status colour."
+  avoid: |-
+    <div class="sample ui" style="--running:#148036;--cancelled:#b42f3f;--nara:var(--running);--osaka:var(--cancelled);gap:9px">
+      <div class="ui-row"><b style="color:var(--running)">✓ Running</b><b style="color:var(--cancelled)">× Cancelled</b></div>
+      <div class="ui-grid" style="text-align:center"><b style="color:var(--nara);border:2px solid;border-radius:6px;padding:5px">● Nara</b><b style="color:var(--osaka);border:2px solid;border-radius:6px;padding:5px">◆ Osaka</b></div>
+      <div class="ui-stack">
+        <span>Departures by line</span>
+        <div style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:var(--nara);padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:var(--osaka);padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
+      </div>
+      <div class="ui-stack">
+        <span>Deuteranopia preview</span>
+        <div role="img" aria-label="The two line colours both look olive in the red–green colour vision simulation" style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:#766c3c;padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:#766c3b;padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
+      </div>
+    </div>
+  risk: "The red Osaka bar suggests cancellations, and the two line colours look almost identical in the preview."
+
+- id: color-light-theme
+  title: "Match roles across both themes"
+  lead: "A designer compares the focused one-day pass in the light and dark ticket pickers."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-grid" style="gap:6px">
+        <div class="ui-stack" style="background:#edf2fa;color:#151d30;gap:10px;padding:10px 12px 15px;text-align:center;border-radius:9px">
+          <b>Light</b>
+          <span class="ui-stack" style="justify-items:center;background:white;border:1px solid #72819c;outline:3px solid #234ecc;outline-offset:2px;border-radius:6px;padding:8px 2px">
+            <svg width="34" height="24" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h30v6a3 3 0 0 0 0 6v6H2v-6a3 3 0 0 0 0-6Z"/><path d="M23 4v16" stroke-dasharray="3 2"/><path d="M8 9h10M8 14h7"/></svg>
+            <b>1 day</b>
+          </span>
+        </div>
+        <div class="ui-stack" style="background:#101829;color:#e6e6e6;gap:10px;padding:10px 12px 15px;text-align:center;border-radius:9px">
+          <b>Dark</b>
+          <span class="ui-stack" style="justify-items:center;background:#283750;border:1px solid #9cacbf;outline:3px solid #92caff;outline-offset:2px;border-radius:6px;padding:8px 2px">
+            <svg width="34" height="24" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h30v6a3 3 0 0 0 0 6v6H2v-6a3 3 0 0 0 0-6Z"/><path d="M23 4v16" stroke-dasharray="3 2"/><path d="M8 9h10M8 14h7"/></svg>
+            <b>1 day</b>
+          </span>
+        </div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Dark theme roles</span><div class="ui-grid" style="row-gap:4px"><span>✓ Ink</span><span>✓ Surface</span><span>✓ Border</span><span>✓ Focus</span></div></div>
+    </div>
+  why: "Each theme supplies its own ink, raised surface, border and focus ring for the same pass."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-grid" style="gap:6px">
+        <div class="ui-stack" style="background:#edf2fa;color:#151d30;gap:10px;padding:10px 12px 15px;text-align:center;border-radius:9px">
+          <b>Light</b>
+          <span class="ui-stack" style="justify-items:center;background:white;border:1px solid #72819c;outline:3px solid #234ecc;outline-offset:2px;border-radius:6px;padding:8px 2px">
+            <svg width="34" height="24" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h30v6a3 3 0 0 0 0 6v6H2v-6a3 3 0 0 0 0-6Z"/><path d="M23 4v16" stroke-dasharray="3 2"/><path d="M8 9h10M8 14h7"/></svg>
+            <b>1 day</b>
+          </span>
+        </div>
+        <div class="ui-stack" style="background:#101829;color:#e6e6e6;gap:10px;padding:10px 12px 15px;text-align:center;border-radius:9px">
+          <b>Dark</b>
+          <span class="ui-stack" style="justify-items:center;background:white;border:1px solid #9cacbf;outline:3px solid #234ecc;outline-offset:2px;border-radius:6px;padding:8px 2px">
+            <svg width="34" height="24" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h30v6a3 3 0 0 0 0 6v6H2v-6a3 3 0 0 0 0-6Z"/><path d="M23 4v16" stroke-dasharray="3 2"/><path d="M8 9h10M8 14h7"/></svg>
+            <b>1 day</b>
+          </span>
+        </div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Dark theme roles</span><div class="ui-grid" style="row-gap:4px"><span>✓ Ink</span><b class="ui-bad">× Surface</b><span>✓ Border</span><b class="ui-bad">× Focus</b></div></div>
+    </div>
+  risk: "Without dark surface and focus colours, pale lettering lands on white and the blue ring fades against the dark picker."
+
+- id: color-data-encoding
+  title: "Keep the chart key stable"
+  lead: "A planner filters arrivals to Osaka to compare crowding with minutes early or late."
+  do: |-
+    <div class="sample ui" style="gap:8px;--nara-low:#c8dcff;--nara-mid:#679bfa;--nara-high:#2044a8;--osaka-low:#efcdf3;--osaka-mid:#cd70be;--osaka-high:#872273">
+      <div role="img" aria-label="Load key: Nara uses blue circles, Osaka purple diamonds; darker marks mean higher loads" style="display:grid;grid-template-columns:1.3fr repeat(3,1fr);place-items:center;gap:5px 2px;padding-bottom:8px;border-bottom:1px solid var(--line)">
+        <b style="justify-self:start">Load</b><span>Low</span><span>Mid</span><span>High</span>
+        <span style="justify-self:start">Nara</span><span style="width:14px;height:14px;border-radius:50%;background:var(--nara-low);border:2px solid var(--nara-high)"></span><span style="width:14px;height:14px;border-radius:50%;background:var(--nara-mid);border:2px solid var(--nara-high)"></span><span style="width:14px;height:14px;border-radius:50%;background:var(--nara-high)"></span>
+        <span style="justify-self:start">Osaka</span><span style="width:12px;height:12px;transform:rotate(45deg);background:var(--osaka-low);border:2px solid var(--osaka-high)"></span><span style="width:12px;height:12px;transform:rotate(45deg);background:var(--osaka-mid);border:2px solid var(--osaka-high)"></span><span style="width:12px;height:12px;transform:rotate(45deg);background:var(--osaka-high)"></span>
+      </div>
+      <div>
+        <b>All arrivals · min</b>
+        <svg class="ui-plot" viewBox="0 -20 200 44" role="img" aria-label="Nara: low load 7 minutes early, high load 8 minutes late. Osaka: medium load 2 minutes early, high load 4 minutes late.">
+          <g font-size="14" text-anchor="middle" fill="var(--ink)"><text x="37" y="-4">Low</text><text x="82" y="-4">Mid</text><text x="136" y="-4">High</text><text x="172" y="-4">High</text></g>
+          <path d="M10 12H190M10 7v10M55 8v8M145 8v8M190 7v10" stroke="#75819a" stroke-width="1.5"/><path d="M100 1v22" stroke="#151d30" stroke-width="2"/>
+          <g stroke="var(--nara-high)" stroke-width="2"><circle cx="37" cy="12" r="6" fill="var(--nara-low)"/><circle cx="172" cy="12" r="6" fill="var(--nara-high)"/></g>
+          <g stroke="var(--osaka-high)" stroke-width="2"><path d="m82 5 7 7-7 7-7-7Z" fill="var(--osaka-mid)"/><path d="m136 5 7 7-7 7-7-7Z" fill="var(--osaka-high)"/></g>
+        </svg>
+        <div class="ui-row"><span>−10</span><span>0 on time</span><span>+10</span></div>
+      </div>
+      <div>
+        <b>Osaka only · min</b>
+        <svg class="ui-plot" viewBox="0 -20 200 44" role="img" aria-label="Osaka retains both diamonds: medium load 2 minutes early, high load 4 minutes late, on the same ten-minute scale.">
+          <g font-size="14" text-anchor="middle" fill="var(--ink)"><text x="82" y="-4">Mid</text><text x="136" y="-4">High</text></g>
+          <path d="M10 12H190M10 7v10M55 8v8M145 8v8M190 7v10" stroke="#75819a" stroke-width="1.5"/><path d="M100 1v22" stroke="#151d30" stroke-width="2"/>
+          <g stroke="var(--osaka-high)" stroke-width="2"><path d="m82 5 7 7-7 7-7-7Z" fill="var(--osaka-mid)"/><path d="m136 5 7 7-7 7-7-7Z" fill="var(--osaka-high)"/></g>
+        </svg>
+        <div class="ui-row"><span>−10</span><span>0 on time</span><span>+10</span></div>
+      </div>
+    </div>
+  why: "Osaka keeps its purple diamonds, darker fills still mean busier trains and zero stays centred on the same scale."
+  avoid: |-
+    <div class="sample ui" style="gap:8px;--nara-low:#c8dcff;--nara-mid:#679bfa;--nara-high:#2044a8;--osaka-low:#efcdf3;--osaka-mid:#cd70be;--osaka-high:#872273">
+      <div role="img" aria-label="Load key: Nara uses blue circles, Osaka purple diamonds; darker marks mean higher loads" style="display:grid;grid-template-columns:1.3fr repeat(3,1fr);place-items:center;gap:5px 2px;padding-bottom:8px;border-bottom:1px solid var(--line)">
+        <b style="justify-self:start">Load</b><span>Low</span><span>Mid</span><span>High</span>
+        <span style="justify-self:start">Nara</span><span style="width:14px;height:14px;border-radius:50%;background:var(--nara-low);border:2px solid var(--nara-high)"></span><span style="width:14px;height:14px;border-radius:50%;background:var(--nara-mid);border:2px solid var(--nara-high)"></span><span style="width:14px;height:14px;border-radius:50%;background:var(--nara-high)"></span>
+        <span style="justify-self:start">Osaka</span><span style="width:12px;height:12px;transform:rotate(45deg);background:var(--osaka-low);border:2px solid var(--osaka-high)"></span><span style="width:12px;height:12px;transform:rotate(45deg);background:var(--osaka-mid);border:2px solid var(--osaka-high)"></span><span style="width:12px;height:12px;transform:rotate(45deg);background:var(--osaka-high)"></span>
+      </div>
+      <div>
+        <b>All arrivals · min</b>
+        <svg class="ui-plot" viewBox="0 -16 200 40" role="img" aria-label="Nara: low load 7 minutes early, high load 8 minutes late. Osaka: medium load 2 minutes early, high load 4 minutes late.">
+          <g font-size="12" text-anchor="middle" fill="var(--ink)"><text x="37" y="-3">Low</text><text x="82" y="-3">Mid</text><text x="136" y="-3">High</text><text x="172" y="-3">High</text></g>
+          <path d="M10 12H190M10 7v10M55 8v8M145 8v8M190 7v10" stroke="#75819a" stroke-width="1.5"/><path d="M100 1v22" stroke="#151d30" stroke-width="2"/>
+          <g stroke="var(--nara-high)" stroke-width="2"><circle cx="37" cy="12" r="6" fill="var(--nara-low)"/><circle cx="172" cy="12" r="6" fill="var(--nara-high)"/></g>
+          <g stroke="var(--osaka-high)" stroke-width="2"><path d="m82 5 7 7-7 7-7-7Z" fill="var(--osaka-mid)"/><path d="m136 5 7 7-7 7-7-7Z" fill="var(--osaka-high)"/></g>
+        </svg>
+        <div class="ui-row"><span>−10</span><span>0 on time</span><span>+10</span></div>
+      </div>
+      <div>
+        <b>Osaka only · min</b>
+        <svg class="ui-plot" viewBox="0 -16 200 40" role="img" aria-label="Osaka now uses Nara’s blue circles: medium load 2 minutes early, high load 4 minutes late on a five-minute scale.">
+          <g font-size="12" text-anchor="middle" fill="var(--ink)"><text x="64" y="-3">Mid</text><text x="172" y="-3">High</text></g>
+          <path d="M10 12H190M10 7v10M55 8v8M145 8v8M190 7v10" stroke="#75819a" stroke-width="1.5"/><path d="M100 1v22" stroke="#151d30" stroke-width="2"/>
+          <g stroke="var(--nara-high)" stroke-width="2"><circle cx="64" cy="12" r="6" fill="var(--nara-mid)"/><circle cx="172" cy="12" r="6" fill="var(--nara-high)"/></g>
+        </svg>
+        <div class="ui-row"><span>−5</span><span>0 on time</span><span>+5</span></div>
+      </div>
+    </div>
+  risk: "Filtering gives Osaka the Nara symbols and doubles the apparent distance from the on-time mark."

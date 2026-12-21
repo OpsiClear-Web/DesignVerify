@@ -1,0 +1,212 @@
+- id: type-qualified-names
+  title: "Find Kyoto in the station list"
+  lead: "Can you tell which station to choose from the first line alone?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#rail"/></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">Kyoto</strong>
+          <span class="ui-sub">JP / Kansai</span>
+        </div>
+      </div>
+    </div>
+  why: "Kyoto identifies the station."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#rail"/></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">JP / Kansai</strong>
+          <span class="ui-sub">Kyoto</span>
+        </div>
+      </div>
+    </div>
+  risk: "JP / Kansai fits every station in the region."
+
+- id: color-not-alone
+  title: "Label each train’s status"
+  lead: "Pair each color with a symbol and a word so the board still works in black and white."
+  do: |-
+    <div class="sample kyo-board">
+      <div class="kyo-head"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path id="kyo-cab" fill="currentColor" fill-rule="evenodd" d="M8 1h8v2H8zM7 4h10a4 4 0 0 1 4 4v8a3 3 0 0 1-3 3l3 4h-3l-2-3H8l-2 3H3l3-4a3 3 0 0 1-3-3V8a4 4 0 0 1 4-4ZM6 7v5h5V7zm7 0v5h5V7zM6 15v2h3v-2zm9 0v2h3v-2z"/></svg>Departures <span>Kyoto</span></div>
+      <div class="kyo-run"><time>08:12</time> <span><b>Tokyo</b><small>Nozomi 8</small></span> <span class="kyo-status kyo-ok"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="m6 10 2.5 2.5L14 7"/></svg>On time</span></div>
+      <div class="kyo-run"><time>08:26</time> <span><b>Hakata</b><small>Nozomi 7</small></span> <span class="kyo-status kyo-late"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><path d="M10 5v5l3.5 2"/></svg>Delayed</span></div>
+      <div class="kyo-run"><time>08:40</time> <span><b>Tokyo</b><small>Hikari 506</small></span> <span class="kyo-status kyo-off"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 1.5h7l5 5v7l-5 5h-7l-5-5v-7zM7 7l6 6m0-6-6 6"/></svg>Cancelled</span></div>
+    </div>
+  why: "The clock and “Delayed” tell riders the 08:26 is running late."
+  avoid: |-
+    <div class="sample kyo-board">
+      <div class="kyo-head"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><use href="#kyo-cab"/></svg>Departures <span>Kyoto</span></div>
+      <div class="kyo-run"><time>08:12</time> <span><b>Tokyo</b><small>Nozomi 8</small></span> <span class="kyo-status kyo-ok" role="img" aria-label="Green dot: on time"></span></div>
+      <div class="kyo-run"><time>08:26</time> <span><b>Hakata</b><small>Nozomi 7</small></span> <span class="kyo-status kyo-late" role="img" aria-label="Amber dot: delayed"></span></div>
+      <div class="kyo-run"><time>08:40</time> <span><b>Tokyo</b><small>Hikari 506</small></span> <span class="kyo-status kyo-off" role="img" aria-label="Red dot: cancelled"></span></div>
+    </div>
+  risk: "The amber dot leaves riders guessing: a delay or a platform change?"
+
+- id: space-common-region
+  title: "Keep labels close to values"
+  lead: "Leave more space between ticket details than between a label and its number."
+  do: |-
+    <div class="sample kyo-pass">
+      <div class="kyo-route"><span>Kyoto → Tokyo</span><svg viewBox="0 0 106 36" aria-hidden="true"><g id="kyo-train"><path d="M106 7H55Q44 7 32 13L7 22Q-1 26 6 29H106" fill="white" stroke="currentColor" stroke-width="2"/><path d="M28 16Q41 9 51 9l-8 7z" fill="var(--ink)"/><path d="M57 15h49" stroke="var(--ink)" stroke-width="4" stroke-dasharray="6 4"/><path d="M14 23h92" stroke="currentColor" stroke-width="3"/><path d="M5 33h101" stroke="var(--ink)" stroke-width="2"/></g></svg></div>
+      <dl><div><dt>Platform</dt><dd>12</dd></div><div><dt>Departs</dt><dd>08:12</dd></div><div><dt>Car</dt><dd>06</dd></div><div><dt>Seat</dt><dd>8A</dd></div></dl>
+      <div class="kyo-stub">Nozomi 8 <svg viewBox="0 0 104 16" aria-hidden="true"><path id="kyo-code" d="M0 8h104" stroke="currentColor" stroke-width="16" stroke-dasharray="2 2 1 1 3 1 2 2 1 3 4 1 2 1 2 2 3 2 1 2 1 1 2 3 1 2 3 3"/></svg></div>
+    </div>
+  why: "The tight spacing pairs 12 with Platform and 06 with Car."
+  avoid: |-
+    <div class="sample kyo-pass">
+      <div class="kyo-route"><span>Kyoto → Tokyo</span><svg viewBox="0 0 106 36" aria-hidden="true"><use href="#kyo-train"/></svg></div>
+      <dl><div><dt>Platform</dt><dd>12</dd></div><div><dt>Departs</dt><dd>08:12</dd></div><div><dt>Car</dt><dd>06</dd></div><div><dt>Seat</dt><dd>8A</dd></div></dl>
+      <div class="kyo-stub">Nozomi 8 <svg viewBox="0 0 104 16" aria-hidden="true"><use href="#kyo-code"/></svg></div>
+    </div>
+  risk: "Moving 12 closer to Car makes it look like the car number."
+
+- id: shape-edge-direction
+  title: "Show which way trains run"
+  lead: "Trace the Rapid from Osaka, then follow the Local back. Check the direction on both sides of Takatsuki."
+  do: |-
+    <div class="sample kyo-map" role="img" aria-label="Rapid from Osaka to Kyoto. Local from Kyoto to Takatsuki, then from Takatsuki to Osaka.">
+      <div class="kyo-key"><span>Rapid</span><span>Local</span></div>
+      <div class="kyo-ends"><b>Osaka</b><b>Kyoto</b></div>
+      <svg viewBox="0 0 280 102" aria-hidden="true">
+        <g id="kyo-links" fill="none">
+          <path d="M30 18H250" stroke="var(--blue)" stroke-width="8"/>
+          <g stroke="var(--local)" stroke-width="10"><path id="kyo-local" d="M250 18V52Q250 58 246 62L230 78Q226 82 220 82H60Q54 82 50 78L34 62Q30 58 30 52V18"/></g>
+          <use href="#kyo-local" stroke="Canvas" stroke-width="2.5"/>
+          <g stroke="var(--ink)" stroke-width="4" fill="Canvas"><circle cx="30" cy="18" r="12"/><circle cx="250" cy="18" r="12"/><circle cx="140" cy="82" r="9"/></g>
+        </g>
+        <path fill="var(--blue)" d="M129 4l24 14-24 14z"/>
+        <path fill="var(--local)" d="M98 68 75 82l23 14zM205 68l-23 14 23 14z"/>
+      </svg>
+      <b>Takatsuki</b>
+    </div>
+  why: "Follow the arrows to Kyoto on the Rapid and back to Osaka on the Local."
+  avoid: |-
+    <div class="sample kyo-map" role="img" aria-label="The Rapid links Osaka and Kyoto directly. The Local links the same stations via Takatsuki. Neither line shows a direction.">
+      <div class="kyo-key"><span>Rapid</span><span>Local</span></div>
+      <div class="kyo-ends"><b>Osaka</b><b>Kyoto</b></div>
+      <svg viewBox="0 0 280 102" aria-hidden="true"><use href="#kyo-links"/></svg>
+      <b>Takatsuki</b>
+    </div>
+  risk: "The line styles identify the services, but neither line tells you which way the train runs."
+
+- id: depth-figure-ground
+  title: "Keep station names clear"
+  lead: "Where routes cross, put a solid surface behind the station name."
+  do: |-
+    <div class="sample">
+      <svg aria-hidden="true" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <pattern id="tokyo-blocks" width="56" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(-29)">
+            <path fill="#dde4ed" d="M0 0h56v44H0z"/>
+            <path fill="none" stroke="white" stroke-width="2" d="M1 44V1H56M1 25H56M22 1v24M38 25v19"/>
+          </pattern>
+        </defs>
+        <g id="tokyo-map">
+          <path fill="url(#tokyo-blocks)" d="M0 0h320v200H0z"/>
+          <path fill="#b4d9ba" stroke="#95c9f0" stroke-width="8" d="M-10-10H85L98 31 56 55 42 78-10 82Z"/>
+          <path fill="#94caa6" d="M17 1 52 8 61 29 38 45 9 37ZM227 150l23-13 18 32-24 13Z"/>
+          <g fill="none" stroke-linejoin="round">
+            <path stroke="#95c9f0" stroke-width="15" d="M335 23Q266 38 270 87T334 171"/>
+            <path stroke="white" stroke-width="6" d="M-5 144 254 0M46 211 324 58M19 68 97 209M181-7 300 209"/>
+            <g stroke-width="7">
+              <path stroke="#ee7d19" d="M-5 53H35Q50 53 65 66L131 124Q150 142 160 142H247L324 100"/>
+              <path stroke="#078365" d="M76-10 160 142 198 211"/>
+              <path stroke="#273656" d="M89-10 173 142 211 211"/>
+              <path stroke="#da463a" d="M234-7 214 31V63Q214 76 205 86L160 142 98 209"/>
+              <path stroke="#2455d0" d="M-8 135 67 93Q83 84 99 87L220 112Q239 116 255 107L332 65"/>
+            </g>
+          </g>
+          <g fill="white" stroke="#1b2945" stroke-width="2.5">
+            <circle cx="35" cy="53" r="4"/><circle cx="43" cy="106" r="4"/><circle cx="108" cy="48" r="4"/>
+            <circle cx="214" cy="43" r="4"/><circle cx="283" cy="92" r="4"/><circle cx="247" cy="142" r="4"/>
+            <circle cx="121" cy="184" r="4"/><circle cx="160" cy="142" r="9" stroke-width="4"/>
+          </g>
+        </g>
+      </svg>
+      <strong>Tokyo Station</strong>
+    </div>
+  why: "The white label and dark edge separate Tokyo Station from the tracks."
+  avoid: |-
+    <div class="sample">
+      <svg aria-hidden="true" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice"><use href="#tokyo-map"/></svg>
+      <strong>Tokyo Station</strong>
+    </div>
+  risk: "Without a backing, the route lines cut through the letters."
+
+- id: time-response-tiers
+  title: "Show progress after one second"
+  lead: "Two seconds into a ticket export, the app knows how many of the five files are ready."
+  do: |-
+    <div class="sample">
+      <div class="rail-row">
+        <svg aria-hidden="true" width="72" height="50" viewBox="0 0 72 50">
+          <g id="rail-tickets">
+            <g transform="rotate(-12 30 20)">
+              <rect x="3" y="6" width="54" height="32" rx="4" fill="#ff814a"/>
+              <path stroke="white" stroke-width="2" d="M9 12h24M9 17h14"/>
+            </g>
+            <g transform="rotate(7 40 30)">
+              <path fill="#234ecc" d="M15 13H65Q69 13 69 17V25a4 4 0 0 0 0 8V41Q69 45 65 45H15Q11 45 11 41V33a4 4 0 0 0 0-8V17Q11 13 15 13Z"/>
+              <path stroke="white" stroke-width="1.5" stroke-dasharray="3 2" d="M55 13V45"/>
+              <path fill="white" d="M19 23H32Q39 23 49 33H19ZM19 35H49V37H19Z"/>
+              <path stroke="#234ecc" stroke-width="3" d="M19 28H24M26 28H31M34 28H42"/>
+              <path stroke="white" stroke-width="2" d="M61 20V38M65 20V32"/>
+            </g>
+          </g>
+        </svg>
+        <span class="rail-meta">Snapshot · 2 s</span>
+      </div>
+      <div>
+        <strong class="rail-title">Exporting tickets</strong>
+        <svg class="export-track" aria-hidden="true" viewBox="0 0 258 10" stroke-width="9" stroke-linecap="round" stroke-dasharray="40 12">
+          <path stroke="#234ecc" d="M5 5h144"/><path stroke="#d6deee" d="M161 5h92"/>
+        </svg>
+        <div class="rail-row">3 of 5 tickets ready <b>60%</b></div>
+      </div>
+    </div>
+  why: "Three of the five tickets are ready. One segment per ticket makes it easy to see that two are left."
+  avoid: |-
+    <div class="sample">
+      <div class="rail-row">
+        <svg aria-hidden="true" width="72" height="50" viewBox="0 0 72 50"><use href="#rail-tickets"/></svg>
+        <span class="rail-meta">Snapshot · 2 s</span>
+      </div>
+      <strong class="rail-title">Please wait…</strong>
+    </div>
+  risk: "A spinner says the app is busy, not whether any tickets are ready."
+
+- id: state-undo-over-confirm
+  title: "Let people undo a removal"
+  lead: "A saved trip can be restored, so let people remove it without a confirmation step."
+  do: |-
+    <div class="sample" role="img" aria-label="Before removal: Kyoto to Nara, 14 May at 08:42. Removed. Undo removal restores that same trip to Saved trips.">
+      <div class="saved-trip" style="margin-inline-end:var(--sm)">
+        <div><span class="rail-meta">Before removal</span><strong class="rail-title">Kyoto to Nara</strong>14 May · 08:42</div>
+        <svg aria-hidden="true" viewBox="0 0 80 94">
+          <g id="nara-stamp">
+            <path fill="white" stroke="#234ecc" stroke-width="3" stroke-dasharray="4 2" d="M2 2H78V92H2Z"/>
+            <path fill="#d8e8ff" d="M7 7H73V87H7Z"/>
+            <circle cx="53" cy="31" r="14" fill="#ff6842"/>
+            <path fill="#92b1ee" d="M7 54 18 43 32 51 58 37 73 47V87H7Z"/>
+            <path fill="#436dd9" d="M7 65Q31 70 48 57T73 55V87H7Z"/>
+            <path fill="#122e72" d="M32 12 34 24Q39 29 46 30L38 32V36Q43 39 48 40L38 42V46Q43 48 50 50L40 52V56Q45 59 52 60L40 62V66Q46 69 54 70L42 72V81H22V72L10 70Q18 69 24 66V62L12 60Q19 59 24 56V52L14 50Q21 48 26 46V42L16 40Q22 39 26 36V32L18 30Q25 29 30 24Z"/>
+            <path stroke="#d8e8ff" stroke-width="2" d="M30 33v3m4-3v3M30 43v3m4-3v3M30 53v3m4-3v3M30 63v3m4-3v3"/>
+            <path fill="#122e72" d="M7 76Q41 81 73 67V87H7Z"/>
+          </g>
+        </svg>
+      </div>
+      <div class="rail-row">Removed <b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="2" d="M8 2 2 8l6 6M2 8h10a5 5 0 0 1 0 10H9"/></svg>Undo removal</b></div>
+      <div class="rail-row"><div class="ui-stack"><span class="rail-meta">After Undo · Saved trips</span><strong>Kyoto to Nara</strong><span>14 May · 08:42</span></div></div>
+    </div>
+  why: "Undo removal brings back the exact trip, including its departure time."
+  avoid: |-
+    <div class="sample" role="img" aria-label="Saved trips: Kyoto to Nara, 14 May at 08:42. Removed. Dismiss.">
+      <div class="saved-trip">
+        <div><span class="rail-meta">Saved trips</span><strong class="rail-title">Kyoto to Nara</strong>14 May · 08:42</div>
+        <svg aria-hidden="true" viewBox="0 0 80 94"><use href="#nara-stamp"/></svg>
+      </div>
+      <div class="rail-row">Removed <b><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 4 16 16M4 16 16 4"/></svg>Dismiss</b></div>
+    </div>
+  risk: "Dismiss closes the notice but leaves the trip missing."

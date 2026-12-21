@@ -1,0 +1,8 @@
+name = "design_verify"
+defaultTargets = ["DesignVerify"]
+
+[leanOptions]
+warningAsError = true
+
+[[lean_lib]]
+name = "DesignVerify"

@@ -1,0 +1,303 @@
+- id: state-accessible-names
+  title: "Give every seat its own control"
+  lead: "A screen reader user touches seat 8E on the carriage plan, then double-taps to select it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Hikari 507</span></span><b>Car 7</b></div>
+      <svg class="ui-plot" viewBox="0 0 280 66" role="img" aria-label="Five seats in row 8. The screen reader outline encloses only the window seat, 8E.">
+        <g fill="#edf3ff" stroke="#8194b1" stroke-width="2">
+          <rect x="7" y="9" width="41" height="47" rx="9"/><rect x="55" y="9" width="41" height="47" rx="9"/><rect x="103" y="9" width="41" height="47" rx="9"/>
+          <rect x="184" y="9" width="41" height="47" rx="9"/><rect x="232" y="9" width="41" height="47" rx="9"/>
+        </g>
+        <path d="M15 49h25m23 0h25m23 0h25m56 0h25m23 0h25" stroke="#8194b1" stroke-width="4" stroke-linecap="round"/>
+        <g text-anchor="middle" font-size="21" font-weight="600" fill="var(--ink)"><text x="27.5" y="36">8A</text><text x="75.5" y="36">8B</text><text x="123.5" y="36">8C</text><text x="204.5" y="36">8D</text><text x="252.5" y="36">8E</text></g>
+        <rect x="227" y="3" width="51" height="59" rx="12" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      </svg>
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Screen reader</span><b>“Seat 8E, toggle button, off.”</b>
+        <div class="ui-line"><span class="ui-tag">Double-tap</span><span>→ “On.”</span></div>
+      </div>
+    </div>
+  why: "The rider can find 8E by touch, select that seat and hear its new state."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Hikari 507</span></span><b>Car 7</b></div>
+      <svg class="ui-plot" viewBox="0 0 280 66" role="img" aria-label="Five seats in row 8. One screen reader outline encloses the entire drawing.">
+        <g fill="#edf3ff" stroke="#8194b1" stroke-width="2">
+          <rect x="7" y="9" width="41" height="47" rx="9"/><rect x="55" y="9" width="41" height="47" rx="9"/><rect x="103" y="9" width="41" height="47" rx="9"/>
+          <rect x="184" y="9" width="41" height="47" rx="9"/><rect x="232" y="9" width="41" height="47" rx="9"/>
+        </g>
+        <path d="M15 49h25m23 0h25m23 0h25m56 0h25m23 0h25" stroke="#8194b1" stroke-width="4" stroke-linecap="round"/>
+        <g text-anchor="middle" font-size="21" font-weight="600" fill="var(--ink)"><text x="27.5" y="36">8A</text><text x="75.5" y="36">8B</text><text x="123.5" y="36">8C</text><text x="204.5" y="36">8D</text><text x="252.5" y="36">8E</text></g>
+        <rect x="2" y="3" width="276" height="59" rx="12" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      </svg>
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Screen reader</span><b>“Seat map, image.”</b>
+        <div class="ui-line"><span class="ui-tag">Double-tap</span><span>→ No change</span></div>
+      </div>
+    </div>
+  risk: "One image covers the whole row, leaving the screen reader no way to select 8E."
+
+- id: state-label-in-name
+  title: "Let riders say what they see"
+  lead: "A rider uses Japanese voice control to press “きっぷを買う” (Buy tickets)."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title" lang="ja">東京 → 京都</b><span class="ui-mono">09:03</span></div>
+      <span class="ui-action" style="width:100%;justify-content:center;gap:10px">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M15 5v3m0 2v4m0 2v3" stroke-width="1.7"/></svg>
+        <b lang="ja" style="font-size:1rem">きっぷを買う</b>
+      </span>
+      <div class="ui-stack"><span class="ui-label">Accessible name</span><b lang="ja"><span style="border-bottom:2px solid var(--blue);background:#edf3ff">きっぷを買う</span>（京都行き）</b></div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:10px">
+        <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></g></svg><span lang="ja">きっぷを買う</span></span><b>1 match</b>
+      </div>
+    </div>
+  why: "The name starts with the exact words on the button and adds the destination afterward."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title" lang="ja">東京 → 京都</b><span class="ui-mono">09:03</span></div>
+      <span class="ui-action" style="width:100%;justify-content:center;gap:10px">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M15 5v3m0 2v4m0 2v3" stroke-width="1.7"/></svg>
+        <b lang="ja" style="font-size:1rem">きっぷを買う</b>
+      </span>
+      <div class="ui-stack"><span class="ui-label">Accessible name</span><b lang="ja">乗車券を購入（京都行き）</b></div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:10px">
+        <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></g></svg><span lang="ja">きっぷを買う</span></span><b>No match</b>
+      </div>
+    </div>
+  risk: "“乗車券を購入” means much the same thing, but the words the rider spoke are missing."
+
+- id: state-announcements
+  title: "Announce a platform change"
+  lead: "A screen reader user refreshes the departure board for the next Hikari to Tokyo."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Kyoto</b><span class="ui-secondary ui-focus">Refresh</span></div>
+      <div class="ui-stack" style="background:var(--ink);color:white;border-radius:8px;padding:12px;gap:8px">
+        <div class="ui-row"><b>Hikari 504 to Tokyo</b><span class="ui-mono">09:43</span></div>
+        <div class="ui-row" style="border-top:1px dashed #768196;padding-top:7px"><span>Platform</span><span class="ui-line ui-mono" style="color:#ffdc87"><span style="text-decoration:line-through">11</span><span>→</span><b style="font-size:1.375rem">12</b></span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center">
+        <svg class="ui-plot" viewBox="0 0 44 36" aria-hidden="true"><path d="M2 16v4m5-10v16m5-22v28m5-19v10m5-16v22m5-15v8m5-13v18m5-15v12m5-8v4" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/></svg>
+        <div class="ui-stack"><span class="ui-label">Screen reader</span><b>“Hikari 504 now leaves from platform 12.”</b></div>
+      </div>
+    </div>
+  why: "The rider hears the new platform while keyboard focus stays on Refresh."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Kyoto</b><span class="ui-tag ui-focus">Refresh</span></div>
+      <div class="ui-stack" style="background:var(--ink);color:white;border-radius:8px;padding:12px;gap:8px">
+        <div class="ui-row"><b>Hikari 504</b><span class="ui-mono">09:43</span></div>
+        <div class="ui-row" style="border-top:1px dashed #768196;padding-top:7px"><span>Platform</span><span class="ui-line ui-mono" style="color:#ffdc87"><span style="text-decoration:line-through">11</span><span>→</span><b style="font-size:1.375rem">12</b></span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center">
+        <svg class="ui-plot" viewBox="0 0 44 36" aria-hidden="true"><path d="M2 18h40" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/></svg>
+        <div class="ui-stack"><span class="ui-label">Screen reader</span><b>Silence</b></div>
+      </div>
+    </div>
+  risk: "The board updates silently, so the rider must read it again to catch the change."
+
+- id: state-focus-visible
+  title: "Keep the focused train in view"
+  lead: "A rider tabs to the 09:03 departure while a fixed fare bar sits at the foot of the list."
+  do: |-
+    <div class="sample ui" style="padding-bottom:0;gap:var(--sm)">
+      <div class="ui-row"><b class="ui-route">Tokyo → Kyoto</b><span class="ui-key">Tab</span></div>
+      <div class="ui-box ui-row"><span class="ui-mono">08:48</span><b>Nozomi 17</b><span>→</span></div>
+      <div class="ui-box ui-row ui-focus"><span class="ui-mono">09:03</span><b>Hikari 507</b><span>→</span></div>
+      <div class="ui-row" style="position:relative;margin:var(--xs) var(--bleed) 0;padding:var(--md) var(--ui-inset);background:#f4f7fc;border-radius:0 0 14px 14px;border-top:1px solid var(--line);box-shadow:0 -4px 10px #152f5614">
+        <b>1 adult · Ordinary</b><u style="color:var(--blue)">Edit</u>
+      </div>
+    </div>
+  why: "The list scrolls far enough to show the entire 09:03 row and its blue focus ring."
+  avoid: |-
+    <div class="sample ui" style="padding-bottom:0;gap:9px">
+      <div class="ui-row"><b class="ui-route">Tokyo → Kyoto</b><span class="ui-key">Tab</span></div>
+      <div class="ui-box ui-row"><span class="ui-mono">08:33</span><b>Hikari 505</b><span>→</span></div>
+      <div class="ui-box ui-row"><span class="ui-mono">08:48</span><b>Nozomi 17</b><span>→</span></div>
+      <div class="ui-box ui-row ui-focus"><span class="ui-mono">09:03</span><b>Hikari 507</b><span>→</span></div>
+      <div class="ui-row" style="position:relative;margin:-37px -16px 0;padding:12px 16px;background:#f4f7fc;border-radius:0 0 14px 14px;border-top:1px solid var(--line);box-shadow:0 -4px 10px #152f5614">
+        <b>1 adult · Ordinary</b><span class="ui-tag" style="background:white">Edit</span>
+      </div>
+    </div>
+  risk: "The fare bar covers the focused departure even though the top of its ring is visible."
+
+- id: state-task-model
+  title: "Put receipts under the rider’s task"
+  lead: "A commuter needs a receipt for yesterday’s Kyoto–Osaka trip."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <span class="ui-label">Before your trip</span>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Find a train</span></span><span>›</span></div>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M15 5v3m0 2v4m0 2v3" stroke-width="1.7"/></svg><span>Change a booking</span></span><span>›</span></div>
+      </div>
+      <div class="ui-stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">
+        <span class="ui-label">After your trip</span>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="1.8"/><path d="M12 6v6l4 2" stroke-width="1.8"/></svg><span>See past trips</span></span><span>›</span></div>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21Z M8 7h8m-8 4h8m-8 4h5" stroke-width="1.7"/></svg><span>Get a receipt</span></span><span>›</span></div>
+      </div>
+    </div>
+  why: "“After your trip” matches the rider’s situation, and “Get a receipt” names the next step."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <span class="ui-label">Service records</span>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Timetable entries</span></span><span>›</span></div>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="1.8"/><path d="M12 6v6l4 2" stroke-width="1.8"/></svg><span>Journey history</span></span><span>›</span></div>
+      </div>
+      <div class="ui-stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">
+        <span class="ui-label">Order records</span>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z M15 5v3m0 2v4m0 2v3" stroke-width="1.7"/></svg><span>Reservations</span></span><span>›</span></div>
+        <div class="ui-row"><span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21Z M8 7h8m-8 4h8m-8 4h5" stroke-width="1.7"/></svg><span>Payment files</span></span><span>›</span></div>
+      </div>
+    </div>
+  risk: "The commuter has to guess whether receipts live in journey history, reservations or payment files."
+
+- id: state-absorb-complexity
+  title: "Remember the commute, not the decision"
+  lead: "Every weekday a commuter checks the next train from Kyoto to Osaka."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Next train</b><span class="ui-sub">Usual route</span></div>
+      <div class="ui-box" style="display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:10px">
+        <svg width="16" height="74" viewBox="0 0 16 74" aria-hidden="true"><path d="M8 11v52" stroke="var(--blue)" stroke-width="3"/><circle cx="8" cy="11" r="5" fill="white" stroke="var(--blue)" stroke-width="3"/><rect x="2" y="57" width="12" height="12" rx="2" fill="var(--blue)"/></svg>
+        <div class="ui-stack" style="gap:8px">
+          <div class="ui-row"><span class="ui-stack"><span class="ui-label">From</span><b>Kyoto</b></span><u style="color:var(--blue)">Edit Kyoto</u></div>
+          <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-stack"><span class="ui-label">To</span><b>Osaka</b></span><u style="color:var(--blue)">Edit Osaka</u></div>
+        </div>
+      </div>
+      <span class="ui-action" style="width:100%;justify-content:center">Find departures</span>
+    </div>
+  why: "The usual stations are ready to use, and either can be changed before the search."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Next train</b><span class="ui-sub">New search</span></div>
+      <div class="ui-box" style="display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:10px">
+        <svg width="16" height="74" viewBox="0 0 16 74" aria-hidden="true"><path d="M8 11v52" stroke="var(--blue)" stroke-width="3"/><circle cx="8" cy="11" r="5" fill="white" stroke="var(--blue)" stroke-width="3"/><rect x="2" y="57" width="12" height="12" rx="2" fill="var(--blue)"/></svg>
+        <div class="ui-stack" style="gap:8px">
+          <div class="ui-row"><span class="ui-stack"><span class="ui-label">From</span><span>Not set</span></span><span class="ui-tag">Choose</span></div>
+          <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-stack"><span class="ui-label">To</span><span>Not set</span></span><span class="ui-tag">Choose</span></div>
+        </div>
+      </div>
+      <span class="ui-action" style="width:100%;justify-content:center;background:#e6eaf1;color:var(--muted)">Find departures</span>
+    </div>
+  risk: "Starting with two empty fields makes the commuter choose the same stations every morning."
+
+- id: state-stable-nouns
+  title: "Name the ticket being cancelled"
+  lead: "A rider wants to cancel only the Kyoto-to-Tokyo return ticket, from either of two screens."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-label">Ticket details</span>
+        <div class="ui-row"><b>Kyoto → Tokyo</b><u class="ui-bad">Cancel ticket</u></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Or in My tickets</span>
+        <div class="ui-list">
+          <div class="ui-row"><b>Tokyo → Kyoto</b><u class="ui-bad">Cancel ticket</u></div>
+          <div class="ui-row"><b>Kyoto → Tokyo</b><u class="ui-bad">Cancel ticket</u></div>
+        </div>
+      </div>
+    </div>
+  why: "Both screens call it “Cancel ticket” and put the action beside the journey it affects."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-label">Segment details</span>
+        <div class="ui-row"><b>Kyoto → Tokyo</b><span class="ui-tag" style="background:white">Void segment</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">My bookings</span>
+        <div class="ui-list">
+          <div class="ui-row"><b>Tokyo → Kyoto</b></div>
+          <div class="ui-row"><b>Kyoto → Tokyo</b></div>
+        </div>
+        <span class="ui-tag" style="justify-self:end">Cancel</span>
+      </div>
+    </div>
+  risk: "“Void segment” becomes a single “Cancel” below both journeys, so the rider can’t tell what would be lost."
+
+- id: state-orientation
+  title: "Keep station guides familiar"
+  lead: "After checking Osaka, a rider opens Kyoto’s platform guide from the station list."
+  do: |-
+    <div class="sample ui" style="background:#dce3ee;padding:0;gap:0">
+      <div class="ui-stack" style="background:white;padding:10px 14px;border-radius:14px 14px 0 0;margin-bottom:8px">
+        <span class="ui-label">Earlier · Osaka</span>
+        <div class="ui-row"><span>Map</span><span>Platforms</span><span>Exits</span></div>
+      </div>
+      <div class="ui-row" style="background:white;border-radius:9px 9px 0 0;padding:8px 10px;margin:0 12px">
+        <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Kyoto platforms</b></span><span aria-hidden="true">×</span>
+      </div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);background:white;padding:14px;border-radius:0 0 14px 14px;gap:12px">
+        <div class="ui-row"><b style="color:var(--blue)">← Stations</b><b class="ui-title">Kyoto</b></div>
+        <div class="ui-row" style="border-bottom:1px solid var(--line)"><span>Map</span><span>Bus</span><b aria-current="page" style="color:var(--blue);padding:4px 0;border-bottom:3px solid">Platforms</b><span>Exits</span></div>
+        <div class="ui-line"><span class="ui-tag ui-mono">11–12</span><b>→ Tokyo</b></div>
+        <div class="ui-line"><span class="ui-tag ui-mono">13–14</span><b>→ Shin-Osaka</b></div>
+      </div>
+    </div>
+  why: "Kyoto adds a local Bus link but keeps Platforms before Exits. The tab and underline identify the view; Stations leads back."
+  avoid: |-
+    <div class="sample ui" style="background:#dce3ee;padding:0;gap:0">
+      <div class="ui-stack" style="background:white;padding:10px 14px;border-radius:14px 14px 0 0;margin-bottom:8px">
+        <span class="ui-label">Earlier · Osaka</span>
+        <div class="ui-row"><span>Map</span><span>Platforms</span><span>Exits</span></div>
+      </div>
+      <div class="ui-row" style="background:white;border-radius:9px 9px 0 0;padding:8px 10px;margin:0 12px">
+        <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>All stations</b></span><span aria-hidden="true">×</span>
+      </div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);background:white;padding:14px;border-radius:0 0 14px 14px;gap:12px">
+        <div class="ui-row"><b class="ui-title">Kyoto</b></div>
+        <div class="ui-row" style="border-bottom:1px solid var(--line)"><span>Map</span><span>Bus</span><span>Exits</span><span style="padding:4px 0;border-bottom:3px solid transparent">Platforms</span></div>
+        <div class="ui-line"><span class="ui-tag ui-mono">11–12</span><b>→ Tokyo</b></div>
+        <div class="ui-line"><span class="ui-tag ui-mono">13–14</span><b>→ Shin-Osaka</b></div>
+      </div>
+    </div>
+  risk: "Kyoto swaps Platforms and Exits without the rider asking. The tab still says “All stations”, with no return link or selected view on the page."
+
+- id: state-mode-awareness
+  title: "Show when clicks add stops"
+  lead: "A planner wants to abandon a route edit and click Kyoto for station details again."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-row"><b class="ui-title">Add stops</b><span class="ui-line"><u style="color:var(--blue)">Cancel</u> or <span class="ui-key">Esc</span></span></div>
+        <span>Click a station to extend the draft.</span>
+      </div>
+      <svg class="ui-plot" viewBox="0 0 276 94" role="img" aria-label="The draft starts at Osaka. A pointer rests over Kyoto on the line to the northeast.">
+        <rect width="276" height="94" rx="8" fill="#edf3ff"/>
+        <path d="M89 0c29 33 57 32 62 94" stroke="#bcdff4" stroke-width="16" fill="none"/>
+        <path d="M0 19h276M0 77h276M48 0v94M190 0v94M18 94l94-94m93 94 71-71" stroke="white" stroke-width="3"/>
+        <path d="M0 66h96l40-40h140" fill="none" stroke="#7586a0" stroke-width="6"/>
+        <circle cx="46" cy="66" r="9" fill="var(--blue)" stroke="white" stroke-width="3"/><circle cx="219" cy="26" r="9" fill="white" stroke="var(--ink)" stroke-width="4"/>
+        <g font-weight="600" font-size="21" fill="var(--ink)"><text x="16" y="43">Osaka</text><text x="156" y="74">Kyoto</text></g>
+        <path d="m222 28 5 33 8-9 8 14 7-4-8-14 12-2Z" fill="var(--ink)" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+        <span class="ui-label">Cancel → click Kyoto</span><b>Kyoto station details</b><span>Route unchanged</span>
+      </div>
+    </div>
+  why: "Cancel or Esc ends stop selection without saving, so a click opens the station again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-row"><b class="ui-title">Route planner</b><span class="ui-tag">Save</span></div>
+        <span>Osaka · Working draft</span>
+      </div>
+      <svg class="ui-plot" viewBox="0 0 276 94" role="img" aria-label="The draft starts at Osaka. A pointer rests over Kyoto on the line to the northeast.">
+        <rect width="276" height="94" rx="8" fill="#edf3ff"/>
+        <path d="M89 0c29 33 57 32 62 94" stroke="#bcdff4" stroke-width="16" fill="none"/>
+        <path d="M0 19h276M0 77h276M48 0v94M190 0v94M18 94l94-94m93 94 71-71" stroke="white" stroke-width="3"/>
+        <path d="M0 66h96l40-40h140" fill="none" stroke="#7586a0" stroke-width="6"/>
+        <circle cx="46" cy="66" r="9" fill="var(--blue)" stroke="white" stroke-width="3"/><circle cx="219" cy="26" r="9" fill="white" stroke="var(--ink)" stroke-width="4"/>
+        <g font-weight="600" font-size="21" fill="var(--ink)"><text x="16" y="43">Osaka</text><text x="156" y="74">Kyoto</text></g>
+        <path d="m222 28 5 33 8-9 8 14 7-4-8-14 12-2Z" fill="var(--ink)" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+        <span class="ui-label">Click Kyoto</span><b>Stop added to draft</b><span>Osaka → Kyoto</span>
+      </div>
+    </div>
+  risk: "“Working draft” doesn’t explain that a click adds Kyoto to the route or how to exit without saving."

@@ -1,0 +1,91 @@
+title: "Undo a gate change without losing a new meeting time"
+lead: "You and Aya plan to meet at Kyoto Station. You switch gates, Aya moves the time, then you decide the original gate was better."
+steps:
+  - title: "Move the meeting point"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto meetup</span></div>
+        <div class="ui-stack">
+          <span class="ui-label">14 May · 08:30</span>
+          <div class="ui-row"><span>Current gate</span><b>Central Gate</b></div>
+        </div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">New meeting point</span>
+          <b class="ui-title">West Gate</b>
+          <span>Updates the plan for you and Aya. No tickets change.</span>
+        </div>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Set West Gate</span></div>
+      </div>
+    why: "Before saving, you can see both gates, who will see the change and what happens to the tickets. Cancel leaves the shared plan alone."
+    rule: "state-consequences"
+  - title: "Find your edit after Aya’s"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto meetup</span></div>
+        <div class="ui-row"><b>14 May</b><span class="ui-good">Saved for both</span></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">Your change · Gate</span>
+          <b class="ui-title">West Gate</b>
+          <span>Was Central Gate</span>
+          <span class="ui-action">Undo gate change</span>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">Aya’s change · Time</span>
+          <div class="ui-row"><b class="ui-title">08:45</b><span>Was 08:30</span></div>
+        </div>
+      </div>
+    why: "Aya’s time change is newer, but Undo gate change names the next edit you can reverse: your move to West Gate."
+    rule: "state-editing-history"
+  - title: "Reopen the shared plan"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto meetup</span></div>
+        <div class="ui-row"><b>14 May</b><span class="ui-good">Saved for both</span></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">You and Aya</span>
+          <b class="ui-title">Central Gate</b>
+          <b class="ui-value">08:45</b>
+        </div>
+        <div class="ui-line ui-good"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#yes"/></svg><b>Gate change undone</b></div>
+        <span class="ui-secondary">Redo gate change</span>
+      </div>
+    why: "Undo restores Central Gate, not a copy of the old plan. Both riders still meet at Aya’s new time, 08:45."
+    rule: "state-undo-over-confirm"
+risk: "If Aya changes the gate too, restoring Central Gate would overwrite her edit. Stop instead, show both choices and let the riders resolve the conflict."
+question: "Should Undo sit beside the meeting point or in a list of recent edits?"
+options:
+  - title: "Keep Undo beside the gate"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Kyoto meetup · 14 May</b></div>
+        <div class="ui-list">
+          <div class="ui-stack">
+            <div class="ui-row"><b class="ui-title">West Gate</b><span class="ui-sub">You</span></div>
+            <span>Was Central Gate</span>
+            <div class="ui-line"><span class="ui-secondary">Undo gate change</span></div>
+          </div>
+          <div class="ui-stack">
+            <div class="ui-row"><b class="ui-title">08:45</b><span class="ui-sub">Aya</span></div>
+            <span>Was 08:30</span>
+          </div>
+        </div>
+      </div>
+    why: "You can reverse the move where you see West Gate, but the order of the two edits isn’t obvious."
+    rule: "state-target-placement"
+  - title: "Show edits newest first"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Kyoto meetup · 14 May</b></div>
+        <div class="ui-stack"><b class="ui-title">Recent edits</b><span>Only your edits can be undone.</span></div>
+        <div class="ui-list">
+          <div class="ui-stack"><b>Aya · Time</b><span>08:30 → 08:45</span></div>
+          <div class="ui-stack">
+            <b>You · Gate</b><span>Central Gate → West Gate</span>
+            <div class="ui-line"><span class="ui-secondary">Undo gate change</span></div>
+          </div>
+        </div>
+      </div>
+    why: "The list explains why only your move has an Undo button, but you must look past Aya’s newer edit to find it."
+    rule: "state-recognition"
+choice: "Start beside the gate if riders usually spot the mistake in the plan itself. A busy shared plan may make the order of edits more important."
+check: "Try both layouts with two editors. Switch to recent edits if riders make fewer wrong-field attempts without taking longer to undo. Reload both views: expect Central Gate at 08:45. Redo should restore West Gate at 08:45. Repeat with Aya changing the gate instead; verify that Undo stops for a choice and the resolution survives reload."

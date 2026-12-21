@@ -1,0 +1,15 @@
+# How a rule is verified. Every adopted rule names exactly one of these.
+- id: auto
+  name: Automated
+  definition: "Require a passing test or lint result for the current build and applicable inputs. A profile calculation checks only the named settings, not rendered behaviour."
+- id: visual
+  name: Visual
+  definition: "Inspect the whole rendered default page before its components. Mark task cues and rivals across navigation, persistent controls, help, provenance, artwork and actions. Record build, theme, scale, locale and state. Include narrow, dense, collapsed and zoomed-out views where applicable. Try one highlighted row among peers. A still cannot establish timing or interaction."
+- id: review
+  name: Review
+  definition: "Before comparing, predict the result and say what would change the decision. Walk each case through failure and recovery. Match task, inputs, facts, state, viewport and viewing conditions, including in lesson pairs. Declare differences; compound changes cannot isolate a cause. Trace values and actions to their owner. Compare feedback with actual changes. After simplifying, recheck orientation and keyboard access to deferred controls and sources at narrow widths. For claims about experience, such as greater autonomy or competence, ask what felt different and what people attribute it to. Report observed ability separately. When results conflict, check the observation and the assumption separately. Geometry and logs alone cannot show what users saw or could do. Leave unexamined cases open."
+  evidence: [falsifiability, needs-affect]
+- id: user-test
+  name: User test
+  definition: "Specify users, context, task, success criteria and any time budget in advance. Choose a signal, measure, denominator and window per goal. Match conditions except for declared differences. For first impressions count only each person’s first exposure across variants. Observe unaided attempts. Report participants, exclusions and correct completions / all attempts. Account for every assignment, separating unaided, assisted and delegated success, failure, stops and unobserved outcomes. Ask why people stopped; distinguish voluntary exits, barriers and unknown reasons. For onboarding count newcomers reaching the first useful outcome / newcomers with an opportunity. Report errors, time and feedback by outcome. Ask about satisfaction directly, even after failures and stops, with fixed wording, scale and timing. By outcome show ratings and counts eligible, invited, answering and not answering. Mark unknowns; a missing rating does not imply an invitation. Separate task satisfaction, overall perceived usability and delayed recall. Synthetic examples are not user evidence."
+  evidence: [iso-9241-11, heart-goals, task-satisfaction, perceived-usability, survey-nonresponse, peak-end-recall]

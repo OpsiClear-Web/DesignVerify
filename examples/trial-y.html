@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field mapping · Orders to Ledger</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --canvas: #101318;
+    --surface: #1b2028;
+    --edge: #8591a4;
+    --divider: #768297;
+    --ink: #f1f4fa;
+    --muted: #a6b1c1;
+    --accent: #63e1c4;
+    --fixed: #929fb5;
+    --row: clamp(54px, 7.5vh, 68px);
+    --route: 48px;
+    --radius: 12px;
+    font: 100%/1.4 "Segoe UI", system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    background: var(--canvas);
+  }
+  * { box-sizing: border-box; }
+  body, h1, h2, p { margin: 0; }
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  button { min-width: 44px; min-height: 44px; font: inherit; color: inherit; padding: 0; background: none; border: 0; cursor: pointer; }
+  button:disabled { cursor: default; color: #c2cad7; opacity: 1; }
+  button:focus-visible { outline: 3px solid #a8eaff; outline-offset: -5px; }
+  [hidden] { display: none !important; }
+  .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+  .wrap { width: min(1100px, 90%); margin-inline: auto; }
+  .bar, .tools, .node-head, .tray-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .chrome { background: #171b22; border-bottom: 1px solid var(--divider); }
+  .bar { min-height: 64px; padding-block: 8px; }
+  h1, h2, .meter, .hint, .keys, .control, .kind, .flag, .inspect { display: flex; align-items: center; gap: 8px; }
+  h1 { font-weight: 600; font-size: 1.125rem; gap: 12px; }
+  h1 .icon { color: var(--accent); width: 28px; height: 28px; }
+  .meter { flex-wrap: wrap; color: #cad3df; font-size: .875rem; gap: 12px; font-variant-numeric: tabular-nums; }
+  .segments { display: flex; gap: 4px; }
+  .segments i { background: var(--divider); width: 20px; height: 4px; border-radius: 2px; }
+  .segments .filled { background: var(--accent); }
+  main {
+    flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+    gap: clamp(32px, 7vh, 80px); padding: 24px 0;
+  }
+  .tools { min-height: 44px; margin-bottom: 16px; }
+  .hint { flex: 1 1 18rem; font-size: .9375rem; font-weight: 500; color: #ced6e2; }
+  .hint .icon { color: var(--accent); width: 20px; height: 20px; }
+  .keys { font-size: .875rem; color: var(--muted); }
+  kbd { padding: 2px 6px; font: 500 .75rem/1.3 "Segoe UI", system-ui, sans-serif; border-radius: 4px; color: #cad3df; background: #242a33; border: 1px solid var(--divider); }
+  .keys kbd + kbd { margin-left: 8px; }
+  .control { flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--edge); background: #29313c; font-size: .875rem; font-weight: 600; }
+  .control:hover:not(:disabled) { background: #343f4d; border-color: var(--ink); }
+  .control:disabled { background: var(--surface); border-style: dashed; }
+  .control kbd { background: #171c24; }
+  #leave { color: var(--accent); border-color: var(--accent); background: #1c3333; }
+  #leave:hover { background: #284947; }
+  #board { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(128px, 22vw, 288px); }
+  .node, .tray { border: 1px solid var(--edge); background: var(--surface); border-radius: var(--radius); }
+  .node { position: relative; display: grid; grid-row: span 4; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); }
+  .node-head {
+    min-height: clamp(60px, 8vh, 72px); padding: 12px 24px; background: #252c36;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  h2 { font-size: 1.125rem; font-weight: 600; }
+  .node-head .icon { color: #b8c7d9; width: 24px; height: 24px; }
+  .side { font-size: .75rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: #bac5d4; }
+  .field {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; position: relative;
+    min-height: var(--row); border-top: 1px solid var(--divider); padding: 8px 24px; gap: 8px;
+    font-weight: 550; user-select: none; touch-action: pan-y pinch-zoom; text-align: left;
+  }
+  .field:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+  .slash { color: #adb8cb; margin: 0 2px; font-weight: 400; }
+  .kind { gap: 4px; border-radius: 4px; padding: 4px 8px; font: 500 .875rem/1.25 Consolas, monospace; color: #efd19b; background: #ffbf4911; }
+  .kind.text { color: #b2c8f6; background: #88afff14; }
+  .kind .icon { width: 15px; height: 15px; }
+  .port {
+    position: absolute; top: 50%; left: 100%; transform: translate(-50%, -50%); display: grid; place-items: center;
+    width: 22px; height: 22px; border-radius: 50%; color: var(--accent); border: 2px solid; background: #162b2c; box-shadow: 0 0 0 3px var(--canvas);
+  }
+  #ledger .port { left: 0; }
+  .port::before, .port::after { content: ""; position: absolute; width: 10px; height: 2px; background: currentColor; border-radius: 1px; }
+  .port::after { transform: rotate(90deg); }
+  .occupied .port::before, .chosen .port::before { width: 9px; height: 9px; border-radius: 50%; }
+  .occupied .port::after, .chosen .port::after { content: none; }
+  .fixed .port { color: var(--fixed); background: #1c2330; }
+  .field:disabled:not(.occupied) .port { color: var(--fixed); border-style: dashed; background: var(--surface); }
+  .field:disabled:not(.occupied) .port::after { content: none; }
+  .field.available { background: #23413c6b; }
+  .field:hover:not(:disabled), .field:focus-visible, .field.landing { background: #243c3c; }
+  .field:hover:not(:disabled) .port, .field:focus-visible .port, .field.landing .port, .chosen .port {
+    background: var(--accent); color: #15302d; border-color: var(--accent); box-shadow: 0 0 0 4px #63e1c42e;
+  }
+  .field.chosen, .field.traced { background: #22423f; color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent); }
+  .field.chosen > :first-child, .field.traced > :first-child, .route[aria-pressed=true] .inspect span {
+    text-decoration: underline 2px; text-underline-offset: .2em;
+  }
+  #wires { position: absolute; width: 100%; height: 100%; inset: 0; overflow: visible; fill: none; pointer-events: none; }
+  .wire { color: var(--accent); }
+  .wire.fixed { color: var(--fixed); }
+  .bridge { stroke: var(--canvas); stroke-width: 10; }
+  #board:not(.linking) .bridge { pointer-events: stroke; cursor: pointer; }
+  .line, #preview { stroke: currentColor; stroke-width: 2.5; marker-end: url(#tip); }
+  .fixed .line { marker-end: url(#fixed-tip); }
+  .wire:hover .line, .wire.traced .line { stroke-width: 4; }
+  .wire.quiet .line { stroke-width: 2; stroke-dasharray: 5 4; }
+  #preview { color: var(--accent); stroke-dasharray: 6 5; }
+  .dock { min-height: calc(58px + 3 * var(--route)); }
+  .tray-head { background: #212731; padding: 8px 16px 8px 24px; min-height: 60px; border-radius: var(--radius) var(--radius) 0 0; }
+  .route {
+    display: grid; grid-template-columns: minmax(0, .9fr) 40px minmax(0, 1.3fr) 5rem 6.5rem; align-items: center; text-align: left;
+    width: 100%; gap: 8px; padding: 8px 24px; min-height: var(--route); border-top: 1px solid var(--divider); font-size: .9375rem; font-weight: 550;
+  }
+  .route:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+  .route:hover:not(:disabled) { background: #242d38; }
+  .route[aria-pressed=true], .route[aria-pressed=true]:hover { background: #203a38; box-shadow: inset 4px 0 var(--accent); }
+  .entity { color: #bac5d4; font-weight: 400; }
+  .arrow { color: var(--accent); width: 24px; height: 24px; }
+  .fixed .arrow { color: var(--fixed); }
+  .flag, .inspect { font-size: .875rem; font-weight: 500; gap: 4px; }
+  .flag { color: var(--accent); }
+  .fixed .flag { color: #bac5d4; }
+  .flag .icon { width: 16px; height: 16px; }
+  .inspect { justify-self: end; color: #c5cfdd; }
+  .route:hover:not(:disabled) .inspect, .route[aria-pressed=true] .inspect { color: var(--accent); }
+  .route:disabled .inspect { color: var(--muted); text-decoration: line-through; }
+  @media (max-width: 60em) {
+    .wrap { width: 93%; }
+    #board { column-gap: 15vw; }
+    .field, .node-head { padding-inline: 20px; }
+    .route { padding-inline: 16px; font-size: .875rem; }
+    .slash { margin: 0; }
+    .kind { padding-inline: 4px; }
+    .keys { display: none; }
+  }
+  @media (max-height: 650px) {
+    :root { --row: 48px; --route: 44px; }
+    .bar, .node-head { min-height: 52px; }
+    main { padding-block: 12px; gap: 24px; }
+    .tools { margin-bottom: 12px; }
+  }
+  @media (max-width: 46em) {
+    :root { --row: 76px; }
+    main { align-content: start; padding-block: 16px; gap: 24px; }
+    .wrap { width: calc(100% - 24px); }
+    h1 { gap: 8px; }
+    h1 .icon { width: 24px; height: 24px; }
+    .meter { gap: 8px; }
+    .tools { min-height: 4rem; margin-bottom: 12px; gap: 8px; }
+    .hint { font-size: .875rem; flex-basis: 10rem; }
+    .control { padding-inline: 8px; }
+    #board { column-gap: clamp(64px, 16vw, 108px); }
+    .node-head, .field { flex-direction: column; align-items: flex-start; justify-content: center; padding-inline: 12px; gap: 4px; }
+    #orders .field { padding-right: 16px; }
+    #ledger .field { padding-left: 16px; }
+    .node-head h2 { font-size: 1rem; }
+    .node-head .icon { width: 20px; height: 20px; }
+    .field { font-size: .875rem; }
+    .kind { max-width: 100%; }
+    .dock { min-height: 0; }
+    .tray-head { padding: 8px 12px; }
+    .route {
+      grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+      padding: 12px;
+    }
+    .arrow { justify-self: center; }
+    .flag { grid-column: 1; grid-row: 2; }
+    .inspect { grid-column: 3; grid-row: 2; }
+  }
+  @media (max-width: 26em) {
+    .node-head .icon, .kind .icon, .inspect .icon { display: none; }
+    .node-head, .field { padding-inline: 8px; }
+    .tools { min-height: 5rem; }
+  }
+  @media (forced-colors: active) {
+    button:focus-visible { outline-color: Highlight; }
+    button:disabled, .field:disabled .kind, .route:disabled .inspect { color: GrayText; }
+    .field.traced, .field.chosen:not(:focus-visible), .route[aria-pressed=true]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+    .port, .port::before, .port::after, #wires { forced-color-adjust: none; }
+    .field .port, .field:is(.occupied,.chosen,.landing,:hover,:disabled,:focus-visible) .port {
+      background: Canvas; color: ButtonText; border-color: ButtonText; box-shadow: none;
+    }
+    .field:is(.chosen,.landing,.traced) .port { background: Highlight; color: HighlightText; }
+    .wire, .wire.fixed, #preview { color: CanvasText; }
+    .wire.traced { color: Highlight; }
+    .bridge { stroke: Canvas; }
+    marker path { fill: CanvasText; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="map-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="6" height="6" rx="1.5"/><rect x="16" y="15" width="6" height="6" rx="1.5"/><path d="M8 6h8a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h8"/></symbol>
+  <symbol id="table-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M10 9v11"/></symbol>
+  <symbol id="book-icon" viewBox="0 0 24 24"><path d="M20 21H6a2.5 2.5 0 0 1 0-5h14V3H6a2.5 2.5 0 0 0-2.5 2.5v13M19 16v5M8 3v13M12 8h4"/></symbol>
+  <symbol id="money" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16 4 16 0V6M4 12v6c0 4 16 4 16 0v-6"/></symbol>
+  <symbol id="text" viewBox="0 0 24 24"><path d="M5 8V5h14v3M12 5v14M8 19h8"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></symbol>
+  <symbol id="undo-icon" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11a6 6 0 0 1 6 6v3"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol>
+  <symbol id="mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+</svg>
+<header class="chrome">
+  <div class="wrap bar">
+    <h1><svg class="icon" aria-hidden="true"><use href="#map-icon"/></svg>Field mapping</h1>
+    <div class="meter"><span class="segments" aria-hidden="true"><i></i><i></i><i></i></span><span id="count"></span></div>
+  </div>
+</header>
+<main>
+  <section class="wrap" aria-label="Mapping canvas">
+    <div class="tools">
+      <p class="hint" role="status"><svg class="icon" aria-hidden="true"><use id="hint-icon" href="#mouse"/></svg><span id="hint"></span></p>
+      <div class="keys"><kbd>Tab</kbd> Move <kbd>Enter</kbd> Select</div>
+      <button class="control" id="leave" aria-keyshortcuts="Escape" hidden><span id="leave-label"></span><kbd aria-hidden="true">Esc</kbd></button>
+    </div>
+    <div id="board">
+      <svg id="wires" aria-hidden="true">
+        <defs>
+          <marker id="tip" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path fill="var(--accent)" d="M0 0 12 6 0 12 3 6Z"/></marker>
+          <marker id="fixed-tip" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path fill="var(--fixed)" d="M0 0 12 6 0 12 3 6Z"/></marker>
+        </defs>
+        <g id="links"></g><path id="preview"/>
+      </svg>
+      <section class="node" id="orders" aria-label="Orders outputs">
+        <div class="node-head"><h2><svg class="icon" aria-hidden="true"><use href="#table-icon"/></svg>Orders</h2><span class="side">Outputs</span></div>
+      </section>
+      <section class="node" id="ledger" aria-label="Ledger inputs">
+        <div class="node-head"><h2><svg class="icon" aria-hidden="true"><use href="#book-icon"/></svg>Ledger</h2><span class="side">Inputs</span></div>
+      </section>
+    </div>
+  </section>
+  <section class="wrap dock" aria-labelledby="tray-title">
+    <div class="tray">
+      <div class="tray-head">
+        <h2 id="tray-title">Connections</h2>
+        <button class="control" id="undo" aria-keyshortcuts="Control+z Meta+z" disabled>
+          <svg class="icon" aria-hidden="true"><use href="#undo-icon"/></svg>Undo last<kbd aria-hidden="true">Ctrl Z</kbd>
+        </button>
+      </div>
+      <div id="routes"></div>
+    </div>
+  </section>
+</main>
+<script>
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const board = $('board'), leave = $('leave'), undo = $('undo');
+  const fields = new Map(), links = [];
+  let start = null, inspected = null, landing = null, press = null, dragged = false;
+  const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+  const pathLabel = path => path.replaceAll(' / ', ' <span class="slash">/</span> ');
+
+  function field(node, label, type) {
+    const output = node === 'orders';
+    const name = output ? 'Orders' : 'Ledger';
+    const button = document.createElement('button');
+    const path = `${name} / ${label}`;
+    button.className = 'field';
+    button.setAttribute('aria-label', `${path} ${type} ${output ? 'output' : 'input'}`);
+    button.innerHTML = `<span>${pathLabel(label)}</span> <span class="kind ${type}">${icon(type)} ${type}</span> <span class="port"></span>`;
+    $(node).append(button);
+    const f = {button, port: button.lastElementChild, name, label, path, output, type, link: null};
+    fields.set(button, f);
+    button.onclick = e => {
+      if (e.detail && dragged) return;
+      if (!start) begin(f, e.detail === 0);
+      else if (start === f) dismiss();
+      else connect(start, f, false, e.detail === 0);
+    };
+    button.onfocus = button.onpointerenter = () => { if (!press && matches(start, f)) preview(f); };
+    button.onblur = button.onpointerleave = () => { if (!press && f === landing) clearPreview(); };
+    return f;
+  }
+
+  function matches(a, b) {
+    return a && b && !a.link && !b.link && a.output !== b.output && a.type === b.type;
+  }
+
+  function position(f) {
+    const box = f.port.getBoundingClientRect();
+    return {x: box.left + box.width / 2, y: box.top + box.height / 2};
+  }
+
+  function curve(a, b) {
+    const box = board.getBoundingClientRect();
+    const x = a.x - box.left, y = a.y - box.top, end = b.x - box.left - 14, bottom = b.y - box.top;
+    const bend = Math.max(30, (end - x) / 2);
+    return `M${x} ${y} C${x + bend} ${y} ${end - bend} ${bottom} ${end} ${bottom}`;
+  }
+
+  function draw(link) {
+    const d = curve(position(link.from), position(link.to));
+    for (const path of link.wire.children) path.setAttribute('d', d);
+  }
+
+  function clearPreview() {
+    landing?.button.classList.remove('landing');
+    landing = null;
+    $('preview').removeAttribute('d');
+  }
+
+  function preview(target, pointer) {
+    if (landing !== target) {
+      landing?.button.classList.remove('landing');
+      landing = target;
+      landing?.button.classList.add('landing');
+    }
+    const a = position(start), b = target ? position(target) : pointer;
+    $('preview').setAttribute('d', start.output ? curve(a, b) : curve(b, a));
+  }
+
+  const resize = new ResizeObserver(() => {
+    links.forEach(draw);
+    if (landing) preview(landing);
+  });
+  resize.observe(board);
+
+  function endpoint(f) {
+    return `<span><span class="entity">${f.name}</span> <span class="slash">/</span> ${pathLabel(f.label)}</span>`;
+  }
+
+  function connect(a, b, fixed = false, keyboard = false) {
+    if (!matches(a, b)) return;
+    const from = a.output ? a : b, to = a.output ? b : a;
+    const row = document.createElement('button');
+    const wire = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const link = {from, to, fixed, row, wire, direction: `${from.path} to ${to.path}`};
+    from.link = to.link = link;
+    links.push(link);
+    row.className = fixed ? 'route fixed' : 'route';
+    row.setAttribute('aria-description', `From ${link.direction}`);
+    row.innerHTML = `${endpoint(from)} <svg class="icon arrow" aria-hidden="true"><use href="#arrow"/></svg> ${endpoint(to)}
+      <span class="flag">${fixed ? icon('lock') + ' Fixed' : ''}</span> <span class="inspect">${icon('eye')} <span>Inspect</span></span>`;
+    wire.setAttribute('class', fixed ? 'wire fixed' : 'wire');
+    wire.innerHTML = '<path class="bridge"/><path class="line"/>';
+    row.onclick = wire.onclick = () => {
+      if (start) return;
+      inspected = inspected === link ? null : link;
+      update();
+    };
+    $('routes').append(row);
+    $('links').append(wire);
+    start = null;
+    update(fixed ? '' : `Latest connection: ${link.direction}`);
+    draw(link);
+    if (keyboard) row.focus();
+  }
+
+  function update(message = '') {
+    clearPreview();
+    const latest = links.at(-1);
+    for (const f of fields.values()) {
+      const {button, link} = f;
+      button.disabled = !!link || !!(start && start !== f && !matches(start, f));
+      button.tabIndex = start === f ? -1 : 0;
+      button.setAttribute('aria-pressed', start === f);
+      button.classList.toggle('chosen', start === f);
+      button.classList.toggle('occupied', !!link);
+      button.classList.toggle('fixed', !!link?.fixed);
+      button.classList.toggle('available', !!matches(start, f));
+      button.classList.toggle('traced', !!link && link === inspected);
+      button.title = link ? `${link.fixed ? 'Fixed' : 'Connected'}: ${link.direction}` : '';
+    }
+    for (const link of links) {
+      const active = link === inspected;
+      link.row.disabled = !!start;
+      link.row.setAttribute('aria-pressed', active);
+      if (!link.fixed) link.row.querySelector('.flag').textContent = link === latest ? 'Latest' : '';
+      link.wire.classList.toggle('traced', active);
+      link.wire.classList.toggle('quiet', !!inspected && !active);
+    }
+    board.classList.toggle('linking', !!start);
+    $('count').textContent = `${links.length} of 3 connected`;
+    document.querySelectorAll('.segments i').forEach((part, i) => part.classList.toggle('filled', i < links.length));
+    undo.disabled = latest.fixed || !!start;
+    undo.title = latest.fixed ? 'No additions to undo' : start ? 'Cancel the unfinished connection first' : `Undo ${latest.direction}`;
+    leave.hidden = !start && !inspected;
+    $('leave-label').textContent = start ? 'Cancel' : 'Done';
+    document.querySelector('.keys').hidden = !leave.hidden;
+    $('hint-icon').setAttribute('href', start ? '#map-icon' : inspected ? '#eye' : message ? '#check' : '#mouse');
+    $('hint').textContent = start ? `${start.path} selected. Choose ${start.output ? 'a Ledger input' : 'an Orders output'}.`
+      : inspected ? `From ${inspected.direction}` : message || 'Click a free field on each side, or drag between them.';
+  }
+
+  function begin(f, keyboard) {
+    inspected = null;
+    start = f;
+    update();
+    if (keyboard) leave.focus();
+  }
+
+  function dismiss() {
+    const back = start?.button || inspected?.row;
+    start = inspected = press = null;
+    update();
+    back?.focus();
+  }
+  leave.onclick = dismiss;
+
+  undo.onclick = () => {
+    if (undo.disabled) return;
+    const last = links.pop();
+    const restore = document.activeElement === last.row || document.activeElement === undo;
+    last.from.link = last.to.link = null;
+    last.wire.remove();
+    last.row.remove();
+    inspected = null;
+    const latest = links.at(-1);
+    update(`Removed: ${last.from.path} → ${last.to.path}` + (latest.fixed ? '' : `. Latest connection: ${latest.direction}`));
+    if (restore && (undo.disabled || document.activeElement !== undo)) last.from.button.focus();
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || e.altKey || e.shiftKey ||
+        e.target.isContentEditable || e.target.closest?.('input, textarea, select')) return;
+    if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && (start || inspected || press)) {
+      if (press) dragged = true;
+      dismiss();
+    } else if (e.ctrlKey !== e.metaKey && e.key.toLowerCase() === 'z' && !undo.disabled && !press) {
+      e.preventDefault();
+      if (!e.repeat) undo.click();
+    }
+  });
+
+  // Capture only the originating field. A short press stays a native button click.
+  board.onpointerdown = e => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    dragged = false;
+    const f = fields.get(e.target.closest('.field'));
+    if (!f || f.button.disabled || (start && start !== f)) return;
+    press = {id: e.pointerId, x: e.clientX, y: e.clientY, field: f};
+    f.button.setPointerCapture(e.pointerId);
+  };
+  function dropTarget(e) {
+    const f = fields.get(document.elementFromPoint(e.clientX, e.clientY)?.closest('.field'));
+    return matches(start, f) ? f : null;
+  }
+  board.onpointermove = e => {
+    if (press?.id !== e.pointerId) return;
+    if (!dragged) {
+      const dx = e.clientX - press.x, dy = e.clientY - press.y;
+      if (e.pointerType === 'touch' ? Math.abs(dx) < 10 : Math.hypot(dx, dy) < 5) return;
+      dragged = true;
+      if (!start) begin(press.field, false);
+    }
+    const bounds = board.getBoundingClientRect();
+    preview(dropTarget(e), {
+      x: Math.max(bounds.left + 16, Math.min(bounds.right - 16, e.clientX)),
+      y: Math.max(bounds.top + 8, Math.min(bounds.bottom - 8, e.clientY))
+    });
+  };
+  board.onpointerup = e => {
+    if (press?.id !== e.pointerId) return;
+    press = null;
+    if (!dragged) return;
+    const target = dropTarget(e);
+    if (target) connect(start, target);
+    else dismiss();
+  };
+  board.onpointercancel = board.onlostpointercapture = e => {
+    if (press?.id !== e.pointerId) return;
+    press = null;
+    if (dragged) dismiss();
+  };
+
+  const id = field('orders', 'ID', 'text');
+  field('orders', 'Tax', 'money');
+  field('orders', 'Total', 'money');
+  const reference = field('ledger', 'Reference', 'text');
+  field('ledger', 'Returns / Amount', 'money');
+  field('ledger', 'Sales / Amount', 'money');
+  for (const button of fields.keys()) resize.observe(button);
+  connect(id, reference, true);
+</script>
+</body>
+</html>

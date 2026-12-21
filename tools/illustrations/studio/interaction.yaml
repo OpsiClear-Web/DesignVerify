@@ -1,0 +1,329 @@
+- id: state-component-states
+  title: "Show when Solo is still on"
+  lead: "Solo Vocals, then move keyboard focus and the pointer back over the same S button."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span>S · Solo</span></div>
+      <div class="ui-grid">
+        <div class="ui-line"><b class="ui-toggle">S</b>Off</div>
+        <div class="ui-line"><b class="ui-toggle" style="box-shadow:inset 0 -4px var(--blue)">S</b>Hover</div>
+        <div class="ui-line"><b class="ui-toggle" style="background:var(--ink);color:white">S</b>Pressed</div>
+        <div class="ui-line"><b class="ui-toggle ui-focus">S</b>Focus</div>
+        <div class="ui-line"><b class="ui-toggle is-on">✓ S</b>On</div>
+        <div class="ui-line"><s class="ui-toggle" style="background:var(--well)">S</s>Locked</div>
+        <div class="ui-line"><b class="ui-toggle">···</b>Loading</div>
+        <div class="ui-line"><b class="ui-toggle ui-bad" style="border-color:currentColor">! S</b>Failed</div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:var(--sm)"><span class="ui-label">On + focus + hover</span><div class="ui-line"><b class="ui-toggle is-on ui-focus" style="box-shadow:inset 0 -4px currentColor">✓ S</b><svg aria-hidden="true" class="ui-plot" style="flex:1;min-width:0" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+    </div>
+  why: "The tick still means Solo is on when the outline and hover line meet on the button."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-sub">S · Solo</span></div>
+      <div class="ui-stack"><span class="ui-label">Solo off · hover</span><div class="ui-line"><span class="ui-action">S</span><svg aria-hidden="true" class="ui-plot" style="flex:1;min-width:0" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+      <div class="ui-stack"><span class="ui-label">Solo on</span><div class="ui-line"><span class="ui-action">S</span><svg aria-hidden="true" class="ui-plot" style="flex:1;min-width:0" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+      <div class="ui-stack"><span class="ui-label">On + focus + hover</span><div class="ui-line"><span class="ui-action">S</span><svg aria-hidden="true" class="ui-plot" style="flex:1;min-width:0" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+    </div>
+  risk: "A lit S looks the same on hover as it does during solo playback, so another click might bring the band back in."
+
+- id: state-target-size
+  title: "Give each drum step its own hit square"
+  lead: "On a mouse-only sequencer, add a kick on step 3 with a click nine pixels right of its centre."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Drums · Kick</b><span class="ui-tag">4 steps</span></div>
+      <div class="ui-stack">
+        <svg width="156" height="74" viewBox="0 0 156 74" role="img" aria-label="Four 24 pixel square pads. Step 1 is on. The pointer tip is just within the right side of step 3.">
+          <g text-anchor="middle" font-size="14" fill="var(--ink)"><text x="36" y="20">1</text><text x="64" y="20">2</text><text x="92" y="20">3</text><text x="120" y="20">4</text></g>
+          <path d="M24 34h24v24H24z" fill="var(--blue)"/><path d="M52.5 34.5h23v23h-23zm28 0h23v23H80.5zm28 0h23v23h-23z" fill="#dcd4f4" stroke="#62527e"/>
+          <path d="M30 46l4 4 8-9" fill="none" stroke="white" stroke-width="2.5"/><g fill="var(--blue)"><circle cx="64" cy="46" r="4"/><circle cx="92" cy="46" r="4"/><circle cx="120" cy="46" r="4"/></g>
+          <path d="M101 46l3 19 4-5 5 8 4-3-5-8 7-1z" stroke="white" fill="var(--ink)"/>
+        </svg>
+        <span class="ui-sub">Hit squares · 24 × 24 CSS px</span>
+      </div>
+      <div class="ui-panel ui-row"><span>After click</span><b>Kick on 1 and 3</b></div>
+    </div>
+  why: "The small centre dot is only a marker; clicking anywhere in the 24 px square turns the step on."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Drums · Kick</b><span class="ui-tag">4 steps</span></div>
+      <div class="ui-stack">
+        <svg width="156" height="74" viewBox="0 0 156 74" role="img" aria-label="Four 16 pixel square pads. Step 1 is on. The same click lands in the two pixel gap between steps 3 and 4.">
+          <g text-anchor="middle" font-size="14" fill="var(--ink)"><text x="56" y="20">1</text><text x="74" y="20">2</text><text x="92" y="20">3</text><text x="110" y="20">4</text></g>
+          <path d="M48 38h16v16H48z" fill="var(--blue)"/><path d="M66 38h16v16H66zm18 0h16v16H84zm18 0h16v16h-16z" fill="#dcd4f4"/>
+          <circle cx="56" cy="46" r="4" fill="white"/><g fill="var(--blue)"><circle cx="74" cy="46" r="4"/><circle cx="92" cy="46" r="4"/><circle cx="110" cy="46" r="4"/></g>
+          <path d="M101 46l3 19 4-5 5 8 4-3-5-8 7-1z" stroke="white" fill="var(--ink)"/>
+        </svg>
+        <span class="ui-sub">16 × 16 CSS px · 2 px gaps</span>
+      </div>
+      <div class="ui-panel ui-row"><span>After click</span><b>Kick on 1 only</b></div>
+    </div>
+  risk: "The click misses, and centres only 18 px apart are too close for the WCAG spacing exception."
+
+- id: state-pointer-cancellation
+  title: "End a dry preview wherever the finger lifts"
+  lead: "Hold Hear dry to audition Vocals without hall reverb, then slide onto the meter and release."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · Hall</b><span class="ui-tag">Mix 35%</span></div>
+      <svg class="ui-plot" viewBox="0 0 248 84" role="img" aria-label="A held press moves out of Hear dry and lifts over the level meter.">
+        <rect x="2" y="5" width="114" height="48" rx="8" fill="var(--blue)"/><text x="11" y="34" font-size="16" fill="white">Hear dry</text>
+        <rect x="142" y="6" width="104" height="46" rx="4" fill="var(--ink)"/><path d="M150 19h69m-69 19h57" stroke="#9ce7ce" stroke-width="8" stroke-dasharray="6 3"/>
+        <path d="M97 30h105" stroke="var(--muted)" stroke-width="3" stroke-dasharray="5 4"/><circle cx="97" cy="30" r="6" fill="white"/><path d="m186 24 10 6-10 6" stroke="white" fill="none" stroke-width="2"/><circle cx="211" cy="30" r="7" fill="none" stroke="white" stroke-width="2"/>
+        <g font-size="15" fill="var(--ink)"><text x="39" y="75">Hold</text><text x="165" y="75">Release</text></g>
+      </svg>
+      <div class="ui-row"><span>Held</span><b>Dry preview</b></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b>Released</b><span>Hall · 35%</span></div><div style="background:white;height:8px"><div style="background:var(--blue);width:35%;height:100%"></div></div></div>
+    </div>
+  why: "The press changes what the singer hears temporarily; lifting over the meter restores the 35% mix."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · Hall</b><span class="ui-tag">Mix 35%</span></div>
+      <svg class="ui-plot" viewBox="0 0 248 84" role="img" aria-label="The finger leaves Hear dry and lifts over the meter after the initial press has already saved a dry mix.">
+        <rect x="2" y="5" width="114" height="48" rx="8" fill="var(--blue)"/><text x="11" y="34" font-size="16" fill="white">Hear dry</text>
+        <rect x="142" y="6" width="104" height="46" rx="4" fill="var(--ink)"/><path d="M150 19h69m-69 19h57" stroke="#9ce7ce" stroke-width="8" stroke-dasharray="6 3"/>
+        <path d="M97 30h105" stroke="var(--muted)" stroke-width="3" stroke-dasharray="5 4"/><circle cx="97" cy="30" r="6" fill="white"/><path d="m186 24 10 6-10 6" stroke="white" fill="none" stroke-width="2"/><circle cx="211" cy="30" r="7" fill="none" stroke="white" stroke-width="2"/>
+        <g font-size="15" fill="var(--ink)"><text x="39" y="75">Hold</text><text x="165" y="75">Release</text></g>
+      </svg>
+      <div class="ui-row"><span>Held</span><b>Saved · 0%</b></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b>Released</b><span>Hall · 0%</span></div><div style="background:white;height:8px"></div></div>
+    </div>
+  risk: "The first touch overwrites the mix, so releasing off the button leaves the vocal dry."
+
+- id: state-target-placement
+  title: "Keep Delete away from the mute row"
+  lead: "Toggle Drums in and out several times while comparing it with Bass."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mixer</div>
+      <div class="ui-grid">
+        <div class="ui-panel ui-stack"><b>Drums</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 80 76"><path d="M28 5v66m20-66v66" stroke="var(--ink)" stroke-width="10"/><path d="M28 68V20m20 48V29" stroke="#9ce7ce" stroke-width="6" stroke-dasharray="4 2"/></svg><span class="ui-toggle">Mute</span><span class="ui-secondary">Track ▴</span></div>
+        <div class="ui-panel ui-stack"><b>Bass</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 80 76"><path d="M28 5v66m20-66v66" stroke="var(--ink)" stroke-width="10"/><path d="M28 68V39m20 29V37" stroke="#9ce7ce" stroke-width="6" stroke-dasharray="4 2"/></svg><span class="ui-toggle">Mute</span><span class="ui-secondary">Track ▾</span></div>
+      </div>
+      <div class="ui-box ui-stack"><b>Drums · Track menu</b><span>Rename</span><span class="ui-bad">Delete track</span></div>
+    </div>
+  why: "Each meter leads straight to a broad Mute button, with Delete tucked into the track menu."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mixer</div>
+      <div class="ui-grid">
+        <div class="ui-panel ui-stack" style="padding:6px"><b>Drums</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 80 76"><path d="M28 5v66m20-66v66" stroke="var(--ink)" stroke-width="10"/><path d="M28 68V20m20 48V29" stroke="#9ce7ce" stroke-width="6" stroke-dasharray="4 2"/></svg><div class="ui-line" style="gap:0"><span class="ui-action" style="padding:3px 5px">Mute</span><span class="ui-action" style="background:var(--red);padding:3px 8px">×</span></div></div>
+        <div class="ui-panel ui-stack" style="padding:6px"><b>Bass</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 80 76"><path d="M28 5v66m20-66v66" stroke="var(--ink)" stroke-width="10"/><path d="M28 68V39m20 29V37" stroke="#9ce7ce" stroke-width="6" stroke-dasharray="4 2"/></svg><div class="ui-line" style="gap:0"><span class="ui-action" style="padding:3px 5px">Mute</span><span class="ui-action" style="background:var(--red);padding:3px 8px">×</span></div></div>
+      </div>
+      <div class="ui-box ui-stack"><b>× Delete track</b><span class="ui-bad">Drums deleted</span></div>
+    </div>
+  risk: "A tap just past Mute takes Drums out of the project rather than out of the mix."
+
+- id: state-primary-actions
+  title: "Keep take review and recovery in reach"
+  lead: "Replay each new guitar take, decide whether to keep it and rescue the previous take if it was dropped by mistake."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Guitar · Take 4</b><span class="ui-mono">0:18</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-line"><span class="ui-action">Replay</span><span class="ui-secondary">Keep take</span></div>
+      <div class="ui-box ui-stack"><b>Take options ▴</b><span>Rename</span><span>Export audio</span><span>Send a copy</span><span class="ui-bad" style="border-top:1px solid var(--line);padding-top:4px">Drop take</span></div>
+      <div class="ui-panel ui-row"><b>Take 3 removed</b><span class="ui-secondary">Undo</span></div>
+    </div>
+  why: "Replay and Keep serve each pass, while Undo stays beside the removed take even with the options open."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Guitar · Take 4</b><span class="ui-mono">0:18</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-line"><span class="ui-field">Send a copy</span><span class="ui-field">Replay</span><span class="ui-field">Rename</span><span class="ui-field">Export audio</span><span class="ui-field">Keep take</span><span class="ui-action" style="background:var(--red)">Drop take</span></div>
+      <div class="ui-panel">Take 3 removed</div>
+      <div class="ui-sub">Project › History › Undo</div>
+    </div>
+  risk: "Dropping another take is easier than finding Replay or recovering the one just lost."
+
+- id: state-navigation-shape
+  title: "Find Count-in at three menu depths"
+  lead: "Try three versions of the studio menu to see how readily a singer can find the count-in before recording."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Count-in</b><span class="ui-sub">Example trials</span></div>
+      <div class="ui-box ui-stack"><div class="ui-line"><span>Loop</span><span>Click</span><span class="ui-tag">Count-in</span></div><b>Found in 12 s</b><span class="ui-sub">1 wrong turn · 1 backtrack</span></div>
+      <div class="ui-box ui-stack"><b>Record ▾</b><div class="ui-line" style="padding-left:10px"><span>Input</span><span class="ui-tag">Count-in</span></div><b>Found in 6 s</b><span class="ui-sub">0 wrong turns · 0 backtracks</span></div>
+      <div class="ui-box ui-stack"><b>Settings ▾</b><span style="padding-left:10px">Recording ▾</span><span class="ui-tag" style="margin-left:20px">Count-in</span><b>Found in 19 s</b><span class="ui-sub">2 wrong turns · 2 backtracks</span></div>
+    </div>
+  why: "With Count-in as the goal each time, the example trials show which menu led the singer into fewer detours."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Before recording</b><span class="ui-tag">Example trials</span></div>
+      <div class="ui-box ui-stack"><div class="ui-line"><span>Loop</span><span>Click</span><span class="ui-tag">Count-in</span></div><b>Found in 12 s</b><span class="ui-sub">1 wrong turn · 1 backtrack</span></div>
+      <div class="ui-box ui-stack"><b>Record ▾</b><div class="ui-line" style="padding-left:10px"><span class="ui-tag">Input</span><span>Count-in</span></div><b>Found in 6 s</b><span class="ui-sub">0 wrong turns · 0 backtracks</span></div>
+      <div class="ui-box ui-stack"><b>Settings ▾</b><span style="padding-left:10px">Recording ▾</span><span class="ui-tag" style="margin-left:20px">Buffer size</span><b>Found in 19 s</b><span class="ui-sub">2 wrong turns · 2 backtracks</span></div>
+    </div>
+  risk: "Finding Input quickly says little about whether the singer could find Count-in in that menu."
+
+- id: state-platform-conventions
+  title: "Let browser zoom enlarge the mixer"
+  lead: "Use the browser’s Ctrl and plus shortcut to make the track labels easier to read without changing the timeline scale."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-sub">From 100%</span><span class="ui-key">Ctrl</span>+<span class="ui-key">+</span></div>
+      <div class="ui-bar">Browser · Zoom 110%</div>
+      <div class="ui-panel ui-stack">
+        <b style="font-size:1.1rem">Vocals</b>
+        <div class="ui-row ui-mono"><span>0 s</span><span>4 s</span><span>8 s</span></div>
+        <svg class="ui-plot" viewBox="0 0 280 56" role="img" aria-label="The full eight-second vocal phrase remains in view."><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-row"><b>Timeline</b><div class="ui-line"><span class="ui-secondary">−</span><span>1×</span><span class="ui-secondary">+</span></div></div>
+    </div>
+  why: "Browser zoom enlarges the labels, and the timeline has separate controls for magnifying the audio."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-key">Ctrl</span>+<span class="ui-key">+</span><span class="ui-sub">Page at 100%</span></div>
+      <div class="ui-bar">Browser · Zoom 100%</div>
+      <div class="ui-panel ui-stack">
+        <b>Vocals</b>
+        <div class="ui-row ui-mono"><span>0 s</span><span>2 s</span><span>4 s</span></div>
+        <svg class="ui-plot" viewBox="0 0 140 28" style="overflow:hidden" role="img" aria-label="Only the first four seconds of the vocal phrase fit on the timeline."><use href="#studio-wave" width="280" height="56" transform="scale(1 .5)"/></svg>
+      </div>
+      <div class="ui-row"><b>Timeline</b><div class="ui-line"><span class="ui-key">−</span><span>2×</span><span class="ui-key">+</span></div></div>
+    </div>
+  risk: "The editor steals the shortcut, cutting the phrase in half onscreen without making the labels any larger."
+
+- id: state-scroll-containment
+  title: "Stop the wheel at the timeline limit"
+  lead: "Roll the wheel down over the drum timeline to zoom out fully, then move to the mixer below it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Drums · Start at 2×</b><span>Wheel ↓</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Timeline · 1×</b><span class="ui-sub">Minimum</span></div>
+        <div class="ui-grid ui-mono" style="grid-template-columns:repeat(3,1fr)"><span>0 s</span><span style="text-align:center">8 s</span><span style="text-align:end">16 s</span></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/><path d="M140 0v56" stroke="var(--ink)" stroke-width="3"/></svg>
+        <span class="ui-sub">Playhead · 8 s</span>
+      </div>
+      <div class="ui-line"><span>Then press</span><span class="ui-key">Page Down</span></div>
+      <div class="ui-bar">Mixer · Drums</div>
+    </div>
+  why: "The wheel stops at 1× with the playhead visible; a separate page command brings the mixer into view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Drums · 2×</b><span class="ui-tag">Wheel ↓</span></div>
+      <div class="ui-panel ui-row"><b>Timeline · 1×</b><span class="ui-sub">Minimum</span></div>
+      <div class="ui-line"><span class="ui-tag">Same wheel turn ↓</span></div>
+      <div class="ui-bar">Mixer · Drums</div>
+      <div class="ui-grid"><div class="ui-box ui-stack"><b>Kick</b><span class="ui-mono">−3 dB</span><span class="ui-field">Mute</span></div><div class="ui-box ui-stack"><b>Snare</b><span class="ui-mono">−6 dB</span><span class="ui-field">Mute</span></div></div>
+    </div>
+  risk: "The unused wheel movement scrolls the page past the very timeline the engineer zoomed out to see."
+
+- id: state-click-not-hover
+  title: "Keep the mixer open on the way to Mute"
+  lead: "Move the pointer across the Effects tab on the way to muting Vocals in the mixer."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-sub">Over Effects</span></div>
+      <div class="ui-line"><span class="ui-toggle is-on">✓ Mixer</span><span class="ui-toggle" style="box-shadow:inset 0 -4px var(--blue)">Effects <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1l2 14 4-4 4 6 3-2-4-6 5-1z" fill="var(--ink)"/></svg></span></div>
+      <div class="ui-panel ui-stack"><b>Vocals · −3 dB</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div class="ui-row"><span class="ui-toggle">Mute</span><span class="ui-toggle">Solo</span></div></div>
+      <div class="ui-stack"><span class="ui-label">After clicking Mute</span><b>Vocals muted</b></div>
+    </div>
+  why: "Crossing Effects only underlines the tab, so the click still lands on Mute."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals</b><span class="ui-sub">Over Effects</span></div>
+      <div class="ui-line"><span class="ui-field">Mixer</span><span class="ui-action">✓ Effects <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M1 1l2 14 4-4 4 6 3-2-4-6 5-1z" fill="white"/></svg></span></div>
+      <div class="ui-panel ui-stack"><b>Hall · 35%</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><path d="M0 48h20V6l8 42 8-35 8 35 8-29 8 29 8-22 8 22 8-18 8 18 8-12 8 12 8-8 8 8h156" fill="none" stroke="var(--blue)" stroke-width="3"/></svg><div class="ui-row"><span class="ui-field">Bypass</span><span class="ui-field">Edit</span></div></div>
+      <div class="ui-line"><span class="ui-key">Click Bypass</span><b>Hall off</b></div>
+    </div>
+  risk: "Hover switches panes and puts Bypass where Mute was, leaving the vocal audible but dry."
+
+- id: state-consistency
+  title: "Put a duplicate at the same bar in either view"
+  lead: "Try Duplicate in each view, starting each time with just the four-bar drum clip."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Drums · Beat A · Bars 1–4</div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>From timeline</b><span class="ui-secondary">Duplicate</span></div>
+        <span class="ui-label">After duplicating</span>
+        <div class="ui-grid" style="gap:3px"><div class="ui-panel ui-stack"><span class="ui-sub">Bars 1–4</span><b>Beat A</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-panel ui-stack"><span class="ui-sub">Bars 5–8</span><b>Copy</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Or from clip list</b><span class="ui-secondary">Duplicate</span></div>
+        <span class="ui-label">After duplicating</span>
+        <div class="ui-list ui-box"><div class="ui-row"><span>Beat A</span><span class="ui-mono">Bars 1–4</span></div><div class="ui-row"><b>Copy</b><b class="ui-mono">Bars 5–8</b></div></div>
+      </div>
+    </div>
+  why: "Both commands place the copy at bar 5, so playback gives eight bars of drums."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Drums · Beat A · Bars 1–4</div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Timeline</b><span class="ui-field">Duplicate</span></div>
+        <div class="ui-grid" style="gap:3px"><div class="ui-panel ui-stack"><span class="ui-sub">Bars 1–4</span><b>Beat A</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-panel ui-stack"><span class="ui-sub">Bars 5–8</span><b>Copy</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+      </div>
+      <div class="ui-stack"><div class="ui-row"><b>Clip list</b><span class="ui-field">Duplicate</span></div><div class="ui-list ui-box"><div class="ui-row"><span>Beat A</span><span class="ui-mono">Bars 1–4</span></div><div class="ui-row"><b>Copy</b><b class="ui-mono ui-bad">Bars 1–4</b></div></div></div>
+    </div>
+  risk: "The clip list puts the copy on top of the original, leaving bars 5–8 silent."
+
+- id: state-single-selection
+  title: "Clear hidden clips without losing the lead"
+  lead: "After filtering to the chorus and folding Drums, keep only the visible vocal lead selected for a gain change."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-secondary">Chorus only ×</span></div>
+      <div class="ui-box ui-stack"><b>▾ [−] Vocals · 2 of 3</b><span style="padding-left:14px">✓ Lead　□ Harmony</span><b>▸ [✓] Drums · 1 of 1</b><span>▸ [ ] Bass · 0 of 1</span></div>
+      <div class="ui-panel ui-stack">
+        <b>3 selected · 2 hidden ▴</b>
+        <div class="ui-list">
+          <div class="ui-stack"><span>Vocals › Ad-lib</span><span class="ui-sub">Outside chorus</span></div>
+          <div class="ui-stack"><span>Drums › Fill</span><span class="ui-sub">Drums folded</span></div>
+        </div>
+        <span class="ui-secondary">Clear hidden</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">After clearing</span><span class="ui-sub">Nightfall › Vocals › Lead</span><div class="ui-panel ui-line"><b>✓ Lead</b><svg aria-hidden="true" class="ui-plot" style="flex:1;min-width:0" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-row"><b>1 clip</b><span class="ui-field">Gain +2 dB</span></div></div>
+    </div>
+  why: "Clearing the two named hidden clips leaves only Lead selected on the timeline and in the gain panel."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-tag">Chorus only ×</span></div>
+      <div class="ui-box ui-stack"><b>▾ [✓] Vocals</b><span style="padding-left:14px">✓ Lead　□ Harmony</span><span>▸ Drums</span><span>▸ Bass</span></div>
+      <div class="ui-panel ui-stack"><b>3 selected</b><span class="ui-field">Clear all</span></div>
+      <div class="ui-stack"><span class="ui-label">After clearing</span><span class="ui-sub">Nightfall › Vocals</span><div class="ui-box ui-line"><span>□ Lead</span><svg aria-hidden="true" class="ui-plot" style="flex:1;min-width:0" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-row"><b>0 clips</b><span class="ui-field ui-sub" style="background:var(--well)">Gain unavailable</span></div></div>
+    </div>
+  risk: "The only reset drops the lead along with two unseen clips, forcing the engineer to select it again."
+
+- id: state-empty
+  title: "Explain a silent comment lane"
+  lead: "Return to the chorus at 0:42 to reread a producer’s note after the discussion was resolved."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Chorus</b><span class="ui-mono">0:42</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/><path d="M137 0v56" stroke="var(--ink)" stroke-width="3"/><path d="M129 0h16l-8 11z" fill="var(--ink)"/></svg>
+      <div class="ui-line"><span class="ui-toggle is-on">✓ Open · 0</span><span class="ui-toggle">All · 3</span></div>
+      <div class="ui-panel ui-stack"><b>All 3 notes resolved</b><span>Nothing left to review here.</span><span class="ui-secondary">Show resolved notes</span></div>
+    </div>
+  why: "The producer’s note is still there, and the empty lane offers a direct route to it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Chorus</b><span class="ui-mono">0:42</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/><path d="M137 0v56" stroke="var(--ink)" stroke-width="3"/><path d="M129 0h16l-8 11z" fill="var(--ink)"/></svg>
+      <div class="ui-line"><b>Comments</b><span class="ui-tag">0</span></div>
+      <div class="ui-box ui-sub" style="padding-block:40px;text-align:center">No comments</div>
+    </div>
+  risk: "The zero makes the resolved discussion look deleted, with no way back to the producer’s note."
+
+- id: state-staged-disclosure
+  title: "Check shared links before replacing a mix"
+  lead: "Find Mix 4 among the WAV files in Exports and check whether replacing it would change what collaborators hear."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall · Exports</b><span class="ui-field">WAV ▾</span></div>
+      <div class="ui-stack"><div class="ui-panel ui-row"><b>✓ Mix 4</b><span>2 live links</span></div><div class="ui-box ui-row"><span>○ Mix 5</span><span>Private</span></div></div>
+      <div class="ui-stack"><b>Replace Mix 4?</b><span>Both links will play the new audio immediately.</span></div>
+      <div class="ui-box ui-stack"><b>Link history ▴</b><span class="ui-sub">9:14 pm · Mina shared with Jo</span><span class="ui-sub">9:18 pm · Mina shared with Kit</span></div>
+      <div class="ui-grid"><span class="ui-action" style="width:100%">Save a copy</span><span class="ui-secondary">Replace Mix 4</span></div>
+    </div>
+  why: "The two live links are visible before replacement, and Link history reveals who received them."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall · Exports</b><span class="ui-tag">WAV ▾</span></div>
+      <div class="ui-stack"><div class="ui-panel"><b>✓ Mix 4</b></div><div class="ui-field">○ Mix 5</div></div>
+      <div class="ui-box ui-stack"><b>Mix 4 · Stereo</b><span>48 kHz · 24 bit</span><span class="ui-sub">9:10 pm · Export complete</span><span>Link history ▾</span></div>
+      <div class="ui-line"><span class="ui-field">Save a copy</span><span class="ui-action">Replace Mix 4</span></div>
+      <div class="ui-panel ui-stack"><b>Mix 4 replaced</b><span>2 live links updated</span></div>
+    </div>
+  risk: "Only after replacing Mix 4 does the engineer learn that two live links now point to the new audio."

@@ -1,0 +1,83 @@
+title: "Share a pickup plan, not a ticket"
+lead: "Ren is meeting you at Kyoto Station on 14 May. Send the scheduled arrival and meeting point to Ren’s account only, with access until 13:00 Japan time."
+steps:
+  - title: "Review what Ren can see"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b class="ui-title">Share arrival</b></div>
+        <div class="ui-row"><b>Ren · @ren.k</b><span class="ui-secondary">Change</span></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">14 May · Hikari 507</span>
+          <b class="ui-title">Kyoto · 12:12</b>
+          <span>Meet at Central Gate</span>
+        </div>
+        <div class="ui-stack"><b>View only until 13:00 JST</b><span>No ticket, seat or live location.</span></div>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Share arrival</span></div>
+      </div>
+    why: "The preview names one account, the exact details and the cutoff. You can correct the recipient or cancel before an invitation goes out."
+    rule: "state-consequences"
+  - title: "Open on Ren’s phone"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Shared with me</b><span class="ui-sub">@ren.k</span></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">14 May · Hikari 507</span>
+          <b class="ui-title">Kyoto · 12:12</b>
+          <span>Meet at Central Gate</span>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-tag">View only</span>
+          <span>Scheduled arrival · Not live</span>
+          <span>Access ends at 13:00 JST</span>
+        </div>
+        <span class="ui-action">Open station map</span>
+      </div>
+    why: "After sign-in, the link opens this arrival rather than a list of trips. Ren can find Central Gate on the map without opening your ticket."
+    rule: "state-direct-links"
+  - title: "Reopen after expiry"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Shared with me</b><span class="ui-sub">13:05 JST</span></div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>@ren.k</b></div>
+          <b class="ui-title">Link unavailable</b>
+          <span>This account has no active invitation for this link.</span>
+        </div>
+        <span>Ask the sender for a new invitation.</span>
+        <span class="ui-action">Go to my trips</span>
+      </div>
+    why: "The old link explains why it won’t open and how to request access without repeating the train, station or meeting point."
+    rule: "state-permissions"
+risk: "A forwarded invitation or a cached preview could reveal the pickup to someone else. Keep the message itself free of trip details and recheck the account and expiry before showing them."
+question: "How should the sender decide whether to include the gate?"
+options:
+  - title: "Choose by purpose"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Share with @ren.k</b></div>
+        <div class="ui-stack"><b class="ui-title">Kyoto · 12:12</b><span>14 May · Hikari 507</span></div>
+        <div class="ui-list">
+          <div class="ui-stack"><b>Meet at the station</b><span>Arrival and Central Gate</span><span class="ui-secondary">Review meetup</span></div>
+          <div class="ui-stack"><b>Send the train time</b><span>Arrival only · No gate</span><span class="ui-secondary">Review arrival</span></div>
+        </div>
+      </div>
+    why: "A rider planning a pickup can go straight to Review meetup, but must notice that the two purposes share different details."
+    rule: "state-task-model"
+  - title: "Add the gate separately"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Share with @ren.k</b></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">Arrival only</span>
+          <b class="ui-title">Kyoto · 12:12</b><span>14 May · Hikari 507</span>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">Not included</span>
+          <div class="ui-row"><b>Central Gate</b><span class="ui-secondary">Add gate</span></div>
+        </div>
+        <span class="ui-action">Review arrival</span>
+      </div>
+    why: "Add gate sits beside the detail it would include. Sending just the arrival takes no extra choice, but a pickup needs one more step."
+    rule: "state-target-placement"
+choice: "Start with the two purposes if most riders are arranging pickups. In both designs, review the exact fields and recipient before sharing."
+check: "Try both designs with and without a gate. Prefer Add gate if it cuts unwanted disclosures without more missing meeting points. Cancel a review and check that no invitation arrives. Open the link as Ren and as another user, then try early revocation and expiry separately. Only Ren should see the reviewed details while access is valid; neither account should see a ticket through the link."

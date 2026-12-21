@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field mapping with cards · Route A practice · DesignVerify</title>
+<link rel="stylesheet" href="demos.css">
+<script defer src="demos.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --canvas: #111216; --group: #181A20; --card: #1F222A; --selected: #262B36;
+    --ink: #E6EAF0; --border: #727B8D; --focus: #A8EAFF;
+    --secondary: #B6BFCE; --action: #A3EBCB; --grid-dot: #292C34;
+    --sans: Inter, system-ui, sans-serif;
+    --body: 400 .875rem/1.43 var(--sans); --micro: 400 .75rem/1.4 var(--sans);
+    --eyebrow: 600 .75rem/1.4 var(--sans); --title: 700 1rem/1.5 var(--sans);
+    --heading: 600 1.125rem/1.33 var(--sans);
+    --unit: 4px; --sm: 8px; --pad: 12px; --gap: 24px; --target: 44px;
+    --line: 1px; --ring: 2px; --corner: 12px; --channel: clamp(6rem, 16vw, 10rem);
+    --motion-quick: 180ms; --motion-enter: ease-out;
+  }
+  * , *::after { box-sizing: border-box }
+  body {
+    margin: 0; padding: 0 var(--pad) var(--gap);
+    background: var(--canvas) radial-gradient(var(--grid-dot) 1px, transparent 1px) center / 20px 20px;
+    font: var(--body); color: var(--ink); overflow-wrap: anywhere;
+  }
+  body > .demo-head, main { max-inline-size: 56rem; margin-inline: auto }
+  main { display: grid; gap: var(--gap); padding-top: var(--gap) }
+  main header, .bar, .exercise, button { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sm) }
+  main header { justify-content: space-between; color: var(--secondary) }
+  .exercise { background: var(--group); border-inline-start: 3px solid var(--action); padding: var(--pad); column-gap: var(--gap) }
+  .exercise strong { color: var(--action) }
+  .exercise p { flex: 1 1 24rem; margin: 0 }
+  main > header { justify-content: start; column-gap: var(--gap) }
+  h1, h2, ul { margin: 0; padding: 0; color: var(--ink) }
+  h1 { display: grid; grid-template-columns: auto 1fr; align-items: center; font: var(--heading); gap: var(--pad) }
+  h1 svg { color: var(--action) }
+  h2 { font: var(--title) }
+  .node header span { font: var(--eyebrow); letter-spacing: .06em; text-transform: uppercase }
+  .graph { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--channel); position: relative }
+  #wires { position: absolute; left: 50%; transform: translateX(-50%); width: var(--channel); height: 100% }
+  #paths { stroke: currentColor; stroke-width: 2; fill: none }
+  #paths .bridge { stroke: var(--canvas); stroke-width: 8 }
+  #paths .draft { stroke-dasharray: 6 5; stroke: var(--action) }
+  section { background: var(--group); border: var(--line) solid var(--border); border-radius: var(--corner) }
+  .node { padding: var(--pad); background: var(--card); display: grid; align-content: start; gap: var(--sm) }
+  .node header { padding: var(--unit) var(--pad) var(--sm) }
+  button {
+    font: var(--body); color: var(--ink); background: var(--card); text-align: start;
+    min-inline-size: var(--target); min-block-size: var(--target); overflow-wrap: anywhere;
+    padding: var(--sm) var(--pad); border: var(--line) solid var(--border); border-radius: var(--sm); cursor: pointer;
+  }
+  button:enabled:hover { background: var(--selected); border-color: var(--action) }
+  button:enabled:active { background: var(--canvas) }
+  :focus-visible, #heading:focus { outline: 3px solid var(--focus); outline-offset: var(--ring) }
+  [hidden] { display: none }
+  .node button { position: relative; justify-content: space-between; background: var(--group) }
+  .node button::after {
+    content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+    width: 12px; height: 12px; border-radius: 50%; border: var(--ring) solid var(--border); background: var(--canvas);
+  }
+  #orders button::after { right: calc(-1 * var(--pad) - 7px) }
+  #ledger button::after { left: calc(-1 * var(--pad) - 7px) }
+  .node button:disabled { opacity: 1; cursor: default; background: transparent; border-color: transparent }
+  .node .linked::after { background: var(--ink); border-color: var(--ink) }
+  .node .picked:disabled {
+    background: var(--selected);
+    outline: var(--ring) dashed var(--action); outline-offset: calc(-1 * var(--ring));
+  }
+  .node .picked::after { background: var(--action); border-color: var(--action) }
+  .verb { order: 1; color: var(--action); font-weight: 600 }
+  .node button:enabled .verb { text-decoration: underline; text-underline-offset: .2em }
+  button:disabled:not(.picked) .verb { color: var(--secondary); font-weight: 400 }
+  code { display: block; color: var(--secondary); font: 400 .875rem/1.43 'JetBrains Mono', Consolas, monospace }
+  .bar, li { padding: var(--pad); gap: var(--pad) }
+  #count { color: var(--secondary); font: var(--micro); font-variant-numeric: tabular-nums }
+  #status { flex: 1 1 16rem; color: var(--secondary) }
+  #connect { background: var(--action); color: var(--canvas); border-color: var(--action); font-weight: 600 }
+  #connect:hover { background: var(--ink) }
+  #connect:active { background: var(--secondary) }
+  kbd { font: var(--micro); color: var(--secondary) }
+  li {
+    display: grid; align-items: center; grid-template-columns: 9rem auto 1fr auto;
+    border-top: var(--line) solid var(--border); min-block-size: 60px; font-weight: 600;
+  }
+  .arrow { color: var(--action); font: var(--heading) }
+  .connect-cue { transition: none }
+  @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .connect-cue { transition: transform var(--motion-quick) var(--motion-enter) }
+    @starting-style {
+      .connect-cue { transform: translateX(calc(-1 * var(--unit))) }
+    }
+  }
+  #undo { justify-self: end }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  @media (max-width: 44rem) {
+    main > header { flex-direction: column; align-items: start }
+    .graph { grid-template-columns: minmax(0, 1fr); gap: var(--gap) }
+    #wires, .node button::after { display: none }
+    li { grid-template-columns: 1fr auto 1fr; gap: var(--sm) }
+    #undo { grid-column: 1 / -1 }
+  }
+  @media (forced-colors: active) {
+    :root { --focus: Highlight; --action: ButtonText; --border: ButtonText; --canvas: Canvas }
+    #wires { forced-color-adjust: none; color: CanvasText }
+    .node button:disabled:not(.picked) { border-color: transparent }
+    .node .picked:disabled { outline-color: Highlight; color: CanvasText }
+    .node .linked::after, .node .picked::after { forced-color-adjust: none; background: CanvasText; border-color: CanvasText }
+  }
+</style>
+<noscript><style>.graph, section[aria-labelledby="heading"] { display: none }</style></noscript>
+<header class="demo-head">
+  <a class="skip" href="#main">Skip to main content</a>
+  <nav class="demo-nav" aria-label="Site">
+    <span class="demo-brand">DesignVerify</span>
+    <a href="../index.html">Demos</a>
+    <a href="../views/examples.html">Visual guide</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <header>
+    <h1><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="5" cy="17" r="3"/><circle cx="19" cy="7" r="3"/><path d="M8 17h1a3 3 0 0 0 3-3v-4a3 3 0 0 1 3-3h1"/>
+    </svg>Field mapping with cards</h1>
+    <span>One connection per field. Types must match.</span>
+  </header>
+  <div class="exercise">
+    <strong>Route A · Practice</strong>
+    <p id="practice-progress" class="status" role="status" aria-atomic="true" data-step="start">Connect Orders Total to Ledger Amount. Check the direction, then undo just that link. Keep ID connected to Reference.</p>
+    <button id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
+  </div>
+  <noscript>Enable JavaScript to practise connecting fields.</noscript>
+  <div class="graph">
+    <svg id="wires" aria-hidden="true">
+      <defs><marker id="tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="currentColor"/></marker></defs>
+      <g id="paths"></g>
+    </svg>
+    <section class="node" id="orders" aria-labelledby="source">
+      <header><h2 id="source">Orders</h2><span>Outputs</span></header>
+      <button id="order-id"><span class="verb"></span><span><b><span class="sr">Orders </span>ID</b><code>text</code></span></button>
+      <button id="total"><span class="verb"></span><span><b><span class="sr">Orders </span>Total</b><code>money</code></span></button>
+      <button id="tax"><span class="verb"></span><span><b><span class="sr">Orders </span>Tax</b><code>money</code></span></button>
+    </section>
+    <section class="node" id="ledger" aria-labelledby="destination">
+      <header><h2 id="destination">Ledger</h2><span>Inputs</span></header>
+      <button id="reference"><span class="verb"></span><span><b><span class="sr">Ledger </span>Reference</b><code>text</code></span></button>
+      <button id="amount"><span class="verb"></span><span><b><span class="sr">Ledger </span>Amount</b><code>money</code></span></button>
+      <button id="fee"><span class="verb"></span><span><b><span class="sr">Ledger </span>Fee</b><code>money</code></span></button>
+    </section>
+  </div>
+  <section aria-labelledby="heading">
+    <div class="bar">
+      <h2 id="heading" tabindex="-1" aria-describedby="status practice-progress">Connections <span id="count"></span></h2>
+      <span id="status" role="status" aria-atomic="true"></span>
+      <button id="connect" aria-describedby="status" hidden>Connect</button>
+      <button id="cancel" aria-keyshortcuts="Escape" hidden>Cancel <kbd aria-hidden="true">Esc</kbd></button>
+    </div>
+    <ul id="links"></ul>
+    <button id="undo" aria-keyshortcuts="Control+Z Meta+Z" hidden>Undo <kbd aria-hidden="true">Ctrl+Z</kbd></button>
+    <template id="link"><li><span></span><span class="arrow" aria-hidden="true">→</span><span class="sr">to</span><span></span></li></template>
+  </section>
+</main>
+<footer class="demo-head">
+  <nav class="demo-nav" aria-label="More field mapping">
+    <a data-practice href="counterexample.html">Static example</a>
+    <a data-practice href="route-b.html">Route B: table</a>
+    <a data-practice href="trial-x.html#practice">Swap practice</a>
+    <a data-return href="../views/examples.html#state-undo-over-confirm">Lesson: reversible edits</a>
+  </nav>
+</footer>
+<script src="practice.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const outputs = [...$('orders').querySelectorAll('button')];
+  const inputs = [...$('ledger').querySelectorAll('button')];
+  const ports = outputs.concat(inputs);
+  const label = p => p.querySelector('b').textContent;
+  const type = p => p.querySelector('code').textContent;
+  const route = (a, b) => `${label(a)} to ${label(b)}`;
+  const links = [];
+  let from, to;
+
+  function draw() {
+    const box = $('wires').getBoundingClientRect();
+    if (!box.width) return;
+    const center = p => { const r = p.getBoundingClientRect(); return r.top + r.height / 2 - box.top };
+    const mid = box.width / 2;
+    const paths = $('paths');
+    paths.replaceChildren();
+    function wire(a, b) {
+      const y = center(a), z = center(b);
+      const path = document.createElementNS(paths.namespaceURI, 'path');
+      path.setAttribute('d', `M4 ${y} C${mid} ${y} ${mid} ${z} ${box.width - 10} ${z}`);
+      const bridge = path.cloneNode();
+      bridge.setAttribute('class', 'bridge');
+      path.setAttribute('marker-end', 'url(#tip)');
+      if (a === from) path.setAttribute('class', 'draft');
+      paths.append(bridge, path);
+    }
+    for (const [a, b] of links) wire(a, b);
+    if (to) wire(from, to);
+  }
+
+  function add(a, b) {
+    links.push([a, b]);
+    const row = $('link').content.firstElementChild.cloneNode(true);
+    row.firstElementChild.textContent = label(a);
+    row.lastElementChild.textContent = label(b);
+    $('links').append(row);
+  }
+
+  const undo = $('undo');
+  function updateHistory() {
+    $('count').textContent = `${links.length} of ${inputs.length}`;
+    undo.hidden = links.length === 1;
+    if (!undo.hidden) {
+      undo.setAttribute('aria-label', `Undo ${route(...links.at(-1))}`);
+      $('links').lastElementChild.append(undo);
+    }
+  }
+
+  function render(message = '') {
+    for (const p of ports) {
+      const output = outputs.includes(p);
+      const link = links.findIndex(pair => pair.includes(p));
+      const picked = p === from || p === to;
+      const mismatch = link === -1 && !output && from && type(p) !== type(from);
+      p.disabled = picked || link !== -1 || (!output && (!from || mismatch));
+      p.classList.toggle('linked', link !== -1);
+      p.classList.toggle('picked', picked);
+      p.querySelector('.verb').textContent = link === 0 ? 'Fixed' : link > 0 ? 'Linked' : picked ? 'Selected'
+        : output ? 'Connect from' : !from ? 'Available' : mismatch ? 'Type mismatch' : 'Choose input';
+    }
+    $('connect').hidden = !to;
+    $('cancel').hidden = !from;
+    const draft = to ? `Preview: ${route(from, to)}.` : from ? `From ${label(from)}: choose a ${type(from)} input.` : '';
+    $('status').textContent = `${message} ${draft}`.trim();
+    draw();
+  }
+
+  const progress = mappingPractice({
+    links,
+    fixed: ([a, b]) => a === $('order-id') && b === $('reference'),
+    target: ([a, b]) => a === $('total') && b === $('amount'),
+    restart() {
+      from = to = null;
+      render('Choose an Orders output.');
+      $('total').focus();
+    }
+  });
+  for (const p of outputs) p.onclick = () => {
+    from = p; to = null;
+    progress();
+    render();
+    inputs.find(input => !input.disabled).focus();
+  };
+  for (const p of inputs) p.onclick = () => {
+    to = p;
+    render();
+    $('connect').focus();
+  };
+  $('cancel').onclick = () => {
+    const origin = from;
+    from = to = null;
+    render('Cancelled. No connections changed.');
+    origin.focus();
+  };
+  $('connect').onclick = () => {
+    if (!to) return;
+    add(from, to);
+    if (document.visibilityState === 'visible') $('links').lastElementChild.querySelector('.arrow').classList.add('connect-cue');
+    from = to = null;
+    updateHistory();
+    render(`Connected ${route(...links.at(-1))}.`);
+    progress();
+    $('heading').focus();
+  };
+  undo.onclick = () => {
+    if (undo.hidden) return;
+    const removed = links.pop();
+    $('links').lastElementChild.remove();
+    updateHistory();
+    render(`Undid ${route(...removed)}.`);
+    if (!progress(removed)) removed[0].focus();
+  };
+  document.querySelector('main').onkeydown = e => {
+    if (e.isComposing || e.defaultPrevented || e.target.isContentEditable || e.target.matches('input, textarea, select')) return;
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    if (e.altKey || e.shiftKey) return;
+    if (from && e.key === 'Escape' && !e.ctrlKey && !e.metaKey) $('cancel').click();
+    if (!undo.hidden && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (!e.repeat) undo.click();
+    }
+  };
+
+  add($('order-id'), $('reference'));
+  updateHistory();
+  render('Choose an Orders output.');
+  const resize = new ResizeObserver(draw);
+  resize.observe($('wires'));
+  for (const p of ports) resize.observe(p);
+</script>
+</html>

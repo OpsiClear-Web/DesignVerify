@@ -1,0 +1,381 @@
+- id: type-body-size
+  title: "Let the singer read what gets replaced"
+  lead: "Before recording a new phrase in Nightfall, a singer needs to decide whether to save the old take."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Vocals</b><span class="ui-tag">Take 4</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <p style="font-size:16px;line-height:1.5">Recording here replaces take 4 from 0:18 to 0:32. Save a copy first?</p>
+      <div class="ui-stack" style="gap:var(--sm);text-align:center">
+        <span class="ui-action" style="width:100%">Save a copy</span>
+        <span class="ui-secondary">Replace section</span>
+      </div>
+    </div>
+  why: "At 16 px the default Inter model puts the lowercase x-height near 0.24°. That measure doesn’t cover digits. Check that the singer can read both times at the desk."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Vocals</b><span class="ui-tag">Take 4</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <p style="font-size:11px;line-height:1.5">Recording here replaces take 4 from 0:18 to 0:32. Save a copy first?</p>
+      <div class="ui-row"><span class="ui-action">Save a copy</span><b>Replace</b></div>
+    </div>
+  risk: "At 11 px the warning’s modelled x-height falls near 0.17°, below the local 0.20° reading target. Check the time digits separately."
+
+- id: type-caps-size
+  title: "Distinguish PHONES from MASTER"
+  lead: "An engineer wants to raise the singer’s headphone level without changing the master output."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Output levels</div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label" style="font-size:12px">Master</span><b>−6 dB</b></div>
+        <div aria-hidden="true" style="height:10px;border-radius:4px;background:linear-gradient(to right,var(--blue) 75%,var(--line) 75%)"></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label" style="font-size:12px">Phones</span><b>−12 dB</b></div>
+        <div aria-hidden="true" style="height:10px;border-radius:4px;background:linear-gradient(to right,var(--blue) 50%,var(--line) 50%)"></div>
+      </div>
+    </div>
+  why: "The Inter model puts 12 px capitals near 0.24° at 55 cm. At twice that distance they cover only about 0.12°. Check PHONES from the mixing chair."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Output levels</div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label" style="font-size:8px">Master</span><b>−6 dB</b></div>
+        <div aria-hidden="true" style="height:10px;border-radius:4px;background:linear-gradient(to right,var(--blue) 75%,var(--line) 75%)"></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label" style="font-size:8px">Phones</span><b>−12 dB</b></div>
+        <div aria-hidden="true" style="height:10px;border-radius:4px;background:linear-gradient(to right,var(--blue) 50%,var(--line) 50%)"></div>
+      </div>
+    </div>
+  risk: "The levels remain prominent, but the 8 px capitals identifying each output fall near 0.16°, short of the model’s 0.20° target."
+
+- id: type-role-count
+  title: "Make review notes easy to scan by time"
+  lead: "An editor works through two collaborators’ notes in playback order."
+  do: |-
+    <div class="sample ui">
+      <div style="font-size:18px;font-weight:600">Mix notes</div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span class="ui-label" style="font-size:11px">Vocals</span><span class="ui-sub" style="font-size:12px">Mira</span></div>
+        <b style="font-size:16px">0:28 · Verse</b>
+        <span>Soften the breath here.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span class="ui-label" style="font-size:11px">Guitar</span><span class="ui-sub" style="font-size:12px">Leon</span></div>
+        <b style="font-size:16px">1:12 · Bridge</b>
+        <span>Let this chord ring.</span>
+      </div>
+    </div>
+  why: "Five roles cover the heading, track, author, cue and request. Both cue times stand out in the same place."
+  avoid: |-
+    <div class="sample ui">
+      <div style="font-size:18px;font-weight:600">Mix notes</div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span class="ui-label" style="font-size:11px">Vocals</span><span class="ui-sub" style="font-size:12px">Mira</span></div>
+        <b style="font-size:16px">0:28 · Verse</b>
+        <span>Soften the breath here.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><i style="font-size:15px">Guitar</i><b style="font-size:21px">Leon</b></div>
+        <span class="ui-sub">1:12 · Bridge</span>
+        <b style="font-size:17px">Let this chord ring.</b>
+      </div>
+    </div>
+  risk: "Leon’s name and request suddenly get headline treatment. The editor has to hunt for the second playback time."
+
+- id: type-card-tiers
+  title: "Give the echo preset top billing"
+  lead: "A guitarist compares two delay presets. The first stroke in each pattern is the original note; the shorter strokes are the repeats."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Delay</span><b style="font-size:16px">Tape trail</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 252 38"><path d="M0 19H252" stroke="var(--muted)"/><path d="M10 2v34M70 7v24M130 11v16M190 14v10" stroke="var(--blue)" stroke-width="7"/></svg>
+        <span>Dotted eighth · 3 repeats</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Delay</span><b style="font-size:16px">Wide bounce</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 252 38"><path d="M0 19H252" stroke="var(--muted)"/><path d="M10 2v34M90 7v24M170 11v16" stroke="var(--blue)" stroke-width="7"/></svg>
+        <span>Quarter note · 2 repeats</span>
+      </div>
+    </div>
+  why: "The small effect label and bold preset name leave one supporting tier for both settings beneath each pattern."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Delay</span><b style="font-size:16px">Tape trail</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 252 38"><path d="M0 19H252" stroke="var(--muted)"/><path d="M10 2v34M70 7v24M130 11v16M190 14v10" stroke="var(--blue)" stroke-width="7"/></svg>
+        <i class="ui-sub">Dotted eighth</i><b class="ui-value">3 repeats</b>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Delay</span><b style="font-size:16px">Wide bounce</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 252 38"><path d="M0 19H252" stroke="var(--muted)"/><path d="M10 2v34M90 7v24M170 11v16" stroke="var(--blue)" stroke-width="7"/></svg>
+        <i class="ui-sub">Quarter note</i><b class="ui-value">2 repeats</b>
+      </div>
+    </div>
+  risk: "A fourth tier turns the repeat counts into competing headlines and leaves the timing looking incidental."
+
+- id: type-face
+  title: "Audition the clip names at lane size"
+  lead: "A drummer looks for the closed hi-hat among three 14 px labels in the sample browser."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Drums · Hi-hats</div>
+      <div class="ui-list" style="font:14px/1.4 'Trebuchet MS','DejaVu Sans',sans-serif">
+        <div class="ui-row"><span>Open hat</span><svg aria-hidden="true" class="ui-plot" style="width:42%" viewBox="0 0 100 28"><path d="M2 2L98 14L2 26Z" fill="var(--blue)"/></svg></div>
+        <div class="ui-row"><span>Closed hat</span><svg aria-hidden="true" class="ui-plot" style="width:42%" viewBox="0 0 100 28"><path d="M2 14H98" stroke="var(--muted)"/><path d="M2 2L23 14L2 26Z" fill="var(--blue)"/></svg></div>
+        <div class="ui-row"><span>Pedal hat</span><svg aria-hidden="true" class="ui-plot" style="width:42%" viewBox="0 0 100 28"><path d="M2 14H98" stroke="var(--muted)"/><path d="M2 7L36 14L2 21Z" fill="var(--blue)"/></svg></div>
+      </div>
+    </div>
+  why: "Compare the open C and the spaces inside e and a at this size, then ask the drummer to find Closed hat."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Drums · Hi-hats</div>
+      <div class="ui-list" style="font:900 14px/1.4 Impact,Haettenschweiler,'Arial Black',sans-serif;font-stretch:condensed">
+        <div class="ui-row"><span>Open hat</span><svg aria-hidden="true" class="ui-plot" style="width:42%" viewBox="0 0 100 28"><path d="M2 2L98 14L2 26Z" fill="var(--blue)"/></svg></div>
+        <div class="ui-row"><span>Closed hat</span><svg aria-hidden="true" class="ui-plot" style="width:42%" viewBox="0 0 100 28"><path d="M2 14H98" stroke="var(--muted)"/><path d="M2 2L23 14L2 26Z" fill="var(--blue)"/></svg></div>
+        <div class="ui-row"><span>Pedal hat</span><svg aria-hidden="true" class="ui-plot" style="width:42%" viewBox="0 0 100 28"><path d="M2 14H98" stroke="var(--muted)"/><path d="M2 7L36 14L2 21Z" fill="var(--blue)"/></svg></div>
+      </div>
+    </div>
+  risk: "A heavy face chosen for the drum pack cover can crowd the openings in Closed when reduced to a clip label."
+
+- id: type-glyph-distinct
+  title: "Score whole clip IDs, not letters"
+  lead: "In this mock handoff trial, an assistant copies three clip IDs from a take sheet at its smallest setting, 14 px."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Take sheet</b><span class="ui-tag">0 of 3 exact</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Clip ID</th><th scope="col">Typed</th><th scope="col">Error</th></tr></thead>
+        <tbody style="font:14px/1.4 var(--mono);font-variant-numeric:slashed-zero">
+          <tr><th scope="row">V1I<u>l</u>0O</th><td>V1I0O</td><td>Small L lost</td></tr>
+          <tr><th scope="row">G<u>0</u>OI1l</th><td>G<u>O</u>OI1l</td><td>Zero as O</td></tr>
+          <tr><th scope="row">BIl10O</th><td>—</td><td>No entry</td></tr>
+        </tbody>
+      </table>
+    </div>
+  why: "The assistant omitted a lowercase L, typed O for zero and left the last ID blank. None of the three entries matches its source."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Take sheet</b><span class="ui-tag">83% copied</span></div>
+      <div class="ui-list" style="font:14px/1.4 var(--mono);font-variant-numeric:slashed-zero">
+        <div class="ui-stack"><div class="ui-row"><span>V1Il0O</span><span>→</span><span>V1I0O</span></div><span class="ui-sub">5 of 6 letters or digits</span></div>
+        <div class="ui-stack"><div class="ui-row"><span>G0OI1l</span><span>→</span><span>GOOI1l</span></div><span class="ui-sub">5 of 6 letters or digits</span></div>
+        <div class="ui-stack"><div class="ui-row"><span>BIl10O</span><span>→</span><span>—</span></div><span class="ui-sub">Excluded</span></div>
+      </div>
+    </div>
+  risk: "Counting ten correct characters out of twelve and excluding the blank hides the fact that none of the three clips would match."
+
+- id: type-families
+  title: "Keep vocal credits distinct from file details"
+  lead: "A producer checks Nour’s credit in two scripts and the vocal file selected for export."
+  do: |-
+    <div class="sample ui" style="font-family:system-ui,'Segoe UI',Tahoma,'Noto Sans Arabic',sans-serif;font-synthesis:none">
+      <div class="ui-line">
+        <svg aria-hidden="true" width="58" height="58" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
+        <div class="ui-stack"><b class="ui-title">Nightfall</b><span>Lead vocal</span></div>
+      </div>
+      <div class="ui-row" style="font-weight:700;font-size:18px"><span>Nour</span><span lang="ar" dir="rtl">نور</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>File</span><span class="ui-mono">nour-t04.wav</span></div>
+        <div class="ui-row"><span>Rate</span><span class="ui-mono">48 kHz</span></div>
+      </div>
+    </div>
+  why: "The sans stack allows Arabic fallback without synthetic bold. Regular monospace separates the filename and rate from the credit."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg aria-hidden="true" width="58" height="58" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
+        <div class="ui-stack"><b class="ui-title">Nightfall</b><span>Lead vocal</span></div>
+      </div>
+      <div class="ui-row" style="font:18px/1.4 Georgia,serif;text-shadow:1px 0 currentColor"><span>Nour</span><span lang="ar" dir="rtl">نور</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>File</span><span style="font:italic 14px/1.4 Georgia,serif">nour-t04.wav</span></div>
+        <div class="ui-row"><span>Rate</span><span class="ui-mono">48 kHz</span></div>
+      </div>
+    </div>
+  risk: "Overprinting the names to imitate bold crowds their strokes, and the filename switches to a third face for no clear reason."
+
+- id: type-stem-floor
+  title: "Check the time ruler on the 1× laptop"
+  lead: "An editor moves from a 2× monitor to a 1× laptop and needs to read the smallest regular mono time marks on both."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row" style="font:400 12px/1.4 'JetBrains Mono',var(--mono)"><span>0:10</span><span>0:12</span><span>0:14</span></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-stack">
+        <b>JetBrains Mono · 12 px</b><span class="ui-sub">Modelled stem in device pixels</span>
+      </div>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center">
+        <span>2×</span><svg aria-hidden="true" class="ui-plot" viewBox="0 0 150 14"><rect width="150" height="14" fill="var(--well)"/><rect width="108" height="14" fill="var(--blue)"/><path d="M50 0v14M100 0v14" stroke="var(--ink)" stroke-width="2"/></svg><span>2.16</span>
+        <span>1×</span><svg aria-hidden="true" class="ui-plot" viewBox="0 0 150 14"><rect width="150" height="14" fill="var(--well)"/><rect width="54" height="14" fill="var(--blue)"/><path d="M50 0v14M100 0v14" stroke="var(--ink)" stroke-width="2"/></svg><span>1.08</span>
+      </div>
+    </div>
+  why: "The JetBrains Mono model gives 12 × 0.09 = 1.08 device pixels at 1×. Check the actual ruler too, especially if a fallback font loads."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row" style="font:400 10px/1.4 'JetBrains Mono',var(--mono)"><span>0:10</span><span>0:12</span><span>0:14</span></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-stack">
+        <b>JetBrains Mono · 10 px</b><span class="ui-sub">Modelled stem in device pixels</span>
+      </div>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center">
+        <span>2×</span><svg aria-hidden="true" class="ui-plot" viewBox="0 0 150 14"><rect width="150" height="14" fill="var(--well)"/><rect width="90" height="14" fill="var(--blue)"/><path d="M50 0v14M100 0v14" stroke="var(--ink)" stroke-width="2"/></svg><span>1.80</span>
+        <span>1×</span><svg aria-hidden="true" class="ui-plot" viewBox="0 0 150 14"><rect width="150" height="14" fill="var(--well)"/><rect width="45" height="14" fill="var(--blue)"/><path d="M50 0v14M100 0v14" stroke="var(--ink)" stroke-width="2"/></svg><span>0.90</span>
+      </div>
+    </div>
+  risk: "The 10 px ruler clears the line on the 2× monitor, but its modelled stem drops to 0.90 device pixels on the laptop."
+
+- id: type-weight-before-size
+  title: "Keep Armed on its track"
+  lead: "A musician checks that only the vocal input is ready to record in a compact mixer."
+  do: |-
+    <div class="sample ui" style="max-width:228px">
+      <div class="ui-bar">Record inputs</div>
+      <div class="ui-list" style="font-size:14px;color:var(--muted)">
+        <div class="ui-row" style="font-weight:700;color:var(--ink)"><span>Vocals · In 1</span><span>Armed</span></div>
+        <div class="ui-row"><span>Guitar · In 2</span><span>Safe</span></div>
+        <div class="ui-row"><span>Bass · In 3</span><span>Safe</span></div>
+      </div>
+    </div>
+  why: "Darker, heavier text draws attention to the whole 14 px row. Armed stays beside the track and input it describes."
+  avoid: |-
+    <div class="sample ui" style="max-width:228px">
+      <div class="ui-bar">Record inputs</div>
+      <div class="ui-list" style="font-size:14px;color:var(--muted)">
+        <div class="ui-row"><span>Vocals · In 1</span><span style="font-size:36px">Armed</span></div>
+        <div class="ui-row"><span>Guitar · In 2</span><span>Safe</span></div>
+        <div class="ui-row"><span>Bass · In 3</span><span>Safe</span></div>
+      </div>
+    </div>
+  risk: "At 36 px, Armed dwarfs the input name and leaves little room for the two to stay on the same line."
+
+- id: type-line-height
+  title: "Give export advice room without spreading out the controls"
+  lead: "A producer adds a short tail to an export so the final chord can fade naturally."
+  do: |-
+    <div class="sample ui">
+      <b style="font-size:26px;line-height:1.15;letter-spacing:-.02em">Let the last<br>chord ring</b>
+      <p style="line-height:1.5">Leave two bars after the last note so the reverb fades before the file ends.</p>
+      <div class="ui-panel" style="line-height:1.4"><div class="ui-row"><span>Range</span><b>Full mix</b></div><div class="ui-row"><span>Tail</span><b>2 bars</b></div></div>
+      <span class="ui-action" style="line-height:1.25">Export mix</span>
+    </div>
+  why: "The title holds together at 1.15 and the explanation opens to 1.5. Compact 1.4 rows and a 1.25 button keep export settings close."
+  avoid: |-
+    <div class="sample ui" style="line-height:1.95">
+      <b style="font-size:26px;letter-spacing:-.02em">Let the last<br>chord ring</b>
+      <p>Leave two bars after the last note so the reverb fades before the file ends.</p>
+      <div class="ui-panel"><div class="ui-row"><span>Range</span><b>Full mix</b></div><div class="ui-row"><span>Tail</span><b>2 bars</b></div></div>
+      <span class="ui-action">Export mix</span>
+    </div>
+  risk: "One loose setting pulls the two halves of the title apart and puts extra distance between the tail length and Export mix."
+
+- id: type-spacing-override
+  title: "Keep the two sharing choices distinct"
+  lead: "A producer tests sharing with 1.5 line height, 2 em after paragraphs, 0.12 em letter spacing and 0.16 em word spacing applied together."
+  do: |-
+    <div class="sample ui" style="line-height:1.5;letter-spacing:.12em;word-spacing:.16em">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall</b></div>
+      <div>
+        <p style="margin-bottom:2em">Send to Jo for review?</p>
+        <p style="margin-bottom:2em">Takes include raw vocals.</p>
+        <div class="ui-stack" style="gap:var(--sm);text-align:center">
+          <span class="ui-action" style="font-size:inherit;line-height:inherit;width:100%">Send mix only</span>
+          <span class="ui-secondary" style="font-size:inherit;line-height:inherit">Send mix with takes</span>
+        </div>
+      </div>
+    </div>
+  why: "The actions grow with the spacing overrides. The producer can see which choice shares the raw recordings."
+  avoid: |-
+    <div class="sample ui" style="line-height:1.5;letter-spacing:.12em;word-spacing:.16em">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall</b></div>
+      <div>
+        <p style="margin-bottom:2em">Send to Jo for review?</p>
+        <p style="margin-bottom:2em">Takes include raw vocals.</p>
+        <div class="ui-stack">
+          <span class="ui-action" style="font-size:inherit;line-height:inherit;width:8.5em"><span style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Send mix only</span></span>
+          <span class="ui-action" style="font-size:inherit;line-height:inherit;width:8.5em"><span style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Send mix with takes</span></span>
+        </div>
+      </div>
+    </div>
+  risk: "Fixed-width actions lose the ends of both labels, hiding the difference between sending the mix alone and including private takes."
+
+- id: type-measure
+  title: "Bring the whole review note into the mixer"
+  lead: "A singer’s 55-character note fits on one line in the full review window but now opens beside the mixer."
+  do: |-
+    <div class="sample ui" style="max-width:236px">
+      <div class="ui-row"><b>Vocals</b><span class="ui-mono">2:34</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-panel ui-stack">
+        <b>Note from Mae</b>
+        <p style="max-width:60ch;line-height:1.5">Leave the breath just before the last chorus untouched.</p>
+      </div>
+      <span class="ui-action">Play passage</span>
+    </div>
+  why: "The note reflows into shorter lines at the same reading size. The editor can see exactly which breath to keep."
+  avoid: |-
+    <div class="sample ui" style="max-width:236px">
+      <div class="ui-row"><b>Vocals</b><span class="ui-mono">2:34</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-panel ui-stack">
+        <b>Note from Mae</b>
+        <div style="overflow:hidden"><p style="min-width:60ch;line-height:1.5">Leave the breath just before the last chorus untouched.</p></div>
+      </div>
+      <span class="ui-action">Play passage</span>
+    </div>
+  risk: "Forcing the wide review column into a narrow pane cuts off the reference to the last chorus."
+
+- id: type-flush-left
+  title: "Line up the gain changes"
+  lead: "A mix engineer reads a collaborator’s directions and checks the proposed level changes before applying them."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Bridge · Level changes</b>
+      <p style="text-align:start;line-height:1.5">Bring the voice forward. Pull the drums well back and trim the bass a little underneath.</p>
+      <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;font-variant-numeric:tabular-nums">
+        <span>Vocals</span><span style="text-align:end">+2.0 dB</span>
+        <span>Drums</span><span style="text-align:end">−10.5 dB</span>
+        <span>Bass</span><span style="text-align:end">−1.0 dB</span>
+      </div>
+      <span class="ui-action">Apply changes</span>
+    </div>
+  why: "Each line of the note starts at the left edge. Aligned decimal points make the much larger cut to Drums easy to pick out."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Bridge · Level changes</b>
+      <p style="text-align:center;line-height:1.5">Bring the voice forward. Pull the drums well back and trim the bass a little underneath.</p>
+      <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px">
+        <span>Vocals</span><span>+2.0 dB</span>
+        <span>Drums</span><span>−10.5 dB</span>
+        <span>Bass</span><span>−1.0 dB</span>
+      </div>
+      <span class="ui-action">Apply changes</span>
+    </div>
+  risk: "The centred note has no steady starting edge. Aligning the signs instead of the decimals makes the cuts harder to compare."
+
+- id: type-case
+  title: "Keep all caps for the SOLO label"
+  lead: "A collaborator hears only Guitar. Where the script has case, Studio’s local policy reserves all caps for short labels."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Guitar</b><span class="ui-tag" style="text-transform:uppercase;letter-spacing:.06em">Solo</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <p style="line-height:1.5">Only Guitar is playing. Turn off solo to hear Vocals, Bass and Drums again.</p>
+      <span class="ui-action">Turn off solo</span>
+    </div>
+  why: "SOLO marks the state. To check readability, ask the collaborator which tracks are silent and how to hear the full mix again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Guitar</b><span class="ui-tag" style="text-transform:uppercase;letter-spacing:.06em">Solo</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <p style="line-height:1.5;text-transform:uppercase">Only Guitar is playing. Turn off solo to hear Vocals, Bass and Drums again.</p>
+      <span class="ui-action">Turn off solo</span>
+    </div>
+  risk: "The entire explanation competes with SOLO for attention, and the track names lose their distinctive initial capitals."

@@ -1,0 +1,345 @@
+- id: state-contextual-help
+  title: "Explain the echo beside the monitor switch"
+  lead: "A vocalist hears two copies of her voice while recording through an interface with direct monitoring."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Vocals</div>
+      <div class="ui-row"><b>Input 1</b><span class="ui-tag">Armed</span></div>
+      <div class="ui-stack"><span class="ui-label">Input level · −12 dB</span><div style="height:12px;background:#e5e6ef;border-radius:4px"><div style="height:100%;width:76%;background:var(--blue);border-radius:4px"></div></div></div>
+      <div class="ui-row"><span class="ui-toggle">Hear input</span><b>Off</b></div>
+      <div class="ui-stack">
+        <u>Hearing double? ▴</u>
+        <div class="ui-panel">Already listening through your interface? Keep <b>Hear input</b> off to silence the delayed copy. Recording stays on.</div>
+      </div>
+    </div>
+  why: "The singer can silence the delayed copy without disarming the microphone or leaving the track."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Vocals</div>
+      <div class="ui-row"><b>Input 1</b><span class="ui-tag">Armed</span></div>
+      <div class="ui-stack"><span class="ui-label">Input level · −12 dB</span><div style="height:12px;background:#e5e6ef;border-radius:4px"><div style="height:100%;width:76%;background:var(--blue);border-radius:4px"></div></div></div>
+      <div class="ui-row"><b>Hear input</b><span class="ui-tag">On</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Required setup · 1 of 7</span><b>Connect your microphone</b><span>Plug it into the first available socket.</span><span class="ui-action">Next: sample rate</span></div>
+    </div>
+  risk: "A required setup tour starts with a microphone that already works and leaves the second voice playing."
+
+- id: state-consistent-help
+  title: "Give support a steady place in the sidebar"
+  lead: "A producer moves between Mix and Export in the same narrow workspace while troubleshooting a quiet master."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Mix</div>
+        <div class="ui-line"><u>Studio guide</u><u>Ask support</u></div>
+        <div class="ui-row"><b>Master</b><span class="ui-field">−6 dB</span></div>
+        <span class="ui-action">Export mix →</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Export</div>
+        <div class="ui-line"><u>Studio guide</u><u>Ask support</u></div>
+        <div class="ui-row"><b>Loudness</b><span class="ui-field">As mixed ▾</span></div>
+        <span class="ui-action">Save WAV</span>
+      </div>
+    </div>
+  why: "Guide and support stay just below the panel title even as the audio settings change."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Mix</div>
+        <div class="ui-line"><span class="ui-tag">Studio guide</span><span class="ui-tag">Ask support</span></div>
+        <div class="ui-row"><b>Master</b><span class="ui-field">−6 dB</span></div>
+        <span class="ui-action">Export mix →</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Export</div>
+        <div class="ui-row"><b>Loudness</b><span class="ui-field">As mixed ▾</span></div>
+        <span class="ui-action">Save WAV</span>
+        <div class="ui-line"><span class="ui-tag">Ask support</span><span class="ui-tag">Studio guide</span></div>
+      </div>
+    </div>
+  risk: "Export moves both help links past Save WAV and reverses their order, so the producer has to find support again."
+
+- id: state-boundary-data
+  title: "Make room for the last cue"
+  lead: "A sound designer fills an eight-pad cue bank in a narrow panel and tries to load a ninth sound."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Cue bank</div>
+      <div class="ui-row"><b>Empty · 0/8</b><span class="ui-action">Load sound</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After first load · 1/8</span>
+        <b>Pad 1 · Footsteps across a creaking wooden floor</b>
+        <u>Replace sound</u>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Full bank · 8/8</b><u>Edit pads</u></div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center"><b class="ui-box">1</b><b class="ui-box">2</b><b class="ui-box">3</b><b class="ui-box">4</b><b class="ui-box">5</b><b class="ui-box">6</b><b class="ui-box">7</b><b class="ui-box">8</b></div>
+        <span class="ui-bad">Door slam not loaded. All 8 pads are in use.</span>
+        <span class="ui-action">Load in a new bank</span>
+      </div>
+    </div>
+  why: "Even with a long cue name and all eight pads full, the designer can see where to put Door slam."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Cue bank</b><span class="ui-action">Load sound</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Pad 1</span><b>Footsteps across a…</b></div>
+      <div class="ui-row"><b>Load Door slam</b><span class="ui-tag">Done</span></div>
+      <div class="ui-grid" style="font-size:.875rem"><span class="ui-box">1 · Steps</span><span class="ui-box">2 · Wind</span><span class="ui-box">3 · Tree</span><span class="ui-box">4 · Rain</span><span class="ui-box">5 · Bell</span><span class="ui-box">6 · Horn</span><span class="ui-box">7 · Birds</span><span class="ui-box">8 · Hiss</span></div>
+    </div>
+  risk: "Done suggests the new sound loaded, but none of the eight pads will play Door slam."
+
+- id: state-gesture-alternative
+  title: "Zoom into the snare with a tap"
+  lead: "An editor using a single pointer needs a closer view of the drum hit at 12 seconds."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Drums</b><span class="ui-tag">1×</span></div>
+      <div class="ui-panel ui-stack">
+        <svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true"><use href="#studio-wave"/><path d="M140 0V56" stroke="#211734" stroke-width="3"/></svg>
+        <div class="ui-row ui-mono"><span>8 s</span><b>12 s</b><span>16 s</span></div>
+      </div>
+      <div class="ui-line"><span class="ui-sub">Spread or tap</span><span class="ui-action">+ Zoom in</span></div>
+      <div class="ui-row"><b>After zoom</b><span class="ui-tag">2×</span></div>
+      <div class="ui-panel ui-stack">
+        <svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true" style="overflow:hidden"><use href="#studio-wave" transform="translate(-140 0) scale(2 1)"/><path d="M140 0V56" stroke="#211734" stroke-width="3"/></svg>
+        <div class="ui-row ui-mono"><span>10 s</span><b>12 s</b><span>14 s</span></div>
+      </div>
+    </div>
+  why: "Zoom in halves the visible time span around the playhead, just like spreading two fingers."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Drums</b><span class="ui-tag">1×</span></div>
+      <div class="ui-panel ui-stack">
+        <svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true"><use href="#studio-wave"/><path d="M140 0V56" stroke="#211734" stroke-width="3"/></svg>
+        <div class="ui-row ui-mono"><span>8 s</span><b>12 s</b><span>16 s</span></div>
+      </div>
+      <div class="ui-stack" style="text-align:center"><svg class="ui-plot" viewBox="0 0 280 44" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="115" cy="22" r="12"/><circle cx="165" cy="22" r="12"/><path d="M96 22H40L52 10M40 22L52 34M184 22H240L228 10M240 22L228 34"/></svg><b>Spread two fingers to zoom</b></div>
+      <div class="ui-row"><span class="ui-key">Tap 12 s</span><span class="ui-tag">1×</span></div>
+      <div class="ui-panel ui-stack"><svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true"><use href="#studio-wave"/><path d="M140 0V56" stroke="#211734" stroke-width="3"/></svg><div class="ui-row ui-mono"><span>8 s</span><b>12 s</b><span>16 s</span></div></div>
+    </div>
+  risk: "A single tap can position the playhead but cannot enlarge the hit for a precise cut."
+
+- id: state-drag-alternative
+  title: "Move the gate ahead of the reverb"
+  lead: "A mixer wants to cut guitar noise before it reaches the reverb without dragging an effect slot."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Guitar · effects</div>
+      <div class="ui-stack"><div class="ui-box ui-row"><b>1 · Reverb</b><span class="ui-sub">Hall</span></div><div class="ui-panel ui-row"><b>2 · Noise gate</b><span class="ui-action">Move up ↑</span></div></div>
+      <div class="ui-stack"><span class="ui-label">After one tap</span><div class="ui-panel ui-row"><b>1 · Noise gate</b><span class="ui-tag">−48 dB</span></div><span class="ui-route">↓</span><div class="ui-box ui-row"><b>2 · Reverb</b><span class="ui-sub">Hall</span></div></div>
+    </div>
+  why: "One tap puts the gate first so it can mute quiet input noise without cutting off the reverb tail."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Guitar · effects</div>
+      <div class="ui-stack"><div class="ui-box ui-row"><b>1 · Reverb</b><span class="ui-key">⠿</span></div><div class="ui-panel ui-row"><b>2 · Noise gate</b><span class="ui-key">⠿</span></div><span class="ui-sub">Drag a handle to reorder</span></div>
+      <div class="ui-stack"><span class="ui-label">After tapping Noise gate</span><div class="ui-box"><b>1 · Reverb</b></div><div class="ui-panel ui-stack"><b>2 · Noise gate</b><span>Threshold</span><span class="ui-field">−48 dB</span></div></div>
+    </div>
+  risk: "Tapping opens the threshold setting, but only a drag can stop the gate from acting on the reverb tail."
+
+- id: state-hover-content
+  title: "Let the mixer reach the EQ readout"
+  lead: "A mixer opens a vocal EQ point’s readout to check the exact boost and then inspect the curve underneath."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · EQ</b><span class="ui-tag">Band 2</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="Pointer inside the readout attached to band 2, showing a boost of 4 dB at 3 kHz">
+        <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="15" fill="none" stroke="#312449" stroke-width="2"/><path d="M176 42V47" stroke="#312449" stroke-width="4"/><rect x="54" y="44" width="192" height="64" rx="7" fill="#312449"/>
+        <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text><path d="M198 76L217 90L208 91L213 101L208 103L203 93L198 99Z" fill="white"/>
+      </svg>
+      <div class="ui-line"><span class="ui-key">Esc</span><span>Band 2 still focused</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="Full EQ curve uncovered with focus still around its peak">
+        <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="15" fill="none" stroke="#312449" stroke-width="2"/>
+      </svg>
+    </div>
+  why: "The readout stays put under the pointer, and Escape reveals the curve without changing bands."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · EQ</b><span class="ui-tag">Band 2</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="Band 2 readout covering the centre of the EQ curve">
+        <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><rect x="54" y="44" width="192" height="64" rx="7" fill="#312449"/>
+        <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text>
+      </svg>
+      <div class="ui-line"><span class="ui-key">Esc</span><span>Band 2 still focused</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="The same readout still hides the curve after Escape">
+        <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><rect x="54" y="44" width="192" height="64" rx="7" fill="#312449"/>
+        <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text>
+      </svg>
+    </div>
+  risk: "The readout ignores Escape, so the mixer must leave the point to see the shape of the boost."
+
+- id: state-forms
+  title: "Catch a backwards recording range"
+  lead: "A singer sets the start and end of a vocal retake but enters an end time before the start."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Vocals · record range</div>
+      <div class="ui-panel ui-stack">
+        <b>Both times required</b><span>Use minutes:seconds. End must be after Start.</span>
+        <div class="ui-grid"><div class="ui-stack"><b>Start</b><span class="ui-field ui-mono">mm:ss</span></div><div class="ui-stack"><b>End</b><span class="ui-field ui-mono">mm:ss</span></div></div>
+        <span class="ui-action">Set range</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">After Set range</span>
+        <div class="ui-grid"><div class="ui-stack"><b>Start</b><span class="ui-field ui-mono">01:20</span></div><div class="ui-stack"><b>End</b><span class="ui-field ui-mono" style="border:2px solid var(--red)">01:02</span></div></div>
+        <span class="ui-bad">End is before Start. Enter an end time later than 01:20.</span>
+        <span class="ui-action">Set range</span>
+      </div>
+    </div>
+  why: "The singer sees the time format first and knows exactly which value to change after Set range."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Vocals · record range</div>
+      <div class="ui-panel ui-grid"><span class="ui-field ui-sub">Start</span><span class="ui-field ui-sub">End</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">After Set range</span>
+        <div class="ui-grid"><span class="ui-field ui-mono">01:20</span><span class="ui-field ui-mono">01:02</span></div>
+        <span class="ui-bad">Invalid range</span>
+      </div>
+      <span class="ui-action">Set range</span>
+    </div>
+  risk: "Once both hints disappear, the singer has to guess whether the time format or the order is wrong."
+
+- id: state-ime-composition
+  title: "Cancel a syllable, not the track rename"
+  lead: "A producer naming a drum track in Chinese wants to cancel an unfinished syllable after committing 鼓."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Rename · Drums</div>
+      <div class="ui-stack">
+        <b>Track name</b>
+        <span class="ui-field"><u>gu</u></span>
+        <div class="ui-line" lang="zh"><span>古</span><span class="ui-tag">鼓</span><span>谷</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">After choosing <span lang="zh">鼓</span></span>
+        <span class="ui-field" lang="zh">鼓<u>zu</u></span>
+        <div class="ui-line" lang="zh"><span class="ui-tag">组</span><span>足</span><span>族</span></div>
+      </div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">After Esc</span>
+        <b>Track name</b>
+        <span class="ui-field ui-focus" lang="zh">鼓</span>
+        <span class="ui-action">Save name</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Saved track</span><b lang="zh">鼓</b><svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true"><use href="#studio-wave"/></svg></div>
+    </div>
+  why: "Escape drops only the unfinished zu, leaving one 鼓 for the producer to save."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Rename · Drums</div>
+      <div class="ui-stack"><div class="ui-line"><span class="ui-key">gu</span><span lang="zh">古</span><span class="ui-tag" lang="zh">鼓</span><span lang="zh">谷</span></div><div class="ui-row"><span>Track name</span><span class="ui-field" lang="zh">鼓<u>zu</u></span></div><div class="ui-line" lang="zh"><span class="ui-tag">组</span><span>足</span><span>族</span></div></div>
+      <div class="ui-line"><span class="ui-key">Esc</span><span class="ui-bad">Rename cancelled</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Back in the mix</span><b>Drums</b><svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true"><use href="#studio-wave"/></svg></div>
+    </div>
+  risk: "The editor treats Escape as its own cancel command and throws away the character already chosen."
+
+- id: state-input-normalization
+  title: "Preserve the drummer’s fractional tempo"
+  lead: "A producer sets the click to 92.75 beats per minute to match a recorded drum loop."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · tempo</div>
+      <div class="ui-grid"><div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field ui-mono">92.75</span></div><div class="ui-stack"><span class="ui-label">Or pasted</span><span class="ui-field ui-mono">92.75</span></div></div>
+      <div class="ui-stack">
+        <span class="ui-action">Save tempo</span>
+        <div class="ui-line"><span class="ui-label">Submitted</span><b>92.75 BPM</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Reopened · 4 minutes in</span>
+        <b class="ui-value">92.75 BPM</b>
+        <div class="ui-row"><span>Drum beats</span><b>371</b></div><div class="ui-row"><span>Click beats</span><b>371</b></div>
+      </div>
+    </div>
+  why: "Both entry methods keep the decimal tempo, so the click and drums still line up four minutes later."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · tempo</div>
+      <div class="ui-grid"><div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field ui-mono">92.75</span></div><div class="ui-stack"><span class="ui-label">Pasted</span><span class="ui-field ui-mono">92.75</span></div></div>
+      <div class="ui-row"><span class="ui-action">Save tempo</span><b>92.75 BPM</b></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Reopened · 4 minutes in</span>
+        <b class="ui-value">93 BPM</b>
+        <div class="ui-row"><span>Drum beats</span><b>371</b></div><div class="ui-row"><span>Click beats</span><b class="ui-bad">372</b></div>
+      </div>
+    </div>
+  risk: "Saving rounds the tempo without asking, putting the click a whole beat ahead after four minutes."
+
+- id: state-accessible-authentication
+  title: "Offer device approval instead of a puzzle"
+  lead: "A collaborator signing in on a new workstation needs to verify access to the Nightfall project."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg width="48" height="48" viewBox="0 0 80 80" aria-hidden="true"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Invitation from Jo</span></div></div>
+      <div class="ui-stack">
+        <b>Password</b>
+        <div class="ui-row ui-field"><span>••••••••</span><span class="ui-tag">Autofilled</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>Verify new sign-in</b>
+        <span class="ui-action">Send request to my phone</span>
+        <u>Use a number puzzle instead</u>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">On the trusted phone</span>
+        <b>Approve sign-in?</b><span>Studio desktop · just now</span>
+        <div class="ui-line"><span class="ui-action">Approve</span><span class="ui-secondary">Deny</span></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">After approval</span><span class="ui-good">Nightfall opened · 4 tracks</span></div>
+    </div>
+  why: "After autofill, the collaborator can review and approve this sign-in on a trusted phone without solving a puzzle."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg width="48" height="48" viewBox="0 0 80 80" aria-hidden="true"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Invitation from Jo</span></div></div>
+      <div class="ui-row"><span class="ui-field">••••••••</span><span class="ui-tag">Password filled</span></div>
+      <div class="ui-panel ui-stack"><b>Verify new sign-in</b><span>Continue the sequence</span><div class="ui-line ui-mono"><b>3</b><b>6</b><b>12</b><b>24</b><span class="ui-field">?</span></div><div class="ui-line"><span class="ui-tag">30</span><span class="ui-tag">42</span><span class="ui-tag">48</span></div></div>
+      <div class="ui-row"><span class="ui-action">New puzzle</span><span class="ui-bad">Project locked</span></div>
+    </div>
+  risk: "New puzzle changes the numbers but still makes access depend on solving a sequence."
+
+- id: state-redundant-entry
+  title: "Reuse the release credit on the track"
+  lead: "An artist publishing a single wants the same stage name on the release and its only track."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg width="48" height="48" viewBox="0 0 80 80" aria-hidden="true"><use href="#studio-cover"/></svg><b>Nightfall · single</b></div>
+      <div class="ui-stack"><span class="ui-label">1 · Release artist</span><span class="ui-field">Mira Sol</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">2 · Track artist</span><span class="ui-toggle is-on">✓ Same as release</span><b>Mira Sol</b><u>Choose another artist</u></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Player preview</span><b>Nightfall</b><span>Mira Sol</span></div>
+    </div>
+  why: "The artist can carry Mira Sol into the track credit or choose another performer for that track."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg width="48" height="48" viewBox="0 0 80 80" aria-hidden="true"><use href="#studio-cover"/></svg><b>Nightfall · single</b></div>
+      <div class="ui-stack"><span class="ui-label">1 · Release artist</span><span class="ui-field">Mira Sol</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">2 · Track artist</span><span class="ui-field ui-sub">Enter artist again</span><span class="ui-field">Mira Soul</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Player preview</span><b>Nightfall</b><span>Mira Soul</span></div>
+    </div>
+  risk: "One extra letter on the second entry gives the song a different artist name from its release."
+
+- id: state-input-preservation
+  title: "Keep the exact take ready for another upload"
+  lead: "A producer loses the connection while sharing a short vocal edit and a listening note with the band."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Share · Vocals</div>
+      <div class="ui-stack"><div class="ui-row"><b>Take 3</b><span class="ui-mono">00:42–00:58</span></div><svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true"><use href="#studio-wave"/><rect x="80" y="2" width="120" height="52" fill="var(--blue)" fill-opacity=".12" stroke="var(--blue)" stroke-width="2"/></svg><span>“Check the last harmony.”</span></div>
+      <div class="ui-panel ui-stack">
+        <b class="ui-bad">Upload stopped. Nothing shared. Reconnect to retry.</b>
+        <span class="ui-label">Retry · selection</span><span class="ui-field">Take 3 · 16 s ▾</span>
+        <div class="ui-grid"><div class="ui-stack"><b>Start</b><span class="ui-field ui-mono">00:42</span></div><div class="ui-stack"><b>End</b><span class="ui-field ui-mono">00:58</span></div></div>
+        <b>Listening note</b><span class="ui-field">Check the last harmony.</span><span class="ui-action">Retry upload</span>
+      </div>
+    </div>
+  why: "The producer can refine the note or retry with the same 16 seconds of take 3."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Share · Vocals</div>
+      <div class="ui-stack"><div class="ui-row"><b>Take 3</b><span class="ui-mono">00:42–00:58</span></div><svg class="ui-plot" viewBox="0 0 280 56" aria-hidden="true"><use href="#studio-wave"/><rect x="80" y="2" width="120" height="52" fill="var(--blue)" fill-opacity=".12" stroke="var(--blue)" stroke-width="2"/></svg><span>“Check the last harmony.”</span></div>
+      <b class="ui-bad">Upload stopped. Nothing shared.</b>
+      <div class="ui-panel ui-stack"><span class="ui-label">Retry · full track</span><span class="ui-field">Take 3 · 3 min ▾</span><div class="ui-grid"><span class="ui-field ui-mono">00:00</span><span class="ui-field ui-mono">03:00</span></div><b>Listening note</b><span class="ui-field">&nbsp;</span><span class="ui-action">Retry upload</span></div>
+    </div>
+  risk: "A quick retry would send the whole three-minute take with no clue which harmony to check."

@@ -1,0 +1,305 @@
+- id: shape-signifiers
+  title: "Give the fade a handle"
+  lead: "You want the guitar to fade in more slowly at the start of a verse."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Guitar · Verse</b><span class="ui-tag">Fade in</span></div>
+      <svg class="ui-plot" role="img" aria-label="The fade rises to a square handle at 0.8 seconds. A horizontal double arrow suggests dragging it left or right." viewBox="0 0 280 126">
+        <rect x="1" y="35" width="278" height="86" rx="8" fill="#e8e0fa"/>
+        <use href="#studio-wave" x="0" y="51" width="280" height="56"/>
+        <path d="M3 39h104Q18 51 3 118Z" fill="#fcfbff" fill-opacity=".88"/>
+        <path d="M3 118Q18 51 107 39" stroke="#1d2349" stroke-width="3" fill="none"/>
+        <rect x="97" y="29" width="20" height="20" rx="4" stroke="#fff" stroke-width="3" fill="var(--blue)"/>
+        <path d="M77 14h60m-52-8-8 8 8 8m44-16 8 8-8 8" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      </svg>
+      <div class="ui-row"><span class="ui-sub">Fade length</span><b class="ui-mono">0.8 s</b></div>
+    </div>
+  why: "The handle marks the exact end of the fade, and the arrows show how to stretch it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Guitar · Verse</b><span class="ui-tag">Fade in</span></div>
+      <svg class="ui-plot" role="img" aria-label="A bare fade curve meets the top of the clip at 0.8 seconds, without a handle." viewBox="0 0 280 126">
+        <rect x="1" y="35" width="278" height="86" rx="8" fill="#e8e0fa"/>
+        <use href="#studio-wave" x="0" y="51" width="280" height="56"/>
+        <path d="M3 39h104Q18 51 3 118Z" fill="#fcfbff" fill-opacity=".88"/>
+        <path d="M3 118Q18 51 107 39" stroke="#1d2349" stroke-width="3" fill="none"/>
+      </svg>
+      <div class="ui-row"><span class="ui-sub">Fade length</span><b class="ui-mono">0.8 s</b></div>
+    </div>
+  risk: "The curve looks like a readout until you happen to hover over its endpoint."
+- id: shape-single-divider
+  title: "Separate channels without boxing each one"
+  lead: "You’re comparing the three faders feeding the headphone mix."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Headphones</b><span class="ui-tag">Mix A</span></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid #797588;border-radius:8px;text-align:center">
+        <div class="ui-stack" style="justify-items:center;padding:10px 0"><b>Vocals</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="15" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 23h22" stroke="white" stroke-width="2"/></svg><span>−2 dB</span></div>
+        <div class="ui-stack" style="justify-items:center;padding:10px 0;border-left:1px solid #797588"><b>Drums</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="51" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 59h22" stroke="white" stroke-width="2"/></svg><span>−8 dB</span></div>
+        <div class="ui-stack" style="justify-items:center;padding:10px 0;border-left:1px solid #797588"><b>Bass</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="39" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 47h22" stroke="white" stroke-width="2"/></svg><span>−6 dB</span></div>
+      </div>
+    </div>
+  why: "One thin seam keeps each fader with its own track name and level."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Headphones</b><span class="ui-tag">Mix A</span></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:0;text-align:center;font-size:.8125rem">
+        <div class="ui-stack" style="justify-items:center;padding:10px 0;border:2px solid #797588;border-radius:8px 0 0 8px"><b>Vocals</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="15" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 23h22" stroke="white" stroke-width="2"/></svg><span>−2 dB</span></div>
+        <div class="ui-stack" style="justify-items:center;padding:10px 0;border:2px solid #797588"><b>Drums</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="51" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 59h22" stroke="white" stroke-width="2"/></svg><span>−8 dB</span></div>
+        <div class="ui-stack" style="justify-items:center;padding:10px 0;border:2px solid #797588;border-radius:0 8px 8px 0"><b>Bass</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="39" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 47h22" stroke="white" stroke-width="2"/></svg><span>−6 dB</span></div>
+      </div>
+    </div>
+  risk: "Two touching borders make a stripe as heavy as the fader track on either side."
+- id: shape-identity-cue
+  title: "Distinguish recorded takes from editable notes"
+  lead: "You’re looking for the keyboard part that can open in the note editor."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Keys · Clip bin</b>
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="38" height="32" viewBox="0 0 38 32"><path d="M3 13v6M9 7v18M15 2v28M21 9v14M27 5v22M33 12v8" stroke="var(--blue)" stroke-width="3.5"/></svg><div class="ui-stack"><b>Intro</b><span class="ui-sub">Audio · Take 2</span></div></div>
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="38" height="32" viewBox="0 0 38 32"><path d="M2 22h14M10 14h18M23 6h13" stroke="var(--blue)" stroke-width="5"/></svg><div class="ui-stack"><b>Bridge</b><span class="ui-sub">MIDI · 16 notes</span></div></div>
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="38" height="32" viewBox="0 0 38 32"><path d="M3 13v6M9 7v18M15 2v28M21 9v14M27 5v22M33 12v8" stroke="var(--blue)" stroke-width="3.5"/></svg><div class="ui-stack"><b>Outro</b><span class="ui-sub">Audio · Take 1</span></div></div>
+    </div>
+  why: "The three note blocks pick out Bridge instantly between two waveform cards."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Keys · Clip bin</b>
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="38" height="32" viewBox="0 0 38 32"><path d="M3 13v6M9 7v18M15 2v28M21 9v14M27 5v22M33 12v8" stroke="var(--blue)" stroke-width="3.5"/></svg><div class="ui-stack"><b>Intro</b><span class="ui-sub">Audio · Take 2</span></div></div>
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="38" height="32" viewBox="0 0 38 32"><path d="M3 13v6M9 7v18M15 2v28M21 9v14M27 5v22M33 12v8" stroke="var(--blue)" stroke-width="3.5"/></svg><div class="ui-stack"><b>Bridge</b><span class="ui-sub">MIDI · 16 notes</span></div></div>
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="38" height="32" viewBox="0 0 38 32"><path d="M2 22h14M10 14h18M23 6h13" stroke="var(--blue)" stroke-width="5"/></svg><div class="ui-stack"><b>Outro</b><span class="ui-sub">Audio · Take 1</span></div></div>
+    </div>
+  risk: "The note blocks lead to a recording, while the editable Bridge looks like another audio take."
+- id: shape-icons
+  title: "Tell a reversed clip from a repeated one"
+  lead: "You want a cymbal hit to play backwards into the chorus, just once."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack ui-panel"><b>Cymbal · 1.2 s</b><svg class="ui-plot" aria-hidden="true" viewBox="0 0 236 44"><path fill="var(--blue)" d="M0 22 5 1l5 10 5-8 5 12 5-8 6 5 6-5 6 8 5-5 8 6 10-6 6 8 5-5 9 4 14-3 8 4 9-2 11 3 7-2 16 2 12-1 19 2 54 2-54 2-19 2-12-1-16 2-7-2-11 3-9-2-8 4-14-3-9 4-5-5-6 8-10-6-8 6-5-5-6 8-6-5-6 5-5-8-5 12-5-8-5 10Z"/></svg></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:0;text-align:center;color:var(--blue)">
+        <b class="ui-stack" style="justify-items:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H3v14h6m6-14h6v14h-6M12 2v20"/></svg>Split</b>
+        <b class="ui-stack" style="justify-items:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7H3m5-5L3 7l5 5M4 17v2m4-4v4m4-6v6m4-8v8m4-10v10"/></svg>Reverse</b>
+        <b class="ui-stack" style="justify-items:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11V6h17m-4-4 4 4-4 4m5 3v5H4m4-4-4 4 4 4"/></svg>Loop</b>
+      </div>
+    </div>
+  why: "Matching icons and visible verbs separate reversing the hit from looping it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack ui-panel"><b>Cymbal · 1.2 s</b><svg class="ui-plot" aria-hidden="true" viewBox="0 0 236 44"><path fill="var(--blue)" d="M0 22 5 1l5 10 5-8 5 12 5-8 6 5 6-5 6 8 5-5 8 6 10-6 6 8 5-5 9 4 14-3 8 4 9-2 11 3 7-2 16 2 12-1 19 2 54 2-54 2-19 2-12-1-16 2-7-2-11 3-9-2-8 4-14-3-9 4-5-5-6 8-10-6-8 6-5-5-6 8-6-5-6 5-5-8-5 12-5-8-5 10Z"/></svg></div>
+      <div class="ui-row" style="padding:0 8px;color:var(--blue)">
+        <svg role="img" aria-label="Split" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H3v14h6m6-14h6v14h-6M12 2v20"/></svg>
+        <svg role="img" aria-label="Reverse" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M21 7H3m5-5L3 7l5 5M4 17v2m4-4v4m4-6v6m4-8v8m4-10v10"/></svg>
+        <svg role="img" aria-label="Loop" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 11V6h17m-4-4 4 4-4 4m5 3v5H4m4-4-4 4 4 4"/></svg>
+      </div>
+    </div>
+  risk: "The most obvious backwards arrow belongs to Loop, so you may repeat the hit instead."
+- id: shape-text-alternatives
+  title: "Read out where the voices sit"
+  lead: "You’re using a screen reader to check the stereo placement of two backing vocals."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Backing vocals · Pan</span></div></div>
+      <svg class="ui-plot" role="img" aria-label="Mia is panned 60% left and Sol 30% right. Mia is twice as far from centre." viewBox="0 0 260 120">
+        <rect x="3" y="3" width="254" height="114" rx="9" fill="#f1ecff"/>
+        <path d="M30 59h200M30 53v12M130 49V85M230 53v12" stroke="#635a7e" stroke-width="2"/>
+        <circle cx="70" cy="59" r="8" fill="var(--blue)"/><path d="M160 49l10 10-10 10-10-10Z" fill="#964724"/>
+        <g font-size="16" text-anchor="middle" fill="#312544"><text x="70" y="41">Mia 60%</text><text x="160" y="41">Sol 30%</text><text x="30" y="103">L</text><text x="130" y="103">Centre</text><text x="230" y="103">R</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Mia 60% left, Sol 30% right. Mia is twice as far from centre.”</span></div>
+    </div>
+  why: "You hear each singer’s side and distance without having to interpret the picture."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Backing vocals · Pan</span></div></div>
+      <svg class="ui-plot" role="img" aria-label="Visible chart: Mia is panned 60% left, Sol 30% right." viewBox="0 0 260 120">
+        <rect x="3" y="3" width="254" height="114" rx="9" fill="#f1ecff"/>
+        <path d="M30 59h200M30 53v12m100-50v70m100-32v12" stroke="#635a7e" stroke-width="2"/>
+        <circle cx="70" cy="59" r="8" fill="var(--blue)"/><path d="M160 49l10 10-10 10-10-10Z" fill="#964724"/>
+        <g font-size="16" text-anchor="middle" fill="#312544"><text x="70" y="41">Mia 60%</text><text x="160" y="41">Sol 30%</text><text x="30" y="103">L</text><text x="130" y="103">Centre</text><text x="230" y="103">R</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Moon over hills, image. Backing vocals, pan chart.”</span></div>
+    </div>
+  risk: "The cover art gets a description, but you can’t tell which singer is on the left."
+- id: shape-radius-stroke
+  title: "Make the effects rack look like a set"
+  lead: "You’re comparing how much reverb and delay feed into the vocal mix."
+  do: |-
+    <div class="sample ui" style="--radius-lg:12px;--radius-sm:4px;--stroke-line:1px;--stroke-thin:2px">
+      <b class="ui-title">Vocals · Effects</b>
+      <div class="ui-stack" style="border:var(--stroke-line) solid #746d88;border-radius:var(--radius-lg);gap:10px;padding:12px">
+        <div class="ui-row"><b>Reverb</b><span class="ui-tag" style="border:var(--stroke-thin) solid var(--blue);border-radius:var(--radius-sm)">20% wet</span></div>
+        <div style="background:#e0daee;border-radius:var(--radius-sm)"><div style="width:20%;height:10px;background:var(--blue);border-radius:var(--radius-sm)"></div></div>
+      </div>
+      <div class="ui-stack" style="border:var(--stroke-line) solid #746d88;border-radius:var(--radius-lg);gap:10px;padding:12px">
+        <div class="ui-row"><b>Delay</b><span class="ui-tag" style="border:var(--stroke-thin) solid var(--blue);border-radius:var(--radius-sm)">35% wet</span></div>
+        <div style="background:#e0daee;border-radius:var(--radius-sm)"><div style="width:35%;height:10px;background:var(--blue);border-radius:var(--radius-sm)"></div></div>
+      </div>
+    </div>
+  why: "Both modules use the same large corners and fine outline; the smaller, heavier frames mark the two mix values."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Vocals · Effects</b>
+      <div class="ui-stack" style="border:4px solid #746d88;border-radius:26px;gap:10px;padding:9px">
+        <div class="ui-row"><b>Reverb</b><span class="ui-tag" style="border:1px solid var(--blue);border-radius:22px">20% wet</span></div>
+        <div style="background:#e0daee;border-radius:12px"><div style="width:20%;height:10px;background:var(--blue);border-radius:12px"></div></div>
+      </div>
+      <div class="ui-stack" style="border:1px solid #746d88;gap:10px;padding:12px">
+        <div class="ui-row"><b>Delay</b><span class="ui-tag" style="border:3px solid var(--blue);border-radius:0">35% wet</span></div>
+        <div style="background:#e0daee"><div style="width:35%;height:10px;background:var(--blue)"></div></div>
+      </div>
+    </div>
+  risk: "The heavy round frame suggests Reverb is selected, but the heavy square value suggests Delay is."
+- id: shape-data-integrity
+  title: "Use one time scale for both takes"
+  lead: "You’re checking how much of a four-minute song each vocal take covers."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Vocals · Recorded time</b>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Take A</b><span class="ui-mono">2 min</span></div>
+        <div style="background:#e5e0f1"><div style="width:50%;height:24px;background:var(--blue)"></div></div>
+        <div class="ui-grid ui-sub" style="grid-template-columns:1fr auto 1fr"><span>0</span><span>2</span><span style="text-align:right">4 min</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Take B</b><span class="ui-mono">4 min</span></div>
+        <div style="background:#e5e0f1"><div style="width:100%;height:24px;background:var(--blue)"></div></div>
+        <div class="ui-grid ui-sub" style="grid-template-columns:1fr auto 1fr"><span>0</span><span>2</span><span style="text-align:right">4 min</span></div>
+      </div>
+    </div>
+  why: "With four minutes across each row, Take A visibly covers half as much time as Take B."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Vocals · Recorded time</b>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Take A</b><span class="ui-mono">2 min</span></div>
+        <div style="background:#e5e0f1"><div style="width:100%;height:24px;background:var(--blue)"></div></div>
+        <div class="ui-grid ui-sub" style="grid-template-columns:1fr auto 1fr"><span>0</span><span>1</span><span style="text-align:right">2 min</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Take B</b><span class="ui-mono">4 min</span></div>
+        <div style="background:#e5e0f1"><div style="width:100%;height:24px;background:var(--blue)"></div></div>
+        <div class="ui-grid ui-sub" style="grid-template-columns:1fr auto 1fr"><span>0</span><span>2</span><span style="text-align:right">4 min</span></div>
+      </div>
+    </div>
+  risk: "Each row ends at its own duration, so even the short take looks like a complete performance."
+- id: depth-z-order
+  title: "Keep a selected effect clear of the cables"
+  lead: "You’re placing an Echo module beside the vocal signal path in the routing editor."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Routing</b><span class="ui-tag">Moving Echo</span></div>
+      <svg class="ui-plot" role="img" aria-label="The vocal cable and alignment guide pass behind the selected Echo module. A small overview floats over the bottom of the mix group." viewBox="0 0 260 208">
+        <rect width="260" height="208" rx="10" fill="#171628"/>
+        <path d="M20 0v208M60 0v208M100 0v208M140 0v208M180 0v208M220 0v208M0 20h260M0 60h260M0 100h260M0 140h260M0 180h260" stroke="#44425c"/>
+        <rect x="15" y="12" width="216" height="178" rx="10" fill="#302c49" stroke="#8c83ac"/><text x="29" y="35" font-size="16" fill="#eeeaff">Mix A</text>
+        <path d="M0 106h260" stroke="#ffcb85" stroke-width="2" stroke-dasharray="5 5"/>
+        <path d="M49 83V105Q49 122 66 122H163Q177 122 177 136V143" stroke="#69dfdc" stroke-width="4" fill="none"/><path d="M170 140h14l-7 10Z" fill="#69dfdc"/>
+        <g fill="#524c71" stroke="#c3bedd"><rect x="30" y="43" width="90" height="40" rx="6"/><rect x="116" y="150" width="90" height="32" rx="6"/></g>
+        <g text-anchor="middle" fill="white" font-size="16"><text x="75" y="69">Vocals</text><text x="157" y="172">Main</text></g>
+        <rect x="78" y="76" width="86" height="60" rx="9" stroke="#dacaff" stroke-width="3" fill="#693fc0"/><circle cx="78" cy="106" r="5" fill="white"/><circle cx="164" cy="106" r="5" fill="white"/><text x="121" y="112" font-weight="700" text-anchor="middle" fill="white" font-size="18">Echo</text>
+        <rect x="187" y="145" width="66" height="55" rx="6" fill="#161424" stroke="#c4bceb" stroke-width="2"/><path d="M196 155h17v8h-17Zm10 10h17v9h-17Zm16 12h19v9h-19Z" fill="#c7a9ff"/><rect x="192" y="151" width="44" height="36" stroke="#69dfdc" fill="none"/>
+      </svg>
+    </div>
+  why: "The solid Echo card keeps its name and both sockets visible above the cable and alignment guide."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Routing</b><span class="ui-tag">Moving Echo</span></div>
+      <svg class="ui-plot" role="img" aria-label="The vocal cable and guide cross the Echo label. The Vocals card covers its corner and Main obscures the overview." viewBox="0 0 260 208">
+        <rect width="260" height="208" rx="10" fill="#171628"/>
+        <path d="M20 0v208M60 0v208M100 0v208M140 0v208M180 0v208M220 0v208M0 20h260M0 60h260M0 100h260M0 140h260M0 180h260" stroke="#44425c"/>
+        <rect x="15" y="12" width="216" height="178" rx="10" fill="#302c49" stroke="#8c83ac"/><text x="29" y="35" font-size="16" fill="#eeeaff">Mix A</text>
+        <rect x="187" y="145" width="66" height="55" rx="6" fill="#161424" stroke="#c4bceb" stroke-width="2"/><path d="M196 155h17v8h-17Zm10 10h17v9h-17Zm16 12h19v9h-19Z" fill="#c7a9ff"/><rect x="192" y="151" width="44" height="36" stroke="#69dfdc" fill="none"/>
+        <rect x="78" y="76" width="86" height="60" rx="9" stroke="#dacaff" stroke-width="3" fill="#693fc0"/><circle cx="78" cy="106" r="5" fill="white"/><circle cx="164" cy="106" r="5" fill="white"/><text x="121" y="112" font-weight="700" text-anchor="middle" fill="white" font-size="18">Echo</text>
+        <g fill="#524c71" stroke="#c3bedd"><rect x="30" y="43" width="90" height="40" rx="6"/><rect x="116" y="150" width="90" height="32" rx="6"/></g>
+        <g text-anchor="middle" fill="white" font-size="16"><text x="75" y="69">Vocals</text><text x="157" y="172">Main</text></g>
+        <path d="M74 65C74 110 160 100 160 148" stroke="#69dfdc" stroke-width="4" fill="none"/><path d="M153 140h14l-7 10Z" fill="#69dfdc"/>
+        <path d="M0 106h260" stroke="#ffcb85" stroke-width="2" stroke-dasharray="5 5"/>
+      </svg>
+    </div>
+  risk: "A cable painted across Echo looks like a connection, and the guide strikes through the effect name."
+- id: depth-elevation
+  title: "Keep export help above the mixer"
+  lead: "You open the help tip in Export to find out what a reverb tail adds to the file."
+  do: |-
+    <div class="sample ui">
+      <div style="position:relative;isolation:isolate;background:#e9e2ff;padding:10px;border-radius:10px">
+        <div class="ui-row"><b>Nightfall</b><span>03:42</span></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div style="position:absolute;inset:0;background:#1916308c;border-radius:10px" aria-hidden="true"></div>
+        <div class="ui-stack" style="position:relative;gap:12px;padding:12px;background:white;border-radius:10px;box-shadow:0 6px 18px #17153266">
+          <b class="ui-title">Export mix</b>
+          <div class="ui-bar" style="position:relative;box-shadow:0 4px 12px #19163366;font-size:.875rem">Keeps the reverb as it fades after the last note.<span aria-hidden="true" style="position:absolute;top:100%;right:1.5rem;border:7px solid transparent;border-top-color:var(--ink)"></span></div>
+          <div class="ui-stack">
+            <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px"><span>Reverb tail</span><b class="ui-secondary">Help</b></div>
+            <div class="ui-row ui-field"><span>Include</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 5L8 11L14 5" stroke="var(--blue)" stroke-width="2" fill="none"/></svg></div>
+          </div>
+          <span class="ui-action" style="justify-self:end">Export mix</span>
+        </div>
+      </div>
+    </div>
+  why: "The mix falls behind the scrim, and the tip floats above the dialog with its pointer aimed at Help."
+  avoid: |-
+    <div class="sample ui">
+      <div style="position:relative;isolation:isolate;background:#e9e2ff;padding:10px;border-radius:10px">
+        <div class="ui-row"><b>Nightfall</b><span>03:42</span></div>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div style="position:absolute;inset:0;background:#1916308c;border-radius:10px" aria-hidden="true"></div>
+        <div style="position:relative">
+          <div class="ui-bar" style="position:absolute;right:10px;left:10px;bottom:calc(100% - 40px);box-shadow:0 4px 12px #19163366;font-size:.8125rem">Keeps the echo after the last note.<span aria-hidden="true" style="position:absolute;top:100%;right:7px;border:7px solid transparent;border-top-color:var(--ink)"></span></div>
+          <div class="ui-stack" style="position:relative;gap:12px;padding:12px;background:white;border-radius:10px;box-shadow:0 6px 18px #17153266">
+            <b class="ui-title">Export mix</b>
+            <div class="ui-row"><span>Reverb tail</span><b style="width:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--blue);color:white">?</b></div>
+            <div class="ui-row"><span class="ui-tag">Include</span><span class="ui-action">Export</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  risk: "The dialog hides its own explanation, so you have to guess whether the last echo will be cut off."
+- id: depth-effects
+  title: "Mark both ends of the loop"
+  lead: "A producer sets bars 2 and 3 of the vocal take to repeat. Which part will play again?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>Nightfall · Vocals</div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-loop-do-on">
+        <b id="studio-loop-do-on">1 · Glow on</b>
+        <div class="ui-mono" aria-hidden="true" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+        <div style="position:relative;background:var(--panel);border-radius:6px">
+          <span aria-hidden="true" style="position:absolute;inset:0 25%;box-shadow:inset 0 0 16px 4px #9956e8ad"></span>
+          <svg class="ui-plot" viewBox="0 0 280 76" style="position:relative" role="img" aria-label="Solid brackets enclose bars 2 and 3 inside the glow.">
+            <g id="studio-loop-take">
+              <path d="M70 0V76M140 0V76M210 0V76" stroke="var(--control-edge)" stroke-dasharray="3 4"/>
+              <use href="#studio-wave" y="10" width="280" height="56"/>
+            </g>
+            <path id="studio-loop-brackets" d="M90 4H70V72H90M190 4H210V72H190" stroke="currentColor" stroke-width="6" fill="none"/>
+          </svg>
+        </div>
+        <b>Loop · Bars 2–3</b>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-loop-do-off">
+        <b id="studio-loop-do-off">2 · Glow off</b>
+        <div class="ui-mono" aria-hidden="true" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+        <svg class="ui-plot" viewBox="0 0 280 76" style="background:var(--panel);border-radius:6px" role="img" aria-label="The brackets still enclose bars 2 and 3."><use href="#studio-loop-take"/><use href="#studio-loop-brackets"/></svg>
+        <b>Loop · Bars 2–3</b>
+      </div>
+    </div>
+  why: "The brackets mark the exact cut points and the label names the bars. Neither depends on the glow."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>Nightfall · Vocals</div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-loop-avoid-on">
+        <b id="studio-loop-avoid-on">1 · Glow on</b>
+        <div class="ui-mono" aria-hidden="true" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+        <div style="position:relative;background:var(--panel);border-radius:6px">
+          <svg class="ui-plot" viewBox="0 0 280 76" role="img" aria-label="Only a glow identifies the middle two bars."><use href="#studio-loop-take"/></svg>
+          <span aria-hidden="true" style="position:absolute;inset:0 25%;box-shadow:inset 0 0 16px 4px #9956e8ad"></span>
+        </div>
+        <b>Loop on</b>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="studio-loop-avoid-off">
+        <b id="studio-loop-avoid-off">2 · Glow off</b>
+        <div class="ui-mono" aria-hidden="true" style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+        <svg class="ui-plot" viewBox="0 0 280 76" style="background:var(--panel);border-radius:6px" role="img" aria-label="All four bars look alike, with no loop boundaries."><use href="#studio-loop-take"/></svg>
+        <b>Loop on</b>
+      </div>
+    </div>
+  risk: "The glow is the only range marker. When it disappears, Loop on tells the producer that something repeats but not which bars."

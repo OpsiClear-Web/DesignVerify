@@ -1,0 +1,14 @@
+# Read-only supply chains. Arrows point from supplier to customer.
+# East and West start collapsed. The only links are:
+# Cedar → East/E1 → Mill; Cedar → West/W1; West/W2 → Depot.
+# W1 and W2 are separate warehouses, with no route between them.
+context:
+  platform: desktop
+  product: dashboard
+  density: high
+  input: [mouse, keyboard]
+  audience: professional
+  theme: light
+  task: compare
+  goal: Compare the supply chains for Mill and Depot. Which depends on Cedar, and which links prove it?
+  features: [graph]

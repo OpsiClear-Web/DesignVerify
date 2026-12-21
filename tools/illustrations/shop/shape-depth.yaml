@@ -1,0 +1,270 @@
+- id: shape-signifiers
+  title: "Point to the hidden measurements"
+  lead: "You need to check the Arc lamp’s height before putting it on a shelf."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">Arc lamp</b><span>$68</span></div></div>
+      <div class="ui-list ui-box">
+        <div class="ui-row"><b>Dimensions</b><svg role="img" aria-label="Expand dimensions" width="24" height="24" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" stroke="var(--blue)" stroke-width="2.5" fill="none"/></svg></div>
+        <div class="ui-row"><b>Bulb type</b><svg role="img" aria-label="Expand bulb type" width="24" height="24" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" stroke="var(--blue)" stroke-width="2.5" fill="none"/></svg></div>
+      </div>
+    </div>
+  why: "The downward chevron tells you that Dimensions opens right here."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">Arc lamp</b><span>$68</span></div></div>
+      <div class="ui-list ui-box"><div style="line-height:24px"><b>Dimensions</b></div><div style="line-height:24px"><b>Bulb type</b></div></div>
+    </div>
+  risk: "Without a cue the two headings look like sections with missing details."
+- id: shape-single-divider
+  title: "Give each charge one dividing line"
+  lead: "At checkout you’re checking whether the $70 total includes delivery."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Order summary</b>
+      <div style="border:1px solid #78818d;border-radius:10px">
+        <div class="ui-row" style="padding:10px"><span>2 × Dune mug</span><b>$48</b></div>
+        <div class="ui-row" style="padding:10px;border-top:1px solid #78818d"><span>1 × Linen towel</span><b>$16</b></div>
+        <div class="ui-row" style="padding:10px;border-top:1px solid #78818d"><span>Delivery</span><b>$6</b></div>
+        <div class="ui-row ui-panel" style="padding:10px;border-top:1px solid #78818d;border-radius:0 0 10px 10px"><b>Total</b><b>$70</b></div>
+      </div>
+    </div>
+  why: "Each seam separates two charges without drawing more attention than the total."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Order summary</b>
+      <div>
+        <div class="ui-row" style="padding:10px;border:1px solid #78818d;border-radius:10px 10px 0 0"><span>2 × Dune mug</span><b>$48</b></div>
+        <div class="ui-row" style="padding:10px;border:1px solid #78818d"><span>1 × Linen towel</span><b>$16</b></div>
+        <div class="ui-row" style="padding:10px;border:1px solid #78818d"><span>Delivery</span><b>$6</b></div>
+        <div class="ui-row ui-panel" style="padding:10px;border:1px solid #78818d;border-radius:0 0 10px 10px"><b>Total</b><b>$70</b></div>
+      </div>
+    </div>
+  risk: "The bottom and top borders touch, so even the line between two products looks like a subtotal break."
+- id: shape-identity-cue
+  title: "Mark every pickup with the same storefront"
+  lead: "You’re leaving home and need to see which orders to collect on the way."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Your orders</b>
+      <div class="ui-box ui-line"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="var(--blue)" stroke-width="1.8" fill="none"><path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7m-9 7v-5h4v5"/></svg><div class="ui-stack"><b>Pickup · Oak St</b><span class="ui-sub">Dune mug · Ready</span></div></div>
+      <div class="ui-box ui-line"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="var(--blue)" stroke-width="1.8" fill="none"><path d="M2 17V5h12v12H8m6-9h4l4 5v4h-2M2 17h2m10 0h2"/><circle cx="6" cy="17" r="2.3"/><circle cx="18" cy="17" r="2.3"/></svg><div class="ui-stack"><b>Home delivery</b><span class="ui-sub">Arc lamp · Friday</span></div></div>
+      <div class="ui-box ui-line"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="var(--blue)" stroke-width="1.8" fill="none"><path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7m-9 7v-5h4v5"/></svg><div class="ui-stack"><b>Pickup · Mill Sq</b><span class="ui-sub">Linen towel · Ready</span></div></div>
+    </div>
+  why: "Two storefronts pick out both stops; the truck marks the order coming to you."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Your orders</b>
+      <div class="ui-box ui-line"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="var(--blue)" stroke-width="1.8" fill="none"><path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7m-9 7v-5h4v5"/></svg><div class="ui-stack"><b>Pickup · Oak St</b><span class="ui-sub">Dune mug · Ready</span></div></div>
+      <div class="ui-box ui-line"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="var(--blue)" stroke-width="1.8" fill="none"><path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7m-9 7v-5h4v5"/></svg><div class="ui-stack"><b>Home delivery</b><span class="ui-sub">Arc lamp · Friday</span></div></div>
+      <div class="ui-box ui-line"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" stroke="var(--blue)" stroke-width="1.8" fill="none"><path d="M2 17V5h12v12H8m6-9h4l4 5v4h-2M2 17h2m10 0h2"/><circle cx="6" cy="17" r="2.3"/><circle cx="18" cy="17" r="2.3"/></svg><div class="ui-stack"><b>Pickup · Mill Sq</b><span class="ui-sub">Linen towel · Ready</span></div></div>
+    </div>
+  risk: "Scanning for storefronts sends you looking for the lamp and skips the towel at Mill Square."
+- id: shape-icons
+  title: "Put a name to the comparison tool"
+  lead: "You want to compare the Dune mug with a cup you saved earlier."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="68" height="68" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug</b><span>$24</span></div></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:0;text-align:center;color:var(--blue)">
+        <b class="ui-stack" style="justify-items:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6Z"/></svg>Save</b>
+        <b class="ui-stack" style="justify-items:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg>Compare</b>
+        <b class="ui-stack" style="justify-items:center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 15V3m-6 6 6-6 6 6M4 12v9h16v-9"/></svg>Share</b>
+      </div>
+    </div>
+  why: "Equal strokes give each action equal weight, and Compare explains the two rectangles."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-line"><svg aria-hidden="true" width="68" height="68" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug</b><span>$24</span></div></div>
+      <div class="ui-row" style="padding:0 10px;color:var(--blue)">
+        <svg role="img" aria-label="Save" width="38" height="38" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="currentColor"><path d="M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6Z"/></svg>
+        <svg role="img" aria-label="Compare" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="3" y="4" width="7" height="16"/><rect x="14" y="4" width="7" height="16"/></svg>
+        <svg role="img" aria-label="Share" width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M12 15V3m-6 6 6-6 6 6M4 12v9h16v-9"/></svg>
+      </div>
+    </div>
+  risk: "The large heart steals attention, and the tiny double rectangle could just change the layout."
+- id: shape-text-alternatives
+  title: "Describe the fit, not just the furniture"
+  lead: "You’re using a screen reader to find out whether a small oak bench fits a 95 cm alcove."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Oak bench</b><svg role="img" aria-label="Enlarge measurements" width="28" height="28" viewBox="0 0 28 28" stroke="var(--blue)" stroke-width="2.4" fill="none"><circle cx="11" cy="11" r="8"/><path d="M17 17l8 8M7 11h8m-4-4v8"/></svg></div>
+      <svg class="ui-plot" role="img" aria-label="Bench is 90 cm wide and 45 cm high." viewBox="0 0 260 138">
+        <path d="M76 52h12l-4 76H71ZM214 52h12l5 76h-13Z" fill="#93562e"/><rect x="61" y="38" width="180" height="17" rx="4" fill="#c88448"/><path d="M71 46q37-7 77 0t81-2" fill="none" stroke="#925029" stroke-width="2"/>
+        <path d="M61 23h180M61 16v14m180-14v14M48 38v90m-7-90h14m-14 90h14" fill="none" stroke="#384559" stroke-width="1.6"/><g font-size="16" text-anchor="middle" fill="#263449"><text x="151" y="17">90 cm</text><text transform="translate(35 83) rotate(-90)">45 cm</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Bench is 90 cm wide and 45 cm high.”</span><span>“Enlarge measurements, button.”</span></div>
+    </div>
+  why: "You hear which dimension is the width, so you can allow 5 cm of spare space."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Oak bench</b><svg role="img" aria-label="Enlarge measurements" width="28" height="28" viewBox="0 0 28 28" stroke="var(--blue)" stroke-width="2.4" fill="none"><circle cx="11" cy="11" r="8"/><path d="M17 17l8 8M7 11h8m-4-4v8"/></svg></div>
+      <svg class="ui-plot" role="img" aria-label="Visible drawing: bench is 90 cm wide and 45 cm high." viewBox="0 0 260 128">
+        <path d="M76 52h12l-4 66H71ZM214 52h12l5 66h-13Z" fill="#93562e"/><rect x="61" y="38" width="180" height="17" rx="4" fill="#c88448"/><path d="M71 46q37-7 77 0t81-2" fill="none" stroke="#925029" stroke-width="2"/>
+        <path d="M61 23h180M61 16v14m180-14v14M48 38v80m-7-80h14m-14 80h14" fill="none" stroke="#384559" stroke-width="1.6"/><g font-size="16" text-anchor="middle" fill="#263449"><text x="151" y="17">90 cm</text><text transform="translate(35 78) rotate(-90)">45 cm</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Oak bench, image.”</span><span>“Magnifying glass, button.”</span></div>
+    </div>
+  risk: "The product name gives no measurements, and the magnifier could mean search rather than zoom."
+- id: shape-radius-stroke
+  title: "Keep finish samples in matching frames"
+  lead: "You’re choosing between three glazes for a breakfast bowl."
+  do: |-
+    <div class="sample ui" style="--radius-md:10px;--radius-sm:4px;--stroke-line:1px;--stroke-thin:2px">
+      <b class="ui-title">Bowl finish</b>
+      <div class="ui-line" style="padding:9px;border:var(--stroke-line) solid #737986;border-radius:var(--radius-md)"><span style="width:34px;height:34px;background:linear-gradient(135deg,#22514c,#69a69b);border-radius:var(--radius-sm)"></span><b>Sea glass</b></div>
+      <div class="ui-row ui-panel" style="padding:8px;border:var(--stroke-thin) solid var(--blue);border-radius:var(--radius-md)"><div class="ui-line"><span style="width:34px;height:34px;background:linear-gradient(135deg,#9d5125,#e2ae77);border-radius:var(--radius-sm)"></span><b>Honey</b></div><span class="ui-sub">Selected</span></div>
+      <div class="ui-line" style="padding:9px;border:var(--stroke-line) solid #737986;border-radius:var(--radius-md)"><span style="width:34px;height:34px;background:linear-gradient(135deg,#353444,#747389);border-radius:var(--radius-sm)"></span><b>Slate</b></div>
+    </div>
+  why: "Here the medium corners stay at 10 px; only the selected frame steps from a 1 px line to 2 px."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Bowl finish</b>
+      <div class="ui-line" style="padding:9px;border:1px solid #737986;border-radius:28px"><span style="width:34px;height:34px;background:linear-gradient(135deg,#22514c,#69a69b);border-radius:50%"></span><b>Sea glass</b></div>
+      <div class="ui-row ui-panel" style="padding:8px;border:2px solid var(--blue);border-radius:2px"><div class="ui-line"><span style="width:34px;height:34px;background:linear-gradient(135deg,#9d5125,#e2ae77)"></span><b>Honey</b></div><span class="ui-sub">Selected</span></div>
+      <div class="ui-line" style="padding:6px;border:4px solid #737986;border-radius:15px"><span style="width:34px;height:34px;background:linear-gradient(135deg,#353444,#747389);border-radius:10px"></span><b>Slate</b></div>
+    </div>
+  risk: "Slate has a heavier frame than the selected glaze, and the changing corners suggest different kinds of choices."
+- id: shape-data-integrity
+  title: "Show the real gap in mug sales"
+  lead: "A seller is deciding how many more Dune mugs to reorder after a busier week."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Dune mugs sold</b>
+      <svg class="ui-plot" role="img" aria-label="Bars start at zero. Last week 20 mugs; this week 25 mugs." viewBox="0 0 260 156">
+        <path d="M30 30V62M30 88V124H230M110 4V124M190 4V124M230 4V124" stroke="#abb5c4" fill="none"/>
+        <path d="M30 30h160v24H30Z" fill="#845843"/><path d="M30 88h200v24H30Z" fill="var(--blue)"/>
+        <g font-size="16" fill="#253145"><text x="30" y="22">Last week</text><text x="30" y="80">This week</text><g text-anchor="end" fill="white" font-weight="700"><text x="183" y="48">20</text><text x="223" y="106">25</text></g><g text-anchor="middle"><text x="30" y="144">0</text><text x="110" y="144">10</text><text x="190" y="144">20</text><text x="230" y="144">25</text></g></g>
+      </svg>
+      <div class="ui-row ui-panel"><span>Change</span><b>+5 mugs</b></div>
+    </div>
+  why: "Starting at zero makes the second bar a quarter longer, matching the rise from 20 to 25."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Dune mugs sold</b>
+      <svg class="ui-plot" role="img" aria-label="Bars start at 15, so this week’s 25 mugs look like double last week’s 20." viewBox="0 0 260 156">
+        <path d="M30 4v120h200M130 4v120m100-120v120" stroke="#abb5c4" fill="none"/>
+        <path d="M30 30h100v24H30Z" fill="#845843"/><path d="M30 88h200v24H30Z" fill="var(--blue)"/>
+        <g font-size="16" fill="#253145"><text x="30" y="22">Last week</text><text x="30" y="80">This week</text><g text-anchor="end" fill="white" font-weight="700"><text x="123" y="48">20</text><text x="223" y="106">25</text></g><g text-anchor="middle"><text x="30" y="144">15</text><text x="130" y="144">20</text><text x="230" y="144">25</text></g></g>
+      </svg>
+      <div class="ui-row ui-panel"><span>Change</span><b>+5 mugs</b></div>
+    </div>
+  risk: "Cutting off the first 15 mugs makes sales look as if they doubled."
+- id: depth-z-order
+  title: "Keep the moving packing step in front"
+  lead: "A seller is moving Wrap next to Pack in a gift order workflow."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Gift orders</b><span class="ui-tag">Moving Wrap</span></div>
+      <svg class="ui-plot" role="img" aria-label="A dashed guide and the Pick to Pack arrow run behind the selected Wrap card. The overview stays on top at the right." viewBox="0 0 260 174">
+        <path stroke="#c8cfd9" d="M10 0v174M50 0v174M90 0v174M130 0v174M170 0v174M210 0v174M250 0v174M0 10h260M0 50h260M0 90h260M0 130h260M0 170h260"/>
+        <rect x="4" y="16" width="223" height="140" rx="10" fill="#fae8d9" stroke="#a77d64"/><text x="15" y="39" font-size="15" fill="#753517">Packing table</text>
+        <path d="M161 0v174" stroke="#23698c" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="M77 84H86L126 52H176Q186 52 186 62V98" stroke="#465365" stroke-width="3" fill="none"/><path d="M179 96h14l-7 9Z" fill="#465365"/>
+        <g fill="white" stroke="#6e7480" stroke-width="1.5"><rect x="15" y="54" width="62" height="40" rx="7"/><rect x="124" y="105" width="84" height="40" rx="7"/></g><g font-size="16" text-anchor="middle" fill="#253145"><text x="46" y="80">Pick</text><text x="166" y="131">Pack</text></g>
+        <rect x="93" y="64" width="78" height="48" rx="7" fill="var(--blue)" stroke="white" stroke-width="3"/><text x="132" y="94" text-anchor="middle" fill="white" font-weight="700" font-size="17">Wrap</text>
+        <rect x="194" y="126" width="62" height="44" rx="4" fill="#fff" stroke="#475367" stroke-width="2"/><path d="M201 135h14v8h-14Zm18 4h15v9h-15Zm13 13h15v8h-15Z" fill="var(--blue)"/><rect x="198" y="131" width="43" height="31" stroke="#23698c" fill="none"/>
+      </svg>
+    </div>
+  why: "Wrap stays above Pack, the guide and the arrow, while the whole overview remains visible."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Gift orders</b><span class="ui-tag">Moving Wrap</span></div>
+      <svg class="ui-plot" role="img" aria-label="Pack covers the bottom of Wrap and part of the overview. The arrow and guide run across the cards." viewBox="0 0 260 174">
+        <path stroke="#c8cfd9" d="M10 0v174M50 0v174M90 0v174M130 0v174M170 0v174M210 0v174M250 0v174M0 10h260M0 50h260M0 90h260M0 130h260M0 170h260"/>
+        <rect x="4" y="16" width="223" height="140" rx="10" fill="#fae8d9" stroke="#a77d64"/><text x="15" y="39" font-size="15" fill="#753517">Packing table</text>
+        <rect x="194" y="126" width="62" height="44" rx="4" fill="#fff" stroke="#475367" stroke-width="2"/><path d="M201 135h14v8h-14Zm18 4h15v9h-15Zm13 13h15v8h-15Z" fill="var(--blue)"/><rect x="198" y="131" width="43" height="31" stroke="#23698c" fill="none"/>
+        <rect x="93" y="64" width="78" height="48" rx="7" fill="var(--blue)" stroke="white" stroke-width="3"/><text x="132" y="94" text-anchor="middle" fill="white" font-weight="700" font-size="17">Wrap</text>
+        <g fill="white" stroke="#6e7480" stroke-width="1.5"><rect x="15" y="54" width="62" height="40" rx="7"/><rect x="124" y="105" width="84" height="40" rx="7"/></g><g font-size="16" text-anchor="middle" fill="#253145"><text x="46" y="80">Pick</text><text x="166" y="131">Pack</text></g>
+        <path d="M55 74H186v28" stroke="#465365" stroke-width="3" fill="none"/><path d="M179 96h14l-7 9Z" fill="#465365"/><path d="M161 0v174" stroke="#23698c" stroke-width="2" stroke-dasharray="5 4"/>
+      </svg>
+    </div>
+  risk: "Pack buries the corner you’re positioning, and the arrow cuts across Wrap as if it were connected."
+- id: depth-elevation
+  title: "Let the gift menu open over its dialog"
+  lead: "From the bag you’re adding tissue wrap instead of a gift box."
+  do: |-
+    <div class="sample ui">
+      <div style="position:relative;isolation:isolate;border-radius:10px;background:#f6e3d3;padding:12px">
+        <div class="ui-row"><b>Bag · 1 item</b><b>$24</b></div>
+        <div style="position:absolute;inset:0;background:#171f327a;border-radius:10px" aria-hidden="true"></div>
+        <div class="ui-stack" style="position:relative;background:white;border-radius:10px;padding:12px;gap:12px;box-shadow:0 6px 16px #161c3044">
+          <b class="ui-title">Gift options</b>
+          <div class="ui-stack">
+            <div class="ui-row ui-field"><span>Choose wrap</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 11L8 5L14 11" stroke="var(--blue)" stroke-width="2" fill="none"/></svg></div>
+            <div class="ui-box ui-list" style="position:relative;background:white;box-shadow:0 5px 14px #161c3059;z-index:1">
+              <div class="ui-row"><b>Tissue</b><span>Free</span></div><div class="ui-row"><span>Gift box</span><span>+$4</span></div>
+            </div>
+          </div>
+          <span class="ui-action">Save gift</span>
+        </div>
+      </div>
+    </div>
+  why: "The bag recedes under a scrim, but the raised menu shows both wraps above the dialog’s Save button."
+  avoid: |-
+    <div class="sample ui">
+      <div style="position:relative;isolation:isolate;border-radius:10px;background:#f6e3d3;padding:10px 10px 66px">
+        <div class="ui-row"><b>Bag · 1 item</b><b>$24</b></div>
+        <div style="position:absolute;inset:0;background:#171f327a;border-radius:10px" aria-hidden="true"></div>
+        <div style="position:relative">
+          <div class="ui-box ui-list" style="position:absolute;inset:auto 12px -52px;background:white;box-shadow:0 5px 14px #161c3059">
+            <div class="ui-row"><b>Tissue</b><span>Free</span></div><div class="ui-row"><span>Gift box</span><span>+$4</span></div>
+          </div>
+          <div class="ui-stack" style="position:relative;background:white;border-radius:10px;padding:12px;gap:10px;box-shadow:0 6px 16px #161c3044">
+            <b class="ui-title">Gift options</b>
+            <div class="ui-row ui-field"><span>Choose wrap</span><span aria-hidden="true">▴</span></div>
+            <span class="ui-action">Save gift</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  risk: "The dialog covers the free option, making the $4 gift box look like the only choice."
+- id: depth-effects
+  title: "Let the tap through the confetti"
+  lead: "A shopper taps View order as the last pieces of confetti fall across the confirmation for a Dune mug."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Order 1042</b><span>Dune mug · $24</span></div></div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-order-do-on">
+        <b id="shop-order-do-on">1 · Confetti on</b>
+        <div class="ui-panel" style="position:relative;display:grid;place-items:center;padding:20px">
+          <svg aria-hidden="true" viewBox="0 0 260 84" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+            <g id="shop-order-confetti" fill="none">
+              <path d="M12 15L23 25M56 60L48 71M80 9L76 19M116 34L122 48M152 70L166 74M211 22L224 16M240 66L246 54" stroke="#cd5223" stroke-width="6"/>
+              <path d="M12 56L25 52M47 8L51 20M69 35L80 42M106 72L113 65M146 10L151 20M175 33L187 29M216 59L224 70M238 12L250 20" stroke="#267660" stroke-width="5"/>
+              <path d="M33 31Q47 35 38 46M90 23Q104 28 96 39M135 50Q151 55 143 64M174 8Q188 13 182 24M198 42Q215 43 205 55" stroke="#efab35" stroke-width="5"/>
+            </g>
+          </svg>
+          <span class="ui-action ui-focus" style="position:relative;box-shadow:0 0 0 8px var(--panel)">View order</span>
+        </div>
+        <span>Tap → Order 1042 opens</span>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-order-do-off">
+        <b id="shop-order-do-off">2 · Confetti off</b>
+        <div class="ui-panel" style="display:grid;place-items:center;padding:20px">
+          <span class="ui-action ui-focus">View order</span>
+        </div>
+        <span>Tap → Order 1042 opens</span>
+      </div>
+    </div>
+  why: "The confetti sits behind the button and ignores taps. The focus ring stays clear and one tap opens the order in either case."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Order 1042</b><span>Dune mug · $24</span></div></div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-order-avoid-on">
+        <b id="shop-order-avoid-on">1 · Confetti on</b>
+        <div class="ui-panel" style="position:relative;display:grid;place-items:center;padding:20px">
+          <span class="ui-action ui-focus" style="min-height:var(--target)">View order</span>
+          <svg aria-hidden="true" viewBox="0 0 260 84" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><use href="#shop-order-confetti"/></svg>
+        </div>
+        <b class="ui-bad">Tap → No response</b>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-order-avoid-off">
+        <b id="shop-order-avoid-off">2 · Confetti off</b>
+        <div class="ui-panel" style="display:grid;place-items:center;padding:20px">
+          <span class="ui-action ui-focus" style="min-height:var(--target)">View order</span>
+        </div>
+        <span>Tap → Order 1042 opens</span>
+      </div>
+    </div>
+  risk: "The confetti layer crosses the focus ring and catches the tap. The same button only works once the layer is gone."

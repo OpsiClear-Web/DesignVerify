@@ -1,0 +1,108 @@
+title: "Check a handclap against the click"
+lead: "The clap in Nightfall sounds out of time. Zoom in on the click at 20 seconds, then change the zoom before the view settles. Which sound came first?"
+steps:
+  - title: "Zoom around the click"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">4&nbsp;s in view</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>Click</span><b>20.00&nbsp;s</b></div>
+          <svg class="ui-plot" viewBox="0 0 240 72" role="img" aria-label="The click marker is centred. The clap starts just to its right.">
+            <rect width="240" height="72" rx="4" fill="var(--panel)"/>
+            <path d="M0 36H240" stroke="var(--muted)"/>
+            <path d="M119 0h2v72h-2zM112 0h16l-8 10z" fill="var(--ink)"/>
+            <path transform="translate(120)" d="M6 7L8 18L9 14L11 24L13 22L15 30L18 28L21 34L25 36L21 38L18 44L15 42L13 50L11 48L9 58L8 54L6 65Z" fill="var(--blue)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>18.00&nbsp;s</span><span>22.00&nbsp;s</span></div>
+          <div class="ui-row"><span>Clap</span><b>20.10&nbsp;s</b></div>
+        </div>
+        <div class="ui-line"><span class="ui-toggle is-on">1×</span><span class="ui-toggle">4×</span><span class="ui-toggle ui-focus">8×</span></div>
+      </div>
+    why: "Choose 8×. The clap and the ruler spread out together around the fixed click marker. Neither sound moves in the recording."
+    rule: "time-choreography"
+  - title: "Choose 4× mid-zoom"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">2&nbsp;s in view</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>Click</span><b>20.00&nbsp;s</b></div>
+          <svg class="ui-plot" viewBox="0 0 240 72" role="img" aria-label="On the way to 8×, the click stays centred while the gap to the clap has doubled.">
+            <rect width="240" height="72" rx="4" fill="var(--panel)"/>
+            <path d="M0 36H240" stroke="var(--muted)"/>
+            <path d="M119 0h2v72h-2zM112 0h16l-8 10z" fill="var(--ink)"/>
+            <path transform="translate(120) scale(2 1)" d="M6 7L8 18L9 14L11 24L13 22L15 30L18 28L21 34L25 36L21 38L18 44L15 42L13 50L11 48L9 58L8 54L6 65Z" fill="var(--blue)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>19.00&nbsp;s</span><span>21.00&nbsp;s</span></div>
+          <div class="ui-row"><span>Clap</span><b>20.10&nbsp;s</b></div>
+        </div>
+        <div class="ui-line"><span class="ui-toggle">1×</span><span class="ui-toggle ui-focus">4×</span><span class="ui-toggle is-on">8×</span></div>
+        <span class="ui-sub">Zooming to 8×</span>
+      </div>
+    why: "With two seconds in view, 8× is still the destination. Pressing 4× now replaces it without waiting for the first zoom to finish."
+    rule: "time-interruption"
+  - title: "Read the gap at rest"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">1&nbsp;s in view</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>Click</span><b>20.00&nbsp;s</b></div>
+          <svg class="ui-plot" viewBox="0 0 240 72" role="img" aria-label="At 4× the same click is centred and the clap starts a tenth of a second later.">
+            <rect width="240" height="72" rx="4" fill="var(--panel)"/>
+            <path d="M0 36H240" stroke="var(--muted)"/>
+            <path d="M119 0h2v72h-2zM112 0h16l-8 10z" fill="var(--ink)"/>
+            <path transform="translate(120) scale(4 1)" d="M6 7L8 18L9 14L11 24L13 22L15 30L18 28L21 34L25 36L21 38L18 44L15 42L13 50L11 48L9 58L8 54L6 65Z" fill="var(--blue)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>19.50&nbsp;s</span><span>20.50&nbsp;s</span></div>
+          <div class="ui-row"><span>Clap</span><b>20.10&nbsp;s</b></div>
+        </div>
+        <div class="ui-line"><span class="ui-toggle">1×</span><span class="ui-toggle is-on ui-focus">4×</span><span class="ui-toggle">8×</span></div>
+      </div>
+    why: "The clap starts 100 ms late. With reduced motion, choosing 4× goes straight to this view, with the same marker, focus and zoom choices."
+    rule: "time-motion"
+risk: "If the click drifts across the screen, a change of scale can look like an edit. A late jump to 8× could also leave the ruler showing less time than the selected button promises."
+question: "How should the two sounds line up as the view changes?"
+options:
+  - title: "Mark the click on the clap track"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">1&nbsp;s in view</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>Click</span><b>20.00&nbsp;s</b></div>
+          <svg class="ui-plot" viewBox="0 0 240 96" role="img" aria-label="One ruler with the click marker and the clap on the same track.">
+            <rect width="240" height="96" rx="4" fill="var(--panel)"/>
+            <path d="M0 48H240" stroke="var(--muted)"/>
+            <path d="M119 0h2v96h-2zM112 0h16l-8 10z" fill="var(--ink)"/>
+            <path transform="translate(120 12) scale(4 1)" d="M6 7L8 18L9 14L11 24L13 22L15 30L18 28L21 34L25 36L21 38L18 44L15 42L13 50L11 48L9 58L8 54L6 65Z" fill="var(--blue)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>19.50&nbsp;s</span><span>20.50&nbsp;s</span></div>
+          <div class="ui-row"><span>Clap</span><b>20.10&nbsp;s</b></div>
+        </div>
+        <div class="ui-line"><span class="ui-toggle">1×</span><span class="ui-toggle is-on ui-focus">4×</span><span class="ui-toggle">8×</span></div>
+      </div>
+    why: "On a one-second ruler the gap takes up a tenth of the width. Both sounds fit in one track, but a close hit can blend into the marker."
+    rule: "shape-data-integrity"
+  - title: "Give the click its own track"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">1&nbsp;s in view</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>Click</span><b>20.00&nbsp;s</b></div>
+          <svg class="ui-plot" viewBox="0 0 240 48" role="img" aria-label="The click is centred on the upper track.">
+            <rect width="240" height="48" rx="4" fill="var(--panel)"/>
+            <path d="M0 24H240" stroke="var(--muted)"/>
+            <path d="M119 0h2v48h-2zM112 0h16l-8 10z" fill="var(--ink)"/>
+          </svg>
+          <div class="ui-row"><span>Clap</span><b>20.10&nbsp;s</b></div>
+          <svg class="ui-plot" viewBox="0 0 240 48" role="img" aria-label="The clap starts right of centre on the lower track.">
+            <rect width="240" height="48" rx="4" fill="var(--panel)"/>
+            <path d="M0 24H240" stroke="var(--muted)"/>
+            <path transform="translate(120) scale(4 .666667)" d="M6 7L8 18L9 14L11 24L13 22L15 30L18 28L21 34L25 36L21 38L18 44L15 42L13 50L11 48L9 58L8 54L6 65Z" fill="var(--blue)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>19.50&nbsp;s</span><span>20.50&nbsp;s</span></div>
+        </div>
+        <div class="ui-line"><span class="ui-toggle">1×</span><span class="ui-toggle is-on ui-focus">4×</span><span class="ui-toggle">8×</span></div>
+      </div>
+    why: "The tracks share both edges and zoom together. Neither mark can cover the other, but the editor has to compare positions across two rows."
+    rule: "space-alignment-axes"
+choice: "Start with one track when vertical space is tight. Try two for players checking hits that almost coincide."
+check: "Vary which sound leads and include ties. Prefer two tracks if more players call the order correctly without taking longer. Request 8× then 4× with motion on, reduced from the start and reduced mid-zoom. Check that the click stays centred, 4× holds even after the first zoom would have ended, and focus, spoken state and usable presets match the instant update."

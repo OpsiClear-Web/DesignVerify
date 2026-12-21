@@ -1,0 +1,251 @@
+- id: type-qualified-names
+  title: "Find the Dune mug"
+  lead: "Can you tell which mug to order from the first line alone?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 80 80" aria-hidden="true"><use href="#shop-mug"/></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">Dune mug</strong>
+          <span class="ui-sub">Home / Mugs</span>
+        </div>
+      </div>
+    </div>
+  why: "Dune mug identifies the design."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 80 80" aria-hidden="true"><use href="#shop-mug"/></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">Home / Mugs</strong>
+          <span class="ui-sub">Dune mug</span>
+        </div>
+      </div>
+    </div>
+  risk: "Home / Mugs fits every mug in the category."
+
+- id: color-not-alone
+  title: "Spell out what’s in stock"
+  lead: "You need a housewarming gift you can pick up on Oak Street today."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line ui-panel">
+        <svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><path fill="#fff" stroke="#74331b" stroke-width="2" d="M5 14H35V35H5Z"/><path fill="#99401c" d="M5 5H35L39 15Q34 22 29 15Q25 22 20 15Q15 22 11 15Q6 22 1 15ZM9 22H18V35H9ZM22 22H31V30H22Z"/><path fill="#eb9b5d" d="M11 5H17L15 15Q11 21 7 15ZM23 5H29L33 15Q29 21 25 15Z"/></svg>
+        <div><span class="ui-label">Pickup today</span><div class="ui-title">Oak Street</div></div>
+      </div>
+      <div class="ui-grid">
+        <div class="ui-stack" style="justify-items:center">
+          <svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+          <strong>Dune mug</strong><span class="ui-sub">$24</span>
+          <span class="ui-line ui-good" style="gap:5px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5 10L9 14L15 6" fill="none" stroke="white" stroke-width="2.5"/></svg><strong>In stock</strong></span>
+        </div>
+        <div class="ui-stack" style="justify-items:center">
+          <svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <strong>Arc lamp</strong><span class="ui-sub">$68</span>
+          <span class="ui-line ui-bad" style="gap:5px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5 10H15" stroke="white" stroke-width="2.5"/></svg><strong>Sold out</strong></span>
+        </div>
+      </div>
+    </div>
+  why: "The check and ‘In stock’ tell you the mug is available even if the colors look alike."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line ui-panel">
+        <svg aria-hidden="true" width="36" height="36" viewBox="0 0 40 40"><path fill="#fff" stroke="#74331b" stroke-width="2" d="M5 14H35V35H5Z"/><path fill="#99401c" d="M5 5H35L39 15Q34 22 29 15Q25 22 20 15Q15 22 11 15Q6 22 1 15ZM9 22H18V35H9ZM22 22H31V30H22Z"/><path fill="#eb9b5d" d="M11 5H17L15 15Q11 21 7 15ZM23 5H29L33 15Q29 21 25 15Z"/></svg>
+        <div><span class="ui-label">Pickup today</span><div class="ui-title">Oak Street</div></div>
+      </div>
+      <div class="ui-grid">
+        <div class="ui-stack" style="justify-items:center">
+          <svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+          <strong>Dune mug</strong><span class="ui-sub">$24</span>
+          <svg role="img" aria-label="Green dot: in stock" class="ui-good" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/></svg>
+        </div>
+        <div class="ui-stack" style="justify-items:center">
+          <svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <strong>Arc lamp</strong><span class="ui-sub">$68</span>
+          <svg role="img" aria-label="Red dot: sold out" class="ui-bad" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="currentColor"/></svg>
+        </div>
+      </div>
+    </div>
+  risk: "If you can’t distinguish red from green, you could make a wasted trip for the lamp."
+
+- id: space-common-region
+  title: "Keep each drop-off spot with its parcel"
+  lead: "You want to change where the courier leaves the vase without changing the towel delivery."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-title">Delivery instructions</div>
+      <div class="ui-box ui-stack" style="gap:10px">
+        <div class="ui-line">
+          <svg aria-hidden="true" width="46" height="46" viewBox="0 0 60 60"><rect width="60" height="60" rx="8" fill="#f8eee1"/><rect x="7" y="30" width="46" height="15" rx="6" fill="#8f5e41"/><rect x="9" y="31" width="42" height="11" rx="5" fill="#c88c60"/><rect x="11" y="16" width="39" height="16" rx="6" fill="#536e65"/><rect x="11" y="16" width="37" height="13" rx="5" fill="#80a194"/><path stroke="#fff2d5" stroke-width="2" d="M18 16V31M23 16V31M32 32V44M37 32V44"/></svg>
+          <div><strong>Linen towels</strong><div class="ui-sub">Parcel 1 · Tue 9 Jun</div></div>
+        </div>
+        <div class="ui-row"><span>Front porch</span><span class="ui-secondary">Change</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="gap:10px">
+        <div class="ui-line">
+          <svg aria-hidden="true" width="46" height="46" viewBox="0 0 60 60"><rect width="60" height="60" rx="8" fill="#f8eee1"/><ellipse cx="32" cy="50" rx="16" ry="3" fill="#d9c3a2"/><path fill="#396862" d="M23 9H37L36 19C36 24 49 24 48 36Q46 50 30 50T12 36C11 24 24 24 24 19Z"/><path fill="#83a393" d="M23 9H30V50Q14 50 12 36C11 24 24 24 24 19Z"/><path stroke="#ffe3b2" stroke-width="3" d="M13 32H47M13 38H47"/></svg>
+          <div><strong>Bud vase</strong><div class="ui-sub">Parcel 2 · Wed 10 Jun</div></div>
+        </div>
+        <div class="ui-row"><span>Side gate</span><span class="ui-secondary">Change</span></div>
+      </div>
+    </div>
+  why: "The vase, side gate and Change control stay together in the second parcel’s box."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-title">Delivery instructions</div>
+      <div class="ui-line">
+        <svg aria-hidden="true" width="46" height="46" viewBox="0 0 60 60"><rect width="60" height="60" rx="8" fill="#f8eee1"/><rect x="7" y="30" width="46" height="15" rx="6" fill="#8f5e41"/><rect x="9" y="31" width="42" height="11" rx="5" fill="#c88c60"/><rect x="11" y="16" width="39" height="16" rx="6" fill="#536e65"/><rect x="11" y="16" width="37" height="13" rx="5" fill="#80a194"/><path stroke="#fff2d5" stroke-width="2" d="M18 16V31M23 16V31M32 32V44M37 32V44"/></svg>
+        <div><strong>Linen towels</strong><div class="ui-sub">Parcel 1 · Tue 9 Jun</div></div>
+      </div>
+      <div class="ui-line">
+        <svg aria-hidden="true" width="46" height="46" viewBox="0 0 60 60"><rect width="60" height="60" rx="8" fill="#f8eee1"/><ellipse cx="32" cy="50" rx="16" ry="3" fill="#d9c3a2"/><path fill="#396862" d="M23 9H37L36 19C36 24 49 24 48 36Q46 50 30 50T12 36C11 24 24 24 19Z"/><path fill="#83a393" d="M23 9H30V50Q14 50 12 36C11 24 24 24 24 19Z"/><path stroke="#ffe3b2" stroke-width="3" d="M13 32H47M13 38H47"/></svg>
+        <div><strong>Bud vase</strong><div class="ui-sub">Parcel 2 · Wed 10 Jun</div></div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:12px">
+        <div class="ui-row"><span>Front porch</span><span class="ui-tag">Change</span></div>
+        <div class="ui-row"><span>Side gate</span><span class="ui-tag">Change</span></div>
+      </div>
+    </div>
+  risk: "With both controls below both parcels, the front porch looks closest to the vase."
+
+- id: shape-edge-direction
+  title: "Show which way the stock moves"
+  lead: "Before dispatch, count the runs in each direction between depots and shops. Which route stays within one group?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Stock routes</span><span class="ui-tag">4 routes</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 174" role="img" aria-label="The 09:00 and 14:00 runs go from depots to shops. Returns travel back to depots. Transfers run between shops.">
+        <g fill="#fcf1e6" stroke="#aa785e" stroke-width="1.5"><rect x="2" y="7" width="84" height="118" rx="10"/><rect x="194" y="7" width="84" height="118" rx="10"/></g>
+        <path fill="#99401c" d="M21 35L44 21L67 35V56H57V38H31V56H21ZM34 42H54V47H34ZM34 51H54V56H34ZM217 23H255L260 36Q254 44 248 36Q242 44 236 36Q230 44 224 36Q218 44 212 36ZM217 42H222V53H229V43H237V53H250V42H255V57H217Z"/>
+        <g text-anchor="middle" fill="#30211c" font-size="17" font-weight="700"><text x="44" y="82">Depots</text><text x="236" y="82">Shops</text></g>
+        <g text-anchor="middle" fill="#634b3e" font-size="15"><text x="44" y="104">2 sites</text><text x="236" y="104">4 sites</text></g>
+        <g fill="#99401c"><circle cx="86" cy="35" r="4"/><circle cx="86" cy="72" r="4"/><path stroke="#99401c" stroke-width="3" d="M86 35H184M86 72H184"/><path d="M181 28L194 35L181 42ZM181 65L194 72L181 79Z"/></g>
+        <g fill="#17615b"><circle cx="194" cy="109" r="4"/><path stroke="#17615b" stroke-width="3" d="M96 109H194"/><path d="M99 102L86 109L99 116Z"/></g>
+        <g fill="#60448c"><circle cx="257" cy="125" r="4"/><path fill="none" stroke="#60448c" stroke-width="3" d="M257 125V145Q257 156 246 156H225Q214 156 214 145V135"/><path d="M207 138L214 125L221 138Z"/></g>
+        <g text-anchor="middle" fill="#30211c" font-size="16" font-weight="600"><text x="140" y="27">09:00</text><text x="140" y="64">14:00</text><text x="140" y="101">Returns</text><text x="198" y="161" text-anchor="end">Shop transfer</text></g>
+      </svg>
+    </div>
+  why: "Two runs head to shops, returns go back to depots, and the loop stays within the shops."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Stock routes</span><span class="ui-tag">4 routes</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 174" role="img" aria-label="The two delivery runs and the return share a single undirected line. Shop transfer appears as an unmarked loop.">
+        <g fill="#fcf1e6" stroke="#aa785e" stroke-width="1.5"><rect x="2" y="7" width="84" height="118" rx="10"/><rect x="194" y="7" width="84" height="118" rx="10"/></g>
+        <path fill="#99401c" d="M21 35L44 21L67 35V56H57V38H31V56H21ZM34 42H54V47H34ZM34 51H54V56H34ZM217 23H255L260 36Q254 44 248 36Q242 44 236 36Q230 44 224 36Q218 44 212 36ZM217 42H222V53H229V43H237V53H250V42H255V57H217Z"/>
+        <g text-anchor="middle" fill="#30211c" font-size="17" font-weight="700"><text x="44" y="82">Depots</text><text x="236" y="82">Shops</text></g>
+        <g text-anchor="middle" fill="#634b3e" font-size="15"><text x="44" y="104">2 sites</text><text x="236" y="104">4 sites</text></g>
+        <path fill="none" stroke="#99401c" stroke-width="3" d="M86 72H194M257 125V145Q257 156 246 156H225Q214 156 214 145V125"/>
+        <g text-anchor="middle" fill="#30211c" font-size="16" font-weight="600"><text x="140" y="32">09:00</text><text x="140" y="57">14:00</text><text x="140" y="101">Returns</text><text x="198" y="161" text-anchor="end">Shop transfer</text></g>
+      </svg>
+    </div>
+  risk: "The single line makes three runs look like one and gives no sign that returns travel the other way."
+
+- id: depth-figure-ground
+  title: "Give the price a plain patch of its own"
+  lead: "You’re checking the price of a woven rug in a gallery of patterned textiles."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <svg class="ui-plot" style="grid-area:1/1;border-radius:8px" viewBox="0 0 280 180" role="img" aria-label="A kilim with interlocking terracotta, cream and dark blue diamonds.">
+          <rect width="280" height="180" fill="#ba4e30"/>
+          <path fill="#173e49" d="M0 0H280V21H0ZM0 159H280V180H0ZM0 21L70 90L0 159ZM70 90L140 21L210 90L140 159ZM280 21L210 90L280 159Z"/>
+          <path fill="none" stroke="#ffd597" stroke-width="5" d="M0 6H280M0 174H280M0 49L42 90L0 131M97 90L140 49L183 90L140 131ZM280 49L238 90L280 131"/>
+          <path fill="#f5a75b" d="M47 46L70 23L93 46L70 69ZM47 134L70 111L93 134L70 157ZM187 46L210 23L233 46L210 69ZM187 134L210 111L233 134L210 157ZM0 69L21 90L0 111ZM119 90L140 69L161 90L140 111ZM280 69L259 90L280 111Z"/>
+          <path stroke="#ffdcad" stroke-width="5" stroke-dasharray="5 5" d="M0 15H280M0 165H280"/>
+          <path fill="none" stroke="#77331e" stroke-width="6" d="M54 90H86M70 74V106M194 90H226M210 74V106"/>
+        </svg>
+        <div class="ui-stack" style="grid-area:1/1;place-self:center;text-align:center;background:#fffaf0;border:2px solid #44251b;border-radius:6px;padding:10px 18px">
+          <strong class="ui-title">Mesa rug</strong><strong class="ui-value">$84</strong>
+        </div>
+      </div>
+      <div class="ui-row"><span>60 × 90 cm</span><span class="ui-action">Add to Bag</span></div>
+    </div>
+  why: "The opaque label gives $84 a clear edge while leaving the diamond pattern visible around it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <svg class="ui-plot" style="grid-area:1/1;border-radius:8px" viewBox="0 0 280 180" role="img" aria-label="A kilim with interlocking terracotta, cream and dark blue diamonds.">
+          <rect width="280" height="180" fill="#ba4e30"/>
+          <path fill="#173e49" d="M0 0H280V21H0ZM0 159H280V180H0ZM0 21L70 90L0 159ZM70 90L140 21L210 90L140 159ZM280 21L210 90L280 159Z"/>
+          <path fill="none" stroke="#ffd597" stroke-width="5" d="M0 6H280M0 174H280M0 49L42 90L0 131M97 90L140 49L183 90L140 131ZM280 49L238 90L280 131"/>
+          <path fill="#f5a75b" d="M47 46L70 23L93 46L70 69ZM47 134L70 111L93 134L70 157ZM187 46L210 23L233 46L210 69ZM187 134L210 111L233 134L210 157ZM0 69L21 90L0 111ZM119 90L140 69L161 90L140 111ZM280 69L259 90L280 111Z"/>
+          <path stroke="#ffdcad" stroke-width="5" stroke-dasharray="5 5" d="M0 15H280M0 165H280"/>
+          <path fill="none" stroke="#77331e" stroke-width="6" d="M54 90H86M70 74V106M194 90H226M210 74V106"/>
+        </svg>
+        <div class="ui-stack" style="grid-area:1/1;place-self:center;text-align:center;padding:12px 20px">
+          <strong class="ui-title">Mesa rug</strong><strong class="ui-value">$84</strong>
+        </div>
+      </div>
+      <div class="ui-row"><span>60 × 90 cm</span><span class="ui-action">Add to bag</span></div>
+    </div>
+  risk: "The dark diamonds cut through the digits just where you need to read the price."
+
+- id: time-response-tiers
+  title: "Keep the catalogue open during uploads"
+  lead: "You’re uploading 24 collection photos and still need to price the Arc lamp."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div><div class="ui-title">Summer edit</div><span class="ui-sub">24 new photos</span></div></div>
+      <table class="ui-table" aria-label="Photo upload progress">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Upload status</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0.3 s</th><td>
+            <div class="ui-line"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#99401c" stroke-width="3" stroke-dasharray="36 16"/></svg><span>Preparing…</span></div>
+          </td></tr>
+          <tr><th scope="row" class="ui-num">3 s</th><td>
+            <div class="ui-stack">
+              <strong>Uploading · 6 of 24</strong>
+              <div style="height:8px;border-radius:4px;background:#f3ded2"><div style="height:100%;width:25%;border-radius:4px;background:var(--blue)"></div></div>
+            </div>
+          </td></tr>
+        </tbody>
+      </table>
+      <div class="ui-stack">
+        <span class="ui-label">After 14 seconds</span>
+        <div class="ui-panel ui-stack">
+          <b>Background upload</b>
+          <div class="ui-row"><span>18 of 24 photos</span><span class="ui-secondary">Cancel</span></div>
+        </div>
+        <div class="ui-row"><strong>Arc lamp price</strong><span class="ui-field">$68</span></div>
+      </div>
+    </div>
+  why: "The photo count shows progress, and by 14 seconds you can edit the price or cancel the upload."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div><div class="ui-title">Summer edit</div><span class="ui-sub">24 new photos</span></div></div>
+      <div class="ui-list">
+        <div class="ui-line"><span class="ui-mono">0.3 s</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#99401c" stroke-width="3" stroke-dasharray="36 16"/></svg><span>Please wait…</span></div>
+        <div class="ui-line"><span class="ui-mono">3 s</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#99401c" stroke-width="3" stroke-dasharray="36 16"/></svg><span>Please wait…</span></div>
+        <div class="ui-stack" style="gap:8px">
+          <span class="ui-mono">14 s</span>
+          <div class="ui-panel ui-stack" style="justify-items:center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#99401c" stroke-width="3" stroke-dasharray="36 16"/></svg><strong>Please wait…</strong></div>
+          <div class="ui-row ui-sub"><span>Arc lamp price</span><span class="ui-line ui-field" style="background:#f1f2f4"><svg role="img" aria-label="Locked" width="14" height="16" viewBox="0 0 14 16"><rect x="1" y="6" width="12" height="10" rx="2" fill="currentColor"/><path d="M3 7V5A4 4 0 0 1 11 5V7" fill="none" stroke="currentColor" stroke-width="2"/></svg>$68</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "The same spinner still blocks the price after 14 seconds, with no way to stop the upload."
+
+- id: state-undo-over-confirm
+  title: "Bring back both mugs in one step"
+  lead: "You remove a pair of mugs from your bag, then realize they were the ones you meant to keep."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Before removal</span>
+        <div class="ui-row"><span class="ui-title">Bag · 3 items</span><strong class="ui-title">$64</strong></div>
+        <div class="ui-row"><div class="ui-line"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div><strong>Dune mug × 2</strong><div class="ui-sub">$24 each</div></div></div><span>$48</span></div>
+        <div class="ui-row"><span>Linen towel</span><span>$16</span></div>
+      </div>
+      <div class="ui-row ui-panel"><div><strong>2 mugs removed</strong><div class="ui-sub">Linen towel · $16</div></div><span class="ui-action">Undo</span></div>
+      <div class="ui-stack"><span class="ui-label">After Undo</span><div class="ui-row"><strong>2 Dune mugs + towel</strong><strong>$64</strong></div></div>
+    </div>
+  why: "Undo puts both mugs back alongside the towel and restores the $64 subtotal."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Bag · 3 items</span><strong class="ui-title">$64</strong></div>
+      <div class="ui-row"><div class="ui-line"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div><strong>Dune mug × 2</strong><div class="ui-sub">$24 each</div></div></div><span>$48</span></div>
+      <div class="ui-row"><span>Linen towel</span><span>$16</span></div>
+      <div class="ui-stack ui-panel"><strong>Remove both mugs?</strong><div class="ui-row"><span>Cancel</span><span class="ui-action">Remove</span></div></div>
+      <div class="ui-stack"><span class="ui-label">After Remove</span><div class="ui-row"><strong>Linen towel</strong><strong>$16</strong></div></div>
+    </div>
+  risk: "If you notice the mistake after confirming, you have to find the mug again and reset the quantity."

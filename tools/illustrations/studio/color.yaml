@@ -1,0 +1,243 @@
+- id: color-contrast
+  title: "Make the punch-in point visible"
+  lead: "A singer checks the exact moment recording will start in the middle of a take."
+  do: |-
+    <div class="sample ui" style="background:#000;color:white">
+      <div class="ui-row"><b>Vocals · Take 4</b><span>Armed</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 80" role="img" aria-label="Punch-in marker in the gap between vocal phrases">
+        <path d="M0 40H12l4-8 4 17 4-33 5 47 6-35 5 25 7-15 6 7 6-19 6 33 5-29 6 17 6-7h17m42 0h18l5-9 4 19 5-38 5 54 6-37 6 24 6-35 7 44 6-32 6 20 6-10h19" fill="none" stroke="#bda1fa" stroke-width="3"/>
+        <path d="M109 3h22l-9 12v62h-4V15Z" fill="#fff7"/>
+      </svg>
+      <div class="ui-row" style="color:#fff8"><span>Punch in</span><b>01:24.500</b></div>
+    </div>
+  why: "On the black timeline, the translucent time reaches 5.92:1 and the marker stands out at 4.69:1."
+  avoid: |-
+    <div class="sample ui" style="background:#000;color:white">
+      <div class="ui-row"><b>Vocals · Take 4</b><span>Armed</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 80" role="img" aria-label="Faint punch-in marker in the gap between vocal phrases">
+        <path d="M0 40H12l4-8 4 17 4-33 5 47 6-35 5 25 7-15 6 7 6-19 6 33 5-29 6 17 6-7h17m42 0h18l5-9 4 19 5-38 5 54 6-37 6 24 6-35 7 44 6-32 6 20 6-10h19" fill="none" stroke="#bda1fa" stroke-width="3"/>
+        <path d="M109 3h22l-9 12v62h-4V15Z" fill="#fff4"/>
+      </svg>
+      <div class="ui-row" style="color:#fff5"><span>Punch in</span><b>01:24.500</b></div>
+    </div>
+  risk: "With less opacity, the time drops to 2.82:1 and the marker to 2.16:1, making the entry easy to miss."
+
+- id: color-tokens
+  title: "Give both playheads one colour setting"
+  lead: "An editor changes the playhead from amber to ice blue to spot it over a dense waveform."
+  do: |-
+    <div class="sample ui" style="--playhead:#8eeaff;background:#171824;color:#fff">
+      <div class="ui-row"><b>Playhead</b><span class="ui-tag" style="background:var(--playhead);color:#141824">Ice blue</span></div>
+      <div class="ui-stack"><div class="ui-row"><span>Overview</span><b>0:00 – 2:00</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 46" role="img" aria-label="Blue playhead one quarter of the way through the song">
+          <path d="M0 22h15l8-9 7 20 8-15 8 9 9-11 9 15 9-10 11 9 8-14 9 9 8-4 11 7 9-10 10 8 9-10 10 15 9-9 9 6 9-17 10 23 9-16 8 5 7-3h21" stroke="#b59bdd" stroke-width="6" fill="none"/>
+          <path d="M51 1h18l-7 9v35h-4V10Z" fill="var(--playhead)" stroke="#171824" stroke-width="2" paint-order="stroke"/>
+        </svg>
+      </div>
+      <div class="ui-stack"><div class="ui-row"><span>Editor</span><b>0:25 – 0:35</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="Blue playhead at 0:30 in the zoomed clip">
+          <path d="M0 32h14l8-14 8 32 9-43 8 50 8-34 8 17 8-13 10 9 9-4h45l9-12 8 28 9-38 10 45 8-31 7 19 7-16 7 9 12-4h28" stroke="#b59bdd" stroke-width="3" fill="none"/>
+          <path d="M111 1h18l-7 9v53h-4V10Z" fill="var(--playhead)" stroke="#171824" stroke-width="2" paint-order="stroke"/>
+        </svg>
+      </div>
+      <b class="ui-mono">Playing · 0:30</b>
+    </div>
+  why: "Both views read the Playhead setting, so the blue pointers mark the same instant at different zoom levels."
+  avoid: |-
+    <div class="sample ui" style="--playhead:#8eeaff;background:#171824;color:#fff">
+      <div class="ui-row"><b>Playhead</b><span class="ui-tag" style="background:var(--playhead);color:#141824">Ice blue</span></div>
+      <div class="ui-stack"><div class="ui-row"><span>Overview</span><b>0:00 – 2:00</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 46" role="img" aria-label="Amber playhead one quarter of the way through the song">
+          <path d="M0 22h15l8-9 7 20 8-15 8 9 9-11 9 15 9-10 11 9 8-14 9 9 8-4 11 7 9-10 10 8 9-10 10 15 9-9 9 6 9-17 10 23 9-16 8 5 7-3h21" stroke="#b59bdd" stroke-width="6" fill="none"/>
+          <path d="M51 1h18l-7 9v35h-4V10Z" fill="#ffbe60"/>
+        </svg>
+      </div>
+      <div class="ui-stack"><div class="ui-row"><span>Editor</span><b>0:25 – 0:35</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="Blue playhead at 0:30 in the zoomed clip">
+          <path d="M0 32h14l8-14 8 32 9-43 8 50 8-34 8 17 8-13 10 9 9-4h45l9-12 8 28 9-38 10 45 8-31 7 19 7-16 7 9 12-4h28" stroke="#b59bdd" stroke-width="3" fill="none"/>
+          <path d="M111 1h18l-7 9v53h-4V10Z" fill="var(--playhead)"/>
+        </svg>
+      </div>
+      <b class="ui-mono">Playing · 0:30</b>
+    </div>
+  risk: "The overview’s fixed amber pointer now looks like a different marker from the blue playhead in the editor."
+
+- id: color-forced-colors
+  title: "Trace the fade without track colours"
+  lead: "A mixer using a high-contrast system palette follows two volume curves through a crossfade."
+  do: |-
+    <div class="sample ui" style="background:#fffde8;color:#141414">
+      <b>Crossfade · 4 seconds</b>
+      <div class="ui-line"><span class="ui-line"><span style="width:24px;border-top:3px solid currentColor"></span>Guitar</span><span class="ui-line"><span style="width:24px;border-top:3px dashed currentColor"></span>Bass</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 90" role="img" aria-label="Solid Guitar line fades down as dashed Bass line rises">
+        <g fill="none" stroke="currentColor" stroke-width="3"><path d="M5 8C105 8 135 82 235 82"/><path d="M5 82C105 82 135 8 235 8" stroke-dasharray="9 6"/></g>
+      </svg>
+      <span style="width:fit-content;margin:5px;border:2px solid;padding:5px 10px;outline:2px dashed currentColor;outline-offset:3px">Edit Bass</span>
+    </div>
+  why: "Even in one ink, the dashed line shows Bass rising and a separate outline locates its edit control."
+  avoid: |-
+    <div class="sample ui" style="background:#fffde8;color:#141414">
+      <b>Crossfade · 4 seconds</b>
+      <div class="ui-line"><span class="ui-line"><span style="width:24px;border-top:3px solid currentColor"></span>Guitar</span><span class="ui-line"><span style="width:24px;border-top:3px solid currentColor"></span>Bass</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 90" role="img" aria-label="Two identical solid curves cross, one rising and one falling">
+        <path d="M5 8C105 8 135 82 235 82M5 82C105 82 135 8 235 8" fill="none" stroke="currentColor" stroke-width="3"/>
+      </svg>
+      <span style="width:fit-content;margin:5px;padding:7px 12px">Edit Bass</span>
+    </div>
+  risk: "System colours make both lines identical, and the shadow that marked keyboard focus is gone."
+
+- id: color-accent-budget
+  title: "Spot the armed track before recording"
+  lead: "A guitarist checks that only Guitar will record after the two-bar count-in."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-tag">Count-in · 2 bars</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><b>Vocals</b><span class="ui-sub">Playback</span></div>
+        <div class="ui-row"><b>Drums</b><span class="ui-sub">Playback</span></div>
+        <div class="ui-row"><b>Bass</b><span class="ui-sub">Playback</span></div>
+        <div class="ui-row"><b>Guitar</b><b style="color:#ac2328">● Armed</b></div>
+      </div>
+      <div class="ui-row"><span class="ui-action" style="background:#ac2328">● Record</span><span>Playhead <b class="ui-mono">00:32.0</b></span></div>
+    </div>
+  why: "Red links Record to the one armed track, while the purple count-in stays distinct from playback rows."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b style="color:#085dc1">Nightfall</b><span class="ui-tag">Count-in · 2 bars</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><b>Vocals</b><span class="ui-tag" style="background:#7629b2;color:#fff">Playback</span></div>
+        <div class="ui-row"><b>Drums</b><span class="ui-tag" style="background:#a63c05;color:#fff">Playback</span></div>
+        <div class="ui-row"><b>Bass</b><span class="ui-tag" style="background:#006657;color:#fff">Playback</span></div>
+        <div class="ui-row"><b>Guitar</b><span class="ui-tag" style="background:#ac2328;color:#fff">● Armed</span></div>
+      </div>
+      <div class="ui-row"><span class="ui-action" style="background:#ac2328">● Record</span><b class="ui-mono" style="color:#1362ad">00:32.0</b></div>
+    </div>
+  risk: "Each playback badge competes with Armed, so checking what will record takes a row-by-row scan."
+
+- id: color-palette
+  title: "Match the EQ handles to their controls"
+  lead: "An engineer reaches for the upper-frequency boost after the output starts clipping."
+  do: |-
+    <div class="sample ui" style="--low:#00635f;--high:#6339a9;--clip:#ae2328">
+      <div class="ui-row"><b>Guitar EQ</b><b style="color:var(--clip)">! Clipping</b></div>
+      <svg class="ui-plot" viewBox="0 0 240 96" role="img" aria-label="EQ curve with a teal circle at the low cut and a purple diamond at the high boost">
+        <path d="M0 48H240" stroke="#697184" stroke-dasharray="4 4"/>
+        <path d="M0 48C30 48 32 68 60 68S91 48 116 48C146 48 150 18 180 18S211 48 240 48" stroke="#383953" stroke-width="3" fill="none"/>
+        <circle cx="60" cy="68" r="9" fill="var(--low)"/><path d="M180 7l11 11-11 11-11-11Z" fill="var(--high)"/>
+      </svg>
+      <div class="ui-grid">
+        <div class="ui-box ui-stack" style="color:var(--low);border:2px solid"><b>● 120 Hz</b><span>−2 dB</span></div>
+        <div class="ui-box ui-stack" style="color:var(--high);border:2px solid"><b>◆ 4 kHz</b><span>+3 dB</span></div>
+      </div>
+    </div>
+  why: "The purple diamond leads straight to the 4 kHz control, and red means clipping rather than a frequency band."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Guitar EQ</b><b style="color:#ae2328">! Clipping</b></div>
+      <svg class="ui-plot" viewBox="0 0 240 96" role="img" aria-label="EQ curve with a red handle at the low cut and a teal handle at the high boost">
+        <path d="M0 48H240" stroke="#697184" stroke-dasharray="4 4"/>
+        <path d="M0 48C30 48 32 68 60 68S91 48 116 48C146 48 150 18 180 18S211 48 240 48" stroke="#383953" stroke-width="3" fill="none"/>
+        <circle cx="60" cy="68" r="9" fill="#ae2328"/><circle cx="180" cy="18" r="9" fill="#00635f"/>
+      </svg>
+      <div class="ui-grid">
+        <div class="ui-box ui-stack" style="color:#00635f;border:2px solid"><b>● 120 Hz</b><span>−2 dB</span></div>
+        <div class="ui-box ui-stack" style="color:#ae2328;border:2px solid"><b>● 4 kHz</b><span>+3 dB</span></div>
+      </div>
+    </div>
+  risk: "Following the teal boost handle leads to the wrong control, and the red cut looks like a clipping alert."
+
+- id: color-light-theme
+  title: "Keep the trim handles on a dark timeline"
+  lead: "An editor switches from light to dark mode with a breath selected for removal."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="background:#fff;color:#1f222a;padding:10px"><b>Light · Vocals</b>
+        <div class="ui-stack" style="background:#f5f7fa;padding:8px">
+          <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="A quiet breath bracketed by dark trim handles">
+            <rect x="1" y="1" width="238" height="62" rx="4" fill="#eaeff5" stroke="#6d798f" stroke-width="2"/><path d="M88 2h64v60H88Z" fill="#dce8f8"/>
+            <path d="M6 32h10l5-12 6 28 5-40 7 46 6-28 5 13 6-10 7 5 8-2h23l6-3 5 7 6-10 7 13 5-11 6 7 6-3h28l5-13 6 26 6-34 8 42 7-31 8 18 6-8h25" fill="none" stroke="#1f222a" stroke-width="2"/>
+            <path d="M96 5h-8v54h8m48 0h8V5h-8" stroke="#002a61" stroke-width="4" fill="none"/>
+          </svg>
+          <div class="ui-row"><span>Selected: 0.4 s</span><u>Cut selection</u></div>
+        </div>
+      </div>
+      <div class="ui-stack" style="background:#111216;color:#e6eaf0;padding:10px;border-radius:8px"><b>Dark · Vocals</b>
+        <div class="ui-stack" style="background:#181a20;padding:8px">
+          <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="The same breath bracketed by bright trim handles">
+            <rect x="1" y="1" width="238" height="62" rx="4" fill="#1f222a" stroke="#727b8d" stroke-width="2"/><path d="M88 2h64v60H88Z" fill="#262b36"/>
+            <path d="M6 32h10l5-12 6 28 5-40 7 46 6-28 5 13 6-10 7 5 8-2h23l6-3 5 7 6-10 7 13 5-11 6 7 6-3h28l5-13 6 26 6-34 8 42 7-31 8 18 6-8h25" fill="none" stroke="#e6eaf0" stroke-width="2"/>
+            <path d="M96 5h-8v54h8m48 0h8V5h-8" stroke="#a8eaff" stroke-width="4" fill="none"/>
+          </svg>
+          <div class="ui-row"><span>Selected: 0.4 s</span><u>Cut selection</u></div>
+        </div>
+      </div>
+    </div>
+  why: "The waveform, clip edge and two trim handles all change ink, keeping the exact cut visible in either theme."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="background:#fff;color:#1f222a;padding:10px"><b>Light · Vocals</b>
+        <div class="ui-stack" style="background:#f5f7fa;padding:8px">
+          <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="A quiet breath bracketed by dark trim handles">
+            <rect x="1" y="1" width="238" height="62" rx="4" fill="#eaeff5" stroke="#6d798f" stroke-width="2"/><path d="M88 2h64v60H88Z" fill="#dce8f8"/>
+            <path d="M6 32h10l5-12 6 28 5-40 7 46 6-28 5 13 6-10 7 5 8-2h23l6-3 5 7 6-10 7 13 5-11 6 7 6-3h28l5-13 6 26 6-34 8 42 7-31 8 18 6-8h25" fill="none" stroke="#1f222a" stroke-width="2"/>
+            <path d="M96 5h-8v54h8m48 0h8V5h-8" stroke="#002a61" stroke-width="4" fill="none"/>
+          </svg>
+          <div class="ui-row"><span>0.4 s</span><b>Cut selection</b></div>
+        </div>
+      </div>
+      <div class="ui-stack" style="background:#111216;color:#e6eaf0;padding:10px;border-radius:8px"><b>Dark · Vocals</b>
+        <div class="ui-stack" style="background:#181a20;padding:8px">
+          <svg class="ui-plot" viewBox="0 0 240 64" role="img" aria-label="The trim handles blend into the dark clip surface">
+            <rect x="1" y="1" width="238" height="62" rx="4" fill="#1f222a" stroke="#727b8d" stroke-width="2"/>
+            <path d="M6 32h10l5-12 6 28 5-40 7 46 6-28 5 13 6-10 7 5 8-2h23l6-3 5 7 6-10 7 13 5-11 6 7 6-3h28l5-13 6 26 6-34 8 42 7-31 8 18 6-8h25" fill="none" stroke="#e6eaf0" stroke-width="2"/>
+            <path d="M96 5h-8v54h8m48 0h8V5h-8" stroke="#002a61" stroke-width="4" fill="none"/>
+          </svg>
+          <div class="ui-row"><span>0.4 s</span><b>Cut selection</b></div>
+        </div>
+      </div>
+    </div>
+  risk: "The dark timeline loses its selection fill and keeps navy handles, so the editor can’t see where the cut will land."
+
+- id: color-data-encoding
+  title: "Keep a one-decibel boost the same length"
+  lead: "A mixer compares gain changes since yesterday’s mix, then filters the comparison to Vocals."
+  do: |-
+    <div class="sample ui" style="--cut:#006760;--boost:#6738a2">
+      <b>Gain change · All tracks</b>
+      <div class="ui-stack" style="grid-template-columns:1fr auto 1fr"><b style="color:var(--cut)">− Cut</b><span>0 = same</span><b style="color:var(--boost);text-align:right">+ Boost</b></div>
+      <div class="ui-stack">
+        <div class="ui-row ui-sub"><span>−2 dB</span><b>0 dB</b><span>+2 dB</span></div>
+        <svg class="ui-plot" viewBox="0 0 240 56" role="img" aria-label="Bass cut by 2 decibels to the left of zero and Vocals boosted by 1 to the right">
+          <path d="M0 6h120v16H0Z" fill="var(--cut)"/><path d="M120 34h60v16h-60Z" fill="var(--boost)"/><path d="M120 0v56" stroke="currentColor" stroke-width="2"/>
+          <g font-size="15" font-weight="700"><text x="128" y="19" fill="var(--cut)">Bass −2</text><text x="112" y="47" text-anchor="end" fill="var(--boost)">Vocals +1</text></g>
+        </svg>
+      </div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px"><b>Vocals only</b>
+        <div class="ui-row ui-sub"><span>−2 dB</span><b>0 dB</b><span>+2 dB</span></div>
+        <svg class="ui-plot" viewBox="0 0 240 28" role="img" aria-label="Vocal boost still reaches halfway from zero to plus 2 decibels">
+          <path d="M120 6h60v16h-60Z" fill="var(--boost)"/><path d="M120 0v28" stroke="currentColor" stroke-width="2"/>
+          <text x="112" y="19" text-anchor="end" font-size="15" font-weight="700" fill="var(--boost)">Vocals +1</text>
+        </svg>
+      </div>
+    </div>
+  why: "The purple boost still spans half the distance from zero to +2 dB when Bass drops out of view."
+  avoid: |-
+    <div class="sample ui" style="--cut:#006760;--boost:#6738a2">
+      <b>Gain change · All tracks</b>
+      <div class="ui-row"><b style="color:var(--cut)">− Cut</b><span>0 = same</span><b style="color:var(--boost)">+ Boost</b></div>
+      <div class="ui-stack">
+        <div class="ui-row ui-sub"><span>−2 dB</span><b>0 dB</b><span>+2 dB</span></div>
+        <svg class="ui-plot" viewBox="0 0 240 56" role="img" aria-label="Bass cut by 2 decibels and Vocals boosted by 1">
+          <path d="M0 6h120v16H0Z" fill="var(--cut)"/><path d="M120 34h60v16h-60Z" fill="var(--boost)"/><path d="M120 0v56" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <div class="ui-row"><b style="color:var(--cut)">Bass −2</b><b style="color:var(--boost)">Vocals +1</b></div>
+      </div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px"><b>Vocals only</b>
+        <div class="ui-row ui-sub"><span>−1 dB</span><b>0 dB</b><span>+1 dB</span></div>
+        <svg class="ui-plot" viewBox="0 0 240 28" role="img" aria-label="The same vocal boost now fills the entire positive half of the graph">
+          <path d="M120 6h120v16H120Z" fill="var(--boost)"/><path d="M120 0v28" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        <b style="color:var(--boost);text-align:right">Vocals +1</b>
+      </div>
+    </div>
+  risk: "Filtering shrinks the scale to ±1 dB, so the same vocal boost suddenly looks twice as large."

@@ -1,0 +1,267 @@
+- id: shape-identity-stability
+  title: "Ask before replacing a roll"
+  lead: "A seller retires W4, one of two rolls named Wrap, then reopens the Tea kit."
+  do: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 -4 218 186" role="img" aria-label="The saved Tea kit uses Wrap W4, not W9. On reopening, W4 is missing and its link is broken. W9 stays separate." fill="var(--ink)" font-size="15">
+        <text y="14" font-weight="700">Saved</text><text y="110" font-weight="700">Reopened</text>
+        <path d="M0 91H218" stroke="var(--line)"/>
+        <g fill="#faede6"><rect x="1" y="21" width="92" height="28" rx="6"/><rect x="1" y="55" width="92" height="28" rx="6"/><rect x="1" y="151" width="92" height="28" rx="6"/></g>
+        <rect x="1" y="117" width="92" height="28" rx="6" fill="white" stroke="var(--red)" stroke-dasharray="4 3"/>
+        <rect x="146" y="35" width="72" height="34" rx="7"/><rect x="146" y="131" width="72" height="34" rx="7"/>
+        <g text-anchor="middle"><text x="47" y="40">Wrap W4</text><text x="47" y="74">Wrap W9</text><text x="47" y="136" fill="var(--red)">W4 gone</text><text x="47" y="170">Wrap W9</text><text x="182" y="57" fill="white">Tea kit</text><text x="182" y="153" fill="white">Tea kit</text></g>
+        <path d="M93 35C115 35 115 52 137 52" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M146 52l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="none" stroke="var(--red)" stroke-width="2.5"><path d="M93 131L108 136M129 144L146 148" stroke-dasharray="4 3"/><path d="M112 134l12 12m0 -12l-12 12"/></g>
+      </svg>
+      <div class="ui-row"><strong class="ui-bad">Packing paused</strong><span class="ui-action">Choose roll</span></div>
+    </div>
+  why: "The broken link stops packing until the seller chooses a replacement for W4."
+  avoid: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 -4 218 186" role="img" aria-label="The saved Tea kit uses Wrap W4, not W9. After W4 is retired, the kit silently connects to Wrap W9." fill="var(--ink)" font-size="15">
+        <text y="14" font-weight="700">Saved</text><text y="110" font-weight="700">Reopened</text>
+        <path d="M0 91H218" stroke="var(--line)"/>
+        <g fill="#faede6"><rect x="1" y="21" width="92" height="28" rx="6"/><rect x="1" y="55" width="92" height="28" rx="6"/><rect x="1" y="117" width="92" height="28" rx="6"/></g>
+        <rect x="146" y="35" width="72" height="34" rx="7"/><rect x="146" y="131" width="72" height="34" rx="7"/>
+        <g text-anchor="middle"><text x="47" y="40">Wrap W4</text><text x="47" y="74">Wrap W9</text><text x="47" y="136">Wrap W9</text><text x="182" y="57" fill="white">Tea kit</text><text x="182" y="153" fill="white">Tea kit</text></g>
+        <path d="M93 35C115 35 115 52 137 52M93 131C115 131 115 148 137 148" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M146 52l-10 -5v10ZM146 148l-10 -5v10Z" fill="var(--blue)"/>
+      </svg>
+      <div class="ui-row"><strong class="ui-good">Kit ready</strong><span class="ui-action">Pack kit</span></div>
+    </div>
+  risk: "The remaining roll inherits W4’s link, so the packer uses W9 without approval."
+
+- id: shape-label-association
+  title: "Put each fee on its delivery line"
+  lead: "At checkout, compare the cost of sending an Arc lamp by Ground or Express."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Arc lamp</strong><span>$68</span></div>
+      <b>Delivery · Choose one</b>
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="Delivery to Home costs $5 by Ground and $12 by Express. Each fee sits on its own arrow." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="#faede6"><rect y="10" width="76" height="34" rx="7"/><rect y="74" width="76" height="34" rx="7"/><rect x="158" y="10" width="60" height="98" rx="7"/></g>
+        <text x="38" y="32">Ground</text><text x="38" y="96">Express</text><text x="188" y="64">Home</text>
+        <path d="M76 27H150M76 91H150" stroke="var(--blue)" stroke-width="3"/><path fill="var(--blue)" d="M158 27l-10 -5v10ZM158 91l-10 -5v10Z"/>
+        <rect x="92" y="14" width="42" height="26" rx="5"/><rect x="92" y="78" width="42" height="26" rx="5"/>
+        <g fill="white"><text x="113" y="32">$5</text><text x="113" y="96">$12</text></g>
+      </svg>
+    </div>
+  why: "Follow Express to Home and the $12 fee is right on the line."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Arc lamp</strong><span>$68</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="Ground and Express both lead to Home. The $5 and $12 tags sit side by side midway between the two arrows." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <g fill="#faede6"><rect y="10" width="76" height="34" rx="7"/><rect y="74" width="76" height="34" rx="7"/><rect x="158" y="10" width="60" height="98" rx="7"/></g>
+        <text x="38" y="32">Ground</text><text x="38" y="96">Express</text><text x="188" y="64">Home</text>
+        <path d="M76 27H150M76 91H150" stroke="var(--blue)" stroke-width="3"/><path fill="var(--blue)" d="M158 27l-10 -5v10ZM158 91l-10 -5v10Z"/>
+        <rect x="72" y="46" width="36" height="26" rx="5"/><rect x="112" y="46" width="42" height="26" rx="5"/>
+        <g fill="white"><text x="90" y="64">$5</text><text x="133" y="64">$12</text></g>
+      </svg>
+    </div>
+  risk: "Both tags are equally close to Express, so the shopper could budget just $5."
+
+- id: shape-edge-crossings
+  title: "Clear the path to the padding"
+  lead: "A packer follows the Dune mug’s line to pick the right protection for a mixed order."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Packing bench</strong><span class="ui-tag">Order 816</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 160" role="img" aria-label="Mug points straight to Foam. Print connects to Tube around the outside of Foam without crossing the mug path." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M156 18H198Q211 18 211 31V129Q211 142 198 142H164" stroke="var(--muted)" stroke-width="2.5" fill="none"/><path d="M156 142l10 -5v10Z" fill="var(--muted)"/>
+        <path d="M70 80H131" stroke="var(--blue)" stroke-width="3"/><path d="M140 80l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="#faede6"><rect x="88" y="2" width="68" height="32" rx="7"/><rect x="88" y="126" width="68" height="32" rx="7"/></g>
+        <text x="122" y="23">Print</text><text x="122" y="147">Tube</text>
+        <rect y="62" width="70" height="36" rx="7"/><rect x="140" y="62" width="60" height="36" rx="7"/>
+        <g fill="white"><text x="35" y="85">Mug</text><text x="170" y="85">Foam</text></g>
+      </svg>
+    </div>
+  why: "The print’s tube line goes around Foam, leaving a clear run from Mug to Foam."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Packing bench</strong><span class="ui-tag">Order 816</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 160" role="img" aria-label="Mug points to Foam. The line from Print down to Tube crosses just before the Foam arrowhead." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M122 34V117" stroke="var(--muted)" stroke-width="2.5"/><path d="M122 126l-5 -10h10Z" fill="var(--muted)"/>
+        <path d="M70 80H131" stroke="var(--blue)" stroke-width="3"/><path d="M140 80l-10 -5v10Z" fill="var(--blue)"/>
+        <g fill="#faede6"><rect x="88" y="2" width="68" height="32" rx="7"/><rect x="88" y="126" width="68" height="32" rx="7"/></g>
+        <text x="122" y="23">Print</text><text x="122" y="147">Tube</text>
+        <rect y="62" width="70" height="36" rx="7"/><rect x="140" y="62" width="60" height="36" rx="7"/>
+        <g fill="white"><text x="35" y="85">Mug</text><text x="170" y="85">Foam</text></g>
+      </svg>
+    </div>
+  risk: "The tube line cuts across the mug’s path just before the packer reaches Foam."
+
+- id: shape-edge-continuity
+  title: "Keep the van belt straight through the fork"
+  lead: "On the warehouse plan, trace packed parcels past the pickup desk branch and the returns belt."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-label">Conveyors · Floor 1</div>
+      <svg class="ui-plot" viewBox="0 0 218 174" role="img" aria-label="Pack runs straight to Van with a branch down to Desk. The belt from Returns to Sort crosses the van belt at a right angle." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M132 34V131" stroke="var(--muted)" stroke-width="3"/><path d="M132 140l-5 -10h10Z" fill="var(--muted)"/>
+        <path d="M54 84H156M70 84V131" stroke="var(--blue)" stroke-width="3"/><g fill="var(--blue)"><circle cx="70" cy="84" r="5"/><path d="M165 84l-10 -5v10ZM70 140l-5 -10h10Z"/></g>
+        <g fill="#faede6"><rect x="92" y="2" width="80" height="32" rx="7"/><rect x="42" y="140" width="56" height="32" rx="7"/><rect x="104" y="140" width="56" height="32" rx="7"/></g>
+        <text x="132" y="23">Returns</text><text x="70" y="161">Desk</text><text x="132" y="161">Sort</text>
+        <rect y="68" width="54" height="32" rx="7"/><rect x="165" y="68" width="53" height="32" rx="7"/>
+        <g fill="white"><text x="27" y="89">Pack</text><text x="191" y="89">Van</text></g>
+      </svg>
+    </div>
+  why: "Parcels for the van go straight on at the dot, then pass squarely across the returns line."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-label">Conveyors · Floor 1</div>
+      <svg class="ui-plot" viewBox="0 0 218 174" role="img" aria-label="Pack branches down to Desk and bends twice toward Van. The Returns to Sort belt zigzags across the van belt at a shallow angle." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M132 34V58L106 73L154 95L132 110V131" fill="none" stroke="var(--muted)" stroke-width="3"/><path d="M132 140l-5 -10h10Z" fill="var(--muted)"/>
+        <path d="M54 84H70L88 66L106 84H156M70 84V131" fill="none" stroke="var(--blue)" stroke-width="3"/><g fill="var(--blue)"><circle cx="70" cy="84" r="5"/><path d="M165 84l-10 -5v10ZM70 140l-5 -10h10Z"/></g>
+        <g fill="#faede6"><rect x="92" y="2" width="80" height="32" rx="7"/><rect x="42" y="140" width="56" height="32" rx="7"/><rect x="104" y="140" width="56" height="32" rx="7"/></g>
+        <text x="132" y="23">Returns</text><text x="70" y="161">Desk</text><text x="132" y="161">Sort</text>
+        <rect y="68" width="54" height="32" rx="7"/><rect x="165" y="68" width="53" height="32" rx="7"/>
+        <g fill="white"><text x="27" y="89">Pack</text><text x="191" y="89">Van</text></g>
+      </svg>
+    </div>
+  risk: "After the kink at Desk, the shallow crossing looks like another turn toward Sort."
+
+- id: shape-hidden-continuation
+  title: "Follow a refund beyond the screen"
+  lead: "A shopper checks the card portion of a $24 split refund with store credit filtered out."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>1 · Order 432</strong><span class="ui-tag">Cards only</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 120" role="img" aria-label="Refund $24 splits into $16 continuing offscreen to the right to Visa 6021 and $8 in store credit hidden by the filter." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect y="27" width="78" height="66" rx="8"/><g fill="white"><text x="39" y="54">Refund</text><text x="39" y="76" font-weight="700">$24</text></g>
+        <path d="M215 1V119" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+        <text x="146" y="25">Visa 6021 · $16</text><path d="M78 43H205" stroke="var(--blue)" stroke-width="3"/><path d="M215 43l-12 -7v14Z" fill="var(--blue)"/>
+        <path d="M78 78H98M98 70V86" stroke="var(--muted)" stroke-width="2"/><text x="155" y="78">Credit · $8</text><text x="155" y="99" fill="var(--muted)">Filtered</text>
+      </svg>
+      <span class="ui-action">Show Visa 6021</span>
+      <div class="ui-panel ui-stack"><b>2 · Card activity</b><span>Visa 6021 · +$16</span><span class="ui-secondary" style="justify-self:start">Back to split</span></div>
+    </div>
+  why: "The arrow points to the $16 card entry. Back to split returns to the refund, where the capped $8 branch is filtered out."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Order 432</strong><span class="ui-tag">Cards only</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 120" role="img" aria-label="Two lines labelled $16 and $8 leave Refund $24 and stop flush at the right edge. Neither gives a destination or a reason for stopping." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect y="27" width="78" height="66" rx="8"/><g fill="white"><text x="39" y="54">Refund</text><text x="39" y="76" font-weight="700">$24</text></g>
+        <path d="M215 1V119" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+        <path d="M78 43H215M78 78H215" stroke="var(--blue)" stroke-width="3"/><text x="146" y="32">$16</text><text x="146" y="68">$8</text>
+      </svg>
+      <div class="ui-box">No payments in view</div>
+    </div>
+  risk: "Both lines stop alike, so the shopper can’t tell which one to follow or which card was credited."
+
+- id: shape-dense-graph
+  title: "Trace the towel from bin to order"
+  lead: "A picker selects the last Linen towel on a busy allocation map."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Linen towel</strong><span class="ui-tag">A1 → #43</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 164" role="img" aria-label="The thick selected towel line runs from A1 to order 43. Other picks run from A1 to 42, A2 to 41 and 43, and A3 to 41 and 42." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M46 16C82 16 114 76 150 76M46 76C82 76 114 16 150 16M46 88C82 88 114 148 150 148M46 136C82 136 114 28 150 28M46 148C82 148 114 88 150 88" fill="none" stroke="#65748a" stroke-width="2"/>
+        <path d="M158 16l-9 -4v8ZM158 28l-9 -4v8ZM158 76l-9 -4v8ZM158 88l-9 -4v8ZM158 148l-9 -4v8Z" fill="#65748a"/>
+        <path d="M46 28C82 28 114 136 150 136" fill="none" stroke="white" stroke-width="9"/><path d="M46 28C82 28 114 136 150 136" fill="none" stroke="var(--blue)" stroke-width="4"/><path d="M158 136l-11 -6v12Z" fill="var(--blue)"/>
+        <g fill="#faede6"><rect y="64" width="46" height="36" rx="6"/><rect y="124" width="46" height="36" rx="6"/><rect x="158" y="4" width="60" height="36" rx="6"/><rect x="158" y="64" width="60" height="36" rx="6"/></g>
+        <g fill="var(--blue)"><rect y="4" width="46" height="36" rx="6"/><rect x="158" y="124" width="60" height="36" rx="6"/></g>
+        <g fill="white" font-weight="700"><text x="23" y="27">A1</text><text x="188" y="147">#43</text></g><text x="23" y="87">A2</text><text x="23" y="147">A3</text><text x="188" y="27">#41</text><text x="188" y="87">#42</text>
+      </svg>
+    </div>
+  why: "The thick, white-edged line ties bin A1 to order #43 even where other picks cross it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Linen towel</strong><span class="ui-tag">Selected</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 164" role="img" aria-label="A1 feeds orders 42 and 43, A2 feeds 41 and 43, and A3 feeds 41 and 42. Only a dot at the central crossing marks the selected towel." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <path d="M46 16C82 16 114 76 150 76M46 76C82 76 114 16 150 16M46 88C82 88 114 148 150 148M46 136C82 136 114 28 150 28M46 148C82 148 114 88 150 88M46 28C82 28 114 136 150 136" fill="none" stroke="#65748a" stroke-width="2"/>
+        <path d="M158 16l-9 -4v8ZM158 28l-9 -4v8ZM158 76l-9 -4v8ZM158 88l-9 -4v8ZM158 136l-9 -4v8ZM158 148l-9 -4v8Z" fill="#65748a"/><circle cx="98" cy="82" r="6" fill="var(--blue)"/>
+        <g fill="#faede6"><rect y="4" width="46" height="36" rx="6"/><rect y="64" width="46" height="36" rx="6"/><rect y="124" width="46" height="36" rx="6"/><rect x="158" y="4" width="60" height="36" rx="6"/><rect x="158" y="64" width="60" height="36" rx="6"/><rect x="158" y="124" width="60" height="36" rx="6"/></g>
+        <text x="23" y="27">A1</text><text x="23" y="87">A2</text><text x="23" y="147">A3</text><text x="188" y="27">#41</text><text x="188" y="87">#42</text><text x="188" y="147">#43</text>
+      </svg>
+    </div>
+  risk: "The dot sits on two lines, so the picker might take the A3 item for order #41 instead."
+
+- id: shape-anchor-inset
+  title: "Keep kit inputs off the corners"
+  lead: "A seller connects the four ingredients of a winter gift box to its stock record."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-label">Winter collection</div>
+      <svg class="ui-plot" viewBox="0 0 218 170" role="img" aria-label="Mug, Tea, Honey and Tin enter four evenly spaced sockets along the straight left side of Gift box, clear of both rounded corners." fill="var(--ink)" font-size="15">
+        <text x="2" y="39">Mug</text><text x="2" y="73">Tea</text><text x="2" y="107">Honey</text><text x="2" y="141">Tin</text>
+        <rect x="124" y="10" width="92" height="150" rx="18" fill="#faede6" stroke="var(--blue)" stroke-width="2"/>
+        <g text-anchor="middle"><text x="170" y="80" font-weight="700">Gift box</text><text x="170" y="101">4 items</text></g>
+        <path d="M61 34H111M61 68H111M61 102H111M61 136H111" stroke="var(--blue)" stroke-width="2.5"/><path d="M119 34l-9 -5v10ZM119 68l-9 -5v10ZM119 102l-9 -5v10ZM119 136l-9 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2.5"><circle cx="124" cy="34" r="5"/><circle cx="124" cy="68" r="5"/><circle cx="124" cy="102" r="5"/><circle cx="124" cy="136" r="5"/></g>
+      </svg>
+    </div>
+  why: "Three equal gaps separate the four sockets, with room to spare at both rounded corners."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-label">Winter collection</div>
+      <svg class="ui-plot" viewBox="0 0 218 170" role="img" aria-label="Mug and Tea enter beside the top corner of Gift box. Honey and Tin crowd the bottom corner, leaving the middle empty." fill="var(--ink)" font-size="15">
+        <text x="2" y="39">Mug</text><text x="2" y="73">Tea</text><text x="2" y="107">Honey</text><text x="2" y="141">Tin</text>
+        <rect x="124" y="10" width="92" height="150" rx="18" fill="#faede6" stroke="var(--blue)" stroke-width="2"/>
+        <g text-anchor="middle"><text x="170" y="80" font-weight="700">Gift box</text><text x="170" y="101">4 items</text></g>
+        <path d="M61 34C86 34 86 16 115 16M61 68C86 68 86 30 111 30M61 102C86 102 86 140 111 140M61 136C86 136 86 154 115 154" stroke="var(--blue)" stroke-width="2.5" fill="none"/><path d="M123 16l-9 -5v10ZM119 30l-9 -5v10ZM119 140l-9 -5v10ZM123 154l-9 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2.5"><circle cx="128" cy="16" r="5"/><circle cx="124" cy="30" r="5"/><circle cx="124" cy="140" r="5"/><circle cx="128" cy="154" r="5"/></g>
+      </svg>
+    </div>
+  risk: "The mug and tin sockets ride the curves and nearly touch their neighbours."
+
+- id: shape-groups
+  title: "Move the mugs with their kit"
+  lead: "A seller drags Tea kit to the right while its folded pair of mugs is also selected."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Kit builder</strong><span class="ui-tag">2 selected</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 242" role="img" aria-label="Before the move, Tea kit contains Tray and a selected Mugs group of two. After the move right, both children retain their positions inside Tea kit." fill="var(--ink)" font-size="15">
+        <text x="142" y="41">Before</text><text x="4" y="155">After</text>
+        <path d="M0 121H218" stroke="var(--line)"/><path d="M140 57H188m-10 -9 10 9-10 9" stroke="var(--blue)" stroke-width="3" fill="none"/>
+        <g fill="#faede6" stroke="var(--blue)" stroke-width="2.5"><rect x="2" y="2" width="116" height="108" rx="10"/><rect x="50" y="132" width="116" height="108" rx="10"/></g>
+        <g font-weight="700"><text x="14" y="25">Tea kit</text><text x="62" y="155">Tea kit</text></g>
+        <g fill="white"><rect x="14" y="34" width="92" height="28" rx="6"/><rect x="62" y="164" width="92" height="28" rx="6"/></g>
+        <g fill="var(--blue)"><rect x="14" y="70" width="92" height="30" rx="6"/><rect x="62" y="200" width="92" height="30" rx="6"/></g>
+        <g text-anchor="middle"><text x="60" y="53">Tray</text><text x="108" y="183">Tray</text><text x="60" y="90" fill="white">Mugs · 2</text><text x="108" y="220" fill="white">Mugs · 2</text></g>
+      </svg>
+    </div>
+  why: "The tray and the selected pair shift once with the kit, keeping both inside its outline."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Kit builder</strong><span class="ui-tag">2 selected</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 242" role="img" aria-label="Tea kit starts with Tray and a selected Mugs group of two. After a move right, Tray stays inside but Mugs shifts twice as far and sticks out." fill="var(--ink)" font-size="15">
+        <path d="M0 121H218" stroke="var(--line)"/><path d="M136 57H200m-10 -9 10 9-10 9" stroke="var(--blue)" stroke-width="3" fill="none"/>
+        <g fill="#faede6" stroke="var(--blue)" stroke-width="2.5"><rect x="2" y="2" width="116" height="108" rx="10"/><rect x="50" y="132" width="116" height="108" rx="10"/></g>
+        <g font-weight="700"><text x="14" y="25">Tea kit</text><text x="62" y="155">Tea kit</text></g>
+        <g fill="white"><rect x="14" y="34" width="92" height="28" rx="6"/><rect x="62" y="164" width="92" height="28" rx="6"/></g>
+        <g fill="var(--blue)"><rect x="14" y="70" width="92" height="30" rx="6"/><rect x="110" y="200" width="92" height="30" rx="6"/></g>
+        <g text-anchor="middle"><text x="60" y="53">Tray</text><text x="108" y="183">Tray</text><text x="60" y="90" fill="white">Mugs · 2</text><text x="156" y="220" fill="white">Mugs · 2</text></g>
+      </svg>
+    </div>
+  risk: "The pair moves with the kit and again on its own, so it looks partly removed."
+
+- id: shape-aggregation
+  title: "Does the press supply the kit?"
+  lead: "Before pausing the print press, a seller checks whether the gift kit depends on it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Extras · 3 items</strong><span class="ui-tag">Members</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 164" role="img" aria-label="Extras has three separate members. Two links from Press supply Tag and Card. One link from Bow supplies Kit. There is no path from Press to Kit." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="8" y="2" width="82" height="32" rx="7"/><rect x="128" y="2" width="82" height="32" rx="7"/>
+        <g fill="white"><text x="49" y="23">Press</text><text x="169" y="23">Kit</text></g>
+        <rect x="2" y="77" width="214" height="85" rx="9" fill="#faede6" stroke="var(--blue)" stroke-width="2"/>
+        <path d="M49 34V81M169 90V43" stroke="var(--blue)" stroke-width="3"/><path d="M49 90l-5 -10h10ZM169 34l-5 10h10Z" fill="var(--blue)"/>
+        <text x="71" y="61">×2</text><text x="146" y="61">×1</text>
+        <g fill="white"><rect x="10" y="90" width="91" height="32" rx="6"/><rect x="117" y="90" width="91" height="32" rx="6"/></g>
+        <text x="55" y="111">Tag, Card</text><text x="162" y="111">Bow</text><path d="M109 86V126" stroke="var(--muted)" stroke-dasharray="4 3"/>
+        <text x="109" y="148" font-weight="700">Extras · 3</text>
+      </svg>
+      <div class="ui-sub">No links between items</div>
+    </div>
+  why: "The press supplies Tag and Card. Neither connects to Bow, the only item that feeds the kit."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><strong>Extras</strong><span class="ui-tag">Collapsed</span></div>
+      <svg class="ui-plot" viewBox="0 0 218 164" role="img" aria-label="Press points into a single Extras box and Extras points to Kit. No items or link counts are visible, suggesting a path through the box." fill="var(--ink)" font-size="15" text-anchor="middle">
+        <rect x="8" y="2" width="82" height="32" rx="7"/><rect x="128" y="2" width="82" height="32" rx="7"/>
+        <g fill="white"><text x="49" y="23">Press</text><text x="169" y="23">Kit</text></g>
+        <rect x="2" y="77" width="214" height="85" rx="9" fill="#faede6" stroke="var(--blue)" stroke-width="2"/>
+        <path d="M49 34V68M169 77V43" stroke="var(--blue)" stroke-width="3"/><path d="M49 77l-5 -10h10ZM169 34l-5 10h10Z" fill="var(--blue)"/>
+        <text x="109" y="125" font-weight="700">Extras</text>
+      </svg>
+    </div>
+  risk: "The single box suggests a path from Press to Kit, so the seller might halt kit orders needlessly."

@@ -1,0 +1,137 @@
+# Desktop editor example in CSS px, not native points or dp.
+# Replace these assumptions with the product's displays, fonts and input modes.
+name: default
+
+# Model inputs, not measurements: recheck physical size, distance and zoom,
+# especially on mobile. Device pixel ratio alone does not give physical size.
+viewing:
+  distance_cm: 55
+  css_px_per_inch: 96
+
+display:
+  scale_factors: [1.0, 1.25, 1.5, 1.75, 2.0]
+  dpr_min: 1.0             # lowest device pixel ratio that must look right
+  refresh_hz: 60
+
+grid:
+  unit: 4
+
+fonts:
+  # Static Latin WOFFs (OFL-1.1): npm @fontsource/inter@5.3.2 (Inter 4.001)
+  # and @fontsource/jetbrains-mono@5.3.1 (JetBrains Mono 2.211).
+  # Each file comes from package/files/ in the corresponding npm tarball.
+  # fontTools 4.61.1 TTFont: OS/2 sxHeight, sCapHeight, sTypoAscender,
+  # -sTypoDescender divided by head.unitsPerEm. Stem is the narrowest
+  # vertical stroke across H, i, l at y=256 in unhinted glyf outlines.
+  # Samples do not bound other glyphs or predict rasterisation or fallback.
+  sans:
+    assets:
+      400:
+        file: inter-latin-400-normal.woff
+        sha256: e20fa0b4fd2dd26e4d14b3ac3cc922509c3a63fa5e910e90c614544aa042dd45
+      600:
+        file: inter-latin-600-normal.woff
+        sha256: 6a9cb3a509b4eeaf12b7dda6c4aacac3e85d07f4201bf4dd716e332e692b87bd
+      700:
+        file: inter-latin-700-normal.woff
+        sha256: 7c5ed5655730de337704d3fc94628515cd7e3d8d32368871709bf56ac0397e7a
+    # All weights: 1118, 1490, 1984, 494 per 2048; stems 180, 260, 300.
+    x_height: 0.5458984375
+    cap_height: 0.7275390625
+    ascent: 0.96875
+    descent: 0.2412109375
+    stem: {400: 0.087890625, 600: 0.126953125, 700: 0.146484375}
+  mono:
+    assets:
+      400:
+        file: jetbrains-mono-latin-400-normal.woff
+        sha256: 658b9ee07b0249cf910a8d6f3d812d46c962bae81d7379a0355b1db35c61586f
+    # 550, 730, 1020, 300 per 1000; stem 90.
+    x_height: 0.55
+    cap_height: 0.73
+    ascent: 1.02
+    descent: 0.3
+    stem: {400: 0.09}
+
+# Choose by purpose, not available space. Verify recognition in each script.
+# Each role's size is also its minimum canvas text size in CSS px.
+type_roles:
+  eyebrow:     {size: 11, weight: 600, case: upper}  # short category, not the object name
+  micro:       {size: 12, weight: 400}               # optional metadata, not instructions or critical IDs
+  body:        {size: 14, weight: 400}               # reading, controls and recovery text
+  cardTitle:   {size: 16, weight: 700}               # distinguishing object name
+  paneHeading: {size: 18, weight: 600}               # section or workspace heading
+
+# Try the lower bounds for dense work, upper for regular. Grow rows for
+# translated or enlarged text; reduce padding before shrinking content.
+spacing:
+  scale: {xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 40}
+  outer_gap: [24, 40]      # between sibling cards and groups
+  inner_pad: [12, 16]      # inside a card
+
+# Local examples, not thresholds. Inspect the rendered corners and borders
+# at each display scale and test transitions with reduced motion on and off.
+shape:
+  radius: {sm: 4, md: 10, lg: 12}
+  stroke: {line: 1, thin: 2}
+
+motion:
+  duration_ms: {instant: 0, quick: 180}
+  easing: {enter: ease-out, exit: ease-in}
+
+# Minimum hit regions, not icon sizes. Check real neighbours and hardware.
+# Use the larger applicable minimum when touch coexists with mouse or pen.
+# Neither viewport width nor the desktop label tells you the input modes.
+targets:
+  pointer_min: 24
+  touch_min: 44
+
+# Pair ink, border and focus with their actual surfaces in each state.
+# The selected surface needs a non-colour marker distinct from keyboard focus.
+color:
+  dark:
+    ink: "#E6EAF0"
+    border: "#727B8D"
+    focus: "#A8EAFF"
+    surfaces:
+      canvas: "#111216"
+      group: "#181A20"
+      card: "#1F222A"
+      selected: "#262B36"
+  light:
+    ink: "#1F222A"
+    border: "#6D798F"
+    focus: "#002A61"
+    surfaces:
+      canvas: "#FFFFFF"
+      group: "#F5F7FA"
+      card: "#EAEFF5"
+      selected: "#DCE8F8"
+
+depth:
+  z_order: [grid, groups, guides, edges, nodes, nodes_active, decorations]
+
+card:
+  anatomy:                 # default padding, rows and gaps in px; grow for content
+    eyebrow_title_subtitle: [12, 16, 4, 24, 4, 20, 12]
+    eyebrow_title: [12, 16, 4, 24, 12]
+
+zoom:                      # canvas text in CSS px; use the first slot >= each role's size
+  slots: [14, 18, 22, 28, 36]
+
+graph:
+  minimap_min_nodes: 6     # trial threshold; compare finding and returning to a node
+
+# Windows-style examples for a focused canvas only, never during text editing
+# or IME composition. Adapt to each host and assistive technology. Keep visible
+# commands; on the web leave browser print, scrolling and page zoom intact.
+shortcuts:
+  undo: Ctrl+Z
+  redo: Ctrl+Y
+  command_palette: P
+  fit_selection: F
+  group: G
+  select_all: Ctrl+A
+  delete: Delete
+  cancel: Esc
+  zoom: Z                  # open canvas zoom controls

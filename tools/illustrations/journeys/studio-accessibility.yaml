@@ -1,0 +1,77 @@
+title: "Send talkback only to the booth"
+lead: "The producer needs a private line to the singer’s headphones during a live stream. Patch the muted talkback mic without dragging a cable or having to see the sockets."
+steps:
+  - title: "Start at the mic"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">Patch bay</span></div>
+        <svg class="ui-plot" viewBox="0 0 216 96" role="img" aria-label="Talkback has no cables to either Booth or Stream.">
+          <g fill="var(--panel)"><rect y="28" width="84" height="40" rx="6"/><rect x="144" y="4" width="72" height="36" rx="6"/><rect x="144" y="56" width="72" height="36" rx="6"/></g>
+          <g text-anchor="middle" font-size="16" fill="var(--ink)"><text x="41" y="54">Talkback</text><text x="180" y="28">Booth</text><text x="180" y="80">Stream</text></g>
+          <g fill="var(--surface)" stroke="var(--blue)" stroke-width="2"><circle cx="84" cy="48" r="5"/><circle cx="144" cy="22" r="5"/><circle cx="144" cy="74" r="5"/></g>
+        </svg>
+        <div class="ui-row"><b>Talkback</b><span class="ui-tag">Muted</span></div>
+        <div class="ui-line"><span class="ui-action ui-focus">Add send</span><span>No sends</span></div>
+      </div>
+    why: "Tap Add send instead of dragging from the Talkback socket. With a keyboard, Tab to the same button and press Enter."
+    rule: "state-drag-alternative"
+  - title: "Choose Booth by name"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">Patch bay</span></div>
+        <div class="ui-box ui-stack">
+          <b class="ui-title">Talkback · Muted</b>
+          <span class="ui-sub">Singer’s headphones</span>
+          <span class="ui-secondary ui-focus">Send to Booth</span>
+          <span class="ui-sub">Live broadcast</span>
+          <span class="ui-secondary">Send to Stream</span>
+          <u>Cancel</u>
+        </div>
+      </div>
+    why: "Focus enters the dialog on Send to Booth. Tab and Shift+Tab stay inside. Tap the button or press Enter to connect, or press Escape to return without a send."
+    rule: "state-modal-focus"
+  - title: "Follow the new send"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">Patch bay</span></div>
+        <svg class="ui-plot" viewBox="0 0 216 96" role="img" aria-label="One cable runs from Talkback to Booth. Stream is unconnected.">
+          <g fill="var(--panel)"><rect y="28" width="84" height="40" rx="6"/><rect x="144" y="4" width="72" height="36" rx="6"/><rect x="144" y="56" width="72" height="36" rx="6"/></g>
+          <g text-anchor="middle" font-size="16" fill="var(--ink)"><text x="41" y="54">Talkback</text><text x="180" y="28">Booth</text><text x="180" y="80">Stream</text></g>
+          <path d="M84 48H102L126 22H139" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M138 22l-9 -6v12z" fill="var(--blue)"/>
+          <g fill="var(--surface)" stroke="var(--blue)" stroke-width="2"><circle cx="84" cy="48" r="5"/><circle cx="144" cy="22" r="5"/><circle cx="144" cy="74" r="5"/></g>
+        </svg>
+        <div class="ui-row"><b>Talkback</b><span class="ui-tag">Muted</span></div>
+        <div class="ui-line"><span class="ui-action ui-focus">Add send</span><span>1 send</span></div>
+        <div class="ui-stack"><span>Send to <u>Booth</u></span><span class="ui-sub">Singer’s headphones</span></div>
+      </div>
+    why: "Focus returns to Add send. In the text view, Tab reaches Booth. Follow it with a screen reader to check that the incoming send is from Talkback."
+    rule: "state-nonvisual-graph"
+risk: "Hearing a destination’s name doesn’t tell the producer whether the mic is connected. A wrong send could put a private conversation on air as soon as the mic opens."
+question: "Should choosing an output make the connection?"
+options:
+  - title: "Connect at the chosen output"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Talkback</b><span class="ui-tag">Muted</span></div>
+        <div class="ui-list">
+          <div class="ui-stack"><span>Singer’s headphones</span><span class="ui-secondary ui-focus">Send to Booth</span></div>
+          <div class="ui-stack"><span>Live broadcast</span><span class="ui-secondary">Send to Stream</span></div>
+        </div>
+        <u>Cancel</u>
+      </div>
+    why: "Each output has its own send button next to its description. One tap connects it, so a tap on the wrong row makes a real send."
+    rule: "state-target-placement"
+  - title: "Choose first, then connect"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Talkback</b><span class="ui-tag">Muted</span></div>
+        <div class="ui-list">
+          <div class="ui-stack"><span>Singer’s headphones</span><span class="ui-toggle is-on ui-focus">Booth · Selected</span></div>
+          <div class="ui-stack"><span>Live broadcast</span><span class="ui-toggle">Stream</span></div>
+        </div>
+        <div class="ui-row"><span class="ui-action">Send to Booth</span><u>Cancel</u></div>
+      </div>
+    why: "Choosing Booth alone makes no send. The extra button names the destination again before the producer connects it."
+    rule: "state-action-labels"
+choice: "Start with a separate send button when a broadcast is live. Try direct commands for a short list of outputs during sound check."
+check: "From the same muted mic, compare a cable drag, taps alone and a keyboard with a screen reader. Require exactly one Talkback send to Booth, none to Stream and no change to mute. Check focus returns on connection and on Escape, which must add nothing. Time both pickers and count wrong sends by input. Prefer direct commands if they save time without more wrong sends."

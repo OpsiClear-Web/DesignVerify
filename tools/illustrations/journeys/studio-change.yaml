@@ -1,0 +1,103 @@
+title: "Bring back the first guitar note"
+lead: "Shorten a practice loop, then undo the move when the first note disappears. Lee adds a cue while you listen."
+steps:
+  - title: "Start two seconds later"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">You and Lee</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b class="ui-title">Guitar loop</b><span>8&nbsp;s</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56">
+            <rect width="280" height="56" fill="var(--panel)"/><use href="#studio-wave"/>
+            <path d="M2 0V56 M278 0V56" stroke="var(--ink)" stroke-width="4"/><path d="M0 0H16L0 16Z" fill="var(--ink)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>00:40</span><span>00:48</span></div>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><span>Loop start</span><b>00:40</b></div>
+          <span>Drag the start marker or tap below.</span>
+          <span class="ui-action">Start 2&nbsp;s later</span>
+        </div>
+      </div>
+    why: "One tap moves the start to 00:42, just like dragging the marker there. The end stays at 00:48."
+    rule: "state-drag-alternative"
+  - title: "Undo your move"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">You and Lee</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b class="ui-title">Guitar loop</b><span>6&nbsp;s</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56">
+            <rect x="70" width="210" height="56" fill="var(--panel)"/><use href="#studio-wave"/>
+            <rect width="70" height="56" fill="var(--surface)" opacity=".75"/>
+            <path d="M70 0V56 M278 0V56" stroke="var(--ink)" stroke-width="4"/><path d="M70 0H86L70 16Z" fill="var(--ink)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>00:40</span><span>00:48</span></div>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>Loop start</span><b>00:40 → 00:42</b></div>
+          <div class="ui-row"><span>Lee added</span><b>Solo · 01:20</b></div>
+        </div>
+        <div class="ui-panel ui-stack"><span class="ui-action">Undo start move</span><span class="ui-sub">Nothing to redo</span></div>
+      </div>
+    why: "The note at 00:41 falls outside the shorter loop. Undo names the start move, not Lee’s more recent cue."
+    rule: "state-editing-history"
+  - title: "Play the whole phrase"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b>Nightfall</b><span class="ui-sub">You and Lee</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b class="ui-title">Guitar loop</b><span>8&nbsp;s</span></div>
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56">
+            <rect width="280" height="56" fill="var(--panel)"/><use href="#studio-wave"/>
+            <path d="M2 0V56 M278 0V56" stroke="var(--ink)" stroke-width="4"/><path d="M0 0H16L0 16Z" fill="var(--ink)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>00:40</span><span>00:48</span></div>
+        </div>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><span>Start restored</span><b>00:40</b></div>
+          <div class="ui-row"><span>Lee’s cue</span><b>Solo · 01:20</b></div>
+        </div>
+        <div class="ui-row"><span class="ui-action">Play loop</span><u>Redo start move</u></div>
+      </div>
+    why: "The first note is back inside the loop, and Lee’s Solo cue is still at 01:20."
+    rule: "state-undo-over-confirm"
+risk: "Restoring the whole session would bring back the note but erase Lee’s cue. If Lee moved the same start marker, the two edits would need a decision instead."
+question: "Where should the player find Undo after hearing the shortened loop?"
+options:
+  - title: "Keep Undo in the edit bar"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Nightfall · Guitar loop</div>
+        <div class="ui-row"><span class="ui-label">Edit</span><span class="ui-action">Undo start move</span></div>
+        <div class="ui-panel ui-stack">
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56">
+            <use href="#studio-wave"/><rect width="70" height="56" fill="var(--surface)" opacity=".75"/>
+            <path d="M70 0V56 M278 0V56" stroke="var(--ink)" stroke-width="4"/><path d="M70 0H86L70 16Z" fill="var(--ink)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>00:40</span><span>00:48</span></div>
+          <div class="ui-row"><span>Loop start</span><b>00:40 → 00:42</b></div>
+        </div>
+        <div class="ui-row"><span>Lee’s cue</span><b>Solo · 01:20</b></div>
+      </div>
+    why: "Undo stays above the track even when the player looks elsewhere, but the old and new times sit farther away."
+    rule: "space-zones"
+  - title: "Put Undo by the changed time"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Nightfall · Guitar loop</div>
+        <div class="ui-panel ui-stack">
+          <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56">
+            <use href="#studio-wave"/><rect width="70" height="56" fill="var(--surface)" opacity=".75"/>
+            <path d="M70 0V56 M278 0V56" stroke="var(--ink)" stroke-width="4"/><path d="M70 0H86L70 16Z" fill="var(--ink)"/>
+          </svg>
+          <div class="ui-row ui-sub"><span>00:40</span><span>00:48</span></div>
+          <div class="ui-row"><span>Loop start</span><b>00:40 → 00:42</b></div>
+          <div class="ui-row"><span class="ui-label">Edit</span><span class="ui-action">Undo start move</span></div>
+        </div>
+        <div class="ui-row"><span>Lee’s cue</span><b>Solo · 01:20</b></div>
+      </div>
+    why: "The start times and Undo now share a panel, but the player may need to return to the guitar track to find it."
+    rule: "space-common-region"
+choice: "Start beside the time for players who adjust a loop while listening. Try the edit bar if they often switch tracks first."
+check: "Try both layouts immediately and after switching tracks. Prefer the bar if it shortens the search without more wrong undos. After a tap or drag, undo and verify 00:40–00:48 plus Solo at 01:20. Repeat with Lee moving the same start marker and check for a conflict, not a silent overwrite."

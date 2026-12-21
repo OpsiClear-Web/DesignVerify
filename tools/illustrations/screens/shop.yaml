@@ -1,0 +1,223 @@
+- id: economy
+  title: "One bag, two destinations"
+  lead: "One item will come to your door. You’ll collect the other. Which one carries the $6 fee?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Your bag</b><u class="ui-sub">Edit items</u></div>
+      <div class="ui-stack group">
+        <span class="ui-label">Delivery · Friday</span>
+        <div class="ui-row part">
+          <span class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b></span>
+          <span>$68</span>
+        </div>
+        <div class="ui-row part"><span>14 Pine Street</span><span>$6 fee</span></div>
+      </div>
+      <div class="ui-stack group">
+        <span class="ui-label">Pickup · Saturday</span>
+        <div class="ui-row part">
+          <span class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug</b></span>
+          <span>$24</span>
+        </div>
+        <div class="ui-row part"><span>East Market</span><span>Free</span></div>
+      </div>
+      <div class="ui-row"><div class="ui-stack"><span class="ui-sub">Total · 2 items</span><b class="ui-value">$98</b></div><span class="ui-action">Checkout</span></div>
+    </div>
+  why: "The space between delivery and pickup keeps each item, destination and fee together under one heading."
+  risk: "Boxing the address separately from the lamp can make the $6 fee look like a charge on the whole bag."
+  check: "Ask which item costs $6 to deliver and where to collect the other. Count wrong or uncertain matches at wide and narrow widths."
+
+- id: hierarchy
+  title: "Have the return code ready"
+  lead: "You’ve booked a return and reached the counter. The clerk needs to scan your code."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-sub"><u>Orders</u> / 614</span><span class="ui-tag">Return booked</span></div>
+      <div class="ui-line ui-panel">
+        <svg aria-hidden="true" width="60" height="60" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+        <div class="ui-stack"><b class="ui-title">Dune mug</b><span>$24 refund</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Return counter</span>
+        <b>East Market</b><span>20 Oak Street · Until 6 pm</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-action" style="width:100%">Show return code</span>
+        <span class="ui-secondary alternative">Get directions</span>
+        <span class="ui-secondary alternative">View receipt</span>
+      </div>
+    </div>
+  why: "Only Show return code has a solid fill, so the shopper’s next step stands out without hiding the map or receipt."
+  risk: "Three solid buttons give directions and the receipt as much weight as the code the clerk is waiting for."
+  check: "On first view, ask what this screen is for and what to tap at the counter. Time each answer and count missed or wrong choices."
+
+- id: unity
+  title: "Read three orders as one packing queue"
+  lead: "The queue is sorted by order number. Packers need to find every order due by 3 pm."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-sub"><u>Orders</u> / Packing</span><span class="ui-tag">3 paid</span></div>
+      <b class="ui-value">Pack today</b>
+      <div class="ui-stack">
+        <b class="ui-title">Order 516</b>
+        <div class="ui-row">
+          <span class="ui-line"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><span>2 Dune mugs</span></span>
+          <span class="ui-sub">By 3 pm</span>
+        </div>
+      </div>
+      <div class="ui-stack editorial">
+        <b class="ui-title">Order 517</b>
+        <div class="ui-row">
+          <span class="ui-line"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span>1 Arc lamp</span></span>
+          <span class="ui-sub">By 5 pm</span>
+        </div>
+      </div>
+      <div class="ui-stack inset">
+        <b class="ui-title">Order 518</b>
+        <div class="ui-row">
+          <span class="ui-line"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><span>1 Dune mug</span></span>
+          <span class="ui-sub">By 2 pm</span>
+        </div>
+      </div>
+      <span class="ui-action">Open pick list</span>
+    </div>
+  why: "Matching headings and product rows let packers scan the deadlines as part of one queue."
+  risk: "A feature headline for 517 and an inset for 518 suggest different kinds of work where only the deadlines matter."
+  check: "Time the search for orders due by 3 pm. Count omissions of 516 or 518 and mistaken picks of 517."
+
+- id: semantics
+  title: "‘In stock’ isn’t a button"
+  lead: "A shopper has picked the green Arc lamp. Which part of the product page adds it to the bag?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><u class="ui-sub">Lighting</u><span>Bag · 0</span></div>
+      <svg aria-hidden="true" width="132" height="132" viewBox="0 0 80 80" style="justify-self:center"><use href="#shop-lamp"/></svg>
+      <div class="ui-stack">
+        <div class="ui-row"><b class="ui-value">Arc lamp</b><b class="ui-title">$68</b></div>
+        <span class="ui-sub">Forest green · Brass trim</span>
+        <span>Ships in 2 days</span>
+      </div>
+      <div class="ui-row"><span class="ui-tag status">In stock</span><span class="ui-action">Add to bag</span></div>
+    </div>
+  why: "The small In stock tag reports availability while the filled Add to bag button signals an action."
+  risk: "Giving In stock the same button shape and fill invites a tap on a label that does nothing."
+  check: "Before hover, ask which of the two labels can be pressed and what will happen. Count false taps and missed actions."
+
+- id: variation
+  title: "Keep Pay and Cancel recognisable when checkout narrows"
+  lead: "You open your hall measurements beside the order. With less room for the review, can you still check the cut and stop the order if the length is wrong?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Full review</span>
+        <b class="ui-title">1 Linen stripe runner</b>
+        <span>70 cm × 2.5 m · <u>Change length</u></span>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Total</b><b>$102</b></div>
+          <span>Includes $12 to bind both ends.</span>
+          <span>Free delivery</span>
+          <u>Hide price calculation</u>
+          <div class="ui-row"><span>2.5 m × $36/m</span><b>$90</b></div>
+          <div class="ui-row"><span>2 ends × $6</span><b>$12</b></div>
+        </div>
+        <span>Cutting starts at payment. No length changes or change-of-mind returns after that.</span>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay $102</span></div>
+      </div>
+      <div class="ui-stack compact-view">
+        <span class="ui-label">Compact review</span>
+        <b class="ui-title">1 Linen stripe runner</b>
+        <span>70 cm × 2.5 m · <u>Change length</u></span>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Total</b><b>$102</b></div>
+          <span>Includes $12 to bind both ends.</span>
+          <span>Free delivery</span>
+          <u>Show price calculation</u>
+        </div>
+        <span>Cutting starts at payment. No length changes or change-of-mind returns after that.</span>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay $102</span></div>
+      </div>
+    </div>
+  why: "Only the arithmetic folds away. The size, correction, total and cutting terms stay in view. The solid button still pays and the outline still cancels."
+  risk: "The compact review swaps the fills. Someone reaching for the familiar outline to cancel could pay for the wrong cut."
+  check: "Switch widths in both directions. With positions fixed, compare steady and swapped fills. Ask what each button will do, then assign Pay or Cancel by keyboard or touch. Count wrong choices. Check for one $102 charge and one 2.5 m cut order on payment, neither on cancellation. With fills fixed, test separately whether shoppers can still find the per-end rate."
+
+- id: restraint
+  title: "Find the price that just fell"
+  lead: "A saved item just dropped below its target price. Which item changed, and how much did the price fall?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Price watch</b><span class="ui-sub distraction">Private list</span></div>
+      <div class="ui-line">
+        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+        <div class="ui-stack"><b>Dune mug</b><span>$24 · Target $20</span></div>
+      </div>
+      <div class="ui-panel ui-stack update">
+        <div class="ui-line">
+          <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <div class="ui-stack"><b>Arc lamp</b><span>Target $60</span></div>
+        </div>
+        <div class="ui-row"><span class="ui-label">New price</span><b class="ui-value">$58</b></div>
+        <div class="ui-row"><span class="ui-sub">Was $68</span><span>Below target</span></div>
+      </div>
+      <div class="ui-row"><span>Alerts</span><span class="ui-sub distraction">Weekly email</span></div>
+      <span class="ui-action">Manage alerts</span>
+    </div>
+  why: "Only the lamp gets a highlight, and the old and new prices still show the $10 drop without motion."
+  risk: "Drawing attention to Private list and Weekly email makes unchanged settings look like part of the update."
+  check: "With and without replay, time how long it takes to name the item and the drop. Note confusion between the $10 saving and the $2 gap below target."
+
+- id: density
+  title: "Fill the bag at one branch"
+  lead: "You need three Dune mugs and one Arc lamp today. Which branch has enough of both?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Pickup today</b><u class="ui-sub">Edit bag</u></div>
+      <div class="ui-grid overview">
+        <div class="ui-stack"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>3 Dune mugs</b></div>
+        <div class="ui-stack"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>1 Arc lamp</b></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">In stock at 2 pm</span>
+        <table class="ui-table" aria-label="Units in stock for pickup at 2 pm">
+          <thead><tr><th scope="col">Store</th><th scope="col" class="ui-num">Mugs</th><th scope="col" class="ui-num">Lamps</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Hill</th><td class="ui-num">4</td><td class="ui-num">0</td></tr>
+            <tr><th scope="row">Oak</th><td class="ui-num">2</td><td class="ui-num">2</td></tr>
+            <tr><th scope="row">Park</th><td class="ui-num">3</td><td class="ui-num">1</td></tr>
+            <tr><th scope="row">Quay</th><td class="ui-num">1</td><td class="ui-num">3</td></tr>
+            <tr><th scope="row">Lake</th><td class="ui-num">5</td><td class="ui-num">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <span class="ui-action">Choose store</span>
+    </div>
+  why: "A short bag summary leaves room to follow both stock counts across each store’s row."
+  risk: "The tall summary crowds the rows below, making it easy to pair Hill’s four mugs with Oak’s two lamps."
+  check: "Time the branch choice and ask for both stock counts. Record mixed rows and wrong choices; only Park can fill the bag."
+
+- id: comparison
+  title: "Would a price column help?"
+  lead: "A shop team is testing whether aligning fees helps people find the extra cost of delivery today instead of in three to five days."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Delivery</b><span class="ui-sub">Bag · 1 item</span></div>
+      <div class="ui-line">
+        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+        <div class="ui-stack"><b>Arc lamp</b><span>$68 · In stock</span></div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">A · Delivery fees</span>
+        <div class="ui-line"><span>Today</span><span>$14.00</span></div>
+        <div class="ui-line"><span>Next business day</span><span>$8.00</span></div>
+        <div class="ui-line"><span>3–5 days</span><span>$4.00</span></div>
+      </div>
+      <div class="ui-stack candidate">
+        <span class="ui-label">B · Delivery fees</span>
+        <div class="ui-row"><span>Today</span><span>$14.00</span></div>
+        <div class="ui-row"><span>Next business day</span><span>$8.00</span></div>
+        <div class="ui-row"><span>3–5 days</span><span>$4.00</span></div>
+      </div>
+      <span class="ui-action">Choose delivery</span>
+    </div>
+  why: "A puts fees beside the labels and B lines them up on the right, keeping the prices and emphasis identical."
+  risk: "B also gains a tint and heavier prices, so a faster answer than in A wouldn’t isolate the effect of alignment."
+  check: "Randomly show each new shopper only A or B. Time the answer and count wrong or missing responses against the $10 difference."

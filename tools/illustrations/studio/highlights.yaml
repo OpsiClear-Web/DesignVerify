@@ -1,0 +1,355 @@
+- id: type-qualified-names
+  title: "Find Nightfall in Mira’s drafts"
+  lead: "Can you tell which project to open from the first line alone?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 80 80" aria-hidden="true"><use href="#studio-cover"/></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">Nightfall</strong>
+          <span class="ui-sub">Mira / Drafts</span>
+        </div>
+      </div>
+    </div>
+  why: "Nightfall identifies the project."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg width="44" height="44" viewBox="0 0 80 80" aria-hidden="true"><use href="#studio-cover"/></svg>
+        <div class="ui-stack">
+          <strong class="ui-value">Mira / Drafts</strong>
+          <span class="ui-sub">Nightfall</span>
+        </div>
+      </div>
+    </div>
+  risk: "Mira / Drafts fits every project in the folder."
+
+- id: color-not-alone
+  title: "Keep the takes distinct where they cross"
+  lead: "You’re comparing two vocal takes to see which one ends on the higher note."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Vocal pitch</span><span class="ui-tag">Bar 8</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 132" role="img" aria-label="The solid first take rises from C4 to E4 and ends on D4. The dashed second take dips from D4 to C4 and ends on E4.">
+        <rect width="280" height="132" rx="8" fill="#f7f6fc"/>
+        <path stroke="#c5bed7" d="M40 24H264M40 66H264M40 108H264M40 12V120M96 12V120M152 12V120M208 12V120M264 12V120"/>
+        <g font-size="16" fill="#514b63"><text x="9" y="30">E4</text><text x="9" y="72">D4</text><text x="9" y="114">C4</text></g>
+        <path fill="none" stroke="#5a36ab" stroke-width="4" d="M40 108C62 101 72 116 81 98S95 20 119 24S146 18 155 42S165 110 193 108S213 61 240 66Q251 69 264 66"/>
+        <path fill="none" stroke="#087060" stroke-width="4" stroke-dasharray="9 5" d="M40 66C64 61 81 66 96 82S105 110 132 108S161 92 178 58S202 28 222 24S249 27 264 24"/>
+        <circle fill="#5a36ab" cx="264" cy="66" r="5"/><path fill="#087060" d="M264 17L271 24L264 31L257 24Z"/>
+      </svg>
+      <div class="ui-row">
+        <span class="ui-line"><svg aria-hidden="true" width="36" height="14" viewBox="0 0 36 14"><path d="M0 7H31" stroke="#5a36ab" stroke-width="4"/><circle fill="#5a36ab" cx="31" cy="7" r="5"/></svg>Take 1</span>
+        <span class="ui-line"><svg aria-hidden="true" width="36" height="14" viewBox="0 0 36 14"><path d="M0 7H29" stroke="#087060" stroke-width="4" stroke-dasharray="9 5"/><path fill="#087060" d="M29 0L36 7L29 14L22 7Z"/></svg>Take 2</span>
+      </div>
+    </div>
+  why: "Follow the dashes through both crossings and you can see Take 2 finish on E4."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Vocal pitch</span><span class="ui-tag">Bar 8</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 132" role="img" aria-label="The purple first take rises from C4 to E4 and ends on D4. The green second take dips from D4 to C4 and ends on E4.">
+        <rect width="280" height="132" rx="8" fill="#f7f6fc"/>
+        <path stroke="#c5bed7" d="M40 24H264M40 66H264M40 108H264M40 12V120M96 12V120M152 12V120M208 12V120M264 12V120"/>
+        <g font-size="16" fill="#514b63"><text x="9" y="30">E4</text><text x="9" y="72">D4</text><text x="9" y="114">C4</text></g>
+        <path fill="none" stroke="#5a36ab" stroke-width="4" d="M40 108C62 101 72 116 81 98S95 20 119 24S146 18 155 42S165 110 193 108S213 61 240 66Q251 69 264 66"/>
+        <path fill="none" stroke="#087060" stroke-width="4" d="M40 66C64 61 81 66 96 82S105 110 132 108S161 92 178 58S202 28 222 24S249 27 264 24"/>
+        <circle fill="#5a36ab" cx="264" cy="66" r="5"/><circle fill="#087060" cx="264" cy="24" r="5"/>
+      </svg>
+      <div class="ui-row">
+        <span class="ui-line"><svg aria-hidden="true" width="36" height="14" viewBox="0 0 36 14"><path d="M0 7H31" stroke="#5a36ab" stroke-width="4"/><circle fill="#5a36ab" cx="31" cy="7" r="5"/></svg>Take 1</span>
+        <span class="ui-line"><svg aria-hidden="true" width="36" height="14" viewBox="0 0 36 14"><path d="M0 7H31" stroke="#087060" stroke-width="4"/><circle fill="#087060" cx="31" cy="7" r="5"/></svg>Take 2</span>
+      </div>
+    </div>
+  risk: "When the hues look alike, it’s easy to switch lines at a crossing and credit E4 to Take 1."
+
+- id: space-common-region
+  title: "Show which faders share a mute button"
+  lead: "You want to mute the live drums without losing the programmed hi-hat."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-title">Drum mixer</div>
+      <div class="ui-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px">
+        <div class="ui-panel ui-stack" style="justify-items:center;align-content:start;padding:10px 5px;gap:8px">
+          <strong>Live</strong><span class="ui-toggle">Mute</span>
+          <div class="ui-stack" style="justify-items:center">
+            <svg aria-hidden="true" width="48" height="96" viewBox="0 0 48 96">
+              <path stroke="#43365e" stroke-width="4" stroke-linecap="round" d="M16 6V90"/><path stroke="#856da5" stroke-width="8" stroke-dasharray="1 11" d="M6 6V91"/>
+              <path stroke="#d4cae9" stroke-width="7" d="M38 6V90"/><path stroke="#117564" stroke-width="7" stroke-dasharray="4 2" d="M38 90V30"/><path stroke="#ab6812" stroke-width="7" stroke-dasharray="4 2" d="M38 30V18"/>
+              <rect x="4" y="22" width="24" height="16" rx="3" fill="white" stroke="#47336c" stroke-width="2"/><path stroke="#5a36ab" stroke-width="3" d="M5 30H27"/>
+            </svg>
+            <span>Kick</span>
+          </div>
+        </div>
+        <div class="ui-panel ui-stack" style="padding:10px 5px;gap:8px">
+          <strong style="justify-self:center">Loop</strong><span class="ui-toggle" style="justify-self:center">Mute</span>
+          <div class="ui-grid" style="gap:4px">
+            <div class="ui-stack" style="justify-items:center">
+              <svg aria-hidden="true" width="48" height="96" viewBox="0 0 48 96">
+                <path stroke="#43365e" stroke-width="4" stroke-linecap="round" d="M16 6V90"/><path stroke="#856da5" stroke-width="8" stroke-dasharray="1 11" d="M6 6V91"/>
+                <path stroke="#d4cae9" stroke-width="7" d="M38 6V90"/><path stroke="#117564" stroke-width="7" stroke-dasharray="4 2" d="M38 90V42"/>
+                <rect x="4" y="46" width="24" height="16" rx="3" fill="white" stroke="#47336c" stroke-width="2"/><path stroke="#5a36ab" stroke-width="3" d="M5 54H27"/>
+              </svg>
+              <span>Hat</span>
+            </div>
+            <div class="ui-stack" style="justify-items:center">
+              <svg aria-hidden="true" width="48" height="96" viewBox="0 0 48 96">
+                <path stroke="#43365e" stroke-width="4" stroke-linecap="round" d="M16 6V90"/><path stroke="#856da5" stroke-width="8" stroke-dasharray="1 11" d="M6 6V91"/>
+                <path stroke="#d4cae9" stroke-width="7" d="M38 6V90"/><path stroke="#117564" stroke-width="7" stroke-dasharray="4 2" d="M38 90V30"/>
+                <rect x="4" y="34" width="24" height="16" rx="3" fill="white" stroke="#47336c" stroke-width="2"/><path stroke="#5a36ab" stroke-width="3" d="M5 42H27"/>
+              </svg>
+              <span>Clap</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  why: "Hat shares the Loop panel with Clap, so muting Live leaves the hi-hat playing."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-title">Drum mixer</div>
+      <div class="ui-panel ui-stack" style="padding:10px;gap:8px">
+        <div class="ui-row">
+          <div class="ui-stack" style="justify-items:center;gap:8px"><strong>Live</strong><span class="ui-action" style="padding:5px 8px">Mute</span></div>
+          <div class="ui-stack" style="justify-items:center;gap:8px"><strong>Loop</strong><span class="ui-action" style="padding:5px 8px">Mute</span></div>
+        </div>
+        <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
+          <div class="ui-stack" style="justify-items:center">
+            <svg aria-hidden="true" width="48" height="96" viewBox="0 0 48 96">
+              <path stroke="#43365e" stroke-width="4" stroke-linecap="round" d="M16 6V90"/><path stroke="#856da5" stroke-width="8" stroke-dasharray="1 11" d="M6 6V91"/>
+              <path stroke="#d4cae9" stroke-width="7" d="M38 6V90"/><path stroke="#117564" stroke-width="7" stroke-dasharray="4 2" d="M38 90V30"/><path stroke="#ab6812" stroke-width="7" stroke-dasharray="4 2" d="M38 30V18"/>
+              <rect x="4" y="22" width="24" height="16" rx="3" fill="white" stroke="#47336c" stroke-width="2"/><path stroke="#5a36ab" stroke-width="3" d="M5 30H27"/>
+            </svg>
+            <span>Kick</span>
+          </div>
+          <div class="ui-stack" style="justify-items:center">
+            <svg aria-hidden="true" width="48" height="96" viewBox="0 0 48 96">
+              <path stroke="#43365e" stroke-width="4" stroke-linecap="round" d="M16 6V90"/><path stroke="#856da5" stroke-width="8" stroke-dasharray="1 11" d="M6 6V91"/>
+              <path stroke="#d4cae9" stroke-width="7" d="M38 6V90"/><path stroke="#117564" stroke-width="7" stroke-dasharray="4 2" d="M38 90V42"/>
+              <rect x="4" y="46" width="24" height="16" rx="3" fill="white" stroke="#47336c" stroke-width="2"/><path stroke="#5a36ab" stroke-width="3" d="M5 54H27"/>
+            </svg>
+            <span>Hat</span>
+          </div>
+          <div class="ui-stack" style="justify-items:center">
+            <svg aria-hidden="true" width="48" height="96" viewBox="0 0 48 96">
+              <path stroke="#43365e" stroke-width="4" stroke-linecap="round" d="M16 6V90"/><path stroke="#856da5" stroke-width="8" stroke-dasharray="1 11" d="M6 6V91"/>
+              <path stroke="#d4cae9" stroke-width="7" d="M38 6V90"/><path stroke="#117564" stroke-width="7" stroke-dasharray="4 2" d="M38 90V30"/>
+              <rect x="4" y="34" width="24" height="16" rx="3" fill="white" stroke="#47336c" stroke-width="2"/><path stroke="#5a36ab" stroke-width="3" d="M5 42H27"/>
+            </svg>
+            <span>Clap</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  risk: "The Hat fader sits halfway between the two Mute buttons and could belong to either group."
+
+- id: shape-edge-direction
+  title: "Trace the return through folded racks"
+  lead: "With both racks collapsed, count the sends to Effects and trace the signal that comes back to Tracks."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Patch bay</span><span class="ui-tag">4 cables</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 234" role="img" aria-label="Vocals and Guitar send separate signals down to Effects. The wet mix returns to Tracks. Echo loops within Effects.">
+        <rect width="280" height="234" rx="12" fill="#201b36"/>
+        <g fill="#433863" stroke="#8e80b7"><rect x="10" y="8" width="260" height="50" rx="8"/><rect x="10" y="144" width="260" height="50" rx="8"/></g>
+        <path fill="#c9baff" d="M25 25L35 33L25 41ZM25 161L35 169L25 177Z"/>
+        <g fill="#fff" font-size="19" font-weight="700"><text x="46" y="40">Tracks</text><text x="46" y="176">Effects</text></g>
+        <path stroke="#cabaff" stroke-width="4" stroke-linecap="round" d="M193 33H202M210 22V44M218 28V38M226 17V49M234 24V42M242 30V36M250 33H255"/>
+        <path fill="none" stroke="#cabaff" stroke-width="3" d="M190 169Q198 141 206 169T222 169T238 169T254 169"/>
+        <g fill="#cbb4ff"><circle cx="50" cy="58" r="5"/><path stroke="#cbb4ff" stroke-width="3" d="M50 58V87M50 115V134"/><path d="M43 131H57L50 144Z"/></g>
+        <g fill="#ffaca9"><circle cx="140" cy="58" r="5"/><path stroke="#ffaca9" stroke-width="3" d="M140 58V87M140 115V134"/><path d="M133 131H147L140 144Z"/></g>
+        <g fill="#68e5d4"><circle cx="230" cy="144" r="5"/><path stroke="#68e5d4" stroke-width="3" d="M230 144V115M230 87V68"/><path d="M223 71H237L230 58Z"/></g>
+        <g fill="#ffd38c"><circle cx="221" cy="194" r="5"/><path fill="none" stroke="#ffd38c" stroke-width="3" d="M221 194V205Q221 216 210 216H169M111 216H70Q59 216 59 205V202"/><path d="M52 207H66L59 194Z"/></g>
+        <g text-anchor="middle" fill="white" font-size="16" font-weight="600"><text x="50" y="107">Vocals</text><text x="140" y="107">Guitar</text><text x="230" y="107">Wet mix</text><text x="140" y="222">Echo</text></g>
+      </svg>
+    </div>
+  why: "Two sends point down, the wet mix comes back up, and the echo loops inside Effects."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Patch bay</span><span class="ui-tag">4 cables</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 234" role="img" aria-label="Vocals, Guitar and Wet mix converge on one unmarked jack at each rack. The Echo loop has no arrow.">
+        <rect width="280" height="234" rx="12" fill="#201b36"/>
+        <g fill="#433863" stroke="#8e80b7"><rect x="10" y="8" width="260" height="50" rx="8"/><rect x="10" y="144" width="260" height="50" rx="8"/></g>
+        <path fill="#c9baff" d="M25 25L35 33L25 41ZM25 161L35 169L25 177Z"/>
+        <g fill="#fff" font-size="19" font-weight="700"><text x="46" y="40">Tracks</text><text x="46" y="176">Effects</text></g>
+        <path stroke="#cabaff" stroke-width="4" stroke-linecap="round" d="M193 33H202M210 22V44M218 28V38M226 17V49M234 24V42M242 30V36M250 33H255"/>
+        <path fill="none" stroke="#cabaff" stroke-width="3" d="M190 169Q198 141 206 169T222 169T238 169T254 169"/>
+        <g fill="none" stroke-width="3">
+          <path stroke="#cbb4ff" d="M140 58C140 76 50 65 50 87M50 115C50 137 140 126 140 144"/>
+          <path stroke="#ffaca9" d="M140 58V87M140 115V144"/>
+          <path stroke="#68e5d4" d="M140 58C140 76 230 65 230 87M230 115C230 137 140 126 140 144"/>
+          <path stroke="#ffd38c" d="M221 194V205Q221 216 210 216H169M111 216H70Q59 216 59 205V194"/>
+        </g>
+        <g text-anchor="middle" fill="white" font-size="16" font-weight="600"><text x="50" y="107">Vocals</text><text x="140" y="107">Guitar</text><text x="230" y="107">Wet mix</text><text x="140" y="222">Echo</text></g>
+      </svg>
+    </div>
+  risk: "The three cables between racks share unmarked endpoints, so the wet mix can look like a third send."
+
+- id: depth-figure-ground
+  title: "Lift the cut time off the waveform"
+  lead: "You’re checking that a vocal split lands a quarter second after 1:18."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Vocals</span><span class="ui-tag">Split point</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 166" role="img" aria-label="A white readout marks 1:18.250 over the vocal waveform, one tick past 1:18.">
+        <rect width="280" height="166" rx="8" fill="#e9e2fa"/>
+        <path fill="#302549" d="M0 33V8Q0 0 8 0H272Q280 0 280 8V33Z"/>
+        <g text-anchor="middle" font-size="16" fill="white"><text x="28" y="19">1:17</text><text x="140" y="19">1:18</text><text x="252" y="19">1:19</text></g>
+        <path stroke="#e8ddff" stroke-width="2" d="M28 23V33M56 27V33M84 27V33M112 27V33M140 23V33M168 27V33M196 27V33M224 27V33M252 23V33"/>
+        <path stroke="#b7a9dc" d="M28 33V166M84 33V166M140 33V166M196 33V166M252 33V166M0 100H280"/>
+        <path stroke="#6441aa" stroke-width="4.5" stroke-linecap="round" d="M4 98V102M10 94V106M16 90V110M22 81V119M28 67V133M34 76V124M40 71V129M46 88V112M52 83V117M58 94V106M64 96V104M70 92V108M76 85V115M82 74V126M88 60V140M94 72V128M100 84V116M106 78V122M112 69V131M118 55V145M124 64V136M130 46V154M136 65V135M142 59V141M148 71V129M154 64V136M160 52V148M166 69V131M172 63V137M178 48V152M184 60V140M190 65V135M196 70V130M202 79V121M208 68V132M214 62V138M220 77V123M226 87V113M232 82V118M238 94V106M244 89V111M250 94V106M256 92V108M262 86V114M268 76V124M274 82V118"/>
+        <path stroke="white" stroke-width="6" d="M168 33V166"/><path stroke="#201735" stroke-width="2" d="M168 33V166"/>
+        <path fill="#fff" stroke="#201735" stroke-width="2" d="M119 64H217Q224 64 224 71V95Q224 102 217 102H175L168 111L161 102H119Q112 102 112 95V71Q112 64 119 64Z"/>
+        <text x="168" y="90" text-anchor="middle" font-size="19" font-weight="700" fill="#201735">1:18.250</text>
+      </svg>
+      <div class="ui-row"><span>Take 3</span><span class="ui-action">Split clip</span></div>
+    </div>
+  why: "The solid flag keeps all three decimal places clear and points to the exact cut."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Vocals</span><span class="ui-tag">Split point</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 166" role="img" aria-label="The time 1:18.250 sits directly on the peaks of the vocal waveform.">
+        <rect width="280" height="166" rx="8" fill="#e9e2fa"/>
+        <path fill="#302549" d="M0 33V8Q0 0 8 0H272Q280 0 280 8V33Z"/>
+        <g text-anchor="middle" font-size="16" fill="white"><text x="28" y="19">1:17</text><text x="140" y="19">1:18</text><text x="252" y="19">1:19</text></g>
+        <path stroke="#e8ddff" stroke-width="2" d="M28 23V33M56 27V33M84 27V33M112 27V33M140 23V33M168 27V33M196 27V33M224 27V33M252 23V33"/>
+        <path stroke="#b7a9dc" d="M28 33V166M84 33V166M140 33V166M196 33V166M252 33V166M0 100H280"/>
+        <path stroke="#6441aa" stroke-width="4.5" stroke-linecap="round" d="M4 98V102M10 94V106M16 90V110M22 81V119M28 67V133M34 76V124M40 71V129M46 88V112M52 83V117M58 94V106M64 96V104M70 92V108M76 85V115M82 74V126M88 60V140M94 72V128M100 84V116M106 78V122M112 69V131M118 55V145M124 64V136M130 46V154M136 65V135M142 59V141M148 71V129M154 64V136M160 52V148M166 69V131M172 63V137M178 48V152M184 60V140M190 65V135M196 70V130M202 79V121M208 68V132M214 62V138M220 77V123M226 87V113M232 82V118M238 94V106M244 89V111M250 94V106M256 92V108M262 86V114M268 76V124M274 82V118"/>
+        <path stroke="white" stroke-width="6" d="M168 33V166"/><path stroke="#201735" stroke-width="2" d="M168 33V166"/>
+        <text x="168" y="90" text-anchor="middle" font-size="19" font-weight="700" fill="#201735">1:18.250</text>
+      </svg>
+      <div class="ui-row"><span>Take 3</span><span class="ui-action">Split clip</span></div>
+    </div>
+  risk: "The waveform peaks cut through the digits, making the quarter-second offset hard to check."
+
+- id: time-response-tiers
+  title: "Count the folders, don’t guess the finish"
+  lead: "You’re looking for a missing guitar take on a drive with an unknown number of folders."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>Find Guitar.wav</div>
+      <table class="ui-table" aria-label="Drive search progress">
+        <thead><tr><th scope="col" class="ui-num">Elapsed</th><th scope="col">Search status</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0.4 s</th><td>
+            <div class="ui-line"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#5a36ab" stroke-width="3" stroke-dasharray="36 16"/></svg><span>Searching…</span></div>
+          </td></tr>
+          <tr><th scope="row" class="ui-num">2 s</th><td><strong>Scanning drive</strong><div class="ui-sub">36 folders checked</div></td></tr>
+        </tbody>
+      </table>
+      <div class="ui-stack">
+        <span class="ui-label">After 12 seconds</span>
+        <div class="ui-panel ui-stack">
+          <b>Background search</b>
+          <span>214 folders checked</span>
+          <span class="ui-secondary">Cancel search</span>
+        </div>
+        <div class="ui-line" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto"><strong>Drums</strong><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span class="ui-secondary">Edit</span></div>
+      </div>
+    </div>
+  why: "The growing count shows the search is moving while you get back to editing Drums."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>Find Guitar.wav</div>
+      <div class="ui-list">
+        <div class="ui-line"><span class="ui-mono">0.4 s</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#5a36ab" stroke-width="3" stroke-dasharray="36 16"/></svg><span>Searching…</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><span class="ui-mono">2 s</span><strong>Scanning · 99%</strong></div>
+          <div style="height:8px;background:#e3dcf7;border-radius:4px"><div style="width:99%;height:100%;background:var(--blue);border-radius:4px"></div></div>
+          <span class="ui-sub">36 folders checked</span>
+        </div>
+        <div class="ui-stack" style="gap:8px">
+          <span class="ui-mono">12 s</span>
+          <div class="ui-panel ui-stack"><strong>Scanning · 99%</strong><div style="height:8px;background:#d2c8f3;border-radius:4px"><div style="width:99%;height:100%;background:var(--blue);border-radius:4px"></div></div><span class="ui-sub">214 folders checked</span></div>
+          <div class="ui-line ui-sub" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto"><strong>Drums</strong><svg aria-hidden="true" class="ui-plot" style="filter:grayscale(1)" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span>Locked</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "The stuck 99% promises a finish the scan can’t predict and keeps you waiting to edit Drums."
+
+- id: state-undo-over-confirm
+  title: "Undo the clip move, not Jo’s mix"
+  lead: "You dragged the vocal clip from bar 2 to bar 4, then Jo lowered the bass from 0 to −3 dB."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Nightfall</span><span class="ui-tag">You + Jo</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 96" role="img" aria-label="Vocals start at bar 4. Bass is at minus 3 decibels.">
+        <g fill="#544f67" font-size="15" text-anchor="middle"><text x="96" y="16">1</text><text x="128" y="16">2</text><text x="160" y="16">3</text><text x="192" y="16">4</text><text x="224" y="16">5</text><text x="256" y="16">6</text></g>
+        <rect x="80" y="23" width="192" height="32" rx="4" fill="#edeaf5"/><path stroke="#b8aecf" d="M112 23V55M144 23V55M176 23V55M208 23V55M240 23V55"/>
+        <g transform="translate(176 23)"><rect width="64" height="32" rx="4" fill="#5a36ab"/><path stroke="white" stroke-width="2.5" d="M5 14V18M10 11V21M15 5V27M20 8V24M25 13V19M30 12V20M35 6V26M40 10V22M45 4V28M50 9V23M55 12V20M60 14V18"/></g>
+        <path stroke="#d4d0e2" stroke-width="6" stroke-linecap="round" d="M80 79H199"/><path stroke="#14766c" stroke-width="6" stroke-linecap="round" d="M80 79H145"/><circle cx="145" cy="79" r="8" fill="white" stroke="#14766c" stroke-width="3"/>
+        <g font-size="17" font-weight="600" fill="#211a35"><text x="2" y="45">Vocals</text><text x="2" y="85">Bass</text><text x="274" y="85" text-anchor="end">−3 dB</text></g>
+      </svg>
+      <span class="ui-action"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="white" stroke-width="2" fill="none"><path d="M7 3L2 8L7 13M2 8H12Q18 8 18 14V17"/></svg>Undo clip move</span>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+        <span class="ui-label">After Undo</span>
+        <svg class="ui-plot" viewBox="0 0 280 96" role="img" aria-label="Vocals are back at bar 2. Bass remains at minus 3 decibels.">
+          <g fill="#544f67" font-size="15" text-anchor="middle"><text x="96" y="16">1</text><text x="128" y="16">2</text><text x="160" y="16">3</text><text x="192" y="16">4</text><text x="224" y="16">5</text><text x="256" y="16">6</text></g>
+          <rect x="80" y="23" width="192" height="32" rx="4" fill="#edeaf5"/><path stroke="#b8aecf" d="M112 23V55M144 23V55M176 23V55M208 23V55M240 23V55"/>
+          <g transform="translate(112 23)"><rect width="64" height="32" rx="4" fill="#5a36ab"/><path stroke="white" stroke-width="2.5" d="M5 14V18M10 11V21M15 5V27M20 8V24M25 13V19M30 12V20M35 6V26M40 10V22M45 4V28M50 9V23M55 12V20M60 14V18"/></g>
+          <path stroke="#d4d0e2" stroke-width="6" stroke-linecap="round" d="M80 79H199"/><path stroke="#14766c" stroke-width="6" stroke-linecap="round" d="M80 79H145"/><circle cx="145" cy="79" r="8" fill="white" stroke="#14766c" stroke-width="3"/>
+          <g font-size="17" font-weight="600" fill="#211a35"><text x="2" y="45">Vocals</text><text x="2" y="85">Bass</text><text x="274" y="85" text-anchor="end">−3 dB</text></g>
+        </svg>
+      </div>
+    </div>
+  why: "The vocal clip returns to bar 2 while Jo’s bass setting stays at −3 dB."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-title">Nightfall</span><span class="ui-tag">You + Jo</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 96" role="img" aria-label="Vocals start at bar 4. Bass is at minus 3 decibels.">
+        <g fill="#544f67" font-size="15" text-anchor="middle"><text x="96" y="16">1</text><text x="128" y="16">2</text><text x="160" y="16">3</text><text x="192" y="16">4</text><text x="224" y="16">5</text><text x="256" y="16">6</text></g>
+        <rect x="80" y="23" width="192" height="32" rx="4" fill="#edeaf5"/><path stroke="#b8aecf" d="M112 23V55M144 23V55M176 23V55M208 23V55M240 23V55"/>
+        <g transform="translate(176 23)"><rect width="64" height="32" rx="4" fill="#5a36ab"/><path stroke="white" stroke-width="2.5" d="M5 14V18M10 11V21M15 5V27M20 8V24M25 13V19M30 12V20M35 6V26M40 10V22M45 4V28M50 9V23M55 12V20M60 14V18"/></g>
+        <path stroke="#d4d0e2" stroke-width="6" stroke-linecap="round" d="M80 79H199"/><path stroke="#14766c" stroke-width="6" stroke-linecap="round" d="M80 79H145"/><circle cx="145" cy="79" r="8" fill="white" stroke="#14766c" stroke-width="3"/>
+        <g font-size="17" font-weight="600" fill="#211a35"><text x="2" y="45">Vocals</text><text x="2" y="85">Bass</text><text x="274" y="85" text-anchor="end">−3 dB</text></g>
+      </svg>
+      <span class="ui-action"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="white" stroke-width="2" fill="none"><path d="M7 3L2 8L7 13M2 8H12Q18 8 18 14V17"/></svg>Undo clip move</span>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:10px">
+        <span class="ui-label">After Undo</span>
+        <svg class="ui-plot" viewBox="0 0 280 96" role="img" aria-label="Vocals are back at bar 2 but the bass has also reset to zero decibels.">
+          <g fill="#544f67" font-size="15" text-anchor="middle"><text x="96" y="16">1</text><text x="128" y="16">2</text><text x="160" y="16">3</text><text x="192" y="16">4</text><text x="224" y="16">5</text><text x="256" y="16">6</text></g>
+          <rect x="80" y="23" width="192" height="32" rx="4" fill="#edeaf5"/><path stroke="#b8aecf" d="M112 23V55M144 23V55M176 23V55M208 23V55M240 23V55"/>
+          <g transform="translate(112 23)"><rect width="64" height="32" rx="4" fill="#5a36ab"/><path stroke="white" stroke-width="2.5" d="M5 14V18M10 11V21M15 5V27M20 8V24M25 13V19M30 12V20M35 6V26M40 10V22M45 4V28M50 9V23M55 12V20M60 14V18"/></g>
+          <path stroke="#d4d0e2" stroke-width="6" stroke-linecap="round" d="M80 79H199"/><path stroke="#14766c" stroke-width="6" stroke-linecap="round" d="M80 79H176"/><circle cx="176" cy="79" r="8" fill="white" stroke="#14766c" stroke-width="3"/>
+          <g font-size="17" font-weight="600" fill="#211a35"><text x="2" y="45">Vocals</text><text x="2" y="85">Bass</text><text x="274" y="85" text-anchor="end">0 dB</text></g>
+        </svg>
+      </div>
+    </div>
+  risk: "Restoring the old session puts the clip back but also wipes out Jo’s bass adjustment."
+  variants:
+    - key: shared-edit
+      title: "Check the shared fader before Undo"
+      lead: "You lower the vocal fader. In another session Jo moves it twice, ending on your setting. Now try to undo your change."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>Nightfall · Vocals</b><span class="ui-tag">You + Jo</span></div>
+          <div class="ui-stack">
+            <span class="ui-label">Fader history</span>
+            <div class="ui-row"><span>You</span><span class="ui-mono">0 → −3 dB</span></div>
+            <div class="ui-row"><span>Jo</span><span class="ui-mono">−3 → −6 dB</span></div>
+            <div class="ui-row"><span>Jo</span><span class="ui-mono">−6 → −3 dB</span></div>
+          </div>
+          <div class="ui-panel ui-stack">
+            <b>Undo paused</b>
+            <span>Jo also moved this fader.</span>
+            <span class="ui-secondary">Keep Jo’s −3 dB</span>
+            <span class="ui-secondary">Restore 0 dB</span>
+          </div>
+          <div class="ui-stack"><span class="ui-label">After Keep and reload</span><div class="ui-row"><span>Vocals</span><b class="ui-value">−3 dB</b></div></div>
+        </div>
+      why: "The history shows that Jo chose −3 dB too. Undo stops for a choice, and Jo’s setting survives a reload after you choose Keep."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>Nightfall · Vocals</b><span class="ui-tag">You + Jo</span></div>
+          <div class="ui-stack">
+            <span class="ui-label">Fader history</span>
+            <div class="ui-row"><span>You</span><span class="ui-mono">0 → −3 dB</span></div>
+            <div class="ui-row"><span>Jo</span><span class="ui-mono">−3 → −6 dB</span></div>
+            <div class="ui-row"><span>Jo</span><span class="ui-mono">−6 → −3 dB</span></div>
+          </div>
+          <div class="ui-panel ui-stack">
+            <b>Undo complete</b>
+            <span>Previous mix restored.</span>
+          </div>
+          <div class="ui-stack"><span class="ui-label">After Undo and reload</span><div class="ui-row"><span>Vocals</span><b class="ui-value">0 dB</b></div></div>
+        </div>
+      risk: "Comparing only the two −3 dB readings misses Jo’s edits. Restoring the whole mix silently resets Jo’s fader to 0 dB."

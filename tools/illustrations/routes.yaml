@@ -1,0 +1,346 @@
+- id: shape-identity-stability
+  title: "Keep the wire on P8"
+  lead: "Kyoto dispatch swaps two ports named Bay while the Uji line is connected to P8."
+  do: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 166" role="img" aria-label="Uji points to P8 in the lower row before the swap and to P8 in the upper row afterwards." font-size="14" fill="var(--ink)">
+        <path d="M0 83H232" stroke="var(--line)"/>
+        <g font-weight="650"><text x="12" y="24">Saved</text><text x="12" y="107">Reordered</text></g>
+        <rect x="12" y="34" width="60" height="30" rx="6"/><rect x="12" y="117" width="60" height="30" rx="6"/>
+        <g fill="white" text-anchor="middle"><text x="42" y="54">Uji</text><text x="42" y="137">Uji</text></g>
+        <g fill="#edf3ff"><rect x="136" y="10" width="84" height="63" rx="7"/><rect x="136" y="93" width="84" height="63" rx="7"/></g>
+        <path d="M144 41.5H212M144 124.5H212" stroke="#c1cfee"/>
+        <text x="150" y="31">Bay</text><text x="150" y="62">Bay</text><text x="150" y="114">Bay</text><text x="150" y="145">Bay</text>
+        <g font-weight="700"><text x="189" y="31">P4</text><text x="189" y="62" fill="var(--blue)">P8</text><text x="189" y="114" fill="var(--blue)">P8</text><text x="189" y="145">P4</text></g>
+        <path d="M72 49C98 49 98 57 123 57M72 132C98 132 98 109 123 109" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M131 57l-11 -5v10ZM131 109l-11 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2"><circle cx="72" cy="49" r="4"/><circle cx="72" cy="132" r="4"/><circle cx="136" cy="57" r="4"/><circle cx="136" cy="109" r="4"/></g>
+        <g fill="white" stroke="var(--muted)" stroke-width="2"><circle cx="136" cy="26" r="4"/><circle cx="136" cy="140" r="4"/></g>
+      </svg>
+    </div>
+  why: "The wire follows the port ID, so P8 stays connected when it moves to the top."
+  avoid: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 166" role="img" aria-label="Uji stays wired to the lower row, changing its destination from P8 to P4 after the swap." font-size="14" fill="var(--ink)">
+        <path d="M0 83H232" stroke="var(--line)"/>
+        <g font-weight="650"><text x="12" y="24">Saved</text><text x="12" y="107">Reordered</text></g>
+        <rect x="12" y="34" width="60" height="30" rx="6"/><rect x="12" y="117" width="60" height="30" rx="6"/>
+        <g fill="white" text-anchor="middle"><text x="42" y="54">Uji</text><text x="42" y="137">Uji</text></g>
+        <g fill="#edf3ff"><rect x="136" y="10" width="84" height="63" rx="7"/><rect x="136" y="93" width="84" height="63" rx="7"/></g>
+        <path d="M144 41.5H212M144 124.5H212" stroke="#c1cfee"/>
+        <text x="150" y="31">Bay</text><text x="150" y="62">Bay</text><text x="150" y="114">Bay</text><text x="150" y="145">Bay</text>
+        <g font-weight="700"><text x="189" y="31">P4</text><text x="189" y="62" fill="var(--blue)">P8</text><text x="189" y="114">P8</text><text x="189" y="145" fill="var(--blue)">P4</text></g>
+        <path d="M72 49C98 49 98 57 123 57M72 132C98 132 98 140 123 140" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M131 57l-11 -5v10ZM131 140l-11 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="2"><circle cx="72" cy="49" r="4"/><circle cx="72" cy="132" r="4"/><circle cx="136" cy="57" r="4"/><circle cx="136" cy="140" r="4"/></g>
+        <g fill="white" stroke="var(--muted)" stroke-width="2"><circle cx="136" cy="26" r="4"/><circle cx="136" cy="109" r="4"/></g>
+      </svg>
+    </div>
+  risk: "Remembering “second Bay” silently redirects the Uji line to P4."
+
+- id: shape-label-association
+  title: "Pair each departure with its duration"
+  lead: "A rider wants the 44-minute train from Kyoto to Nara."
+  do: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 152" role="img" aria-label="Kyoto to Nara: the 09:25 takes 44 minutes and the 09:47 takes 58 minutes, each shown on its own line." font-size="14" font-weight="650" fill="var(--ink)">
+        <text x="10" y="23">Kyoto</text><text x="222" y="23" text-anchor="end">Nara</text>
+        <path d="M22 50V121M210 50V121" stroke="var(--line)" stroke-width="8"/>
+        <path d="M22 50H195M22 121H195" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M202 50l-11 -6v12ZM202 121l-11 -6v12Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--ink)" stroke-width="3"><circle cx="22" cy="50" r="6"/><circle cx="22" cy="121" r="6"/><circle cx="210" cy="50" r="6"/><circle cx="210" cy="121" r="6"/></g>
+        <g fill="#edf3ff" stroke="var(--blue)"><rect x="44" y="36" width="132" height="28" rx="6"/><rect x="44" y="107" width="132" height="28" rx="6"/></g>
+        <path d="M50 36H106V64H50Q44 64 44 58V42Q44 36 50 36ZM50 107H106V135H50Q44 135 44 129V113Q44 107 50 107Z" fill="var(--blue)"/>
+        <g text-anchor="middle"><text x="75" y="55" fill="white">09:25</text><text x="75" y="126" fill="white">09:47</text><text x="141" y="55">44 min</text><text x="141" y="126">58 min</text></g>
+      </svg>
+    </div>
+  why: "The 09:25 and its 44-minute journey share one label on the upper line."
+  avoid: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 152" role="img" aria-label="Two Kyoto to Nara lines show 09:25 and 09:47, but 44 minutes and 58 minutes sit side by side halfway between the lines." font-size="14" font-weight="650" fill="var(--ink)">
+        <text x="10" y="23">Kyoto</text><text x="222" y="23" text-anchor="end">Nara</text>
+        <path d="M22 50V121M210 50V121" stroke="var(--line)" stroke-width="8"/>
+        <path d="M22 50H195M22 121H195" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M202 50l-11 -6v12ZM202 121l-11 -6v12Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--ink)" stroke-width="3"><circle cx="22" cy="50" r="6"/><circle cx="22" cy="121" r="6"/><circle cx="210" cy="50" r="6"/><circle cx="210" cy="121" r="6"/></g>
+        <g fill="#edf3ff" stroke="var(--blue)"><rect x="41" y="71.5" width="70" height="28" rx="6"/><rect x="121" y="71.5" width="70" height="28" rx="6"/></g>
+        <g fill="var(--blue)"><rect x="85" y="36" width="62" height="28" rx="6"/><rect x="85" y="107" width="62" height="28" rx="6"/></g>
+        <g text-anchor="middle"><text x="116" y="55" fill="white">09:25</text><text x="116" y="126" fill="white">09:47</text><text x="76" y="90.5">44 min</text><text x="156" y="90.5">58 min</text></g>
+      </svg>
+    </div>
+  risk: "Both durations float between the lines, so 44 minutes could belong to either departure."
+
+- id: shape-edge-crossings
+  title: "Clear the route being traced"
+  lead: "At Kyoto, a traveller is tracing the transfer from platform 1 to platform 6."
+  do: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 166" role="img" aria-label="The blue transfer from 1 to 6 passes above platforms 2 and 3. Only the other two transfers, 2 to 5 and 3 to 4, cross." font-size="16" font-weight="700" text-anchor="middle">
+        <path d="M69 48L163 142M163 48L69 142" stroke="var(--muted)" stroke-width="3"/>
+        <path d="M153 132l-4 -11 -7 7ZM79 132l4 -11 7 7Z" fill="var(--muted)"/>
+        <path d="M23 48V28Q23 16 35 16H197Q209 16 209 28V48" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M209 34l-6 -11h12Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--muted)" stroke-width="2"><circle cx="69" cy="48" r="13"/><circle cx="163" cy="48" r="13"/><circle cx="69" cy="142" r="13"/><circle cx="163" cy="142" r="13"/></g>
+        <g fill="var(--ink)"><text x="69" y="54">2</text><text x="163" y="54">3</text><text x="69" y="148">4</text><text x="163" y="148">5</text></g>
+        <g fill="var(--blue)"><circle cx="23" cy="48" r="14"/><circle cx="209" cy="48" r="14"/></g>
+        <g fill="white"><text x="23" y="54">1</text><text x="209" y="54">6</text></g>
+      </svg>
+    </div>
+  why: "The upper arc keeps 1 → 6 clear even though the two other transfers still cross."
+  avoid: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 166" role="img" aria-label="With the same platforms and transfers, the blue route from 1 to 6 runs below 2 and 3, crossing both 2 to 5 and 3 to 4." font-size="16" font-weight="700" text-anchor="middle">
+        <path d="M69 48L163 142M163 48L69 142" stroke="var(--muted)" stroke-width="3"/>
+        <path d="M153 132l-4 -11 -7 7ZM79 132l4 -11 7 7Z" fill="var(--muted)"/>
+        <path d="M82 80H150" stroke="white" stroke-width="8"/>
+        <path d="M23 48V68Q23 80 35 80H197Q209 80 209 68V48" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M209 62l-6 11h12Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--muted)" stroke-width="2"><circle cx="69" cy="48" r="13"/><circle cx="163" cy="48" r="13"/><circle cx="69" cy="142" r="13"/><circle cx="163" cy="142" r="13"/></g>
+        <g fill="var(--ink)"><text x="69" y="54">2</text><text x="163" y="54">3</text><text x="69" y="148">4</text><text x="163" y="148">5</text></g>
+        <g fill="var(--blue)"><circle cx="23" cy="48" r="14"/><circle cx="209" cy="48" r="14"/></g>
+        <g fill="white"><text x="23" y="54">1</text><text x="209" y="54">6</text></g>
+      </svg>
+    </div>
+  risk: "Bending the same route below platforms 2 and 3 adds two crossings to the traveller’s path."
+
+- id: shape-edge-continuity
+  title: "Cross without a detour"
+  lead: "Follow A to B past the spur to C and across the eastbound track."
+  do: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 170" role="img" aria-label="A to B continues straight through the branch to C, meeting the eastbound line at a right angle." font-size="14" font-weight="700" text-anchor="middle">
+        <path d="M116 85h22v22h-22Z" fill="#fff0c8" stroke="#935718" stroke-width="1.5"/>
+        <text x="176" y="105" fill="#864709">90°</text>
+        <path d="M14 85H207" stroke="var(--muted)" stroke-width="3"/>
+        <path d="M212 85l-10 -5v10Z" fill="var(--muted)"/>
+        <g fill="white" stroke="var(--muted)" stroke-width="2"><circle cx="14" cy="85" r="5"/><circle cx="218" cy="85" r="5"/></g>
+        <path d="M116 20V150M116 43H195" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <g fill="var(--blue)"><path d="M116 138l-6 -10h12ZM183 43l-10 -6v12Z"/><circle cx="116" cy="43" r="5"/><circle cx="116" cy="20" r="12"/><circle cx="116" cy="150" r="12"/><circle cx="195" cy="43" r="12"/></g>
+        <g fill="white"><text x="116" y="25">A</text><text x="116" y="155">B</text><text x="195" y="48">C</text></g>
+      </svg>
+    </div>
+  why: "The straight run from A to B meets the other track at 90°, within the 70–90° target."
+  avoid: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 170" role="img" aria-label="A to B bends left at the spur to C, doubles back across the eastbound line at 30 degrees, then turns back toward B." font-size="14" font-weight="700" text-anchor="middle">
+        <path d="M116 85h32a32 32 0 0 1 -4.287 16Z" fill="#fff0c8" stroke="#935718" stroke-width="1.5"/>
+        <text x="176" y="105" fill="#864709">30°</text>
+        <path d="M14 85H207" stroke="var(--muted)" stroke-width="3"/>
+        <path d="M212 85l-10 -5v10Z" fill="var(--muted)"/>
+        <g fill="white" stroke="var(--muted)" stroke-width="2"><circle cx="14" cy="85" r="5"/><circle cx="218" cy="85" r="5"/></g>
+        <path d="M116 20V43L64.04 55 167.96 115 116 127V150M116 43H195" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linejoin="round"/>
+        <g fill="var(--blue)"><path d="M116 138l-6 -10h12ZM183 43l-10 -6v12Z"/><circle cx="116" cy="43" r="5"/><circle cx="116" cy="20" r="12"/><circle cx="116" cy="150" r="12"/><circle cx="195" cy="43" r="12"/></g>
+        <g fill="white"><text x="116" y="25">A</text><text x="116" y="155">B</text><text x="195" y="48">C</text></g>
+      </svg>
+    </div>
+  risk: "The switchbacks turn a straight run into a shallow 30° crossing that can look like a merge."
+
+- id: shape-hidden-continuation
+  title: "Mark the way offscreen"
+  lead: "A rider follows the line past Uji to Nara, then needs the original map view."
+  do: |-
+    <div class="sample" style="overflow:hidden">
+      <div style="padding:8px 12px"><b>1 · At Uji</b></div>
+      <svg class="ui-plot" viewBox="0 0 232 83" role="img" aria-label="From Kyoto through Uji, the line continues to a Nara arrow tab at the right edge." font-size="14" font-weight="650" fill="var(--ink)">
+        <rect width="232" height="83" fill="#eff2f6"/>
+        <path d="M163 7h50v26h-58ZM20 66h38v17H12Z" fill="#d4e8dc"/>
+        <path d="M69 0L37 83M156 0L130 83M0 58L110 83M101 0L232 34" fill="none" stroke="white" stroke-width="6"/>
+        <path d="M129 0Q112 26 137 44T149 84" fill="none" stroke="#b5dbf3" stroke-width="9"/>
+        <path d="M30 42H60Q68 42 75 50L79 54Q85 60 94 60H232" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M59 42l-9 -5v10ZM141 60l-9 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="30" cy="42" r="5"/><circle cx="106" cy="60" r="5"/></g>
+        <g text-anchor="middle"><text x="30" y="27">Kyoto</text><text x="106" y="45">Uji</text></g>
+        <path d="M232 45H157Q149 45 149 53V67Q149 75 157 75H232Z" fill="var(--blue)"/>
+        <text x="158" y="65" fill="white">Nara</text>
+        <path d="M202 60H221M215 54l6 6 -6 6" fill="none" stroke="white" stroke-width="2.5"/>
+      </svg>
+      <div style="padding:8px 12px"><b>2 · After selecting Nara</b></div>
+      <svg class="ui-plot" viewBox="0 92 232 83" role="img" aria-label="The line enters from Uji on the left and ends at Nara. Back to Uji returns to the first view." font-size="14" font-weight="650" fill="var(--ink)">
+        <rect y="92" width="232" height="83" fill="#eff2f6"/>
+        <path d="M138 141h38v28h-55Z" fill="#d4e8dc"/>
+        <path d="M66 92L95 175M0 140L232 105M202 92L220 175M80 175L145 92" fill="none" stroke="white" stroke-width="6"/>
+        <path d="M80 92Q124 115 109 140T101 175" fill="none" stroke="#b5dbf3" stroke-width="9"/>
+        <path d="M0 149H95Q109 149 119 140L125 135Q133 128 144 128H190" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M169 128l-9 -5v10Z" fill="var(--blue)"/>
+        <circle cx="190" cy="128" r="5" fill="white" stroke="var(--blue)" stroke-width="3"/>
+        <text x="190" y="114" text-anchor="middle">Nara</text>
+        <path d="M0 134H94Q102 134 102 142V156Q102 164 94 164H0Z" fill="var(--blue)"/>
+        <text x="8" y="154" fill="white">From Uji</text>
+        <path d="M74 149H92M86 143l6 6 -6 6" fill="none" stroke="white" stroke-width="2.5"/>
+        <rect x="9" y="98" width="121" height="28" rx="7" fill="white" stroke="var(--ink)"/>
+        <path d="M31 118v-4q0 -5 -5 -5H17M22 104l-5 5 5 5" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <text x="39" y="117">Back to Uji</text>
+      </svg>
+    </div>
+  why: "The Nara tab reveals the next station, and Back to Uji restores the first view."
+  avoid: |-
+    <div class="sample" style="overflow:hidden">
+      <svg class="ui-plot" viewBox="0 0 232 175" role="img" aria-label="First view: the line runs off the right edge past Uji without a destination. After panning, the line enters from the left and ends at Nara with no way back shown." font-size="14" font-weight="650" fill="var(--ink)">
+        <rect width="232" height="175" fill="#eff2f6"/>
+        <path d="M163 7h50v26h-58ZM20 66h38v17H12ZM138 141h38v28h-55Z" fill="#d4e8dc"/>
+        <path d="M69 0L37 83M156 0L130 83M0 58L110 83M101 0L232 34M66 92L95 175M0 140L232 105M202 92L220 175M80 175L145 92" fill="none" stroke="white" stroke-width="6"/>
+        <path d="M129 0Q112 26 137 44T149 84M80 92Q124 115 109 140T101 175" fill="none" stroke="#b5dbf3" stroke-width="9"/>
+        <rect y="83" width="232" height="9" fill="white"/>
+        <path d="M30 42H60Q68 42 75 50L79 54Q85 60 94 60H232M0 149H95Q109 149 119 140L125 135Q133 128 144 128H190" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M59 42l-9 -5v10ZM141 60l-9 -5v10ZM169 128l-9 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="30" cy="42" r="5"/><circle cx="106" cy="60" r="5"/><circle cx="190" cy="128" r="5"/></g>
+        <g text-anchor="middle"><text x="30" y="27">Kyoto</text><text x="106" y="45">Uji</text><text x="190" y="114">Nara</text></g>
+      </svg>
+    </div>
+  risk: "The bare cut could mean a filtered or missing link, and the rider has to pan back by hand."
+
+- id: shape-dense-graph
+  title: "Follow the selected train end to end"
+  lead: "A dispatcher selects K2 to identify both its departure and arrival stations."
+  do: |-
+    <div class="sample" style="background:var(--ink);overflow:hidden">
+      <svg class="ui-plot" viewBox="0 0 232 172" role="img" aria-label="K2 has an outlined gold stroke from Kyoto to Nara across four other routes: Otsu to Osaka, Uji to Kobe, Iga to Tsu and Kizu to Ise." font-size="14" fill="white">
+        <path d="M58 54H70L154 22H174M58 86H70L154 54H174M58 118H70L154 86H174M58 150H70L154 118H174" fill="none" stroke="#aec1df" stroke-width="3"/>
+        <path d="M168 22l-10 -5v10ZM168 54l-10 -5v10ZM168 86l-10 -5v10ZM168 118l-10 -5v10Z" fill="#aec1df"/>
+        <g fill="#d9e6ff"><circle cx="58" cy="54" r="4"/><circle cx="58" cy="86" r="4"/><circle cx="58" cy="118" r="4"/><circle cx="58" cy="150" r="4"/><circle cx="174" cy="22" r="4"/><circle cx="174" cy="54" r="4"/><circle cx="174" cy="86" r="4"/><circle cx="174" cy="118" r="4"/></g>
+        <g text-anchor="end"><text x="47" y="59">Otsu</text><text x="47" y="91">Uji</text><text x="47" y="123">Iga</text><text x="47" y="155">Kizu</text></g>
+        <text x="184" y="27">Osaka</text><text x="184" y="59">Kobe</text><text x="184" y="91">Tsu</text><text x="184" y="123">Ise</text>
+        <path d="M78 22L150 150" fill="none" stroke="var(--ink)" stroke-width="10"/>
+        <path d="M58 22H78L150 150H174" fill="none" stroke="#ffcf6a" stroke-width="5" stroke-linejoin="round"/>
+        <g fill="#ffcf6a" font-weight="700"><path d="M168 150l-11 -6v12Z"/><circle cx="58" cy="22" r="6"/><circle cx="174" cy="150" r="6"/><text x="47" y="27" text-anchor="end">Kyoto</text><text x="184" y="155">Nara</text><rect x="99" y="75" width="30" height="22" rx="6"/></g>
+        <text x="114" y="91" text-anchor="middle" fill="var(--ink)" font-weight="750">K2</text>
+      </svg>
+    </div>
+  why: "K2’s thicker, outlined stroke connects Kyoto to Nara across all four other services."
+  avoid: |-
+    <div class="sample" style="background:var(--ink);overflow:hidden">
+      <svg class="ui-plot" viewBox="0 0 232 172" role="img" aria-label="K2 from Kyoto to Nara has a gold label in the middle but the same thin stroke as Otsu to Osaka, Uji to Kobe, Iga to Tsu and Kizu to Ise." font-size="14" fill="white">
+        <path d="M58 54H70L154 22H174M58 86H70L154 54H174M58 118H70L154 86H174M58 150H70L154 118H174" fill="none" stroke="#aec1df" stroke-width="3"/>
+        <path d="M168 22l-10 -5v10ZM168 54l-10 -5v10ZM168 86l-10 -5v10ZM168 118l-10 -5v10Z" fill="#aec1df"/>
+        <g fill="#d9e6ff"><circle cx="58" cy="54" r="4"/><circle cx="58" cy="86" r="4"/><circle cx="58" cy="118" r="4"/><circle cx="58" cy="150" r="4"/><circle cx="174" cy="22" r="4"/><circle cx="174" cy="54" r="4"/><circle cx="174" cy="86" r="4"/><circle cx="174" cy="118" r="4"/></g>
+        <g text-anchor="end"><text x="47" y="59">Otsu</text><text x="47" y="91">Uji</text><text x="47" y="123">Iga</text><text x="47" y="155">Kizu</text></g>
+        <text x="184" y="27">Osaka</text><text x="184" y="59">Kobe</text><text x="184" y="91">Tsu</text><text x="184" y="123">Ise</text>
+        <path d="M58 22H78L150 150H174" fill="none" stroke="#aec1df" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M168 150l-10 -5v10Z" fill="#aec1df"/>
+        <g fill="#d9e6ff"><circle cx="58" cy="22" r="4"/><circle cx="174" cy="150" r="4"/></g>
+        <text x="47" y="27" text-anchor="end">Kyoto</text><text x="184" y="155">Nara</text>
+        <rect x="99" y="75" width="30" height="22" rx="6" fill="#ffcf6a"/>
+        <text x="114" y="91" text-anchor="middle" fill="var(--ink)" font-weight="750">K2</text>
+      </svg>
+    </div>
+  risk: "The badge marks K2 in the middle, but every line leaving a crossing looks alike."
+
+- id: shape-anchor-inset
+  title: "Give each output room"
+  lead: "The Kyoto block has a corner radius of 16 units and a port radius of 6."
+  do: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 162" role="img" aria-label="Four output ports sit 24 units in from each end of the block, with three equal centre-to-centre gaps of 48 units." font-size="14" text-anchor="middle" fill="var(--ink)">
+        <rect x="20" y="14" width="192" height="84" rx="16" fill="#edf3ff" stroke="#a3b6e3"/>
+        <text x="116" y="41" font-weight="700">Kyoto · Outputs</text>
+        <path d="M36 55H196" stroke="#bdcdec"/>
+        <text x="44" y="82">1</text><text x="92" y="82">2</text><text x="140" y="82">3</text><text x="188" y="82">4</text>
+        <g fill="var(--blue)"><circle cx="44" cy="98" r="6"/><circle cx="92" cy="98" r="6"/><circle cx="140" cy="98" r="6"/><circle cx="188" cy="98" r="6"/></g>
+        <path d="M20 82V130M44 106V130M92 106V130M140 106V130M188 106V130M212 82V130" stroke="#8190a8" stroke-dasharray="3 3"/>
+        <path d="M20 125H212M16 129l8 -8M40 129l8 -8M88 129l8 -8M136 129l8 -8M184 129l8 -8M208 129l8 -8" stroke="var(--muted)" stroke-width="1.5"/>
+        <g fill="var(--blue)" font-weight="700"><text x="32" y="149">24</text><text x="200" y="149">24</text></g>
+        <text x="68" y="149">48</text><text x="116" y="149">48</text><text x="164" y="149">48</text>
+      </svg>
+    </div>
+  why: "The 24-unit insets clear the 16 + 6 minimum, leaving three equal gaps of 48 between centres."
+  avoid: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 162" role="img" aria-label="The end ports are just 16 units from the edges, and the three centre-to-centre gaps are 60, 24 and 76 units." font-size="14" text-anchor="middle" fill="var(--ink)">
+        <rect x="20" y="14" width="192" height="84" rx="16" fill="#edf3ff" stroke="#a3b6e3"/>
+        <text x="116" y="41" font-weight="700">Kyoto · Outputs</text>
+        <path d="M36 55H196" stroke="#bdcdec"/>
+        <text x="36" y="82">1</text><text x="96" y="82">2</text><text x="120" y="82">3</text><text x="196" y="82">4</text>
+        <g fill="var(--blue)"><circle cx="36" cy="98" r="6"/><circle cx="96" cy="98" r="6"/><circle cx="120" cy="98" r="6"/><circle cx="196" cy="98" r="6"/></g>
+        <path d="M20 82V130M36 106V130M96 106V130M120 106V130M196 106V130M212 82V130" stroke="#8190a8" stroke-dasharray="3 3"/>
+        <path d="M20 125H212M16 129l8 -8M32 129l8 -8M92 129l8 -8M116 129l8 -8M192 129l8 -8M208 129l8 -8" stroke="var(--muted)" stroke-width="1.5"/>
+        <g fill="var(--blue)" font-weight="700"><text x="28" y="149">16</text><text x="204" y="149">16</text></g>
+        <text x="66" y="149">60</text><text x="108" y="149">24</text><text x="158" y="149">76</text>
+      </svg>
+    </div>
+  risk: "The 16-unit insets put the outer ports on the curves while the middle pair crowd together."
+
+- id: shape-groups
+  title: "Move a nested selection once"
+  lead: "A planner selects Kyoto and its Gate A group, then drags the selection 32 units right."
+  do: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 175" role="img" aria-label="Dashed outlines mark the starting positions. Kyoto and the selected Gate A group containing Track 2 both move right by 32 units." font-size="14" fill="var(--ink)">
+        <g fill="none" stroke="#8190a8" stroke-width="1.5" stroke-dasharray="4 3"><rect x="12" y="31" width="174" height="110" rx="10"/><rect x="24" y="68" width="118" height="62" rx="7"/></g>
+        <rect x="44" y="31" width="174" height="110" rx="10" fill="#edf3ff" stroke="var(--blue)" stroke-width="2"/>
+        <rect x="56" y="42" width="15" height="15" rx="3" fill="var(--blue)"/>
+        <path d="M59 49l3 3 6 -6" fill="none" stroke="white" stroke-width="2"/>
+        <text x="79" y="55" font-weight="700">Kyoto</text>
+        <g transform="translate(56 68)">
+          <rect width="118" height="62" rx="7" fill="white" stroke="var(--blue)" stroke-width="2"/>
+          <rect x="10" y="9" width="15" height="15" rx="3" fill="var(--blue)"/>
+          <path d="M13 16l3 3 6 -6" fill="none" stroke="white" stroke-width="2"/>
+          <text x="33" y="22" font-weight="700">Gate A</text><circle cx="18" cy="44" r="5" fill="white" stroke="var(--ink)" stroke-width="2"/><text x="33" y="49">Track 2</text>
+        </g>
+        <path d="M12 16V31M44 16V31M24 130V158M56 130V158" stroke="var(--muted)" stroke-dasharray="3 3"/>
+        <path d="M12 16H44M38 11l6 5 -6 5M24 158H56M50 153l6 5 -6 5" stroke="var(--ink)" stroke-width="2" fill="none"/>
+        <g font-weight="650"><text x="53" y="21">+32</text><text x="65" y="163">+32</text></g>
+      </svg>
+    </div>
+  why: "Both outlines shift by 32 units, keeping Gate A and Track 2 in place relative to Kyoto."
+  avoid: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 175" role="img" aria-label="Dashed outlines mark the starting positions. Kyoto moves 32 units right, but the selected Gate A and its Track 2 move 64 units right." font-size="14" fill="var(--ink)">
+        <g fill="none" stroke="#8190a8" stroke-width="1.5" stroke-dasharray="4 3"><rect x="12" y="31" width="174" height="110" rx="10"/><rect x="24" y="68" width="118" height="62" rx="7"/></g>
+        <rect x="44" y="31" width="174" height="110" rx="10" fill="#edf3ff" stroke="var(--blue)" stroke-width="2"/>
+        <rect x="56" y="42" width="15" height="15" rx="3" fill="var(--blue)"/>
+        <path d="M59 49l3 3 6 -6" fill="none" stroke="white" stroke-width="2"/>
+        <text x="79" y="55" font-weight="700">Kyoto</text>
+        <g transform="translate(88 68)">
+          <rect width="118" height="62" rx="7" fill="white" stroke="var(--blue)" stroke-width="2"/>
+          <rect x="10" y="9" width="15" height="15" rx="3" fill="var(--blue)"/>
+          <path d="M13 16l3 3 6 -6" fill="none" stroke="white" stroke-width="2"/>
+          <text x="33" y="22" font-weight="700">Gate A</text><circle cx="18" cy="44" r="5" fill="white" stroke="var(--ink)" stroke-width="2"/><text x="33" y="49">Track 2</text>
+        </g>
+        <path d="M12 16V31M44 16V31M24 130V158M88 130V158" stroke="var(--muted)" stroke-dasharray="3 3"/>
+        <path d="M12 16H44M38 11l6 5 -6 5M24 158H88M82 153l6 5 -6 5" stroke="var(--ink)" stroke-width="2" fill="none"/>
+        <g font-weight="650"><text x="53" y="21">+32</text><text x="97" y="163">+64</text></g>
+      </svg>
+    </div>
+  risk: "Moving Gate A again because it is also selected sends it and Track 2 twice as far."
+
+- id: shape-aggregation
+  title: "Keep disconnected gates apart"
+  lead: "Kyoto trains arrive at gate A, but the Nara train leaves from gate B with no transfer between them."
+  do: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 153" role="img" aria-label="The collapsed hub keeps two gates separate. Two trains from Kyoto reach A, with one onward service to Osaka. One service leaves B for Nara, unreachable from Kyoto." font-size="14" text-anchor="middle" fill="var(--ink)">
+        <path d="M14 59Q14 51 22 51H109V32Q109 24 117 24H210Q218 24 218 32V86Q218 94 210 94H22Q14 94 14 86Z" fill="#edf3ff" stroke="#a3b6e3"/>
+        <text x="163" y="44" font-weight="650">Hub · 2 gates</text>
+        <rect x="25" y="7" width="76" height="24" rx="6"/><rect x="25" y="119" width="76" height="24" rx="6"/><rect x="131" y="119" width="76" height="24" rx="6"/>
+        <g fill="white" font-weight="650"><text x="63" y="24">Kyoto</text><text x="63" y="136">Osaka</text><text x="169" y="136">Nara</text></g>
+        <g fill="white" stroke="var(--blue)" stroke-width="2"><rect x="23" y="61" width="80" height="26" rx="6"/><rect x="129" y="61" width="80" height="26" rx="6"/></g>
+        <g font-weight="650"><text x="63" y="79">Gate A</text><text x="169" y="79">Gate B</text></g>
+        <path d="M63 31V54M63 87V112M169 87V112" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M63 61l-5 -10h10ZM63 119l-5 -10h10ZM169 119l-5 -10h10Z" fill="var(--blue)"/>
+        <text x="84" y="49">×2</text><text x="84" y="111">×1</text><text x="190" y="111">×1</text>
+      </svg>
+      <div class="ui-stack" style="padding:0 12px 12px;line-height:1.3">
+        <span><b>2 arrivals at A</b> · K1, K2</span>
+        <span>1 loop at A folded into hub</span>
+      </div>
+    </div>
+  why: "The split summary preserves the route from Kyoto to Osaka without inventing a transfer to Nara."
+  avoid: |-
+    <div class="sample">
+      <svg class="ui-plot" viewBox="0 0 232 153" role="img" aria-label="The hub combines A and B into one stop. Two arrivals from Kyoto appear to connect to both the Osaka and Nara services, even though only Osaka is reachable." font-size="14" text-anchor="middle" fill="var(--ink)">
+        <path d="M14 59Q14 51 22 51H109V32Q109 24 117 24H210Q218 24 218 32V86Q218 94 210 94H22Q14 94 14 86Z" fill="#edf3ff" stroke="#a3b6e3"/>
+        <text x="163" y="44" font-weight="650">Hub · 2 gates</text>
+        <rect x="25" y="7" width="76" height="24" rx="6"/><rect x="25" y="119" width="76" height="24" rx="6"/><rect x="131" y="119" width="76" height="24" rx="6"/>
+        <g fill="white" font-weight="650"><text x="63" y="24">Kyoto</text><text x="63" y="136">Osaka</text><text x="169" y="136">Nara</text></g>
+        <rect x="23" y="61" width="186" height="26" rx="6" fill="white" stroke="var(--blue)" stroke-width="2"/>
+        <text x="116" y="79" font-weight="650">Gates A + B</text>
+        <path d="M63 31V54M63 87V112M169 87V112" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M63 61l-5 -10h10ZM63 119l-5 -10h10ZM169 119l-5 -10h10Z" fill="var(--blue)"/>
+        <text x="84" y="49">×2</text><text x="84" y="111">×1</text><text x="190" y="111">×1</text>
+      </svg>
+      <div class="ui-stack" style="padding:0 12px 12px;line-height:1.3">
+        <span><b>2 arrivals at A</b> · K1, K2</span>
+        <span>1 loop at A folded into hub</span>
+      </div>
+    </div>
+  risk: "The merged stop makes the Nara train look reachable from Kyoto even though the gates are disconnected."

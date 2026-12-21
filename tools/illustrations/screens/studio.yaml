@@ -1,0 +1,193 @@
+- id: economy
+  title: "Check the singer’s headphones"
+  lead: "Before the count-in, find the click level the singer will hear, not the drummer’s."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
+        <div class="ui-stack"><span class="ui-sub">Nightfall</span><b class="ui-title">Headphone mixes</b></div>
+      </div>
+      <div class="ui-stack group">
+        <div class="ui-row"><b>Singer</b><span class="ui-sub">Outputs 3–4</span></div>
+        <div class="ui-row part"><span>Click</span><span>−18&nbsp;dB</span></div>
+        <div class="ui-row part"><span>Backing track</span><span>−6&nbsp;dB</span></div>
+      </div>
+      <div class="ui-stack group">
+        <div class="ui-row"><b>Drummer</b><span class="ui-sub">Outputs 5–6</span></div>
+        <div class="ui-row part"><span>Click</span><span>−9&nbsp;dB</span></div>
+        <div class="ui-row part"><span>Backing track</span><span>−12&nbsp;dB</span></div>
+      </div>
+      <div class="ui-row"><span class="ui-action">Play count-in</span><span class="ui-sub">96&nbsp;BPM</span></div>
+    </div>
+  why: "Space between listeners keeps each pair of levels under one name."
+  risk: "Framing every level inside each mix makes the rows look as separate as the listeners."
+  check: "Ask for both click levels on wide and narrow screens and count swaps between listeners."
+
+- id: hierarchy
+  title: "Keep a vocal take"
+  lead: "The singer has heard Take 8 and wants to save it before leaving the booth."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-sub">Lead vocal</span></div>
+      <div class="ui-row"><b class="ui-value">Take 8</b><span class="ui-tag">Unsaved</span></div>
+      <div class="ui-panel ui-stack">
+        <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div class="ui-row ui-sub"><span>00:00</span><span>00:24</span></div>
+      </div>
+      <div class="ui-row"><span class="ui-action">Save take</span><span class="ui-sub">Mono · 48&nbsp;kHz</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">Review tools</span>
+        <div class="ui-line"><span class="ui-secondary alternative">Play again</span><span class="ui-secondary alternative">Add note</span></div>
+      </div>
+    </div>
+  why: "Only Save take is filled, with playback and notes still in reach."
+  risk: "Three solid buttons give adding a note as much weight as saving the recording."
+  check: "On first view, time the choice and count how often singers pick a review tool instead of Save take."
+
+- id: unity
+  title: "Find the gap in the vocal"
+  lead: "Which section still needs an approved take before the singer goes home?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Lead vocal</div>
+      <div class="ui-row"><b>Take sheet</b><span class="ui-sub">6 takes</span></div>
+      <div class="ui-stack">
+        <b class="ui-title">Verse</b>
+        <div class="ui-row"><span>00:18–00:42</span><span>2 takes</span></div>
+        <span class="ui-sub">1 approved</span>
+      </div>
+      <div class="ui-stack editorial">
+        <b class="ui-title">Chorus</b>
+        <div class="ui-row"><span>00:42–01:02</span><span>3 takes</span></div>
+        <span class="ui-sub">0 approved</span>
+      </div>
+      <div class="ui-stack inset">
+        <b class="ui-title">Bridge</b>
+        <div class="ui-row"><span>01:02–01:18</span><span>1 take</span></div>
+        <span class="ui-sub">1 approved</span>
+      </div>
+      <span class="ui-action">Choose section</span>
+    </div>
+  why: "Matching headings give the eye the same starting point for each approval count."
+  risk: "A headline for Chorus and a band for Bridge make three equal sections look like different reports."
+  check: "Time the search for the section with no approval and count wrong or missed answers."
+
+- id: semantics
+  title: "Start a room recording"
+  lead: "Both microphones are connected. Which control starts the take?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-sub">Inputs 1–2</span></div>
+      <div class="ui-stack"><b class="ui-title">Room pair</b><span class="ui-tag status">Mics connected</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Left peak</span><b>−12&nbsp;dBFS</b></div>
+        <svg class="ui-plot" aria-hidden="true" viewBox="0 0 240 12">
+          <rect width="240" height="12" rx="3" fill="var(--line)"/><rect width="180" height="12" rx="3" fill="var(--blue)"/>
+          <path d="M60 0V12 M120 0V12 M180 0V12" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <div class="ui-row"><span>Right peak</span><b>−18&nbsp;dBFS</b></div>
+        <svg class="ui-plot" aria-hidden="true" viewBox="0 0 240 12">
+          <rect width="240" height="12" rx="3" fill="var(--line)"/><rect width="150" height="12" rx="3" fill="var(--blue)"/>
+          <path d="M60 0V12 M120 0V12 M180 0V12" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+        <div class="ui-row ui-sub"><span>−48&nbsp;dBFS</span><span>0&nbsp;dBFS</span></div>
+      </div>
+      <div class="ui-row"><span class="ui-action">Start recording</span><span class="ui-mono">00:00</span></div>
+    </div>
+  why: "The small tag reports a connection; the solid button starts recording."
+  risk: "Giving Mics connected the same shape and fill as Start recording invites a tap on a status."
+  check: "Before anyone taps or hovers, ask what each label does and count predictions that the status will respond."
+
+- id: variation
+  title: "Listen without adding a loop"
+  lead: "Try the Willow shaker on a wide panel, then a narrow one, without inserting it into Nightfall."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Shaker loops</b><span class="ui-sub">Nightfall</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">Wide panel</span>
+        <div class="ui-row">
+          <div class="ui-stack"><b>Willow</b><span class="ui-sub">120&nbsp;BPM</span></div>
+          <div class="ui-line"><span class="ui-action">Play</span><span class="ui-secondary">Insert</span></div>
+        </div>
+        <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      </div>
+      <div class="ui-stack compact-view">
+        <span class="ui-label">Narrow panel</span>
+        <div class="ui-row"><b>Willow</b><span class="ui-sub">120&nbsp;BPM</span></div>
+        <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+        <div class="ui-line"><span class="ui-action">Play</span><span class="ui-secondary">Insert</span></div>
+      </div>
+    </div>
+  why: "Play stays filled when it moves below the waveform, and Insert keeps its outline."
+  risk: "In the narrow panel, the filled button now adds Willow to the song instead of playing it."
+  check: "After switching widths, ask for another listen and count unintended insertions."
+
+- id: restraint
+  title: "Catch a moved entrance"
+  lead: "The producer moved one cue. Tell the band which player comes in at a new time."
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nightfall</b><span class="ui-sub distraction">96&nbsp;BPM</span></div>
+      <div class="ui-row"><span class="ui-label">Band cues</span><span class="ui-sub distraction">Take 4</span></div>
+      <div class="ui-row"><span>Piano</span><span>00:00</span></div>
+      <div class="ui-row"><span>Lead vocal</span><span>00:20</span></div>
+      <div class="ui-panel update">
+        <div class="ui-row"><b>Guitar</b><span class="ui-label">New time</span></div>
+        <div class="ui-row"><span class="ui-sub">Was 01:10</span><b class="ui-value">01:15</b></div>
+      </div>
+      <div class="ui-row"><span>Strings</span><span>01:35</span></div>
+      <span class="ui-action">Start rehearsal</span>
+    </div>
+  why: "Only Guitar gets a cue on replay, and the tinted panel still says New time at rest."
+  risk: "Accenting the tempo and take number too suggests they also changed."
+  check: "With and without motion, ask players to call out the change and tally wrong instruments or times."
+
+- id: density
+  title: "Find the highest peak"
+  lead: "Which drum mic came closest to zero during the sound check, even if it’s quieter now?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-sub">Inputs 1–6</span></div>
+      <div class="ui-stack overview"><b class="ui-title">Drum check</b><span class="ui-sub">Levels in dBFS · Peak since reset</span></div>
+      <table class="ui-table" aria-label="Drum mic levels in dBFS">
+        <thead><tr><th scope="col">Mic</th><th scope="col" class="ui-num">Now</th><th scope="col" class="ui-num">Peak</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Kick</th><td class="ui-num">−24.2</td><td class="ui-num">−3.6</td></tr>
+          <tr><th scope="row">Snare</th><td class="ui-num">−18.4</td><td class="ui-num">−1.2</td></tr>
+          <tr><th scope="row">Hi-hat</th><td class="ui-num">−15.9</td><td class="ui-num">−8.1</td></tr>
+          <tr><th scope="row">Rack tom</th><td class="ui-num">−26.6</td><td class="ui-num">−5.4</td></tr>
+          <tr><th scope="row">Floor tom</th><td class="ui-num">−23.0</td><td class="ui-num">−4.2</td></tr>
+          <tr><th scope="row">Room</th><td class="ui-num">−16.9</td><td class="ui-num">−9.5</td></tr>
+        </tbody>
+      </table>
+      <span class="ui-action">Choose input</span>
+    </div>
+  why: "A short heading leaves room to follow each mic across to its right-aligned peak."
+  risk: "Extra space above the table crowds the rows, making it easier to read a neighbouring mic’s peak."
+  check: "Ask for the mic and its peak, then count row swaps separately from answers in the Now column."
+
+- id: comparison
+  title: "Test the alignment, not the highlight"
+  lead: "A and B show the same reverb settings. Does lining up the levels change how quickly you can find the track set to −12 dB?"
+  sample: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Hall reverb</div>
+      <b class="ui-title">Send levels</b>
+      <div class="ui-stack">
+        <span class="ui-label">A</span>
+        <div class="ui-line"><span>Kit</span><span>−18&nbsp;dB</span></div>
+        <div class="ui-line"><span>Lead vocal</span><span>−12&nbsp;dB</span></div>
+        <div class="ui-line"><span>Guitar</span><span>−15&nbsp;dB</span></div>
+      </div>
+      <div class="ui-stack candidate">
+        <span class="ui-label">B</span>
+        <div class="ui-row"><span>Kit</span><span>−18&nbsp;dB</span></div>
+        <div class="ui-row"><span>Lead vocal</span><span>−12&nbsp;dB</span></div>
+        <div class="ui-row"><span>Guitar</span><span>−15&nbsp;dB</span></div>
+      </div>
+      <span class="ui-action">Play mix</span>
+    </div>
+  why: "A puts each level beside its label; B changes only the alignment of the numbers."
+  risk: "Tint and heavier type favour B, so a faster answer wouldn’t isolate the effect of alignment."
+  check: "Randomly show each mixer just A or B and record time and errors finding the −12 dB setting."

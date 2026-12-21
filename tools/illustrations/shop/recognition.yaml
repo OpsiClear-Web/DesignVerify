@@ -1,0 +1,196 @@
+- id: state-accessible-names
+  title: "Make the mug count adjustable by ear"
+  lead: "A shopper using a screen reader wants a pair of Dune mugs instead of one."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Bag</div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug</b><span class="ui-sub">$24 each</span></div></div>
+      <div class="ui-row"><div class="ui-line ui-field ui-focus"><span>−</span><b>1</b><span>+</span></div><b>$24</b></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader</span><b>“Dune mug quantity, spin button, 1.”</b>
+        <div class="ui-line"><span>After</span><span class="ui-key">↑</span><b>“2.”</b></div>
+      </div>
+      <div class="ui-row"><span>Subtotal · 2 mugs</span><b>$48</b></div>
+    </div>
+  why: "The shopper hears which quantity has focus and gets the new count after one increase."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Bag</div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug</b><span class="ui-sub">$24 each</span></div></div>
+      <div class="ui-row"><div class="ui-line ui-field ui-focus"><span>−</span><b>1</b><span>+</span></div><b>$24</b></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader</span><b>“Group.”</b>
+        <div class="ui-line"><span class="ui-key">↑</span><span>No change</span><b>$24</b></div>
+      </div>
+    </div>
+  risk: "The stepper looks usable, but the shopper can neither hear the count nor adjust it with the arrow key."
+
+- id: state-label-in-name
+  title: "Apply a discount in the shopper’s language"
+  lead: "At the Spanish checkout, a shopper says “Pulsar Aplicar” to apply a $5 voucher."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" lang="es"><b>Código de descuento</b><div class="ui-row"><span class="ui-field ui-mono">CASA5</span><span class="ui-action">Aplicar</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Button name</span><b lang="es">Aplicar código</b></div>
+      <div class="ui-panel ui-stack" lang="es"><span>“Pulsar Aplicar”</span><div class="ui-row"><b>Descuento</b><b>−$5</b></div></div>
+    </div>
+  why: "“Aplicar” is part of the button’s name, so the spoken command takes $5 off."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" lang="es"><b>Código de descuento</b><div class="ui-row"><span class="ui-field ui-mono">CASA5</span><span class="ui-action">Aplicar</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Button name</span><b>Redeem voucher</b></div>
+      <div class="ui-panel ui-stack" lang="es"><span>“Pulsar Aplicar”</span><b>Sin coincidencias</b></div>
+    </div>
+  risk: "The button still has an English name, so saying the Spanish label leaves the voucher unused."
+
+- id: state-announcements
+  title: "Let shoppers hear the delivery date arrive"
+  lead: "While the shop looks up delivery to 97205, the shopper starts typing a gift note."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><span class="ui-label">Delivery to 97205</span><div class="ui-row"><b>Arrives Friday</b><span>Free</span></div></div>
+      <div class="ui-stack" style="gap:var(--sm)"><span class="ui-label">Gift note</span><div class="ui-field ui-focus">Happy birthday<span style="border-left:2px solid var(--ink)"></span></div></div>
+      <div class="ui-stack"><span class="ui-label">Screen reader · status</span><b>“Free delivery on Friday.”</b></div>
+    </div>
+  why: "The shopper hears the result and can finish the note without finding the text field again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Delivery · 97205</b><span class="ui-sub">While checking…</span></div>
+      <div class="ui-stack"><span class="ui-label">Gift note</span><div class="ui-field ui-focus">Happy birthday<span style="border-left:2px solid var(--ink)"></span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">A moment later</span><div class="ui-row"><b>Arrives Friday</b><span>Free</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Screen reader</span><span class="ui-sub">No announcement</span></div>
+    </div>
+  risk: "Only the screen changes, so the shopper may keep waiting for a date that’s already there."
+
+- id: state-focus-visible
+  title: "Keep the last delivery option above the total"
+  lead: "A shopper tabs to express delivery just as the checkout summary sticks to the bottom of the screen."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Delivery speed</b><span class="ui-key">Tab</span></div>
+      <div class="ui-toggle is-on ui-row"><span>✓ Standard</span><b>Free</b></div>
+      <div class="ui-toggle ui-focus ui-row"><span>Express</span><b>+$8</b></div>
+      <div class="ui-bar" style="justify-content:space-between"><span>Total · Standard</span><span>$68</span></div>
+    </div>
+  why: "The full ring shows focus on Express and the $8 extra cost is visible. Standard still determines the total."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Delivery speed</b><span class="ui-key">Tab</span></div>
+      <div class="ui-field ui-row"><span>Standard</span><b>Free</b></div>
+      <div class="ui-field ui-focus ui-row"><span>Express</span><b>+$8</b></div>
+      <div class="ui-bar" style="position:relative;margin-top:-41px;justify-content:space-between"><span>Total</span><span>$68</span></div>
+    </div>
+  risk: "The summary covers the focused option, hiding the price of switching delivery speeds."
+
+- id: state-task-model
+  title: "Start a replacement from the damaged order"
+  lead: "An Arc lamp arrived cracked and the buyer wants another one, not a refund."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Orders · #1842</div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp</b><span class="ui-sub">Delivered today</span></div></div>
+      <div class="ui-panel ui-stack"><b>Damaged on arrival?</b><span class="ui-action">Get a replacement</span><span class="ui-secondary">Request a refund</span></div>
+    </div>
+  why: "The buyer can ask for another lamp right beside the delivery it came in."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Orders · #1842</div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp</b><span class="ui-sub">Delivered today</span></div></div>
+      <div class="ui-panel ui-list"><span>Line items ›</span><span>Shipment records ›</span><span>Claim types ›</span></div>
+    </div>
+  risk: "The buyer has to guess whether a broken lamp belongs under the item, the shipment or a claim."
+
+- id: state-absorb-complexity
+  title: "Offer the usual pickup store"
+  lead: "A returning shopper orders two more linen towels for store pickup."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>2 × Linen towel</b><b>$32</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Last pickup store</span><b>East Market</b><span>20 Oak Street</span><span class="ui-sub">Ready today after 4 pm</span><span class="ui-secondary" style="justify-self:start">Change store</span></div>
+      <span class="ui-action">Review order</span>
+    </div>
+  why: "The shopper can check the address and pickup time or switch stores before reviewing the order."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>2 × Linen towel</b><b>$32</b></div>
+      <div class="ui-stack"><b>Find a pickup store</b><div class="ui-field ui-sub">Enter ZIP code</div><span class="ui-action">Find stores</span></div>
+      <div class="ui-box ui-sub">Choose a store to see pickup times.</div>
+    </div>
+  risk: "Every repeat order starts with another ZIP code search, even for the same store."
+
+- id: state-stable-nouns
+  title: "Keep the same name for favourites"
+  lead: "A shopper saves a mug from search and a lamp from its product page to compare later."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Search results</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug</b></div><span class="ui-action">Save to favourites</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Product page</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b></div><span class="ui-action">Save to favourites</span></div>
+      <div class="ui-stack"><span class="ui-label">After both saves</span><div class="ui-row"><b>Favourites</b><span class="ui-tag">2 items</span></div></div>
+    </div>
+  why: "Both controls name the same destination and sit beside the item they save."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Search results</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug</b></div><span class="ui-action">Add to wishlist</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Product page</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b></div><span class="ui-action">Pin</span></div>
+      <div class="ui-row"><b>Favourites</b><span class="ui-tag">2 items</span></div>
+    </div>
+  risk: "Nothing tells the shopper that pinned products and wishlist items both end up in Favourites."
+
+- id: state-orientation
+  title: "Find the way back from a past purchase"
+  lead: "A shopper opens the Dune mug from order #630 to check its current price and then goes back."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Tab · Order #630</div>
+        <div class="ui-row"><span>Shop</span><span>Bag</span><b><u>Orders</u></b></div>
+        <div class="ui-row"><b>Dune mug</b><u>View item ›</u></div>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">After View item</span>
+        <div class="ui-bar">Tab · Dune mug</div>
+        <div class="ui-row"><b><u>Shop</u></b><span>Bag</span><span>Orders</span></div>
+        <div class="ui-row"><b>Dune mug</b><b>$24</b></div>
+        <span class="ui-action">← Back to order #630</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">After Back</span><b>Tab · Order #630</b></div>
+    </div>
+  why: "The highlight moves from Orders to Shop without shuffling the links, and Back restores the order’s tab title."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Tab · Order #630</div>
+        <div class="ui-row"><span>Shop</span><span>Bag</span><span class="ui-tag">Orders</span></div>
+        <div class="ui-row"><b>Dune mug</b><span>View item ›</span></div>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Tab · Order #630</div>
+        <div class="ui-row"><span>Bag</span><span>Orders</span><span>Shop</span></div>
+        <div class="ui-row"><b>Dune mug</b><b>$24</b></div>
+        <span class="ui-action">← All orders</span>
+      </div>
+      <div class="ui-line"><span class="ui-key">Back</span><span>Tab · Orders</span></div>
+    </div>
+  risk: "The tab still says Order #630 on the product page, the links move and the return route loses that order."
+
+- id: state-mode-awareness
+  title: "Give bulk selection a clear way out"
+  lead: "While choosing favourites to move to a new list, a shopper decides to inspect the lamp instead."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Select to move</b><span class="ui-tag">1 selected</span></div>
+        <span>Tap items to select them.</span>
+        <div class="ui-line"><span class="ui-secondary">Cancel</span> or <span class="ui-key">Esc</span></div>
+      </div>
+      <div class="ui-list"><b>✓ Dune mug</b><span>□ Arc lamp</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">After Cancel · 0 moved</span><span>Tap Arc lamp</span><b>Opens its product page</b></div>
+    </div>
+  why: "Cancel or Esc drops the selection without moving the mug, so tapping the lamp opens it again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Favourites</b><span class="ui-action">Move</span></div>
+      <div class="ui-list"><div class="ui-row ui-panel"><b>Dune mug</b><span>$24</span></div><div class="ui-row"><b>Arc lamp</b><span>$68</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Tap Arc lamp</span><div class="ui-row ui-panel"><b>Arc lamp</b><span>$68</span></div><span>2 selected</span></div>
+    </div>
+  risk: "With no mode label or exit, tapping the lamp adds it to the move instead of opening its details."

@@ -1,0 +1,150 @@
+# Each question has either a review task or a diagnostic for one observable part.
+# Measures describe supplied observations, never overall design quality.
+# Origin (figma or added) labels the catalogue grouping, not authorship of the questions, checks or evidence.
+# A null threshold means no standalone target. Release criteria come from the rules and approved plan.
+
+- id: alignment
+  name: Alignment
+  definition: "Do peers line up on the axis people use to scan or compare them?"
+  origin: figma
+  review: "Name the peer rows or columns and the edge, centre, decimal point or text baseline each should share. Mark offsets before and after labels wrap. Try amounts of unequal width so centring cannot pass for right alignment. A shared coordinate with an unrelated item does not count."
+
+- id: proximity
+  name: Proximity
+  definition: "Does spacing support the intended groups?"
+  origin: figma
+  measure:
+    name: nearer peer share
+    formula: "Items closer to their nearest group peer than to the nearest item in another group / all grouped items. Compare squared Euclidean gaps between rectangles without rounding. Contact and overlap give zero; ties are misses."
+    statistic: proportion
+    input: layout
+    grade: heuristic
+    assumes: "Count each grouped item once, so larger groups weigh more. Ignore ungrouped items. Need at least two groups, each with at least two items."
+    threshold: null
+    limits: "Dot-pattern studies do not validate this box test. A nearby peer can hide a split group; a shared enclosure can outweigh distance. Compare the same items and memberships. This is neither the space-proximity-ratio token check nor a prediction of perceived membership. Ask people to match labels to controls."
+    evidence: [gestalt-proximity, common-region]
+
+- id: hierarchy
+  name: Hierarchy
+  definition: "Can people tell what matters first and where to find the next level of detail?"
+  origin: figma
+  review: "Name the task, equally valid starts and facts needed before acting. Show each person one whole default page for the first impression. Ask where they are, what it is for and where to start. Can they identify the target and consequences with optional detail closed? Separately at wide and narrow widths, try finding a deferred command and its supporting information by keyboard, pausing and returning. Record misses, delays and unreachable steps."
+
+- id: contrast
+  name: Contrast
+  definition: "Do text and essential visual cues contrast with their adjacent colours?"
+  origin: figma
+  measure:
+    name: contrast ratio coverage
+    formula: "Items meeting their WCAG 2.2 AA minimum / all supplied items. Compare unrounded ratios: {text_ratio}:1 for ordinary text, {ui_ratio}:1 for large text or essential non-text cues. Large: ≥ {large_pt} pt or ≥ {bold_pt} pt bold. Local bold cutoff: weight ≥ {bold_weight}."
+    statistic: proportion
+    input: layout
+    grade: grounded
+    assumes: "One equally weighted pair per item. Missing colour means no share. Supply text_px for every text run, including canvas labels; omission denotes non-text. Missing weight does not qualify as bold."
+    threshold: 1.0
+    threshold_basis: "Local coverage target: every supplied pair must meet its own WCAG minimum."
+    limits: "Composite sRGB over an opaque base back to front without rounding. Use (lighter relative luminance + 0.05) / (darker + 0.05). One pt is 4/3 CSS px. Verify classifications, states and exceptions. Compare focused labels and indicators with their current surroundings, not the prior frame. Samples prove neither legibility nor WCAG conformance."
+    evidence: [wcag-1.4.3, wcag-1.4.11]
+
+- id: emphasis
+  name: Emphasis
+  definition: "Does the cue needed right now stand out from plausible distractions?"
+  origin: figma
+  review: "Ask people to find the selected item among peers. Record first selections, misses and search time. Look for rivals in shape, repeated colour, area, artwork, heavy type and motion. Vary one cue in fresh full views, holding task, facts and positions fixed. Does it clarify a role or distract from an equally valid choice? Try each alternative as target. Palette size alone does not establish what stands out."
+
+- id: proportion
+  name: Proportion
+  definition: "Are text, controls and their hit areas sized for their different uses?"
+  origin: figma
+  review: "At intended viewing distances and text scales, have people read a passage and record lost lines or clipped words. Separately inspect the actual hit regions and gaps, then activate adjacent controls with each supported pointer and record wrong hits. A glyph is not its hit area; a bounding box cannot establish shape, overlap or an exception."
+
+- id: balance
+  name: Balance
+  definition: "Is space allocated where the work needs it?"
+  origin: figma
+  review: "Give one region long names and its neighbour short ones. Compare equal and unequal widths at the same total width. Record clipping, hidden controls, avoidable scrolling and wrong group assignments. If the symmetric split crowds long names, try widening their region. If taking space from a gap makes controls look unrelated or joins separate groups, restore the gap."
+
+- id: repetition
+  name: Repetition
+  definition: "Does the same role look and behave consistently, and do familiar cues keep their meaning?"
+  origin: figma
+  review: "Group uses across screens by role and state. Compare labels, type, cues and available inputs. Then group by appearance and flag conflicting uses, such as a status that looks editable. Replay the same command with equivalent inputs and flag unexplained differences in outcome or side effects."
+
+- id: rhythm
+  name: Rhythm
+  definition: "Do repeated intervals make patterns and their breaks easy to follow?"
+  origin: figma
+  review: "Mark the repeated units and intended section breaks in a list or sequence. Compare the gaps between peers and at breaks before and after content expands. Ask people to locate the next unit and the next section; record skips and mistaken boundaries rather than penalising necessary variation."
+
+- id: movement
+  name: Movement
+  definition: "Can people follow the intended path without losing their place?"
+  origin: figma
+  review: "List the steps whose order matters. Check programmatic reading order and keyboard traversal separately for lost context, skips and traps. Trace a specified graph route on the actual drawing and record wrong turns or endpoints. For motion, include an unrelated update. Ask which object changed because of the action and which merely changed later. Compare errors and time with an instant update. Interrupt and repeat with reduced motion, checking the result, focus and next available action."
+
+- id: unity
+  name: Unity
+  definition: "Do whole screens feel like parts of one system and agree about each object's state?"
+  origin: figma
+  review: "Compare representative screens from one workflow. Trace how layout, spacing, type and colour group and rank content. Count unexplained variations per comparable region; note differences justified by task, platform or access needs. Select and edit the same object in two views, checking its ID, label, styling, actions and selection. Keep drafts distinct from saved values and verify that commits in either view appear in the other."
+
+- id: feedback
+  name: Feedback
+  definition: "Does the system promptly and accurately show what happened?"
+  origin: added
+  measure:
+    name: on-time share
+    formula: "On-time events / all logged events. A command counts only with outcome completed and elapsed time ≤ {command_ms} ms; failed and unfinished invocations stay in the denominator. Frame ≤ 1000 / refresh_hz ms; input-to-display lag < {lag_ms} ms."
+    statistic: proportion; standalone Wilson 95% interval for one kind only
+    input: events
+    grade: heuristic
+    assumes: "Each event counts once. Time commands from activation to effect, failure or cutoff. Frames need display.refresh_hz. An interval requires independent events of one kind with a common on-time rate."
+    threshold: null
+    limits: "Budgets are local. Check each kind separately; frequent kinds dominate and frames may be correlated. Release requires all planned events, using the approved case’s refresh rate. Verify actual effects and outcomes: paint callbacks establish neither command success nor hardware refresh or input lag. Timing does not reveal frustration. If sampling it during use, compare each person’s worst and final ratings with their average. Ask separately about satisfaction afterwards and recall after a stated delay."
+    evidence: [frame-period, touch-latency, doherty-1982, next-paint, wilson-interval]
+
+- id: forgiveness
+  name: Forgiveness
+  definition: "Can people prevent or recover from mistakes without losing other work?"
+  origin: added
+  measure:
+    name: safeguard coverage
+    formula: "Actions showing exact undo, explicit conflict resolution or confirmation / all logged actions. Preserve independent edits. For irreversible loss, name target and loss separately and require affirmative activation strictly before commit to that target."
+    statistic: proportion
+    input: actions
+    grade: heuristic
+    assumes: "Each logged change counts once. Concurrent cases need ordered write histories by editor and independently approved conflict units grouping coupled fields. A write still counts if later reversed."
+    threshold: 1.0
+    threshold_basis: "Local coverage target: every logged action must demonstrate its safeguard."
+    limits: "Undo restores values and types; arrays are units. Shared writes require comparison without automatic overwrite, explicit resolution and reload. Confirmation needs distinct literal terms. Independently verify domain validity, history completeness, actual controls and user understanding. Snapshot equality and warning studies cannot establish these."
+    evidence: [warning-habituation, concurrent-edits]
+
+- id: legibility
+  name: Legibility
+  definition: "Can people read critical strings accurately?"
+  origin: added
+  measure:
+    name: exact transcription share
+    formula: "Exact transcriptions / all planned trials. Compare the transcription (observed) to displayed text (expected), including case and spaces. A null response is a miss. Separately: people correct on every assigned trial / all assigned participants."
+    statistic: trial and participant proportions; participant Wilson 95% interval
+    input: trials
+    grade: formal
+    assumes: "One row per planned ID. More trials increase a person’s weight in the trial share and can lower their chance of an all-correct result. The interval assumes independent people with a common all-correct probability."
+    threshold: null
+    limits: "Name the study and use trials.legibility. Release scores both shares against separate floors. Compare the same strings, grouping and load per reader under matched conditions; changing recruitment codes alone does not change the task. Transcription is not fluency or comprehension."
+    evidence: [wilson-interval, govuk-benchmark]
+
+- id: predictability
+  name: Predictability
+  definition: "Can people anticipate the outcome of an action before taking it?"
+  origin: added
+  measure:
+    name: prediction agreement
+    formula: "Exact predictions / all planned trials. Match prediction (expected) to outcome (observed). A null prediction is a miss. Separately: people correct on every assigned trial / all assigned participants. Check recording order, not speed: predicted_ms < acted_ms ≤ outcome_ms. For a missing prediction use the response cutoff as predicted_ms."
+    statistic: trial and participant proportions; participant Wilson 95% interval
+    input: trials
+    grade: formal
+    assumes: "One row per planned ID. More trials increase a person’s weight in the trial share and can lower their chance of an all-correct result. The interval assumes independent people with a common all-correct probability."
+    threshold: null
+    limits: "Name the study and use trials.predictability with common labels. Release scores both shares against separate floors. Match tasks, outcomes, grouping and load per person before comparing rounds. Check timestamps, prior exposure and label fairness. Distinguish what people wanted from what they predicted. Afterwards ask which expectations, if any, went unmet. A correctly predicted failure counts as agreement, not satisfaction."
+    evidence: [wilson-interval, govuk-benchmark]

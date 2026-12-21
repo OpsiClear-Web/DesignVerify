@@ -1,0 +1,369 @@
+- id: state-contextual-help
+  title: "Size the curtains at the shelf"
+  lead: "A shopper with a 120 cm curtain rod needs to choose how many linen panels to buy."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Linen curtain</b><span>$38 per panel</span></div>
+      <div class="ui-stack"><span>Panel width: 120 cm</span><u>How many panels? ▴</u></div>
+      <div class="ui-panel ui-stack">
+        <svg role="img" aria-label="Two gathered panels hang together on one rod" class="ui-plot" viewBox="0 0 240 74">
+          <path d="M26 7H214" stroke="#50372a" stroke-width="5" stroke-linecap="round"/>
+          <path d="M38 12H202V69H38Z" fill="#f6d4ab"/>
+          <path d="M50 12V69M74 12V69M98 12V69M142 12V69M166 12V69M190 12V69" stroke="#c58459" stroke-width="9"/>
+          <path d="M38 12H118V69H38ZM122 12H202V69H122Z" fill="none" stroke="#78412a" stroke-width="2"/>
+        </svg>
+        <span>For soft folds, double the rod width. A 120 cm rod takes <b>2 panels</b>.</span>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Panels</b><span class="ui-field">−　2　+</span></div>
+        <span class="ui-action">Add 2 panels · $76</span>
+      </div>
+    </div>
+  why: "The optional sizing tip shows why two panels fit, right beside the quantity selector."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Linen curtain</b><span>$38 per panel</span></div>
+      <span>Width · 120 cm</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Curtain guide · 1 of 5</span>
+        <b>Start with the fabric</b>
+        <div class="ui-line"><span class="ui-box" style="background:#f6d4ab">Linen</span><span class="ui-box" style="background:#fafafa">Cotton</span></div>
+        <span class="ui-action">Next: linings →</span>
+      </div>
+      <div class="ui-row ui-sub"><span class="ui-field">−　1　+</span><span>Finish guide to buy</span></div>
+    </div>
+  risk: "The shopper must work through fabric and lining advice before buying the panels."
+
+- id: state-consistent-help
+  title: "Keep delivery help below the total"
+  lead: "On the same phone, a shopper moves from Bag to Checkout and wants to ask about delivery."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Bag · 1 item</div>
+        <div class="ui-row"><b>Arc lamp</b><span>$68</span></div>
+        <div class="ui-row"><span>Subtotal</span><b>$68</b></div>
+        <div class="ui-line"><u>Delivery FAQ</u><u>Chat with us</u></div>
+        <span class="ui-action">Checkout →</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Checkout</div>
+        <div class="ui-row"><b>Standard delivery</b><span>$5</span></div>
+        <div class="ui-row"><span>Total</span><b>$73</b></div>
+        <div class="ui-line"><u>Delivery FAQ</u><u>Chat with us</u></div>
+        <span class="ui-action">Pay $73</span>
+      </div>
+    </div>
+  why: "Both pages put the FAQ and then chat between the price summary and the next action."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Bag · 1 item</div>
+        <div class="ui-row"><b>Arc lamp</b><span>$68</span></div>
+        <div class="ui-row"><span>Subtotal</span><b>$68</b></div>
+        <div class="ui-line"><span class="ui-tag">Delivery FAQ</span><span class="ui-tag">Chat with us</span></div>
+        <span class="ui-action">Checkout →</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-bar">Checkout</div>
+        <span class="ui-tag">Chat with us</span>
+        <div class="ui-row"><b>Standard delivery</b><span>$5</span></div>
+        <div class="ui-row"><span>Total</span><b>$73</b></div>
+        <span class="ui-action">Pay $73</span>
+        <span class="ui-tag">Delivery FAQ</span>
+      </div>
+    </div>
+  risk: "At Checkout the shopper has to search above the delivery charge for chat and past Pay for the FAQ."
+
+- id: state-boundary-data
+  title: "Account for the whole shopping list"
+  lead: "A caterer pastes 21 lines into a narrow quick-order pane that accepts up to 20 lines at a time."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Quick order</div>
+      <div class="ui-stack">
+        <span class="ui-label">Empty list · 0 of 20</span>
+        <div class="ui-row"><span class="ui-action">Paste codes</span><span class="ui-sub">One per line</span></div>
+      </div>
+      <div class="ui-box ui-stack"><span class="ui-label">One line · 1 of 20</span><b>Handwoven herringbone table runner, extra long</b><u>Remove</u></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After pasting 21 lines</span>
+        <b>19 ready · 2 skipped</b>
+        <span>Line 7: D?? is not a valid code.</span>
+        <span>Line 21: The first 20 lines filled the list. Add B12 in the next batch.</span>
+        <u>Edit list</u>
+        <span class="ui-action">Add 19 items to Bag</span>
+      </div>
+    </div>
+  why: "The long name wraps. The caterer can fix the invalid code, see which line needs another batch or add the 19 matches now."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Quick order</div>
+      <span class="ui-action">Paste codes</span>
+      <div class="ui-box ui-stack">
+        <b>Handwoven herringbo…</b>
+        <div class="ui-list"><div>Dune mug</div><div>Linen towel</div><div>Oak salad bowl</div><div>Stoneware jug</div></div>
+        <span class="ui-sub">Show more</span>
+      </div>
+      <span class="ui-action">Add all to Bag</span>
+      <span class="ui-tag">19 items added</span>
+    </div>
+  risk: "Add all silently drops two lines, leaving the caterer to compare the bag against the original list."
+
+- id: state-gesture-alternative
+  title: "Offer a direct view of the mug base"
+  lead: "A shopper using one fingertip wants to inspect the maker’s stamp under a Dune mug."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Dune mug</b><span>$24</span></div>
+      <div class="ui-panel ui-stack" style="justify-items:center">
+        <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Base of the mug with a stamped sun above three lines">
+          <path d="M84 42C124 30 124 91 84 78" fill="none" stroke="#a2502f" stroke-width="10"/>
+          <circle cx="51" cy="60" r="47" fill="#bc6343"/><circle cx="51" cy="60" r="38" fill="#e7ae82" stroke="#fff0d4" stroke-width="7"/>
+          <g fill="none" stroke="#67341f" stroke-width="3"><circle cx="51" cy="51" r="8"/><path d="M32 64H70M36 70H66M41 76H61"/></g>
+        </svg>
+        <span class="ui-sub">Photo 2 of 2</span>
+      </div>
+      <div class="ui-line"><span class="ui-toggle">Side</span><span class="ui-toggle is-on">Base · selected</span></div>
+      <span class="ui-sub">Swipe or tap a view</span>
+    </div>
+  why: "Tapping Base reveals the same stamped sun as a left swipe."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Dune mug</b><span>$24</span></div>
+      <div class="ui-panel ui-stack" style="justify-items:center">
+        <svg width="120" height="120" viewBox="0 0 80 80" role="img" aria-label="Side of the mug with its base hidden"><use href="#shop-mug"/></svg>
+        <span class="ui-sub">Photo 1 of 2</span>
+      </div>
+      <div class="ui-route">← Swipe to see base</div>
+      <div class="ui-row"><span class="ui-key">Tap photo</span><span>Side · 1 of 2</span></div>
+    </div>
+  risk: "A tap leaves the side photo in place, so someone who cannot swipe cannot check the stamp."
+
+- id: state-drag-alternative
+  title: "Move a favourite with two taps"
+  lead: "A shopper wants to move the Arc lamp from Ideas to the Reading nook collection without dragging."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Favourites · Ideas</div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b></span><u>Move ▴</u></div>
+        <div class="ui-box ui-stack">
+          <span class="ui-label">Move to</span>
+          <span class="ui-action">Reading nook</span><u>Office</u>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After choosing Reading nook</span>
+        <b>Arc lamp moved</b>
+        <div class="ui-row"><span>Ideas · 0</span><span>Reading nook · 3</span></div>
+        <u>Undo</u>
+      </div>
+    </div>
+  why: "Tapping Move and then Reading nook transfers the lamp without holding it down."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Favourites · Ideas</div>
+      <div class="ui-row"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b><span class="ui-key">⠿</span></div>
+      <div class="ui-stack" style="text-align:center">
+        <span class="ui-sub">Hold and drag to a collection</span>
+        <svg class="ui-plot" viewBox="0 0 240 48" aria-hidden="true"><path d="M211 1C211 33 54 5 54 42M45 32L54 43L63 32" fill="none" stroke="currentColor" stroke-dasharray="5 3" stroke-width="2"/></svg>
+      </div>
+      <div class="ui-grid"><div class="ui-box" style="border-style:dashed">Reading nook · 2</div><div class="ui-box" style="border-style:dashed">Office · 1</div></div>
+      <div class="ui-row"><span class="ui-key">Tap lamp</span><span>Ideas · 1</span></div>
+    </div>
+  risk: "The lamp stays in Ideas if the shopper cannot keep a finger pressed all the way to the drop zone."
+
+- id: state-hover-content
+  title: "Keep the fabric card open across the edge"
+  lead: "A shopper moves from a sofa’s fabric swatch into its popover to read the cleaning instructions."
+  do: |-
+    <div class="sample ui">
+      <b>Alder sofa · fabrics</b>
+      <div class="ui-stack" style="gap:0">
+        <div class="ui-line"><span class="ui-toggle ui-focus" style="background:#d9bf97;color:var(--ink)">Flax</span><span class="ui-toggle" style="background:#d6e0ce">Sage</span></div>
+        <div class="ui-box ui-stack" style="box-shadow:0 5px 12px #45261324">
+          <div class="ui-row"><b>Flax · linen</b><span class="ui-key">Esc</span></div>
+          <span>Blot with a dry cloth. Do not rub.</span>
+          <div class="ui-line"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M1 1L17 13L10 14L14 20L10 21L6 15L1 20Z" fill="currentColor"/></svg><u>Full care guide</u></div>
+        </div>
+      </div>
+      <div class="ui-box ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">After Esc</span>
+        <div class="ui-line"><span class="ui-toggle ui-focus" style="background:#d9bf97;color:var(--ink)">Flax</span><span class="ui-toggle" style="background:#d6e0ce">Sage</span></div>
+        <div class="ui-row"><b>Flax · $860</b><span class="ui-action">Add to Bag</span></div>
+      </div>
+    </div>
+  why: "The card stays open as the pointer enters it, and Escape uncovers the price without moving focus."
+  avoid: |-
+    <div class="sample ui">
+      <b>Alder sofa · fabrics</b>
+      <div class="ui-line"><span class="ui-field" style="background:#d9bf97">Flax</span><span class="ui-field" style="background:#d6e0ce">Sage</span></div>
+      <div class="ui-box ui-stack"><b>Flax · linen</b><span>Blot with a dry cloth. Do not rub.</span><u>Full care guide</u></div>
+      <div class="ui-line"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M1 1L17 13L10 14L14 20L10 21L6 15L1 20Z" fill="currentColor"/></svg><span class="ui-sub">Pointer leaves Flax ↓</span></div>
+      <div class="ui-box ui-stack"><div class="ui-line"><span class="ui-field" style="background:#d9bf97">Flax</span><span class="ui-field" style="background:#d6e0ce">Sage</span></div><div class="ui-row"><b>Flax · $860</b><span class="ui-action">Add to Bag</span></div></div>
+    </div>
+  risk: "The guide link disappears the moment the pointer leaves the swatch to reach it."
+
+- id: state-forms
+  title: "Explain what fits on the towel"
+  lead: "A shopper orders a Linen towel and types a four-letter name into the monogram field."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Linen towel</b><span>$16</span></div>
+      <div class="ui-panel ui-stack"><b>Monogram · required</b><span>Use 1–3 letters, A–Z.</span><span class="ui-field">&nbsp;</span><span class="ui-action">Preview stitching</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">After Preview stitching</span>
+        <b>Monogram · required</b>
+        <span class="ui-field" style="border-color:var(--red)">NORA</span>
+        <span class="ui-bad">Monogram has 4 letters. Shorten it to 3 or fewer, such as NR.</span>
+        <span class="ui-action">Preview stitching</span>
+      </div>
+    </div>
+  why: "The shopper sees the limit before typing and can shorten NORA right where Preview flags it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Linen towel</b><span>$16</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-field ui-sub">Monogram</span><span class="ui-action">Preview stitching</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">After Preview stitching</span>
+        <span class="ui-bad">Unable to preview</span>
+        <span class="ui-field" style="border-color:var(--red)">NORA</span>
+        <span class="ui-action">Preview stitching</span>
+      </div>
+    </div>
+  risk: "Typing erases the only label, and the failed preview gives no clue that the fourth letter is the problem."
+
+- id: state-ime-composition
+  title: "Let Enter choose the recipient’s name"
+  lead: "A shopper uses a Japanese input method to write Hana’s name as 華 on a gift tag."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Gift tag · Dune mug</div>
+      <div class="ui-stack">
+        <b>To</b>
+        <span class="ui-field" lang="ja"><u>はな</u></span>
+        <div class="ui-line" lang="ja"><span class="ui-box">花</span><span class="ui-action">華</span><span class="ui-box">鼻</span></div>
+      </div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <span class="ui-label">After Enter</span>
+        <b>To</b>
+        <span class="ui-field ui-focus" lang="ja">華<span style="border-left:2px solid var(--blue)"></span></span>
+        <span class="ui-action">Save tag</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After Save tag</span><b>To <span lang="ja">華</span></b></div>
+    </div>
+  why: "Enter inserts 華 once and leaves the tag editable until the shopper chooses Save tag."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Gift tag · Dune mug</div>
+      <div class="ui-stack" lang="ja"><span class="ui-field"><u>はな</u></span><div class="ui-line"><span class="ui-box">花</span><span class="ui-action">華</span><span class="ui-box">鼻</span></div></div>
+      <div class="ui-line"><span class="ui-key">Enter</span><span>Tag saved</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Bag · gift wrap</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>To はな</b></div><span class="ui-tag">Edit tag</span></div>
+    </div>
+  risk: "The form saves the phonetic spelling はな before the input method can commit the chosen character."
+
+- id: state-input-normalization
+  title: "Keep every character on the door plate"
+  lead: "A customer orders a brass plate for unit 007b and reopens the saved design before paying."
+  do: |-
+    <div class="sample ui">
+      <b>Brass door plate</b>
+      <div class="ui-stack">
+        <b>Unit · typed or pasted</b>
+        <span class="ui-field ui-mono">007b</span>
+        <span class="ui-action">Save design</span>
+      </div>
+      <div class="ui-line"><span class="ui-label">Submitted</span><b class="ui-mono">007b</b></div>
+      <div class="ui-stack"><span class="ui-label">Reopened · engraving proof</span><div class="ui-row ui-box" style="background:#e6c889;color:#442f15;border:3px double #73521e"><span aria-hidden="true">•</span><b style="font:600 2rem Georgia,serif">007b</b><span aria-hidden="true">•</span></div></div>
+    </div>
+  why: "The saved proof retains both leading zeros and the lowercase b whichever way the customer enters the unit."
+  avoid: |-
+    <div class="sample ui">
+      <b>Brass door plate</b>
+      <div class="ui-grid"><div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field ui-mono">007b</span></div><div class="ui-stack"><span class="ui-label">Pasted</span><span class="ui-field ui-mono">007b</span></div></div>
+      <div class="ui-row"><span class="ui-action">Save design</span><span class="ui-mono">007b</span></div>
+      <div class="ui-stack"><span class="ui-label">Reopened · engraving proof</span><div class="ui-row ui-box" style="background:#e6c889;color:#442f15;border:3px double #73521e"><span>•</span><b style="font:600 2rem Georgia,serif">7B</b><span>•</span></div></div>
+    </div>
+  risk: "The store silently turns 007b into 7B, so the finished plate would not match the customer’s unit."
+
+- id: state-accessible-authentication
+  title: "Accept a pasted code at Checkout"
+  lead: "A returning customer signs in with a saved password and receives a six-digit code by text."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · sign in</div>
+      <div class="ui-stack"><b>1 · Password</b><div class="ui-row ui-field"><span>••••••••••</span><span class="ui-tag">Autofilled</span></div></div>
+      <div class="ui-panel ui-stack">
+        <b>2 · Text code</b>
+        <span class="ui-field ui-mono" style="letter-spacing:.3em">••••••</span>
+        <span class="ui-sub">6 digits pasted</span>
+        <span class="ui-action">Verify code</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">After verification</span>
+        <div class="ui-row"><b class="ui-good">Signed in</b><u>Delivery →</u></div>
+      </div>
+    </div>
+  why: "The customer can use the password manager and paste the entire text code without transcribing it."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · sign in</div>
+      <div class="ui-stack"><b>Password</b><div class="ui-row ui-field"><span>••••••••••</span><span class="ui-tag">Autofilled</span></div></div>
+      <div class="ui-panel ui-stack"><b>Text code · 6 digits</b><span class="ui-tag">Paste code ↓</span>
+        <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px"><span class="ui-field">&nbsp;</span><span class="ui-field"></span><span class="ui-field"></span><span class="ui-field"></span><span class="ui-field"></span><span class="ui-field"></span></div>
+        <span class="ui-bad">Paste blocked. Type each digit.</span>
+      </div>
+      <span class="ui-sub">Waiting for code</span>
+    </div>
+  risk: "The second step blocks paste and leaves no way past verification without copying the digits by hand."
+
+- id: state-redundant-entry
+  title: "Carry the delivery address into billing"
+  lead: "A shopper uses the same address for the parcel and the invoice during one checkout."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack"><span class="ui-label">1 · Delivery address</span><b>48 Cedar Lane</b><span>Salem, OR 97301</span></div>
+      <div class="ui-bar">2 · Billing address</div>
+      <div class="ui-panel ui-stack"><span class="ui-toggle is-on">✓ Same as delivery</span><b>48 Cedar Lane</b><span>Salem, OR 97301</span><u>Use a different address</u></div>
+      <span class="ui-action">Review order</span>
+    </div>
+  why: "The shopper can check the copied address at a glance and change it only if the invoice goes elsewhere."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">1 · Delivery</span><span class="ui-field">48 Cedar Lane</span><span class="ui-field">Salem, OR 97301</span></div>
+      <div class="ui-bar">2 · Billing address</div>
+      <div class="ui-stack"><b>Street</b><span class="ui-field">84 Cedar Lane</span><b>City, state and ZIP</b><span class="ui-field">Salem, OR 97301</span></div>
+      <span class="ui-action">Review order</span>
+    </div>
+  risk: "Retyping the same street swaps 48 for 84 and puts a different address on the invoice."
+
+- id: state-input-preservation
+  title: "Keep the gift note, clear the PIN"
+  lead: "The gift card service goes offline before a shopper’s $24 payment for a birthday mug can be sent."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Dune mug</b><b>$24</b></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Before payment</span>
+        <span>Note: Cheers to 30!</span><span>Wrap: Copper</span><span>Gift card PIN: ••••</span>
+      </div>
+      <div class="ui-stack">
+        <b class="ui-bad">Gift card service offline. Nothing charged.</b>
+        <b>Gift note</b><span class="ui-field">Cheers to 30!</span>
+        <b>Wrap</b><span class="ui-field">Copper ▾</span>
+        <b>Gift card PIN</b><span class="ui-field">&nbsp;</span>
+        <span class="ui-sub">Re-enter your PIN when service returns.</span>
+        <span class="ui-action">Retry $24 payment</span>
+      </div>
+    </div>
+  why: "The note and wrap stay editable, and the empty PIN field tells the shopper exactly what to enter again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Dune mug · $24</b><span class="ui-tag">Pay with gift card</span></div>
+      <div class="ui-box ui-stack"><span>Note: Cheers to 30!</span><span>Wrap: Copper</span><span>PIN: ••••</span></div>
+      <b class="ui-bad">Gift card service offline. Nothing charged.</b>
+      <div class="ui-stack"><b>Gift note</b><span class="ui-field">&nbsp;</span><b>Wrap</b><span class="ui-field">None ▾</span><b>Gift card PIN</b><span class="ui-field">••••</span><span class="ui-sub">PIN saved for retry</span></div>
+      <span class="ui-action">Retry $24 payment</span>
+    </div>
+  risk: "Retry would send an unwrapped mug with no birthday note, yet the shop has kept the secret PIN."

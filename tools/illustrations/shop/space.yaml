@@ -1,0 +1,484 @@
+- id: space-grid
+  title: "Space the parcel trail in whole device pixels"
+  lead: "Follow order 813 from packing to delivery. At 175% display scale, count the pixels between the first two bars."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Order 813</b><span class="ui-tag">In transit</span></div>
+      <div class="ui-stack">
+        <div class="ui-stack" aria-hidden="true" style="grid-template-columns:repeat(3,1fr);height:12px;gap:4px">
+          <i style="background:var(--blue)"></i><i style="background:var(--blue)"></i><i style="background:var(--muted)"></i>
+        </div>
+        <div class="ui-stack ui-sub" style="grid-template-columns:1fr auto 1fr"><span>Packed</span><b>In transit</b><span style="text-align:right">Delivered</span></div>
+      </div>
+      <span class="ui-label">First gap · 175%</span>
+      <svg class="ui-plot" viewBox="0 0 216 76" role="img" aria-label="Magnified gap from Packed to In transit: seven whole device-pixel columns between the bars.">
+        <path fill="var(--blue)" d="M0 0H48V48H0ZM132 0H216V48H132Z"/>
+        <path stroke="#a3afc2" fill="none" d="M0 0H216V48H0ZM0 12H216M0 24H216M0 36H216M12 0V48M24 0V48M36 0V48M48 0V48M60 0V48M72 0V48M84 0V48M96 0V48M108 0V48M120 0V48M132 0V48M144 0V48M156 0V48M168 0V48M180 0V48M192 0V48M204 0V48"/>
+        <path stroke="currentColor" stroke-width="2" d="M48 52V72M132 52V72M48 64H132"/>
+      </svg>
+      <div class="ui-row ui-mono"><span>4 CSS px</span><b>7 device px</b></div>
+    </div>
+  why: "One 4 CSS px grid step spans 7 device pixels at 175% and a whole number at every other supported scale."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Order 813</b><span class="ui-tag">In transit</span></div>
+      <div class="ui-stack">
+        <div class="ui-stack" aria-hidden="true" style="grid-template-columns:repeat(3,1fr);height:12px;gap:6px">
+          <i style="background:var(--blue)"></i><i style="background:var(--blue)"></i><i style="background:var(--muted)"></i>
+        </div>
+        <div class="ui-stack ui-sub" style="grid-template-columns:1fr auto 1fr"><span>Packed</span><b>In transit</b><span style="text-align:right">Delivered</span></div>
+      </div>
+      <span class="ui-label">First gap · 175%</span>
+      <svg class="ui-plot" viewBox="0 0 216 76" role="img" aria-label="Magnified gap from Packed to In transit: ten whole device-pixel columns and half of the eleventh.">
+        <path fill="var(--blue)" d="M0 0H48V48H0ZM174 0H216V48H174Z"/>
+        <path stroke="#a3afc2" fill="none" d="M0 0H216V48H0ZM0 12H216M0 24H216M0 36H216M12 0V48M24 0V48M36 0V48M48 0V48M60 0V48M72 0V48M84 0V48M96 0V48M108 0V48M120 0V48M132 0V48M144 0V48M156 0V48M168 0V48M180 0V48M192 0V48M204 0V48"/>
+        <path stroke="currentColor" stroke-width="2" d="M48 52V72M174 52V72M48 64H174"/>
+      </svg>
+      <div class="ui-row ui-mono"><span>6 CSS px</span><b>10½ device px</b></div>
+    </div>
+  risk: "At 175%, the 6 CSS px gap spans 10½ device pixels. If one edge lands on a pixel boundary, the other falls halfway through a pixel."
+  variants:
+    - key: growing-label
+      title: "Let the collection label grow past the grid"
+      lead: "Find the pickup gate on the German version of a collection pass."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>Order 624</b><span class="ui-tag">Ready</span></div>
+          <div class="ui-panel ui-stack" lang="de" style="justify-self:center;width:144px;max-width:100%;padding:12px;gap:8px">
+            <b style="min-height:24px;line-height:1.5">Abholung am Nordtor</b>
+            <span class="ui-mono">Code 8624</span>
+          </div>
+          <span class="ui-sub">Label height · 24 px minimum</span>
+        </div>
+      why: "At default size, two 21 px lines need 42 px. The label can grow off the 4 px grid while the 12 px padding and 8 px gap stay on it."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-row"><b>Order 624</b><span class="ui-tag">Ready</span></div>
+          <div class="ui-panel ui-stack" lang="de" style="justify-self:center;width:144px;max-width:100%;padding:12px;gap:8px">
+            <b style="height:24px;line-height:1.5">Abholung am…</b>
+            <span class="ui-mono">Code 8624</span>
+          </div>
+          <span class="ui-sub">Label height · 24 px fixed</span>
+        </div>
+      risk: "Forcing the label into a 24 px row drops “Nordtor”, the only clue to use the north gate."
+
+- id: space-proximity-ratio
+  title: "Leave a clear break between deliveries"
+  lead: "Check whether the lamp arrives on the same day as the mugs."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Delivery</b><span class="ui-sub">2 parcels</span></div>
+      <div class="ui-stack" style="gap:24px">
+        <div class="ui-panel ui-line" style="padding:16px;gap:8px">
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+          <div class="ui-stack"><b>Tuesday</b><span>2 × Dune mug</span></div>
+        </div>
+        <div class="ui-panel ui-line" style="padding:16px;gap:8px">
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <div class="ui-stack"><b>Friday</b><span>1 × Arc lamp</span></div>
+        </div>
+      </div>
+    </div>
+  why: "The 24 px break between Tuesday and Friday is 1½ times the 16 px inset around each parcel’s contents."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Delivery</b><span class="ui-sub">2 parcels</span></div>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-panel ui-line" style="padding:16px;gap:8px">
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+          <div class="ui-stack"><b>Tuesday</b><span>2 × Dune mug</span></div>
+        </div>
+        <div class="ui-panel ui-line" style="padding:16px;gap:8px">
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <div class="ui-stack"><b>Friday</b><span>1 × Arc lamp</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "The parcels get just 8 px between them, half the space inside either card."
+
+- id: space-alignment-axes
+  title: "Line up the cents on the receipt"
+  lead: "Check that the towel and gift wrap were included in a $68 charge."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Receipt</b><span class="ui-tag">Paid</span></div>
+      <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline">
+        <span>2 × Dune mug</span><span class="ui-mono" style="text-align:right">$48.00</span>
+        <span>Linen towel</span><span class="ui-mono" style="text-align:right">$16.00</span>
+        <span>Gift wrap</span><span class="ui-mono" style="text-align:right">$4.00</span>
+      </div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:12px"><b>Total</b><b class="ui-mono">$68.00</b></div>
+    </div>
+  why: "Your eye can follow one edge from the $48 mug line down to the total."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Receipt</b><span class="ui-tag">Paid</span></div>
+      <div class="ui-row"><span>2 × Dune mug</span><span class="ui-mono">$48.00</span></div>
+      <div class="ui-row" style="margin:0 40px 0 16px"><span>Linen towel</span><span class="ui-mono">$16.00</span></div>
+      <div class="ui-row"><span>Gift wrap</span><span class="ui-mono">$4.00</span></div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:12px"><b>Total</b><b class="ui-mono">$68.00</b></div>
+    </div>
+  risk: "Scanning down the price column skips the towel’s $16 charge."
+
+- id: space-no-overlap
+  title: "Route plain orders past the gift bench"
+  lead: "After moving the gift bench on a packing diagram, trace the path of an unwrapped order."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Packing flow</b>
+      <div class="ui-line ui-sub"><span style="border-top:3px solid var(--blue);width:24px"></span>Plain<span style="border-top:2px dashed var(--muted);width:24px"></span>Gift</div>
+      <svg class="ui-plot" role="img" aria-label="The solid route goes above Gift wrap from Pick to Pack. Only the dashed route enters Gift wrap." viewBox="0 0 218 140">
+        <path d="M27 51V18H191V48" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M185 41L191 52L197 41Z" fill="var(--blue)"/>
+        <path d="M27 89V123H88V91M130 89V123H191V91" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 3"/>
+        <path d="M83 98L88 88L93 98ZM186 98L191 88L196 98Z" fill="var(--muted)"/>
+        <g fill="#f9e9dc" stroke="var(--blue)"><rect x="2" y="52" width="50" height="36" rx="6"/><rect x="65" y="52" width="88" height="36" rx="6"/><rect x="166" y="52" width="50" height="36" rx="6"/></g>
+        <g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="27" y="75">Pick</text><text x="109" y="75">Gift wrap</text><text x="191" y="75">Pack</text></g>
+      </svg>
+    </div>
+  why: "The solid line makes it clear that a plain order goes straight from Pick to Pack."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Packing flow</b>
+      <div class="ui-line ui-sub"><span style="border-top:3px solid var(--blue);width:24px"></span>Plain<span style="border-top:2px dashed var(--muted);width:24px"></span>Gift</div>
+      <svg class="ui-plot" role="img" aria-label="The solid route from Pick to Pack disappears behind Gift wrap, which also receives the dashed route." viewBox="0 0 218 140">
+        <path d="M52 70H162" stroke="var(--blue)" stroke-width="3"/>
+        <path d="M156 64L166 70L156 76Z" fill="var(--blue)"/>
+        <path d="M27 89V123H88V91M130 89V123H191V91" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 3"/>
+        <path d="M83 98L88 88L93 98ZM186 98L191 88L196 98Z" fill="var(--muted)"/>
+        <g fill="#f9e9dc" stroke="var(--blue)"><rect x="2" y="52" width="50" height="36" rx="6"/><rect x="65" y="52" width="88" height="36" rx="6"/><rect x="166" y="52" width="50" height="36" rx="6"/></g>
+        <g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="27" y="75">Pick</text><text x="109" y="75">Gift wrap</text><text x="191" y="75">Pack</text></g>
+      </svg>
+    </div>
+  risk: "The line behind Gift wrap makes it look as though even plain orders stop there."
+
+- id: space-card-height
+  title: "Let a long product name carry its price along"
+  lead: "Compare the prices of two favourites after a seller adds the cushion colour to its name."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:12px;line-height:1.3;min-height:16px">Tableware</span>
+        <b style="font-size:16px;line-height:1.5">Dune mug</b>
+        <span style="min-height:20px">Terracotta · $24</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label" style="font-size:12px;line-height:1.3;min-height:16px">Textiles</span>
+        <b style="font-size:16px;line-height:1.5">Embroidered cushion cover in midnight blue</b>
+        <span style="min-height:20px">45 cm · $36</span>
+      </div>
+    </div>
+  why: "The mug’s three rows, gaps and padding total 92 px at default size. Another 24 px line keeps the cushion’s $36 price in view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="height:92px;overflow:hidden;grid-auto-rows:max-content">
+        <span class="ui-label" style="font-size:12px;line-height:1.3;min-height:16px">Tableware</span>
+        <b style="font-size:16px;line-height:1.5">Dune mug</b>
+        <span style="min-height:20px">Terracotta · $24</span>
+      </div>
+      <div class="ui-panel ui-stack" style="height:92px;overflow:hidden;grid-auto-rows:max-content">
+        <span class="ui-label" style="font-size:12px;line-height:1.3;min-height:16px">Textiles</span>
+        <b style="font-size:16px;line-height:1.5">Embroidered cushion cover in midnight blue</b>
+        <span style="min-height:20px">45 cm · $36</span>
+      </div>
+    </div>
+  risk: "Locking both cards to 92 px cuts off the second price as soon as the name wraps."
+
+- id: space-aspect-ratio
+  title: "Run the order trail down the phone"
+  lead: "Fit all four milestones on a narrow tracking screen to see how far an order has travelled."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="justify-self:center;width:178px;max-width:100%;padding:8px">
+        <div class="ui-row"><b>Order 547</b><span class="ui-tag">Fit</span></div>
+        <svg class="ui-plot" role="img" aria-label="Four full-size steps run down the screen: Paid, Packed, Shipped and Delivered." viewBox="0 0 160 218">
+          <path d="M80 37V181" stroke="var(--blue)" stroke-width="3"/>
+          <g fill="#f9e9dc"><rect x="8" y="1" width="144" height="36" rx="6"/><rect x="8" y="61" width="144" height="36" rx="6"/><rect x="8" y="121" width="144" height="36" rx="6"/><rect x="8" y="181" width="144" height="36" rx="6" fill="var(--blue)"/></g>
+          <g text-anchor="middle" font-size="16" fill="currentColor" font-weight="700"><text x="80" y="25">Paid</text><text x="80" y="85">Packed</text><text x="80" y="145">Shipped</text><text x="80" y="205" fill="white">Delivered</text></g>
+        </svg>
+      </div>
+    </div>
+  why: "Stacking the stops uses the height of the screen and keeps every label at 16 px."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="justify-self:center;width:178px;max-width:100%;padding:8px">
+        <div class="ui-row"><b>Order 547</b><span class="ui-tag">Fit</span></div>
+        <svg class="ui-plot" role="img" aria-label="The same four steps shrunk into one tiny horizontal strip across the tall screen." viewBox="0 0 160 218">
+          <g transform="translate(0 104.5) scale(.2469)">
+            <path d="M144 18H504" stroke="var(--blue)" stroke-width="3"/>
+            <g fill="#f9e9dc"><rect width="144" height="36" rx="6"/><rect x="168" width="144" height="36" rx="6"/><rect x="336" width="144" height="36" rx="6"/><rect x="504" width="144" height="36" rx="6" fill="var(--blue)"/></g>
+            <g text-anchor="middle" font-size="16" fill="currentColor" font-weight="700"><text x="72" y="24">Paid</text><text x="240" y="24">Packed</text><text x="408" y="24">Shipped</text><text x="576" y="24" fill="white">Delivered</text></g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  risk: "Fitting the same trail across the screen shrinks Delivered to about 4 px and wastes the height."
+
+- id: space-zones
+  title: "Keep the price editor in its place"
+  lead: "Switch from the mug to the lamp in the seller catalogue to check their listed prices."
+  do: |-
+    <div class="sample ui" style="gap:4px">
+      <span class="ui-label">Before</span>
+      <div class="ui-box ui-stack">
+        <div class="ui-line"><b><u>Products</u></b><span>Orders</span></div>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-stack"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug</b></div>
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Price</span><span class="ui-field">$24</span></div>
+        </div>
+        <span class="ui-sub">Published</span>
+      </div>
+      <span class="ui-label" style="margin-top:12px">After switching products</span>
+      <div class="ui-box ui-stack">
+        <div class="ui-line"><b><u>Products</u></b><span>Orders</span></div>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-stack"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b></div>
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Price</span><span class="ui-field">$68</span></div>
+        </div>
+        <span class="ui-sub">Draft saved</span>
+      </div>
+    </div>
+  why: "Price stays beside the product, with catalogue tabs above and publication status below."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-line"><span class="ui-tag">Products</span><span>Orders</span></div>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-stack"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug</b></div>
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Price</span><span class="ui-field">$24</span></div>
+        </div>
+        <span class="ui-sub">Published</span>
+      </div>
+      <div class="ui-box ui-stack">
+        <span class="ui-sub">Draft saved</span>
+        <div class="ui-grid" style="align-items:center">
+          <div class="ui-panel ui-stack" style="padding:8px"><span class="ui-label">Price</span><span class="ui-field">$68</span></div>
+          <div class="ui-stack"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b></div>
+        </div>
+        <div class="ui-line"><span class="ui-tag">Products</span><span>Orders</span></div>
+      </div>
+    </div>
+  risk: "Opening a draft flips the editor and sends the catalogue tabs to the bottom."
+
+- id: space-soft-keyboard
+  title: "Leave room to sign the gift note"
+  lead: "Open the phone keyboard and sign Mia’s card. Rotate the phone, then dismiss the keyboard and check that the signature is still there."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug</b></div>
+      <svg class="ui-plot" viewBox="0 0 204 244" role="img" aria-label="Both lines of the birthday note, the caret after Jo and the Save note button fit above the letter keys.">
+        <g fill="currentColor" font-size="15">
+          <text x="6" y="18" font-weight="600">Gift note</text>
+          <rect x="4" y="28" width="196" height="60" rx="6" fill="white" stroke="var(--blue)" stroke-width="2"/>
+          <text x="14" y="52">Happy birthday,</text>
+          <text x="14" y="74" textLength="90" lengthAdjust="spacing">Mia! Love, Jo</text>
+          <path d="M107 58V78" stroke="var(--blue)" stroke-width="2"/>
+          <rect x="4" y="98" width="196" height="32" rx="6" fill="var(--blue)"/>
+          <text x="102" y="119" text-anchor="middle" font-weight="600" fill="white">Save note</text>
+        </g>
+        <rect y="140" width="204" height="104" rx="6" fill="#d2dae7"/>
+        <path d="M4 156H200M14 180H190M34 204H170" stroke="white" stroke-width="20" stroke-dasharray="16 4"/>
+        <rect x="54" y="218" width="96" height="20" rx="3" fill="white"/>
+        <g text-anchor="middle" fill="currentColor" font-size="14">
+          <text x="12 32 52 72 92 112 132 152 172 192" y="161">QWERTYUIOP</text>
+          <text x="22 42 62 82 102 122 142 162 182" y="185">ASDFGHJKL</text>
+          <text x="42 62 82 102 122 142 162" y="209">ZXCVBNM</text>
+          <text x="26" y="233">123</text><text x="102" y="233">Space</text><text x="177" y="233">Enter</text>
+        </g>
+      </svg>
+    </div>
+  why: "The gift options collapse as the keyboard opens. Jo can see the end of the note and reach Save note without closing the keyboard."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug</b></div>
+      <svg class="ui-plot" viewBox="0 0 204 244" role="img" aria-label="Gift wrapping options stay expanded. The letter keys cut through Jo’s signature and cover Save note.">
+        <rect width="204" height="56" rx="6" fill="var(--panel)"/>
+        <g fill="currentColor" font-size="15"><text x="10" y="22" font-weight="600">Gift wrap · $4</text><text x="10" y="43">Kraft paper · Red ribbon</text></g>
+        <g transform="translate(0 70)" fill="currentColor" font-size="15">
+          <text x="6" y="18" font-weight="600">Gift note</text>
+          <rect x="4" y="28" width="196" height="60" rx="6" fill="white" stroke="var(--blue)" stroke-width="2"/>
+          <text x="14" y="52">Happy birthday,</text>
+          <text x="14" y="74" textLength="90" lengthAdjust="spacing">Mia! Love, Jo</text>
+          <path d="M107 58V78" stroke="var(--blue)" stroke-width="2"/>
+          <rect x="4" y="98" width="196" height="32" rx="6" fill="var(--blue)"/>
+          <text x="102" y="119" text-anchor="middle" font-weight="600" fill="white">Save note</text>
+        </g>
+        <rect y="140" width="204" height="104" rx="6" fill="#d2dae7"/>
+        <path d="M4 156H200M14 180H190M34 204H170" stroke="white" stroke-width="20" stroke-dasharray="16 4"/>
+        <rect x="54" y="218" width="96" height="20" rx="3" fill="white"/>
+        <g text-anchor="middle" fill="currentColor" font-size="14">
+          <text x="12 32 52 72 92 112 132 152 172 192" y="161">QWERTYUIOP</text>
+          <text x="22 42 62 82 102 122 142 162 182" y="185">ASDFGHJKL</text>
+          <text x="42 62 82 102 122 142 162" y="209">ZXCVBNM</text>
+          <text x="26" y="233">123</text><text x="102" y="233">Space</text><text x="177" y="233">Enter</text>
+        </g>
+      </svg>
+    </div>
+  risk: "The wrapping details stay in view, but Jo can’t scroll far enough to check the signature or save the note."
+
+- id: space-scale
+  title: "Use the same spacing for both choices"
+  lead: "Choose a colour and a size for a linen robe."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Linen robe</b><b>$72</b></div>
+      <div class="ui-panel ui-stack" style="padding:16px;gap:16px">
+        <div class="ui-stack">
+          <span class="ui-label">Colour</span>
+          <div class="ui-line" style="gap:8px"><span class="ui-toggle is-on" style="padding:8px 12px">✓ Sand</span><span class="ui-toggle" style="padding:8px 12px">Sage</span></div>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">Size</span>
+          <div class="ui-line" style="gap:8px"><span class="ui-toggle" style="padding:8px 12px">S</span><span class="ui-toggle is-on" style="padding:8px 12px">✓ M</span><span class="ui-toggle" style="padding:8px 12px">L</span></div>
+        </div>
+      </div>
+    </div>
+  why: "Both rows use the shop’s xs gap (4 px) after the label and sm gap (8 px) between options."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Linen robe</b><b>$72</b></div>
+      <div class="ui-panel ui-stack" style="padding:13px;gap:11px">
+        <div class="ui-stack" style="gap:2px">
+          <span class="ui-label">Colour</span>
+          <div class="ui-line" style="gap:3px"><span class="ui-action">Sand</span><span class="ui-field" style="padding:8px 12px">Sage</span></div>
+        </div>
+        <div class="ui-stack" style="gap:19px">
+          <span class="ui-label">Size</span>
+          <div class="ui-line" style="gap:21px"><span class="ui-field" style="padding:8px 12px">S</span><span class="ui-action">M</span><span class="ui-field" style="padding:8px 12px">L</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "The colours almost touch at 3 px apart, while 21 px gaps scatter the sizes."
+
+- id: space-balance
+  title: "Give the locker directions room"
+  lead: "Find the right pickup bay inside Cedar Market before the collection window closes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Cedar Market</b><span class="ui-tag">By 6 pm</span></div>
+      <div class="ui-grid" style="grid-template-columns:56px minmax(0,1fr);gap:12px">
+        <div class="ui-panel ui-stack" style="align-content:start;text-align:center;padding:12px 4px"><span class="ui-label">Bay</span><b class="ui-value">07</b></div>
+        <div class="ui-stack" style="align-content:start"><b>East entrance</b><span>Take the lift to level two. The lockers face the bakery, just past the florist.</span></div>
+      </div>
+    </div>
+  why: "A narrow strip keeps bay 07 distinct and leaves most of the width for the route."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Cedar Market</b><span class="ui-tag">By 6 pm</span></div>
+      <div class="ui-grid" style="grid-template-columns:3fr 2fr;gap:12px">
+        <div class="ui-panel ui-stack" style="align-content:start;text-align:center;padding:12px 4px"><span class="ui-label">Bay</span><b class="ui-value">07</b></div>
+        <div class="ui-stack" style="align-content:start"><b>East entrance</b><span>Take the lift to level two. The lockers face the bakery, just past the florist.</span></div>
+      </div>
+    </div>
+  risk: "Two digits get most of the panel while the directions wrap every few words."
+
+- id: space-responsive-priority
+  title: "Keep checkout ahead of the extras"
+  lead: "Finish buying a mug as the bag panel narrows, with the option to add gift wrap."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Dune mug</b><span class="ui-label">Wide</span></div>
+        <div class="ui-line"><span>Free pickup</span><span>Gift wrap: Off</span></div>
+        <span class="ui-action">Checkout · $24</span>
+      </div>
+      <div class="ui-box ui-stack" style="width:92%">
+        <div class="ui-row"><b>Dune mug</b><span class="ui-label">Medium</span></div>
+        <div class="ui-line"><span>Free pickup</span><u>Gifts ›</u></div>
+        <span class="ui-action">Checkout · $24</span>
+      </div>
+      <div class="ui-box ui-stack" style="width:80%">
+        <div class="ui-row"><b>Dune mug</b><span class="ui-label">Narrow</span></div>
+        <u>Delivery &amp; gifts ›</u>
+        <span class="ui-action">Checkout · $24</span>
+      </div>
+    </div>
+  why: "Gift wrap folds away first, then pickup joins it under Delivery & gifts. Checkout stays visible throughout."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Dune mug</b><span class="ui-label">Wide</span></div>
+        <div class="ui-line"><span>Free pickup</span><span>Gift wrap: Off</span></div>
+        <span class="ui-action">Checkout · $24</span>
+      </div>
+      <div class="ui-box ui-stack" style="width:92%">
+        <div class="ui-row"><b>Dune mug</b><span class="ui-label">Medium</span></div>
+        <div class="ui-line"><span>Free pickup</span><span>Gift wrap: Off</span></div>
+        <span class="ui-tag">More ›</span>
+      </div>
+      <div class="ui-box ui-stack" style="width:80%">
+        <div class="ui-row"><b>Dune mug</b><span class="ui-label">Narrow</span></div>
+        <span>Free pickup</span><span>Gift wrap: Off</span>
+      </div>
+    </div>
+  risk: "The narrow bag still shows the wrapping preference but offers no way to pay."
+
+- id: space-device-orientation
+  title: "Let shoppers check in with the phone sideways"
+  lead: "At curbside pickup, show the collection code and tell the store you’ve arrived."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="width:138px;max-width:100%;min-height:174px;justify-self:center;place-items:center;align-content:space-evenly;border:3px solid var(--ink);border-radius:16px">
+        <b>Order 473</b><span class="ui-label">Pickup code</span><span class="ui-value">604 182</span><span class="ui-action">I’m here</span>
+      </div>
+      <div class="ui-box ui-line" style="width:216px;max-width:100%;min-height:112px;justify-self:center;justify-content:space-between;border:3px solid var(--ink);border-radius:16px">
+        <div class="ui-stack"><b>Order 473</b><span class="ui-label">Pickup code</span><span class="ui-value">604 182</span></div>
+        <span class="ui-action">I’m here</span>
+      </div>
+    </div>
+  why: "The code and I’m here fit in both orientations, even with the phone fixed in a car mount."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="width:138px;max-width:100%;min-height:174px;justify-self:center;place-items:center;align-content:space-evenly;border:3px solid var(--ink);border-radius:16px">
+        <b>Order 473</b><span class="ui-label">Pickup code</span><span class="ui-value">604 182</span><span class="ui-action">I’m here</span>
+      </div>
+      <div class="ui-box ui-stack" style="width:216px;max-width:100%;min-height:112px;justify-self:center;place-items:center;align-content:center;border:3px solid var(--ink);border-radius:16px;text-align:center">
+        <svg aria-hidden="true" width="52" height="40" viewBox="0 0 52 40" fill="none" stroke="var(--blue)" stroke-width="2.5"><rect x="18" y="3" width="19" height="34" rx="3"/><path d="M25 32H30M5 28Q1 12 13 7M4 6L13 7L11 16"/></svg>
+        <b>Rotate to portrait for pickup</b>
+      </div>
+    </div>
+  risk: "A shopper who can’t turn the phone can neither show the code nor check in."
+
+- id: space-mental-map
+  title: "Open the tea set without moving the gift box"
+  lead: "Expand a tea set on the stock map to see which items go into a gift box."
+  do: |-
+    <div class="sample ui">
+      <span class="ui-label">Stock map · Before</span>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="Gift box branches to Ribbon at top right and the selected Tea set directly below it.">
+        <rect width="218" height="140" rx="8" fill="#f7f5f2"/>
+        <path d="M90 47H108V24H126M108 47V69H126" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g fill="white" stroke="var(--muted)"><rect x="6" y="31" width="84" height="32" rx="6"/><rect x="126" y="8" width="86" height="32" rx="6"/></g>
+        <rect x="126" y="53" width="86" height="32" rx="6" fill="var(--blue)"/>
+        <g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="48" y="52">Gift box</text><text x="169" y="29">Ribbon</text><text x="169" y="74" fill="white">Tea set +</text></g>
+      </svg>
+      <span class="ui-label">Tea set expanded</span>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="All three positions are unchanged. Mug and Teapot branch below the selected Tea set.">
+        <rect width="218" height="140" rx="8" fill="#f7f5f2"/>
+        <path d="M90 47H108V24H126M108 47V69H126M169 85V101M169 93H48V101" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g fill="white" stroke="var(--muted)"><rect x="6" y="31" width="84" height="32" rx="6"/><rect x="126" y="8" width="86" height="32" rx="6"/><rect x="6" y="101" width="84" height="32" rx="6"/><rect x="126" y="101" width="86" height="32" rx="6"/></g>
+        <rect x="126" y="53" width="86" height="32" rx="6" fill="var(--blue)"/>
+        <g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="48" y="52">Gift box</text><text x="169" y="29">Ribbon</text><text x="169" y="74" fill="white">Tea set −</text><text x="48" y="122">Mug</text><text x="169" y="122">Teapot</text></g>
+      </svg>
+    </div>
+  why: "Mug and Teapot fill the space below. The selected set, its box and the ribbon stay exactly where you found them."
+  avoid: |-
+    <div class="sample ui">
+      <span class="ui-label">Stock map · Before</span>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="Gift box branches to Ribbon at top right and the selected Tea set directly below it.">
+        <rect width="218" height="140" rx="8" fill="#f7f5f2"/>
+        <path d="M90 47H108V24H126M108 47V69H126" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g fill="white" stroke="var(--muted)"><rect x="6" y="31" width="84" height="32" rx="6"/><rect x="126" y="8" width="86" height="32" rx="6"/></g>
+        <rect x="126" y="53" width="86" height="32" rx="6" fill="var(--blue)"/>
+        <g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="48" y="52">Gift box</text><text x="169" y="29">Ribbon</text><text x="169" y="74" fill="white">Tea set +</text></g>
+      </svg>
+      <span class="ui-label">Tea set expanded</span>
+      <svg class="ui-plot" viewBox="0 0 218 140" role="img" aria-label="The selected Tea set jumps left. The box and ribbon shift to the right, with Mug and Teapot below.">
+        <rect width="218" height="140" rx="8" fill="#f7f5f2"/>
+        <path d="M128 24H49V53M170 40V53M49 85V101M49 93H169V101" fill="none" stroke="var(--muted)" stroke-width="2"/>
+        <g fill="white" stroke="var(--muted)"><rect x="128" y="8" width="84" height="32" rx="6"/><rect x="126" y="53" width="86" height="32" rx="6"/><rect x="6" y="101" width="84" height="32" rx="6"/><rect x="126" y="101" width="86" height="32" rx="6"/></g>
+        <rect x="6" y="53" width="86" height="32" rx="6" fill="var(--blue)"/>
+        <g text-anchor="middle" font-size="15" font-weight="600" fill="currentColor"><text x="170" y="29">Gift box</text><text x="169" y="74">Ribbon</text><text x="49" y="74" fill="white">Tea set −</text><text x="48" y="122">Mug</text><text x="169" y="122">Teapot</text></g>
+      </svg>
+    </div>
+  risk: "Ribbon takes the set’s old spot, so another click there targets the wrong item."

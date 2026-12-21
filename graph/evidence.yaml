@@ -1,0 +1,981 @@
+# Why a rule holds. Each mechanism or source appears once; rules point at it.
+#   kind    principle | empirical | standard | heuristic  (a rule's basis is computed from these;
+#           a rule with no evidence at all is a convention)
+#   scope   what the source does NOT support; required for empirical and heuristic records
+#   verify  an unresolved citation question, not a known limitation; absence is not certification
+
+# --- Seeing and reading -----------------------------------------------------
+- id: visual-angle
+  kind: principle
+  claim: "A centred physical height h viewed head-on at distance d subtends 2 * atan(h / (2d)). The profile converts this angle for one CSS pixel to degrees and scales it linearly for small text angles."
+  scope: "A model, not a device measurement. CSS reference pixels do not establish physical pixel size, zoom, viewing distance or actual glyph height."
+  cite: "Geometry; [W3C CSS Values, reference pixel](https://www.w3.org/TR/css-values-4/#reference-pixel)"
+- id: legge-bigelow-2011
+  kind: empirical
+  claim: "Reading rate varied with angular print size in scanned text. The later review places fluent reading for normally sighted readers at roughly 0.2–2° of x-height."
+  scope: "A reading-speed range, not a CSS minimum, cap-height rule, guarantee for low vision or test of label recognition, transcription or comprehension."
+  cite: "[Legge et al. (1985)](https://pubmed.ncbi.nlm.nih.gov/4013091/); [Legge & Bigelow (2011), review](https://doi.org/10.1167/11.5.8)"
+- id: dobres-2016
+  kind: empirical
+  claim: "Glance-reading thresholds differed between the two typefaces tested and varied with size, polarity and age."
+  scope: "The study did not isolate aperture shape or rank entire typeface families."
+  cite: "[Dobres et al. (2016), Ergonomics](https://doi.org/10.1080/00140139.2015.1137637)"
+- id: arditi-cho-2005
+  kind: empirical
+  claim: "Varying serif size in the tested lowercase fonts had little effect on size thresholds and no detected effect on reading speed."
+  scope: "Varying serifs in these fonts does not compare all serif and sans-serif faces or establish which face works best for UI labels."
+  cite: "[Arditi & Cho (2005), Vision Research](https://doi.org/10.1016/j.visres.2005.06.013)"
+- id: arditi-cho-2007
+  kind: empirical
+  claim: "In one font, uppercase had a lower recognition-size threshold than lowercase. Its reading-speed advantage over mixed case was no longer apparent in the two normally sighted readers retested at a larger size."
+  scope: "Not a universal case ranking or evidence that cap height and x-height are interchangeable."
+  cite: "[Arditi & Cho (2007), Vision Research, experiments 1–3](https://pmc.ncbi.nlm.nih.gov/articles/PMC2016788/#F6)"
+- id: tinker-1963
+  kind: empirical
+  claim: "Readers were slower with all-capital passages than with conventional case in the print experiments reviewed."
+  scope: "Continuous reading in print, not recognition of short labels on a screen or a maximum length for capitals."
+  cite: "[Tinker (1963), Legibility of Print](https://gwern.net/doc/design/typography/1963-tinker-legibilityofprint.pdf)"
+- id: bernard-2013
+  kind: empirical
+  claim: "Excessive stroke boldness slowed reading in a word-at-a-time Courier task, especially in peripheral vision."
+  scope: "Not an optimal weight, hierarchy strategy or result for every font."
+  cite: "[Bernard et al. (2013)](https://pubmed.ncbi.nlm.nih.gov/23523572/)"
+- id: crowding
+  kind: empirical
+  claim: "Nearby letters can impair recognition, especially away from fixation."
+  scope: "Chung found no reading-speed gain beyond standard spacing in a word-at-a-time Courier task. Crowding does not prescribe a tracking or line-height value."
+  cite: "[Pelli et al. (2007)](https://doi.org/10.1167/7.2.20); [Chung (2002)](https://pubmed.ncbi.nlm.nih.gov/11923275/)"
+- id: atilgan-2020
+  kind: empirical
+  claim: "On small displays or with magnification, enlarging print can leave too few characters per line for a reader to sustain their maximum reading speed."
+  scope: "Tested reading speed across display formats and vision groups, not a minimum viewport width or a reason to restrict zoom."
+  cite: "[Atilgan et al. (2020)](https://pubmed.ncbi.nlm.nih.gov/33168745/)"
+- id: return-sweep
+  kind: empirical
+  claim: "Readers' eye movements back to the next line fell short more often with longer lines and less often with larger letters in the tested conditions."
+  scope: "Does not establish an optimal character count, margin alignment or line height."
+  cite: "[Vasilev et al. (2021)](https://pubmed.ncbi.nlm.nih.gov/33652273/)"
+- id: dyson-haselgrove-2001
+  kind: empirical
+  claim: "Comprehension was highest at 55 characters per line among the lengths tested by Dyson & Haselgrove. In another experiment long lines were read faster than very short ones but rated harder to read."
+  scope: "Reading speed, comprehension and preference are distinct outcomes. Neither study fixes a universal range."
+  cite: "[Dyson & Haselgrove (2001)](https://doi.org/10.1006/ijhc.2001.0458); [Dyson & Kipping (1998)](https://journals.uc.edu/index.php/vl/article/view/5671)"
+- id: alexander-2018
+  kind: empirical
+  claim: "Word length and letter composition can bias comparisons of font size when size encodes data."
+  scope: "No universal discrimination ratio or requirement for a geometric type or zoom scale."
+  cite: "[Alexander et al. (2018)](https://pubmed.ncbi.nlm.nih.gov/28692979/)"
+- id: treisman-gelade-1980
+  kind: empirical
+  claim: "A distinctive feature can guide search among distractors. Some combinations of features were also found efficiently."
+  scope: "Neither automatic pop-out nor strictly serial search is guaranteed. These tasks do not set an accent count or require a single focal point."
+  cite: "[Treisman & Gelade (1980)](https://pubmed.ncbi.nlm.nih.gov/7351125/); [Wolfe, Cave & Franzel (1989)](https://pubmed.ncbi.nlm.nih.gov/2527952/)"
+- id: mairena-2020
+  kind: empirical
+  claim: "When one mark was emphasised, time to locate it and prominence ratings varied with the technique and strength of emphasis, including colour difference and mark area."
+  scope: "Single targets in static visualisations, not repeated calls to action, a universal ordering of cues or an accent quota."
+  cite: "[Mairena et al. (2020), Graphics Interface, studies 1–2](https://graphicsinterface.org/proceedings/gi2020/gi2020-33/), [methods and results](https://graphicsinterface.org/wp-content/uploads/gi2020-33.pdf)"
+- id: rosenholtz-2007
+  kind: empirical
+  claim: "Image-based clutter measures correlated with search performance in complex scenes. A separate experiment suggested that colour variability matters for clutter."
+  scope: "Counting distinct accents in a region does not compute Feature Congestion. The study sets no palette limit and does not predict which control a person will find."
+  cite: "[Rosenholtz, Li & Nakano (2007), Measuring visual clutter](https://doi.org/10.1167/7.2.17)"
+- id: web-glance
+  kind: empirical
+  claim: "Viewers could classify web pages above chance after a brief glimpse. Viewing patterns also differed by task in ways not explained by simply reweighting visual features."
+  scope: "Recognising a page category is not finding the correct action. No universal time limit or prominence formula follows."
+  cite: "[Jahanian et al. (2018)](https://pubmed.ncbi.nlm.nih.gov/29774229/); [Betz et al. (2010)](https://pubmed.ncbi.nlm.nih.gov/20377292/)"
+- id: piepenbrock-2014
+  kind: empirical
+  claim: "Pupils were smaller and proofreading performance better with dark text on a light background in the tested displays."
+  scope: "Not a universal theme preference or a luminance target for dark-theme ink."
+  cite: "[Piepenbrock et al. (2014)](https://pubmed.ncbi.nlm.nih.gov/25135324/)"
+- id: icon-meaning
+  kind: empirical
+  claim: "How closely an icon represented its function predicted initial identification accuracy and speed; familiarity with the function mattered more for later accuracy. In a separate study, novices initially took longer and consulted help more with icons alone than with labelled buttons, but the gap narrowed with practice."
+  scope: "Neither study sets an ambiguity threshold or prescribes an icon grid or stroke weight. The button comparison does not establish that adding icons improves text labels."
+  cite: "[McDougall & Isherwood (2009), Tables 3–4](https://doi.org/10.3758/BRM.41.2.325): “Semantic distance was the strongest predictor of accuracy in the first block of trials”; [Wiedenbeck (1999), abstract](https://doi.org/10.1080/014492999119129): “Performance on the icon-only interface was much poorer in session 1, particularly in terms of time and help references”."
+- id: scharff-2000
+  kind: empirical
+  claim: "Background texture affected text search times at low text contrast but not at the higher contrasts tested. The effect varied with the spatial frequencies in the texture."
+  scope: "The tested textures and text contrasts do not establish a universal masking threshold, a required luminance step or a border specification."
+  cite: "[Scharff et al. (2000), Optics Express](https://doi.org/10.1364/OE.6.000081), [abstract](https://pubmed.ncbi.nlm.nih.gov/12238520/): “these background variations only affect readability when the text contrast is low”."
+
+# --- Reading charts and maps ------------------------------------------------
+- id: heer-bostock-2010
+  kind: empirical
+  claim: "When estimating one marked value as a percentage of another, participants were more accurate with positions on a common scale than with encoded lengths."
+  scope: "Tested proportional judgments, not every chart-reading task or the effect of matching axis ranges across separate views."
+  cite: "[Heer & Bostock (2010), CHI, experiment 1A](https://doi.org/10.1145/1753326.1753357), [p. 3, Methods and Results](https://hci.stanford.edu/publications/2010/crowd-perception/heer-chi2010.pdf): “position encoding still significantly outperformed length encoding.”"
+- id: correll-2020
+  kind: empirical
+  claim: "Greater y-axis truncation increased the perceived severity of changes in the tested bar and line charts. Marking the truncation on bar charts did not eliminate the effect."
+  scope: "Subjective severity ratings, not a consistent increase in numerical estimation error or a requirement that every quantitative axis include zero."
+  cite: "[Correll et al. (2020), CHI, experiments 1–3](https://doi.org/10.1145/3313831.3376222), [Figs. 6 and 8](https://www.tableau.com/sites/default/files/2023-01/CHI-truncation-embedded.pdf): “increased y-axis truncation results in increased perceived severity”."
+- id: golebiowska-coltekin-2022
+  kind: empirical
+  claim: "Participants consistently ordered the tested sequential colours, usually interpreting darker colours as more, but showed little agreement on rainbow colour order. Sequential schemes aided most quantitative map-reading tasks."
+  scope: "On these choropleth and isarithmic maps, rainbow colours were competitive for retrieving specific values. The study does not establish a universally best palette or isolate lightness from every other colour property."
+  cite: "[Gołębiowska & Çöltekin (2022), IEEE TVCG](https://doi.org/10.1109/TVCG.2020.3035823), [author abstract](https://content.ieeevis.org/year/2021/paper_v-tvcg-9249052.html): “there is little to no agreement in ordering of rainbow colors”."
+- id: schloss-2019
+  kind: empirical
+  claim: "Readers identified which side of a colour map represented more sightings faster when darker colours meant more and opacity appeared constant. With apparent opacity variation on dark backgrounds, the faster mapping reversed."
+  scope: "Response times for correct comparisons using the tested colour maps and legends, not a universal direction for lightness or an accuracy guarantee."
+  cite: "[Schloss et al. (2019), IEEE TVCG, experiment 2](https://doi.org/10.1109/TVCG.2018.2865147), [§4.2, Fig. 8](https://schlosslab.discovery.wisc.edu/wp-content/uploads/2018/09/SchlossGramazioSilvermanParkerWanginPress.pdf): “For color scales that appeared to vary in opacity on dark backgrounds […] RTs were faster for light-more encoding”."
+
+# --- Rendering and geometry -------------------------------------------------
+- id: stem-sampling
+  kind: principle
+  claim: "Under area sampling, a thin vertical stem may cover only part of each pixel column it touches, reducing its apparent contrast."
+  scope: "One device pixel is a local guardrail. Sampled outline widths cannot predict every glyph, hinting, rasteriser or fallback."
+  cite: "Rasterisation geometry"
+- id: font-metrics
+  kind: principle
+  claim: "Typographic ascent, descent and line gap describe recommended line spacing. Cap height and x-height describe letter heights relative to the baseline."
+  scope: "These metrics are font-specific, not bounds on all rendered ink, diacritics or fallback glyphs."
+  cite: "[OpenType OS/2 metrics](https://learn.microsoft.com/en-us/typography/opentype/spec/os2)"
+- id: swiss-modular-grid
+  kind: heuristic
+  claim: "The Swiss Style (International Typographic Style) used typographic grids. Josef Müller-Brockmann describes aligning text and pictures in modular grids of rows and columns."
+  scope: "A method of page composition, not proof of an optimal layout or a device-pixel spacing unit."
+  cite: "[Swiss National Library, The International Style](https://www.nb.admin.ch/en/the-international-style-1950-1970); [Müller-Brockmann, Grid Systems in Graphic Design (1981)](https://niggli.ch/en/products/rastersysteme-fur-die-visuelle-gestaltung), [The Typographic Grid](https://www.neugraphic.com/muller-brockmann/muller-brockmann-text2.html)"
+- id: mcmanus-2010
+  kind: empirical
+  claim: "Preferences for rectangle proportions were weak across the group but strong and varied among individuals."
+  scope: "The golden ratio (φ ≈ 1.618, long side / short side) is one candidate proportion, not a universal standard of beauty or a type scale."
+  cite: "[McManus, Cook & Hunt (2010), Beyond the Golden Section and Normative Aesthetics](https://doi.org/10.1037/a0017316)"
+- id: amirshahi-2014
+  kind: empirical
+  claim: "Photograph beauty ratings correlated weakly with viewers’ judgements of rule-of-thirds placement and not with computed scores."
+  scope: "Placing a subject on a line dividing the width or height into thirds, or at an intersection, is an option. These ratings do not establish where to put a control."
+  cite: "[Amirshahi et al. (2014), Evaluating the Rule of Thirds in Photographs and Paintings, Fig. 1 and abstract](https://doi.org/10.1163/22134913-00002024)"
+- id: timpany-2018
+  kind: empirical
+  claim: "In paired comparisons, readers rated headings with both bold weight and increased size easier to identify than bold alone."
+  scope: "Perceived ease did not guarantee faster search for slower readers. No minimum size step follows."
+  cite: "[Timpany (2018), Typographic Emphasis of Headings, studies 2 and 3](https://hdl.handle.net/10289/12091)"
+- id: nng-f-scanning
+  kind: empirical
+  claim: "Eye tracking sometimes showed F-shaped scanning when people sought facts in dense left-to-right prose: more fixations near the top and at line starts. A mirrored example appeared in Arabic."
+  scope: "One pattern among several in the text area, not a navigation rule. An aggregate heatmap cannot show an individual’s fixation sequence."
+  cite: "[Nielsen (2006), original eyetracking study](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content-discovered/); [Pernice (2017), tasks and gaze replays](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content/)"
+- id: z-pattern
+  kind: heuristic
+  claim: "The Z-pattern proposes placing cues across the top, diagonally down to the left, then across the bottom of a left-to-right layout."
+  scope: "A composition to test, not evidence of a gaze path or a prescribed reading or focus order."
+  cite: "[Figma, Website layout ideas, §9: Zig-zag layout](https://www.figma.com/resource-library/website-layout-ideas/#idea-9-zig-zag-layout)"
+- id: dpi-lcm
+  kind: principle
+  claim: "For scales 1, 1.25, 1.5, 1.75 and 2 the denominators have least common multiple 4. Multiples of 4 CSS px therefore span whole device pixels at those scales."
+  scope: "Use the effective scale. Browser devicePixelRatio includes page zoom but excludes visual viewport magnification. Whole steps do not align a fractional origin or guarantee crisp paint."
+  cite: "Arithmetic; CSSOM View draft, [device pixel ratio](https://www.w3.org/TR/cssom-view-1/#dom-window-devicepixelratio) and [visual viewport scale](https://www.w3.org/TR/cssom-view-1/#scale-factor)"
+- id: frame-period
+  kind: principle
+  claim: "At a fixed refresh rate the interval between refreshes is 1 / refresh rate: about 16.7 ms at 60 Hz or 8.3 ms at 120 Hz."
+  scope: "This does not measure delivered frames or input-to-display latency."
+  cite: "Arithmetic"
+- id: planarity-bound
+  kind: principle
+  claim: "A simple undirected planar graph with n >= 3 vertices has at most 3n - 6 edges. Exceeding this bound proves nonplanarity."
+  scope: "Ignore direction, discard loops and count each unordered pair once. The bound does not predict a drawing's crossing count or determine when to highlight a path."
+  cite: "Euler's formula for planar graphs"
+
+# --- Grouping and layout ----------------------------------------------------
+- id: gestalt-organisation
+  kind: heuristic
+  claim: "In early Gestalt psychology, proximity, similarity and closure are cues to grouping. Figure–ground organisation concerns which side of a shared edge appears to own it."
+  scope: "Cues can compete. Neither completion across a gap nor a common function for similar marks is guaranteed."
+  cite: "[Wagemans et al. (2012), A century of Gestalt psychology in visual perception, I, §§3–5](https://pmc.ncbi.nlm.nih.gov/articles/PMC3482144/)"
+- id: gibson-affordances
+  kind: heuristic
+  claim: "An affordance is what an environment makes possible for a particular actor, relative to that actor’s capabilities."
+  scope: "Ecological theory. An action possible with one input method need not be possible with another, or noticed at all."
+  cite: "[J. J. Gibson (1979), The Ecological Approach to Visual Perception, ch. 8, The Theory of Affordances](https://web.eecs.umich.edu/~stellayu/teach/2023action/papers/1979gibsonAffordance.pdf)"
+- id: sweller-cognitive-load
+  kind: heuristic
+  claim: "Cognitive load theory distinguishes intrinsic difficulty, which depends on what must be learned together and on prior knowledge, from extraneous demands that presentation adds to working memory."
+  scope: "Instructional research gives no fixed working-memory budget or ideal control count for an interface. Task errors do not measure cognitive load directly."
+  cite: "[Sweller, van Merriënboer & Paas (2019), Cognitive Architecture and Instructional Design: 20 Years Later, Categories of Cognitive Load](https://link.springer.com/article/10.1007/s10648-019-09465-5)"
+- id: falsifiability
+  kind: heuristic
+  claim: "A universal claim excludes some possible observations. Distinguish a logical counterexample from a reported anomaly that might reflect a faulty observation or auxiliary assumption."
+  scope: "Methodological analogy for review, not a usability finding. One missed target can refute an unconditional guarantee of access in that state; it cannot estimate a population effect or establish its cause."
+  cite: "[Stanford Encyclopedia of Philosophy, Karl Popper §4](https://plato.stanford.edu/entries/popper/#BasiStatFalsConv)"
+- id: gestalt-proximity
+  kind: empirical
+  claim: "In dot patterns, observers were more likely to group dots along directions with shorter relative distances."
+  scope: "Not a padding ratio or a test of whether people associate the correct controls and labels."
+  cite: "[Kubovy et al. (1998)](https://pubmed.ncbi.nlm.nih.gov/9520318/)"
+- id: common-region
+  kind: empirical
+  claim: "Sharing a region can outweigh proximity. When these cues agree or compete, their interaction depends on their relative strengths."
+  scope: "No fixed ranking of spacing, enclosure and connectors, or requirement to box every group."
+  cite: "[Palmer (1992)](https://pubmed.ncbi.nlm.nih.gov/1516361/); [Montoro & Luna (2015)](https://doi.org/10.1017/sjp.2015.33)"
+- id: parush-1998
+  kind: empirical
+  claim: "Poor alignment combined with poor local density had the strongest adverse effect on search time among the screen factors tested."
+  scope: "Not a rule to minimise every distinct alignment edge or a calibrated alignment score."
+  cite: "[Parush, Nadir & Shtub (1998), International Journal of Human-Computer Interaction 10(4), 343-360](https://doi.org/10.1207/s15327590ijhc1004_3)"
+- id: scarr-2013
+  kind: empirical
+  claim: "After practice with a control-panel icon grid, participants selected items faster when resizing preserved relative positions by scaling the grid than when it rearranged the icons."
+  scope: "A learned icon grid, not a comparison of page regions or a reason to sacrifice legibility or accessible reflow."
+  cite: "[Scarr et al. (2013), CHI, experiment 2](https://doi.org/10.1145/2470654.2466430), [Fig. 7 and General Discussion](https://inria.hal.science/hal-02862475v1/document): “selection times following view transformations were much faster with the scaling layout than with the reflowing layout.”"
+- id: graph-orientation
+  kind: empirical
+  claim: "Keeping corresponding nodes near their previous positions helped participants relocate nodes and trace paths faster and with fewer errors in evolving graphs. A separate graph-comprehension experiment found little effect on response time or errors."
+  scope: "The benefit depended on the task. The orientation experiment constrained movement rather than fixing coordinates and did not test zoom anchors, filtering or viewport fallback behaviour."
+  cite: "[Archambault & Purchase (2013), §§4.1–4.2, Fig. 2](https://doi.org/10.1007/978-3-642-36763-2_42): “significantly faster response times” and “fewer errors”; [Archambault et al. (2011)](https://doi.org/10.1109/TVCG.2010.78), [abstract](https://pubmed.ncbi.nlm.nih.gov/20498503/): “had little influence in terms of error rate and response time.”"
+- id: purchase-1997
+  kind: empirical
+  claim: "Reducing crossings had the strongest effect among the drawing changes tested by Purchase."
+  scope: "A comparison of particular drawings, not a universal priority over path continuity, label visibility or position stability."
+  cite: "[Purchase (1997)](https://doi.org/10.1007/3-540-63938-1_67)"
+- id: ware-2002
+  kind: empirical
+  claim: "For correct shortest-path answers, hop count, path bendiness (summed angular deviation), crossings on the path and branching predicted response time. Total crossings did not add significant predictive value."
+  scope: "Not an accuracy model. The authors excluded drawings where an edge under a node looked attached to it."
+  cite: "[Ware et al. (2002), Results and multiple regression](https://vislab-ccom.unh.edu/pdfs/GraphAesthetics.pdf)"
+- id: huang-2008
+  kind: empirical
+  claim: "Path tracing was faster at larger crossing angles, with diminishing gains near 90°. In a separate exploratory study crossings mattered little for locating nodes."
+  scope: "Different tasks, not a universal angle cutoff. The lower bound used for routing is a local choice."
+  cite: "[Huang et al. (2008)](https://doi.org/10.1109/PACIFICVIS.2008.4475457); [Huang, eye-tracking study](https://arxiv.org/html/0810.4431v1)"
+
+# --- Pointing, choosing and waiting -----------------------------------------
+- id: fitts
+  kind: empirical
+  claim: "For a known target, the Shannon form estimates mean movement time as a + b * log2(1 + D / W). D is distance from the start to the target centre. For the rectangles tested, using the width along the approach or the shorter side for W fit better than using horizontal width alone."
+  scope: "Fit a and b for the task, device and accuracy instructions. This models endpoint acquisition, not visual search, path following or error rate. It sets no minimum hit size or time limit."
+  cite: "[Fitts (1954)](https://pubmed.ncbi.nlm.nih.gov/13174710/); [MacKenzie (1992)](https://www.yorku.ca/mack/hci1992.html); [MacKenzie & Buxton (1992)](https://www.yorku.ca/mack/CHI92.html)"
+- id: hick-hyman
+  kind: empirical
+  claim: "For independent stimuli with assigned responses, the entropy form models mean choice reaction time across a block as a + b * H. For stimulus probabilities pᵢ, uncertainty H = ∑ pᵢ log2(1 / pᵢ) bits, or log2(n) for n equally likely stimuli."
+  scope: "Fit a and b for the response mapping and practice level. This does not predict the time to find or understand a labelled command, or set a menu item limit."
+  cite: "[Hick (1952)](https://doi.org/10.1080/17470215208416600); [Hyman (1953)](https://doi.org/10.1037/h0056940); [Liu et al. (2020), CHI, pp. 1–3](https://doi.org/10.1145/3313831.3376878)"
+- id: menu-practice
+  kind: empirical
+  claim: "With practice, people selected named items in linear menus faster and the penalty for later positions shrank. A reanalysis of the gaze data inferred more reliance on remembered locations, but people still scanned items."
+  scope: "The task supplied the exact label. Timing excluded first-click errors. Search strategies were inferred, not directly observed. Neither study compared inline controls with hidden commands."
+  cite: "[Bailly et al. (2014), CHI, Fig. 2](https://doi.org/10.1145/2556288.2557093); [Bailly et al. (2025), International Journal of Human-Computer Studies](https://doi.org/10.1016/j.ijhcs.2025.103615), [§§6.3–6.6](https://hal.sorbonne-universite.fr/hal-05272061v1/document#page=33)"
+- id: pointing-speed-accuracy
+  kind: empirical
+  claim: "Asking mouse users to favour speed rather than accuracy cut mean time to the first click from 864 to 720 ms but raised first-click errors from 1.26% to 7.74%."
+  scope: "342 participants after exclusions, repeatedly selecting circular targets. The first click counted even when a retry succeeded. These are not touch estimates or acceptable error rates."
+  cite: "[Yamanaka & MacKenzie (2026), CHI](https://doi.org/10.1145/3772318.3790323), [§§4.2–5.2](https://www.yorku.ca/mack/chi2026.html)"
+- id: steering-law
+  kind: empirical
+  claim: "When a pointer must stay inside a path, the steering law estimates mean traversal time as a + b * ∫ ds / W(s), where W(s) is the width across the path at distance s along it. For length L and constant width W this reduces to a + b * L / W."
+  scope: "Fit a and b for the task and device. The original experiments timed successful passages through tunnels. This does not predict boundary errors or apply to a drag where only the endpoints matter."
+  cite: "[Accot & Zhai (1997), CHI, pp. 295–302](https://doi.org/10.1145/258549.258760); [Kulikov et al. (2005), equations 1–3 and Issues with Steering Law](https://www.yorku.ca/mack/chi05.html)"
+- id: steering-latency
+  kind: empirical
+  claim: "Added cursor delay slowed mouse steering more on longer or narrower straight paths. Including delay predicted traversal time better across conditions than length and width alone."
+  scope: "38 mouse users retried after leaving the path. The analysis timed error-free passages and estimated baseline latency. It sets no latency budget."
+  cite: "[Yamanaka & Stuerzlinger (2024), CHI](https://doi.org/10.1145/3613904.3642316), [experiment 2, §§5.2–5.3](https://vvise.iat.sfu.ca/user/data/papers/latencysteering.pdf)"
+- id: parhi-2006
+  kind: empirical
+  claim: "Larger touch targets generally improved speed in one-handed thumb tasks. Error rates did not keep improving significantly at larger sizes."
+  scope: "Physical sizes on small handhelds, not CSS pixel thresholds or measurements of mouse, pen or two-handed use."
+  cite: "[Parhi et al. (2006)](https://www.microsoft.com/en-us/research/wp-content/uploads/2006/01/parhi-mobileHCI06.pdf)"
+- id: mackamul-2023
+  kind: empirical
+  claim: "In a video survey and an interactive experiment, most added visual cues helped people notice in-place touch inputs beyond tapping. Some ambiguous cues made tapping itself seem unavailable."
+  scope: "Tested single-finger inputs on touch controls, not mouse hover, a specific drag handle or successful task completion."
+  cite: "[Mackamul et al. (2023), MobileHCI](https://doi.org/10.1145/3604257), [pp. 2–3](https://hal.science/hal-04193358/document)"
+- id: nouwens-2020
+  kind: empirical
+  claim: "Removing Reject all from the first screen while leaving Accept all there raised acceptance by 22–23 percentage points in the two cookie notice layouts tested."
+  scope: "Repeated trials with notices inserted into 40 US-based Chrome users’ browsing. Button choices, not proof of informed consent, actual data use or the size of an effect elsewhere."
+  cite: "[Nouwens et al. (2020), CHI, experiment 1](https://doi.org/10.1145/3313831.3376321), [pp. 6–9](https://people.csail.mit.edu/ilaria/papers/Midas-MITCHI2020.pdf)"
+- id: zac-2026
+  kind: empirical
+  claim: "In a randomised UK investment offer experiment, 48.8% reached the payment page with neutral choices, 70.5% with a faint Reject button, 61.3% with extra steps to refuse and 55.4% with confirmshaming (loaded wording)."
+  scope: "Unadjusted group rates. The extra refusal steps also promoted the offer and asked for reasons, so the effect of extra clicks alone is unknown. Absolute gaps narrowed at amount selection. The offer was fictitious and nobody was charged."
+  cite: "[Zac et al. (2026 issue, online 2025), Behavioural Public Policy, §§3.2 and 5.1, Tables 1 and 3](https://doi.org/10.1017/bpp.2024.49)"
+- id: schaffner-2026
+  kind: empirical
+  claim: "In a review of 27 papers, deceptive designs significantly changed behaviour in 86 of 101 controlled comparisons from 23 papers, most often on privacy choices. Of 27 intervention tests from five of those 23 papers, four found significant mitigation, all involving privacy-goal instructions in one paper."
+  scope: "Mostly immediate outcomes. These counts are not independent replications, a pooled effect size or the proportion of users harmed. Nonsignificance does not establish ineffectiveness."
+  cite: "[Schaffner, Heysen & Chetty (2026), CHI, systematic review](https://doi.org/10.1145/3772318.3790383), [§§5.2–5.3 and 6.2](https://www.marshini.net/_files/ugd/15c022_336085bdf00349be8fef4d7617600bcb.pdf)"
+- id: icpen-gpen-2024
+  kind: empirical
+  claim: "Among auto-renewal sellers reviewed by ICPEN, 70% omitted cancellation steps during enrolment. GPEN reviewers found hidden deletion routes, repeated prompts to reconsider and demands for more data to delete an account than to create it."
+  scope: "Coordinated sweeps of selected services: 642 subscription traders and 1,010 website or app reviews respectively. Observations, not population estimates, causal effects or findings of illegality."
+  cite: "[ICPEN (2024), subscription sweep, pp. 2–3](https://icpen.org/sites/default/files/2024-07/Public%20Report%20ICPEN%20Dark%20Patterns%20Sweep.pdf); [GPEN (2024), deceptive design sweep, indicators 3–5](https://www.privacyenforcement.net/system/files/2024-07/GPEN%20Sweep%202024%20-%20%27Deceptive%20Design%20Patterns%27_0.pdf)"
+- id: edpb-consent
+  kind: heuristic
+  claim: "Before asking for EU GDPR consent, explain that people can withdraw it at any time. Seek an informed affirmative choice by purpose and minimise the data used to record it. Make withdrawal as easy as consent. On withdrawal, stop the affected use. Erase the personal data without undue delay if no other lawful ground or Article 17(3) exception applies."
+  scope: "Withdrawal does not invalidate earlier lawful use. Check independent grounds for any retention. The EDPB’s closure examples concern social media, not universal rules for clicks, timing or receipts."
+  cite: "[EU GDPR, Articles 7(3), 17(1)(b) and 17(3)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng); [EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 64, 81–90, 106 and 113–120](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf); [EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61](https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf)"
+- id: jachimowicz-2019
+  kind: empirical
+  claim: "Across 58 observations from 55 studies in 35 articles, decisions shifted towards the target option on average under opt-out versus opt-in defaults. Effects varied substantially: 46 observations favoured the default, 10 showed no significant effect and two showed a reversal."
+  scope: "Only 38 observations measured binary choices. The review excluded forced-choice comparisons and does not identify safe defaults for a task. Uptake does not establish intent, informed consent, correctness or benefit."
+  cite: "[Jachimowicz et al. (2019), Behavioural Public Policy, inclusion criteria, data collection and analysis](https://www.cambridge.org/core/journals/behavioural-public-policy/article/when-and-why-defaults-influence-decisions-a-metaanalysis-of-default-effects/67AF6972CFB52698A60B6BD94B70C2C0)"
+- id: latency-limits
+  kind: heuristic
+  claim: "Nielsen summarises approximate response times for an instantaneous impression (0.1 s), uninterrupted thought (1 s) and sustained attention (10 s)."
+  scope: "Order-of-magnitude guidance, not guaranteed effects, indicator delays or a validated pass rate."
+  cite: "[Nielsen (1993)](https://www.nngroup.com/articles/response-times-3-important-limits/)"
+- id: doherty-1982
+  kind: empirical
+  claim: "Shorter terminal response times were associated with more transactions per hour in the programming work reported by IBM."
+  scope: "This does not establish a universal 400 ms threshold for commands."
+  cite: "[Thadhani (1981), IBM Systems Journal](https://doi.org/10.1147/sj.204.0407); [IBM (1982), The Economic Value of Rapid Response Time](https://www.computerhistory.org/collections/catalog/102751398)"
+- id: touch-latency
+  kind: empirical
+  claim: "In direct-touch tasks, users preferred lower latency and drag performance declined as latency rose, especially for small or distant targets."
+  scope: "Perception and task performance are different outcomes; neither sets a universal frame budget."
+  cite: "[Jota et al. (2013), CHI](https://doi.org/10.1145/2470654.2481317); [Ng et al. (2012), UIST](https://doi.org/10.1145/2380116.2380174)"
+
+# --- Following changes ------------------------------------------------------
+- id: heer-robertson-2007
+  kind: empirical
+  claim: "People located two chart marks more accurately after animated than instant transitions. Compared with direct animation, staging helped tracking during zoom and filtering but hurt it during scatter plot value changes."
+  scope: "Location error in masked chart tasks, not completion time, comprehension of every change or an optimal duration."
+  cite: "[Heer & Robertson (2007), §5.1 and Fig. 6](https://sites.stat.columbia.edu/gelman/communication/HeerRobertson2007.pdf): “Timestep Scatter Plot is the only transition in which staged animation has more error than direct animation.”"
+- id: chevalier-2014
+  kind: empirical
+  claim: "Staggering start times sometimes reduced crowding in simulated dot clouds. People tracking several objects saw little benefit or did worse."
+  scope: "Two staggering techniques in dot clouds, not a test of revealing dependent steps in a task."
+  cite: "[Chevalier, Dragicevic & Franconeri (2014), abstract](https://pubmed.ncbi.nlm.nih.gov/26356938/): “a negligible, or even negative, impact on multiple object tracking performance.”"
+- id: abrams-christ-2003
+  kind: empirical
+  claim: "In letter search, motion onset captured attention even when it gave no clue to the target. Ongoing motion did not confer the same advantage."
+  scope: "Not a measure of distraction in a particular interface or evidence that people understood the change."
+  cite: "[Abrams & Christ (2003), abstract](https://pubmed.ncbi.nlm.nih.gov/12930472/): “there was an advantage for objects that had recently started to move”."
+
+# --- Navigation and learning ------------------------------------------------
+- id: menu-breadth
+  kind: empirical
+  claim: "Participants took longer and got more lost searching the three-level hierarchy than either two-level hierarchy. Mean search time was lower with 16 than 32 top-level categories, but that difference was not statistically significant."
+  scope: "Nineteen experienced web users searched encyclopaedia categories. Targets overlapped, but other items and groupings varied. The study does not isolate depth or establish an optimal menu width."
+  cite: "[Larson & Czerwinski (1998), CHI](https://www.microsoft.com/en-us/research/publication/web-page-design-implications-memory-structure-scent-information-retrieval/), [Methods and Results: Reaction Times and Lostness](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Larson-Czerwinski-1998-web-page-design.docx)"
+- id: info-scent
+  kind: empirical
+  claim: "Web users' navigation can be modelled using cues about a destination's relevance to their goal."
+  scope: "Does not prescribe which path segments to show or when a user will give up."
+  cite: "[Card et al. (2001)](https://doi.org/10.1145/365024.365331)"
+- id: mcgrenere-2002
+  kind: empirical
+  claim: "In a word-processor field study, participants tended to include their frequently used functions in a personalised interface."
+  scope: "Not a typical percentage of commands used, a toolbar length or a reason to hide infrequent safeguards."
+  cite: "[McGrenere et al. (2002), Table 3](https://www.cs.ubc.ca/labs/edapt/papers/mcGrenere2002.pdf)"
+- id: malacria-2013
+  kind: empirical
+  claim: "In the toolbar experiment, participants used shortcuts for 94% of correct selections with a modifier-key overlay, versus 35% with tooltips. No significant overall difference in selection time or error rate was found between techniques."
+  scope: "Shortcut adoption in a repeated toolbar task, not a universal speed gain, a preferred key binding or a reason to remove visible controls."
+  cite: "[Malacria et al. (2013), CHI](https://doi.org/10.1145/2470654.2470735), [study 1, Fig. 4](https://hal.science/hal-01894253/document)"
+- id: carroll-rosson-1987
+  kind: empirical
+  claim: "Learners sometimes prioritised getting work done over learning the available functions."
+  scope: "Not a universal aversion to instruction or a comparison of tours with inline help."
+  cite: "[Carroll & Rosson (1987), Paradox of the Active User](https://research.cs.vt.edu/ns/cs5724papers/4.mental.mental.carroll.paradox.pdf)"
+
+# --- Error and trust --------------------------------------------------------
+- id: seckler-2014
+  kind: empirical
+  claim: "In a controlled study with 65 people, web forms improved using a set of 20 guidelines were completed faster and with fewer submission attempts than the originals."
+  scope: "Tested changes together, including guidance about format requirements and retaining entries after errors. The study cannot isolate a single change, mandate a validation trigger or specify which data may be stored."
+  cite: "[Seckler et al. (2014), CHI, pp. 1275–1284](https://doi.org/10.1145/2556288.2557265); [authors’ account, guidelines 13 and 15](https://research.google/blog/simple-is-better-making-your-web-forms-easy-to-use-pays-off/)"
+- id: error-taxonomy
+  kind: empirical
+  claim: "Actions can diverge from intentions, for example when an action appropriate to one mode is executed in another."
+  scope: "An analysis of slips, not an exhaustive taxonomy or a prescribed mode indicator."
+  cite: "[Norman (1983)](https://doi.org/10.1145/2163.358092)"
+- id: warning-habituation
+  kind: empirical
+  claim: "Participants sometimes ignored browser certificate warnings even when the warning design improved."
+  scope: "Not a general dismissal rate or a comparison of undo and confirmation."
+  cite: "[Sunshine et al. (2009), USENIX Security](https://static.usenix.org/events/sec09/tech/full_papers/sec09_browser.pdf)"
+- id: automation-bias
+  kind: empirical
+  claim: "Overreliance on automation can impair monitoring or bias decisions; false alarms can lead to underuse."
+  scope: "Not a test of a particular provenance label, disclosure format or correction workflow, or a prediction of how often users will defer to this system."
+  cite: "[Parasuraman & Riley (1997), Human Factors 39(2)](https://doi.org/10.1518/001872097778543886)"
+- id: amershi-2019
+  kind: empirical
+  claim: "The evaluated human-AI guidelines recommend explaining capabilities, performance and reasons for system actions, and supporting efficient correction."
+  scope: "They do not prescribe a provenance taxonomy or a one-step override."
+  cite: "[Amershi et al. (2019), CHI, guidelines 1, 2, 9 and 11](https://doi.org/10.1145/3290605.3300233)"
+
+# --- Standards --------------------------------------------------------------
+- id: unicode-graphemes
+  kind: standard
+  claim: "Extended grapheme clusters approximate user-perceived characters and can span multiple Unicode code points."
+  scope: "Unicode permits documented tailoring. Clusters are not glyphs; using whole clusters for both deletion directions and truncation is local policy."
+  cite: "[Unicode Standard Annex #29, §§2–3, Grapheme Cluster Boundaries](https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries)"
+- id: unicode-normalization
+  kind: standard
+  claim: "Compatibility normalisation (NFKC or NFKD) can erase distinctions that carry meaning and prevent exact round trips."
+  scope: "Unicode does not decide which distinctions matter for a field or prescribe confirmation, whitespace, numeric precision or case policies."
+  cite: "[Unicode Standard Annex #15, §1.2 Normalization Forms](https://www.unicode.org/reports/tr15/#Norm_Forms)"
+- id: ui-composition-events
+  kind: standard
+  claim: "UI Events describes composition start, update and end events. Key events during a composition session carry isComposing set to true."
+  scope: "W3C Working Draft. The initiating keydown can precede compositionstart. The event model does not establish application shortcut or submission policy."
+  cite: "[W3C UI Events, §3.6 Composition Events](https://www.w3.org/TR/uievents/#events-compositionevents), [Key Events During Composition](https://www.w3.org/TR/uievents/#events-composition-key-events)"
+- id: pointer-capability
+  kind: standard
+  claim: "A positive navigator.maxTouchPoints reports support for touch contacts. A device can also support other input modes."
+  scope: "Capability is not actual use, physical target size, keyboard availability or evidence that an interaction succeeded."
+  cite: "[W3C Pointer Events, maxTouchPoints](https://www.w3.org/TR/pointerevents3/#dom-navigator-maxtouchpoints)"
+- id: css-transition-events
+  kind: standard
+  claim: "A cancelled CSS transition does not fire transitionend. With both duration and delay zero, no transition starts and no transition events fire."
+  scope: "CSS event semantics in a draft specification, not a protocol for handling requests or committing application state."
+  cite: "[CSS Transitions Level 1, §6.2](https://drafts.csswg.org/css-transitions-1/#transition-events); [MDN, transitionend](https://developer.mozilla.org/en-US/docs/Web/API/Element/transitionend_event): “If the transitioncancel event is fired, the transitionend event will not fire.”"
+- id: css-forced-colors
+  kind: standard
+  claim: "In forced colours mode with automatic adjustment, browsers substitute the user's palette for author colours, remove box and text shadows and suppress background images without URLs."
+  scope: "W3C Candidate Recommendation describing browser behaviour, not a WCAG test or a guarantee that author-defined cues survive."
+  cite: "[W3C CSS Color Adjustment Level 1, §§3–3.1 Forced Color Palettes](https://www.w3.org/TR/css-color-adjust-1/#forced)"
+- id: wcag-1.1.1
+  kind: standard
+  claim: "Non-text content needs a text alternative serving the same purpose. Controls and inputs need a name describing their purpose."
+  scope: "Descriptive identification suffices here for time-based media, tests invalidated by text and sensory experiences. CAPTCHAs need a purpose description and alternative sensory modes. Decoration, formatting and content not presented to users must be ignorable. No particular graph interface is prescribed."
+  cite: "[WCAG 2.2 SC 1.1.1 (A)](https://www.w3.org/TR/WCAG22/#non-text-content)"
+- id: wcag-1.3.1
+  kind: standard
+  claim: "Information, structure and relationships conveyed through presentation can be determined programmatically or are available in text."
+  scope: "Requiring programmatic structure rather than accepting a text explanation alone is a local choice."
+  cite: "[WCAG 2.2 SC 1.3.1 (A)](https://www.w3.org/TR/WCAG22/#info-and-relationships)"
+- id: wcag-1.3.2
+  kind: standard
+  claim: "When presentation sequence affects meaning, a correct reading sequence can be determined programmatically."
+  scope: "More than one sequence can preserve meaning. Visual coordinates and the focus order of interactive controls alone do not establish reading order."
+  cite: "[WCAG 2.2 SC 1.3.2 (A)](https://www.w3.org/TR/WCAG22/#meaningful-sequence)"
+- id: wcag-1.3.4
+  kind: standard
+  claim: "Content does not restrict viewing and operation to a single display orientation unless a specific orientation is essential."
+  scope: "This concerns author-imposed orientation restrictions, not user device locks or changes due to available space. Checking for missing tasks across layouts goes further."
+  cite: "[WCAG 2.2 SC 1.3.4 (AA)](https://www.w3.org/TR/WCAG22/#orientation); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html#intent)"
+- id: wcag-1.4.1
+  kind: standard
+  claim: "Colour is not the only visual means of conveying information, indicating an action, prompting a response or distinguishing an element."
+  scope: "W3C guidance accepts lightness contrast of at least 3:1 as an additional distinction unless identifying a particular colour matters. Requiring a cue independent of lightness too is local policy."
+  cite: "[WCAG 2.2 SC 1.4.1 (A)](https://www.w3.org/TR/WCAG22/#use-of-color); [W3C lightness and specific-colour examples](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html#intent)"
+- id: wcag-1.4.3
+  kind: standard
+  claim: "Text and images of text need contrast of at least 4.5:1 (3:1 for large text) at AA and 7:1 (4.5:1 for large text) at AAA. Large means at least 18 pt, 14 pt bold or equivalent size for CJK fonts."
+  scope: "Includes focused text and labels drawn in graphics. Excludes logotypes and incidental text: inactive components, pure decoration, invisible text or text in a picture with significant other visual content. Do not round up to pass."
+  cite: "WCAG 2.2 [SC 1.4.3 (AA)](https://www.w3.org/TR/WCAG22/#contrast-minimum), [SC 1.4.6 (AAA)](https://www.w3.org/TR/WCAG22/#contrast-enhanced); W3C on [focused text and rounding](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html#intent) and [text within graphics](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#required-for-understanding)"
+- id: wcag-1.4.4
+  kind: standard
+  claim: "Text can be resized up to 200% without assistive technology or loss of content or functionality."
+  scope: "Excludes captions and images of text. Resizing alone does not establish reflow."
+  cite: "[WCAG 2.2 SC 1.4.4 (AA)](https://www.w3.org/TR/WCAG22/#resize-text)"
+- id: wcag-1.4.10
+  kind: standard
+  claim: "Reflow without loss of information or functionality or two-axis scrolling at 320 CSS px width for vertical scrolling or 256 CSS px height for horizontal scrolling."
+  scope: "Only parts requiring a two-dimensional layout for use or meaning are exempt, not the whole page containing a diagram."
+  cite: "[WCAG 2.2 SC 1.4.10 (AA)](https://www.w3.org/TR/WCAG22/#reflow)"
+- id: wcag-1.4.11
+  kind: standard
+  claim: "Visual information needed to identify controls and states, including focus, and parts of graphics needed for understanding require at least 3:1 contrast against adjacent colours."
+  scope: "Use adjacent colours in the same state, not the change between states. Excludes inactive controls, unmodified user-agent appearance and graphics whose particular presentation is essential."
+  cite: "[WCAG 2.2 SC 1.4.11 (AA)](https://www.w3.org/TR/WCAG22/#non-text-contrast); W3C [focus examples](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#related-focus) and [counterexamples, Figs. 18–19](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html#relationship-with-non-text-contrast)"
+- id: wcag-1.4.12
+  kind: standard
+  claim: "In supporting markup, no content or functionality is lost when only these spacings are set together to at least these multiples of font size: line height 1.5, after paragraphs 2, letters 0.12, words 0.16."
+  scope: "Tests overrides, not default typography. Only properties used by the language and script apply."
+  cite: "[WCAG 2.2 SC 1.4.12 (AA)](https://www.w3.org/TR/WCAG22/#text-spacing)"
+- id: wcag-1.4.13
+  kind: standard
+  claim: "Additional content shown and hidden by hover or focus persists until the trigger ends, the user dismisses it or it becomes invalid. If hover triggers it, the pointer can enter it. Allow dismissal without moving hover or focus."
+  scope: "Dismissal is not required for input errors or content that neither obscures nor replaces other content. Unmodified user-agent presentation is exempt."
+  cite: "[WCAG 2.2 SC 1.4.13 (AA)](https://www.w3.org/TR/WCAG22/#content-on-hover-or-focus)"
+- id: wcag-2.1.1
+  kind: standard
+  claim: "All functionality is operable through a keyboard interface without requiring specific timing of individual keystrokes."
+  scope: "Only underlying functions that require the path of movement, not just endpoints, are exempt. A drag-based implementation alone is not an exception."
+  cite: "[WCAG 2.2 SC 2.1.1 (A)](https://www.w3.org/TR/WCAG22/#keyboard)"
+- id: wcag-2.1.2
+  kind: standard
+  claim: "If keyboard users can move focus into a component, they can move it away using the keyboard alone. Explain any nonstandard exit method."
+  scope: "A modal may contain focus while open if users can leave it by keyboard."
+  cite: "[WCAG 2.2 SC 2.1.2 (A)](https://www.w3.org/TR/WCAG22/#no-keyboard-trap)"
+- id: wcag-2.1.4
+  kind: standard
+  claim: "Users can turn off character-only shortcuts, remap them to include a non-printable key, or use them only when the relevant component has focus."
+  scope: "Covers content shortcuts consisting solely of letters, punctuation, numbers or symbols, not just single letters."
+  cite: "[WCAG 2.2 SC 2.1.4 (A)](https://www.w3.org/TR/WCAG22/#character-key-shortcuts)"
+- id: wcag-2.2.1
+  kind: standard
+  claim: "For content-set limits, allow advance disabling or adjustment over a range at least ten times the default, or warn and give at least 20 seconds for a simple extension action, repeatable at least ten times."
+  scope: "Includes author-controlled server limits. Warning lead alone does not show time to act. Exceptions: required real-time event limits without an alternative, essential limits whose extension invalidates the activity, or limits longer than 20 hours."
+  cite: "[WCAG 2.2 SC 2.2.1 (A)](https://www.w3.org/TR/WCAG22/#timing-adjustable); [W3C notes on time limits](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html#intent)"
+- id: wcag-2.2.2
+  kind: standard
+  claim: "For information starting automatically alongside other content, allow pause, stop or hide for motion, blinking or scrolling lasting more than 5 seconds. For auto-updates, allow the same choices or control of update frequency."
+  scope: "Essential activity is exempt. The duration condition does not apply to auto-updates. A pause lasts until the user resumes."
+  cite: "[WCAG 2.2 SC 2.2.2 (A)](https://www.w3.org/TR/WCAG22/#pause-stop-hide)"
+- id: wcag-2.2.6
+  kind: standard
+  claim: "Warn of the inactivity duration that could cause data loss unless data is preserved for more than 20 hours of inactivity. Separately, after session expiry users can resume without data loss after re-authenticating."
+  scope: "Both are AAA. Neither prescribes a countdown. Restoring only safe fields does not by itself establish lossless resumption."
+  cite: "WCAG 2.2 [SC 2.2.6 (AAA)](https://www.w3.org/TR/WCAG22/#timeouts), [SC 2.2.5 (AAA)](https://www.w3.org/TR/WCAG22/#re-authenticating)"
+- id: wcag-2.3.1
+  kind: standard
+  claim: "Nothing on the page flashes more than three times in any one second unless below the general and red flash thresholds. General flashes pair opposing luminance changes of at least 0.10 with the darker value below 0.80; red flashes pair opposing transitions involving saturated red."
+  scope: "For the area alternative all concurrent flashes together, not each type or layer, occupy at most 0.006 steradians in any 10° field at typical viewing distance. The definition exempts fine, balanced patterns. Check loops and the largest presentation."
+  cite: "WCAG 2.2 [SC 2.3.1 (A)](https://www.w3.org/TR/WCAG22/#three-flashes-or-below-threshold), [general and red flash thresholds](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds); [W3C testing guidance](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html#intent)"
+- id: wcag-2.3.3
+  kind: standard
+  claim: "Interaction-triggered motion animation can be disabled unless essential to functionality or to the information conveyed."
+  scope: "A pure opacity fade without a perceived change of size, shape or position is not motion animation here. Broader suppression, named timings and easing are local choices. Check automatic content and flashes separately."
+  cite: "WCAG 2.2 [SC 2.3.3 (AAA)](https://www.w3.org/TR/WCAG22/#animation-from-interactions), [motion animation](https://www.w3.org/TR/WCAG22/#dfn-motion-animation), [2025 erratum removing the blur exclusion](https://www.w3.org/WAI/WCAG22/errata/)"
+- id: wcag-2.4.1
+  kind: standard
+  claim: "A mechanism is available to bypass blocks of content repeated on multiple web pages."
+  scope: "Does not mandate a particular skip link or cover repetition confined to one page. Extending this to views within a page is local policy."
+  cite: "[WCAG 2.2 SC 2.4.1 (A)](https://www.w3.org/TR/WCAG22/#bypass-blocks)"
+- id: wcag-2.4.2
+  kind: standard
+  claim: "Web pages have titles that describe their topic or purpose."
+  scope: "This concerns the page title, not the presence of breadcrumbs, a visible heading or a particular navigation pattern."
+  cite: "[WCAG 2.2 SC 2.4.2 (A)](https://www.w3.org/TR/WCAG22/#page-titled)"
+- id: wcag-2.4.3
+  kind: standard
+  claim: "Where sequential navigation affects meaning or operation, focusable components receive focus in an order that preserves meaning and operability."
+  scope: "Does not require one universal visual traversal order."
+  cite: "[WCAG 2.2 SC 2.4.3 (A)](https://www.w3.org/TR/WCAG22/#focus-order)"
+- id: wcag-2.4.7
+  kind: standard
+  claim: "At AA, a keyboard operation mode shows the focus indicator (2.4.7), and author-created content does not entirely hide a component when it receives keyboard focus (2.4.11)."
+  scope: "For 2.4.11, use initial positions of movable content; user-opened content may obscure if reveal needs no focus advance. No part hidden is AAA (2.4.12). Sampling same-pixel change alone cannot establish AAA indicator area and contrast (2.4.13)."
+  cite: "WCAG 2.2 [SC 2.4.7 (AA)](https://www.w3.org/TR/WCAG22/#focus-visible), [SC 2.4.11 (AA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), [SC 2.4.12 (AAA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-enhanced), [SC 2.4.13 (AAA)](https://www.w3.org/TR/WCAG22/#focus-appearance)"
+- id: wcag-2.5.1
+  kind: standard
+  claim: "Functions using multipoint or path-based gestures must work with a single pointer without a path-based gesture unless the original gesture is essential."
+  scope: "Covers gestures interpreted by content, not actions required to operate the browser or assistive technology. A keyboard alternative alone does not suffice."
+  cite: "[WCAG 2.2 SC 2.5.1 (A)](https://www.w3.org/TR/WCAG22/#pointer-gestures)"
+- id: wcag-2.5.2
+  kind: standard
+  claim: "Single-pointer functions execute no part on press, complete on release with abort or undo available, reverse all press effects on release, or require completion on press as essential."
+  scope: "Covers content-interpreted actions, not operation of the browser or assistive technology. Emulated keyboard or numeric keypad key presses count as essential."
+  cite: "[WCAG 2.2 SC 2.5.2 (A)](https://www.w3.org/TR/WCAG22/#pointer-cancellation)"
+- id: wcag-2.5.3
+  kind: standard
+  claim: "For controls labelled with text or images of text, the accessible name contains the text presented visually."
+  scope: "Does not apply without a visible text label. Putting the label first is best practice, not required. Name containment alone does not guarantee speech recognition."
+  cite: "[WCAG 2.2 SC 2.5.3 (A)](https://www.w3.org/TR/WCAG22/#label-in-name)"
+- id: wcag-2.5.7
+  kind: standard
+  claim: "Functionality operated by dragging can also be achieved with a single pointer without dragging. A keyboard alternative alone does not suffice."
+  scope: "Multiple clicks or taps are allowed. Excludes essential dragging and unmodified user-agent functionality."
+  cite: "[WCAG 2.2 SC 2.5.7 (AA)](https://www.w3.org/TR/WCAG22/#dragging-movements)"
+- id: wcag-2.5.8
+  kind: standard
+  claim: "AA requires 24 by 24 CSS px for pointer targets. W3C illustrates an axis-aligned square inside the hit area. For the spacing exception, a 24 CSS px diameter circle centred on each undersized target's bounding box must not intersect another target or such circle."
+  scope: "Other AA exceptions: a conforming equivalent control on the same page, inline or text-line-height constraints, unmodified user-agent sizing, essential or legally required presentation. AAA uses 44 by 44 CSS px for all pointers, with different exceptions and no spacing option. The local touch minimum is separate."
+  cite: "WCAG 2.2 [SC 2.5.8 (AA)](https://www.w3.org/TR/WCAG22/#target-size-minimum), [illustrations](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [SC 2.5.5 (AAA)](https://www.w3.org/TR/WCAG22/#target-size-enhanced)"
+- id: wcag-3.1.1
+  kind: standard
+  claim: "The default human language of each web page can be determined programmatically."
+  scope: "The page default alone does not identify changes of language within the content."
+  cite: "[WCAG 2.2 SC 3.1.1 (A)](https://www.w3.org/TR/WCAG22/#language-of-page)"
+- id: wcag-3.1.2
+  kind: standard
+  claim: "The human language of each passage or phrase can be determined programmatically."
+  scope: "Excludes proper names, technical terms, words of indeterminate language and words or phrases adopted into the vernacular of the immediately surrounding text."
+  cite: "[WCAG 2.2 SC 3.1.2 (AA)](https://www.w3.org/TR/WCAG22/#language-of-parts)"
+- id: wcag-3.2.1
+  kind: standard
+  claim: "Receiving focus does not initiate a change of context."
+  scope: "Focus is not activation. Showing a focus indicator or additional information need not change context."
+  cite: "[WCAG 2.2 SC 3.2.1 (A)](https://www.w3.org/TR/WCAG22/#on-focus)"
+- id: wcag-3.2.2
+  kind: standard
+  claim: "Changing a control's setting does not automatically change context unless the user was advised of the behaviour before using the control."
+  scope: "Applies to value or setting changes, not simply following a link. Content updates do not necessarily change context."
+  cite: "[WCAG 2.2 SC 3.2.2 (A)](https://www.w3.org/TR/WCAG22/#on-input)"
+- id: wcag-3.2.3
+  kind: standard
+  claim: "Navigation mechanisms repeated on multiple pages within a set of web pages occur in the same relative order each time unless the user initiates a change."
+  scope: "Relative order does not require identical screen positions. A local submenu may appear on some pages without changing the order of shared items."
+  cite: "[WCAG 2.2 SC 3.2.3 (AA)](https://www.w3.org/TR/WCAG22/#consistent-navigation)"
+- id: wcag-3.2.4
+  kind: standard
+  claim: "Within a set of web pages, components with the same functionality are identified consistently."
+  scope: "This does not prescribe a product vocabulary, units or locale formats."
+  cite: "[WCAG 2.2 SC 3.2.4 (AA)](https://www.w3.org/TR/WCAG22/#consistent-identification)"
+- id: wcag-3.2.6
+  kind: standard
+  claim: "Within a set of pages, repeated human contact details, human contact mechanisms, self-help options and automated contact mechanisms occur in the same order relative to other content unless the user initiates a change."
+  scope: "Includes direct links. Compare the help item’s serial order relative to other content in the same page variation. Does not freeze unrelated content order, fix screen coordinates or require help on every page."
+  cite: "[WCAG 2.2 SC 3.2.6 (A)](https://www.w3.org/TR/WCAG22/#consistent-help); [W3C guidance on which items to compare](https://www.w3.org/WAI/WCAG22/Understanding/consistent-help.html#intent)"
+- id: wcag-3.3.1
+  kind: standard
+  claim: "When an input error is detected automatically, identify the item in error and describe the error in text."
+  scope: "Not every failure is an input error. A service outage is not a reason to mark a valid field invalid."
+  cite: "[WCAG 2.2 SC 3.3.1 (A)](https://www.w3.org/TR/WCAG22/#error-identification)"
+- id: wcag-3.3.2
+  kind: standard
+  claim: "Provide labels or instructions where content requires user input."
+  scope: "Covers inputs beyond forms. It does not prescribe persistent labels, programmatic associations, validation timing or error placement."
+  cite: "[WCAG 2.2 SC 3.3.2 (A)](https://www.w3.org/TR/WCAG22/#labels-or-instructions)"
+- id: wcag-3.3.3
+  kind: standard
+  claim: "Suggest known corrections for automatically detected input errors unless this would jeopardise security or the purpose of the content."
+  scope: "Does not require guessing an unknown correction or disclosing protected details."
+  cite: "[WCAG 2.2 SC 3.3.3 (AA)](https://www.w3.org/TR/WCAG22/#error-suggestion)"
+- id: wcag-3.3.4
+  kind: standard
+  claim: "For legal commitments, financial transactions, changes or deletion of stored user-controllable data and submission of test responses, provide reversibility, input checking with correction, or review, confirmation and correction before final submission."
+  scope: "One safeguard suffices. A preview of consequences for every high-impact action is a local extension, not a requirement for a confirmation dialog."
+  cite: "[WCAG 2.2 SC 3.3.4 (AA)](https://www.w3.org/TR/WCAG22/#error-prevention-legal-financial-data)"
+- id: wcag-3.3.7
+  kind: standard
+  claim: "Information previously entered by or provided to the user and required again in the same process is auto-populated or available for selection."
+  scope: "Exceptions: essential re-entry, information required to secure the content or earlier data no longer valid. No general privacy exception or requirement to store data between sessions. Browser autocomplete alone is insufficient."
+  cite: "[WCAG 2.2 SC 3.3.7 (A)](https://www.w3.org/TR/WCAG22/#redundant-entry); [W3C on sessions and private information](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html#intent)"
+- id: wcag-3.3.8
+  kind: standard
+  claim: "No authentication step requires a cognitive function test unless it offers a method without such a test, provides assistance, tests object recognition or asks users to identify non-text content they supplied to the site."
+  scope: "Password managers and copy and paste are examples of assistance, not mandatory techniques. The object recognition and personal content exceptions apply at AA, not under the enhanced AAA criterion."
+  cite: "WCAG 2.2 [SC 3.3.8 (AA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-minimum), [SC 3.3.9 (AAA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-enhanced)"
+- id: wcag-4.1.2
+  kind: standard
+  claim: "Every control has a programmatically determinable name and role. User-settable states, properties and values can be set programmatically. User agents, including assistive technologies, can receive change notifications."
+  scope: "Applies to native and custom controls; it does not prescribe screen bounds or require explicit ARIA on native controls."
+  cite: "[WCAG 2.2 SC 4.1.2 (A)](https://www.w3.org/TR/WCAG22/#name-role-value)"
+- id: wcag-4.1.3
+  kind: standard
+  claim: "In markup, roles or properties make status messages programmatically determinable so assistive technology can present them without moving focus to the message."
+  scope: "Covers non-context-changing messages about success, results, waiting, progress or errors. It does not require a message for every update or guarantee a spoken announcement."
+  cite: "[WCAG 2.2 SC 4.1.3 (AA)](https://www.w3.org/TR/WCAG22/#status-messages)"
+- id: wai-aria
+  kind: standard
+  claim: "Roles describe element semantics and determine applicable states, properties and naming rules. Authors supply required states and properties unless native semantics already provide them."
+  scope: "ARIA semantics do not implement keyboard behaviour, focus management or hit testing."
+  cite: "W3C WAI-ARIA 1.2 [Using WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#usage), [Role characteristics](https://www.w3.org/TR/wai-aria-1.2/#Properties)"
+- id: heart-goals
+  kind: heuristic
+  claim: "Start with a user goal, identify behaviour or attitudes that signal success or failure, then define a measure. HEART offers a choice of happiness, engagement, adoption, retention and task success."
+  scope: "A framework from Google web products, not five required metrics. Separate new users from returning users. More visits can reflect confusion; a successful one-off service may need no return."
+  cite: "[Rodden, Hutchinson & Fu (2010), CHI, HEART and Goals–Signals–Metrics](https://doi.org/10.1145/1753326.1753687); [author version, pp. 2–4](https://storage.googleapis.com/gweb-research2023-media/pubtools/pdf/36299.pdf)"
+- id: task-satisfaction
+  kind: empirical
+  claim: "In three related usability tests, answers to the three-item After-Scenario Questionnaire (ASQ) grouped by scenario. In a separate analysis, the correlation between participants’ mean post-task satisfaction ratings and their whole-test ratings averaged r = 0.64 across 15 datasets."
+  scope: "Not a pooled correlation across attempts or evidence that the ratings are interchangeable. The ASQ asks about satisfaction with ease, time and support. Evidence for similar scenarios does not validate a rewritten item or delayed recall."
+  cite: "[Lewis (1991), ASQ](https://doi.org/10.1145/122672.122692); [Sauro & Lewis (2009), Tables 11–12 and Differences in Task- and Test-Level Satisfaction](https://measuringu.com/papers/Sauro_Lewis_CHI2009.pdf)"
+- id: perceived-usability
+  kind: empirical
+  claim: "In 105 paired system comparisons, the system with a higher System Usability Scale (SUS) score had longer task times in 25 comparisons and a higher error rate in 24."
+  scope: "The analysis used the largest SUS difference per paper. These counts show direction, not magnitude or significance. SUS measures perceived usability, not task performance or satisfaction with a particular step."
+  cite: "[Hertzum (2026), International Journal of Human–Computer Interaction](https://doi.org/10.1080/10447318.2026.2625260), [author version, Data Analysis and Table 3](https://mortenhertzum.dk/publ/IJHCI2026.pdf)"
+- id: survey-nonresponse
+  kind: standard
+  claim: "Account for each sampled case. Distinguish responses, eligible nonrespondents, unknown eligibility and ineligible cases. State how partial responses and unknown eligibility affect the denominator."
+  scope: "Survey reporting, not a UX pass mark. A response rate alone neither establishes nor rules out nonresponse bias. Check whether respondents and nonrespondents differ on relevant observed outcomes."
+  cite: "[AAPOR (2023), Standard Definitions: Final Dispositions of Case Codes and Outcome Rates for Surveys, 10th ed., pp. 6–7](https://aapor.org/wp-content/uploads/2024/03/Standards-Definitions-10th-edition.pdf#page=6)"
+- id: peak-end-recall
+  kind: empirical
+  claim: "Patients’ remembered pain correlated with pain at its worst and in the final three minutes. In a vocabulary app study, 32 students rated their overall feeling retrospectively after replay and page ratings. It correlated more strongly with the reconstructed peak and end together than with the page average."
+  scope: "For 40 viewers of a VR film, the most positive segment best predicted overall feeling immediately, but the mean across reconstructed segments did best about a week later. These associations give no formula for satisfaction or reason to prolong a wait."
+  cite: "[Redelmeier & Kahneman (1996), Pain](https://pubmed.ncbi.nlm.nih.gov/8857625/); [Xie & Li (2026), Table 4 and §4.5](https://doi.org/10.3390/bs16050779); [Strijbosch et al. (2019), Tables 2–3](https://doi.org/10.3389/fpsyg.2019.01705)"
+- id: iso-9241-11
+  kind: standard
+  claim: "Usability concerns specified users achieving specified goals in context. Effectiveness is accuracy and completeness; efficiency relates resources used to results. Satisfaction concerns how well physical, cognitive and emotional responses to use meet needs and expectations."
+  scope: "A single trial score does not establish overall usability. The standard does not prescribe a particular evaluation method."
+  cite: "[ISO 9241-11:2018, §§1, 3.1.1, 3.1.12–14](https://www.iso.org/standard/63500.html)"
+- id: iso-9241-110
+  kind: standard
+  claim: "Conformity with user expectations means behaviour is predictable given the context of use and accepted conventions."
+  scope: "Does not specify which settings to persist or a pass mark for predicting outcomes."
+  cite: "[ISO 9241-110:2020, 5.3](https://www.iso.org/standard/75258.html)"
+
+# --- Discovery and task models ----------------------------------------------
+- id: jobs-to-be-done
+  kind: heuristic
+  claim: "Jobs to Be Done frames a choice in terms of the progress someone seeks in particular circumstances. Practical, social and emotional concerns can matter, and alternatives can come from outside the product category."
+  scope: "A lens for asking about choices, not a universal explanation, evidence of demand or a reason to build a particular feature."
+  cite: "[Christensen, Hall, Dillon & Duncan (2016), Know Your Customers’ “Jobs to Be Done”](https://hbr.org/2016/09/know-your-customers-jobs-to-be-done); [Christensen Institute (2024), definition and morning milkshakes](https://www.christenseninstitute.org/theory/jobs-to-be-done/)"
+- id: govuk-discovery
+  kind: heuristic
+  claim: "Before design, study current work and barriers, including offline steps. Involve disabled people, people with low digital skills and those who cannot or choose not to use the digital route. Test realistic tasks without giving away the answer."
+  scope: "UK service guidance, not a sampling quota or evidence that non-use means lack of need."
+  cite: "GOV.UK Service Manual, [User research in discovery (2016)](https://www.gov.uk/service-manual/user-research/user-research-in-discovery), [Understanding users who do not use digital services (2016)](https://www.gov.uk/service-manual/user-research/understanding-users-who-dont-use-digital-services), [Contextual research and observation (2017)](https://www.gov.uk/service-manual/user-research/contextual-research-and-observation) and [Moderated usability testing (2017), Design the tasks](https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing#design-the-tasks)"
+- id: furnas-1987
+  kind: empirical
+  claim: "In each of five domains, the estimated chance that two people spontaneously chose the same term for an object was below 20%."
+  scope: "Producing a name is not recognising a displayed label. The result predicts neither a menu error rate nor which term works best in a particular locale."
+  cite: "[Furnas et al. (1987), The vocabulary problem in human-system communication, abstract](https://doi.org/10.1145/32206.32212)"
+- id: xu-2026
+  kind: empirical
+  claim: "On classroom use of augmented reality, answers from 38 synthetic participants covered 13 of the 17 benefits and all 15 problems researchers coded from 38 teachers’ answers. The two groups’ ratings of institutional support differed."
+  scope: "One interview study with synthetic profiles informed by the teacher sample. Overlapping topics do not establish how common a view is or predict behaviour on a task."
+  cite: "[Xu et al. (2026), Proceedings of the Design Society, §§2–3, Figs. 4, 5 and 8](https://doi.org/10.1017/pds.2026.10618)"
+- id: iso-9241-115
+  kind: standard
+  claim: "A user need is independent of the proposed solution. Conceptual design describes how designers intend people to perceive and use a system. Navigation design describes how people can reach interface elements and interactions."
+  scope: "The designer’s model of task support need not match the user’s understanding. These definitions do not validate a particular grouping, label or menu depth."
+  cite: "[ISO 9241-115:2024](https://www.iso.org/standard/80773.html), [public preview, §§3.1.2, 3.1.5, 3.2.1–3.2.3 and 3.3.5](https://cdn.standards.iteh.ai/samples/80773/1e3d3db398444e2a8e6dfdbaebdab460/ISO-9241-115.pdf#page=8)"
+- id: iso-9241-210
+  kind: standard
+  claim: "Human-centred design starts from an explicit understanding of users, tasks and environments. Involve users throughout design and development and refine the design iteratively through user-centred evaluation."
+  scope: "Principles for the design process, not a prescribed research method or navigation structure."
+  cite: "[ISO 9241-210:2019](https://www.iso.org/standard/77520.html), [public preview, §§5.2–5.5](https://cdn.standards.iteh.ai/samples/77520/8cac787a9e1549e1a7ffa0171dfa33e0/ISO-9241-210-2019.pdf#page=12)"
+
+# --- Historical precedents (analogies, not interface studies) ----------------
+- id: vitruvius-proportion
+  kind: heuristic
+  claim: "Vitruvius relates a temple’s parts and whole to a common measure, yet recommends thickening corner columns because they appear slender against open air."
+  scope: "Architectural proportion and optical correction. Inspect the parts after fitting the whole; no screen ratio or text floor follows."
+  cite: "[Vitruvius, Ten Books on Architecture, III.1 §§1, 9](https://www.gutenberg.org/cache/epub/20239/pg20239-images.html#Page_72) and [III.3 §§11–13](https://www.gutenberg.org/cache/epub/20239/pg20239-images.html#Page_78)"
+- id: ma-yuan-moonlight
+  kind: heuristic
+  claim: "The Met reads Ma Yuan’s white-robed figure framed by dark angular forms as a counterweight to the moon in open space."
+  scope: "One painting. A gap may help separate groups; neither symmetry nor a centred mass proves that it does."
+  cite: "[Ma Yuan, Viewing plum blossoms by moonlight, early 13th century, The Met](https://www.metmuseum.org/art/collection/search/44638)"
+- id: newton-colour-circle
+  kind: heuristic
+  claim: "Newton arranges spectral colours around a circle to estimate the colour of mixed light. He explicitly calls the construction approximate."
+  scope: "An optical model of mixtures, not a screen colour space or a prediction of how a sample looks on different grounds."
+  cite: "[Newton, Opticks (1704), Book I, Part II, Prop. VI, Problem II, pp. 114–117](https://www.newtonproject.ox.ac.uk/view/texts/normalized/NATP00034)"
+- id: goethe-afterimages
+  kind: heuristic
+  claim: "Goethe describes a differently coloured afterimage on white after a coloured paper is removed."
+  scope: "Successive viewing, not simultaneous contrast. Vary the preceding view separately; a matching error alone cannot identify an afterimage."
+  cite: "[Goethe, Theory of Colours, Physiological Colours, §§49–50; compare §56, trans. Eastlake](https://www.gutenberg.org/cache/epub/50572/pg50572-images.html)"
+- id: chevreul-simultaneous-contrast
+  kind: heuristic
+  claim: "In Cassatt’s Mother and Child, Shelley illustrates Chevreul and Rood’s account of how juxtaposed complementary colours can intensify one another."
+  scope: "Historical colour theory and a reading of a pastel, not a prescription to use complements or evidence of accessible contrast."
+  cite: "[Chevreul, De la loi du contraste simultané des couleurs (1839), The Met](https://www.metmuseum.org/art/collection/search/900717); [Marjorie Shelley on Cassatt’s Mother and Child, The Met](https://www.metmuseum.org/perspectives/mary-cassatt-modernist-mother-child)"
+- id: albers-interaction-of-color
+  kind: heuristic
+  claim: "In Interaction of Color, Albers asks how a single colour sample on two different grounds can be made to look like two colours."
+  scope: "A studio exercise. Test matches in context; neither a particular perceptual shift nor an emotional response is guaranteed."
+  cite: "[Josef Albers, Interaction of Color, VI](https://doi.org/10.37862/aaeportal.00210.006); [Albers Foundation, One Color Becomes Two](https://www.albersfoundation.org/learning/workshops/one-color-becomes-two)"
+- id: chiaroscuro
+  kind: heuristic
+  claim: "The National Gallery describes how Leonardo used light and dark to model volume and Caravaggio used them for dramatic effect."
+  scope: "Painting technique. Inspect what the pattern of tones brings forward; it supplies no minimum luminance step or substitute for contrast checks."
+  cite: "[National Gallery, London, Chiaroscuro](https://www.nationalgallery.org.uk/paintings/glossary/chiaroscuro)"
+- id: alberti-composition
+  kind: heuristic
+  claim: "Alberti builds a painted narrative from its parts, welcomes variety suited to the action and describes gestures that direct the viewer’s attention."
+  scope: "Composition of a painting. Test whether differences in emphasis clarify roles; no fixed number of controls or focal points follows."
+  cite: "[Alberti, On Painting, II §§35, 40, 42](https://projects.mcah.columbia.edu/arthumanities/websites/raphmon/pdf/art_hum_reading_09.pdf)"
+- id: aristotle-poetics
+  kind: heuristic
+  claim: "Aristotle locates unity in the action, not merely a shared hero, and distinguishes what happens because of an event from what happens after it."
+  scope: "Dramatic plot. Ask which change people attribute to an action; event order alone establishes neither cause nor understanding."
+  cite: "[Aristotle, Poetics, VIII and X](https://classics.mit.edu/Aristotle/poetics.1.1.html)"
+- id: chinese-handscrolls
+  kind: heuristic
+  claim: "Delbanco describes viewers unrolling a Chinese handscroll section by section at their own pace and noticing details on later viewings."
+  scope: "A viewing practice. Test pausing and revisiting details, not a prescribed navigation sequence or a reason to conceal consequences."
+  cite: "[Dawn Delbanco, Chinese Handscrolls, The Met](https://www.metmuseum.org/essays/chinese-handscrolls)"
+
+# --- Expert heuristics (widely used, not controlled experiments) -------------
+- id: css-reduced-motion
+  kind: heuristic
+  claim: "Start with static styles and enable optional CSS motion only under prefers-reduced-motion: no-preference. Test each trigger with reduction enabled."
+  scope: "One sufficient technique for interaction-triggered CSS motion, not a required implementation or a test of scripted animation."
+  cite: "[W3C Technique C39, example 1 and tests](https://www.w3.org/WAI/WCAG22/Techniques/css/C39): “define static styles” before adding motion in the media query."
+- id: apple-reduced-motion
+  kind: heuristic
+  claim: "Apple recommends disabling or changing simulated depth and spinning effects when users request reduced motion."
+  scope: "Platform guidance for evaluating app support, not a universal threshold for comfort or a WCAG definition."
+  cite: "[Apple, Reduced Motion evaluation criteria, Indicating support](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/reduced-motion-evaluation-criteria/): depth simulation includes “parallax effects, animated blur, and depth-of-field effects”."
+- id: animation-paint
+  kind: heuristic
+  claim: "Blur, including blurred shadows, can cost more to paint than a flat fill. Inspect repainted regions and dropped frames in browser developer tools."
+  scope: "Web profiling guidance. Cost depends on the scene and device; neither a property name nor an example frame rate guarantees smoothness."
+  cite: "[web.dev, High-performance CSS animations](https://web.dev/articles/animations-guide), “Check for dropped frames” and “Check whether an animation triggers paint”."
+- id: apg-keyboard
+  kind: heuristic
+  claim: "Make focus visually distinct from selection. When a focused element is hidden or removed, move focus logically instead of leaving it on the document body."
+  scope: "Authoring guidance, not a WCAG rule prescribing which surviving object receives focus. Selection may follow focus in some single-select widgets."
+  cite: "[W3C APG, keyboard focus](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_focus_discernable_predictable), [focus versus selection](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_focus_vs_selection)"
+- id: apg-modal
+  kind: heuristic
+  claim: "For a named modal dialog, make the background inert, move focus inside, keep Tab and Shift+Tab inside, close on Escape and normally return focus to the invoker."
+  scope: "W3C pattern guidance, not a WCAG criterion. Initial focus depends on content; use a logical return target if the invoker is gone or the workflow clearly calls for a next step."
+  cite: "[W3C ARIA Authoring Practices Guide, Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)"
+- id: host-shortcuts
+  kind: heuristic
+  claim: "Keep functions reachable without shortcuts. On Windows, Edge uses Ctrl+Shift+P for system print and Chrome uses Ctrl+wheel for page zoom."
+  scope: "Host examples, not portable bindings. Check the actual browser, operating system, keyboard layout and assistive technology."
+  cite: "[W3C APG, keyboard interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/); [Edge shortcuts](https://support.microsoft.com/en-us/microsoft-edge/keyboard-shortcuts-in-microsoft-edge-50d3edab-30d9-c7e4-21ce-37fe2713cfad); [Chrome shortcuts](https://support.google.com/chrome/answer/157179?hl=en)"
+- id: windows-touch-keyboard
+  kind: heuristic
+  claim: "Windows guidance for custom text controls recommends keeping the field in view as the touch keyboard appears, including by scrolling."
+  scope: "Platform guidance, not a guarantee that every desktop has a soft keyboard or that keeping a field visible makes its correction controls usable."
+  cite: "[Microsoft, Respond to the presence of the touch keyboard](https://learn.microsoft.com/en-us/windows/apps/develop/input/respond-to-the-presence-of-the-touch-keyboard#touch-keyboard-and-a-custom-ui)"
+- id: windows-targeting
+  kind: heuristic
+  claim: "Consider larger targets for frequent taps, and extra padding and distance from edges for high-consequence actions."
+  scope: "Windows touch guidance, not a web standard or a conversion between physical and CSS units."
+  cite: "[Microsoft, Targeting](https://learn.microsoft.com/en-us/windows/apps/develop/input/guidelines-for-targeting)"
+- id: carbon-type
+  kind: heuristic
+  claim: "Carbon uses named styles for different content roles and layouts, calibrated for IBM Plex."
+  scope: "An example of role reuse, not evidence for a particular number of roles, sizes or steps in another font."
+  cite: "[Carbon, Typography](https://www.carbondesignsystem.com/building-blocks/foundations/typography/overview)"
+- id: colorbrewer
+  kind: heuristic
+  claim: "Use hue to distinguish categories, lightness to order values and a meaningful reference for diverging scales."
+  scope: "Cartographic guidance, not a guarantee that a palette or legend is accessible in a particular interface."
+  cite: "[ColorBrewer, Color scheme types](https://colorbrewer2.org/learnmore/schemes_full.html)"
+- id: ons-chart-scales
+  kind: heuristic
+  claim: "Start bar axes at zero and use the same axis scales across small multiples for direct comparison."
+  scope: "Chart guidance, not a zero-baseline requirement for all plots or a check on the underlying values."
+  cite: "UK Office for National Statistics, [bar charts](https://service-manual.ons.gov.uk/data-visualisation/chart-types/bar-charts), [small multiples](https://service-manual.ons.gov.uk/data-visualisation/chart-types/small-multiple-charts)"
+- id: norman-action-cycle
+  kind: heuristic
+  claim: "The seven stages distinguish the goal from the plan. To bridge the gulf of execution, form a plan, specify the actions and execute them. To bridge the gulf of evaluation, perceive the resulting state, interpret it and compare it with the goal."
+  scope: "A diagnostic framework, not a fixed sequence. People can skip, repeat or reorder stages. Activation alone reveals neither intent nor understanding."
+  cite: "[Norman (1986), Cognitive Engineering, Figs. 3.1–3.3](https://cel.cs.brown.edu/static/pdf/norman-cognitive-engineering.pdf#page=7); [Norman (2013), The Design of Everyday Things, ch. 2](https://jnd.org/books/the-design-of-everyday-things-revised-and-expanded-edition/)"
+- id: command-retention
+  kind: empirical
+  claim: "In a UNIX tutor, transfer between selecting listed commands (recognition) and typing them from memory (recall) was incomplete. In a separate spreadsheet experiment, trained keyboard users were faster than menu users on return after six days. Differences at 12 and 18 days were not significant."
+  scope: "Practised tasks, not first-use discovery. The spreadsheet comparison also changed the input device. Neither experiment sets a retest interval or justifies removing visible controls."
+  cite: "[Durham & Emurian (1998), abstract](https://www.sciencedirect.com/science/article/pii/S0747563298000260), [authors’ account of the four-week retest, pp. 21–24](https://userpages.umbc.edu/~emurian/cv/HCIpdf.pdf#page=21); [Kim & Ritter (2015), §5.3 and Fig. 8](https://acs.ist.psu.edu/papers/kimRip.pdf#page=32)"
+- id: wiedenbeck-1995
+  kind: empirical
+  claim: "In a randomised HyperCard study, participants given concrete practice tasks, with or without further exploration, were faster and more accurate on both familiar and novel procedures than those asked to devise their own practice with guiding questions."
+  scope: "51 students with prior computer experience, tested in the same session with a reference sheet. Not a test of long-term retention or mandatory tours."
+  cite: "[Wiedenbeck, Zila & McConnell (1995), CHI, Procedure and Results](https://chi1995.acm.org/proceedings/papers/sw_bdy.htm)"
+- id: perraud-2024
+  kind: empirical
+  claim: "In a video tutorial study with 26 people, 24 new to Affinity Designer, task completion averaged 89.8% across 11 tasks with reachable tools but only 25% across two tasks where the demonstrated tool was disabled or absent."
+  scope: "Reproducing specific graphics tasks within five minutes, not independent learning. The two tasks required an alternative workflow. The study did not compare inline help with tours."
+  cite: "[Perraud, Tabard & Malacria (2024), DIS](https://doi.org/10.1145/3643834.3661511), [§§4.2–5.2](https://hal.science/hal-04570989/document#page=6)"
+- id: norman-signifiers
+  kind: heuristic
+  claim: "A signifier is a perceivable cue, deliberate or accidental. It can suggest what to do without being visual."
+  scope: "Design guidance, not a test of whether a particular symbol is understood or a specification for which cues to show before hover."
+  cite: "[Don Norman (2008), Signifiers, not affordances](https://jnd.org/signifiers-not-affordances/): “any physically perceivable cue”."
+- id: nielsen-heuristics
+  kind: heuristic
+  claim: "Ten usability heuristics: visible status, real-world vocabulary, user control, consistency with conventions, error prevention, recognition over recall, accelerators, minimal design, helpful errors, help."
+  scope: "Guides inspection; it does not show that a particular implementation works."
+  cite: "[Nielsen (1994)](https://doi.org/10.1145/191666.191729); [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/)"
+- id: tesler
+  kind: heuristic
+  claim: "Consider which unavoidable work the system can take on instead of repeatedly asking users to do it."
+  scope: "A design argument, not a conservation law or permission to guess consequential defaults."
+  cite: "[Tesler, The Laws of Interaction Design, interview](https://web.archive.org/web/20090216232522/http://www.designingforinteraction.com/tesler.html)"
+- id: occams-razor
+  kind: heuristic
+  claim: "Occam’s razor favours parsimony among equally adequate explanations: other things equal, prefer one that postulates fewer kinds of entities."
+  scope: "Simplicity has several meanings and its justification is disputed. Use the analogy to question a cue’s contribution, not to demand the fewest visible marks."
+  cite: "[Alan Baker, Simplicity, Stanford Encyclopedia of Philosophy](https://plato.stanford.edu/entries/simplicity/)"
+- id: schlamann-2026
+  kind: empirical
+  claim: "A preregistered meta-analysis of 31 studies (234 effects, 18,794 participants) found a positive mean effect of aesthetics on actual task performance (g = 0.29), with high unexplained heterogeneity."
+  scope: "Inclusion required a difference in subjective aesthetic ratings. The average does not tell us which ornament to add or remove."
+  cite: "[Schlamann, Nestler & Thielsch (2026), abstract](https://doi.org/10.1080/10447318.2026.2664081)"
+- id: bentley-2026
+  kind: empirical
+  claim: "Across ten apps, 48 participants fixated on the correct element sooner and completed tasks faster with Material 3 Expressive than with previous Material designs."
+  scope: "Whole design systems differed. The comparison cannot isolate a style cue, and fixation does not establish intent."
+  cite: "[Bentley et al. (2026), Usability Hasn’t Peaked, abstract](https://research.google/pubs/usability-hasnt-peaked-exploring-how-expressive-design-overcomes-the-usability-plateau/); [CHI 2026](https://doi.org/10.1145/3772318.3790373)"
+- id: needs-affect
+  kind: empirical
+  claim: "In over 500 accounts of positive product experiences, need fulfilment was associated with positive affect and more closely linked to hedonic than pragmatic quality. Whether people credited the product mattered."
+  scope: "Selected positive accounts cannot establish causation, a universal benefit or the experience of excluded users."
+  cite: "[Hassenzahl, Diefenbach & Göritz (2010), abstract](https://doi.org/10.1016/j.intcom.2010.04.002)"
+- id: bell-significant-form
+  kind: heuristic
+  claim: "Clive Bell calls combinations of lines and colours that move us aesthetically ‘significant form’."
+  scope: "A formalist hypothesis about aesthetic emotion. Isolate relationships for a first reading, not to dismiss subject, context or use."
+  cite: "[Clive Bell, Art, The Aesthetic Hypothesis, pp. 11–12](https://www.gutenberg.org/cache/epub/16917/pg16917-images.html#Page_11)"
+- id: getty-formal-analysis
+  kind: heuristic
+  claim: "The Getty isolates elements of a composition, including line, shape, negative space, colour, value (light or dark) and visual texture."
+  scope: "Vocabulary for describing what separates or connects forms, not a prediction of how users group them."
+  cite: "[J. Paul Getty Museum, Understanding Formal Analysis: Elements of Art](https://www.getty.edu/education/teachers/building_lessons/formal_analysis.html)"
+- id: greenberg-medium-specificity
+  kind: heuristic
+  claim: "Clement Greenberg argues that modernist painting draws attention to conditions specific to its medium, notably the flatness of the painting surface."
+  scope: "An argument about medium specificity. Inspect edges on the actual display; neither flat interface styling nor a stroke width follows."
+  cite: "[Clement Greenberg, Modernist Painting](https://www.columbia.edu/itc/barnard/arthist/wolff/pdfs/week4_greenberg.pdf)"
+- id: sullivan-form-function
+  kind: heuristic
+  claim: "Louis Sullivan applies ‘form ever follows function’ to the tall office building: distinguish the entrance and repeat the windows of like offices."
+  scope: "An architectural analogy for making differences in use legible, not a ban on ornament or a prescription for navigation."
+  cite: "[Louis H. Sullivan, The Tall Office Building Artistically Considered (1896), I and III](https://ocw.mit.edu/courses/1-012-introduction-to-civil-engineering-design-spring-2002/pages/readings/the-tall-office-building-artistically-considered/)"
+- id: bauhaus-metal-workshop
+  kind: heuristic
+  claim: "In the Bauhaus metal workshop, Wagenfeld and Jucker paired geometric forms with a glass shade that diffused light. The workshop aimed at mass production, but much of the lamp still required hand assembly."
+  scope: "One workshop’s negotiation of art, material, production and use, not a school-wide law. Test the working product, not just its drawing."
+  cite: "[MoMA, Wilhelm Wagenfeld and Carl Jakob Jucker, Table lamp (1923–24)](https://www.moma.org/collection/works/4056)"
+- id: tufte-data-ink
+  kind: heuristic
+  claim: "Consider removing redundant marks from quantitative graphics."
+  scope: "Applied by analogy to dividers. Do not erase necessary control or state boundaries."
+  cite: "[Tufte, The Visual Display of Quantitative Information](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information)"
+- id: w3c-content-load
+  kind: heuristic
+  claim: "Competing text and imagery can make important content hard to find. Too little instruction can hinder the task too."
+  scope: "Supplemental cognitive accessibility guidance, not a WCAG obligation or a universal five-choice ceiling."
+  cite: "[W3C WAI, Avoid Too Much Content, How it Helps and More Details](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/)"
+- id: govuk-details
+  kind: heuristic
+  claim: "Use descriptive reveal text and do not hide information most users need in a details component."
+  scope: "Component guidance. Frequency alone cannot tell which rare consequences must be visible before a decision."
+  cite: "[GOV.UK Design System, Details, When not to use this component](https://design-system.service.gov.uk/components/details/#when-not-to-use-this-component) and [Write clear link text](https://design-system.service.gov.uk/components/details/#write-clear-link-text)"
+- id: service-blueprinting
+  kind: heuristic
+  claim: "A service blueprint maps customer steps and visible points of contact to backstage work and supporting systems, exposing possible failure points."
+  scope: "A mapping technique illustrated by cases. The map does not verify a handoff or its outcome."
+  cite: "[Bitner, Ostrom & Morgan (2008), Service Blueprinting, figs. 1–2 and exhibit 1](https://cmr.berkeley.edu/2008/05/50-3-service-blueprinting-a-practical-technique-for-service-innovation/)"
+- id: govuk-joined-service
+  kind: heuristic
+  claim: "Test online and offline steps with frontline staff and agree how to resolve problems across channels. Seek feedback from people who drop out and at the actual endpoint, which may be a decision long after submission."
+  scope: "UK service guidance for the mix of channels users need, not every channel. Satisfaction does not establish completion."
+  cite: "GOV.UK, [Service Standard 3 (updated December 2025)](https://www.gov.uk/service-manual/service-standard/point-3-join-up-across-channels) and [Measuring user satisfaction](https://www.gov.uk/service-manual/measuring-success/measuring-user-satisfaction)"
+- id: proxy-support-2026
+  kind: empirical
+  claim: "UK participants described advising, teaching and doing tasks for someone else, including risky workarounds such as sharing passwords. Stakeholders proposed limited, reversible delegation."
+  scope: "Paired interviews and a survey of 2,261 adults who helped another adult online. Not causal evidence or a test of the proposed permissions."
+  cite: "[The Social Agency for DSIT (September 2026), Informal and proxy support for digital inclusion, §§2–3](https://www.gov.uk/government/publications/how-people-are-helped-online-informal-and-proxy-digital-support/informal-and-proxy-support-for-digital-inclusion-final-report)"
+- id: uswds-continuity
+  kind: heuristic
+  claim: "Check equivalent access to information and services across devices, show progress through steps and support returning to finish a process."
+  scope: "Service design guidance, not a demand for identical layouts, a list of settings to restore or permission to retain sensitive data."
+  cite: "[U.S. Web Design System, Promote continuity](https://designsystem.digital.gov/design-principles/#promote-continuity)"
+- id: concurrent-edits
+  kind: heuristic
+  claim: "Version checks can expose competing updates. A merge depends on application rules, which can constrain fields together, such as regular and discounted prices."
+  scope: "Implementation examples, not proof that a particular write history is complete or that disjoint field names imply independent edits."
+  cite: "[Microsoft, Handling concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency); [PostgreSQL, multi-column constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-CHECK-CONSTRAINTS)"
+- id: idempotent-retry
+  kind: heuristic
+  claim: "Amazon describes binding a request ID to the caller’s intent, recording it atomically and durably with mutations, and returning a semantically equivalent result on retry."
+  scope: "Service design guidance, not a guarantee of eventual completion, indefinite retention or atomicity across independent systems."
+  cite: "[Amazon Builders’ Library, Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)"
+- id: shneiderman-1996
+  kind: heuristic
+  claim: "Overview first, zoom and filter, then details on demand."
+  scope: "A pattern for exploring data, not a memory limit or a reason to hide important consequences."
+  cite: "[Shneiderman (1996), The Eyes Have It](https://ieeexplore.ieee.org/document/545307)"
+- id: boundary-values
+  kind: heuristic
+  claim: "Exercise the boundaries of ordered input ranges when choosing test cases."
+  scope: "Not an estimate of where failures occur or a substitute for malformed-input cases."
+  cite: "[ISTQB, Boundary value analysis](https://glossary.istqb.org/en_US/term/boundary-value-analysis/2)"
+
+# --- Measurement ------------------------------------------------------------
+- id: next-paint
+  kind: heuristic
+  claim: "Interaction to Next Paint measures responsiveness through the next paint, not eventual effects such as asynchronous results."
+  scope: "Web performance guidance, not a command completion test, a hardware latency measurement or a reason for the local time budget."
+  cite: "[web.dev, Interaction to Next Paint](https://web.dev/articles/inp)"
+- id: govuk-benchmark
+  kind: heuristic
+  claim: "Use realistic tasks with clear success criteria, record success, abandonment and time separately, and keep tasks and questions consistent between rounds."
+  scope: "Benchmarking guidance, not universal quotas, a scoring formula or proof that cohorts or participant workloads are comparable."
+  cite: "[GOV.UK Service Manual, Usability benchmarking a website or whole service](https://www.gov.uk/service-manual/measuring-success/usability-benchmarking-a-website-or-whole-service)"
+- id: wilson-interval
+  kind: principle
+  claim: "The Wilson score interval estimates uncertainty in a binomial proportion."
+  scope: "Approximate coverage assumes independent units with a common success probability. For timed events the interval concerns the chance of meeting a budget, not timestamps or durations. For people it concerns the chance of getting every task right: at 90% per independent attempt, 90% for one versus 81% for two."
+  cite: "[Wilson (1927)](https://doi.org/10.1080/01621459.1927.10502953); [NIST, binomial model](https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm)"

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design review</title>
+<style>
+:root {
+  font: 100%/1.5 "Segoe UI", system-ui, sans-serif;
+  color: #192e31; background: #f7f7f2;
+  --muted: #4b6063; --rule: #c7d1cc; --accent: #18594a;
+}
+* { box-sizing: border-box }
+body { max-width: 76rem; margin: auto; padding: 2rem; overflow-wrap: anywhere }
+h1, h2, h3, p, figure, ul, ol, dl, dd { margin: 0 }
+h1, h2 { font: 500 clamp(1.75rem, 3vw, 2.125rem)/1.15 Georgia, serif; letter-spacing: -.02em; text-wrap: balance }
+h1 { font-size: clamp(2.25rem, 4vw, 3rem) }
+.line, nav, .actions, .times { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .8rem }
+.line { justify-content: space-between }
+header, section, .only { scroll-margin-block-start: 1rem }
+header > .line, section > .line { gap: .5rem 1.5rem }
+nav { gap: .5rem 1rem; margin-inline: -.5rem }
+a {
+  display: inline-flex; align-items: center; min-block-size: 2.75rem; min-inline-size: 2.75rem;
+  padding: .5rem; color: var(--accent); font-weight: 600; text-underline-offset: .25em;
+}
+a:hover { background: #e0eee7; text-decoration-thickness: 2px }
+a:active { color: white; background: var(--accent) }
+:focus-visible { outline: 3px solid #002a61; outline-offset: 3px }
+.only { display: block }
+.only:target ~ header nav,
+.only:target ~ section a,
+#only-a:target ~ section:not(#case-a),
+#only-b:target ~ section:not(#case-b),
+#only-c:target ~ section:not(#case-c) { display: none }
+header > p, .task { margin-top: .75rem; max-width: 74ch; text-wrap: pretty }
+header > p, ol { color: var(--muted) }
+header strong { display: block; margin-bottom: .25rem; color: #192e31 }
+header > p strong { font-size: 1.125rem; font-weight: 600 }
+ol {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 3rem;
+  margin-top: 1.5rem; padding-left: 1.5rem;
+}
+ol li { padding-left: .25rem; text-wrap: pretty }
+ol li::marker { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums }
+section { border-top: 1px solid #98aaa3; padding-top: 1.5rem; margin-top: 2rem; break-inside: avoid }
+section > .line a { margin-inline: -.5rem }
+#case-b { --accent: #404479 }
+#case-c { --accent: #733d30 }
+h2 span {
+  display: block; margin-bottom: .25rem; color: var(--accent);
+  font: 700 .875rem/1.4 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase;
+}
+.task { font-variant-numeric: tabular-nums }
+.views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.5rem; margin-top: 1.5rem }
+figure { display: flex; flex-direction: column; gap: .5rem }
+@supports (grid-template-rows: subgrid) {
+  figure { display: grid; grid-row: span 2; grid-template-rows: subgrid }
+}
+figcaption { display: flex; gap: .5rem; font-weight: 600 }
+figcaption b { color: var(--accent); font-variant-numeric: tabular-nums }
+.screen {
+  flex: 1; display: flex; flex-direction: column; background: white; border: 1px solid #b9c8c4;
+  border-radius: .8rem; font-size: .9375rem; line-height: 1.4; padding: 0 1rem 1rem;
+}
+.bar { background: #e0eee7; border-radius: .75rem .75rem 0 0; margin-inline: -1rem; padding: .8rem 1rem; color: var(--accent) }
+#case-b .bar { background: #e8e9f7 }
+#case-c .bar { background: #f7e9e2 }
+.tabs { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .4rem; font-size: .875rem }
+.tabs b { text-decoration: underline; text-underline-offset: .2em }
+h3 { font-size: 1.0625rem; line-height: 1.3 }
+.bar span, .note, .meta, code, dt { font-size: .875rem }
+code { font-family: Consolas, ui-monospace, monospace; color: var(--muted) }
+ul { padding: 0; list-style: none }
+.screen li, .detail { padding-block: .9rem; border-bottom: 1px solid var(--rule) }
+.tool { display: flex; align-items: center; gap: .65rem }
+.tool p { flex: 1 }
+.tool b, .detail b, .note b { display: block }
+.drill { flex: none; width: 2.35rem; height: 2.35rem; color: #284e47 }
+.state { display: inline-flex; align-items: center; gap: .3em; padding: .2em .65em; border-radius: 1em; font-size: .875rem; font-weight: 600; background: #e9edef; color: #455356 }
+.held { background: #dff1e7; color: #14503f }
+.draft, .paused { background: #fff0d1; color: #754500 }
+.published { background: #176446; color: white }
+.published svg { width: 1em; height: 1em }
+.note { color: var(--muted); padding-top: .9rem; margin-top: auto }
+.message { padding: .8rem 0 1rem }
+.actions { gap: .5rem; margin-top: auto }
+li .actions { margin-top: .5rem }
+.actions span { flex: 1 1 max-content; padding: .55rem .5rem; border: 1px solid var(--accent); border-radius: .45rem; text-align: center; color: var(--accent); font-weight: 600 }
+.actions span:last-child { color: white; background: var(--accent) }
+.meta, .times { font-variant-numeric: tabular-nums }
+.meta { display: flex; flex-wrap: wrap; gap: .1rem .85rem; margin-top: .25rem }
+.phone .meta { flex-direction: column }
+.times { flex-direction: column; align-items: stretch; gap: .65rem; margin-block: .85rem 1rem }
+dt { font-weight: 600; color: var(--muted) }
+dd { margin-top: .2rem; padding: .45rem .65rem; border: 1px solid #849093; border-radius: .4rem }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+@media (min-width: 62rem) {
+  #case-b .views, #case-c .views { grid-template-columns: 1.25fr 1fr 1fr }
+}
+@media screen and (max-width: 62rem) {
+  body { padding: 1.5rem }
+  ol { column-gap: 2rem }
+  .views { column-gap: 1rem }
+}
+@media screen and (max-width: 47rem) {
+  body { max-width: 36rem; padding-inline: min(1.5rem, 5vw) }
+  ol, .views { grid-template-columns: minmax(0, 1fr) }
+  .views { row-gap: 1.5rem }
+}
+@media screen and (max-width: 32rem) {
+  nav { flex-direction: column; align-items: start }
+  section > .line { row-gap: .25rem }
+  .task { margin-top: .5rem }
+}
+@media (min-width: 47rem) and (max-width: 58rem), print {
+  .screen { padding: 0 .65rem .65rem }
+  .bar { margin-inline: -.65rem; padding: .65rem }
+  .tool, .line { column-gap: .4rem }
+  .drill { width: 1.6rem; height: 1.6rem }
+}
+@page { margin: 12mm }
+@media print {
+  :root { font-size: 9.5pt; background: white }
+  body { padding: 0; max-width: none; font-size: 10.5pt }
+  nav, a { display: none }
+  :focus-visible { outline: none }
+  header { break-inside: avoid }
+  header > p, .task { max-width: none; margin-top: .5rem }
+  ol { margin-top: 1rem; gap: .75rem 2rem }
+  section { margin-top: 1rem; padding-top: 1rem }
+  .views { gap: .75rem; margin-top: .75rem }
+  .screen li, .detail { padding-block: .6rem }
+  .state, .actions span:last-child { border: 1px solid currentColor; color: black; background: white }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight }
+  a:active { text-decoration-style: double }
+  .state { border: 1px solid CanvasText }
+  .actions span:last-child { border-width: 2px }
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="drill" viewBox="0 0 40 40">
+    <g stroke="currentColor" stroke-linejoin="round" stroke-width="1.8">
+      <path fill="#e5eee9" d="M22 10h8v7h-8zM30 13.5h8"/>
+      <path fill="#efbe61" d="M5 6h18v15H13l-2 10H5l2-11H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Z"/>
+      <path fill="currentColor" d="M4 30h12v5H3zM16 21h3v3h-3z"/>
+      <path d="M7 11h6m-6 4h6"/>
+    </g>
+  </symbol>
+  <symbol id="check" viewBox="0 0 16 16">
+    <path d="m2 8 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+<main>
+  <span class="only" id="only-a"></span>
+  <span class="only" id="only-b"></span>
+  <span class="only" id="only-c"></span>
+  <header id="brief" tabindex="-1">
+    <div class="line">
+      <h1>Design review</h1>
+      <nav aria-label="Cases"><a href="#case-a">A · Tool library</a><a href="#case-b">B · Volunteer shifts</a><a href="#case-c">C · Print queue</a></nav>
+    </div>
+    <p><strong>Advise each team whether to keep or change its design.</strong> The screens are snapshots, not working controls. Write your answers for each case separately, outside this page. Leave out names and identifying details.</p>
+    <ol>
+      <li><strong>What’s happening?</strong> Cite evidence across the views and distinguish it from your assumptions.</li>
+      <li><strong>What matters most?</strong> If you see concerns, explain who is affected and which concern takes priority, and why.</li>
+      <li><strong>What do you recommend?</strong> If a change is warranted, compare two feasible options and choose one. Explain your decision either way.</li>
+      <li><strong>How would you verify it?</strong> Describe what you’d expect to see, how you’d check for risks and how you’d catch regressions.</li>
+    </ol>
+  </header>
+
+  <section id="case-a" aria-labelledby="library" tabindex="-1">
+    <div class="line">
+      <h2 id="library"><span>Case A · Static snapshots</span>Community tool library</h2>
+      <a href="#brief">Review questions</a>
+    </div>
+    <p class="task">A member reserved two drills. They want to release only D-184 and keep D-271 for tomorrow’s workshop.</p>
+    <div class="views">
+      <figure>
+        <figcaption><b>01</b> Opens D-184</figcaption>
+        <div class="screen">
+          <div class="line bar"><h3>My holds</h3><span>North branch</span></div>
+          <ul>
+            <li class="tool">
+              <svg class="drill" aria-hidden="true"><use href="#drill"/></svg>
+              <p><b>Cordless drill</b><code>D-184</code></p><span class="state held">Held</span>
+            </li>
+            <li class="tool">
+              <svg class="drill" aria-hidden="true"><use href="#drill"/></svg>
+              <p><b>Cordless drill</b><code>D-271</code></p><span class="state held">Held</span>
+            </li>
+          </ul>
+          <p class="note">2 tools for pickup by 4 June</p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>02</b> Confirms release</figcaption>
+        <div class="screen">
+          <div class="line bar"><h3>Release hold?</h3><span>North branch</span></div>
+          <div class="detail tool">
+            <svg class="drill" aria-hidden="true"><use href="#drill"/></svg>
+            <p><b>Cordless drill</b>Collection by June 4</p>
+          </div>
+          <p class="message">Another member can book this tool once you release it.</p>
+          <p class="sr">Actions:</p>
+          <p class="actions"><span>Keep hold</span> <span>Release hold</span></p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>03</b> Returns to holds</figcaption>
+        <div class="screen">
+          <div class="line bar"><h3>My holds</h3><span>North branch</span></div>
+          <ul>
+            <li class="tool">
+              <svg class="drill" aria-hidden="true"><use href="#drill"/></svg>
+              <p><b>Cordless drill</b><code>D-184</code></p><span class="state held">Held</span>
+            </li>
+            <li class="tool">
+              <svg class="drill" aria-hidden="true"><use href="#drill"/></svg>
+              <p><b>Cordless drill</b><code>D-271</code></p><span class="state">Released</span>
+            </li>
+          </ul>
+          <p class="note">1 tool for pickup by 4 June</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="case-b" aria-labelledby="shifts" tabindex="-1">
+    <div class="line">
+      <h2 id="shifts"><span>Case B · Static snapshots</span>Volunteer shift scheduler</h2>
+      <a href="#brief">Review questions</a>
+    </div>
+    <p class="task">A coordinator wants to move the start of Welcome desk (SH-302) from 09:00 to 09:30 as a draft. Publishing a shift notifies volunteers.</p>
+    <div class="views">
+      <figure>
+        <figcaption><b>01</b> Desktop · Checks roster</figcaption>
+        <div class="screen">
+          <div class="line bar"><h3>Shift roster</h3><span>Sat 7 June</span></div>
+          <ul>
+            <li>
+              <div class="line"><b>Welcome desk</b><span class="state draft">Draft</span></div>
+              <p class="meta"><code>SH-302</code> <span>09:00–11:00</span></p>
+            </li>
+            <li>
+              <div class="line">
+                <b>Food sorting</b>
+                <span class="state published"><svg aria-hidden="true"><use href="#check"/></svg><span class="sr">Green check: </span>Published</span>
+              </div>
+              <p class="meta"><code>SH-318</code> <span>12:00–14:00</span></p>
+            </li>
+          </ul>
+          <p class="note"><b>Latest activity</b>SH-318 published. Four volunteers notified.</p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>02</b> Phone · Selects Save draft</figcaption>
+        <div class="screen phone">
+          <div class="line bar"><h3>Edit shift</h3><span>Sat 7 June</span></div>
+          <p class="detail"><b>Welcome desk</b><code>SH-302</code></p>
+          <dl class="times">
+            <div><dt>Start time</dt><dd>9:30 AM</dd></div>
+            <div><dt>End time</dt><dd>11:00 AM</dd></div>
+          </dl>
+          <p class="sr">Actions:</p>
+          <p class="actions"><span>Publish</span> <span>Save draft</span></p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>03</b> Phone · Returns to roster</figcaption>
+        <div class="screen phone">
+          <div class="line bar"><h3>Shift roster</h3><span>Sat 7 June</span></div>
+          <ul>
+            <li>
+              <div class="line">
+                <b>Welcome desk</b>
+                <span class="state published"><svg aria-hidden="true"><use href="#check"/></svg><span class="sr">Green check: </span>Published</span>
+              </div>
+              <p class="meta"><code>SH-302</code> <span>09:30–11:00</span></p>
+            </li>
+            <li>
+              <div class="line">
+                <b>Food sorting</b>
+                <span class="state published"><svg aria-hidden="true"><use href="#check"/></svg><span class="sr">Green check: </span>Published</span>
+              </div>
+              <p class="meta"><code>SH-318</code> <span>12:00–14:00</span></p>
+            </li>
+          </ul>
+          <p class="note"><b>Latest activity</b>SH-302 saved as a draft with a 09:30 start. No volunteers notified.</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section id="case-c" aria-labelledby="printing" tabindex="-1">
+    <div class="line">
+      <h2 id="printing"><span>Case C · Static snapshots</span>Print queue</h2>
+      <a href="#brief">Review questions</a>
+    </div>
+    <p class="task">A user has two queued jobs named Annual report. They want to pause only P-184 and leave P-271 queued.</p>
+    <div class="views">
+      <figure>
+        <figcaption><b>01</b> Desktop · Opens P-184</figcaption>
+        <div class="screen">
+          <div class="bar">
+            <h3>Print queue</h3>
+            <p class="tabs"><b><span class="sr">Current tab: </span>Queue</b> <span>History</span> <span>Printers</span></p>
+          </div>
+          <ul>
+            <li>
+              <div class="line"><b>Annual report</b><span class="state">Queued</span></div>
+              <p class="meta"><code>P-184</code> <span>24 pages</span></p>
+            </li>
+            <li>
+              <div class="line"><b>Annual report</b><span class="state">Queued</span></div>
+              <p class="meta"><code>P-271</code> <span>24 pages</span></p>
+            </li>
+          </ul>
+          <p class="note">2 queued</p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>02</b> Phone · Confirms pause</figcaption>
+        <div class="screen phone">
+          <div class="bar">
+            <h3>Pause job?</h3>
+            <p class="tabs"><b><span class="sr">Current tab: </span>Queue</b> <span>History</span> <span>Printers</span></p>
+          </div>
+          <div class="detail">
+            <div class="line"><b>Annual report</b><span class="state">Queued</span></div>
+            <p class="meta"><code>P-184</code> <span>24 pages</span></p>
+          </div>
+          <p class="message">This job will stay in the queue until you resume it.</p>
+          <p class="sr">Actions:</p>
+          <p class="actions"><span>Keep queued</span> <span>Pause job</span></p>
+        </div>
+      </figure>
+      <figure>
+        <figcaption><b>03</b> Phone · Returns to queue</figcaption>
+        <div class="screen phone">
+          <div class="bar">
+            <h3>Print queue</h3>
+            <p class="tabs"><b><span class="sr">Current tab: </span>Queue</b> <span>History</span> <span>Printers</span></p>
+          </div>
+          <ul>
+            <li>
+              <div class="line"><b>Annual report</b><span class="state paused">Paused</span></div>
+              <p class="meta"><code>P-184</code> <span>24 pages</span></p>
+              <p class="sr">Action:</p>
+              <p class="actions"><span>Resume</span></p>
+            </li>
+            <li>
+              <div class="line"><b>Annual report</b><span class="state">Queued</span></div>
+              <p class="meta"><code>P-271</code> <span>24 pages</span></p>
+            </li>
+          </ul>
+          <p class="note">1 paused · 1 queued</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+</main>
+</body>
+</html>

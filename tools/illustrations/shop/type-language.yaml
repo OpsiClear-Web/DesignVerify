@@ -1,0 +1,316 @@
+- id: type-tracking
+  title: "Give the all-caps label room"
+  lead: "A shopper scans the category, name and finish on a lighting card."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span class="ui-label" style="letter-spacing:.06em">Lighting</span></div>
+      <div class="ui-stack"><b style="font-size:30px;letter-spacing:-.02em">Arc lamp</b><span style="letter-spacing:normal">Brushed brass · $68</span></div>
+    </div>
+  why: "The letters in LIGHTING stay separate, the large name holds together and the finish reads like ordinary text."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span class="ui-label" style="letter-spacing:-.09em">Lighting</span></div>
+      <div class="ui-stack"><b style="font-size:30px;letter-spacing:.14em">Arc lamp</b><span style="letter-spacing:.12em">Brushed brass · $68</span></div>
+    </div>
+  risk: "The letters in LIGHTING crowd together while the gaps in Arc lamp compete with the space between words."
+
+- id: type-glyph-conventions
+  title: "Trace a return at a glance"
+  lead: "A customer opens Returns from Orders and waits for a refund estimate."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Orders → Returns</div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · 1 item · $24</b></div>
+      <div class="ui-panel">Estimating refund…</div>
+    </div>
+  why: "One arrow shows the route, spaced dots separate the item details and an ellipsis marks the wait."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Orders -&gt; Returns</div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug.1 item.$24</b></div>
+      <div class="ui-panel">Estimating refund...</div>
+    </div>
+  risk: "The route looks like code and the dots run the quantity into the name and price."
+
+- id: type-tabular-numerals
+  title: "Line up the cents"
+  lead: "A buyer compares three unit prices in a bag summary. The tinted guide marks the first price’s decimal point."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Bag</b><span class="ui-label">Unit price</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 120" role="img" aria-label="Dune mug $24.00, Linen towel $16.00, Arc lamp $68.00. All decimal points align.">
+        <rect x="216" width="10" height="120" rx="5" fill="#f7ddc6"/><path d="M0 40H260M0 80H260" stroke="var(--line)"/>
+        <g fill="currentColor" font-size="17"><text y="27">Dune mug</text><text y="67">Linen towel</text><text y="107">Arc lamp</text></g>
+        <g fill="currentColor" font-size="22" font-weight="600" style="font-variant-numeric:tabular-nums"><text x="174" y="28" textLength="44" lengthAdjust="spacingAndGlyphs">$24</text><text x="174" y="68" textLength="44" lengthAdjust="spacingAndGlyphs">$16</text><text x="174" y="108" textLength="44" lengthAdjust="spacingAndGlyphs">$68</text><text x="218" y="28">.00</text><text x="218" y="68">.00</text><text x="218" y="108">.00</text></g>
+      </svg>
+    </div>
+  why: "Equal digit widths keep all three decimal points on the tinted guide."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Bag</b><span class="ui-label">Unit price</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 120" role="img" aria-label="Dune mug $24.00, Linen towel $16.00, Arc lamp $68.00. The middle decimal falls left of the guide.">
+        <rect x="216" width="10" height="120" rx="5" fill="#f7ddc6"/><path d="M0 40H260M0 80H260" stroke="var(--line)"/>
+        <g fill="currentColor" font-size="17"><text y="27">Dune mug</text><text y="67">Linen towel</text><text y="107">Arc lamp</text></g>
+        <g fill="currentColor" font-size="22" font-weight="600" style="font-variant-numeric:proportional-nums"><text x="174" y="28" textLength="44" lengthAdjust="spacingAndGlyphs">$24</text><text x="174" y="68" textLength="36" lengthAdjust="spacingAndGlyphs">$16</text><text x="174" y="108" textLength="44" lengthAdjust="spacingAndGlyphs">$68</text><text x="218" y="28">.00</text><text x="210" y="68">.00</text><text x="218" y="108">.00</text></g>
+      </svg>
+    </div>
+  risk: "The narrower 1 pulls the towel’s cents left, breaking the column the buyer is scanning."
+
+- id: type-mono-scale
+  title: "Fit the coupon code into the offer"
+  lead: "The guides compare an enlarged x in store text and coupon code. Its height is half the text size in the store face and two fifths in the code face."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Wax candles</b><span class="ui-tag">10% off</span></div>
+      <p class="ui-panel" style="font-size:20px;font-size-adjust:.5">Save on wax with <span style="font-family:var(--mono);font-size:25px;font-size-adjust:.4;color:var(--blue)">wax10</span>.</p>
+      <svg class="ui-plot" viewBox="0 0 240 48" role="img" aria-label="Magnified x in wax and in wax10, each 10 pixels high before magnification.">
+        <path d="M0 6H240M0 42H240" stroke="#8391a5" stroke-dasharray="4 3"/><path fill="currentColor" d="M39 6h9l8 12 8-12h9L61 24l12 18h-9l-8-12-8 12h-9l12-18Z"/><path fill="var(--blue)" d="M161 6h9l9 12 9-12h9l-13 18 13 18h-9l-9-12-9 12h-9l13-18Z"/>
+      </svg>
+    </div>
+  why: "At 25 px, the code’s x reaches the same 10 px as the x in the 20 px store type."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Wax candles</b><span class="ui-tag">10% off</span></div>
+      <p class="ui-panel" style="font-size:20px;font-size-adjust:.5">Use <span style="font-family:var(--mono);font-size:20px;font-size-adjust:.4;color:var(--blue)">wax10</span> at checkout.</p>
+      <svg class="ui-plot" viewBox="0 0 240 48" role="img" aria-label="Magnified x: 10 pixels high in the offer, only 8 in the code before magnification.">
+        <path d="M0 6H240M0 42H240" stroke="#8391a5" stroke-dasharray="4 3"/><path fill="currentColor" d="M39 6h9l8 12 8-12h9L61 24l12 18h-9l-8-12-8 12h-9l12-18Z"/><path fill="var(--blue)" transform="translate(36 8.4) scale(.8)" d="M161 6h9l9 12 9-12h9l-13 18 13 18h-9l-9-12-9 12h-9l13-18Z"/>
+      </svg>
+    </div>
+  risk: "Setting both faces to 20 px leaves the code’s x only 8 px tall."
+
+- id: type-title-priority
+  title: "Keep mug and bowl in view"
+  lead: "A shopper picks one of two Dune pieces from a compact favourites list."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Favourites · 2 items</div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Dune mug</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Autumn collection</span></div>
+        <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Dune bowl</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Autumn collection</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Dune mug · Autumn collection</b></div>
+    </div>
+  why: "Both product names survive on one line, and the shopper can reveal the full collection name."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Favourites · 2 items</div>
+      <div class="ui-stack"><div class="ui-box ui-focus"><b>Dune…</b> · Autumn set</div><div class="ui-box"><b>Dune…</b> · Autumn set</div></div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Dune… · Autumn set</b></div>
+    </div>
+  risk: "Both rows say Dune, and even opening the first label fails to reveal which piece it is."
+
+- id: type-path-truncation
+  title: "Show which shelf owns the set"
+  lead: "A seller files a new bowl under one of two dinner sets with the same catalogue name."
+  do: |-
+    <div class="sample ui">
+      <b>Choose a collection</b>
+      <div class="ui-stack" style="gap:var(--sm)"><div class="ui-box">Shop/…/<b>Clay</b>/Dune ✓</div><div class="ui-box">Shop/…/<b>Glass</b>/Dune</div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Selected path</span><span>Shop/<wbr>Dining/<wbr><span style="white-space:nowrap">Dinner sets</span>/<wbr>Clay/<wbr>Dune</span></div>
+    </div>
+  why: "Shop and Dune anchor each path, Clay distinguishes the right set and selection reveals every level."
+  avoid: |-
+    <div class="sample ui">
+      <b>Choose a collection</b>
+      <div class="ui-stack"><div class="ui-box ui-focus">Shop/Dining/…/Dune</div><div class="ui-box">Shop/Dining/…/Dune</div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Selected path</span><span>Shop/Dining/…/Dune</span></div>
+    </div>
+  risk: "The shortened paths hide the material even after selection, so a clay bowl could land in Glass."
+
+- id: type-grapheme-integrity
+  title: "Erase the whole engraved letter"
+  lead: "A shopper uses Backspace after the ë in a gift inscription stored as e plus a combining diaeresis."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Engraving</b><span class="ui-tag">Preview: Zoe&#x308;…</span></div>
+      <div class="ui-field" style="font-size:24px">Zo<span style="background:#f7ddc6;border-right:2px solid var(--blue)">e&#x308;</span> Park</div>
+      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
+      <div class="ui-panel" style="font-size:24px">Zo<span style="border-left:2px solid var(--blue)"> Park</span></div>
+    </div>
+  why: "The preview keeps both dots, and one press removes ë without touching o or the surname."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Engraving</b><span class="ui-tag">Preview: Zoe…</span></div>
+      <div class="ui-field" style="font-size:24px">Zo<span style="background:#f7ddc6;border-right:2px solid var(--blue)">e&#x308;</span> Park</div>
+      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
+      <div class="ui-panel" style="font-size:24px">Zoe<span style="border-left:2px solid var(--blue)"> Park</span></div>
+    </div>
+  risk: "The preview loses the dots, and Backspace removes just the mark, leaving an unwanted e."
+
+- id: type-pill-labels
+  title: "Let a stock badge grow in French"
+  lead: "A shopper switches the lamp listing from English to French with larger badges."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      <div class="ui-row"><span>English</span><span class="ui-tag">Sold out</span></div>
+      <div class="ui-panel ui-stack" lang="fr"><span>Français</span><span class="ui-tag" style="font-size:17px">En rupture de stock</span></div>
+    </div>
+  why: "The French badge widens to fit the full stock warning on one line."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      <div class="ui-row"><span>English</span><span class="ui-tag">Sold out</span></div>
+      <div class="ui-panel ui-stack" lang="fr"><span>Français</span><span class="ui-tag" style="display:block;width:76px;white-space:nowrap;overflow:hidden;font-size:17px">En rupture de stock</span></div>
+    </div>
+  risk: "A badge sized for Sold out cuts through the first part of the French warning."
+
+- id: type-error-wrap
+  title: "Leave room for the delivery fix"
+  lead: "A shopper tries to send a boxed Arc lamp to a pickup locker."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      <div class="ui-field">Market Street locker</div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px"><b class="ui-bad">Box too large</b><p>The lamp won’t fit this locker. Choose home delivery or pick it up in store.</p></div>
+    </div>
+  why: "The message wraps below the locker name and gives two ways to keep the lamp in the order."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      <div class="ui-field">Market Street locker</div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px"><b class="ui-bad">Box too large</b><p style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">The lamp won’t fit this locker. Choose home delivery or pick it up in store.</p></div>
+    </div>
+  risk: "The one-line message cuts off both alternatives, so the shopper may remove the lamp unnecessarily."
+
+- id: type-zoom-slots
+  title: "Step through shelf counts"
+  lead: "A stock clerk zooms into a shelf plan to read how many mugs are left."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Shelf A · Dune mugs</div>
+      <div class="ui-row"><span class="ui-sub">Text size</span><span class="ui-sub">Shelf count</span></div>
+      <div class="ui-stack" style="line-height:1.15"><div class="ui-row"><span class="ui-sub">14 px</span><span style="font-size:14px">8 left</span></div><div class="ui-row"><span class="ui-sub">18 px</span><span style="font-size:18px">8 left</span></div><div class="ui-row"><span class="ui-sub">22 px</span><span style="font-size:22px">8 left</span></div><div class="ui-row"><span class="ui-sub">28 px</span><span style="font-size:28px">8 left</span></div><div class="ui-row"><span class="ui-sub">36 px</span><span style="font-size:36px">8 left</span></div></div>
+    </div>
+  why: "The count grows in regular steps, with 22 and 28 px available before the largest view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Shelf A · Dune mugs</div>
+      <div class="ui-line"><span class="ui-label">Text · px</span><span class="ui-mono">14 · 15 · 16 · 18 · 36</span></div>
+      <div class="ui-stack" style="line-height:1.15"><div class="ui-row"><span class="ui-sub">14 px</span><span style="font-size:14px">8 left</span></div><div class="ui-row"><span class="ui-sub">15 px</span><span style="font-size:15px">8 left</span></div><div class="ui-row"><span class="ui-sub">16 px</span><span style="font-size:16px">8 left</span></div><div class="ui-row"><span class="ui-sub">18 px</span><span style="font-size:18px">8 left</span></div><div class="ui-row"><span class="ui-sub">36 px</span><span style="font-size:36px">8 left</span></div></div>
+    </div>
+  risk: "After several small changes, the last step doubles the count’s size with nothing in between."
+
+- id: type-optical-centre
+  title: "Balance the bag icon with its label"
+  lead: "A customer looks for the bag in the store header, shown here with its centre line."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Homeware</b><span class="ui-tag">2 items</span></div>
+      <svg class="ui-plot" viewBox="0 0 252 88" role="img" aria-label="The bag outline and BAG lettering share a horizontal centre.">
+        <rect width="252" height="88" rx="12" fill="var(--blue)"/><path d="M8 44H244" stroke="white" stroke-dasharray="5 5" opacity=".6"/>
+        <path d="M64 32H98L101 61H61ZM72 35V30a9 9 0 0 1 18 0v5" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/><text x="119" y="55" font-size="30" font-weight="700" fill="white">BAG</text>
+      </svg>
+    </div>
+  why: "The guide runs through the visual middle of the bag and the capital letters."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Homeware</b><span class="ui-tag">2 items</span></div>
+      <svg class="ui-plot" viewBox="0 0 252 88" role="img" aria-label="The bag icon hangs below the centre of the BAG lettering.">
+        <rect width="252" height="88" rx="12" fill="var(--blue)"/><path d="M8 44H244" stroke="white" stroke-dasharray="5 5" opacity=".6"/>
+        <path transform="translate(0 13)" d="M64 32H98L101 61H61ZM72 35V30a9 9 0 0 1 18 0v5" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/><text x="119" y="55" font-size="30" font-weight="700" fill="white">BAG</text>
+      </svg>
+    </div>
+  risk: "The guide crosses the handle instead of the bag, so the icon hangs below its label."
+
+- id: type-scripts
+  title: "Protect the marks in a delivery note"
+  lead: "A courier opens a Vietnamese address and instructions for leaving a parcel at reception."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Delivery · Order 184</div>
+      <div class="ui-stack" lang="vi" style="line-height:1.65;font-size:17px"><b>Nguyễn Thị Hạnh</b><span>12 phố Huế, Hà Nội</span><p class="ui-panel">Để hàng ở quầy lễ tân, tầng một.</p></div>
+    </div>
+  why: "The accents above Nguyễn and below Thị have space, and the note includes the floor."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Delivery · Order 184</div>
+      <div class="ui-stack" lang="vi" style="font-size:17px;line-height:.9"><b style="height:.85em;overflow:hidden">Nguyễn Thị Hạnh</b><span style="height:.85em;overflow:hidden">12 phố Huế, Hà Nội</span><div class="ui-panel"><p style="width:9em;max-width:100%;height:.9em;white-space:nowrap;overflow:hidden">Để hàng ở quầy lễ tân, tầng một.</p></div></div>
+    </div>
+  risk: "Shallow rows cut into the marks, and the fixed note box loses the floor number."
+
+- id: type-language
+  title: "Identify the language of a new note"
+  lead: "The read-aloud panel shows the language reported for an English order page and a new Spanish delivery instruction."
+  do: |-
+    <div class="sample ui" lang="en-US">
+      <div class="ui-bar">Read aloud · Order 312</div>
+      <div class="ui-stack"><span class="ui-label">Page default</span><b>Leave with reception.</b><span class="ui-sub">English (US) · en-US</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">New message</span><b lang="es-MX">Llame al llegar.</b><span class="ui-sub">Spanish (Mexico) · es-MX</span></div>
+    </div>
+  why: "The order reports English and the new sentence reports Mexican Spanish, so a reader can switch pronunciation."
+  avoid: |-
+    <div class="sample ui" lang="en-US">
+      <div class="ui-bar">Read aloud · Order 312</div>
+      <div class="ui-stack"><b>Leave with reception.</b><span class="ui-sub">English (US) · en-US</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">New message</span><b lang="es-MX">Llame al llegar.</b><span class="ui-sub">English (US) · en-US</span></div>
+    </div>
+  risk: "The read-aloud panel still reports English for the new note, so the Spanish request may sound wrong."
+
+- id: type-local-formats
+  title: "Confirm the amount and pickup date in Paris"
+  lead: "A shopper enters a deposit of 1,250 euros and 50 cents for a sofa pickup on 7 August at 14:30 Paris time."
+  do: |-
+    <div class="sample ui" lang="fr-FR">
+      <div class="ui-bar">Français (France) · fr-FR</div>
+      <div class="ui-stack"><b>Acompte en euros</b><div class="ui-field">1250,50</div></div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Acompte confirmé</span><span class="ui-value">1 250,50 €</span><b>Retrait du canapé</b><span>07/08/2026 · 14:30</span><span class="ui-sub">Heure de Paris</span></div>
+    </div>
+  why: "The receipt preserves the decimal comma and shows day before month with the pickup city’s time."
+  avoid: |-
+    <div class="sample ui" lang="fr-FR">
+      <div class="ui-bar">Français (France) · fr-FR</div>
+      <div class="ui-stack"><b>Acompte en euros</b><div class="ui-field">1250,50</div></div>
+      <div class="ui-panel ui-stack"><span class="ui-value">€1,250.50</span><b>Retrait du canapé</b><span>08/07/2026 · 2:30 PM</span></div>
+    </div>
+  risk: "The separators change after entry, and a French shopper could read the unlabelled pickup date as 8 July."
+
+- id: type-bidirectional
+  title: "Keep the parcel prefix at the front"
+  lead: "A shopper matches parcel 42/MG-A to its label in English and Arabic order views."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · <bdi dir="ltr">42/MG-A</bdi></b></div>
+      <div class="ui-box ui-stack" lang="en" dir="ltr"><span class="ui-sub">English</span><p>Parcel <bdi dir="ltr" class="ui-mono">42/MG-A</bdi> (sent)</p></div>
+      <div class="ui-panel ui-stack" lang="ar" dir="rtl"><span class="ui-sub">العربية</span><p>الطرد <bdi dir="ltr" class="ui-mono">42/MG-A</bdi> (شُحن)</p></div>
+    </div>
+  why: "Both lines keep 42 before the slash and the status outside the parcel ID."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · 42/MG-A</b></div>
+      <div class="ui-box ui-stack" lang="en" dir="ltr"><span class="ui-sub">English</span><p>Parcel <span class="ui-mono">42/MG-A</span> (sent)</p></div>
+      <div class="ui-panel ui-stack" lang="ar" dir="rtl"><span class="ui-sub">العربية</span><p>الطرد <span class="ui-mono">42/MG-A</span> (شُحن)</p></div>
+    </div>
+  risk: "The unisolated number moves to the right of MG-A in Arabic, making the parcel label look different."
+
+- id: type-user-scaling
+  title: "Keep the bag editable at both sizes"
+  lead: "A shopper looks for Edit bag to change the mug quantity, first with enlarged text and separately on a narrow screen."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Text · 200%</span><div class="ui-panel ui-stack" style="font-size:28px"><b>2 mugs · $48</b><span class="ui-action" style="font-size:inherit">Edit bag</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box ui-stack"><div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 mugs · $48</b></div><span class="ui-action">Edit bag</span></div></div>
+    </div>
+  why: "At double text size the total and Edit bag both grow; in the narrow view the action moves below the mugs."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">Text · 200%</span><div class="ui-panel" style="font-size:28px;height:54px;overflow:hidden"><b>2 mugs · $48</b><div><span class="ui-action" style="font-size:inherit">Edit bag</span></div></div></div>
+      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box" style="overflow:hidden"><div class="ui-line" style="flex-wrap:nowrap;width:max-content;gap:32px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 mugs · $48</b><span class="ui-action">Edit bag</span></div></div></div>
+    </div>
+  risk: "A fixed height hides Edit bag at double size. The unbreakable row can also push the button out of view as the screen narrows."
+
+- id: type-zoom-floor
+  title: "Switch from shelf counts to product names"
+  lead: "A seller zooms a shelf plan whose product titles have a 16 px minimum and whose first two text slots are 14 and 18 px."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-sub">14 px · Shelf A</span><div class="ui-box ui-line"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><span style="font-size:14px">8 units</span></div><div class="ui-panel">Selected: <b style="font-size:16px">Dune mug</b> · $24 each</div></div>
+      <div class="ui-stack"><span class="ui-sub">18 px · Shelf A</span><div class="ui-box ui-line"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b style="font-size:18px">Dune mug</b><span>8 units · $24 each</span></div></div></div>
+    </div>
+  why: "At 14 px the count stays on the shelf and selection reveals the product; 18 px is the first slot that fits its title."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">14 px · Shelf A</span><div class="ui-box ui-line"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b style="font-size:14px">Dune m…</b><span>8 units</span></div><div class="ui-panel">Selected: <b>Dune m…</b> · $24</div></div>
+      <div class="ui-stack"><span class="ui-label">18 px · Shelf A</span><div class="ui-box ui-line"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b style="font-size:18px">Dune mug</b><span>8 units · $24 each</span></div></div></div>
+    </div>
+  risk: "The 14 px title falls below the plan’s minimum, and selecting it still leaves the seller guessing what Dune m… means."

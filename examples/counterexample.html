@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot unclear connections · Field mapping · DesignVerify</title>
+<link rel="stylesheet" href="demos.css">
+<script defer src="demos.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --canvas: #111216; --group: #181A20; --card: #1F222A; --selected: #262B36;
+    --ink: #E6EAF0; --border: #727B8D; --focus: #A8EAFF; --note: #FFCA88;
+    --pad: 12px; --gap: 24px;
+  }
+  body { margin: 0; padding-inline: clamp(16px, 5vw, 40px); background: var(--canvas); color: var(--ink); font: .875rem/1.5 Inter, system-ui, sans-serif; overflow-wrap: anywhere }
+  body > .demo-head, main { max-width: 62rem; margin-inline: auto }
+  main { padding-block: clamp(16px, 5vw, 40px) }
+  h1, h2, p, figure { margin: 0 }
+  main header strong { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--note) }
+  h1 { font-size: 1.125rem; font-weight: 600; margin: 4px 0 8px }
+  h2 { font-size: 1rem; line-height: 1.4; margin-bottom: 4px }
+  article { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--gap); align-items: start }
+  figure { border: 1px solid var(--border); border-radius: 8px; background: var(--group) }
+  svg { display: block; width: 100%; max-width: 30rem; margin: auto; fill: var(--ink); font: 11px Inter, system-ui, sans-serif }
+  figcaption { border-top: 1px solid var(--border); padding: var(--pad) }
+  figcaption b, h2 b { color: var(--note); margin-right: 8px }
+  section + section { margin-top: 16px }
+  main nav { margin: var(--pad) 0 var(--gap); display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px }
+  main a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; color: var(--focus); text-underline-offset: 4px }
+  article a { padding-inline-end: 8px; box-sizing: border-box }
+  a:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px }
+  @media (forced-colors: active) {
+    :root { --ink: CanvasText; --border: CanvasText; --focus: LinkText; --note: CanvasText; --card: Canvas; --selected: Canvas }
+  }
+</style>
+<header class="demo-head">
+  <a class="skip" href="#main">Skip to main content</a>
+  <nav class="demo-nav" aria-label="Site">
+    <span class="demo-brand">DesignVerify</span>
+    <a href="../index.html">Demos</a>
+    <a href="../views/examples.html">Visual guide</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <header>
+    <strong>Field mapping · Static example</strong>
+    <h1>Which way does the money flow?</h1>
+    <p>The diagram hides the direction. Try the fix with cards (route A) or a table (route B). Connect Orders Total to Ledger Amount, then undo just that link.</p>
+  </header>
+  <nav aria-label="Working examples">
+    <a data-practice href="route-a.html">Working route A</a>
+    <a data-practice href="route-b.html">Working route B</a>
+    <a data-practice href="trial-x.html#practice">Swap practice</a>
+    <a data-return href="../views/examples.html#shape-edge-direction">Lesson: link direction</a>
+  </nav>
+  <article>
+    <figure>
+      <svg viewBox="0 0 300 216" role="img" aria-labelledby="diagram" aria-describedby="details">
+        <title id="diagram">Counterexample: two ambiguous connections between Orders and Ledger</title>
+        <desc id="details">A. Orders lists ID, Money, Money. Ledger lists Reference, Money, Money. B. Lines join ID to Reference and the first pair of Money fields, with no arrows. C. Tiny dots are the only drag targets. D. Only the colours of the two linked Money rows distinguish selection from focus.</desc>
+        <defs>
+          <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".7" fill="var(--border)" opacity=".45"/></pattern>
+        </defs>
+        <rect width="300" height="216" fill="url(#grid)"/>
+        <g fill="var(--card)" stroke="var(--border)">
+          <rect x="16" y="54" width="88" height="102" rx="5"/>
+          <rect x="196" y="54" width="88" height="102" rx="5"/>
+          <path d="M16 82H104 M196 82H284"/>
+        </g>
+        <path d="M104 99H196 M104 117H196" stroke="var(--ink)" stroke-width="1.5"/>
+        <path d="M17 117H103 M197 117H283" stroke="var(--selected)" stroke-width="18"/>
+        <g font-weight="700" font-size="12"><text x="28" y="72">Orders</text><text x="208" y="72">Ledger</text></g>
+        <text x="28" y="103">ID</text><text x="208" y="103">Reference</text>
+        <g fill="#8DDCB4"><text x="28" y="121">Money</text><circle cx="104" cy="117" r="3"/></g>
+        <g fill="#8CCBFF"><text x="208" y="121">Money</text><circle cx="196" cy="117" r="3"/></g>
+        <text x="28" y="139">Money</text><text x="208" y="139">Money</text>
+        <circle cx="104" cy="99" r="3"/><circle cx="196" cy="99" r="3"/>
+        <circle cx="104" cy="135" r="3"/><circle cx="196" cy="135" r="3"/>
+        <g fill="var(--note)" font-size="12" font-weight="600">
+          <text x="16" y="26">A · Same name</text><text x="180" y="26">B · No arrows</text>
+          <text x="16" y="198">C · Drag only</text><text x="180" y="198">D · Colour only</text>
+          <path d="M21 33H8V126H23 M185 33V43H150V95 M21 181V170H104V141 M185 181V170H172V141L191 122" fill="none" stroke="currentColor" style="color:var(--note)" stroke-dasharray="3 2"/>
+          <path d="M28 126L22 123V129Z M150 99L147 93H153Z M104 140L101 146H107Z M193 120L187 122L191 126Z"/>
+        </g>
+      </svg>
+      <figcaption>
+        <h2><b>Recovery</b> Reset would erase both links</h2>
+        <p>In this design, the only way back is to clear everything. Instead, name the edit to undo: “Remove Orders — Total to Ledger — Amount.” Keep ID connected to Reference.</p>
+        <a href="../views/examples.html#state-undo-over-confirm">Offer Undo</a>
+        <a href="../views/examples.html#state-editing-history">Name the edit</a>
+      </figcaption>
+    </figure>
+    <div>
+      <section>
+        <h2><b>A</b> A type is not a field name</h2>
+        <p>“Money” hides the difference between Total and Tax, and between Amount and Fee. Put the field name first, with its parent and type below: “Total” over “Orders · Money”.</p>
+        <a href="../views/examples.html#shape-label-association">Pair labels with fields</a>
+        <a href="../views/examples.html#type-qualified-names">Distinguish similar names</a>
+      </section>
+      <section>
+        <h2><b>B</b> A line works both ways</h2>
+        <p>Left to right is a guess. Mark the destination with an arrowhead. Keep a list navigable by keyboard and screen reader: “From Orders — Total to Ledger — Amount.”</p>
+        <a href="../views/examples.html#shape-edge-direction">Show direction</a>
+        <a href="../views/examples.html#state-nonvisual-graph">Describe links in text</a>
+      </section>
+      <section>
+        <h2><b>C</b> One slip can pick the next port</h2>
+        <p>Here the dot is the entire target. Give each port at least 24 × 24 CSS px for a mouse and 44 × 44 for touch. Let people click or use the keyboard to choose a source, then a compatible input.</p>
+        <a href="../views/examples.html#state-target-size">Size the target</a>
+        <a href="../views/examples.html#state-drag-alternative">Avoid drag-only actions</a>
+        <a href="../views/examples.html#state-keyboard">Support keyboard use</a>
+      </section>
+      <section>
+        <h2><b>D</b> Which field has focus?</h2>
+        <p>The two tints have no key and may disappear together. Keep a “Selected” label on Total and draw a separate outline that follows keyboard focus.</p>
+        <a href="../views/examples.html#color-not-alone">Use more than color</a>
+        <a href="../views/examples.html#state-focus-visible">Show keyboard focus</a>
+      </section>
+    </div>
+  </article>
+</main>
+</html>

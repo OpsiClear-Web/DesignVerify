@@ -1,0 +1,332 @@
+- id: time-direct-manipulation
+  title: "Keep the price handle under the pointer"
+  lead: "On a 60 Hz screen, a shopper drags the price ceiling up at $100 per second to include the $68 Arc lamp."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Maximum price</b><span class="ui-value">$68</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 76" role="img" aria-label="The price handle at $68 trails the pointer at $70 by just $2.">
+        <path d="M20 36H220" stroke="#ccced4" stroke-width="6"/><path d="M20 36H156" stroke="var(--blue)" stroke-width="6"/>
+        <circle cx="156" cy="36" r="10" fill="white" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M88 10H153l-6-6m6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M160 36l22 9-10 3-4 10Z" stroke="white" stroke-width="1.5" fill="currentColor"/>
+        <g font-size="15" fill="currentColor"><text x="10" y="67">$0</text><text x="230" y="67" text-anchor="end">$100</text></g>
+      </svg>
+      <div class="ui-line ui-panel"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Draw frame</span><b class="ui-mono">12 ms</b></div>
+        <div class="ui-row"><span>Input to screen</span><b class="ui-mono">20 ms</b></div>
+      </div>
+    </div>
+  why: "Drawing fits the 16.7 ms frame and the lamp appears just as the pointer passes its price."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Maximum price</b><span class="ui-value">$58</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 76" role="img" aria-label="The pointer is at $70 but the handle is still back at $58.">
+        <path d="M20 36H220" stroke="#ccced4" stroke-width="6"/><path d="M20 36H136" stroke="var(--blue)" stroke-width="6"/>
+        <circle cx="136" cy="36" r="10" fill="white" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M88 10H153l-6-6m6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M160 36l22 9-10 3-4 10Z" stroke="white" stroke-width="1.5" fill="currentColor"/>
+        <g font-size="15" fill="currentColor"><text x="10" y="67">$0</text><text x="230" y="67" text-anchor="end">$100</text></g>
+      </svg>
+      <div class="ui-box">No floor lamps under $58</div>
+      <div class="ui-row ui-sub"><span>Frame: 29 ms</span><span>Input to screen: 120 ms</span></div>
+    </div>
+  risk: "The pointer has reached $70 but the lagging filter still excludes the lamp."
+- id: time-command-speed
+  title: "Reprice the bag on the first tap"
+  lead: "A shopper wants a pair of Dune mugs and taps plus once beside the first mug."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24 each</b></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">0 ms · Tap plus</span>
+        <div class="ui-line"><span class="ui-secondary">−</span><b>1</b><span class="ui-action">+</span></div>
+        <div class="ui-row"><span>Bag total</span><b>$24</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">240 ms · Bag updated</span>
+        <div class="ui-line"><span class="ui-secondary">−</span><b>2</b><span class="ui-secondary">+</span></div>
+        <div class="ui-row"><span>Bag total</span><b>$48</b></div>
+        <span class="ui-action">Checkout</span>
+      </div>
+    </div>
+  why: "Within a quarter second both the quantity and total confirm the pair is ready to buy."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24 each</b></div>
+      <div class="ui-row"><span class="ui-mono">0 ms</span><span class="ui-line">−　1 <span class="ui-action">+</span></span><b>$24</b></div>
+      <div class="ui-row"><span class="ui-mono">650 ms</span><span class="ui-line">−　1 <span class="ui-action">+</span></span><b>$24</b></div>
+      <div class="ui-panel ui-row"><span class="ui-mono">1.5 s</span><span>3 mugs</span><b>$72</b></div>
+    </div>
+  risk: "At 650 ms the old total invites another tap, adding an unwanted third mug."
+- id: time-first-glance
+  title: "Make the collection step obvious"
+  lead: "Before the first look, agree to accept either choosing a pickup time or opening the list of slots."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · Store pickup</div>
+      <div class="ui-stack"><b class="ui-title">Choose a pickup time</b><span>Oak Street · Saturday</span></div>
+      <div class="ui-line"><span class="ui-toggle">10:00–11:00</span><span class="ui-toggle">12:00–13:00</span></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Example first look</span>
+        <div class="ui-row"><b>Purpose · 1 s</b><b class="ui-good">✓ Correct</b></div>
+        <span>“Schedule pickup.”</span>
+        <div class="ui-row"><b>Action · 2 s</b><b class="ui-good">✓ Correct</b></div>
+        <span>“Pick 10:00.”</span>
+      </div>
+    </div>
+  why: "The heading names the task and the visitor points straight to an available hour."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Checkout · Step 2</div>
+      <div class="ui-stack"><b class="ui-title">Oak Street</b><span>Saturday · Open 9:00–18:00</span></div>
+      <div class="ui-line"><span class="ui-action">Store map</span><span class="ui-sub">Options</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Example first look</span><span><b>4 s</b> · “Check opening hours?”</span><span><b>6 s</b> · “Open the map.”</span><b class="ui-bad">Both wrong</b></div>
+    </div>
+  risk: "Store details suggest a directions page while pickup times are hidden behind Options."
+- id: time-motion
+  title: "Open the bag without the slide"
+  lead: "After adding a towel, a shopper opens the bag drawer to check the subtotal."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row bag-still"><b>Open bag</b><span class="ui-tag">1 item</span></div>
+      <div class="ui-stack"><span>Standard · 180 ms ease-out</span>
+        <svg class="ui-plot" viewBox="0 0 240 42" role="img" aria-label="At the start, halfway point and end the drawer covers none, two thirds and all of its final width.">
+          <path fill="#e4e6eb" d="M0 0h72v42H0zM84 0h72v42H84zM168 0h72v42h-72z"/><path fill="var(--blue)" d="M124 0h32v42h-32zM192 0h48v42h-48z"/>
+        </svg>
+      </div>
+      <div class="ui-stack"><span>Reduced motion · 0 ms</span>
+        <svg class="ui-plot" viewBox="0 0 240 42" role="img" aria-label="The drawer is fully open in all three reduced-motion frames.">
+          <path fill="#e4e6eb" d="M0 0h72v42H0zM84 0h72v42H84zM168 0h72v42h-72z"/><path fill="var(--blue)" d="M24 0h48v42H24zM108 0h48v42h-48zM192 0h48v42h-48z"/>
+        </svg>
+      </div>
+      <div class="ui-panel ui-stack bag-still"><b>Bag · Linen towel</b><div class="ui-row">Subtotal <b>$16</b></div></div>
+    </div>
+  why: "With reduced motion the same towel and subtotal appear immediately in the open drawer."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Open bag</b><span class="ui-tag">1 item</span></div>
+      <div class="ui-stack"><span>Standard · 180 ms ease-out</span>
+        <svg class="ui-plot" viewBox="0 0 240 42" role="img" aria-label="The drawer slides in from the right.">
+          <path fill="#e4e6eb" d="M0 0h72v42H0zM84 0h72v42H84zM168 0h72v42h-72z"/><path fill="var(--blue)" d="M124 0h32v42h-32zM192 0h48v42h-48z"/>
+        </svg>
+      </div>
+      <div class="ui-stack"><span>Reduced · 180 ms ease-out</span>
+        <svg class="ui-plot" viewBox="0 0 240 42" role="img" aria-label="Even with reduced motion the drawer still slides in from the right.">
+          <path fill="#e4e6eb" d="M0 0h72v42H0zM84 0h72v42H84zM168 0h72v42h-72z"/><path fill="var(--blue)" d="M124 0h32v42h-32zM192 0h48v42h-48z"/>
+        </svg>
+      </div>
+      <div class="ui-panel ui-stack"><b>Bag · Linen towel</b><div class="ui-row">Subtotal <b>$16</b></div></div>
+    </div>
+  risk: "The shopper still gets a sweeping panel every time they check the bag."
+- id: time-choreography
+  title: "Show the saving with the new total"
+  lead: "A shopper applies LIGHT8 to the $68 Arc lamp. The shop already knows the discount and the resulting total."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp · $68</b><span>Apply LIGHT8</span></div></div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-code-do-applied">
+        <b id="shop-code-do-applied">1 · Code accepted</b>
+        <div class="ui-panel ui-list" style="border-left:4px solid var(--blue)">
+          <div class="ui-row"><span>LIGHT8</span><b>−$8</b></div>
+          <div class="ui-row"><b>Total</b><b class="ui-value">$60</b></div>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-code-do-end">
+        <b id="shop-code-do-end">2 · At rest</b>
+        <div class="ui-box ui-list">
+          <div class="ui-row"><span>LIGHT8</span><b>−$8</b></div>
+          <div class="ui-row"><b>Total</b><b class="ui-value">$60</b></div>
+        </div>
+      </div>
+    </div>
+  why: "One highlight links the $8 saving to the $60 total. Both figures are readable as soon as the code works."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Arc lamp · $68</b><span>Apply LIGHT8</span></div></div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-code-avoid-applied">
+        <b id="shop-code-avoid-applied">1 · Code accepted</b>
+        <div class="ui-box ui-stack">
+          <div class="ui-row" style="background:var(--panel);border-left:4px solid var(--blue);padding:4px 8px"><span>LIGHT8</span><b>−$8</b></div>
+          <div class="ui-row"><b>Total</b><span class="ui-line" role="img" aria-label="The old $68 is rolling out and $60 is rolling in. Neither total is fully visible.">
+            <svg width="16" height="24" viewBox="0 0 16 24" aria-hidden="true"><path d="M8 22V2M2 8L8 2L14 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+            <span class="ui-value" style="display:block;height:1.2em;overflow:hidden;background:var(--well)"><b style="display:block;position:relative;top:-.6em">$68<br>$60</b></span>
+          </span></div>
+        </div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="shop-code-avoid-end">
+        <b id="shop-code-avoid-end">2 · At rest</b>
+        <div class="ui-box ui-list">
+          <div class="ui-row"><span>LIGHT8</span><b>−$8</b></div>
+          <div class="ui-row"><b>Total</b><b class="ui-value">$60</b></div>
+        </div>
+      </div>
+    </div>
+  risk: "The discount appears first, then the price rolls into place. The shopper has to wait for the digits to stop to check the charge."
+- id: time-flashing
+  title: "Count the sale banner and film together"
+  lead: "A sale page combines a lamp film with an offer overlay, both capable of full-screen black-to-white flashes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Lighting sale</b><span>Save $10 today</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Flash peaks · 1 second</span>
+        <svg class="ui-plot" viewBox="0 0 240 78" role="img" aria-label="The film flashes at 0.1 and 0.6 seconds. The offer stays steady. Two peaks in the combined image.">
+          <g font-size="15" fill="currentColor"><text x="0" y="17">Film</text><text x="0" y="43">Offer</text><text x="0" y="69">Page</text></g>
+          <g stroke="var(--blue)" stroke-width="3" fill="none"><path d="M60 18h14l4-14 4 14h82l4-14 4 14h68M60 44h180M60 70h14l4-14 4 14h82l4-14 4 14h68"/></g>
+        </svg>
+      </div>
+      <b>2 flashes · steady offer</b>
+    </div>
+  why: "A fixed discount leaves only the film’s two flashes in the busiest second."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b>Lighting sale</b><span>Save $10 today</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Flash peaks · 1 second</span>
+        <svg class="ui-plot" viewBox="0 0 240 78" role="img" aria-label="The film flashes at 0.1 and 0.6 seconds. The offer flashes at 0.35 and 0.85 seconds. The page has four peaks.">
+          <g font-size="15" fill="currentColor"><text x="0" y="17">Film</text><text x="0" y="43">Offer</text><text x="0" y="69">Page</text></g>
+          <g stroke="var(--blue)" stroke-width="3" fill="none"><path d="M60 18h14l4-14 4 14h82l4-14 4 14h68M60 44h59l4-14 4 14h82l4-14 4 14h23M60 70h14l4-14 4 14h37l4-14 4 14h37l4-14 4 14h37l4-14 4 14h23"/></g>
+        </svg>
+      </div>
+      <b>4 flashes · pulsing offer</b>
+    </div>
+  risk: "Two flashes from each layer interleave into four large, high-contrast flashes in one second."
+- id: time-pause
+  title: "Let the shopper hold a room view"
+  lead: "An eight-second automatic pan across a styled room runs beside the Arc lamp dimensions."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Arc lamp</b><span>$68</span></div>
+      <div class="ui-row"><b>Base width</b><span>32 cm</span></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Room tour · Auto-play</span>
+        <div class="ui-line">
+          <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <span class="ui-secondary">Pause tour</span>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Paused</b><span class="ui-mono">0:04 / 0:08</span></div>
+        <div class="ui-line">
+          <svg role="img" aria-label="The paused tour still shows the lamp base." width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg>
+          <span class="ui-secondary">Resume tour</span>
+        </div>
+      </div>
+    </div>
+  why: "Pausing halfway keeps the base in view while the shopper checks the 32 cm footprint."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Arc lamp</b><span>$68</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Room tour · Auto-play</span><div class="ui-row"><div class="ui-stack"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span class="ui-mono">0:04</span></div><span>→</span><div class="ui-stack"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><span class="ui-mono">0:08</span></div></div></div>
+      <div class="ui-row"><span>Playing again</span><span class="ui-tag">Mute</span></div>
+      <div class="ui-row"><b>Base width</b><span>32 cm</span></div>
+    </div>
+  risk: "Mute only stops the sound. The tour moves on to the mug while the shopper is still checking the lamp."
+- id: time-limits
+  title: "Offer a longer engraving preview"
+  lead: "A shopper needs time to check the spelling of a name on a custom serving board before the preview closes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Close preview after</b>
+        <span>○ 2 min · default</span>
+        <b style="color:var(--blue)">● 20 min</b>
+        <span class="ui-action">Start preview</span>
+      </div>
+      <div class="ui-stack ui-panel">
+        <div class="ui-row"><span>3 min later</span><b>17:00 left</b></div>
+        <div style="background:#e8bc86;color:#482804;text-align:center;padding:18px 4px;border-radius:12px"><b>Amélie &amp; Jo</b></div>
+        <span><u>Edit engraving</u></span>
+      </div>
+    </div>
+  why: "The shopper can choose ten times the default before starting. Three minutes in, there are still 17 minutes to check the accent."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Engraving</b><span class="ui-action">Start preview</span></div>
+      <div class="ui-stack ui-panel"><div class="ui-row"><span>Preview</span><b>00:05 left</b></div><div style="background:#e8bc86;color:#482804;text-align:center;padding:18px 4px;border-radius:12px"><b>Amélie &amp; Jo</b></div><span class="ui-tag">Approve</span></div>
+      <div class="ui-box ui-stack"><b>2 minutes up</b><span>Preview closed</span></div>
+    </div>
+  risk: "The fixed timer leaves a choice between approving an unchecked name and losing the preview."
+- id: time-session-expiry
+  title: "Bring back the bag, not the card details"
+  lead: "Mira leaves checkout to confirm a delivery date and returns after automatic sign-out."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Checkout · Mira</b><span>After 15 minutes idle, we sign you out and clear card details.</span></div>
+      <div class="ui-panel ui-stack"><b>Sign-out in 30 seconds</b><span>Your card details will be cleared.</span><span class="ui-action">Stay signed in</span></div>
+      <div class="ui-stack ui-box"><span class="ui-label">Signed back in as Mira</span><div class="ui-row"><b>Bag restored</b><span>Arc lamp · $68</span></div><span class="ui-field">Re-enter card details</span></div>
+    </div>
+  why: "Mira can extend the session or sign back into her account to recover the lamp and enter payment again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Checkout · Mira</b><span>Arc lamp · $68</span><span class="ui-field">Card ending 7204</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">15 minutes later</span><b>Session expired</b><span class="ui-action">Sign in</span></div>
+      <div class="ui-stack ui-box"><span class="ui-label">Signed back in as Mira</span><b>Your bag is empty</b><span>Browse lighting</span></div>
+    </div>
+  risk: "With no warning or saved bag, Mira has to find the lamp and start checkout again."
+- id: time-indicator-delay
+  title: "Show the delivery price as soon as it lands"
+  lead: "Checkout requests one delivery quote at 0 ms. The fee arrives at 160 ms, and the status area stays in place for 250 ms once shown."
+  do: |-
+    <div class="sample ui">
+      <b>Delivery quote · Oak Street</b>
+      <table class="ui-table" aria-label="One delivery quote over time">
+        <thead>
+          <tr><th scope="col" class="ui-num">Elapsed</th><th scope="col" class="ui-num">Fee</th><th scope="col">Message</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0 ms</th><td class="ui-num">—</td><td>None</td></tr>
+          <tr><th scope="row" class="ui-num">100 ms</th><td class="ui-num">—</td><td class="ui-highlight">Checking…</td></tr>
+          <tr><th scope="row" class="ui-num">160 ms</th><td class="ui-num"><b>$6</b></td><td class="ui-highlight"><b>Ready</b></td></tr>
+          <tr><th scope="row" class="ui-num">350 ms</th><td class="ui-num"><b>$6</b></td><td>None</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-list">
+        <div class="ui-stack">
+          <div class="ui-row"><span>Arc lamp</span><span>$68</span></div>
+          <div class="ui-row"><span>Standard delivery</span><span>$6</span></div>
+        </div>
+        <div class="ui-row"><b>Checkout total</b><b class="ui-value">$74</b></div>
+      </div>
+    </div>
+  why: "Checking appears at 100 ms. The $6 fee and Ready appear together at 160 ms. At 350 ms the message disappears, but the fee stays."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Deliver to Oak Street</b><span class="ui-tag">Standard</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-mono">0 ms</span><span>Quote requested</span></div>
+        <div class="ui-panel ui-row"><span class="ui-mono">100 ms</span><span>Checking…</span></div>
+        <div class="ui-panel ui-row"><span class="ui-mono">160 ms</span><span>Checking…</span></div>
+        <div class="ui-row"><span class="ui-mono">350 ms</span><b>Delivery · $6</b></div>
+      </div>
+      <div class="ui-row"><span>Arc lamp + delivery</span><b>$74</b></div>
+    </div>
+  risk: "Keeping the busy message for the full interval hides a known delivery fee for another 190 ms."
+- id: time-interruption
+  title: "Keep results tied to the latest search"
+  lead: "A shopper replaces a slow search for mugs with a search for lamps, cancelling the mug request."
+  do: |-
+    <div class="sample ui">
+      <table class="ui-table" aria-label="Search history">
+        <thead><tr><th scope="col" class="ui-num">Time</th><th scope="col">Search event</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0 ms</th><td>Search for “mug”</td></tr>
+          <tr><th scope="row" class="ui-num">120 ms</th><td>Switch to “lamp”</td></tr>
+          <tr><th scope="row" class="ui-num">260 ms</th><td>Lamp results arrive</td></tr>
+          <tr><th scope="row" class="ui-num">700 ms</th><td>Late mug reply</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-stack">
+        <span class="ui-label">On screen from 260 ms</span>
+        <div class="ui-field">Search: <b>lamp</b></div>
+        <div class="ui-line ui-panel"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
+      </div>
+    </div>
+  why: "The lamp appears at 260 ms and stays in place when the cancelled mug search replies at 700 ms."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row ui-sub"><span>0 ms · mug</span><span>120 ms · lamp</span></div>
+      <div class="ui-field">Search: <b>lamp</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">260 ms · lamp results</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div></div>
+      <div class="ui-box ui-stack"><span class="ui-sub">700 ms · mug reply arrives</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24</b></div></div>
+    </div>
+  risk: "The late reply swaps a mug into the lamp’s place under an unchanged search field."

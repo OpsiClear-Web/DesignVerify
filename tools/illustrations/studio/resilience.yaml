@@ -1,0 +1,280 @@
+- id: state-recognition
+  title: "Show which send would feed back"
+  lead: "A mixer wants to send Vocals to an effect without routing the sound back into Vocals."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-action">Add send</span><span class="ui-key">Alt+Shift+S</span></div>
+      <div style="display:grid;grid-template-columns:auto minmax(32px,1fr) minmax(0,3fr);align-items:center">
+        <b class="ui-bar">Vocals</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 64 120" preserveAspectRatio="none" style="height:8rem"><path d="M0 60H14L44 30H64" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M14 60L44 90H64" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/></svg>
+        <div class="ui-stack" style="gap:10px"><div class="ui-stack ui-panel"><b>Hall</b><span class="ui-sub">Available</span></div><div class="ui-stack ui-box"><b>Echo</b><span class="ui-sub">Loops to Vocals</span></div></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Spoken routes</span>Hall, available. Echo, unavailable: returns to Vocals.</div>
+    </div>
+  why: "The diagram and spoken routes mark Hall as available and explain Echo’s loop. Test whether newcomers find Add send and Hall unaided in each view."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocal effects</b><span class="ui-field">•••</span></div>
+      <div style="display:grid;grid-template-columns:auto 1fr auto;align-items:center">
+        <b class="ui-bar">Vocals</b>
+        <svg aria-hidden="true" class="ui-plot" viewBox="0 0 64 100" preserveAspectRatio="none" style="height:6rem"><path d="M0 50H14L44 25H64M14 50L44 75H64" fill="none" stroke="var(--muted)" stroke-width="2"/></svg>
+        <div class="ui-stack"><span class="ui-field">Hall</span><span class="ui-field">Echo</span></div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Spoken routes</span>Hall, button. Echo, button.</div>
+      <div class="ui-box ui-bad">Cannot connect Echo · Feedback loop</div>
+    </div>
+  risk: "The menu hides the send command, and only a failed connection reveals Echo’s return path."
+
+- id: state-direct-links
+  title: "Jump to the take behind the comment"
+  lead: "A producer follows a review link after signing in again, with two projects containing a clip called Chorus."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><span class="ui-label">If available</span><div class="ui-bar">Duo / Nightfall / Review</div></div>
+      <div class="ui-stack"><b>Vocals · Clip #62</b><span class="ui-tag">Open notes only</span></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b>Chorus</b><span class="ui-mono">01:18</span></div><div style="position:relative"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span style="position:absolute;inset:0 auto 0 58%;border-left:3px solid var(--ink)"></span></div><span>Jo: Soften this breath.</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">If the clip was removed</span>This link no longer opens a clip.<u>Back to my projects</u></div>
+    </div>
+  why: "The review opens on clip #62 at Jo’s note, or offers a way back if that clip is gone."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Solo / Skylight / Arrange</div>
+      <div class="ui-row"><span class="ui-tag">All tracks</span><b>Guitar · Clip #16</b></div>
+      <div class="ui-panel ui-stack"><div class="ui-row"><b>Chorus</b><span class="ui-mono">00:00</span></div><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span>No comments here</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Clip #62 not found</span>Opened the next match for Chorus.<span class="ui-action">Edit clip</span></div>
+    </div>
+  risk: "A title match lands the producer in a different song with the wrong recording ready to edit."
+
+- id: state-accelerators
+  title: "Teach the marker key during playback"
+  lead: "An editor listening through a long take wants to mark every place that needs another pass."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Guitar · Take 5</b><span class="ui-mono">02:14</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 68"><use href="#studio-wave" y="12" width="280" height="56"/><path d="M172 67V1h24l-6 8 6 8h-24" fill="var(--ink)" stroke="var(--ink)" stroke-width="2"/></svg>
+      <div class="ui-row"><span class="ui-action ui-focus">Add marker</span><span class="ui-key">Shift+M</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After Tab, then Enter</span><b>Marker 3 added at 02:14</b><span>Playback continues</span></div>
+    </div>
+  why: "Enter places marker 3 from the focused toolbar button, and Shift+M is visible for quick repeats."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Guitar · Take 5</b><span class="ui-mono">02:14</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 68"><use href="#studio-wave" y="12" width="280" height="56"/><path d="M172 67V1" stroke="var(--ink)" stroke-width="2"/></svg>
+      <div class="ui-row"><span class="ui-field">Pause</span><span class="ui-field ui-focus">Loop</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Help / Shortcuts</span><b>Shift+M · Add marker</b><span>Now playing · 02:29</span></div>
+    </div>
+  risk: "No marker control is in the Tab order, and the moment has passed by the time the editor finds the key."
+
+- id: state-persistence
+  title: "Resume at the splice in bar 42"
+  lead: "An editor inspects a guitar take’s file details and returns to a close-up of two adjoining clips."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall · Edit</b><span class="ui-tag">400%</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row ui-mono"><span>41</span><span>42</span><span>43</span></div>
+        <div class="ui-grid"><div class="ui-box"><b>Take 3</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-box ui-focus"><b>✓ Take 5</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+        <span class="ui-sub">Guitar · Take 5 selected</span>
+      </div>
+      <div class="ui-stack"><span class="ui-field">guitar</span><div class="ui-row"><span class="ui-tag">Starred</span><span class="ui-sub">Newest first</span></div><span class="ui-sub">Demos collapsed · Row 14</span><b>Take 5 · 00:08</b></div>
+    </div>
+  why: "Take 5 still has focus beside Take 3 at bar 42, and the take browser stays on the same filtered row."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall · Edit</b><span class="ui-tag">Fit song</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row ui-mono"><span>1</span><span>48</span><span>96</span></div>
+        <svg role="img" aria-label="Full arrangement with tiny clips on four tracks and no selection" class="ui-plot" viewBox="0 0 280 82"><path d="M4 12H165M180 12H264M22 32H118M125 32H132M135 32H140M156 32H250M3 52H274M50 72H229" stroke="var(--blue)" stroke-width="13"/></svg>
+        <span class="ui-sub">4 tracks · Nothing selected</span>
+      </div>
+      <div class="ui-stack"><span class="ui-field ui-focus">Search takes</span><div class="ui-row"><span class="ui-tag">All takes</span><span class="ui-sub">Name A–Z</span></div><span class="ui-sub">Demos expanded · Row 1</span><b>Bass demo · 02:50</b></div>
+    </div>
+  risk: "Returning fits the entire song on screen and clears the search, leaving the editor to hunt for the splice."
+
+- id: state-no-focus-stealing
+  title: "Let a new comment wait its turn"
+  lead: "A collaborator posts a note at the start of the song while the editor renames a clip near the end."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Outro · 03:12</b><span class="ui-tag">1 new note</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-stack"><span class="ui-label">Clip name</span><div class="ui-field ui-focus">Harmony <span style="border-left:2px solid var(--blue)"></span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After typing B and Enter</span><b>Harmony B · Renamed</b><span class="ui-sub">Unread · Jo at 00:04</span></div>
+    </div>
+  why: "The editor finishes naming Harmony B at 03:12 and can visit Jo’s note later."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Outro · 03:12</b><span class="ui-sub">Renaming…</span></div>
+      <div class="ui-field">Harmony</div>
+      <div class="ui-bar">Jumped to Intro · 00:04</div>
+      <div class="ui-box ui-stack"><b>Jo: Keep the count-in?</b><div class="ui-field ui-focus">Reply…</div><span class="ui-label">After typing B and Enter</span><span class="ui-tag">You sent: B</span></div>
+    </div>
+  risk: "The new comment moves the playhead and takes the next keystrokes as a reply."
+
+- id: state-operational-states
+  title: "Tell finished stems from unfinished renders"
+  lead: "An engineer checks which files from mix 8 can go to a mastering session."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mix 8 · WAV</div>
+      <div class="ui-list">
+        <div class="ui-stack"><div class="ui-row"><b>Drums</b><span>Rendering · 60%</span></div><div style="height:6px;background:var(--line)"><div style="height:100%;width:60%;background:var(--blue)"></div></div></div>
+        <div class="ui-row"><b>Bass</b><span class="ui-good">Ready · Mix 8</span></div>
+        <div class="ui-stack"><div class="ui-row"><b>Vocals</b><span>Partial</span></div><span class="ui-sub">Lead saved · Harmonies missing</span></div>
+        <div class="ui-stack"><div class="ui-row"><b>Guitar</b><span>Out of date</span></div><div class="ui-row"><span class="ui-sub">Mix 7</span><u>Render again</u></div></div>
+        <div class="ui-row"><b>Keys</b><span class="ui-bad">Failed · Disk full</span></div>
+      </div>
+      <span class="ui-action">Download Bass</span>
+    </div>
+  why: "Only Bass is complete and current; the engineer can spot the missing harmonies and the older guitar mix."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mix 8 · WAV</div>
+      <div class="ui-list">
+        <div class="ui-row"><b>Drums</b><span>No files</span></div>
+        <div class="ui-row"><b>Bass</b><span class="ui-tag">Ready</span></div>
+        <div class="ui-row"><b>Vocals</b><span class="ui-tag">Ready</span></div>
+        <div class="ui-row"><b>Guitar</b><span class="ui-tag">Ready</span></div>
+        <div class="ui-row"><b>Keys</b><span>No files</span></div>
+      </div>
+      <span class="ui-action">Download 3 stems</span>
+    </div>
+  risk: "The bundle includes incomplete vocals and an old guitar part, while a disk failure looks like an empty track."
+
+- id: state-offline
+  title: "Keep local takes distinct from shared takes"
+  lead: "A singer records two harmonies offline and reconnects to a project with limited cloud storage."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Offline</div>
+      <div class="ui-stack"><b>Backing mix · Cached at 14:05</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span class="ui-sub">Guide vocal not on this device</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Saved locally · Upload pending</span><b>High harmony · Low harmony</b></div>
+      <div class="ui-stack"><span class="ui-label">Back online · 14:32</span><b class="ui-good">High · Upload confirmed</b><b class="ui-bad">Low · Cloud storage full</b><span>Local take kept. Free cloud space before retrying.</span><span class="ui-action">Retry Low upload</span></div>
+    </div>
+  why: "The singer knows which backing mix was available and can recover the unshared take without recording it again."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · All changes synced</div>
+      <div class="ui-stack"><b>Backing mix · Latest</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span class="ui-sub">Guide vocal · Empty</span></div>
+      <div class="ui-list"><div class="ui-row"><b>High harmony</b><span class="ui-tag">Shared</span></div><div class="ui-row"><b>Low harmony</b><span class="ui-tag">Shared</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Producer’s session · 14:32</span><b>High harmony</b><span>1 new recording</span></div>
+    </div>
+  risk: "Both local recordings say Shared even though only the high harmony reaches the producer."
+
+- id: state-progressive-failure
+  title: "Isolate a missing reverb effect"
+  lead: "The Hall effect fails to load while a mixer exports a dry vocal and a mix with reverb."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Export</div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">First export</span>
+        <div class="ui-row"><b>Dry vocal</b><span class="ui-good">WAV saved</span></div>
+        <b class="ui-bad">Full mix paused</b><span>Hall didn’t load. The mix needs its reverb return.</span><span class="ui-sub">Hall level · −12 dB</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After reloading Hall</span><b class="ui-good">Full mix saved · Hall −12 dB</b><span>Dry vocal unchanged</span></div>
+    </div>
+  why: "The dry vocal finishes independently, and the mix resumes with the saved reverb level once Hall returns."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Export</div>
+      <div class="ui-row"><b>Dry vocal</b><span class="ui-tag">WAV saved</span></div>
+      <div class="ui-row"><b>Full mix</b><span class="ui-tag">WAV saved</span></div>
+      <div class="ui-panel ui-stack"><b class="ui-title">2 exports complete</b><span class="ui-action">Send both files</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Render log</span>Hall unavailable · Effect bypassed</div>
+    </div>
+  risk: "The mixer can send a supposedly finished mix that quietly lost all its reverb."
+
+- id: state-permissions
+  title: "End source downloads when editing access ends"
+  lead: "A collaborator becomes a reviewer while the source download panel is open."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-tag">Reviewer</span></div>
+      <div class="ui-box ui-stack"><b class="ui-title">Source download stopped</b><span>Your role changed. Only editors can download original recordings.</span><span class="ui-action">Request editor access</span></div>
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Review mix</b><u>Play and comment</u></div></div>
+    </div>
+  why: "The reviewer can still hear the approved mix or ask for access without seeing the source list."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span class="ui-tag">Reviewer</span></div>
+      <div class="ui-box ui-stack"><b class="ui-title">Original recordings</b><div class="ui-row"><span>Guest audition</span><span>04:18</span></div><div class="ui-row"><span>Private talkback</span><span>01:27</span></div><span class="ui-action">Download selected</span></div>
+      <div class="ui-panel ui-stack"><b class="ui-bad">Error 403</b><span>Try again later</span></div>
+    </div>
+  risk: "The stale panel reveals restricted recordings and sends the reviewer back to a download that cannot succeed."
+
+- id: state-data-quality
+  title: "Size the archive without guessing away gaps"
+  lead: "An engineer checks whether a project’s audio files will fit in 100 MB of free space."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Audio archive</div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Track</th><th scope="col" class="ui-num">MB</th><th scope="col">Basis</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Keys</th><td class="ui-num">0</td><td>MIDI only</td></tr>
+          <tr><th scope="row">Guitar</th><td class="ui-num">—</td><td>Drive offline</td></tr>
+          <tr><th scope="row">Drums</th><td class="ui-num">50–60</td><td>Estimated after compression</td></tr>
+          <tr><th scope="row">Vocals</th><td class="ui-num">32</td><td>2 of 3 takes scanned</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">82–92 MB</b><span>Excludes Guitar and one vocal take.</span><strong>100 MB free · Fit unknown</strong></div>
+    </div>
+  why: "Keys contributes no audio, while the missing drive and unscanned take could still push the archive over 100 MB."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Audio archive</div>
+      <div class="ui-list">
+        <div class="ui-row"><b>Keys</b><span>0 MB</span></div>
+        <div class="ui-row"><b>Guitar</b><span>0 MB</span></div>
+        <div class="ui-row"><b>Drums</b><span>55 MB</span></div>
+        <div class="ui-row"><b>Vocals</b><span>32 MB</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><b class="ui-value">87 MB total</b><div style="height:10px;background:white;border-radius:4px"><div style="height:100%;width:87%;background:var(--blue);border-radius:4px"></div></div><span>Fits · 13 MB to spare</span></div>
+    </div>
+  risk: "The precise-looking meter promises space by counting an offline drive as empty and leaving out a take."
+
+- id: state-consequences
+  title: "Preview who can keep a copy"
+  lead: "A producer wants two singers to hear a rough mix without giving anyone a downloadable file."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 4</b><span class="ui-sub">Rough mix · 03:26</span></div></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Initial draft · Not sent</span><b>Anyone with the link</b><span>Downloads on. Turning off the link won’t erase saved copies.</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Revised preview</span><b>Jo and Ari only</b><span>Stream only · Downloads off</span><u>Edit access</u><div class="ui-row"><span class="ui-action">Invite 2 people</span><u>Cancel</u></div></div>
+      <div class="ui-stack"><span class="ui-label">Invitation receipt</span><b>Jo and Ari invited</b><span>Access effective 14 June 2026</span><span>Downloads off · No public link</span></div>
+    </div>
+  why: "The producer can cancel or narrow access before sending, then check the two recipients and download setting."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 4</b><span class="ui-sub">Rough mix · 03:26</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Send to</span><div class="ui-field">Jo, Ari</div><span class="ui-action">Share mix</span></div>
+      <div class="ui-box ui-stack"><b>Link sent</b><span>Anyone with the link can download.</span><span class="ui-bad">1 copy already downloaded</span><span class="ui-tag">Disable link</span></div>
+    </div>
+  risk: "The two names suggest a private invitation, but disabling the open link cannot recall the downloaded copy."
+
+- id: state-bulk-actions
+  title: "Raise clip gain just once"
+  lead: "An editor applies a 3 dB boost to selected clips after hiding the backing tracks."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack"><span class="ui-label">Gain preview · +3 dB</span><b>5 clips selected</b><span>2 hidden backing clips excluded</span><span>3 visible · 1 locked</span><b>2 clips to boost</b></div>
+      <div class="ui-stack">
+        <span class="ui-label">Results · Visible clips</span>
+        <div class="ui-list">
+          <div class="ui-stack"><b class="ui-good">Verse · Applied</b><span>−6 dB → −3 dB</span></div>
+          <div class="ui-stack"><b>Bridge · Skipped</b><span>Clip locked at −8 dB</span></div>
+          <div class="ui-stack"><b class="ui-bad">Chorus · Failed</b><span>Source offline · Still −5 dB</span><span class="ui-action">Relink and retry Chorus</span></div>
+        </div>
+      </div>
+    </div>
+  why: "The backing tracks stay untouched, and the editor can relink Chorus without boosting Verse a second time."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Lead vocal</b><span class="ui-tag">Backing hidden</span></div>
+      <div class="ui-grid"><span class="ui-panel">Verse</span><span class="ui-panel">Bridge</span></div><span class="ui-panel">Chorus</span>
+      <span class="ui-action">Boost selection by 3 dB</span>
+      <div class="ui-box ui-stack"><b class="ui-bad">Not all changes applied</b><span class="ui-tag">Try all again</span></div>
+      <div class="ui-stack"><span class="ui-label">After retry</span><div class="ui-row"><b>Verse</b><span>−6 dB → 0 dB</span></div><span>Backing clips also boosted twice</span></div>
+    </div>
+  risk: "The editor cannot tell what ran, so retrying adds 6 dB in total to Verse and both hidden backing clips."

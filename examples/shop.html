@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pay once for two mugs · Online shop practice · DesignVerify</title>
+  <link rel="stylesheet" href="demos.css">
+  <script defer src="demos.js"></script>
+  <style>
+    .mugs { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .mugs svg { max-width: 100%; height: auto; }
+    .branch { border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
+    .branch strong, .mugs strong, #store { display: block; }
+    #total { font-size: 1.25rem; }
+  </style>
+</head>
+<body class="demo" data-product="shop">
+  <header class="demo-head">
+    <a class="skip" href="#main">Skip to main content</a>
+    <nav class="demo-nav" aria-label="Site">
+      <span class="demo-brand">DesignVerify</span>
+      <a href="../index.html">Demos</a>
+      <a href="../views/examples.html">Visual guide</a>
+    </nav>
+  </header>
+  <main class="workbench" id="main" tabindex="-1">
+    <div class="brief">
+      <p class="eyebrow">Online shop · Practice</p>
+      <h1>Pay once for two mugs</h1>
+      <p>Change pickup to <strong>East Market, 20 Oak Street</strong>. If the payment reply goes missing, recover it and check Orders for a single charge.</p>
+      <p class="note">No real orders or charges. You can even press Enter twice on Pay.</p>
+    </div>
+    <noscript>Turn on JavaScript to try the checkout, or follow the worked journey.</noscript>
+    <section class="work" id="checkout" aria-labelledby="stage" hidden>
+      <h2 id="stage" tabindex="-1"></h2>
+      <div class="stack">
+        <div class="mugs" data-at="review choose pending paid receipt">
+          <svg aria-hidden="true" width="110" height="84" viewBox="0 0 110 84">
+            <defs>
+              <linearGradient id="glaze">
+                <stop stop-color="#b54b2d"/><stop offset=".24" stop-color="#e78958"/>
+                <stop offset=".62" stop-color="#ca603a"/><stop offset="1" stop-color="#923921"/>
+              </linearGradient>
+              <g id="mug">
+                <ellipse cx="36" cy="62" rx="25" ry="4" fill="#823c20" opacity=".23"/>
+                <path d="M52 30C75 19 74 49 51 50" stroke="#a34729" stroke-width="7" fill="none"/>
+                <path d="M54 28Q67 23 68 34" stroke="#e78655" stroke-width="2" fill="none"/>
+                <path d="M14 23H56L54 51Q53 63 35 63T16 51Z" fill="url(#glaze)"/>
+                <path d="M17 55Q35 63 53 55Q50 64 35 64T17 55" fill="#cb915f"/>
+                <ellipse cx="35" cy="23" rx="21" ry="7.5" fill="#ffbb86"/>
+                <ellipse cx="35" cy="23" rx="18.5" ry="5.5" fill="#88361f"/>
+                <path d="M20 26Q34 20 51 26Q36 31 20 26" fill="#bb5532"/>
+                <path d="M19 31 20 46" stroke="#ffd29e" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>
+                <path d="M24 35h.1M39 33h.2M44 39h.1M26 48h.3M35 42h.1M49 48h.2M32 53h.1M23 41h.2M41 50h.1" stroke="#77321f" stroke-linecap="round" stroke-width="1.4" opacity=".65"/>
+              </g>
+            </defs>
+            <rect width="110" height="84" rx="10" fill="#faead7"/>
+            <path d="M0 44 110 26V74Q110 84 100 84H10Q0 84 0 74Z" fill="#efd5b5"/>
+            <use href="#mug" transform="translate(38 -6) scale(.9)"/>
+            <use href="#mug" transform="translate(-5 10)"/>
+          </svg>
+          <div><strong id="item"></strong><span class="note" id="price"></span></div>
+        </div>
+        <div id="branches" class="stack" data-at="choose"></div>
+        <div class="summary stack" data-at="review pending paid receipt">
+          <div class="row"><strong>Free pickup</strong><span id="availability"></span></div>
+          <div class="row">
+            <div><strong id="store"></strong><span id="address"></span></div>
+            <button id="change-store" data-at="review">Change store</button>
+          </div>
+        </div>
+        <div class="row" data-at="review"><strong>Total</strong><strong id="total"></strong></div>
+        <div class="row" data-at="receipt"><strong>Paid</strong><strong id="charges"></strong></div>
+        <p class="status" role="status" id="outcome"></p>
+        <div class="row" data-at="review">
+          <button id="cancel">Cancel checkout</button>
+          <button class="primary" id="pay" aria-describedby="store address"></button>
+        </div>
+        <div class="actions" data-at="choose pending paid receipt cancelled">
+          <button id="cancel-change" data-at="choose">Cancel store change</button>
+          <button class="primary" id="retry" data-at="pending" aria-describedby="outcome">Retry same payment</button>
+          <button class="primary" id="orders" data-at="paid">Open Orders</button>
+          <button id="restart" data-at="receipt cancelled">Restart practice</button>
+        </div>
+      </div>
+    </section>
+    <a data-return href="../views/examples.html#shop-journey">Follow the worked journey</a>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const stage = byId('stage');
+    const outcome = byId('outcome');
+    const panels = document.querySelectorAll('[data-at]');
+    const east = { id: 'east', name: 'East Market', address: '20 Oak Street', stock: 2 };
+    const west = { id: 'west', name: 'West End', address: '7 River Road', stock: 4 };
+    const north = { id: 'north', name: 'North Square', address: '8 Hill Lane', stock: 1 };
+    const quantity = 2;
+    const unitPrice = 24;
+    const ledger = new Map();
+    let review;
+    let attempt;
+    let step;
+
+    // The first request commits a charge but loses its reply. A replay looks up
+    // the original request by identity, even if another basket would cost the same.
+    function submit(request) {
+      if (ledger.has(request)) return ledger.get(request);
+      ledger.set(request, { number: 482 + ledger.size, ...request });
+    }
+
+    function show(next, heading, message = '') {
+      step = next;
+      for (const panel of panels) panel.hidden = !panel.dataset.at.split(' ').includes(step);
+      stage.textContent = heading;
+      outcome.textContent = message;
+      // In particular, Enter on Pay must never carry through to Retry.
+      stage.focus();
+    }
+
+    function showPickup(order) {
+      byId('item').textContent = `${order.quantity} Dune mugs`;
+      byId('price').textContent = `${order.quantity} × $${order.unitPrice}`;
+      byId('store').textContent = order.store.name;
+      byId('address').textContent = order.store.address;
+    }
+
+    function reviewStore(store, message) {
+      review = { store, quantity, unitPrice, total: quantity * unitPrice };
+      showPickup(review);
+      byId('availability').textContent = `${store.stock} in stock`;
+      byId('total').textContent = `$${review.total}`;
+      byId('pay').textContent = `Pay $${review.total}`;
+      show('review', 'Review pickup', message);
+    }
+
+    for (const store of [east, west, north]) {
+      const branch = document.createElement('div');
+      branch.className = 'branch row';
+      const details = document.createElement('div');
+      details.id = `details-${store.id}`;
+      const name = document.createElement('strong');
+      name.textContent = store.name;
+      details.append(name, `${store.address} · ${store.stock} in stock`);
+      branch.append(details);
+      if (store.stock >= quantity) {
+        const use = document.createElement('button');
+        use.id = `use-${store.id}`;
+        use.textContent = `Use ${store.name}`;
+        use.setAttribute('aria-describedby', details.id);
+        use.onclick = () => reviewStore(store, `Pickup changed to ${store.name}, ${store.address}.`);
+        branch.append(use);
+      } else {
+        const shortage = document.createElement('span');
+        shortage.className = 'note';
+        shortage.textContent = 'Not enough for this order';
+        branch.append(shortage);
+      }
+      byId('branches').append(branch);
+    }
+
+    byId('change-store').onclick = () => {
+      for (const store of [east, west]) byId(`use-${store.id}`).hidden = store === review.store;
+      show('choose', 'Change store', `Current pickup: ${review.store.name}.`);
+    };
+    byId('cancel-change').onclick = () => reviewStore(review.store, `Pickup unchanged: ${review.store.name}.`);
+    byId('cancel').onclick = () => show('cancelled', 'Checkout cancelled', 'No order placed. No payment sent.');
+    byId('pay').onclick = () => {
+      if (step !== 'review') return;
+      attempt = review;
+      submit(attempt);
+      byId('availability').textContent = 'Awaiting confirmation';
+      show('pending', 'Payment pending', `No reply. The $${attempt.total} charge may have gone through. Retry to check the same payment.`);
+    };
+    stage.onkeydown = event => {
+      if (step === 'pending' && event.key === 'Enter' && !event.repeat) {
+        outcome.textContent = `Repeat ignored. Still no reply for $${attempt.total}. Retry to check the same payment.`;
+      }
+    };
+    byId('retry').onclick = () => {
+      const order = submit(attempt);
+      showPickup(order);
+      byId('availability').textContent = 'Preparing pickup';
+      show('paid', 'Payment confirmed', `Paid $${order.total}. Your mugs aren’t ready yet. Check the receipt in Orders.`);
+    };
+    byId('orders').onclick = () => {
+      const order = ledger.get(attempt);
+      showPickup(order);
+      byId('charges').textContent = `${ledger.size} charge · $${order.total}`;
+      const result = order.store === east
+        ? 'Pickup matches your goal. Wait for the ready notice before collecting both mugs.'
+        : `Pickup is at ${order.store.name}, not East Market. Restart practice and change store before paying.`;
+      show('receipt', `Order ${order.number}`, result);
+    };
+    byId('restart').onclick = () => {
+      ledger.clear();
+      attempt = undefined;
+      reviewStore(west);
+    };
+    reviewStore(west);
+    byId('checkout').hidden = false;
+  </script>
+</body>
+</html>

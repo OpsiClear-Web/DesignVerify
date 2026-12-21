@@ -1,0 +1,102 @@
+title: "Set a platform alert for the right train"
+lead: "At Tokyo Station, a rider has a ticket for train 214 to Kyoto, scheduled for 09:12. Train 241 leaves two minutes earlier. Both are delayed, and platforms are changing."
+steps:
+  - title: "Scan the scheduled times"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
+        <div class="ui-row"><b>Departures</b><span class="ui-sub">Delay in min</span></div>
+        <table class="ui-table" style="font-variant-numeric:tabular-nums">
+          <thead><tr><th>Due</th><th class="ui-num">Train</th><th class="ui-num">Delay</th><th class="ui-num">Plat.</th></tr></thead>
+          <tbody>
+            <tr><td>09:00</td><th class="ui-num"><u>17</u></th><td class="ui-num">12</td><td class="ui-num">18</td></tr>
+            <tr><td>09:06</td><th class="ui-num"><u>212</u></th><td class="ui-num">8</td><td class="ui-num">14</td></tr>
+            <tr><td>09:10</td><th class="ui-num"><u>241</u></th><td class="ui-num">3</td><td class="ui-num">15</td></tr>
+            <tr><td>09:12</td><th class="ui-num"><u>214</u></th><td class="ui-num">5</td><td class="ui-num">16</td></tr>
+            <tr><td>09:18</td><th class="ui-num"><u>19</u></th><td class="ui-num">0</td><td class="ui-num">17</td></tr>
+            <tr><td>09:21</td><th class="ui-num"><u>216</u></th><td class="ui-num">0</td><td class="ui-num">19</td></tr>
+          </tbody>
+        </table>
+        <span class="ui-sub">Select a train for alerts.</span>
+      </div>
+    why: "Due shows the time on the ticket, with delays in a separate column. Equal-width digits keep the minutes lined up as estimates change."
+    rule: "type-tabular-numerals"
+  - title: "Follow 214 across the row"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
+        <div class="ui-row"><b>Departures</b><span class="ui-sub">Delay in min</span></div>
+        <table class="ui-table">
+          <thead><tr><th>Due</th><th class="ui-num">Train</th><th class="ui-num">Delay</th><th class="ui-num">Plat.</th></tr></thead>
+          <tbody>
+            <tr><td>09:00</td><th class="ui-num"><u>17</u></th><td class="ui-num">12</td><td class="ui-num">18</td></tr>
+            <tr><td>09:06</td><th class="ui-num"><u>212</u></th><td class="ui-num">8</td><td class="ui-num">14</td></tr>
+            <tr><td>09:10</td><th class="ui-num"><u>241</u></th><td class="ui-num">3</td><td class="ui-num">15</td></tr>
+            <tr class="ui-highlight" style="box-shadow:inset 3px 0 var(--blue)"><td>09:12</td><th class="ui-num"><u>214</u></th><td class="ui-num">5</td><td class="ui-num">16</td></tr>
+            <tr><td>09:18</td><th class="ui-num"><u>19</u></th><td class="ui-num">0</td><td class="ui-num">17</td></tr>
+            <tr><td>09:21</td><th class="ui-num"><u>216</u></th><td class="ui-num">0</td><td class="ui-num">19</td></tr>
+          </tbody>
+        </table>
+        <div class="ui-stack"><b>214 · 09:12 · Platform 16</b><span class="ui-action">Set platform alert for 214</span></div>
+      </div>
+    why: "The highlight runs from 09:12 to platform 16 without shifting a column. The action repeats 214 so the rider can catch a slip onto 241 before setting the alert."
+    rule: "space-alignment-axes"
+  - title: "Catch the platform change"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
+        <div class="ui-row"><b>Departures</b><span class="ui-sub">Delay in min</span></div>
+        <table class="ui-table">
+          <thead><tr><th>Due</th><th class="ui-num">Train</th><th class="ui-num">Delay</th><th class="ui-num">Plat.</th></tr></thead>
+          <tbody>
+            <tr><td>09:00</td><th class="ui-num"><u>17</u></th><td class="ui-num">12</td><td class="ui-num">18</td></tr>
+            <tr><td>09:06</td><th class="ui-num"><u>212</u></th><td class="ui-num">8</td><td class="ui-num">14</td></tr>
+            <tr><td>09:10</td><th class="ui-num"><u>241</u></th><td class="ui-num">3</td><td class="ui-num">15</td></tr>
+            <tr class="ui-highlight" style="box-shadow:inset 3px 0 var(--blue)"><td>09:12</td><th class="ui-num"><u>214</u></th><td class="ui-num">5</td><td class="ui-num"><b>19</b></td></tr>
+            <tr><td>09:18</td><th class="ui-num"><u>19</u></th><td class="ui-num">0</td><td class="ui-num">17</td></tr>
+            <tr><td>09:21</td><th class="ui-num"><u>216</u></th><td class="ui-num">0</td><td class="ui-num">16</td></tr>
+          </tbody>
+        </table>
+        <div class="ui-stack" role="status"><b>214 · 09:12 · Alert on</b><span>Platform changed from 16 to 19.</span></div>
+        <span class="ui-secondary ui-focus">Stop alert for 214</span>
+      </div>
+    why: "When 214 and 216 swap platforms, the status message names the watched train and both platforms. A screen reader can announce the change without moving focus off Stop alert."
+    rule: "state-announcements"
+risk: "A slip of one row can set an alert for 241. Even a correct alert can send the rider to the wrong platform if it follows a row position instead of the train."
+question: "Where should riders set an alert on a busy board?"
+options:
+  - title: "Act in the row"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>Kyoto · Platform alerts</b><span class="ui-sub">Delay in min</span></div>
+        <table class="ui-table">
+          <thead><tr><th>Due</th><th class="ui-num">Train</th><th class="ui-num">Delay</th><th class="ui-num">Plat.</th><th>Alert</th></tr></thead>
+          <tbody>
+            <tr><td>09:06</td><th class="ui-num">212</th><td class="ui-num">8</td><td class="ui-num">14</td><td><span class="ui-toggle">Set</span></td></tr>
+            <tr><td>09:10</td><th class="ui-num">241</th><td class="ui-num">3</td><td class="ui-num">15</td><td><span class="ui-toggle">Set</span></td></tr>
+            <tr><td>09:12</td><th class="ui-num">214</th><td class="ui-num">5</td><td class="ui-num">16</td><td><span class="ui-toggle">Set</span></td></tr>
+            <tr><td>09:18</td><th class="ui-num">19</th><td class="ui-num">0</td><td class="ui-num">17</td><td><span class="ui-toggle">Set</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    why: "One tap sets the alert. Giving each button room makes the rows taller, so fewer trains fit at once."
+    rule: "state-target-placement"
+  - title: "Name the selected train"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-stack"><b>Kyoto · Platform alerts</b><span class="ui-sub">Delay in min</span></div>
+        <table class="ui-table">
+          <thead><tr><th>Due</th><th class="ui-num">Train</th><th class="ui-num">Delay</th><th class="ui-num">Plat.</th></tr></thead>
+          <tbody>
+            <tr><td>09:06</td><th class="ui-num"><u>212</u></th><td class="ui-num">8</td><td class="ui-num">14</td></tr>
+            <tr><td>09:10</td><th class="ui-num"><u>241</u></th><td class="ui-num">3</td><td class="ui-num">15</td></tr>
+            <tr class="ui-highlight" style="box-shadow:inset 3px 0 var(--blue)"><td>09:12</td><th class="ui-num"><u>214</u></th><td class="ui-num">5</td><td class="ui-num">16</td></tr>
+            <tr><td>09:18</td><th class="ui-num"><u>19</u></th><td class="ui-num">0</td><td class="ui-num">17</td></tr>
+          </tbody>
+        </table>
+        <div class="ui-stack"><b>214 · 09:12 · Platform 16</b><span class="ui-action">Set platform alert for 214</span></div>
+      </div>
+    why: "Selecting a row first keeps the list compact. The rider gets a second look at the train number but must move from the row to the button."
+    rule: "state-action-labels"
+choice: "Start with a named button for the selected train. A wrong alert can cost a rider the trip. For a one-off journey, reaching the right platform in time is success."
+check: "Randomly assign tickets for 214 or 241. Change delays during selection, then swap platforms. Count wrong alerts and wrong platforms. With a screen reader, check that only the watched change is announced and focus stays put. Switch to row buttons if correct attempts are faster without more errors by touch or keyboard. Among riders who face another disrupted trip, how many choose to set a fresh alert without prompting? Reopening today’s alert doesn’t count."

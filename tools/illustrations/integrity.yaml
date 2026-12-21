@@ -1,0 +1,366 @@
+- id: state-unsaved-work
+  title: "Keep the draft when saving fails"
+  lead: "Mika chooses Save on leaving a Kyoto refund form just before her phone restarts."
+  do: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-row"><b>Kyoto refund</b><span class="ui-tag">Unsaved</span></div>
+      <div class="ui-field"><span style="border-right:2px solid var(--blue)">Missed Hikari 8</span></div>
+      <div class="ui-line"><span class="ui-action">Save</span><u class="ui-bad">Discard draft</u><span class="ui-secondary">Cancel</span></div>
+      <span class="ui-bad">Save failed</span>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After restart</span>
+        <span>Mika’s private draft restored</span>
+        <b>Missed Hikari 8</b>
+        <span>Re-enter payout PIN</span>
+      </div>
+    </div>
+  why: "Mika gets her explanation back in a private draft, and the form tells her which detail to re-enter."
+  avoid: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-row"><b>Kyoto refund</b></div>
+      <div class="ui-field"><span style="border-right:2px solid var(--blue)">Missed Hikari 8</span></div>
+      <div class="ui-line" style="gap:6px"><span class="ui-action">Save</span><span>Discard draft</span><span>Cancel</span></div>
+      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v18m-6-6 6 6 6-6" stroke-width="2"/></svg><span>Save failed → restart</span></div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Mika’s new request</span>
+        <span class="ui-field" style="background:white;color:var(--muted)">Enter a reason</span>
+        <span>Enter payout PIN</span>
+      </div>
+    </div>
+  risk: "The failed save wipes out Mika’s explanation even though she never chose Discard draft."
+
+- id: state-editing-history
+  title: "Undo the move, not the paste"
+  lead: "A planner enters 京都 (Kyoto), pastes Nara, moves Nara to the start and undoes the move."
+  do: |-
+    <div class="sample ui">
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px">
+        <span>Type title</span><b>Day 2</b>
+        <span>IME commit</span><b lang="ja">京都</b>
+        <span>Paste</span><b>Nara</b>
+        <span>Drag</span><b>Nara → <span lang="ja">京都</span></b>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Day 2 · After one undo</span>
+        <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span lang="ja">京都</span><span>→ Nara</span></div>
+      </div>
+      <div class="ui-stack"><b>↶ Undo paste: Nara</b><b>↷ Redo move: Nara</b></div>
+    </div>
+  why: "Nara returns to the end of the route, and both history commands name the change they would make next."
+  avoid: |-
+    <div class="sample ui">
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px">
+        <span>Type title</span><b>Day 2</b>
+        <span>IME commit</span><b lang="ja">京都</b>
+        <span>Paste</span><b>Nara</b>
+        <span>Drag</span><b>Nara → <span lang="ja">京都</span></b>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Day 2 · After one undo</span>
+        <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span lang="ja">京都</span></div>
+      </div>
+      <div class="ui-stack"><b>↶ Undo</b><b>↷ Redo</b></div>
+    </div>
+  risk: "One undo removes the pasted stop as well as the move, and neither command says what comes next."
+
+- id: state-edit-conflict
+  title: "Resolve both versions of a note"
+  lead: "The desk and train crew open the same Kyoto pickup note, then save their edits two minutes apart."
+  do: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto pickup note</span></div>
+      <div>
+        <div class="ui-grid">
+          <div class="ui-box ui-stack"><span>09:02 · Desk</span><b>East gate</b><u>Use desk</u></div>
+          <div class="ui-box ui-stack"><span>09:04 · Crew</span><b>By lockers</b><u>Use crew</u></div>
+        </div>
+        <svg class="ui-plot" viewBox="0 0 240 30" aria-hidden="true" fill="none" stroke="var(--blue)" stroke-width="2">
+          <path d="M58 0v5q0 8 8 8h108q8 0 8-8V0M120 13v14m-5-5 5 5 5-5"/>
+        </svg>
+        <div class="ui-line" style="justify-content:center"><span class="ui-action">Merge notes</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After merging and reloading</span><b>East gate, by lockers</b></div>
+    </div>
+  why: "The crew can compare both edits and merge them into a pickup note that survives a reload."
+  avoid: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto pickup note</span></div>
+      <div>
+        <div class="ui-grid">
+          <div class="ui-box ui-stack"><span>09:02 · Desk</span><b>East gate</b></div>
+          <div class="ui-box ui-stack"><span>09:04 · Crew</span><b>By lockers</b></div>
+        </div>
+        <svg class="ui-plot" viewBox="0 0 240 30" aria-hidden="true" fill="none" stroke="var(--blue)" stroke-width="2">
+          <path d="M52 7l12 12M64 7 52 19" stroke="var(--red)"/>
+          <path d="M182 0v5q0 8-8 8h-46q-8 0-8 8v6m-5-5 5 5 5-5"/>
+        </svg>
+        <div class="ui-line" style="justify-content:center"><span class="ui-tag">Saved at 09:04</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After reload</span><b>By lockers</b></div>
+    </div>
+  risk: "The crew’s later save silently erases the gate the desk specified."
+
+- id: state-duplicate-submission
+  title: "Charge once for one booking"
+  lead: "A rider presses Enter twice before a reply, loses the connection and retries the same Hikari booking."
+  do: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><b>Hikari 8</b><span>1 ticket</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">Booking history</span>
+        <span>First Enter · Booking pending</span>
+        <span>Second Enter · Still pending</span>
+        <span>Reply lost · Same booking retried</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Confirmed after retry</span>
+        <div class="ui-line">Ticket <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#41</b></div>
+        <div class="ui-row"><span>1 charge</span><b class="ui-title">¥12,000</b></div>
+      </div>
+      <span class="ui-action">Book another ticket</span>
+    </div>
+  why: "Both key presses and the retry resolve to ticket #41, while a new booking has its own action."
+  avoid: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><b>Hikari 8</b><span>¥12,000 each</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-key">Enter</span><span>Request sent</span></div>
+        <div class="ui-row"><span class="ui-key">Enter</span><span>New request sent</span></div>
+        <div class="ui-row"><span>Reply lost → Retry</span><b>#43</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-line">
+          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#41</b>
+          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#42</b>
+          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#43</b>
+        </div>
+        <div class="ui-row"><span>Charged</span><b class="ui-title">¥36,000</b></div>
+      </div>
+      <span class="ui-action">Book another ticket</span>
+    </div>
+  risk: "The second key press and the retry each issue another ticket, tripling the charge."
+
+- id: state-clipboard
+  title: "Copy the selection and full ID"
+  lead: "A rider copies the selected leg (Kyoto → Nara) and the full trip ID (JP-KYO-0742) into a plain text note."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="gap:10px">
+        <p>Tokyo → <span style="background:var(--blue);color:white;padding:2px">Kyoto → Nara</span></p>
+        <div class="ui-row"><span class="ui-mono">JP-…-0742</span><span class="ui-action">Copy ID</span></div>
+      </div>
+      <div class="ui-line">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="2"><path d="M8 5H4v16h16V5h-4M8 11h8m-8 5h6"/><rect x="8" y="2" width="8" height="5" rx="2"/></svg>
+        <b>Plain text paste</b>
+      </div>
+      <div class="ui-stack ui-mono" style="border-left:2px solid #b7c9ef;padding-left:10px">
+        <span style="border-bottom:1px solid var(--line)">Kyoto → Nara</span>
+        <span style="border-bottom:1px solid var(--line)">JP-KYO-0742</span>
+      </div>
+    </div>
+  why: "Only the highlighted stops arrive, in order, and Copy ID supplies the characters hidden on screen."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="gap:10px">
+        <p>Tokyo → <span style="background:var(--blue);color:white;padding:2px">Kyoto → Nara</span></p>
+        <div class="ui-row"><span class="ui-mono">JP-…-0742</span><span class="ui-action">Copy ID</span></div>
+      </div>
+      <div class="ui-line">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="2"><path d="M8 5H4v16h16V5h-4M8 11h8m-8 5h6"/><rect x="8" y="2" width="8" height="5" rx="2"/></svg>
+        <b>Plain text paste</b>
+      </div>
+      <div class="ui-stack ui-mono" style="border-left:2px solid #b7c9ef;padding-left:10px">
+        <span style="border-bottom:1px solid var(--line)">Nara → Kyoto → Tokyo</span>
+        <span style="border-bottom:1px solid var(--line)">JP-…-0742</span>
+      </div>
+    </div>
+  risk: "The paste adds Tokyo, reverses the stops and treats the display ellipsis as part of the ID."
+
+- id: state-export-fidelity
+  title: "Export the links behind the fold"
+  lead: "A planner collapses Kyoto’s east hall, hiding a 60 m walk from E03 to E04, then exports the walking links."
+  do: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><b>Kyoto station</b><span class="ui-tag">Walk only</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><b class="ui-mono">G01 → P02</b><span>120 m</span></div>
+        <div class="ui-row"><span>▸ East hall</span><span>1 link</span></div>
+      </div>
+      <span class="ui-action">Export both walk links</span>
+      <div class="ui-box ui-stack">
+        <div class="ui-line">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.8"><path d="M5 2h9l5 5v15H5zM14 2v6h5M5 12h14M5 17h14M12 12v10"/></svg>
+          <b>Reopened · kyoto.csv</b>
+        </div>
+        <div class="ui-stack ui-mono" style="gap:1px">
+          <b>From,To,Type,Length</b>
+          <span>G01,P02,walk,120 m</span>
+          <span>E03,E04,walk,60 m</span>
+        </div>
+      </div>
+    </div>
+  why: "The stated scope covers both walks, and each row retains its endpoints, direction and distance in metres."
+  avoid: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><b>Kyoto station</b><span class="ui-tag">Walk only</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><b class="ui-mono">G01 → P02</b><span>120 m</span></div>
+        <div class="ui-row"><span>▸ East hall</span><span>1 link</span></div>
+      </div>
+      <span class="ui-action">Export</span>
+      <div class="ui-box ui-stack">
+        <div class="ui-line">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.8"><path d="M5 2h9l5 5v15H5zM14 2v6h5M5 12h14M5 17h14M12 12v10"/></svg>
+          <b>Reopened · kyoto.csv</b>
+        </div>
+        <div class="ui-stack ui-mono" style="gap:1px">
+          <b>From,To,Type,Length</b>
+          <span>P02,G01,walk,120</span>
+        </div>
+      </div>
+    </div>
+  risk: "The file omits the east hall, reverses the visible walk and drops the distance unit."
+
+- id: state-sensitive-data
+  title: "Keep the name masked beyond the screen"
+  lead: "An agent copies a sample pass summary, reveals the name, then leaves and returns."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-line" style="border-right:3px dashed #91a9d7">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.6" style="width:2rem;height:2rem;color:var(--blue)"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-7 16-7 16 0v2z"/></svg>
+        <div class="ui-stack"><span class="ui-label">Kyoto pass</span><b class="ui-mono">•••• •••••</b></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Screen reader</span><b>Name hidden</b></div>
+        <div class="ui-row"><span>Rich text paste</span><b>Name hidden</b></div>
+      </div>
+      <span class="ui-action">Verify to reveal</span>
+      <div class="ui-box ui-stack"><span class="ui-label">After verification</span><div class="ui-row"><b>Demo Rider</b><u>Hide name</u></div></div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span>On return</span><b class="ui-mono">•••• •••••</b></div>
+    </div>
+  why: "Speech and rich text respect the mask, and leaving the pass hides the name again even after a verified reveal."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-line" style="border-right:3px dashed #91a9d7">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="1.6" style="width:2rem;height:2rem;color:var(--blue)"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2c0-7 16-7 16 0v2z"/></svg>
+        <div class="ui-stack"><span class="ui-label">Kyoto pass</span><b class="ui-mono">•••• •••••</b></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Screen reader</span><b>Demo Rider</b></div>
+        <div class="ui-row"><span>Rich text paste</span><b>Demo Rider</b></div>
+      </div>
+      <div class="ui-line"><span class="ui-action">Show name</span></div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span>On return</span><b class="ui-mono">Demo Rider</b></div>
+    </div>
+  risk: "Speech and rich text expose the sample name before reveal, and it stays visible when the agent returns."
+
+- id: state-error-message
+  title: "Point to the row that needs fixing"
+  lead: "Car 3 ends at row 16, but a rider requests 19B for a companion."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Hikari 8</b><span class="ui-tag">Car 3</span></div>
+      <div class="ui-grid">
+        <div class="ui-box ui-stack">
+          <span>Rider 1</span>
+          <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="2"><rect x="5" y="2" width="14" height="13" rx="4"/><path d="M2 10v7q0 2 2 2h16q2 0 2-2v-7M6 19v3m12-3v3"/></svg><b class="ui-title">12A</b></div>
+          <span class="ui-good">Held</span>
+        </div>
+        <div class="ui-box ui-stack" style="border-color:var(--red)">
+          <span>Rider 2</span>
+          <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="2"><rect x="5" y="2" width="14" height="13" rx="4"/><path d="M2 10v7q0 2 2 2h16q2 0 2-2v-7M6 19v3m12-3v3"/></svg><b class="ui-title">19B</b></div>
+          <span class="ui-bad">Failed</span>
+        </div>
+      </div>
+      <p>Car 3 has rows 1–16. Choose a valid row for rider 2.</p>
+      <span class="ui-action">Try 16B for rider 2</span>
+    </div>
+  why: "The message gives the valid range for rider 2 while the seat card shows that 12A stays held."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Hikari 8</b><span class="ui-tag">Car 3</span></div>
+      <div class="ui-grid">
+        <div class="ui-box ui-stack">
+          <span>Rider 1</span>
+          <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="2"><rect x="5" y="2" width="14" height="13" rx="4"/><path d="M2 10v7q0 2 2 2h16q2 0 2-2v-7M6 19v3m12-3v3"/></svg><b class="ui-title">12A</b></div>
+          <span>Held</span>
+        </div>
+        <div class="ui-box ui-stack">
+          <span>Rider 2</span>
+          <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" stroke-width="2"><rect x="5" y="2" width="14" height="13" rx="4"/><path d="M2 10v7q0 2 2 2h16q2 0 2-2v-7M6 19v3m12-3v3"/></svg><b class="ui-title">19B</b></div>
+          <span class="ui-bad">Failed</span>
+        </div>
+      </div>
+      <p>Reservation service unavailable. Please try again.</p>
+      <div class="ui-row"><span class="ui-action">Retry 19B</span><b>→ Failed again</b></div>
+    </div>
+  risk: "Blaming the service invites another attempt with the same impossible seat."
+
+- id: state-action-labels
+  title: "Name what the action clears"
+  lead: "A rider wants to clear the Kyoto–Nara route from the map without losing the saved trip."
+  do: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><b>Kyoto → Nara</b><span class="ui-tag">Saved trip</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 60" aria-hidden="true" style="background:#edf3ff;border-radius:8px">
+        <g fill="none" stroke="#b6c7e1" stroke-width="4"><path d="M0 45h64l36-36h160M49 0v60M168 0v60M206 0v60M0 16h31l44 44"/></g>
+        <path d="M49 16h76l28 28h53" stroke="var(--blue)" stroke-width="6" fill="none"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="49" cy="16" r="7"/><circle cx="93" cy="16" r="4"/><circle cx="168" cy="44" r="4"/><circle cx="206" cy="44" r="7"/></g>
+      </svg>
+      <b>Clear this route from the map?</b>
+      <div class="ui-row"><span class="ui-secondary">Keep route</span><span class="ui-action">Clear map</span></div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-label">After choosing Clear map</span><b>Map cleared · Trip still saved</b></div>
+    </div>
+  why: "Clear map identifies the target before the rider acts, and the saved trip stays available."
+  avoid: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-row"><b>Kyoto → Nara</b><span class="ui-tag">Saved trip</span></div>
+      <svg class="ui-plot" viewBox="0 0 260 60" aria-hidden="true" style="background:#edf3ff;border-radius:8px">
+        <g fill="none" stroke="#b6c7e1" stroke-width="4"><path d="M0 45h64l36-36h160M49 0v60M168 0v60M206 0v60M0 16h31l44 44"/></g>
+        <path d="M49 16h76l28 28h53" stroke="var(--blue)" stroke-width="6" fill="none"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="49" cy="16" r="7"/><circle cx="93" cy="16" r="4"/><circle cx="168" cy="44" r="4"/><circle cx="206" cy="44" r="7"/></g>
+      </svg>
+      <b>Remove this route?</b>
+      <div class="ui-row"><span>No</span><span class="ui-action">Yes</span></div>
+      <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-label">After activation</span><b>Map cleared · Trip still saved</b></div>
+    </div>
+  risk: "Yes leaves the rider guessing whether the app will clear the map or delete the saved trip."
+
+- id: state-provenance
+  title: "Show how the arrival was estimated"
+  lead: "In a dispatch exercise, a planner estimates Hikari 8’s Kyoto arrival and suggests a shuttle hold."
+  do: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Observed · Log D8</span>
+        <b>Left Nagoya at 09:12</b>
+      </div>
+      <div class="ui-stack" style="border-left:3px dashed var(--blue);padding-left:10px">
+        <span class="ui-label">Estimate · Timetable H8</span>
+        <span>Kyoto: 09:12 + 36 min = <b>09:48</b></span>
+        <span>Assumes no further delays</span>
+      </div>
+      <div class="ui-stack" style="border-left:3px dotted var(--blue);padding-left:10px">
+        <span class="ui-label">Proposal · Unconfirmed</span>
+        <b>Hold shuttle until 09:50</b>
+      </div>
+      <div class="ui-row"><u>Correct log</u><span class="ui-action">Edit estimate</span></div>
+    </div>
+  why: "The log and scheduled run time explain 09:48 without implying that the shuttle driver agreed to wait."
+  avoid: |-
+    <div class="sample ui" style="gap:9px">
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Confirmed</span>
+        <b>Left Nagoya at 09:12</b>
+      </div>
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Confirmed</span>
+        <b>Kyoto arrival at 09:48</b>
+      </div>
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Confirmed</span>
+        <b>Shuttle held until 09:50</b>
+      </div>
+      <div class="ui-row"><span>Automatic update</span><span class="ui-tag">Read only</span></div>
+    </div>
+  risk: "The estimate and proposed hold look like confirmed events, with no source to check or way to correct them."

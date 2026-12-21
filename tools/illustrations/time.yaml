@@ -1,0 +1,483 @@
+- id: time-direct-manipulation
+  title: "Keep the station under the finger"
+  lead: "In this example a rider drags Kyoto station to the right at a steady speed on a 120 Hz display."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto</b><span>≈ 8.33 ms per frame</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 96" role="img" aria-label="The blue station marker follows just behind the finger moving right." style="background:#edf2f7;border-radius:8px">
+        <path d="M72 -8Q108 38 88 104" fill="none" stroke="#b4d9fb" stroke-width="21"/>
+        <path d="M-6 25H286M-6 78H286M34 0V96M131 0V96M173 0V96M250 0V96M5 96L104 -3" fill="none" stroke="white" stroke-width="6"/>
+        <path d="M-5 65H97L121 41H285" stroke="#234ecc" stroke-width="6" fill="none"/>
+        <circle cx="53" cy="65" r="6" fill="white" stroke="#234ecc" stroke-width="4"/>
+        <circle cx="197" cy="41" r="10" fill="white" stroke="#234ecc" stroke-width="5"/>
+        <path d="M124 13H215L208 7M215 13L208 19" fill="none" stroke="#151d30" stroke-width="2.5"/>
+        <circle cx="215" cy="41" r="14" fill="#151d30" opacity=".13"/>
+        <path d="M211 96L194 71Q191 63 199 64L209 71V41a6 6 0 0 1 12 0V56L241 61Q249 63 248 73L245 96" fill="white" stroke="#151d30" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Draw one frame</span><b class="ui-mono">7 ms</b></div>
+        <div class="ui-row"><span>Touch to display</span><b class="ui-mono">25 ms</b></div>
+      </div>
+    </div>
+  why: "Drawing fits inside one frame, and the 25 ms delay keeps the station close to the fingertip."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Kyoto</b><span>≈ 8.33 ms per frame</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 96" role="img" aria-label="The blue station marker trails far behind the finger moving right." style="background:#edf2f7;border-radius:8px">
+        <path d="M36 -8Q72 38 52 104" fill="none" stroke="#b4d9fb" stroke-width="21"/>
+        <path d="M-6 25H286M-6 78H286M-2 0V96M95 0V96M137 0V96M214 0V96M-31 96L68 -3" fill="none" stroke="white" stroke-width="6"/>
+        <path d="M-5 65H61L85 41H285" stroke="#234ecc" stroke-width="6" fill="none"/>
+        <circle cx="17" cy="65" r="6" fill="white" stroke="#234ecc" stroke-width="4"/>
+        <circle cx="161" cy="41" r="10" fill="white" stroke="#234ecc" stroke-width="5"/>
+        <path d="M124 13H215L208 7M215 13L208 19" fill="none" stroke="#151d30" stroke-width="2.5"/>
+        <circle cx="215" cy="41" r="14" fill="#151d30" opacity=".13"/>
+        <path d="M211 96L194 71Q191 63 199 64L209 71V41a6 6 0 0 1 12 0V56L241 61Q249 63 248 73L245 96" fill="white" stroke="#151d30" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Draw one frame</span><b class="ui-mono">14 ms</b></div>
+        <div class="ui-row"><span>Touch to display</span><b class="ui-mono">75 ms</b></div>
+      </div>
+    </div>
+  risk: "Drawing overruns a frame, and the 75 ms touch delay exceeds the 50 ms limit."
+
+- id: time-command-speed
+  title: "Finish a routine save promptly"
+  lead: "A rider stars the Kyoto–Nara route; the bars show two possible times from tap to completion."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
+      <div class="ui-row">
+        <span class="ui-toggle">☆ Save</span><span>→</span><span class="ui-toggle is-on">★ Saved</span>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Tap to saved</span><b class="ui-value">240 ms</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 30" role="img" aria-label="The 240 ms bar ends before the 400 ms target line on an 800 ms scale.">
+          <rect y="7" width="280" height="16" rx="4" fill="#e4e9f2"/>
+          <rect y="7" width="84" height="16" rx="4" fill="#234ecc"/>
+          <path d="M140 0V30" stroke="#151d30" stroke-width="3"/>
+        </svg>
+        <div class="ui-mono" style="display:grid;grid-template-columns:1fr auto 1fr"><span>0</span><b>400 ms</b><span style="text-align:right">800</span></div>
+      </div>
+    </div>
+  why: "The star confirms the saved route 160 ms before the 400 ms target."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
+      <div class="ui-row">
+        <span class="ui-field">☆ Save</span><span>→</span><b style="color:var(--blue)">★ Saved</b>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Tap to saved</span><b class="ui-value">560 ms</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 30" role="img" aria-label="The 560 ms bar extends past the 400 ms target line on an 800 ms scale.">
+          <rect y="7" width="280" height="16" rx="4" fill="#e4e9f2"/>
+          <rect y="7" width="196" height="16" rx="4" fill="#234ecc"/>
+          <path d="M140 0V30" stroke="#151d30" stroke-width="3"/>
+        </svg>
+        <div class="ui-mono" style="display:grid;grid-template-columns:1fr auto 1fr"><span>0</span><b>400 ms</b><span style="text-align:right">800</span></div>
+      </div>
+    </div>
+  risk: "The rider is still waiting for the star to change 400 ms after tapping it."
+
+- id: time-first-glance
+  title: "Score purpose and action separately"
+  lead: "In this mock first-view test, either departure is a valid starting point for comparing fares."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <b>Kyoto → Osaka</b>
+        <div class="ui-grid">
+          <div class="ui-stack" style="text-align:center;background:white;border-radius:6px;padding:5px"><b>09:05</b><span style="color:var(--blue)">¥580 →</span></div>
+          <div class="ui-stack" style="text-align:center;background:white;border-radius:6px;padding:5px"><b>09:25</b><span style="color:var(--blue)">¥720 →</span></div>
+        </div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Key set before viewing</span><span>Compare fares · Open either</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack"><span class="ui-label">Purpose</span><span>“Compare fares”</span><b class="ui-good">✓ 2 s</b></div>
+        <div class="ui-stack"><span class="ui-label">Main action</span><span>“Tap 09:25”</span><b class="ui-good">✓ 4 s</b></div>
+      </div>
+    </div>
+  why: "The key accepts either train up front, and each answer gets its own time and correctness mark."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <b>Kyoto → Osaka</b>
+        <div class="ui-grid">
+          <div class="ui-stack" style="text-align:center;background:white;border-radius:6px;padding:5px"><b>09:05</b><span style="color:var(--blue)">¥580 →</span></div>
+          <div class="ui-stack" style="text-align:center;background:white;border-radius:6px;padding:5px"><b>09:25</b><span style="color:var(--blue)">¥720 →</span></div>
+        </div>
+      </div>
+      <div class="ui-stack"><span class="ui-label">Key set afterwards</span><span>Compare fares · 09:05 only</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack"><span class="ui-label">Purpose</span><span>“Compare fares”</span><b class="ui-good">✓</b></div>
+        <div class="ui-stack"><span class="ui-label">Main action</span><span>“Tap 09:25”</span><b class="ui-bad">×</b></div>
+      </div>
+      <span class="ui-mono">Total: 4 s</span>
+    </div>
+  risk: "The late key rejects a valid choice, and one total hides how quickly the rider understood the screen."
+
+- id: time-motion
+  title: "Reveal the ticket without the slide"
+  lead: "A rider opens a Hikari ticket with reduced motion switched on."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Usual ticket reveal</span>
+        <div class="ui-row"><span>Duration</span><b class="ui-mono">quick · 180 ms</b></div>
+        <div class="ui-row"><span>Easing</span><b class="ui-mono">enter · ease-out</b></div>
+      </div>
+      <div class="ui-stack">
+        <b>Reduced motion: On</b>
+        <div class="ui-grid" style="text-align:center">
+          <div class="ui-stack">
+            <span class="ui-mono">+60 ms</span>
+            <div style="background:var(--well);padding:9px;overflow:hidden;border-radius:8px">
+              <div style="background:white;border-radius:6px;overflow:hidden"><b style="display:block;padding:4px;background:var(--blue);color:white">Hikari</b><b style="display:block;padding:8px 2px;border-top:2px dashed var(--line)">Seat 7A</b></div>
+            </div>
+          </div>
+          <div class="ui-stack">
+            <span class="ui-mono">+180 ms</span>
+            <div style="background:var(--well);padding:9px;overflow:hidden;border-radius:8px">
+              <div style="background:white;border-radius:6px;overflow:hidden"><b style="display:block;padding:4px;background:var(--blue);color:white">Hikari</b><b style="display:block;padding:8px 2px;border-top:2px dashed var(--line)">Seat 7A</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  why: "The app skips the named transition and shows the same seat and train straight away."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Usual ticket reveal</span>
+        <div class="ui-row"><span>Duration</span><b class="ui-mono">180 ms</b></div>
+        <div class="ui-row"><span>Easing</span><b class="ui-mono">ease-out</b></div>
+      </div>
+      <div class="ui-stack">
+        <b>Reduced motion: On</b>
+        <div class="ui-grid" style="text-align:center">
+          <div class="ui-stack">
+            <span class="ui-mono">+60 ms</span>
+            <div style="background:var(--well);padding:9px;overflow:hidden;border-radius:8px" role="img" aria-label="Only the top of the tilted Hikari ticket has slid into view.">
+              <div style="background:white;border-radius:6px;overflow:hidden;transform:translateY(65%) rotate(-12deg)"><b style="display:block;padding:4px;background:var(--blue);color:white">Hikari</b><b style="display:block;padding:8px 2px;border-top:2px dashed var(--line)">Seat 7A</b></div>
+            </div>
+          </div>
+          <div class="ui-stack">
+            <span class="ui-mono">+180 ms</span>
+            <div style="background:var(--well);padding:9px;overflow:hidden;border-radius:8px">
+              <div style="background:white;border-radius:6px;overflow:hidden"><b style="display:block;padding:4px;background:var(--blue);color:white">Hikari</b><b style="display:block;padding:8px 2px;border-top:2px dashed var(--line)">Seat 7A</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  risk: "The one-off slide still runs despite the setting, briefly hiding the seat number."
+
+- id: time-choreography
+  title: "Mark the platform that changed"
+  lead: "A rider refreshes the departures board. Hikari 507 has moved from platform 11 to 12; Nozomi 8 still leaves from 14."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg>Kyoto · Departures</div>
+      <div class="ui-stack" role="group" aria-labelledby="rail-board-do-before" style="padding-inline:var(--md)">
+        <b id="rail-board-do-before">1 · Before refresh</b>
+        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 11</span></div>
+        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+      </div>
+      <div class="ui-stack ui-panel" role="group" aria-labelledby="rail-board-do-cue">
+        <b id="rail-board-do-cue">2 · As the board updates</b>
+        <div class="ui-row"><span>Hikari 507</span><b class="ui-line ui-mono" style="color:var(--blue);border-bottom:2px solid">
+          <svg width="24" height="16" viewBox="0 0 24 16" role="img" aria-label="Slides into view"><path id="rail-platform-cue" d="M0 8H22M7 2H14M7 14H14M17 3L22 8L17 13" fill="none" stroke="currentColor" stroke-width="2"/></svg>Plat. 12
+        </b></div>
+        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="rail-board-do-end" style="padding-inline:var(--md)">
+        <b id="rail-board-do-end">3 · At rest</b>
+        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 12</span></div>
+        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+      </div>
+    </div>
+  why: "Only the new 12 slides into place. The train names stay put, so the rider can follow the change along the Hikari row."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg>Kyoto · Departures</div>
+      <div class="ui-stack" role="group" aria-labelledby="rail-board-avoid-before" style="padding-inline:var(--md)">
+        <b id="rail-board-avoid-before">1 · Before refresh</b>
+        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 11</span></div>
+        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+      </div>
+      <div class="ui-stack ui-panel" role="group" aria-labelledby="rail-board-avoid-cue">
+        <b id="rail-board-avoid-cue">2 · As the board updates</b>
+        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 12</span></div>
+        <div class="ui-row"><span>Nozomi 8</span><b class="ui-line ui-mono" style="color:var(--blue);border-bottom:2px solid">
+          <svg width="24" height="16" viewBox="0 0 24 16" role="img" aria-label="Slides into view"><use href="#rail-platform-cue"/></svg>Plat. 14
+        </b></div>
+      </div>
+      <div class="ui-stack" role="group" aria-labelledby="rail-board-avoid-end" style="padding-inline:var(--md)">
+        <b id="rail-board-avoid-end">3 · At rest</b>
+        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 12</span></div>
+        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+      </div>
+    </div>
+  risk: "The same board settles on the right numbers, but the slide draws the rider to the unchanged 14 just as 12 replaces 11."
+
+- id: time-flashing
+  title: "Count flashes in the finished video"
+  lead: "Each pulse represents one full-screen general flash in the Kyoto advert."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg class="ui-plot" viewBox="0 0 640 272" aria-hidden="true" style="width:40%;border-radius:6px"><use href="#fuji"/></svg>
+        <div class="ui-stack"><b>Kyoto by rail</b><span>Video + title</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center">
+        <span>Video</span>
+        <svg class="ui-plot" viewBox="0 0 200 24" role="img" aria-label="Video flashes at 0.10 and 0.60 seconds."><path d="M0 20H20V4H36V20H120V4H136V20H200" fill="none" stroke="#234ecc" stroke-width="3"/></svg>
+        <span>Title</span>
+        <svg class="ui-plot" viewBox="0 0 200 24" role="img" aria-label="The title flashes at 0.35 seconds."><path d="M0 20H70V4H86V20H200" fill="none" stroke="#97570c" stroke-width="3"/></svg>
+        <b>Screen</b>
+        <svg class="ui-plot" viewBox="0 0 200 24" role="img" aria-label="The combined picture has three flashes."><path d="M0 20H20V4H36V20H70V4H86V20H120V4H136V20H200" fill="none" stroke="#151d30" stroke-width="3"/></svg>
+      </div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:9px"><span>Busiest 1 s</span><b class="ui-title">3 flashes</b></div>
+    </div>
+  why: "The two video flashes and one title flash add up to three in the busiest second."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line">
+        <svg class="ui-plot" viewBox="0 0 640 272" aria-hidden="true" style="width:40%;border-radius:6px"><use href="#fuji"/></svg>
+        <div class="ui-stack"><b>Kyoto by rail</b><span>Video + title</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:7px 10px;align-items:center">
+        <span>Video</span>
+        <svg class="ui-plot" viewBox="0 0 200 24" role="img" aria-label="Video flashes at 0.10 and 0.60 seconds."><path d="M0 20H20V4H36V20H120V4H136V20H200" fill="none" stroke="#234ecc" stroke-width="3"/></svg>
+        <span>Title</span>
+        <svg class="ui-plot" viewBox="0 0 200 24" role="img" aria-label="The title flashes at 0.35 and 0.85 seconds."><path d="M0 20H70V4H86V20H170V4H186V20H200" fill="none" stroke="#97570c" stroke-width="3"/></svg>
+        <b>Screen</b>
+        <svg class="ui-plot" viewBox="0 0 200 24" role="img" aria-label="The combined picture has four flashes."><path d="M0 20H20V4H36V20H70V4H86V20H120V4H136V20H170V4H186V20H200" fill="none" stroke="#151d30" stroke-width="3"/></svg>
+      </div>
+      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:9px"><span>Busiest 1 s</span><b class="ui-title">4 flashes</b></div>
+    </div>
+  risk: "Counting the layers separately misses four flashes in one second on the rider’s screen."
+
+- id: time-pause
+  title: "Let riders pause the guide"
+  lead: "While a rider checks the platform, the station guide automatically scrolls a panorama and rotates offers."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">09:16 Nara</b><b>Platform 8</b></div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Kyoto guide</b><span class="ui-secondary">Ⅱ Pause</span></div>
+        <svg class="ui-plot" viewBox="0 0 264 60" role="img" aria-label="A panorama of Kyoto’s hills and pagoda scrolls left." style="border-radius:5px">
+          <rect width="264" height="60" fill="#e5efff"/>
+          <circle cx="158" cy="19" r="12" fill="#ffa680"/>
+          <path d="M0 41L36 23L78 39L124 17L186 41L218 20L264 32V60H0Z" fill="#aec8f9"/>
+          <path d="M0 44Q34 29 85 46T176 45T264 44V60H0Z" fill="#4974cd"/>
+          <path d="M200 53V42H188L207 32H195L207 24H198L211 14L224 24H215L227 32H215L234 42H222V53Z" fill="#152b59"/>
+          <path d="M211 7V18M18 15H84M27 8L18 15L27 22" stroke="#152b59" stroke-width="2.5" fill="none"/>
+        </svg>
+        <span>Panorama · 12 s scroll</span>
+        <div class="ui-row" style="border-top:1px solid var(--line);padding-top:6px"><span>Offer every 4 s</span><b>Tea ¥320</b></div>
+      </div>
+    </div>
+  why: "Pause stops both the long scroll and the frequent offer changes without hiding the platform."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">09:16 Nara</b><b>Platform 8</b></div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Kyoto guide</b><span class="ui-action"><span>Mute</span></span></div>
+        <svg class="ui-plot" viewBox="0 0 264 60" role="img" aria-label="A panorama of Kyoto’s hills and pagoda scrolls left." style="border-radius:5px">
+          <rect width="264" height="60" fill="#e5efff"/>
+          <circle cx="158" cy="19" r="12" fill="#ffa680"/>
+          <path d="M0 41L36 23L78 39L124 17L186 41L218 20L264 32V60H0Z" fill="#aec8f9"/>
+          <path d="M0 44Q34 29 85 46T176 45T264 44V60H0Z" fill="#4974cd"/>
+          <path d="M200 53V42H188L207 32H195L207 24H198L211 14L224 24H215L227 32H215L234 42H222V53Z" fill="#152b59"/>
+          <path d="M211 7V18M18 15H84M27 8L18 15L27 22" stroke="#152b59" stroke-width="2.5" fill="none"/>
+        </svg>
+        <span>Panorama · 12 s scroll</span>
+        <div class="ui-row" style="border-top:1px solid var(--line);padding-top:6px"><span>Offer every 4 s</span><b>Tea ¥320</b></div>
+      </div>
+    </div>
+  risk: "Mute silences the guide but leaves both the scrolling image and changing prices competing for attention."
+
+- id: time-limits
+  title: "Offer enough time up front"
+  lead: "A Kyoto kiosk lets riders change the two-minute map limit only before they open it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Kyoto station map</b><span>Viewing time · Default 2 min</span></div>
+      <div class="ui-grid" style="align-items:center">
+        <svg class="ui-plot" viewBox="0 0 100 100" role="img" aria-label="Twenty minutes, one third of the clock face, are selected." style="max-width:104px;justify-self:center">
+          <circle cx="50" cy="50" r="46" fill="#eff3f9" stroke="#526077" stroke-width="2"/>
+          <path d="M50 50V10A40 40 0 0 1 84.64 70Z" fill="#8fb0ff"/>
+          <path d="M50 10V50L84.64 70" stroke="#234ecc" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M50 5V11M95 50H89M50 95V89M5 50H11" stroke="#151d30" stroke-width="3"/>
+          <circle cx="50" cy="50" r="5" fill="#151d30"/>
+        </svg>
+        <div class="ui-stack">
+          <span>○ 2 min</span><span>○ 5 min</span><b style="color:var(--blue)">● 20 min</b>
+        </div>
+      </div>
+      <span class="ui-action" style="justify-self:center"><span>Open for 20 min</span></span>
+    </div>
+  why: "Choosing 20 minutes before the clock starts gives the rider ten times the default."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Kyoto station map</b><span>Viewing time · Default 2 min</span></div>
+      <div class="ui-grid" style="align-items:center">
+        <svg class="ui-plot" viewBox="0 0 100 100" role="img" aria-label="Ten minutes, one sixth of the clock face, are selected." style="max-width:104px;justify-self:center">
+          <circle cx="50" cy="50" r="46" fill="#eff3f9" stroke="#526077" stroke-width="2"/>
+          <path d="M50 50V10A40 40 0 0 1 84.64 30Z" fill="#8fb0ff"/>
+          <path d="M50 10V50L84.64 30" stroke="#234ecc" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M50 5V11M95 50H89M50 95V89M5 50H11" stroke="#151d30" stroke-width="3"/>
+          <circle cx="50" cy="50" r="5" fill="#151d30"/>
+        </svg>
+        <div class="ui-stack">
+          <span>○ 2 min</span><span>○ 5 min</span><b style="color:var(--blue)">● 10 min</b>
+        </div>
+      </div>
+      <span class="ui-action" style="justify-self:center"><span>Open for 10 min</span></span>
+    </div>
+  risk: "The longest setting gives only five times the default, with no way to turn the timer off or extend it later."
+
+- id: time-session-expiry
+  title: "Warn before checkout expires"
+  lead: "Rider A leaves checkout idle. After the session expires, either A or another rider signs in."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Rider A · Kyoto → Nara</b><span>After 15 minutes idle, we sign you out and clear card details.</span></div>
+      <div class="ui-panel ui-stack">
+        <b>1 min until sign-out</b>
+        <span>Card details will be cleared.</span>
+        <span class="ui-action"><span>Stay signed in</span></span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Who signs in after expiry?</span>
+        <div class="ui-box ui-stack"><b>Rider A · Kyoto → Nara</b><span>Re-enter card details</span></div>
+        <span class="ui-sub">or</span>
+        <div class="ui-box ui-stack"><b>Rider B</b><span>Start a new trip</span></div>
+      </div>
+    </div>
+  why: "A can prevent sign-out or recover the route after signing back in, but the card form stays empty."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b>Rider A · Kyoto → Nara</b><span>Card details entered</span></div>
+      <div class="ui-panel ui-stack">
+        <b>Session expired</b>
+        <span>You have been signed out.</span>
+        <span class="ui-action"><span>Sign in</span></span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Sign in again after expiry</span>
+        <div style="display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px">
+          <span class="ui-tag"><span>A</span></span><div><b>Kyoto → Nara</b><p>Card code •••</p></div>
+          <span class="ui-tag"><span>B</span></span><div><b>Kyoto → Nara</b><p>Card code •••</p></div>
+        </div>
+      </div>
+    </div>
+  risk: "Sign-out comes without warning, then even rider B inherits A’s trip and filled card form."
+
+- id: time-indicator-delay
+  title: "Hold the space, not the fare"
+  lead: "In this example the fare arrives at 180 ms and the indicator area has a 300 ms minimum once shown."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
+      <table class="ui-table" aria-label="Fare and indicator over time">
+        <thead><tr><th scope="col" class="ui-num">Time</th><th scope="col" class="ui-num">Fare</th><th scope="col">Indicator</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0 ms</th><td class="ui-num">—</td><td>Off</td></tr>
+          <tr><th scope="row" class="ui-num">100 ms</th><td class="ui-num">—</td><td class="ui-highlight">Loading</td></tr>
+          <tr><th scope="row" class="ui-num"><b>180 ms</b></th><td class="ui-num"><b>¥720</b></td><td class="ui-highlight"><b>✓ Ready</b></td></tr>
+          <tr><th scope="row" class="ui-num">300 ms</th><td class="ui-num"><b>¥720</b></td><td class="ui-highlight"><b>✓ Ready</b></td></tr>
+          <tr><th scope="row" class="ui-num">400 ms</th><td class="ui-num"><b>¥720</b></td><td>Off</td></tr>
+        </tbody>
+      </table>
+    </div>
+  why: "The indicator appears at 100 ms, switches to Ready with the fare at 180 ms and keeps its space until 400 ms."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
+      <div style="display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;text-align:center">
+        <span class="ui-label">Time</span><span class="ui-label">Fare</span><span class="ui-label">Indicator</span>
+        <span class="ui-mono">0 ms</span><span>—</span><span style="padding:5px;background:#edf3ff;color:var(--blue);border-radius:6px 6px 0 0">Loading</span>
+        <span class="ui-mono">100 ms</span><span>—</span><span style="padding:5px;background:#edf3ff;color:var(--blue)">Loading</span>
+        <b class="ui-mono">180 ms</b><span>—</span><span style="padding:5px;background:#edf3ff;color:var(--blue);border-radius:0 0 6px 6px">Loading</span>
+        <span class="ui-mono">300 ms</span><b>¥720</b><span style="padding:5px">Off</span>
+        <span class="ui-mono">400 ms</span><b>¥720</b><span style="padding:5px">Off</span>
+      </div>
+    </div>
+  risk: "Loading appears immediately and then hides an available fare for another 120 ms."
+  variants:
+    - key: quick-reply
+      title: "Skip the spinner for a quick fare reply"
+      lead: "Suppose the fare is on screen at 80 ms. Watch for a late change when the local 100 ms loading timer expires."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
+          <table class="ui-table" aria-label="Fare and spinner with the timer cancelled">
+            <thead><tr><th scope="col" class="ui-num">Time</th><th scope="col" class="ui-num">Fare</th><th scope="col">Spinner</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" class="ui-num">0 ms</th><td class="ui-num">—</td><td>Off</td></tr>
+              <tr><th scope="row" class="ui-num">80 ms</th><td class="ui-num"><b>¥720</b></td><td>Off</td></tr>
+              <tr><th scope="row" class="ui-num">100 ms</th><td class="ui-num"><b>¥720</b></td><td class="ui-highlight"><b>Off</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      why: "Showing the fare at 80 ms cancels the pending spinner. At 100 ms the price stays visible with no busy cue."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
+          <table class="ui-table" aria-label="Fare and spinner with the timer still running">
+            <thead><tr><th scope="col" class="ui-num">Time</th><th scope="col" class="ui-num">Fare</th><th scope="col">Spinner</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" class="ui-num">0 ms</th><td class="ui-num">—</td><td>Off</td></tr>
+              <tr><th scope="row" class="ui-num">80 ms</th><td class="ui-num"><b>¥720</b></td><td>Off</td></tr>
+              <tr><th scope="row" class="ui-num">100 ms</th><td class="ui-num"><b>¥720</b></td><td class="ui-highlight"><span class="ui-line"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--blue)" stroke-width="3" stroke-dasharray="36 16"/></svg>Loading</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      risk: "The timer starts a spinner beside the fare 20 ms after it appeared, suggesting the rider still needs to wait."
+
+- id: time-interruption
+  title: "Keep the latest search on screen"
+  lead: "A rider tries Nara, cancels Kobe and chooses Osaka while the requests overlap and replies arrive in reverse order."
+  do: |-
+    <div class="sample ui">
+      <div style="display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 10px">
+        <span>Nara</span>
+        <svg class="ui-plot" viewBox="0 0 200 18" role="img" aria-label="Nara starts first and finishes last."><circle cx="6" cy="9" r="5" fill="#526077"/><path d="M6 9H196L189 2M196 9L189 16" fill="none" stroke="#526077" stroke-width="2.5"/></svg>
+        <span>Kobe</span>
+        <svg class="ui-plot" viewBox="0 0 200 18" role="img" aria-label="Kobe starts second, is cancelled, then sends a late error."><circle cx="38" cy="9" r="5" fill="#526077"/><path d="M38 9H62M162 2L169 9L162 16" fill="none" stroke="#526077" stroke-width="2.5"/><path d="M62 9H169" stroke="#526077" stroke-width="2.5" stroke-dasharray="5 5"/><path d="M55 2L69 16M55 16L69 2" stroke="#b02e22" stroke-width="3"/></svg>
+        <b style="color:var(--blue)">Osaka</b>
+        <svg class="ui-plot" viewBox="0 0 200 18" role="img" aria-label="Osaka starts last and finishes first."><circle cx="80" cy="9" r="5" fill="#234ecc"/><path d="M80 9H132L125 2M132 9L125 16" fill="none" stroke="#234ecc" stroke-width="3"/></svg>
+      </div>
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Osaka</span></div>
+      <table class="ui-table" aria-label="Search replies in arrival order">
+        <thead><tr><th scope="col">Incoming</th><th scope="col">On screen</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Osaka ready</th><td><b>09:05 Osaka</b></td></tr>
+          <tr><th scope="row">Kobe fails</th><td><b>09:05 Osaka</b></td></tr>
+          <tr><th scope="row">Nara 80%</th><td><b>09:05 Osaka</b></td></tr>
+          <tr><th scope="row">Nara ready</th><td><b>09:05 Osaka</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  why: "The Osaka train stays visible through a cancelled search’s error and the old Nara search’s progress and result."
+  avoid: |-
+    <div class="sample ui">
+      <div style="display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 10px">
+        <span>Nara</span>
+        <svg class="ui-plot" viewBox="0 0 200 18" role="img" aria-label="Nara starts first and finishes last."><circle cx="6" cy="9" r="5" fill="#526077"/><path d="M6 9H196L189 2M196 9L189 16" fill="none" stroke="#526077" stroke-width="2.5"/></svg>
+        <span>Kobe</span>
+        <svg class="ui-plot" viewBox="0 0 200 18" role="img" aria-label="Kobe starts second, is cancelled, then sends a late error."><circle cx="38" cy="9" r="5" fill="#526077"/><path d="M38 9H62M162 2L169 9L162 16" fill="none" stroke="#526077" stroke-width="2.5"/><path d="M62 9H169" stroke="#526077" stroke-width="2.5" stroke-dasharray="5 5"/><path d="M55 2L69 16M55 16L69 2" stroke="#b02e22" stroke-width="3"/></svg>
+        <b style="color:var(--blue)">Osaka</b>
+        <svg class="ui-plot" viewBox="0 0 200 18" role="img" aria-label="Osaka starts last and finishes first."><circle cx="80" cy="9" r="5" fill="#234ecc"/><path d="M80 9H132L125 2M132 9L125 16" fill="none" stroke="#234ecc" stroke-width="3"/></svg>
+      </div>
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Osaka</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;align-items:center">
+        <span class="ui-label">Incoming</span><span class="ui-label">On screen</span>
+        <span>Osaka ready</span><b>09:05 Osaka</b>
+        <span>Kobe fails</span><b class="ui-bad">Kobe error</b>
+        <span>Nara 80%</span><b style="background:#e5edff;border-bottom:3px solid var(--blue);width:80%">80%</b>
+        <span>Nara ready</span><b>09:32 Nara</b>
+      </div>
+    </div>
+  risk: "Old messages replace the Osaka train with an error, a progress bar and finally a train to the wrong city."

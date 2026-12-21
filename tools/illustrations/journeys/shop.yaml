@@ -1,0 +1,77 @@
+title: "Pick up two Dune mugs and pay once"
+lead: "A returning shopper wants two $24 mugs from East Market. With Pay focused, they press Enter twice. The payment reply never arrives."
+steps:
+  - title: "Review the pickup address"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>Dune mug</b><span>2 × $24</span></div></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">Free pickup</span>
+          <b>East Market</b><span>20 Oak Street</span>
+          <span class="ui-good">Both in stock</span>
+          <span class="ui-secondary" style="justify-self:start">Change store</span>
+        </div>
+        <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action ui-focus">Pay $48</span></div>
+      </div>
+    why: "Change store corrects the pickup location without placing an order, while Pay $48 names the exact charge the next Enter press will request."
+    rule: "state-action-labels"
+  - title: "Recover the missing reply"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>2 Dune mugs</b><span>East Market</span><span>20 Oak Street</span></div></div>
+        <div class="ui-stack">
+          <span class="ui-label">Payment history</span>
+          <span>First Enter · Request sent</span>
+          <span>Second Enter · Repeat ignored</span>
+        </div>
+        <div class="ui-box ui-stack"><b class="ui-bad">Now · No reply</b><span>The $48 charge may have gone through.</span><span class="ui-action">Retry same payment</span></div>
+      </div>
+    why: "The second Enter didn’t send another request. With the charge still uncertain, the shopper can retry the original payment rather than start a new one."
+    rule: "state-duplicate-submission"
+  - title: "Reopen Orders"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-row"><b class="ui-title">Order 482</b><span class="ui-good">Paid</span></div>
+        <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>2 Dune mugs</b><span>1 charge · $48</span></div></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-tag">Preparing pickup</span>
+          <b>East Market</b><span>20 Oak Street</span>
+          <span>Wait for the ready notice.</span>
+        </div>
+        <span class="ui-secondary" style="justify-self:start">Buy again</span>
+      </div>
+    why: "After the retry, Orders shows one charge. Only Buy again starts a new purchase. Paid doesn’t mean ready: check that East Market actually hands over both mugs after the notice."
+    rule: "state-operational-states"
+risk: "A store change can update the checkout screen but leave the old address on the order. Both paths must verify stock for two at the chosen store, allow correction before Pay and carry the reviewed address through the retry."
+question: "Before review, should the last pickup store be selected or just suggested?"
+options:
+  - title: "Prefill a familiar store"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 Dune mugs · $48</b></div>
+        <div class="ui-panel ui-stack">
+          <span class="ui-label">Last pickup · Selected</span>
+          <b>East Market</b><span>20 Oak Street</span>
+          <span class="ui-good">Both in stock</span>
+          <span class="ui-secondary" style="justify-self:start">Change store</span>
+        </div>
+        <span class="ui-action">Review order</span>
+      </div>
+    why: "Regulars can go straight to review, but someone collecting near work instead of home could skim past the selected address."
+    rule: "state-absorb-complexity"
+  - title: "Offer the store by name"
+    sample: |-
+      <div class="sample ui">
+        <div class="ui-line"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 Dune mugs · $48</b></div>
+        <div class="ui-box ui-stack">
+          <span class="ui-label">Last pickup · Suggested</span>
+          <b>East Market</b><span>20 Oak Street</span>
+          <span class="ui-good">Both in stock</span>
+          <span class="ui-action">Use East Market</span>
+        </div>
+        <span class="ui-secondary">Choose another store</span>
+      </div>
+    why: "The shopper can recognise an eligible store without recalling a postcode, but even a repeat pickup needs an explicit choice."
+    rule: "state-recognition"
+choice: "Start with a suggestion if shoppers alternate between home and work. In that setting, avoiding a trip to the wrong branch matters more than saving a selection."
+check: "Try the usual branch and a different one. Prefer prefill if regulars reach a correct review faster without more address errors or help changing stores. Press Enter twice, drop the reply and retry: expect one $48 charge and one order at the reviewed branch. Ask everyone, including people who quit, “How satisfied were you with arranging pickup?” Compare ratings and skips by outcome. Ask which moment, if any, felt most intense and how the attempt ended. Later, ask what they remember without naming either."

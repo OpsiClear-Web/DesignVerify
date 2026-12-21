@@ -1,0 +1,199 @@
+- id: state-unsaved-work
+  title: "Keep the cue when the session goes offline"
+  lead: "Maya tries to save a vocal cue while closing Nightfall, just as the studio loses its connection."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · 01:24</b><span class="ui-tag">Unsaved cue</span></div>
+      <div class="ui-field">Breathe before “dawn”</div>
+      <div class="ui-stack"><b>Save before closing?</b><div class="ui-line"><span class="ui-action">Save cue</span><span class="ui-secondary">Cancel</span></div><u class="ui-bad">Discard cue</u></div>
+      <div class="ui-stack"><b class="ui-bad">Save failed · Offline</b><span>Private draft on this device</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Maya reopens Nightfall</span><b>01:24 · Breathe before “dawn”</b><span>Draft · Not shared</span><span class="ui-action">Retry save</span></div>
+    </div>
+  why: "Maya recovers the exact cue and its timing without mistaking the draft for a shared edit."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Vocals · 01:24</b><span class="ui-tag">Unsaved cue</span></div>
+      <div class="ui-field">Breathe before “dawn”</div>
+      <span class="ui-action">Save and close</span>
+      <b class="ui-bad">Save failed · Offline</b>
+      <div class="ui-panel ui-stack"><span class="ui-label">Maya reopens Nightfall</span><b>Vocals</b><span>No cues</span></div>
+    </div>
+  risk: "Closing on a failed save loses both the singer’s instruction and its place in the take."
+- id: state-editing-history
+  title: "Step back through a marker rename"
+  lead: "An editor types “Chorus”, moves the caret to the start, types “Last ” and pastes a star at the end."
+  do: |-
+    <div class="sample ui">
+      <b>Marker name · 02:48</b>
+      <div class="ui-field"><b>Last </b>Chorus<span class="ui-tag">★</span></div>
+      <div class="ui-stack"><span class="ui-label">History</span><div class="ui-row"><span>Undid paste</span><b>Last Chorus</b></div><div class="ui-row"><span>Undid “Last ”</span><b>Chorus</b></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Next actions</span><u>Undo typing “Chorus”</u><span class="ui-action">Redo typing “Last ”</span></div>
+    </div>
+  why: "Moving the caret starts a new typing step, so two undos leave the original word."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Marker · 02:48</b><span class="ui-tag">Rename</span></div>
+      <div class="ui-field"><b>Last </b>Chorus<span class="ui-tag">★</span></div>
+      <div class="ui-list"><div class="ui-row"><span>Undo</span><b>Last Chorus</b></div><div class="ui-row"><span>Undo</span><span class="ui-sub">Untitled marker</span></div></div>
+      <div class="ui-panel ui-line"><span>Undo</span><span class="ui-action">Redo</span></div>
+    </div>
+  risk: "The second undo removes both typing runs, and Redo cannot restore “Chorus” alone."
+- id: state-edit-conflict
+  title: "Merge two notes on the same take"
+  lead: "Two bandmates update the same take note from different rooms before either sees the other’s edit."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Guitar · Take 4</div>
+      <b>Note changed since you opened it</b>
+      <div class="ui-list"><div class="ui-row"><span>Lee saved</span><b>Keep intro</b></div><div class="ui-row"><span>Your edit</span><b>Cut last bar</b></div></div>
+      <div class="ui-field">Keep intro. Cut last bar.</div>
+      <span class="ui-action">Save merged note</span>
+      <div class="ui-panel ui-stack"><span class="ui-label">After saving and reloading</span><b>Keep intro. Cut last bar.</b></div>
+    </div>
+  why: "The second editor can combine both instructions and see the combined note after reopening."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Guitar · Take 4</div>
+      <div class="ui-stack"><span class="ui-label">Lee’s room · Saved</span><div class="ui-field">Keep intro</div></div>
+      <div class="ui-stack"><span class="ui-label">Your room · Saved</span><div class="ui-field">Cut last bar</div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After reload</span><b>Cut last bar</b></div>
+    </div>
+  risk: "Both rooms report success, but the engineer never gets Lee’s instruction to keep the intro."
+- id: state-duplicate-submission
+  title: "Send one listening invite"
+  lead: "A producer clicks Send and hits Enter while inviting Ren, then retries after a timeout."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Mix 3</b></div>
+      <div class="ui-box ui-stack">
+        <span class="ui-label">Invite history · Ren</span>
+        <span>Click + Enter · Send pending</span>
+        <span>Timed out · Delivery unknown</span>
+        <span>Retried the same invitation</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Sent mail after retry</span><b>Ren · Listen only</b><span>1 message sent at 14:08</span></div>
+      <span class="ui-action">Send another invite</span>
+    </div>
+  why: "The retry returns the original invitation, while a separate action lets the producer send another."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Mix 3</b></div>
+      <div class="ui-row"><span>Click + Enter</span><span class="ui-action">Send to Ren</span></div>
+      <div class="ui-box ui-row"><span>No reply</span><span class="ui-action">Retry invite</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Sent mail after retry</span><span>14:08 · Ren · Listen only</span><span>14:08 · Ren · Listen only</span><span>14:09 · Ren · Listen only</span></div>
+    </div>
+  risk: "Sent mail shows three invitations for one mix, two at 14:08 and another at 14:09."
+- id: state-clipboard
+  title: "Paste a path the editor can open"
+  lead: "A mixer copies a compact file path and a few selected words from a take note into a handoff."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Bass · Take 7</div>
+      <div class="ui-row"><span class="ui-mono">Audio/…/07.wav</span><span class="ui-action">Copy path</span></div>
+      <div>02:16 · <span class="ui-tag">Keep the slide</span> into bar 8</div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Pasted as plain text</span><div class="ui-field ui-mono">Audio/<wbr>Nightfall/<wbr>Bass/<wbr>07.wav<br>Keep the slide</div></div>
+    </div>
+  why: "The path includes the hidden folders, and the excerpt contains just the highlighted instruction."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Bass · Take 7</div>
+      <div class="ui-row"><span class="ui-mono">Audio/…/07.wav</span><span class="ui-action">Copy path</span></div>
+      <div>02:16 · <span class="ui-tag">Keep the slide</span> into bar 8</div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Pasted as plain text</span><div class="ui-field ui-mono">Audio/…/07.wav<br>02:16 · Keep the slide into bar 8</div><b class="ui-bad">Folder not found</b></div>
+    </div>
+  risk: "The receiving editor cannot open the shortened path and gets the entire note instead of the excerpt."
+- id: state-export-fidelity
+  title: "Carry the vocal send into the mix file"
+  lead: "An engineer exports active vocal routes with the effects rack collapsed."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Export routes · Vocals</div>
+      <div class="ui-row"><span class="ui-tag">Active only</span><span>▸ Effects · 1 send</span></div>
+      <div class="ui-route">VOX-01 → MAIN-01</div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Reopened routing file</span><b>VOX-01 → MAIN-01</b><span>Output · 0 dB</span><b>VOX-01 → FX-HALL-02</b><span>Post-fader send · −12 dB</span></div>
+    </div>
+  why: "The file keeps the direct output and the quieter hall send, including where it taps the vocal signal."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Export routes · Vocals</div>
+      <div class="ui-row"><span class="ui-tag">Active only</span><span>▸ Effects · 1 send</span></div>
+      <div class="ui-route">VOX-01 → MAIN-01</div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Reopened routing file</span><b>VOX-01 → MAIN-01</b><span>Output · 0 dB</span><span class="ui-sub">1 route imported</span></div>
+    </div>
+  risk: "The collapsed send disappears from the file, so the imported vocal plays without the hall reverb."
+- id: state-sensitive-data
+  title: "Keep the room PIN out of copied notes"
+  lead: "A session host copies a rehearsal brief into a chat that accepts formatted text."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Private room</div>
+      <div class="ui-row"><b>Host PIN ••••</b><u>Verify to reveal</u></div>
+      <div class="ui-box ui-stack"><b>Drum check · 18:00</b><span class="ui-action">Copy brief</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Chat · Formatted paste</span><b>Nightfall</b><span>Drum check · 18:00</span></div>
+    </div>
+  why: "The drummer receives the call time, while revealing the host PIN requires a separate identity check."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Private room</div>
+      <div class="ui-row"><b>Host PIN ••••</b><span class="ui-tag">Hidden</span></div>
+      <div class="ui-box ui-stack"><b>Drum check · 18:00</b><span class="ui-action">Copy brief</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Chat · Formatted paste</span><b>Nightfall</b><span>Drum check · 18:00</span><b class="ui-bad">Host PIN 7342</b></div>
+    </div>
+  risk: "The formatted clipboard copy exposes a PIN that looked hidden in the room settings."
+- id: state-error-message
+  title: "Point to a folder that accepts the mix"
+  lead: "An engineer tries to export a WAV file to a shared folder with read-only access."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall.wav · 48 kHz</div>
+      <div class="ui-row"><b>Band / Masters</b><span class="ui-tag">Read only</span></div>
+      <div class="ui-box ui-stack"><b class="ui-bad">You can’t write to Masters</b><span>No file created. Your mix is saved.</span></div>
+      <div class="ui-stack"><span class="ui-label">Your writable folder</span><span class="ui-action">Export to My mixes</span></div>
+    </div>
+  why: "The engineer can keep the mix settings and retry in a folder they control."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall.wav · 48 kHz</div>
+      <b>Band / Masters</b>
+      <div class="ui-box ui-stack"><b class="ui-bad">Invalid export settings</b><span>Check file name and sample rate.</span></div>
+      <span class="ui-action">Try again</span>
+    </div>
+  risk: "Renaming the file or changing the sample rate cannot fix missing write access."
+- id: state-action-labels
+  title: "Separate muting a clip from muting a track"
+  lead: "A mixer wants to silence one noisy guitar pickup without losing the solo that follows it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Guitar · Pickup selected</div>
+      <div class="ui-grid"><div class="ui-panel ui-stack"><b>Pickup</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-box ui-stack"><b>Solo</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+      <div class="ui-stack"><span class="ui-toggle">Mute pickup clip</span><span class="ui-toggle">Mute Guitar track</span></div>
+      <div class="ui-stack"><span class="ui-label">After muting the clip</span><div class="ui-grid"><span>Pickup muted</span><b class="ui-good">Solo audible</b></div></div>
+    </div>
+  why: "Naming the clip on the button lets the mixer silence just the pickup."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Guitar · Pickup selected</div>
+      <div class="ui-grid"><div class="ui-panel ui-stack"><b>Pickup</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-box ui-stack"><b>Solo</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+      <div class="ui-line"><span class="ui-action">Mute</span><span>Cancel</span></div>
+      <div class="ui-grid"><span>Pickup muted</span><b class="ui-bad">Solo muted</b></div>
+    </div>
+  risk: "The selected clip suggests a local edit, but Mute silences the entire Guitar track."
+- id: state-provenance
+  title: "Trace a gain suggestion to the peak"
+  lead: "An engineer checks a proposed level boost before applying it to the bass clip."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Bass · Take 2</b><u>Open peak scan</u></div>
+      <div class="ui-stack"><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><div class="ui-row"><span>Measured peak</span><b>−7 dBFS</b></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Target peak · Before effects</span><b>−1 dBFS</b><span>−1 − (−7) = +6 dB</span><span>Assumes fixed clip gain</span></div>
+      <div class="ui-line"><u>Edit target</u><span class="ui-action">Apply +6 dB</span></div>
+    </div>
+  why: "The engineer can check the measured peak and change the target before accepting the calculated boost."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Bass · Take 2</b><span class="ui-tag">Analysed</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Level fault</span><b class="ui-value">6 dB too quiet</b><span>Correction required</span></div>
+      <span class="ui-action">Fix level</span>
+    </div>
+  risk: "An unexplained target makes a deliberate quiet take look faulty and hides how the boost was chosen."

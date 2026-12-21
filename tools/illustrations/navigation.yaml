@@ -1,0 +1,433 @@
+- id: state-search-semantics
+  title: "Count matches inside closed groups"
+  lead: "Search for OSA among step-free stations; both Ōsaka and Shin-Ōsaka qualify."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>JR West · Station names</b>
+        <div class="ui-field ui-row">
+          <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><b>OSA</b></span>
+          <span class="ui-tag">Step-free</span>
+        </div>
+        <span>Contains · ignores case &amp; accents</span>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>2 stations</b><span>1 shown</span></div>
+        <div class="ui-panel ui-stack" style="padding:8px 10px">
+          <div class="ui-row"><b>▾ Kita</b><span>1 station</span></div>
+          <div class="ui-line" style="padding-left:1em"><span class="ui-mono">A47</span><span><b style="background:#ffe9a9">Ōsa</b>ka</span></div>
+        </div>
+        <div class="ui-row" style="padding:4px 10px"><b>▸ Yodogawa</b><span>1 station</span></div>
+      </div>
+    </div>
+  why: "The highlighted letters explain the match, and Yodogawa’s count tells the rider where to find Shin-Ōsaka."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <b>Search JR West</b>
+        <div class="ui-field ui-row">
+          <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><b>OSA</b></span>
+          <span class="ui-tag">Step-free</span>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <b>1 result</b>
+        <div class="ui-panel ui-stack" style="padding:8px 10px">
+          <b>▾ Kita</b>
+          <div class="ui-line" style="padding-left:1em"><span class="ui-mono">A47</span><span>Ōsaka</span></div>
+        </div>
+        <b style="padding:4px 10px">▸ Yodogawa</b>
+      </div>
+    </div>
+  risk: "Counting only the open group makes Ōsaka look like the sole match."
+
+- id: state-active-filters
+  title: "Lift just the fare limit"
+  lead: "The filter pane is closed and no trains match, but the rider still wants a direct train."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-route">Kyoto → Nara</b><span>Fare ↑</span></div>
+      <div class="ui-box ui-stack" style="gap:10px">
+        <div class="ui-row"><span>▸ Filters</span><b>No trains</b></div>
+        <div class="ui-line"><span class="ui-secondary">Direct ×</span><span class="ui-secondary ui-focus">≤ ¥700 ×</span></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Enter</span><span>↓ Remove fare limit</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b class="ui-route">Kyoto → Nara</b><span>Fare ↑</span></div>
+        <span class="ui-secondary" style="justify-self:start">Direct ×</span>
+        <div class="ui-row"><b>09:23 · Direct</b><b>¥720</b></div>
+      </div>
+    </div>
+  why: "Clicking the fare chip’s × or pressing Enter on it keeps the route, Direct filter and fare order."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-route">Kyoto → Nara</b><span>Fare ↑</span></div>
+      <div class="ui-box ui-stack" style="gap:10px">
+        <div class="ui-row"><span>▸ Filters (2)</span><b>No trains</b></div>
+        <div class="ui-line"><span class="ui-tag ui-focus">Clear all</span></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Enter</span><span>↓ Clear all filters</span></div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>All trains</span><span>Fare ↑</span></div>
+        <div class="ui-row"><b>09:10 · 1 change</b><b>¥620</b></div>
+      </div>
+    </div>
+  risk: "The count hides which filters are active, and Clear all puts a train with a change back at the top."
+
+- id: state-sort-stability
+  title: "Break ties across pages"
+  lead: "Between reading pages 1 and 2, a refresh delivers the two 09:00 departures in reverse order."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><span>Time ↑</span><span>Train no. ↑</span></div>
+      <div style="display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:9px 6px;align-items:center;text-align:center">
+        <span>Pg</span><b>Before</b><b>Refresh</b>
+        <b>1</b>
+        <div class="ui-stack ui-mono"><span>08:40 #24</span><b style="background:#e0e9ff;color:var(--blue)">09:00 #31</b></div>
+        <div class="ui-stack ui-mono"><span>08:50 #26</span><b style="background:#e0e9ff;color:var(--blue)">09:00 #31</b></div>
+        <span style="grid-column:1/-1;border-top:2px dashed #8896af"></span>
+        <b>2</b>
+        <div class="ui-stack ui-mono"><span>09:00 #42</span><span>09:10 #58</span></div>
+        <div class="ui-stack ui-mono"><span>09:00 #42</span><span>09:15 #58</span></div>
+      </div>
+    </div>
+  why: "Sorting equal times by train number keeps #31 on page 1 and #42 at the top of page 2."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><span>Time ↑</span></div>
+      <div style="display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));gap:9px 6px;align-items:center;text-align:center">
+        <span>Pg</span><b>Before</b><b>Refresh</b>
+        <b>1</b>
+        <div class="ui-stack ui-mono"><span>08:40 #24</span><b style="background:#e0e9ff;color:var(--blue)">09:00 #31</b></div>
+        <div class="ui-stack ui-mono"><span>08:50 #26</span><span>09:00 #42</span></div>
+        <span style="grid-column:1/-1;border-top:2px dashed #8896af"></span>
+        <b>2</b>
+        <div class="ui-stack ui-mono"><span>09:00 #42</span><span>09:10 #58</span></div>
+        <div class="ui-stack ui-mono"><b style="background:#e0e9ff;color:var(--blue)">09:00 #31</b><span>09:15 #58</span></div>
+      </div>
+    </div>
+  risk: "Using arrival order for ties makes the rider see #31 twice and miss #42 entirely."
+
+- id: state-reversible-canvas
+  title: "Keep a way back on the map"
+  lead: "At the trial threshold of six stops, an editor aligns Jōyō with Uji, then needs to find Nara and return."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row">
+        <b>6 stops</b><b><span style="color:#a2540c">◆</span> Nara</b>
+        <span class="ui-line"><span class="ui-secondary">−</span><span class="ui-secondary">+</span></span>
+      </div>
+      <svg class="ui-plot" viewBox="0 0 280 136" style="background:#f6f8fc;border-radius:8px;overflow:hidden" role="img" aria-label="Jōyō snaps level with Uji. An inset outlines the current view around stops two and three; Nara is the diamond at the far right of the line.">
+        <path d="M20 0v136M44 0v136M68 0v136M92 0v136M116 0v136M140 0v136M164 0v136M188 0v136M212 0v136M236 0v136M260 0v136M0 14h280M0 38h280M0 62h280M0 86h280M0 110h280M0 134h280" stroke="#dce1ea"/>
+        <path d="M0 62h280M140 0v136" stroke="#a2540c" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="M-76 124 44 62H140L308 -10" fill="none" stroke="#234ecc" stroke-width="6"/>
+        <g fill="white" stroke="#151d30" stroke-width="4"><circle cx="44" cy="62" r="10"/><circle cx="140" cy="62" r="10"/></g>
+        <g font-size="21" font-weight="600" text-anchor="middle" fill="#151d30"><text x="44" y="32">Uji</text><text x="140" y="32">Jōyō</text></g>
+        <circle cx="140" cy="62" r="16" stroke="#234ecc" stroke-width="2" fill="none"/>
+        <path d="M144 65l6 25 5-7 7 11 5-3-7-11 9-1Z" fill="#151d30" stroke="white" stroke-width="1.5"/>
+        <rect x="162" y="78" width="114" height="52" rx="5" fill="white" stroke="#71829d" stroke-width="1.5"/>
+        <rect x="182" y="94" width="48" height="23" fill="#e0e9ff" stroke="#234ecc" stroke-width="2"/>
+        <path d="M169 115 189 105H206L234 92 247 105H265" fill="none" stroke="#526077" stroke-width="2"/>
+        <g fill="#151d30"><circle cx="169" cy="115" r="3"/><circle cx="189" cy="105" r="3"/><circle cx="206" cy="105" r="3"/><circle cx="234" cy="92" r="3"/><circle cx="247" cy="105" r="3"/></g>
+        <path d="M265 98l7 7-7 7-7-7Z" fill="#a2540c"/>
+      </svg>
+      <div class="ui-line"><span class="ui-secondary">Reset view</span><span class="ui-action">Fit selection</span></div>
+    </div>
+  why: "The guides align the stops. The inset locates Nara, and Fit selection brings the editor back to Jōyō."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>6 stops</b><b><span style="color:#a2540c">◆</span> Nara</b></div>
+      <svg class="ui-plot" viewBox="0 0 280 136" style="background:#f6f8fc;border-radius:8px;overflow:hidden" role="img" aria-label="Jōyō sits slightly higher than Uji without guides. The line runs off both sides of the canvas with no overview showing Nara.">
+        <path d="M20 0v136M44 0v136M68 0v136M92 0v136M116 0v136M140 0v136M164 0v136M188 0v136M212 0v136M236 0v136M260 0v136M0 14h280M0 38h280M0 62h280M0 86h280M0 110h280M0 134h280" stroke="#dce1ea"/>
+        <path d="M-76 124 44 62 140 51 308 -10" fill="none" stroke="#234ecc" stroke-width="6"/>
+        <g fill="white" stroke="#151d30" stroke-width="4"><circle cx="44" cy="62" r="10"/><circle cx="140" cy="51" r="10"/></g>
+        <g font-size="21" font-weight="600" text-anchor="middle" fill="#151d30"><text x="44" y="32">Uji</text><text x="140" y="21">Jōyō</text></g>
+        <circle cx="140" cy="51" r="16" stroke="#234ecc" stroke-width="2" fill="none"/>
+        <path d="M144 54l6 25 5-7 7 11 5-3-7-11 9-1Z" fill="#151d30" stroke="white" stroke-width="1.5"/>
+      </svg>
+      <div class="ui-row"><span class="ui-tag">−　+</span></div>
+    </div>
+  risk: "The slight offset is easy to miss, and zoom alone gives no clue which way to pan for Nara."
+
+- id: state-semantic-structure
+  title: "Give each time both headers"
+  lead: "After the timetable reflows on a phone, a screen reader user lands on 09:12."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Departures</b><span class="ui-tag">Kansai</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Station</th><th scope="col" class="ui-num">Local</th><th scope="col" class="ui-num">Rapid</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Kyoto</th><td class="ui-num">09:02</td><td class="ui-num"><b style="background:#ffe9a9">09:12</b></td></tr>
+          <tr><th scope="row">Osaka</th><td class="ui-num">09:22</td><td class="ui-num">09:32</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack" style="padding:10px">
+        <span class="ui-label">Accessibility tree · excerpt</span>
+        <b>Region: Kansai</b>
+        <div class="ui-stack" style="border-left:2px solid #95b0ed;padding-left:10px">
+          <span>Heading 2: Departures</span>
+          <span>Table › Cell <b style="background:#ffe9a9">09:12</b></span>
+          <span>Row: Kyoto · Column: Rapid</span>
+        </div>
+      </div>
+    </div>
+  why: "The cell keeps its Kyoto row and Rapid column headers even when the reader cannot see their positions."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Departures</b><span class="ui-tag">Kansai</span></div>
+      <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;text-align:center;font-variant-numeric:tabular-nums">
+        <b>Station</b><b>Local</b><b>Rapid</b>
+        <b>Kyoto</b><span>09:02</span><b style="background:#ffe9a9">09:12</b>
+        <b>Osaka</b><span>09:22</span><span>09:32</span>
+      </div>
+      <div class="ui-panel ui-stack" style="padding:10px">
+        <span class="ui-label">Accessibility tree · excerpt</span>
+        <span>Text: Departures Kansai</span>
+        <span>Text: Station Local Rapid</span>
+        <span>Text: Kyoto Osaka</span>
+        <span>Text: 09:02 09:22 <b style="background:#ffe9a9">09:12</b> 09:32</span>
+      </div>
+    </div>
+  risk: "Reading all the stations before the times leaves 09:12 without a station or service."
+
+- id: state-bypass-blocks
+  title: "Make the skip link stick"
+  lead: "Activate “Skip to trains” with Enter, then press Tab once on the Nara page."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><b style="color:var(--blue);text-decoration:underline">Skip to trains</b><span class="ui-key">Enter</span></div>
+      <div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px 8px">
+        <div style="grid-column:1;grid-row:1/3;position:relative">
+          <svg viewBox="0 0 20 100" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%" aria-hidden="true"><path d="M4 0v78q0 8 8 8h6m-7-6 7 6-7 6" fill="none" stroke="#234ecc" stroke-width="2"/></svg>
+        </div>
+        <div class="ui-panel ui-row" style="grid-column:2"><b>Passes</b><b>Trips</b><b>Help</b></div>
+        <b class="ui-title" style="grid-column:2">Nara trains</b>
+        <div class="ui-line" style="grid-column:2"><span class="ui-key">Tab</span> → <span class="ui-action ui-focus">09:23 details</span></div>
+      </div>
+    </div>
+  why: "The skip moves the keyboard into the main content, so the next Tab reaches the first train’s details."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><b style="color:var(--blue);text-decoration:underline">Skip to trains</b><span class="ui-key">Enter</span></div>
+      <div style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px 8px">
+        <div style="grid-column:1;grid-row:1;position:relative">
+          <svg viewBox="0 0 20 44" preserveAspectRatio="none" style="position:absolute;width:100%;height:100%" aria-hidden="true"><path d="M4 0v14q0 8 8 8h6m-7-6 7 6-7 6" fill="none" stroke="#234ecc" stroke-width="2"/></svg>
+        </div>
+        <div class="ui-panel ui-row" style="grid-column:2"><b class="ui-focus">Passes</b><b>Trips</b><b>Help</b></div>
+        <b class="ui-title" style="grid-column:2">Nara trains</b>
+        <div class="ui-row" style="grid-column:2"><span class="ui-action">Details</span><b>09:23</b></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Tab</span><span>→ Passes</span></div>
+    </div>
+  risk: "Scrolling the trains into view without moving the keyboard starting point sends Tab back through the menu."
+
+- id: state-nonvisual-graph
+  title: "Follow a route without the map"
+  lead: "After expanding Kyoto, use a screen reader to follow the incoming Rapid back to its origin."
+  do: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 0 280 92" role="img" aria-label="Rapid from Nara to Kyoto, Hikari from Kyoto to Tokyo, and an undirected walkway between Kyoto and Gate.">
+        <g fill="#151d30" font-size="21" text-anchor="middle"><text x="30" y="21">Nara</text><text x="140" y="21" font-weight="700">Kyoto</text><text x="246" y="21">Tokyo</text><text x="184" y="85">Gate</text></g>
+        <path d="M30 42H246" stroke="#234ecc" stroke-width="4"/>
+        <path d="M109 33l18 9-18 9ZM217 33l18 9-18 9Z" fill="#234ecc"/>
+        <path d="M140 42V78" stroke="#526077" stroke-width="4" stroke-dasharray="5 4"/>
+        <g fill="white" stroke="#151d30" stroke-width="3"><circle cx="30" cy="42" r="8"/><circle cx="140" cy="42" r="11" fill="#234ecc"/><circle cx="246" cy="42" r="8"/><circle cx="140" cy="78" r="8"/></g>
+      </svg>
+      <div class="ui-stack" style="gap:7px">
+        <span class="ui-label">Text view · Kyoto</span>
+        <div class="ui-row"><span>Rapid from</span><b class="ui-focus" style="color:var(--blue);text-decoration:underline">Nara</b></div>
+        <div class="ui-row"><span>Hikari to</span><b style="color:var(--blue);text-decoration:underline">Tokyo</b></div>
+        <div class="ui-row"><span>Walkway · undirected</span><b style="color:var(--blue);text-decoration:underline">Gate</b></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Enter</span><span>→ Nara · Rapid to Kyoto</span></div>
+    </div>
+  why: "Each connection names its type and direction, and the Nara link works even against the direction of travel."
+  avoid: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 0 280 92" role="img" aria-label="Rapid from Nara to Kyoto, Hikari from Kyoto to Tokyo, and an undirected walkway between Kyoto and Gate.">
+        <g fill="#151d30" font-size="21" text-anchor="middle"><text x="30" y="21">Nara</text><text x="140" y="21" font-weight="700">Kyoto</text><text x="246" y="21">Tokyo</text><text x="184" y="85">Gate</text></g>
+        <path d="M30 42H246" stroke="#234ecc" stroke-width="4"/>
+        <path d="M109 33l18 9-18 9ZM217 33l18 9-18 9Z" fill="#234ecc"/>
+        <path d="M140 42V78" stroke="#526077" stroke-width="4" stroke-dasharray="5 4"/>
+        <g fill="white" stroke="#151d30" stroke-width="3"><circle cx="30" cy="42" r="8"/><circle cx="140" cy="42" r="11" fill="#234ecc"/><circle cx="246" cy="42" r="8"/><circle cx="140" cy="78" r="8"/></g>
+      </svg>
+      <div class="ui-stack" style="gap:7px">
+        <span class="ui-label">Text view · Kyoto</span>
+        <b>Route map · Graphic</b>
+        <span>Nara, Kyoto, Tokyo, Gate</span>
+        <div class="ui-line"><span class="ui-tag ui-focus">Zoom in</span><span class="ui-tag">Zoom out</span></div>
+      </div>
+      <div class="ui-line"><span class="ui-key">Enter</span><span>→ Zoom 125%</span></div>
+    </div>
+  risk: "The names alone say nothing about the Rapid, and the only keyboard actions change the zoom."
+
+- id: state-keyboard
+  title: "Let the rider set the pace"
+  lead: "To choose seat 4C without a pointer, type 4, pause for two seconds, then type C and press Enter."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Car 3</b><span>Choose a seat</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="Row 4, seats A through E. Seat 4C is selected.">
+        <g fill="#edf3ff" stroke="#71829d" stroke-width="2">
+          <rect x="4" y="6" width="44" height="44" rx="10"/><rect x="56" y="6" width="44" height="44" rx="10"/><rect x="108" y="6" width="44" height="44" rx="10" fill="#234ecc" stroke="#234ecc"/>
+          <rect x="180" y="6" width="44" height="44" rx="10"/><rect x="232" y="6" width="44" height="44" rx="10"/>
+        </g>
+        <path d="M4 33v12q0 9 9 9h26q9 0 9-9V33M56 33v12q0 9 9 9h26q9 0 9-9V33M108 33v12q0 9 9 9h26q9 0 9-9V33M180 33v12q0 9 9 9h26q9 0 9-9V33M232 33v12q0 9 9 9h26q9 0 9-9V33" fill="none" stroke="#526077" stroke-width="5" stroke-linecap="round"/>
+        <g font-size="21" font-weight="600" text-anchor="middle" fill="#151d30"><text x="26" y="34">4A</text><text x="78" y="34">4B</text><text x="130" y="34" fill="white">4C</text><text x="202" y="34">4D</text><text x="254" y="34">4E</text></g>
+        <path d="m124 42 4 4 8-8" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="ui-line"><span class="ui-key">4</span><span>2 s pause</span><span class="ui-key">C</span><span class="ui-key">Enter</span></div>
+      <div class="ui-field ui-row"><b class="ui-mono">4C</b><span class="ui-good">Seat selected</span></div>
+    </div>
+  why: "The row stays in the seat field until the rider finishes the code."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Car 3</b><span>Choose a seat</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="Row 4, seats A through E. No seat is selected.">
+        <g fill="#edf3ff" stroke="#71829d" stroke-width="2">
+          <rect x="4" y="6" width="44" height="44" rx="10"/><rect x="56" y="6" width="44" height="44" rx="10"/><rect x="108" y="6" width="44" height="44" rx="10"/>
+          <rect x="180" y="6" width="44" height="44" rx="10"/><rect x="232" y="6" width="44" height="44" rx="10"/>
+        </g>
+        <path d="M4 33v12q0 9 9 9h26q9 0 9-9V33M56 33v12q0 9 9 9h26q9 0 9-9V33M108 33v12q0 9 9 9h26q9 0 9-9V33M180 33v12q0 9 9 9h26q9 0 9-9V33M232 33v12q0 9 9 9h26q9 0 9-9V33" fill="none" stroke="#526077" stroke-width="5" stroke-linecap="round"/>
+        <g font-size="21" font-weight="600" text-anchor="middle" fill="#151d30"><text x="26" y="34">4A</text><text x="78" y="34">4B</text><text x="130" y="34">4C</text><text x="202" y="34">4D</text><text x="254" y="34">4E</text></g>
+      </svg>
+      <div class="ui-line"><span class="ui-key">4</span><span>2 s pause</span><span class="ui-key">C</span><span class="ui-key">Enter</span></div>
+      <div class="ui-field ui-row"><b class="ui-mono">C</b><span class="ui-bad">Row missing</span></div>
+    </div>
+  risk: "The only keyboard method clears the row after one second, so a slower sequence never selects 4C."
+
+- id: state-character-shortcuts
+  title: "Retire the old shortcut"
+  lead: "A rider remaps the map shortcut from M to Alt+M, then starts typing Maibara."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Open map</b><span><span class="ui-key">Alt</span> + <span class="ui-key">M</span></span></div>
+      <div class="ui-stack" style="gap:9px">
+        <div class="ui-row"><b>Station search</b><span>Type <span class="ui-key">m</span></span></div>
+        <div class="ui-field ui-focus"><span style="border-right:2px solid var(--blue);padding-right:2px">m</span></div>
+      </div>
+      <div class="ui-list">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span><b>M</b>aibara</span></div>
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span><b>M</b>ishima</span></div>
+      </div>
+    </div>
+  why: "A plain m now reaches station search, while Alt+M still opens the map."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Open map</b><span><span class="ui-key">Alt</span> + <span class="ui-key">M</span></span></div>
+      <div class="ui-stack" style="gap:9px">
+        <div class="ui-row"><b>Station search</b><span class="ui-key">m</span></div>
+        <div class="ui-field" style="color:var(--muted)"><span>Enter station</span></div>
+      </div>
+      <div class="ui-panel ui-stack" style="padding:8px 12px">
+        <div class="ui-row"><b>Route map</b><span>×</span></div>
+        <svg class="ui-plot" viewBox="0 0 248 45" aria-hidden="true">
+          <path d="M0 34h66l22-22h160" fill="none" stroke="#234ecc" stroke-width="5"/>
+          <path d="M113 0v12l22 22h113" fill="none" stroke="#116847" stroke-width="5"/>
+          <g stroke="#151d30" stroke-width="2.5" fill="white"><circle cx="23" cy="34" r="6"/><circle cx="66" cy="34" r="6"/><circle cx="113" cy="12" r="8"/><circle cx="171" cy="12" r="6"/><circle cx="220" cy="34" r="6"/></g>
+        </svg>
+      </div>
+    </div>
+  risk: "The settings show Alt+M, but the old M binding still opens the map and steals the first letter."
+
+- id: state-focus-order
+  title: "Follow the choices, then leave"
+  lead: "To save a station alert, choose a line first because it determines which stations are available."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Station alert</b><span class="ui-label">Tab order</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack">
+          <div class="ui-line"><span class="ui-tag" style="border-radius:50%">1</span><b>Line</b></div>
+          <div class="ui-field ui-row"><span>Kyoto</span><span>▾</span></div>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-line"><span class="ui-tag" style="border-radius:50%">2</span><b>Station</b></div>
+          <div class="ui-field ui-row"><span>Ōsaka</span><span>▾</span></div>
+        </div>
+      </div>
+      <div class="ui-line"><span class="ui-tag" style="border-radius:50%">3</span><span class="ui-action ui-focus">Save alert</span></div>
+      <div class="ui-line"><span class="ui-key">Tab</span><span>Line → Station → Save</span></div>
+    </div>
+  why: "Tab reaches the line before the dependent station list, then leaves the picker for Save alert."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Station alert</b><span class="ui-label">Tab order</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack">
+          <div class="ui-line"><span class="ui-tag" style="border-radius:50%">2</span><b>Line</b></div>
+          <div class="ui-field ui-row"><span>Kyoto</span><span>▾</span></div>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-line"><span class="ui-tag" style="border-radius:50%">1</span><b>Station</b></div>
+          <div class="ui-field ui-row ui-focus"><span>Ōsaka</span><span>▾</span></div>
+        </div>
+      </div>
+      <div class="ui-line"><span class="ui-tag" style="border-radius:50%">–</span><span class="ui-action">Save alert</span></div>
+      <div class="ui-line"><span class="ui-key">Tab</span><span>Station → Line → Station ↺</span></div>
+    </div>
+  risk: "Focus starts at the dependent list and loops between the two fields, leaving Save alert out of reach."
+
+- id: state-focus-recovery
+  title: "Follow the train, not the row"
+  lead: "With Hikari 507 focused in a two-row list, scroll down one row and press Delete."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Saved Hikari trains</span></div>
+      <div role="img" aria-label="Start: 507 focused below 505. Scroll: 507 still focused, now above 509. Delete: 509 focused below 505." style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center;align-items:center">
+        <b>Start</b><b>Scroll ↓</b><span class="ui-key">Delete</span>
+        <span class="ui-box">505</span><b class="ui-box ui-focus" style="background:#ffe9a9">507</b><span class="ui-box">505</span>
+        <b class="ui-box ui-focus" style="background:#ffe9a9">507</b><span class="ui-box">509</span><span class="ui-box ui-focus">509</span>
+      </div>
+      <div class="ui-row"><b>Removed 507</b><span class="ui-secondary">Undo</span></div>
+    </div>
+  why: "Focus follows 507 into the upper row, then passes to the next surviving train, 509."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Saved Hikari trains</span></div>
+      <div role="img" aria-label="Start: 507 focused below 505. Scroll: 509 focused below 507. Delete: 507 focused below 505." style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center;align-items:center">
+        <b>Start</b><b>Scroll ↓</b><span class="ui-key">Delete</span>
+        <span class="ui-field">505</span><b class="ui-field" style="background:#ffe9a9">507</b><span class="ui-field">505</span>
+        <b class="ui-field ui-focus" style="background:#ffe9a9">507</b><span class="ui-field ui-focus">509</span><b class="ui-field ui-focus" style="background:#ffe9a9">507</b>
+      </div>
+      <div class="ui-row"><b>Removed 509</b><span class="ui-tag">Undo</span></div>
+    </div>
+  risk: "The lower row gets reused for 509, so leaving focus there deletes the wrong train."
+
+- id: state-modal-focus
+  title: "Keep Tab inside the dialog"
+  lead: "Open the fare dialog from Details, try each Tab direction from Rules, then press Escape."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="background:#56637a;padding:10px;border-radius:9px;gap:9px">
+        <div class="ui-row" style="color:white"><span>Details</span><span>Buy ticket</span></div>
+        <div class="ui-box ui-stack" style="background:white;gap:10px">
+          <div class="ui-row"><b>Kyoto → Nara</b><b>¥720</b></div>
+          <div class="ui-row"><span class="ui-secondary ui-focus">Rules</span><span class="ui-action">Close</span></div>
+        </div>
+      </div>
+      <div class="ui-stack" style="gap:7px">
+        <span class="ui-label">Focus from Rules</span>
+        <div class="ui-line"><span class="ui-key">Tab</span><span>Rules → Close → Rules</span></div>
+        <div class="ui-line"><span class="ui-key">Shift+Tab</span><span>Rules → Close</span></div>
+        <div class="ui-line"><span class="ui-key">Esc</span><span>Back to Details</span></div>
+      </div>
+    </div>
+  why: "Rules gets focus on opening, both Tab directions stay inside, and Escape returns to the opener."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="background:#edf3ff;padding:10px;border-radius:9px;gap:9px">
+        <div class="ui-row" style="color:var(--blue);text-decoration:underline"><b>Details</b><b>Buy ticket</b></div>
+        <div class="ui-box ui-stack" style="background:white;gap:10px">
+          <div class="ui-row"><b>Kyoto → Nara</b><b>¥720</b></div>
+          <div class="ui-row"><span class="ui-tag ui-focus">Rules</span><span class="ui-action">Close</span></div>
+        </div>
+      </div>
+      <div class="ui-stack" style="gap:7px">
+        <div class="ui-line"><span class="ui-key">Tab</span><span>Rules → Close → Buy ticket</span></div>
+        <div class="ui-line"><span class="ui-key">Shift+Tab</span><span>Rules → Details</span></div>
+        <div class="ui-line"><span class="ui-key">Esc</span><span>Back to page top</span></div>
+      </div>
+    </div>
+  risk: "Focus can reach Buy ticket behind the dialog, and closing it strands the rider at the top of the page."
