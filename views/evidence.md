@@ -39,9 +39,9 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Tested reading speed across display formats and vision groups, not a minimum viewport width or a reason to restrict zoom.
   - Source: [Atilgan et al. (2020)](https://pubmed.ncbi.nlm.nih.gov/33168745/)
   - Used by: [`type-measure`](rules.md#rule-type-measure)
-- <a id="evidence-return-sweep"></a>**`return-sweep`** Readers' eye movements back to the next line fell short more often with longer lines and less often with larger letters in the tested conditions.
-  - Limits: Does not establish an optimal character count, margin alignment or line height.
-  - Source: [Vasilev et al. (2021)](https://pubmed.ncbi.nlm.nih.gov/33652273/)
+- <a id="evidence-return-sweep"></a>**`return-sweep`** When readers moved to the next line, they made corrective leftward eye movements more often after longer lines and less often with larger letters. With larger letters their eyes initially landed farther to the right of the line start.
+  - Limits: An under-sweep required both falling short of the line start and a subsequent leftward eye movement. The study does not establish an optimal character count, margin alignment or line height.
+  - Source: [Vasilev et al. (2021), Vision Research](https://pubmed.ncbi.nlm.nih.gov/33652273/), [manuscript, §2.5 and Table 2](https://eprints.bournemouth.ac.uk/33005/13/1911.00716%20%282%29.pdf#page=17)
   - Used by: [`type-measure`](rules.md#rule-type-measure), [`type-flush-left`](rules.md#rule-type-flush-left)
 - <a id="evidence-dyson-haselgrove-2001"></a>**`dyson-haselgrove-2001`** Comprehension was highest at 55 characters per line among the lengths tested by Dyson &amp; Haselgrove. In another experiment long lines were read faster than very short ones but rated harder to read.
   - Limits: Reading speed, comprehension and preference are distinct outcomes. Neither study fixes a universal range.
@@ -187,7 +187,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Mostly immediate outcomes. These counts are not independent replications, a pooled effect size or the proportion of users harmed. Nonsignificance does not establish ineffectiveness.
   - Source: [Schaffner, Heysen &amp; Chetty (2026), CHI, systematic review](https://doi.org/10.1145/3772318.3790383), [§§5.2–5.3 and 6.2](https://www.marshini.net/_files/ugd/15c022_336085bdf00349be8fef4d7617600bcb.pdf)
   - Used by: [`state-consequences`](rules.md#rule-state-consequences)
-- <a id="evidence-icpen-gpen-2024"></a>**`icpen-gpen-2024`** Among auto-renewal sellers reviewed by ICPEN, 70% omitted cancellation steps during enrolment. GPEN reviewers found hidden deletion routes, repeated prompts to reconsider and demands for more data to delete an account than to create it.
+- <a id="evidence-icpen-gpen-2024"></a>**`icpen-gpen-2024`** Among auto-renewal sellers reviewed by ICPEN, 70% did not explain how to cancel during enrolment. GPEN reviewers had difficulty finding or using account deletion options. They also encountered repeated prompts to reconsider and demands for more personal data to delete an account than to create it.
   - Limits: Coordinated sweeps of selected services: 642 subscription traders and 1,010 website or app reviews respectively. Observations, not population estimates, causal effects or findings of illegality.
   - Source: [ICPEN (2024), subscription sweep, pp. 2–3](https://icpen.org/sites/default/files/2024-07/Public%20Report%20ICPEN%20Dark%20Patterns%20Sweep.pdf); [GPEN (2024), deceptive design sweep, indicators 3–5](https://www.privacyenforcement.net/system/files/2024-07/GPEN%20Sweep%202024%20-%20%27Deceptive%20Design%20Patterns%27_0.pdf)
   - Used by: [`state-absorb-complexity`](rules.md#rule-state-absorb-complexity), [`state-consequences`](rules.md#rule-state-consequences), [`state-sensitive-data`](rules.md#rule-state-sensitive-data)
@@ -275,9 +275,9 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: One interview study with synthetic profiles informed by the teacher sample. Overlapping topics do not establish how common a view is or predict behaviour on a task.
   - Source: [Xu et al. (2026), Proceedings of the Design Society, §§2–3, Figs. 4, 5 and 8](https://doi.org/10.1017/pds.2026.10618)
   - Used by: [`state-provenance`](rules.md#rule-state-provenance)
-- <a id="evidence-command-retention"></a>**`command-retention`** In a UNIX tutor, transfer between selecting listed commands (recognition) and typing them from memory (recall) was incomplete. In a separate spreadsheet experiment, trained keyboard users were faster than menu users on return after six days. Differences at 12 and 18 days were not significant.
+- <a id="evidence-command-retention"></a>**`command-retention`** In a UNIX tutor, 36 students practised selecting commands from menus, typing them from memory or both. Mean errors declined when they repeated the tasks four weeks later. In a separate spreadsheet experiment, trained keyboard users were faster than mouse-menu users on return after six days. Differences at 12 and 18 days were not significant.
   - Limits: Practised tasks, not first-use discovery. The spreadsheet comparison also changed the input device. Neither experiment sets a retest interval or justifies removing visible controls.
-  - Source: [Durham &amp; Emurian (1998), abstract](https://www.sciencedirect.com/science/article/pii/S0747563298000260), [authors’ account of the four-week retest, pp. 21–24](https://userpages.umbc.edu/~emurian/cv/HCIpdf.pdf#page=21); [Kim &amp; Ritter (2015), §5.3 and Fig. 8](https://acs.ist.psu.edu/papers/kimRip.pdf#page=32)
+  - Source: [Durham &amp; Emurian (1998), Learning and retention with a menu and a command line interface](https://doi.org/10.1016/S0747-5632%2898%2900026-0), [Emurian &amp; Durham (2003), authors’ account of the four-week retest, PDF pp. 21–24](https://userpages.umbc.edu/~emurian/cv/HCIpdf.pdf#page=21); [Kim &amp; Ritter (2015), §5.3 and Fig. 8](https://acs.ist.psu.edu/papers/kimRip.pdf#page=32)
   - Used by: [`state-recognition`](rules.md#rule-state-recognition), [`state-accelerators`](rules.md#rule-state-accelerators)
 - <a id="evidence-wiedenbeck-1995"></a>**`wiedenbeck-1995`** In a randomised HyperCard study, participants given concrete practice tasks, with or without further exploration, were faster and more accurate on both familiar and novel procedures than those asked to devise their own practice with guiding questions.
   - Limits: 51 students with prior computer experience, tested in the same session with a reference sheet. Not a test of long-term retention or mandatory tours.
@@ -314,10 +314,6 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: One device pixel is a local guardrail. Sampled outline widths cannot predict every glyph, hinting, rasteriser or fallback.
   - Source: Rasterisation geometry
   - Used by: [`type-stem-floor`](rules.md#rule-type-stem-floor)
-- <a id="evidence-font-metrics"></a>**`font-metrics`** Typographic ascent, descent and line gap describe recommended line spacing. Cap height and x-height describe letter heights relative to the baseline.
-  - Limits: These metrics are font-specific, not bounds on all rendered ink, diacritics or fallback glyphs.
-  - Source: [OpenType OS/2 metrics](https://learn.microsoft.com/en-us/typography/opentype/spec/os2)
-  - Used by: [`type-caps-size`](rules.md#rule-type-caps-size), [`type-line-height`](rules.md#rule-type-line-height), [`type-box-height`](rules.md#rule-type-box-height), [`type-mono-scale`](rules.md#rule-type-mono-scale), [`type-optical-centre`](rules.md#rule-type-optical-centre)
 - <a id="evidence-dpi-lcm"></a>**`dpi-lcm`** For scales 1, 1.25, 1.5, 1.75 and 2 the denominators have least common multiple 4. Multiples of 4 CSS px therefore span whole device pixels at those scales.
   - Limits: Use the effective scale. Browser devicePixelRatio includes page zoom but excludes visual viewport magnification. Whole steps do not align a fractional origin or guarantee crisp paint.
   - Source: Arithmetic; CSSOM View draft, [device pixel ratio](https://www.w3.org/TR/cssom-view-1/#dom-window-devicepixelratio) and [visual viewport scale](https://www.w3.org/TR/cssom-view-1/#scale-factor)
@@ -337,6 +333,14 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 
 ## Standard
 
+- <a id="evidence-font-metrics"></a>**`font-metrics`** OpenType recommends combining the typographic ascender, descender and line gap for default line spacing. Its x-height and cap-height fields give approximate heights above the baseline for non-ascending lowercase letters and capitals respectively.
+  - Limits: These font metrics do not bound all rendered ink, diacritics or fallback glyphs. OpenType does not prescribe the profile’s padding or line-height ratios.
+  - Source: [OpenType 1.9.1, OS/2 table, sTypoAscender, sTypoDescender, sTypoLineGap, sxHeight and sCapHeight](https://learn.microsoft.com/en-us/typography/opentype/spec/os2#stypoascender)
+  - Used by: [`type-caps-size`](rules.md#rule-type-caps-size), [`type-line-height`](rules.md#rule-type-line-height), [`type-box-height`](rules.md#rule-type-box-height), [`type-mono-scale`](rules.md#rule-type-mono-scale), [`type-optical-centre`](rules.md#rule-type-optical-centre)
+- <a id="evidence-gdpr-consent"></a>**`gdpr-consent`** EU GDPR consent must be freely given, specific, informed and unambiguous, expressed by a statement or clear affirmative action. Before people give consent, inform them of their right to withdraw it at any time. Withdrawal must be as easy as giving consent. Limit personal data to what is necessary for the purposes of processing.
+  - Limits: Withdrawal leaves prior lawful processing intact. Stop processing based on the withdrawn consent. Erase the affected data without undue delay if no other legal ground for processing exists, except to the extent processing is necessary under Article 17(3).
+  - Source: [EU GDPR, Articles 4(11), 5(1)(c), 6(1)(a), 7(3), 17(1)(b) and 17(3)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng)
+  - Used by: [`state-click-not-hover`](rules.md#rule-state-click-not-hover), [`state-permissions`](rules.md#rule-state-permissions), [`state-sensitive-data`](rules.md#rule-state-sensitive-data)
 - <a id="evidence-unicode-graphemes"></a>**`unicode-graphemes`** Extended grapheme clusters approximate user-perceived characters and can span multiple Unicode code points.
   - Limits: Unicode permits documented tailoring. Clusters are not glyphs; using whole clusters for both deletion directions and truncation is local policy.
   - Source: [Unicode Standard Annex #29, §§2–3, Grapheme Cluster Boundaries](https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries)
@@ -425,9 +429,9 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Includes author-controlled server limits. Warning lead alone does not show time to act. Exceptions: required real-time event limits without an alternative, essential limits whose extension invalidates the activity, or limits longer than 20 hours.
   - Source: [WCAG 2.2 SC 2.2.1 (A)](https://www.w3.org/TR/WCAG22/#timing-adjustable); [W3C notes on time limits](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html#intent)
   - Used by: [`time-limits`](rules.md#rule-time-limits)
-- <a id="evidence-wcag-2.2.2"></a>**`wcag-2.2.2`** For information starting automatically alongside other content, allow pause, stop or hide for motion, blinking or scrolling lasting more than 5 seconds. For auto-updates, allow the same choices or control of update frequency.
-  - Limits: Essential activity is exempt. The duration condition does not apply to auto-updates. A pause lasts until the user resumes.
-  - Source: [WCAG 2.2 SC 2.2.2 (A)](https://www.w3.org/TR/WCAG22/#pause-stop-hide)
+- <a id="evidence-wcag-2.2.2"></a>**`wcag-2.2.2`** For information starting automatically alongside other content, allow pause, stop or hide for movement, blinking or scrolling lasting more than 5 seconds. For auto-updates of any duration, allow the same choices or control of update frequency.
+  - Limits: Only the motion or auto-updating itself can qualify as essential to the activity: removing it would fundamentally change the information or functionality and no conforming alternative exists. A pause lasts until the user resumes.
+  - Source: WCAG 2.2 [SC 2.2.2 (A)](https://www.w3.org/TR/WCAG22/#pause-stop-hide), [essential](https://www.w3.org/TR/WCAG22/#dfn-essential), [paused](https://www.w3.org/TR/WCAG22/#dfn-paused)
   - Used by: [`time-pause`](rules.md#rule-time-pause)
 - <a id="evidence-wcag-2.2.6"></a>**`wcag-2.2.6`** Warn of the inactivity duration that could cause data loss unless data is preserved for more than 20 hours of inactivity. Separately, after session expiry users can resume without data loss after re-authenticating.
   - Limits: Both are AAA. Neither prescribes a countdown. Restoring only safe fields does not by itself establish lossless resumption.
@@ -474,7 +478,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Source: [WCAG 2.2 SC 2.5.7 (AA)](https://www.w3.org/TR/WCAG22/#dragging-movements)
   - Used by: [`state-gesture-alternative`](rules.md#rule-state-gesture-alternative), [`state-drag-alternative`](rules.md#rule-state-drag-alternative)
 - <a id="evidence-wcag-2.5.8"></a>**`wcag-2.5.8`** AA requires 24 by 24 CSS px for pointer targets. W3C illustrates an axis-aligned square inside the hit area. For the spacing exception, a 24 CSS px diameter circle centred on each undersized target's bounding box must not intersect another target or such circle.
-  - Limits: Other AA exceptions: a conforming equivalent control on the same page, inline or text-line-height constraints, unmodified user-agent sizing, essential or legally required presentation. AAA uses 44 by 44 CSS px for all pointers, with different exceptions and no spacing option. The local touch minimum is separate.
+  - Limits: The AA inline exception applies when the target is in a sentence or its size is otherwise constrained by the line height of non-target text. Other AA exceptions: a conforming equivalent control on the same page, unmodified user-agent sizing, essential or legally required presentation. AAA uses 44 by 44 CSS px for all pointers, with different exceptions and no spacing option. The local touch minimum is separate.
   - Source: WCAG 2.2 [SC 2.5.8 (AA)](https://www.w3.org/TR/WCAG22/#target-size-minimum), [illustrations](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [SC 2.5.5 (AAA)](https://www.w3.org/TR/WCAG22/#target-size-enhanced)
   - Used by: [`state-target-size`](rules.md#rule-state-target-size)
 - <a id="evidence-wcag-3.1.1"></a>**`wcag-3.1.1`** The default human language of each web page can be determined programmatically.
@@ -588,9 +592,9 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Methodological analogy for review, not a usability finding. One missed target can refute an unconditional guarantee of access in that state; it cannot estimate a population effect or establish its cause.
   - Source: [Stanford Encyclopedia of Philosophy, Karl Popper §4](https://plato.stanford.edu/entries/popper/#BasiStatFalsConv)
   - Used by: [`check:review`](rules.md#check-review)
-- <a id="evidence-edpb-consent"></a>**`edpb-consent`** Before asking for EU GDPR consent, explain that people can withdraw it at any time. Seek an informed affirmative choice by purpose and minimise the data used to record it. Make withdrawal as easy as consent. On withdrawal, stop the affected use. Erase the personal data without undue delay if no other lawful ground or Article 17(3) exception applies.
-  - Limits: Withdrawal does not invalidate earlier lawful use. Check independent grounds for any retention. The EDPB’s closure examples concern social media, not universal rules for clicks, timing or receipts.
-  - Source: [EU GDPR, Articles 7(3), 17(1)(b) and 17(3)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng); [EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 64, 81–90, 106 and 113–120](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf); [EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61](https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf)
+- <a id="evidence-edpb-consent"></a>**`edpb-consent`** The EDPB calls for separate choices for distinct purposes, rejects ordinary scrolling as consent and advises collecting only what is needed to demonstrate consent. Where a service obtains consent through its own electronic interface, the EDPB expects withdrawal through that interface.
+  - Limits: Regulatory guidance on applying the GDPR. The EDPB’s social media examples flag hidden deletion routes, missing retention information, preselected pauses and forced surveys. They do not set universal click counts, time limits or receipt requirements.
+  - Source: [EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 84–86, 106 and 113–120](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf); [EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61](https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf)
   - Used by: [`state-click-not-hover`](rules.md#rule-state-click-not-hover), [`state-permissions`](rules.md#rule-state-permissions), [`state-consequences`](rules.md#rule-state-consequences), [`state-sensitive-data`](rules.md#rule-state-sensitive-data)
 - <a id="evidence-latency-limits"></a>**`latency-limits`** Nielsen summarises approximate response times for an instantaneous impression (0.1 s), uninterrupted thought (1 s) and sustained attention (10 s).
   - Limits: Order-of-magnitude guidance, not guaranteed effects, indicator delays or a validated pass rate.
@@ -660,9 +664,9 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Web profiling guidance. Cost depends on the scene and device; neither a property name nor an example frame rate guarantees smoothness.
   - Source: [web.dev, High-performance CSS animations](https://web.dev/articles/animations-guide), “Check for dropped frames” and “Check whether an animation triggers paint”.
   - Used by: [`depth-effects`](rules.md#rule-depth-effects)
-- <a id="evidence-motion-replay"></a>**`motion-replay`** Kowalski suggests considering how often users repeat an action and testing reversals mid-transition, including closing a dialog as it opens and reopening it as it closes.
-  - Limits: Practitioner probes, not a frequency cutoff, a ban on keyboard animation or permission to interact behind an active modal.
-  - Source: Emil Kowalski, [Design Engineering, Animation Decision Framework](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md), [Interrupting UI](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md)
+- <a id="evidence-motion-replay"></a>**`motion-replay`** Kowalski recommends no animation for keyboard-initiated actions or animations people would see 100 or more times a day. He also suggests testing reversals mid-transition, such as closing a dialog as it opens and reopening it as it closes.
+  - Limits: DesignVerify tests repetition and interruption without adopting that frequency cutoff or ruling out all keyboard-triggered animation. Background actions should work after dismissal, not through an active modal.
+  - Source: Emil Kowalski, [Design Engineering, Animation Decision Framework](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md#the-animation-decision-framework), [Interrupting UI](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md)
   - Used by: [`time-choreography`](rules.md#rule-time-choreography), [`time-interruption`](rules.md#rule-time-interruption)
 - <a id="evidence-layout-shift-trace"></a>**`layout-shift-trace`** Compare recordings of slow cold loads and subsequent interactions with buffered layout-shift entries from PerformanceObserver where supported.
   - Limits: Practitioner diagnostic using a WICG draft, not a CLS target. Transform-only motion can go unreported. Sources sample what moved, not necessarily the cause. Recent input does not establish intent.
@@ -807,7 +811,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 
 ## Needs verification
 
-None.
+No unresolved **verify** flags. This does not certify the sources or their claims.
 
 ## Unused
 

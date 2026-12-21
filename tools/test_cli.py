@@ -1,18 +1,20 @@
+import importlib.util
 import json
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import cli
 
 
 class CommandTests(unittest.TestCase):
-    def command(self, *args, invalid=False):
+    def command(self, *args, invalid=False, expected=0):
         output, errors = StringIO(), StringIO()
         with redirect_stdout(output), redirect_stderr(errors):
             code = cli.main(args)
-        self.assertEqual(code, 2 if invalid else 0, errors.getvalue())
+        self.assertEqual(code, 2 if invalid else expected, errors.getvalue())
         if invalid:
             self.assertEqual(output.getvalue(), "")
             return errors.getvalue()
@@ -86,6 +88,136 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(error.strip())
         self.assertNotIn("credential-canary", error)
         self.assertNotIn("query-canary", error)
+
+    def _folder(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        return Path(folder.name).resolve()
+
+    def test_rejects_nonlocal_or_existing_files_without_disclosing_arguments(self):
+        folder = self._folder()
+        pattern = folder / "credential-canary.json"
+        pattern.write_text("credential-canary", encoding="utf-8")
+        page = folder / "new.html"
+        private = "https://user:credential-canary@example.org/design.json"
+        for args in (("decompose", "unused.html", "--out", str(pattern)),
+                     ("decompose", "unused.html", "--out", private),
+                     ("decompose", "unused.html", "--out", str(page)),
+                     ("compose", private, "--out", str(page)),
+                     ("compose", r"\\credential-canary\share\design.json", "--out", str(page)),
+                     ("compose", str(pattern), "--out", r"\\?\C:\credential-canary.html"),
+                     ("compose", str(pattern), "--out", str(folder / "credential-canary.js"))):
+            with self.subTest(args=args):
+                error = self.command(*args, "--json", invalid=True)
+                self.assertIn("local", error)
+                self.assertNotIn("credential-canary", error)
+        self.assertEqual(pattern.read_text(encoding="utf-8"), "credential-canary")
+        self.assertFalse(page.exists())
+
+    def test_linked_input_and_output_directories_are_rejected_before_reading_or_writing(self):
+        folder = self._folder()
+        real = folder / "real"
+        real.mkdir()
+        link = folder / "credential-canary"
+        try:
+            link.symlink_to(real, target_is_directory=True)
+        except (NotImplementedError, OSError):
+            self.skipTest("Directory symlinks unavailable")
+        (real / "design.json").write_text("credential-canary", encoding="utf-8")
+        for source, output in ((link / "design.json", folder / "page.html"),
+                               (real / "design.json", link / "page.html")):
+            with self.subTest(source=source):
+                error = self.command("compose", str(source), "--out", str(output), invalid=True)
+                self.assertIn("local", error)
+                self.assertNotIn("credential-canary", error)
+                self.assertFalse(output.exists())
+
+    def test_invalid_content_and_extra_arguments_do_not_leak_into_diagnostics(self):
+        folder = self._folder()
+        pattern = folder / "private-canary.json"
+        pattern.write_text('{"content":{"title":"private-canary"}}', encoding="utf-8")
+        output = folder / "page.html"
+        args = ("compose", str(pattern), "--out", str(output), "--json")
+        self.assertNotIn("private-canary", self.command(*args, invalid=True))
+        errors = StringIO()
+        with redirect_stderr(errors), self.assertRaises(SystemExit) as error:
+            cli.main([*args, "https://user:private-canary@example.org/"])
+        self.assertEqual(error.exception.code, 2)
+        self.assertNotIn("private-canary", errors.getvalue())
+        self.assertFalse(output.exists())
+
+    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
+    def test_empty_static_capture_does_not_create_a_blueprint(self):
+        folder = self._folder()
+        source, pattern = folder / "source.html", folder / "pattern.json"
+        source.write_text("<!doctype html><p hidden>source-canary</p>", encoding="utf-8")
+        error = self.command("decompose", str(source), "--out", str(pattern), invalid=True)
+        self.assertIn("No usable visible content", error)
+        self.assertNotIn("source-canary", error)
+        self.assertFalse(pattern.exists())
+
+    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
+    def test_unknown_paint_does_not_discard_usable_structure_or_look_like_success(self):
+        folder = self._folder()
+        source, pattern = folder / "source.html", folder / "pattern.json"
+        source.write_text('<!doctype html><p style="background:linear-gradient(red,blue)">source-canary</p>',
+                          encoding="utf-8")
+        text = self.command("decompose", str(source), "--out", str(pattern), expected=2)
+        self.assertIn("Measurements: source page", text)
+        self.assertIn("UNKNOWN at", text)
+        self.assertNotIn("source-canary", text)
+        self.assertTrue(json.loads(pattern.read_text(encoding="utf-8"))["content"]["items"])
+
+    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
+    def test_failing_page_yields_blank_slots_then_fresh_html_is_measured_after_repairs(self):
+        folder = self._folder()
+        source, pattern, output = folder / "source.html", folder / "pattern.json", folder / "fresh.html"
+        source.write_text("""<!doctype html>
+            <style>html{background:#fff;color:#111;font:16px/1.5 Arial} p{color:#eee}</style>
+            <h1 id="source-canary">source-canary title</h1><p>source-canary paragraph</p>
+            <a href="https://example.org/source-canary">source-canary link</a>
+            <input value="source-canary">""", encoding="utf-8")
+        raw = self.command("decompose", str(source), "--out", str(pattern), "--json", expected=1)
+        template = pattern.read_text(encoding="utf-8")
+        self.assertNotIn("source-canary", template + raw)
+        report, design = json.loads(raw), json.loads(template)
+        self.assertNotIn("blueprint", report)
+        self.assertIn("color-contrast", report["rules"])
+        self.assertEqual(report["design"]["measured"], "source page")
+        self.assertEqual(report["design"]["nodes"], len(design["nodes"]))
+        self.assertEqual(report["design"]["styles"], len(design["styles"]))
+        self.assertIn("fields", report["design"]["omissions"])
+        self.assertEqual(design["content"]["title"], "")
+        args = ("compose", str(pattern), "--out", str(output), "--json", "--touch")
+        self.command(*args, invalid=True)
+        self.assertFalse(output.exists())
+        design["content"]["title"] = "Fresh title"
+        for item in design["content"]["items"]:
+            self.assertEqual(item["text"], "")
+            item["text"] = f"Fresh-canary {item['node']}"
+            if "href" in item:
+                self.assertEqual(item["href"], "")
+                item["href"] = "https://example.org/fresh-canary"
+        pattern.write_text(json.dumps(design), encoding="utf-8")
+        raw = self.command(*args)
+        page = output.read_text(encoding="utf-8")
+        self.assertNotIn("source-canary", page + raw)
+        self.assertIn("Fresh-canary", page)
+        self.assertIn("https://example.org/fresh-canary", page)
+        self.assertNotIn("fresh-canary", raw.lower())
+        generated = json.loads(raw)
+        self.assertEqual(generated["design"]["measured"], "generated HTML")
+        self.assertTrue(generated["design"]["adjustments"])
+        self.assertEqual(generated["design"]["omissions"], design["omissions"])
+        self.assertIn("touch", generated["scope"])
+        self.assertGreaterEqual(generated["counts"]["text_runs"], 3)
+        self.assertEqual(generated["counts"]["targets"], 1)
+        self.assertEqual(generated["counts"]["FAIL"], 0)
+        self.assertTrue(generated["observations"])
+        self.assertNotIn("state-target-size", generated["rules"])
+        self.assertIn("state-focus-visible", generated["rules"])
+        self.command(*args, invalid=True)
+        self.assertEqual(output.read_text(encoding="utf-8"), page)
 
     def test_unknown_does_not_hide_a_measured_failure_and_review_stays_open(self):
         self.assertEqual(cli._check_exit(dict(FAIL=1, UNKNOWN=2, REVIEW=3)), 1)

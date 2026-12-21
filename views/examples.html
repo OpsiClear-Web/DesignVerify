@@ -1225,8 +1225,9 @@
       <div class="basis-key">
         <p><strong>Design scope</strong> tells you where a rule applies. <strong>Universal</strong> covers every platform and style, subject to the rule’s own conditions. Switching examples does not change the scope.</p>
         <p>Within scope, <strong>MUST</strong> means required and <strong>SHOULD</strong> means recommended. Neither rates the evidence.</p>
-        <p><strong>Study</strong> reports observations, <strong>Derivation</strong> follows from assumptions, <strong>Standard</strong> cites a specification and <strong>Heuristic</strong> offers practical advice.</p>
-        <p>A <strong>House rule</strong> is local policy (design dogma). <strong>Local choice</strong> marks what we added to a source. <strong>Unverified</strong> means support is missing. <strong>Measure</strong> describes a local test, not a result.</p>
+        <p><strong>Study</strong> reports observations, <strong>Derivation</strong> follows from assumptions, <strong>Standard</strong> cites a specification or law and <strong>Heuristic</strong> offers practical guidance.</p>
+        <p>A <strong>House rule</strong> is local policy (design dogma). <strong>Local choice</strong> marks what we added to a source. <strong>Measure</strong> describes a local test, not a result.</p>
+        <p><strong>Unverified</strong> flags an unresolved citation. That source does not count towards the rule’s basis; other sources can still support it. The absence of a flag does not establish independent verification.</p>
         <p>Illustrations show optional ways to follow the rules. Profile-dependent numbers use the default desktop reference, not your custom product profile.</p>
         <p>On screen with JavaScript, “Try it” lets you toggle the same control twice to see the change and reverse it. “Replay cues” shows which parts of a screen move together. Motion follows your system settings.</p>
         <p>Medical EHR uses fictional records for interface practice, not clinical advice. Static illustrations are not measurements or compliance checks.</p>
@@ -4287,7 +4288,7 @@
 <section class="journey" id="journey-density" data-domain="rail" aria-labelledby="journey-density-title">
 <span class="kicker"><a href="#journeys">All journeys</a> · <span class="topic">Information-dense workflows</span> · <span class="product">Rail</span></span>
 <h2 id="journey-density-title" tabindex="-1">Set a platform alert for the right train</h2>
-<p>At Tokyo Station, a rider has a ticket for train 214 to Kyoto, scheduled for 09:12. Train 241 leaves two minutes earlier. Both are delayed, and platforms are changing.</p>
+<p>At Tokyo Station, a rider has a ticket for train 214 to Kyoto, scheduled for 09:12. Train 241 is scheduled two minutes earlier, at 09:10. Both are delayed, and platforms are changing.</p>
 <div class="journey-steps">
 <figure>
 <h4><span>01</span> Scan the scheduled times</h4>
@@ -6176,6 +6177,7 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="rail" href="#type-body-size">Rail · Size the x in exit</a>
+<a data-domain="shop" href="#shop-type-body-size">Online shop · Read the cutoff for cancelling a tea refill</a>
 <a data-domain="studio" href="#studio-type-body-size">Audio studio · Let the singer read what gets replaced</a>
 </div>
 </nav>
@@ -6219,7 +6221,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials.</p>
 <p><strong>One way to fix it:</strong> Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-caps-size">type-caps-size</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-caps-size">type-caps-size</button> <span class="source-kind">Study + Derivation + Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-visual-angle">visual-angle</a>, <a href="#evidence-font-metrics">font-metrics</a>, <a href="#evidence-arditi-cho-2007">arditi-cho-2007</a></p>
 <div class="model">
@@ -6235,6 +6237,7 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="rail" href="#type-caps-size">Rail · Can you spot the car number?</a>
+<a data-domain="shop" href="#shop-type-caps-size">Online shop · Check the inside width of a tray</a>
 <a data-domain="studio" href="#studio-type-caps-size">Audio studio · Distinguish PHONES from MASTER</a>
 </div>
 </nav>
@@ -6294,6 +6297,8 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="rail" href="#type-scale-step">Rail · Distinguish the destination from an intermediate stop</a>
+<a data-domain="shop" href="#shop-type-scale-step">Online shop · Tell the full price from one instalment</a>
+<a data-domain="studio" href="#studio-type-scale-step">Audio studio · Check both steps in the loop menu</a>
 </div>
 </nav>
 </section>
@@ -6773,7 +6778,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.</p>
 <p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-rhythm">Rhythm</a>, <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -6833,7 +6838,8 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.</p>
 <p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-box-height">type-box-height</button> <span class="source-kind">Derivation</span></p>
+<p><button class="rule" type="button" data-rule="type-box-height">type-box-height</button> <span class="source-kind">Standard + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
 <p><strong>Conditional claim:</strong> The padded ascent and descent sum is the least height admitting a baseline.</p>
@@ -6848,6 +6854,8 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="rail" href="#type-box-height">Rail · Keep the bar above Ōmiya</a>
+<a data-domain="shop" href="#shop-type-box-height">Online shop · Leave room for the tails in a gift code</a>
+<a data-domain="studio" href="#studio-type-box-height">Audio studio · Place the baseline inside a timeline marker</a>
 </div>
 </nav>
 </section>
@@ -7066,6 +7074,8 @@
 </div>
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="rail" href="#type-case">Rail · Find the right half of a dividing train</a>
+<a data-domain="shop" href="#shop-type-case">Online shop · Keep the small m in millilitres</a>
 <a data-domain="studio" href="#studio-type-case">Audio studio · Keep all caps for the SOLO label</a>
 </div>
 </nav>
@@ -7268,7 +7278,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot.</p>
 <p><strong>One way to fix it:</strong> Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-unity">Unity</a></p>
-<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-legge-bigelow-2011">legge-bigelow-2011</a>, <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -7640,7 +7650,7 @@
 <p class="verification"><a href="#check-visual">Visual</a>: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.</p>
 <p><strong>One way to fix it:</strong> Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-alignment">Alignment</a>, <a href="#principle-balance">Balance</a></p>
-<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -8245,6 +8255,7 @@
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="rail" href="#color-polarity">Rail · Give riders a light option</a>
 <a data-domain="shop" href="#shop-color-polarity">Online shop · Offer a paper view of the receipt</a>
+<a data-domain="studio" href="#studio-color-polarity">Audio studio · Set the lyric monitor’s dark-theme ink</a>
 </div>
 </nav>
 </section>
@@ -9218,9 +9229,9 @@
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-ma-yuan-moonlight">ma-yuan-moonlight</a></p>
 <div class="model">
-<p><strong>Conditional claim:</strong> Unused area is nonnegative and normalized centroid displacement survives scaling and translation.</p>
+<p><strong>Conditional claim:</strong> Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Two disjoint contained boxes, positive total sample weight, positive extent and scale.</p>
+<p><strong>Assumptions:</strong> For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale.</p>
 <p><strong>Still to check:</strong> Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.</p>
 <p><strong>Lean source:</strong> <a href="#lean-inside_box_iff">inside_box_iff</a> (DesignVerify.lean:463), <a href="#lean-unused_area_conserved">unused_area_conserved</a> (DesignVerify.lean:496), <a href="#lean-centroid_bounds">centroid_bounds</a> (DesignVerify.lean:1099), <a href="#lean-centroid_displacement_invariant">centroid_displacement_invariant</a> (DesignVerify.lean:1143), <a href="#lean-centroid_reflection_pairs">centroid_reflection_pairs</a> (DesignVerify.lean:1177)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -11415,7 +11426,7 @@
 </div>
 <div class="references">
 <p class="basis-meta">must · Universal</p>
-<p class="rule-statement">For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.</p>
+<p class="rule-statement">For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.</p>
 <p class="rule-goal"><strong>Goal:</strong> Avoid hazardous flashes and control interruptions</p>
 <details class="basis">
 <summary>How to verify</summary>
@@ -11427,7 +11438,7 @@
 <div class="model">
 <p><strong>Record check:</strong> Reported item and control outcomes match the planned set for applicable motion and updates.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
-<p><strong>Assumptions:</strong> Items classified by start, duration and necessity with approved control choices per item.</p>
+<p><strong>Assumptions:</strong> Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item.</p>
 <p><strong>Still to check:</strong> Verify applicability and exercise pause, stop, hide or update frequency controls.</p>
 <p><strong>Lean source:</strong> <a href="#lean-projection_exact">projection_exact</a> (DesignVerify.lean:1851)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -12401,7 +12412,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-click-not-hover">state-click-not-hover</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported context states follow the approved path for the planned hover, focus, change or activation events.</p>
 <p><strong>Input:</strong> transition trace: plan and observations</p>
@@ -12633,7 +12644,7 @@
 <div class="model">
 <p><strong>Conditional claim:</strong> Retrieving details by overview keys restores the original rows in order.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Distinct retained keys and an unchanged source containing all details.</p>
+<p><strong>Assumptions:</strong> The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged.</p>
 <p><strong>Still to check:</strong> Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?</p>
 <p><strong>Lean source:</strong> <a href="#lean-overview_detail_exact">overview_detail_exact</a> (DesignVerify.lean:870)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -14371,7 +14382,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-permissions">state-permissions</button> <span class="source-kind">Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported denial or revocation messages and routes match the planned facts minus excluded disclosures.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -14954,9 +14965,9 @@
 <p class="verification"><a href="#check-review">Review</a>: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.</p>
 <p><strong>One way to fix it:</strong> Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
-<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported exposed value IDs equal the channel inventory minus those designated hidden for that state.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -15188,7 +15199,7 @@
     <span class="ui-action">Next: folders</span>
   </div>
   <div class="ui-box ui-stack"><b>Review note locked</b><span>Complete the tour to continue.</span></div>
-</div></div><figcaption>The tour blocks review and starts with folders instead of answering whether the note will send anything.</figcaption></figure>
+</div></div><figcaption>The tour blocks review and starts with the inbox instead of answering whether the note will send anything.</figcaption></figure>
 </div>
 <div class="references">
 <p class="basis-meta">should · Feature: help</p>
@@ -15749,17 +15760,15 @@
 </section>
 <section class="lesson" id="ehr-state-accessible-authentication" data-domain="ehr" data-rule="state-accessible-authentication" data-element="state" aria-labelledby="ehr-state-accessible-authentication-title">
 <a class="rule-id" href="rules.html#rule-state-accessible-authentication" aria-label="Rules by goal: state-accessible-authentication">state-accessible-authentication</a> <span class="kicker">Examples · <span class="product">Medical EHR</span> · State</span>
-<h2 id="ehr-state-accessible-authentication-title" tabindex="-1">Offer a way past a memory question</h2>
-<p>After signing in with a password manager, a scheduler can’t recall which clinic name they gave at enrolment.</p>
+<h2 id="ehr-state-accessible-authentication-title" tabindex="-1">Verify identity without a memory question</h2>
+<p>A scheduler’s password manager fills in the password. The scheduler has their registered staff key but can’t recall which clinic name they gave at enrolment.</p>
 <div class="pair">
 <figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
   <div class="ui-stack"><b>Staff sign-in · Step 1</b><span>Password filled by manager</span><span class="ui-tag">Accepted</span></div>
   <div class="ui-box ui-stack">
     <b>Step 2 · Verify identity</b>
-    <span>What was your first clinic?</span>
-    <span class="ui-field">&nbsp;</span>
-    <span class="ui-secondary">Check answer</span>
-    <span class="ui-action">Use staff key instead</span>
+    <span>Insert your registered staff key and touch it when prompted.</span>
+    <span class="ui-action">Use staff key</span>
   </div>
   <div class="ui-panel ui-stack"><span class="ui-label">After touching the registered key</span><b>Signed in · Reception</b></div>
 </div></div><figcaption>The password manager handles the first step. The registered key completes the second without recalling or transcribing an answer.</figcaption></figure>
@@ -15974,7 +15983,7 @@
 </nav>
 </section>
 <section class="lesson" id="type-body-size" data-domain="rail" data-rule="type-body-size" data-element="type" aria-labelledby="type-body-size-title">
-<span class="example-origin" id="shop-type-body-size"></span><a class="rule-id" href="rules.html#rule-type-body-size" aria-label="Rules by goal: type-body-size">type-body-size</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
+<a class="rule-id" href="rules.html#rule-type-body-size" aria-label="Rules by goal: type-body-size">type-body-size</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
 <h2 id="type-body-size-title" tabindex="-1">Size the x in exit</h2>
 <p>The diagrams compare x-height with the dashed target line. They model Inter at 55 cm and 96 CSS pixels per inch, not the font on your screen.</p>
 <div class="pair">
@@ -16028,12 +16037,13 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-type-body-size">Medical EHR · Read why the chart won’t save</a>
+<a data-domain="shop" href="#shop-type-body-size">Online shop · Read the cutoff for cancelling a tea refill</a>
 <a data-domain="studio" href="#studio-type-body-size">Audio studio · Let the singer read what gets replaced</a>
 </div>
 </nav>
 </section>
 <section class="lesson" id="type-caps-size" data-domain="rail" data-rule="type-caps-size" data-element="type" aria-labelledby="type-caps-size-title">
-<span class="example-origin" id="shop-type-caps-size"></span><a class="rule-id" href="rules.html#rule-type-caps-size" aria-label="Rules by goal: type-caps-size">type-caps-size</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
+<a class="rule-id" href="rules.html#rule-type-caps-size" aria-label="Rules by goal: type-caps-size">type-caps-size</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
 <h2 id="type-caps-size-title" tabindex="-1">Can you spot the car number?</h2>
 <p>Read the ticket labels at a glance, then compare cap heights modeled for the default profile: Inter at 55 cm.</p>
 <div class="pair">
@@ -16073,7 +16083,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials.</p>
 <p><strong>One way to fix it:</strong> Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-caps-size">type-caps-size</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-caps-size">type-caps-size</button> <span class="source-kind">Study + Derivation + Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-visual-angle">visual-angle</a>, <a href="#evidence-font-metrics">font-metrics</a>, <a href="#evidence-arditi-cho-2007">arditi-cho-2007</a></p>
 <div class="model">
@@ -16089,12 +16099,13 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-type-caps-size">Medical EHR · Tell FILED from FAILED in the import log</a>
+<a data-domain="shop" href="#shop-type-caps-size">Online shop · Check the inside width of a tray</a>
 <a data-domain="studio" href="#studio-type-caps-size">Audio studio · Distinguish PHONES from MASTER</a>
 </div>
 </nav>
 </section>
 <section class="lesson" id="type-scale-step" data-domain="rail" data-rule="type-scale-step" data-element="type" aria-labelledby="type-scale-step-title">
-<span class="example-origin" id="shop-type-scale-step"></span><span class="example-origin" id="studio-type-scale-step"></span><a class="rule-id" href="rules.html#rule-type-scale-step" aria-label="Rules by goal: type-scale-step">type-scale-step</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
+<a class="rule-id" href="rules.html#rule-type-scale-step" aria-label="Rules by goal: type-scale-step">type-scale-step</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
 <h2 id="type-scale-step-title" tabindex="-1">Distinguish the destination from an intermediate stop</h2>
 <p>On the platform board, both lines use the same weight and case. Only the size of “To Nara” changes.</p>
 <div class="pair">
@@ -16134,6 +16145,8 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-type-scale-step">Medical EHR · Separate a routing request from its import stamp</a>
+<a data-domain="shop" href="#shop-type-scale-step">Online shop · Tell the full price from one instalment</a>
+<a data-domain="studio" href="#studio-type-scale-step">Audio studio · Check both steps in the loop menu</a>
 </div>
 </nav>
 </section>
@@ -16545,7 +16558,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.</p>
 <p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-rhythm">Rhythm</a>, <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -16567,7 +16580,7 @@
 </nav>
 </section>
 <section class="lesson" id="type-box-height" data-domain="rail" data-rule="type-box-height" data-element="type" aria-labelledby="type-box-height-title">
-<span class="example-origin" id="shop-type-box-height"></span><span class="example-origin" id="studio-type-box-height"></span><a class="rule-id" href="rules.html#rule-type-box-height" aria-label="Rules by goal: type-box-height">type-box-height</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
+<a class="rule-id" href="rules.html#rule-type-box-height" aria-label="Rules by goal: type-box-height">type-box-height</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
 <h2 id="type-box-height-title" tabindex="-1">Keep the bar above Ōmiya</h2>
 <p>Check both station fields, from the mark above Ō to the tail below y.</p>
 <div class="pair">
@@ -16589,7 +16602,8 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.</p>
 <p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-box-height">type-box-height</button> <span class="source-kind">Derivation</span></p>
+<p><button class="rule" type="button" data-rule="type-box-height">type-box-height</button> <span class="source-kind">Standard + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
 <p><strong>Conditional claim:</strong> The padded ascent and descent sum is the least height admitting a baseline.</p>
@@ -16604,6 +16618,8 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-type-box-height">Medical EHR · Leave room for the accent and the tail in a surname</a>
+<a data-domain="shop" href="#shop-type-box-height">Online shop · Leave room for the tails in a gift code</a>
+<a data-domain="studio" href="#studio-type-box-height">Audio studio · Place the baseline inside a timeline marker</a>
 </div>
 </nav>
 </section>
@@ -16768,6 +16784,64 @@
 <a data-domain="ehr" href="#ehr-type-flush-left">Medical EHR · Reconcile a credit against the invoice</a>
 <a data-domain="shop" href="#shop-type-flush-left">Online shop · Give a refund two steady edges</a>
 <a data-domain="studio" href="#studio-type-flush-left">Audio studio · Line up the gain changes</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="type-case" data-domain="rail" data-rule="type-case" data-element="type" aria-labelledby="type-case-title">
+<a class="rule-id" href="rules.html#rule-type-case" aria-label="Rules by goal: type-case">type-case</a> <span class="kicker">Examples · <span class="product">Rail</span> · Type</span>
+<h2 id="type-case-title" tabindex="-1">Find the right half of a dividing train</h2>
+<p>A passenger in car 2 is going to Pine Bay. Should they move before the train reaches Lake Junction?</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-bar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#rail"/></svg>On board · Car 2</div>
+  <div class="ui-stack">
+    <span class="ui-label">Split</span>
+    <p style="line-height:1.5">This train divides at Lake Junction. The front goes to Mill End. Ride in the rear for Pine Bay.</p>
+  </div>
+  <div class="ui-grid">
+    <div class="ui-panel ui-stack"><b>Front</b><span>Cars 1–3</span></div>
+    <div class="ui-panel ui-stack"><b>Rear</b><span>Cars 4–6</span></div>
+  </div>
+</div></div><figcaption>Only the five-letter label SPLIT uses capitals throughout. The place names keep their initial capitals as the passenger matches Pine Bay to cars 4–6.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-bar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#rail"/></svg>On board · Car 2</div>
+  <div class="ui-stack">
+    <span class="ui-label">Split</span>
+    <p style="line-height:1.5;text-transform:uppercase">This train divides at Lake Junction. The front goes to Mill End. Ride in the rear for Pine Bay.</p>
+  </div>
+  <div class="ui-grid">
+    <div class="ui-panel ui-stack"><b>Front</b><span>Cars 1–3</span></div>
+    <div class="ui-panel ui-stack"><b>Rear</b><span>Cars 4–6</span></div>
+  </div>
+</div></div><figcaption>The whole notice now looks like the label, and capitals no longer pick out station names. Check how often riders stay in car 2 by mistake.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">Reserve all-caps styling for short labels. Use mixed case for prose in scripts with case.</p>
+<p class="rule-goal"><strong>Goal:</strong> Recognise the task and its most important information</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-review">Review</a>: Count all-caps prose passages in cased scripts and record the longest all-caps label in grapheme clusters.</p>
+<p><strong>One way to fix it:</strong> Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-hierarchy">Hierarchy</a>, <a href="#principle-legibility">Legibility</a></p>
+<p><button class="rule" type="button" data-rule="type-case">type-case</button> <span class="source-kind">Study + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-tinker-1963">tinker-1963</a>, <a href="#evidence-arditi-cho-2007">arditi-cho-2007</a></p>
+<div class="model">
+<p><strong>Record check:</strong> Reported passage and label case assignments match the planned set for eligible text.</p>
+<p><strong>Input:</strong> projection trace: plan and observations</p>
+<p><strong>Assumptions:</strong> Text IDs paired with case categories for the relevant scripts.</p>
+<p><strong>Still to check:</strong> Inspect rendered casing and assess label length in grapheme clusters.</p>
+<p><strong>Lean source:</strong> <a href="#lean-projection_exact">projection_exact</a> (DesignVerify.lean:1851)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-case">Medical EHR · Distinguish a saved note from a sent message</a>
+<a data-domain="shop" href="#shop-type-case">Online shop · Keep the small m in millilitres</a>
+<a data-domain="studio" href="#studio-type-case">Audio studio · Keep all caps for the SOLO label</a>
 </div>
 </nav>
 </section>
@@ -16963,7 +17037,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot.</p>
 <p><strong>One way to fix it:</strong> Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-unity">Unity</a></p>
-<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-legge-bigelow-2011">legge-bigelow-2011</a>, <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -17309,7 +17383,7 @@
 <p class="verification"><a href="#check-visual">Visual</a>: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.</p>
 <p><strong>One way to fix it:</strong> Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-alignment">Alignment</a>, <a href="#principle-balance">Balance</a></p>
-<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -17746,7 +17820,7 @@
 </nav>
 </section>
 <section class="lesson" id="color-polarity" data-domain="rail" data-rule="color-polarity" data-element="color" aria-labelledby="color-polarity-title">
-<span class="example-origin" id="studio-color-polarity"></span><a class="rule-id" href="rules.html#rule-color-polarity" aria-label="Rules by goal: color-polarity">color-polarity</a> <span class="kicker">Examples · <span class="product">Rail</span> · Color</span>
+<a class="rule-id" href="rules.html#rule-color-polarity" aria-label="Rules by goal: color-polarity">color-polarity</a> <span class="kicker">Examples · <span class="product">Rail</span> · Color</span>
 <h2 id="color-polarity-title" tabindex="-1">Give riders a light option</h2>
 <p>A passenger previews the next-stop display before an evening trip.</p>
 <div class="pair">
@@ -17799,6 +17873,7 @@
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-color-polarity">Medical EHR · Offer a light page for the handover log</a>
 <a data-domain="shop" href="#shop-color-polarity">Online shop · Offer a paper view of the receipt</a>
+<a data-domain="studio" href="#studio-color-polarity">Audio studio · Set the lyric monitor’s dark-theme ink</a>
 </div>
 </nav>
 </section>
@@ -18756,9 +18831,9 @@
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-ma-yuan-moonlight">ma-yuan-moonlight</a></p>
 <div class="model">
-<p><strong>Conditional claim:</strong> Unused area is nonnegative and normalized centroid displacement survives scaling and translation.</p>
+<p><strong>Conditional claim:</strong> Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Two disjoint contained boxes, positive total sample weight, positive extent and scale.</p>
+<p><strong>Assumptions:</strong> For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale.</p>
 <p><strong>Still to check:</strong> Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.</p>
 <p><strong>Lean source:</strong> <a href="#lean-inside_box_iff">inside_box_iff</a> (DesignVerify.lean:463), <a href="#lean-unused_area_conserved">unused_area_conserved</a> (DesignVerify.lean:496), <a href="#lean-centroid_bounds">centroid_bounds</a> (DesignVerify.lean:1099), <a href="#lean-centroid_displacement_invariant">centroid_displacement_invariant</a> (DesignVerify.lean:1143), <a href="#lean-centroid_reflection_pairs">centroid_reflection_pairs</a> (DesignVerify.lean:1177)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -21017,7 +21092,7 @@
 </div>
 <div class="references">
 <p class="basis-meta">must · Universal</p>
-<p class="rule-statement">For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.</p>
+<p class="rule-statement">For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.</p>
 <p class="rule-goal"><strong>Goal:</strong> Avoid hazardous flashes and control interruptions</p>
 <details class="basis">
 <summary>How to verify</summary>
@@ -21029,7 +21104,7 @@
 <div class="model">
 <p><strong>Record check:</strong> Reported item and control outcomes match the planned set for applicable motion and updates.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
-<p><strong>Assumptions:</strong> Items classified by start, duration and necessity with approved control choices per item.</p>
+<p><strong>Assumptions:</strong> Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item.</p>
 <p><strong>Still to check:</strong> Verify applicability and exercise pause, stop, hide or update frequency controls.</p>
 <p><strong>Lean source:</strong> <a href="#lean-projection_exact">projection_exact</a> (DesignVerify.lean:1851)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -22004,7 +22079,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-click-not-hover">state-click-not-hover</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported context states follow the approved path for the planned hover, focus, change or activation events.</p>
 <p><strong>Input:</strong> transition trace: plan and observations</p>
@@ -22279,7 +22354,7 @@
 <div class="model">
 <p><strong>Conditional claim:</strong> Retrieving details by overview keys restores the original rows in order.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Distinct retained keys and an unchanged source containing all details.</p>
+<p><strong>Assumptions:</strong> The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged.</p>
 <p><strong>Still to check:</strong> Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?</p>
 <p><strong>Lean source:</strong> <a href="#lean-overview_detail_exact">overview_detail_exact</a> (DesignVerify.lean:870)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -24171,7 +24246,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-permissions">state-permissions</button> <span class="source-kind">Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported denial or revocation messages and routes match the planned facts minus excluded disclosures.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -24819,9 +24894,9 @@
 <p class="verification"><a href="#check-review">Review</a>: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.</p>
 <p><strong>One way to fix it:</strong> Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
-<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported exposed value IDs equal the channel inventory minus those designated hidden for that state.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -25645,7 +25720,7 @@
 </div>
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
-<a data-domain="ehr" href="#ehr-state-accessible-authentication">Medical EHR · Offer a way past a memory question</a>
+<a data-domain="ehr" href="#ehr-state-accessible-authentication">Medical EHR · Verify identity without a memory question</a>
 <a data-domain="shop" href="#shop-state-accessible-authentication">Online shop · Accept a pasted code at Checkout</a>
 <a data-domain="studio" href="#studio-state-accessible-authentication">Audio studio · Offer device approval instead of a puzzle</a>
 </div>
@@ -25819,6 +25894,184 @@
 <a data-domain="ehr" href="#ehr-type-qualified-names">Medical EHR · Find Mira Bell on the chart list</a>
 <a data-domain="rail" href="#type-qualified-names">Rail · Find Kyoto in the station list</a>
 <a data-domain="studio" href="#studio-type-qualified-names">Audio studio · Find Nightfall in Mira’s drafts</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="shop-type-body-size" data-domain="shop" data-rule="type-body-size" data-element="type" aria-labelledby="shop-type-body-size-title">
+<a class="rule-id" href="rules.html#rule-type-body-size" aria-label="Rules by goal: type-body-size">type-body-size</a> <span class="kicker">Examples · <span class="product">Online shop</span> · Type</span>
+<h2 id="shop-type-body-size-title" tabindex="-1">Read the cutoff for cancelling a tea refill</h2>
+<p>A subscriber wants to cancel on Monday afternoon. The x-height estimates model Inter at 55 cm and 96 CSS px per inch, not the text on this screen.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-row"><b class="ui-title">Tea refill</b><span>$12 a month</span></div>
+  <p style="font-size:14px;line-height:1.5">Cancel by noon on Monday to stop this month’s box. After that, cancellation starts next month.</p>
+  <span class="ui-action">Manage subscription</span>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>Body · 14&nbsp;px</span><b>≈ 0.211°</b></div>
+    <span class="ui-sub">Local x-height target: 0.20°</span>
+  </div>
+</div></div><figcaption>The default 14 px body clears the target. Check the reading task separately: ask which box will still ship after a Monday afternoon cancellation.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-row"><b class="ui-title">Tea refill</b><span>$12 a month</span></div>
+  <p style="font-size:13px;line-height:1.5">Cancel by noon on Monday to stop this month’s box. After that, cancellation starts next month.</p>
+  <span class="ui-action">Manage subscription</span>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>Body · 13&nbsp;px</span><b>≈ 0.196°</b></div>
+    <span class="ui-sub">Local x-height target: 0.20°</span>
+  </div>
+</div></div><figcaption>At 13 px the estimate rounds to 0.20° at two decimal places but falls short of the target. Rounding before comparing would hide the shortfall.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">For body text, use a local target of at least 0.2° of x-height in the profile model: size_px &gt;= 0.2 / (degrees_per_css_px * x_height). Check actual reading separately.</p>
+<p class="rule-goal"><strong>Goal:</strong> Read ordinary text and tell similar characters apart</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-auto">Automated</a>: Record the body x-height in degrees from the profile’s CSS font size, x-height fraction and viewing geometry.</p>
+<p><strong>One way to fix it:</strong> Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
+<p><button class="rule" type="button" data-rule="type-body-size">type-body-size</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-visual-angle">visual-angle</a>, <a href="#evidence-legge-bigelow-2011">legge-bigelow-2011</a></p>
+<div class="model">
+<p><strong>Conditional claim:</strong> The body x-height angle meets its target exactly when the CSS size meets the derived floor.</p>
+<p><strong>Input:</strong> Profile settings</p>
+<p><strong>Assumptions:</strong> Positive sans x-height fraction and supplied degrees per CSS pixel.</p>
+<p><strong>Still to check:</strong> Physical viewing geometry, rendered glyphs and actual reading.</p>
+<p><strong>Lean source:</strong> <a href="#lean-angular_floor_exact">angular_floor_exact</a> (DesignVerify.lean:1263)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-body-size">Medical EHR · Read why the chart won’t save</a>
+<a data-domain="rail" href="#type-body-size">Rail · Size the x in exit</a>
+<a data-domain="studio" href="#studio-type-body-size">Audio studio · Let the singer read what gets replaced</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="shop-type-caps-size" data-domain="shop" data-rule="type-caps-size" data-element="type" aria-labelledby="shop-type-caps-size-title">
+<a class="rule-id" href="rules.html#rule-type-caps-size" aria-label="Rules by goal: type-caps-size">type-caps-size</a> <span class="kicker">Examples · <span class="product">Online shop</span> · Type</span>
+<h2 id="shop-type-caps-size-title" tabindex="-1">Check the inside width of a tray</h2>
+<p>Will a 28 cm insert fit? The cap heights below model Inter at 55 cm and 96 CSS px per inch. They aren’t measurements of the preview.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <b class="ui-title">Oak tray · Width</b>
+  <div class="ui-stack" style="text-align:center">
+    <div><span class="ui-label" style="font-size:12px">Inside</span> · <b>27&nbsp;cm</b></div>
+    <svg class="ui-plot" viewBox="0 0 240 84" role="img" aria-label="Tray cross-section. The upper measure spans the opening. The lower one includes both walls.">
+      <path d="M20 24h10v26h180V24h10v36H20Z" fill="var(--well)" stroke="currentColor" stroke-width="2"/>
+      <path d="M30 4v14m0-7h180m0-7v14M20 66v14m0-7h200m0-7v14" fill="none" stroke="var(--blue)" stroke-width="2"/>
+    </svg>
+    <div><span class="ui-label" style="font-size:12px">Outside</span> · <b>30&nbsp;cm</b></div>
+  </div>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>12&nbsp;px capitals</span><b>≈ 0.24°</b></div>
+    <span class="ui-sub">Local cap-height target: 0.20°</span>
+  </div>
+</div></div><figcaption>The capitals clear the target. Ask shoppers to read both labels and choose the relevant width. The 27 cm opening is too narrow.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <b class="ui-title">Oak tray · Width</b>
+  <div class="ui-stack" style="text-align:center">
+    <div><span class="ui-label" style="font-size:9px">Inside</span> · <b>27&nbsp;cm</b></div>
+    <svg class="ui-plot" viewBox="0 0 240 84" role="img" aria-label="Tray cross-section. The upper measure spans the opening. The lower one includes both walls.">
+      <path d="M20 24h10v26h180V24h10v36H20Z" fill="var(--well)" stroke="currentColor" stroke-width="2"/>
+      <path d="M30 4v14m0-7h180m0-7v14M20 66v14m0-7h200m0-7v14" fill="none" stroke="var(--blue)" stroke-width="2"/>
+    </svg>
+    <div><span class="ui-label" style="font-size:9px">Outside</span> · <b>30&nbsp;cm</b></div>
+  </div>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>9&nbsp;px capitals</span><b>≈ 0.18°</b></div>
+    <span class="ui-sub">Local cap-height target: 0.20°</span>
+  </div>
+</div></div><figcaption>At 9 px the labels fall below target while the numbers stay large. A buyer who reads only 30 cm could order a tray that won’t take the insert.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size.</p>
+<p class="rule-goal"><strong>Goal:</strong> Read ordinary text and tell similar characters apart</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-auto">Automated</a>: Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials.</p>
+<p><strong>One way to fix it:</strong> Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
+<p><button class="rule" type="button" data-rule="type-caps-size">type-caps-size</button> <span class="source-kind">Study + Derivation + Standard + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-visual-angle">visual-angle</a>, <a href="#evidence-font-metrics">font-metrics</a>, <a href="#evidence-arditi-cho-2007">arditi-cho-2007</a></p>
+<div class="model">
+<p><strong>Conditional claim:</strong> The cap-angle target is equivalent to the derived size floor for every configured uppercase role.</p>
+<p><strong>Input:</strong> Profile settings</p>
+<p><strong>Assumptions:</strong> Nonempty uppercase roles, positive sans cap fraction and supplied degrees per CSS pixel.</p>
+<p><strong>Still to check:</strong> Viewing geometry, rendered capitals and label recognition.</p>
+<p><strong>Lean source:</strong> <a href="#lean-angular_floor_exact">angular_floor_exact</a> (DesignVerify.lean:1263)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-caps-size">Medical EHR · Tell FILED from FAILED in the import log</a>
+<a data-domain="rail" href="#type-caps-size">Rail · Can you spot the car number?</a>
+<a data-domain="studio" href="#studio-type-caps-size">Audio studio · Distinguish PHONES from MASTER</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="shop-type-scale-step" data-domain="shop" data-rule="type-scale-step" data-element="type" aria-labelledby="shop-type-scale-step-title">
+<a class="rule-id" href="rules.html#rule-type-scale-step" aria-label="Rules by goal: type-scale-step">type-scale-step</a> <span class="kicker">Examples · <span class="product">Online shop</span> · Type</span>
+<h2 id="shop-type-scale-step-title" tabindex="-1">Tell the full price from one instalment</h2>
+<p>A shopper compares the Arc lamp with another shop’s offer. Both proposed price styles use mixed case and weight 700.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span>Arc lamp</span></div>
+  <div class="ui-stack" style="font-weight:700">
+    <div class="ui-row" style="font-size:20px"><span>Full price</span><span>$68</span></div>
+    <div class="ui-row" style="font-size:16px"><span>4 payments of</span><span>$17</span></div>
+  </div>
+  <div class="ui-panel ui-stack">
+    <b>20&nbsp;px ÷ 16&nbsp;px = 1.25×</b>
+    <span class="ui-sub">Local minimum: 1.125×</span>
+  </div>
+</div></div><figcaption>The 1.25× step gives the total more emphasis without changing the payment plan. Ask which price to compare across shops.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span>Arc lamp</span></div>
+  <div class="ui-stack" style="font-weight:700">
+    <div class="ui-row" style="font-size:16px"><span>Full price</span><span>$68</span></div>
+    <div class="ui-row" style="font-size:16px"><span>4 payments of</span><span>$17</span></div>
+  </div>
+  <div class="ui-panel ui-stack">
+    <b>16&nbsp;px ÷ 16&nbsp;px = 1×</b>
+    <span class="ui-sub">Local minimum: 1.125×</span>
+  </div>
+</div></div><figcaption>A tie counts as a 1× step, below the local minimum. Both prices now carry equal weight in the layout even though $17 covers only a quarter of the lamp.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them.</p>
+<p class="rule-goal"><strong>Goal:</strong> Recognise the task and its most important information</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-auto">Automated</a>: For each weight and case, divide adjacent sizes in ascending order (larger / smaller). Record the minimum, including ties.</p>
+<p><strong>One way to fix it:</strong> Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-hierarchy">Hierarchy</a></p>
+<p><button class="rule" type="button" data-rule="type-scale-step">type-scale-step</button> <span class="source-kind">Study + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-alexander-2018">alexander-2018</a>, <a href="#evidence-timpany-2018">timpany-2018</a></p>
+<div class="model">
+<p><strong>Conditional claim:</strong> A common positive scale factor preserves order; geometric steps above unity increase size.</p>
+<p><strong>Input:</strong> Abstract inputs only</p>
+<p><strong>Assumptions:</strong> Positive base sizes and a fixed multiplier repeated whole steps.</p>
+<p><strong>Still to check:</strong> Check adjacent profile ratios by weight and case. On the page, vary scale, weight or alignment one at a time and count how often readers mistake labels for headings or vice versa.</p>
+<p><strong>Lean source:</strong> <a href="#lean-type_scale_order">type_scale_order</a> (DesignVerify.lean:1012), <a href="#lean-type_step_grows">type_step_grows</a> (DesignVerify.lean:1016)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-scale-step">Medical EHR · Separate a routing request from its import stamp</a>
+<a data-domain="rail" href="#type-scale-step">Rail · Distinguish the destination from an intermediate stop</a>
+<a data-domain="studio" href="#studio-type-scale-step">Audio studio · Check both steps in the loop menu</a>
 </div>
 </nav>
 </section>
@@ -26235,7 +26488,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.</p>
 <p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-rhythm">Rhythm</a>, <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -26253,6 +26506,68 @@
 <a data-domain="ehr" href="#ehr-type-line-height">Medical EHR · Follow the instructions for a returned letter</a>
 <a data-domain="rail" href="#type-line-height">Rail · Fit line spacing to the task</a>
 <a data-domain="studio" href="#studio-type-line-height">Audio studio · Give export advice room without spreading out the controls</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="shop-type-box-height" data-domain="shop" data-rule="type-box-height" data-element="type" aria-labelledby="shop-type-box-height-title">
+<a class="rule-id" href="rules.html#rule-type-box-height" aria-label="Rules by goal: type-box-height">type-box-height</a> <span class="kicker">Examples · <span class="product">Online shop</span> · Type</span>
+<h2 id="shop-type-box-height-title" tabindex="-1">Leave room for the tails in a gift code</h2>
+<p>A shopper types a case-sensitive code at checkout. The height calculation uses the default profile’s JetBrains Mono metrics at 14 px, not the font in this preview.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><b>Gift credit</b><b>$24</b></div>
+    <span>Enter at checkout</span>
+    <div class="ui-mono" style="font-size:14px;line-height:20px;padding-block:2px;background:var(--surface);text-align:center">j7p4-q9</div>
+  </div>
+  <div class="ui-stack">
+    <div class="ui-row"><span>Ascent + descent</span><span>14.28 + 4.20&nbsp;px</span></div>
+    <div class="ui-row"><span>Padding</span><span>2 + 2&nbsp;px</span></div>
+    <div class="ui-row"><span>Model minimum</span><b>22.48&nbsp;px</b></div>
+    <div class="ui-row"><span>Code box</span><b>24&nbsp;px</b></div>
+  </div>
+</div></div><figcaption>A 20 px line plus padding leaves room for a baseline in the model. Inspect the actual dot over j and the tails of j, p and q before asking buyers to copy the code.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><b>Gift credit</b><b>$24</b></div>
+    <span>Enter at checkout</span>
+    <div class="ui-mono" style="font-size:14px;line-height:8px;padding-block:2px;background:var(--surface);text-align:center;overflow:hidden">j7p4-q9</div>
+  </div>
+  <div class="ui-stack">
+    <div class="ui-row"><span>Ascent + descent</span><span>14.28 + 4.20&nbsp;px</span></div>
+    <div class="ui-row"><span>Padding</span><span>2 + 2&nbsp;px</span></div>
+    <div class="ui-row"><span>Model minimum</span><b>22.48&nbsp;px</b></div>
+    <div class="ui-row"><span>Code box</span><b>12&nbsp;px</b></div>
+  </div>
+</div></div><figcaption>No baseline can fit the modelled ascent and descent into the 8 px left between the pads. Cropping the code here can hide the features a buyer needs to copy.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">must · Universal</p>
+<p class="rule-statement">Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.</p>
+<p class="rule-goal"><strong>Goal:</strong> Keep content and controls usable as text or the viewport changes</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-auto">Automated</a>: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.</p>
+<p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
+<p><button class="rule" type="button" data-rule="type-box-height">type-box-height</button> <span class="source-kind">Standard + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
+<div class="model">
+<p><strong>Conditional claim:</strong> The padded ascent and descent sum is the least height admitting a baseline.</p>
+<p><strong>Input:</strong> Profile settings</p>
+<p><strong>Assumptions:</strong> Profile role sizes paired with available face metrics and minimum padding in CSS px.</p>
+<p><strong>Still to check:</strong> Check actual face assignments, box heights and unclipped ink including marks and descenders.</p>
+<p><strong>Lean source:</strong> <a href="#lean-line_fit_baseline">line_fit_baseline</a> (DesignVerify.lean:1028), <a href="#lean-line_ink_nonoverlap">line_ink_nonoverlap</a> (DesignVerify.lean:1050)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-box-height">Medical EHR · Leave room for the accent and the tail in a surname</a>
+<a data-domain="rail" href="#type-box-height">Rail · Keep the bar above Ōmiya</a>
+<a data-domain="studio" href="#studio-type-box-height">Audio studio · Place the baseline inside a timeline marker</a>
 </div>
 </nav>
 </section>
@@ -26418,6 +26733,64 @@
 <a data-domain="ehr" href="#ehr-type-flush-left">Medical EHR · Reconcile a credit against the invoice</a>
 <a data-domain="rail" href="#type-flush-left">Rail · Align the receipt by its content</a>
 <a data-domain="studio" href="#studio-type-flush-left">Audio studio · Line up the gain changes</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="shop-type-case" data-domain="shop" data-rule="type-case" data-element="type" aria-labelledby="shop-type-case-title">
+<a class="rule-id" href="rules.html#rule-type-case" aria-label="Rules by goal: type-case">type-case</a> <span class="kicker">Examples · <span class="product">Online shop</span> · Type</span>
+<h2 id="shop-type-case-title" tabindex="-1">Keep the small m in millilitres</h2>
+<p>A shopper checks whether one pot of tea will fill both mugs in a set.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <b class="ui-title">Tea for two</b>
+  <div class="ui-line">
+    <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+    <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+  </div>
+  <div class="ui-panel ui-stack">
+    <span class="ui-label">Size</span>
+    <p style="line-height:1.5">The pot holds 600&nbsp;mL. That’s enough to fill two 300&nbsp;mL mugs.</p>
+  </div>
+</div></div><figcaption>The short label SIZE uses capitals. The description preserves mL for millilitres, so the shopper can compare the pot with each mug.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <b class="ui-title">Tea for two</b>
+  <div class="ui-line">
+    <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+    <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+  </div>
+  <div class="ui-panel ui-stack">
+    <span class="ui-label">Size</span>
+    <p style="line-height:1.5;text-transform:uppercase">The pot holds 600&nbsp;mL. That’s enough to fill two 300&nbsp;mL mugs.</p>
+  </div>
+</div></div><figcaption>Capitalising the whole paragraph displays ML instead of mL. In metric units, M means mega, not milli. The numbers still add up but the displayed capacities are wrong.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">Reserve all-caps styling for short labels. Use mixed case for prose in scripts with case.</p>
+<p class="rule-goal"><strong>Goal:</strong> Recognise the task and its most important information</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-review">Review</a>: Count all-caps prose passages in cased scripts and record the longest all-caps label in grapheme clusters.</p>
+<p><strong>One way to fix it:</strong> Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-hierarchy">Hierarchy</a>, <a href="#principle-legibility">Legibility</a></p>
+<p><button class="rule" type="button" data-rule="type-case">type-case</button> <span class="source-kind">Study + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-tinker-1963">tinker-1963</a>, <a href="#evidence-arditi-cho-2007">arditi-cho-2007</a></p>
+<div class="model">
+<p><strong>Record check:</strong> Reported passage and label case assignments match the planned set for eligible text.</p>
+<p><strong>Input:</strong> projection trace: plan and observations</p>
+<p><strong>Assumptions:</strong> Text IDs paired with case categories for the relevant scripts.</p>
+<p><strong>Still to check:</strong> Inspect rendered casing and assess label length in grapheme clusters.</p>
+<p><strong>Lean source:</strong> <a href="#lean-projection_exact">projection_exact</a> (DesignVerify.lean:1851)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-case">Medical EHR · Distinguish a saved note from a sent message</a>
+<a data-domain="rail" href="#type-case">Rail · Find the right half of a dividing train</a>
+<a data-domain="studio" href="#studio-type-case">Audio studio · Keep all caps for the SOLO label</a>
 </div>
 </nav>
 </section>
@@ -26589,7 +26962,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot.</p>
 <p><strong>One way to fix it:</strong> Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-unity">Unity</a></p>
-<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-legge-bigelow-2011">legge-bigelow-2011</a>, <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -26916,7 +27289,7 @@
 <p class="verification"><a href="#check-visual">Visual</a>: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.</p>
 <p><strong>One way to fix it:</strong> Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-alignment">Alignment</a>, <a href="#principle-balance">Balance</a></p>
-<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -27420,6 +27793,7 @@
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-color-polarity">Medical EHR · Offer a light page for the handover log</a>
 <a data-domain="rail" href="#color-polarity">Rail · Give riders a light option</a>
+<a data-domain="studio" href="#studio-color-polarity">Audio studio · Set the lyric monitor’s dark-theme ink</a>
 </div>
 </nav>
 </section>
@@ -28390,9 +28764,9 @@
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-ma-yuan-moonlight">ma-yuan-moonlight</a></p>
 <div class="model">
-<p><strong>Conditional claim:</strong> Unused area is nonnegative and normalized centroid displacement survives scaling and translation.</p>
+<p><strong>Conditional claim:</strong> Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Two disjoint contained boxes, positive total sample weight, positive extent and scale.</p>
+<p><strong>Assumptions:</strong> For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale.</p>
 <p><strong>Still to check:</strong> Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.</p>
 <p><strong>Lean source:</strong> <a href="#lean-inside_box_iff">inside_box_iff</a> (DesignVerify.lean:463), <a href="#lean-unused_area_conserved">unused_area_conserved</a> (DesignVerify.lean:496), <a href="#lean-centroid_bounds">centroid_bounds</a> (DesignVerify.lean:1099), <a href="#lean-centroid_displacement_invariant">centroid_displacement_invariant</a> (DesignVerify.lean:1143), <a href="#lean-centroid_reflection_pairs">centroid_reflection_pairs</a> (DesignVerify.lean:1177)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -30325,7 +30699,7 @@
 </div>
 <div class="references">
 <p class="basis-meta">must · Universal</p>
-<p class="rule-statement">For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.</p>
+<p class="rule-statement">For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.</p>
 <p class="rule-goal"><strong>Goal:</strong> Avoid hazardous flashes and control interruptions</p>
 <details class="basis">
 <summary>How to verify</summary>
@@ -30337,7 +30711,7 @@
 <div class="model">
 <p><strong>Record check:</strong> Reported item and control outcomes match the planned set for applicable motion and updates.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
-<p><strong>Assumptions:</strong> Items classified by start, duration and necessity with approved control choices per item.</p>
+<p><strong>Assumptions:</strong> Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item.</p>
 <p><strong>Still to check:</strong> Verify applicability and exercise pause, stop, hide or update frequency controls.</p>
 <p><strong>Lean source:</strong> <a href="#lean-projection_exact">projection_exact</a> (DesignVerify.lean:1851)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -31230,7 +31604,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-click-not-hover">state-click-not-hover</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported context states follow the approved path for the planned hover, focus, change or activation events.</p>
 <p><strong>Input:</strong> transition trace: plan and observations</p>
@@ -31429,7 +31803,7 @@
 <div class="model">
 <p><strong>Conditional claim:</strong> Retrieving details by overview keys restores the original rows in order.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Distinct retained keys and an unchanged source containing all details.</p>
+<p><strong>Assumptions:</strong> The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged.</p>
 <p><strong>Still to check:</strong> Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?</p>
 <p><strong>Lean source:</strong> <a href="#lean-overview_detail_exact">overview_detail_exact</a> (DesignVerify.lean:870)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -33061,7 +33435,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-permissions">state-permissions</button> <span class="source-kind">Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported denial or revocation messages and routes match the planned facts minus excluded disclosures.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -33590,9 +33964,9 @@
 <p class="verification"><a href="#check-review">Review</a>: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.</p>
 <p><strong>One way to fix it:</strong> Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
-<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported exposed value IDs equal the channel inventory minus those designated hidden for that state.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -34346,7 +34720,7 @@
 </div>
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
-<a data-domain="ehr" href="#ehr-state-accessible-authentication">Medical EHR · Offer a way past a memory question</a>
+<a data-domain="ehr" href="#ehr-state-accessible-authentication">Medical EHR · Verify identity without a memory question</a>
 <a data-domain="rail" href="#state-accessible-authentication">Rail · Allow paste at the second step</a>
 <a data-domain="studio" href="#studio-state-accessible-authentication">Audio studio · Offer device approval instead of a puzzle</a>
 </div>
@@ -34557,6 +34931,7 @@
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-type-body-size">Medical EHR · Read why the chart won’t save</a>
 <a data-domain="rail" href="#type-body-size">Rail · Size the x in exit</a>
+<a data-domain="shop" href="#shop-type-body-size">Online shop · Read the cutoff for cancelling a tea refill</a>
 </div>
 </nav>
 </section>
@@ -34597,7 +34972,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials.</p>
 <p><strong>One way to fix it:</strong> Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-caps-size">type-caps-size</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-caps-size">type-caps-size</button> <span class="source-kind">Study + Derivation + Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-visual-angle">visual-angle</a>, <a href="#evidence-font-metrics">font-metrics</a>, <a href="#evidence-arditi-cho-2007">arditi-cho-2007</a></p>
 <div class="model">
@@ -34614,6 +34989,69 @@
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-type-caps-size">Medical EHR · Tell FILED from FAILED in the import log</a>
 <a data-domain="rail" href="#type-caps-size">Rail · Can you spot the car number?</a>
+<a data-domain="shop" href="#shop-type-caps-size">Online shop · Check the inside width of a tray</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="studio-type-scale-step" data-domain="studio" data-rule="type-scale-step" data-element="type" aria-labelledby="studio-type-scale-step-title">
+<a class="rule-id" href="rules.html#rule-type-scale-step" aria-label="Rules by goal: type-scale-step">type-scale-step</a> <span class="kicker">Examples · <span class="product">Audio studio</span> · Type</span>
+<h2 id="studio-type-scale-step-title" tabindex="-1">Check both steps in the loop menu</h2>
+<p>A singer wants to loop a verse, not the whole song or just the pickup. The proposed song, section and cue styles all use weight 700 and mixed case.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-row ui-sub"><span>Loop range</span><span>Duration</span></div>
+  <div class="ui-list">
+    <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">3:20</span></div>
+    <div class="ui-row"><b style="font-size:20px">Second verse</b><span class="ui-mono">0:32</span></div>
+    <div class="ui-row"><b style="font-size:16px">Vocal pickup</b><span class="ui-mono">0:04</span></div>
+  </div>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>24 ÷ 20</span><b>1.2×</b></div>
+    <div class="ui-row"><span>20 ÷ 16</span><b>1.25×</b></div>
+    <span class="ui-sub">Sizes in px · Minimum 1.125×</span>
+  </div>
+</div></div><figcaption>Both neighbouring steps clear the local minimum. Check whether the singer can pick the 32-second section by name without relying on its duration.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-row ui-sub"><span>Loop range</span><span>Duration</span></div>
+  <div class="ui-list">
+    <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">3:20</span></div>
+    <div class="ui-row"><b style="font-size:22px">Second verse</b><span class="ui-mono">0:32</span></div>
+    <div class="ui-row"><b style="font-size:16px">Vocal pickup</b><span class="ui-mono">0:04</span></div>
+  </div>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>24 ÷ 22</span><b>≈ 1.091×</b></div>
+    <div class="ui-row"><span>22 ÷ 16</span><b>1.375×</b></div>
+    <span class="ui-sub">Sizes in px · Minimum 1.125×</span>
+  </div>
+</div></div><figcaption>Comparing only 24 to 16 gives 1.5× in both designs. That hides the short step between the song and the enlarged verse.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them.</p>
+<p class="rule-goal"><strong>Goal:</strong> Recognise the task and its most important information</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-auto">Automated</a>: For each weight and case, divide adjacent sizes in ascending order (larger / smaller). Record the minimum, including ties.</p>
+<p><strong>One way to fix it:</strong> Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-hierarchy">Hierarchy</a></p>
+<p><button class="rule" type="button" data-rule="type-scale-step">type-scale-step</button> <span class="source-kind">Study + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-alexander-2018">alexander-2018</a>, <a href="#evidence-timpany-2018">timpany-2018</a></p>
+<div class="model">
+<p><strong>Conditional claim:</strong> A common positive scale factor preserves order; geometric steps above unity increase size.</p>
+<p><strong>Input:</strong> Abstract inputs only</p>
+<p><strong>Assumptions:</strong> Positive base sizes and a fixed multiplier repeated whole steps.</p>
+<p><strong>Still to check:</strong> Check adjacent profile ratios by weight and case. On the page, vary scale, weight or alignment one at a time and count how often readers mistake labels for headings or vice versa.</p>
+<p><strong>Lean source:</strong> <a href="#lean-type_scale_order">type_scale_order</a> (DesignVerify.lean:1012), <a href="#lean-type_step_grows">type_step_grows</a> (DesignVerify.lean:1016)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-scale-step">Medical EHR · Separate a routing request from its import stamp</a>
+<a data-domain="rail" href="#type-scale-step">Rail · Distinguish the destination from an intermediate stop</a>
+<a data-domain="shop" href="#shop-type-scale-step">Online shop · Tell the full price from one instalment</a>
 </div>
 </nav>
 </section>
@@ -35028,7 +35466,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.</p>
 <p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-rhythm">Rhythm</a>, <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
-<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-line-height">type-line-height</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -35046,6 +35484,70 @@
 <a data-domain="ehr" href="#ehr-type-line-height">Medical EHR · Follow the instructions for a returned letter</a>
 <a data-domain="rail" href="#type-line-height">Rail · Fit line spacing to the task</a>
 <a data-domain="shop" href="#shop-type-line-height">Online shop · Set a rhythm for the care guide</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="studio-type-box-height" data-domain="studio" data-rule="type-box-height" data-element="type" aria-labelledby="studio-type-box-height-title">
+<a class="rule-id" href="rules.html#rule-type-box-height" aria-label="Rules by goal: type-box-height">type-box-height</a> <span class="kicker">Examples · <span class="product">Audio studio</span> · Type</span>
+<h2 id="studio-type-box-height-title" tabindex="-1">Place the baseline inside a timeline marker</h2>
+<p>The Bridge marker has a 28 px lane with 2 px reserved at each edge. Dashed lines mark the padded limits. The bracket models 16 px Inter, not the ink in the drawing.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-row"><b>Nightfall</b><span>Bar 17</span></div>
+  <svg class="ui-plot" viewBox="0 0 240 108" role="img" aria-label="Bridge cue. The modelled ascent and descent both fit between the dashed limits, 2 to 26 pixels down the lane.">
+    <rect x="2" y="8" width="236" height="84" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M2 14H238M2 86H238" stroke="currentColor" stroke-dasharray="4 4"/>
+    <path d="M8 68H230" stroke="var(--blue)" stroke-width="2"/>
+    <text x="12" y="68" font-size="48" font-weight="700" fill="currentColor">Bridge</text>
+    <path d="M205 21.5h12v58.08h-12" fill="none" stroke="var(--blue)" stroke-width="3"/>
+  </svg>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>Baseline from top</span><b>20&nbsp;px</b></div>
+    <div class="ui-row"><span>Model span</span><span>4.50–23.86&nbsp;px</span></div>
+  </div>
+</div></div><figcaption>At 20 px down, the 15.50 px ascent and 3.86 px descent fit between 2 and 26 px. Still inspect the rendered g against the lower limit.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-row"><b>Nightfall</b><span>Bar 17</span></div>
+  <svg class="ui-plot" viewBox="0 0 240 108" role="img" aria-label="Bridge cue. The baseline is below the lower padded limit. The bracket extends past the bottom edge of the lane.">
+    <rect x="2" y="8" width="236" height="84" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M2 14H238M2 86H238" stroke="currentColor" stroke-dasharray="4 4"/>
+    <path d="M8 89H230" stroke="var(--blue)" stroke-width="2"/>
+    <text x="12" y="89" font-size="48" font-weight="700" fill="currentColor">Bridge</text>
+    <path d="M205 42.5h12v58.08h-12" fill="none" stroke="var(--blue)" stroke-width="3"/>
+  </svg>
+  <div class="ui-panel ui-stack">
+    <div class="ui-row"><span>Baseline from top</span><b>27&nbsp;px</b></div>
+    <div class="ui-row"><span>Model span</span><span>11.50–30.86&nbsp;px</span></div>
+  </div>
+</div></div><figcaption>The lane is tall enough, but moving the baseline down 7 px puts the modelled bottom past the 28 px edge. Clipping to the lane could cut off the tail of g.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">must · Universal</p>
+<p class="rule-statement">Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.</p>
+<p class="rule-goal"><strong>Goal:</strong> Keep content and controls usable as text or the viewport changes</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-auto">Automated</a>: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.</p>
+<p><strong>One way to fix it:</strong> Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-legibility">Legibility</a></p>
+<p><button class="rule" type="button" data-rule="type-box-height">type-box-height</button> <span class="source-kind">Standard + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
+<div class="model">
+<p><strong>Conditional claim:</strong> The padded ascent and descent sum is the least height admitting a baseline.</p>
+<p><strong>Input:</strong> Profile settings</p>
+<p><strong>Assumptions:</strong> Profile role sizes paired with available face metrics and minimum padding in CSS px.</p>
+<p><strong>Still to check:</strong> Check actual face assignments, box heights and unclipped ink including marks and descenders.</p>
+<p><strong>Lean source:</strong> <a href="#lean-line_fit_baseline">line_fit_baseline</a> (DesignVerify.lean:1028), <a href="#lean-line_ink_nonoverlap">line_ink_nonoverlap</a> (DesignVerify.lean:1050)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-type-box-height">Medical EHR · Leave room for the accent and the tail in a surname</a>
+<a data-domain="rail" href="#type-box-height">Rail · Keep the bar above Ōmiya</a>
+<a data-domain="shop" href="#shop-type-box-height">Online shop · Leave room for the tails in a gift code</a>
 </div>
 </nav>
 </section>
@@ -35217,7 +35719,7 @@
 </nav>
 </section>
 <section class="lesson" id="studio-type-case" data-domain="studio" data-rule="type-case" data-element="type" aria-labelledby="studio-type-case-title">
-<span class="example-origin" id="type-case"></span><span class="example-origin" id="shop-type-case"></span><a class="rule-id" href="rules.html#rule-type-case" aria-label="Rules by goal: type-case">type-case</a> <span class="kicker">Examples · <span class="product">Audio studio</span> · Type</span>
+<a class="rule-id" href="rules.html#rule-type-case" aria-label="Rules by goal: type-case">type-case</a> <span class="kicker">Examples · <span class="product">Audio studio</span> · Type</span>
 <h2 id="studio-type-case-title" tabindex="-1">Keep all caps for the SOLO label</h2>
 <p>A collaborator hears only Guitar. Where the script has case, Studio’s local policy reserves all caps for short labels.</p>
 <div class="pair">
@@ -35259,6 +35761,8 @@
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-type-case">Medical EHR · Distinguish a saved note from a sent message</a>
+<a data-domain="rail" href="#type-case">Rail · Find the right half of a dividing train</a>
+<a data-domain="shop" href="#shop-type-case">Online shop · Keep the small m in millilitres</a>
 </div>
 </nav>
 </section>
@@ -35424,7 +35928,7 @@
 <p class="verification"><a href="#check-auto">Automated</a>: Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot.</p>
 <p><strong>One way to fix it:</strong> Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-proportion">Proportion</a>, <a href="#principle-unity">Unity</a></p>
-<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-mono-scale">type-mono-scale</button> <span class="source-kind">Study + Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-legge-bigelow-2011">legge-bigelow-2011</a>, <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -35757,7 +36261,7 @@
 <p class="verification"><a href="#check-visual">Visual</a>: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.</p>
 <p><strong>One way to fix it:</strong> Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-alignment">Alignment</a>, <a href="#principle-balance">Balance</a></p>
-<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Derivation + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="type-optical-centre">type-optical-centre</button> <span class="source-kind">Standard + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-font-metrics">font-metrics</a></p>
 <div class="model">
@@ -36164,6 +36668,74 @@
 <a data-domain="rail" href="#color-contrast">Rail · Check the colours after blending</a>
 <a data-domain="shop" href="#shop-color-contrast">Online shop · Keep the wrapping fee in sight</a>
 <a data-domain="shop" href="#shop-color-contrast--rounding">Online shop · Check contrast before rounding</a>
+</div>
+</nav>
+</section>
+<section class="lesson" id="studio-color-polarity" data-domain="studio" data-rule="color-polarity" data-element="color" aria-labelledby="studio-color-polarity-title">
+<a class="rule-id" href="rules.html#rule-color-polarity" aria-label="Rules by goal: color-polarity">color-polarity</a> <span class="kicker">Examples · <span class="product">Audio studio</span> · Color</span>
+<h2 id="studio-color-polarity-title" tabindex="-1">Set the lyric monitor’s dark-theme ink</h2>
+<p>A singer previews the first line of a verse. Both designs offer Light. The scale shows the relative luminance of the specified dark-theme text, not the monitor’s brightness.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-line"><span class="ui-toggle">Light</span><span class="ui-toggle is-on">✓ Dark</span></div>
+  <div class="ui-panel ui-stack" style="background:#111216;color:#e6eaf0">
+    <span>Verse 2 · Bar 33</span>
+    <b style="font-size:22px;line-height:1.25">Now the river<br>runs so slow</b>
+  </div>
+  <div class="ui-stack">
+    <div class="ui-row"><span>Ink · #E6EAF0</span><b>≈ 0.82</b></div>
+    <svg class="ui-plot" viewBox="0 0 220 28" role="img" aria-label="The ink marker at 0.82 is inside the outlined target band.">
+      <path d="M10 8v12m0-6h200m0-6v12" fill="none" stroke="currentColor"/>
+      <rect x="150" y="5" width="40" height="18" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M174 1v26" stroke="var(--blue)" stroke-width="4"/>
+    </svg>
+    <span class="ui-sub">Box: 0.7–0.9 on a 0–1 scale</span>
+  </div>
+</div></div><figcaption>The default ink falls inside the local band. Try both themes in the booth and ask the singer to read the line from the microphone.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-line"><span class="ui-toggle">Light</span><span class="ui-toggle is-on">✓ Dark</span></div>
+  <div class="ui-panel ui-stack" style="background:#111216;color:#bcbcbc">
+    <span>Verse 2 · Bar 33</span>
+    <b style="font-size:22px;line-height:1.25">Now the river<br>runs so slow</b>
+  </div>
+  <div class="ui-stack">
+    <div class="ui-row"><span>Ink · #BCBCBC</span><b>≈ 0.50</b></div>
+    <svg class="ui-plot" viewBox="0 0 220 28" role="img" aria-label="The ink marker at 0.50 is below the outlined target band.">
+      <path d="M10 8v12m0-6h200m0-6v12" fill="none" stroke="currentColor"/>
+      <rect x="150" y="5" width="40" height="18" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M110.6 1v26" stroke="var(--blue)" stroke-width="4"/>
+    </svg>
+    <span class="ui-sub">Box: 0.7–0.9 on a 0–1 scale</span>
+  </div>
+</div></div><figcaption>This grey still exceeds 4.5:1 contrast on #111216, but its luminance falls below the studio’s target. A contrast check alone would miss that difference.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">Offer a light theme. For the dark theme, use a local target of 0.7-0.9 for primary ink relative luminance.</p>
+<p class="rule-goal"><strong>Goal:</strong> Recognise the same states across themes</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-auto">Automated</a>: Record light theme availability and the minimum and maximum relative luminance of dark theme primary ink.</p>
+<p><strong>One way to fix it:</strong> Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-contrast">Contrast</a>, <a href="#principle-legibility">Legibility</a></p>
+<p><button class="rule" type="button" data-rule="color-polarity">color-polarity</button> <span class="source-kind">Study + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-piepenbrock-2014">piepenbrock-2014</a></p>
+<div class="model">
+<p><strong>Conditional claim:</strong> Dark ink within the target band by a given margin stays in range under deviations up to that margin.</p>
+<p><strong>Input:</strong> Profile settings</p>
+<p><strong>Assumptions:</strong> Validated palettes and supplied dark ink luminance; the profile tests the inclusive band.</p>
+<p><strong>Still to check:</strong> Light theme availability, actual compositing and user preference.</p>
+<p><strong>Lean source:</strong> <a href="#lean-polarity_margin">polarity_margin</a> (DesignVerify.lean:1383)</p>
+<p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
+</div>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="ehr" href="#ehr-color-polarity">Medical EHR · Offer a light page for the handover log</a>
+<a data-domain="rail" href="#color-polarity">Rail · Give riders a light option</a>
+<a data-domain="shop" href="#shop-color-polarity">Online shop · Offer a paper view of the receipt</a>
 </div>
 </nav>
 </section>
@@ -37186,9 +37758,9 @@
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
 <p><strong>Rule sources:</strong> <a href="#evidence-ma-yuan-moonlight">ma-yuan-moonlight</a></p>
 <div class="model">
-<p><strong>Conditional claim:</strong> Unused area is nonnegative and normalized centroid displacement survives scaling and translation.</p>
+<p><strong>Conditional claim:</strong> Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Two disjoint contained boxes, positive total sample weight, positive extent and scale.</p>
+<p><strong>Assumptions:</strong> For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale.</p>
 <p><strong>Still to check:</strong> Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.</p>
 <p><strong>Lean source:</strong> <a href="#lean-inside_box_iff">inside_box_iff</a> (DesignVerify.lean:463), <a href="#lean-unused_area_conserved">unused_area_conserved</a> (DesignVerify.lean:496), <a href="#lean-centroid_bounds">centroid_bounds</a> (DesignVerify.lean:1099), <a href="#lean-centroid_displacement_invariant">centroid_displacement_invariant</a> (DesignVerify.lean:1143), <a href="#lean-centroid_reflection_pairs">centroid_reflection_pairs</a> (DesignVerify.lean:1177)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -39217,7 +39789,7 @@
 </div>
 <div class="references">
 <p class="basis-meta">must · Universal</p>
-<p class="rule-statement">For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.</p>
+<p class="rule-statement">For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.</p>
 <p class="rule-goal"><strong>Goal:</strong> Avoid hazardous flashes and control interruptions</p>
 <details class="basis">
 <summary>How to verify</summary>
@@ -39229,7 +39801,7 @@
 <div class="model">
 <p><strong>Record check:</strong> Reported item and control outcomes match the planned set for applicable motion and updates.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
-<p><strong>Assumptions:</strong> Items classified by start, duration and necessity with approved control choices per item.</p>
+<p><strong>Assumptions:</strong> Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item.</p>
 <p><strong>Still to check:</strong> Verify applicability and exercise pause, stop, hide or update frequency controls.</p>
 <p><strong>Lean source:</strong> <a href="#lean-projection_exact">projection_exact</a> (DesignVerify.lean:1851)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -40081,7 +40653,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-click-not-hover">state-click-not-hover</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-wcag-3.2.1">wcag-3.2.1</a>, <a href="#evidence-wcag-3.2.2">wcag-3.2.2</a>, <a href="#evidence-error-taxonomy">error-taxonomy</a>, <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported context states follow the approved path for the planned hover, focus, change or activation events.</p>
 <p><strong>Input:</strong> transition trace: plan and observations</p>
@@ -40288,7 +40860,7 @@
 <div class="model">
 <p><strong>Conditional claim:</strong> Retrieving details by overview keys restores the original rows in order.</p>
 <p><strong>Input:</strong> Abstract inputs only</p>
-<p><strong>Assumptions:</strong> Distinct retained keys and an unchanged source containing all details.</p>
+<p><strong>Assumptions:</strong> The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged.</p>
 <p><strong>Still to check:</strong> Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?</p>
 <p><strong>Lean source:</strong> <a href="#lean-overview_detail_exact">overview_detail_exact</a> (DesignVerify.lean:870)</p>
 <p>Lean checks the model under these assumptions. It does not verify the product or what people perceive.</p>
@@ -41931,7 +42503,7 @@
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-permissions">state-permissions</button> <span class="source-kind">Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-wcag-2.1.1">wcag-2.1.1</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported denial or revocation messages and routes match the planned facts minus excluded disclosures.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -42439,9 +43011,9 @@
 <p class="verification"><a href="#check-review">Review</a>: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.</p>
 <p><strong>One way to fix it:</strong> Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a>, <a href="#principle-predictability">Predictability</a></p>
-<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<p><button class="rule" type="button" data-rule="state-sensitive-data">state-sensitive-data</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-gdpr-consent">gdpr-consent</a>, <a href="#evidence-edpb-consent">edpb-consent</a>, <a href="#evidence-icpen-gpen-2024">icpen-gpen-2024</a></p>
 <div class="model">
 <p><strong>Record check:</strong> Reported exposed value IDs equal the channel inventory minus those designated hidden for that state.</p>
 <p><strong>Input:</strong> projection trace: plan and observations</p>
@@ -43177,7 +43749,7 @@
 </div>
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
-<a data-domain="ehr" href="#ehr-state-accessible-authentication">Medical EHR · Offer a way past a memory question</a>
+<a data-domain="ehr" href="#ehr-state-accessible-authentication">Medical EHR · Verify identity without a memory question</a>
 <a data-domain="rail" href="#state-accessible-authentication">Rail · Allow paste at the second step</a>
 <a data-domain="shop" href="#shop-state-accessible-authentication">Online shop · Accept a pasted code at Checkout</a>
 </div>
@@ -43498,9 +44070,9 @@
 <article class="reference">
 <span class="kicker">Study</span>
 <h2 id="evidence-return-sweep" tabindex="-1">return-sweep</h2>
-<p>Readers&#x27; eye movements back to the next line fell short more often with longer lines and less often with larger letters in the tested conditions.</p>
-<p><strong>Limits:</strong> Does not establish an optimal character count, margin alignment or line height.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://pubmed.ncbi.nlm.nih.gov/33652273/" rel="noreferrer">Vasilev et al. (2021)</a></span></p>
+<p>When readers moved to the next line, they made corrective leftward eye movements more often after longer lines and less often with larger letters. With larger letters their eyes initially landed farther to the right of the line start.</p>
+<p><strong>Limits:</strong> An under-sweep required both falling short of the line start and a subsequent leftward eye movement. The study does not establish an optimal character count, margin alignment or line height.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://pubmed.ncbi.nlm.nih.gov/33652273/" rel="noreferrer">Vasilev et al. (2021), Vision Research</a>, <a href="https://eprints.bournemouth.ac.uk/33005/13/1911.00716%20%282%29.pdf#page=17" rel="noreferrer">manuscript, §2.5 and Table 2</a></span></p>
 </article>
 <article class="reference">
 <span class="kicker">Study</span>
@@ -43601,11 +44173,11 @@
 <p><strong>Source:</strong> <span class="citation">Rasterisation geometry</span></p>
 </article>
 <article class="reference">
-<span class="kicker">Derivation</span>
+<span class="kicker">Standard</span>
 <h2 id="evidence-font-metrics" tabindex="-1">font-metrics</h2>
-<p>Typographic ascent, descent and line gap describe recommended line spacing. Cap height and x-height describe letter heights relative to the baseline.</p>
-<p><strong>Limits:</strong> These metrics are font-specific, not bounds on all rendered ink, diacritics or fallback glyphs.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://learn.microsoft.com/en-us/typography/opentype/spec/os2" rel="noreferrer">OpenType OS/2 metrics</a></span></p>
+<p>OpenType recommends combining the typographic ascender, descender and line gap for default line spacing. Its x-height and cap-height fields give approximate heights above the baseline for non-ascending lowercase letters and capitals respectively.</p>
+<p><strong>Limits:</strong> These font metrics do not bound all rendered ink, diacritics or fallback glyphs. OpenType does not prescribe the profile’s padding or line-height ratios.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://learn.microsoft.com/en-us/typography/opentype/spec/os2#stypoascender" rel="noreferrer">OpenType 1.9.1, OS/2 table, sTypoAscender, sTypoDescender, sTypoLineGap, sxHeight and sCapHeight</a></span></p>
 </article>
 <article class="reference">
 <span class="kicker">Heuristic</span>
@@ -43834,16 +44406,23 @@
 <article class="reference">
 <span class="kicker">Study</span>
 <h2 id="evidence-icpen-gpen-2024" tabindex="-1">icpen-gpen-2024</h2>
-<p>Among auto-renewal sellers reviewed by ICPEN, 70% omitted cancellation steps during enrolment. GPEN reviewers found hidden deletion routes, repeated prompts to reconsider and demands for more data to delete an account than to create it.</p>
+<p>Among auto-renewal sellers reviewed by ICPEN, 70% did not explain how to cancel during enrolment. GPEN reviewers had difficulty finding or using account deletion options. They also encountered repeated prompts to reconsider and demands for more personal data to delete an account than to create it.</p>
 <p><strong>Limits:</strong> Coordinated sweeps of selected services: 642 subscription traders and 1,010 website or app reviews respectively. Observations, not population estimates, causal effects or findings of illegality.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://icpen.org/sites/default/files/2024-07/Public%20Report%20ICPEN%20Dark%20Patterns%20Sweep.pdf" rel="noreferrer">ICPEN (2024), subscription sweep, pp. 2–3</a>; <a href="https://www.privacyenforcement.net/system/files/2024-07/GPEN%20Sweep%202024%20-%20%27Deceptive%20Design%20Patterns%27_0.pdf" rel="noreferrer">GPEN (2024), deceptive design sweep, indicators 3–5</a></span></p>
 </article>
 <article class="reference">
+<span class="kicker">Standard</span>
+<h2 id="evidence-gdpr-consent" tabindex="-1">gdpr-consent</h2>
+<p>EU GDPR consent must be freely given, specific, informed and unambiguous, expressed by a statement or clear affirmative action. Before people give consent, inform them of their right to withdraw it at any time. Withdrawal must be as easy as giving consent. Limit personal data to what is necessary for the purposes of processing.</p>
+<p><strong>Limits:</strong> Withdrawal leaves prior lawful processing intact. Stop processing based on the withdrawn consent. Erase the affected data without undue delay if no other legal ground for processing exists, except to the extent processing is necessary under Article 17(3).</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng" rel="noreferrer">EU GDPR, Articles 4(11), 5(1)(c), 6(1)(a), 7(3), 17(1)(b) and 17(3)</a></span></p>
+</article>
+<article class="reference">
 <span class="kicker">Heuristic</span>
 <h2 id="evidence-edpb-consent" tabindex="-1">edpb-consent</h2>
-<p>Before asking for EU GDPR consent, explain that people can withdraw it at any time. Seek an informed affirmative choice by purpose and minimise the data used to record it. Make withdrawal as easy as consent. On withdrawal, stop the affected use. Erase the personal data without undue delay if no other lawful ground or Article 17(3) exception applies.</p>
-<p><strong>Limits:</strong> Withdrawal does not invalidate earlier lawful use. Check independent grounds for any retention. The EDPB’s closure examples concern social media, not universal rules for clicks, timing or receipts.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng" rel="noreferrer">EU GDPR, Articles 7(3), 17(1)(b) and 17(3)</a>; <a href="https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf" rel="noreferrer">EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 64, 81–90, 106 and 113–120</a>; <a href="https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf" rel="noreferrer">EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61</a></span></p>
+<p>The EDPB calls for separate choices for distinct purposes, rejects ordinary scrolling as consent and advises collecting only what is needed to demonstrate consent. Where a service obtains consent through its own electronic interface, the EDPB expects withdrawal through that interface.</p>
+<p><strong>Limits:</strong> Regulatory guidance on applying the GDPR. The EDPB’s social media examples flag hidden deletion routes, missing retention information, preselected pauses and forced surveys. They do not set universal click counts, time limits or receipt requirements.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf" rel="noreferrer">EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 84–86, 106 and 113–120</a>; <a href="https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf" rel="noreferrer">EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61</a></span></p>
 </article>
 <article class="reference">
 <span class="kicker">Study</span>
@@ -44121,9 +44700,9 @@
 <article class="reference">
 <span class="kicker">Standard</span>
 <h2 id="evidence-wcag-2.2.2" tabindex="-1">wcag-2.2.2</h2>
-<p>For information starting automatically alongside other content, allow pause, stop or hide for motion, blinking or scrolling lasting more than 5 seconds. For auto-updates, allow the same choices or control of update frequency.</p>
-<p><strong>Limits:</strong> Essential activity is exempt. The duration condition does not apply to auto-updates. A pause lasts until the user resumes.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/TR/WCAG22/#pause-stop-hide" rel="noreferrer">WCAG 2.2 SC 2.2.2 (A)</a></span></p>
+<p>For information starting automatically alongside other content, allow pause, stop or hide for movement, blinking or scrolling lasting more than 5 seconds. For auto-updates of any duration, allow the same choices or control of update frequency.</p>
+<p><strong>Limits:</strong> Only the motion or auto-updating itself can qualify as essential to the activity: removing it would fundamentally change the information or functionality and no conforming alternative exists. A pause lasts until the user resumes.</p>
+<p><strong>Source:</strong> <span class="citation">WCAG 2.2 <a href="https://www.w3.org/TR/WCAG22/#pause-stop-hide" rel="noreferrer">SC 2.2.2 (A)</a>, <a href="https://www.w3.org/TR/WCAG22/#dfn-essential" rel="noreferrer">essential</a>, <a href="https://www.w3.org/TR/WCAG22/#dfn-paused" rel="noreferrer">paused</a></span></p>
 </article>
 <article class="reference">
 <span class="kicker">Standard</span>
@@ -44206,7 +44785,7 @@
 <span class="kicker">Standard</span>
 <h2 id="evidence-wcag-2.5.8" tabindex="-1">wcag-2.5.8</h2>
 <p>AA requires 24 by 24 CSS px for pointer targets. W3C illustrates an axis-aligned square inside the hit area. For the spacing exception, a 24 CSS px diameter circle centred on each undersized target&#x27;s bounding box must not intersect another target or such circle.</p>
-<p><strong>Limits:</strong> Other AA exceptions: a conforming equivalent control on the same page, inline or text-line-height constraints, unmodified user-agent sizing, essential or legally required presentation. AAA uses 44 by 44 CSS px for all pointers, with different exceptions and no spacing option. The local touch minimum is separate.</p>
+<p><strong>Limits:</strong> The AA inline exception applies when the target is in a sentence or its size is otherwise constrained by the line height of non-target text. Other AA exceptions: a conforming equivalent control on the same page, unmodified user-agent sizing, essential or legally required presentation. AAA uses 44 by 44 CSS px for all pointers, with different exceptions and no spacing option. The local touch minimum is separate.</p>
 <p><strong>Source:</strong> <span class="citation">WCAG 2.2 <a href="https://www.w3.org/TR/WCAG22/#target-size-minimum" rel="noreferrer">SC 2.5.8 (AA)</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html" rel="noreferrer">illustrations</a>, <a href="https://www.w3.org/TR/WCAG22/#target-size-enhanced" rel="noreferrer">SC 2.5.5 (AAA)</a></span></p>
 </article>
 <article class="reference">
@@ -44506,9 +45085,9 @@
 <article class="reference">
 <span class="kicker">Heuristic</span>
 <h2 id="evidence-motion-replay" tabindex="-1">motion-replay</h2>
-<p>Kowalski suggests considering how often users repeat an action and testing reversals mid-transition, including closing a dialog as it opens and reopening it as it closes.</p>
-<p><strong>Limits:</strong> Practitioner probes, not a frequency cutoff, a ban on keyboard animation or permission to interact behind an active modal.</p>
-<p><strong>Source:</strong> <span class="citation">Emil Kowalski, <a href="https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md" rel="noreferrer">Design Engineering, Animation Decision Framework</a>, <a href="https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md" rel="noreferrer">Interrupting UI</a></span></p>
+<p>Kowalski recommends no animation for keyboard-initiated actions or animations people would see 100 or more times a day. He also suggests testing reversals mid-transition, such as closing a dialog as it opens and reopening it as it closes.</p>
+<p><strong>Limits:</strong> DesignVerify tests repetition and interruption without adopting that frequency cutoff or ruling out all keyboard-triggered animation. Background actions should work after dismissal, not through an active modal.</p>
+<p><strong>Source:</strong> <span class="citation">Emil Kowalski, <a href="https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md#the-animation-decision-framework" rel="noreferrer">Design Engineering, Animation Decision Framework</a>, <a href="https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md" rel="noreferrer">Interrupting UI</a></span></p>
 </article>
 <article class="reference">
 <span class="kicker">Heuristic</span>
@@ -44604,9 +45183,9 @@
 <article class="reference">
 <span class="kicker">Study</span>
 <h2 id="evidence-command-retention" tabindex="-1">command-retention</h2>
-<p>In a UNIX tutor, transfer between selecting listed commands (recognition) and typing them from memory (recall) was incomplete. In a separate spreadsheet experiment, trained keyboard users were faster than menu users on return after six days. Differences at 12 and 18 days were not significant.</p>
+<p>In a UNIX tutor, 36 students practised selecting commands from menus, typing them from memory or both. Mean errors declined when they repeated the tasks four weeks later. In a separate spreadsheet experiment, trained keyboard users were faster than mouse-menu users on return after six days. Differences at 12 and 18 days were not significant.</p>
 <p><strong>Limits:</strong> Practised tasks, not first-use discovery. The spreadsheet comparison also changed the input device. Neither experiment sets a retest interval or justifies removing visible controls.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://www.sciencedirect.com/science/article/pii/S0747563298000260" rel="noreferrer">Durham &amp; Emurian (1998), abstract</a>, <a href="https://userpages.umbc.edu/~emurian/cv/HCIpdf.pdf#page=21" rel="noreferrer">authors’ account of the four-week retest, pp. 21–24</a>; <a href="https://acs.ist.psu.edu/papers/kimRip.pdf#page=32" rel="noreferrer">Kim &amp; Ritter (2015), §5.3 and Fig. 8</a></span></p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://doi.org/10.1016/S0747-5632%2898%2900026-0" rel="noreferrer">Durham &amp; Emurian (1998), Learning and retention with a menu and a command line interface</a>, <a href="https://userpages.umbc.edu/~emurian/cv/HCIpdf.pdf#page=21" rel="noreferrer">Emurian &amp; Durham (2003), authors’ account of the four-week retest, PDF pp. 21–24</a>; <a href="https://acs.ist.psu.edu/papers/kimRip.pdf#page=32" rel="noreferrer">Kim &amp; Ritter (2015), §5.3 and Fig. 8</a></span></p>
 </article>
 <article class="reference">
 <span class="kicker">Study</span>
@@ -47168,7 +47747,7 @@ end DesignVerify
     <ul id="rule-list">
       <li data-element="type" data-goal="distinguish-names"><p>Show the local name in primary ink and the namespace or path in secondary ink below or after it.</p><code>type-qualified-names</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-type-qualified-names">View example<span>Find Mira Bell on the chart list</span></a></li>
 <li data-element="type" data-goal="readable-type"><p>For body text, use a local target of at least 0.2° of x-height in the profile model: size_px &gt;= 0.2 / (degrees_per_css_px * x_height). Check actual reading separately.</p><code>type-body-size</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Derivation + Local choice</span><a href="#ehr-type-body-size">View example<span>Read why the chart won’t save</span></a></li>
-<li data-element="type" data-goal="readable-type"><p>For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size.</p><code>type-caps-size</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Derivation + Local choice</span><a href="#ehr-type-caps-size">View example<span>Tell FILED from FAILED in the import log</span></a></li>
+<li data-element="type" data-goal="readable-type"><p>For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size.</p><code>type-caps-size</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Derivation + Standard + Local choice</span><a href="#ehr-type-caps-size">View example<span>Tell FILED from FAILED in the import log</span></a></li>
 <li data-element="type" data-goal="visual-hierarchy"><p>Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them.</p><code>type-scale-step</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Local choice</span><a href="#ehr-type-scale-step">View example<span>Separate a routing request from its import stamp</span></a></li>
 <li data-element="type" data-goal="utility-hierarchy"><p>Use 5 to 7 named type roles with distinct purposes. Reuse one role for content of equal visual priority.</p><code>type-role-count</code><span class="obligation"><strong>should</strong> · Style: utility</span><span class="source-kind">Heuristic + Local choice</span><a href="#ehr-type-role-count">View example<span>Scan for the next callback, not the last edit</span></a></li>
 <li data-element="type" data-goal="utility-hierarchy"><p>Use at most 3 text tiers on dense cards: eyebrow, title and supporting detail.</p><code>type-card-tiers</code><span class="obligation"><strong>should</strong> · Style: utility</span><span class="source-kind">House rule</span><a href="#ehr-type-card-tiers">View example<span>Keep both identifiers together on a chart card</span></a></li>
@@ -47177,8 +47756,8 @@ end DesignVerify
 <li data-element="type" data-goal="utility-type"><p>Use a primary UI sans and a monospace family, with fallbacks for script coverage. Use supplied weights, not synthetic bold.</p><code>type-families</code><span class="obligation"><strong>must</strong> · Style: utility</span><span class="source-kind">House rule</span><a href="#ehr-type-families">View example<span>Print both spellings on a pickup slip</span></a></li>
 <li data-element="type" data-goal="readable-type"><p>Check each weight at its smallest size using the case&#x27;s device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio.</p><code>type-stem-floor</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Derivation + Local choice</span><a href="#ehr-type-stem-floor">View example<span>Check the lightest strokes on an archive label</span></a></li>
 <li data-element="type" data-goal="visual-hierarchy"><p>In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast.</p><code>type-weight-before-size</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Local choice</span><a href="#ehr-type-weight-before-size">View example<span>Keep the proposed time beside its label</span></a></li>
-<li data-element="type" data-goal="resilient-layout"><p>Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides.</p><code>type-line-height</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Derivation + Local choice</span><a href="#ehr-type-line-height">View example<span>Follow the instructions for a returned letter</span></a></li>
-<li data-element="type" data-goal="resilient-layout"><p>Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.</p><code>type-box-height</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Derivation</span><a href="#ehr-type-box-height">View example<span>Leave room for the accent and the tail in a surname</span></a></li>
+<li data-element="type" data-goal="resilient-layout"><p>Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides.</p><code>type-line-height</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Standard + Local choice</span><a href="#ehr-type-line-height">View example<span>Follow the instructions for a returned letter</span></a></li>
+<li data-element="type" data-goal="resilient-layout"><p>Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.</p><code>type-box-height</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard + Local choice</span><a href="#ehr-type-box-height">View example<span>Leave room for the accent and the tail in a surname</span></a></li>
 <li data-element="type" data-goal="resilient-layout"><p>Test supported overrides together, not as defaults: line height 1.5, space after paragraphs 2 em, letter spacing 0.12 em and word spacing 0.16 em. Preserve content and functionality.</p><code>type-spacing-override</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard</span><a href="#ehr-type-spacing-override">View example<span>Keep the missing page number in view</span></a></li>
 <li data-element="type" data-goal="reading-column"><p>For Latin prose, use a local target of 45–75 characters per line where space permits. In narrow panes or at high magnification, let lines shorten and reflow rather than shrinking type or forcing a minimum width.</p><code>type-measure</code><span class="obligation"><strong>should</strong> · Feature: reading</span><span class="source-kind">Study + Standard + Local choice</span><a href="#ehr-type-measure">View example<span>Read the delivery exception in a narrow drawer</span></a></li>
 <li data-element="type" data-goal="spacing-and-alignment"><p>Align prose to logical start (left in LTR, right in RTL). Centre only short labels and align numeric columns by place value. Equal-width examples can hide a centred column.</p><code>type-flush-left</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Local choice</span><a href="#ehr-type-flush-left">View example<span>Reconcile a credit against the invoice</span></a></li>
@@ -47186,14 +47765,14 @@ end DesignVerify
 <li data-element="type" data-goal="visual-hierarchy"><p>Default Latin tracking: +0.04 to +0.08 em on small all-caps labels, normal on body text, -0.025 to -0.015 em on display text from 20 px. Check rendered pairs for collisions.</p><code>type-tracking</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Local choice</span><a href="#ehr-type-tracking">View example<span>Space the check-in heading and chart number</span></a></li>
 <li data-element="type" data-goal="visual-finish"><p>Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code.</p><code>type-glyph-conventions</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-type-glyph-conventions">View example<span>Read a fax route without decoding the import rule</span></a></li>
 <li data-element="type" data-goal="spacing-and-alignment"><p>Numbers that change or sit in columns use tabular figures.</p><code>type-tabular-numerals</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Derivation</span><a href="#ehr-type-tabular-numerals">View example<span>Hold the hundreds steady as a scan batch empties</span></a></li>
-<li data-element="type" data-goal="utility-type"><p>Aim for equal inline x-heights: size_mono = size_sans * x_height_sans / x_height_mono. Never go below the canvas role minimum to match. For slotted text, use the closest eligible slot to the target, not an off-slot size.</p><code>type-mono-scale</code><span class="obligation"><strong>should</strong> · Style: utility</span><span class="source-kind">Study + Derivation + Local choice</span><a href="#ehr-type-mono-scale">View example<span>Match the x in a fax queue and its code</span></a></li>
+<li data-element="type" data-goal="utility-type"><p>Aim for equal inline x-heights: size_mono = size_sans * x_height_sans / x_height_mono. Never go below the canvas role minimum to match. For slotted text, use the closest eligible slot to the target, not an off-slot size.</p><code>type-mono-scale</code><span class="obligation"><strong>should</strong> · Style: utility</span><span class="source-kind">Study + Standard + Local choice</span><a href="#ehr-type-mono-scale">View example<span>Match the x in a fax queue and its code</span></a></li>
 <li data-element="type" data-goal="distinguish-names"><p>In single-line titles, shorten secondary metadata before the name. Make the full title available on focus, hover and tap if truncated.</p><code>type-title-priority</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-type-title-priority">View example<span>Keep the language on the intake form</span></a></li>
 <li data-element="type" data-goal="distinguish-names"><p>When shortening paths or qualified IDs, elide the middle, keep the root and leaf and expose the full value. If names still collide, show the distinguishing segment.</p><code>type-path-truncation</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Local choice</span><a href="#ehr-type-path-truncation">View example<span>Preserve the branch that owns a referral folder</span></a></li>
 <li data-element="type" data-goal="value-integrity"><p>Truncate, move the caret and select only at extended grapheme cluster boundaries. Test combining marks, flag pairs and joined emoji: Backspace and Delete each remove one whole cluster without damaging its neighbours.</p><code>type-grapheme-integrity</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard + Local choice</span><a href="#ehr-type-grapheme-integrity">View example<span>Remove an accented letter in one edit</span></a></li>
 <li data-element="type" data-goal="resilient-layout"><p>Keep badge and pill labels short and on one line by default; allow growth rather than clipping translated or enlarged text.</p><code>type-pill-labels</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-type-pill-labels">View example<span>Fit the pending status on a release request</span></a></li>
 <li data-element="type" data-goal="current-outcome"><p>Descriptions and error text wrap; recovery instructions are never truncated.</p><code>type-error-wrap</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-type-error-wrap">View example<span>Show how to recover from a chart mismatch</span></a></li>
 <li data-element="type" data-goal="graph-overview"><p>Choose canvas text sizes from fixed zoom slots with adjacent ratios of 1.2–1.3. These steps organise the scale, not the user&#x27;s ability to detect a change.</p><code>type-zoom-slots</code><span class="obligation"><strong>should</strong> · Feature: graph</span><span class="source-kind">House rule</span><a href="#ehr-type-zoom-slots">View example<span>Give the booking board a middle zoom step</span></a></li>
-<li data-element="type" data-goal="visual-finish"><p>Centre single-line labels and icons on their ink. Estimate the cap centre&#x27;s offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result.</p><code>type-optical-centre</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Derivation + Local choice</span><a href="#ehr-type-optical-centre">View example<span>Centre the printer beside PRINT</span></a></li>
+<li data-element="type" data-goal="visual-finish"><p>Centre single-line labels and icons on their ink. Estimate the cap centre&#x27;s offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result.</p><code>type-optical-centre</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Standard + Local choice</span><a href="#ehr-type-optical-centre">View example<span>Centre the printer beside PRINT</span></a></li>
 <li data-element="type" data-goal="distinguish-names"><p>Render supported scripts, fallback fonts and long translations. Preserve shaping, marks and access to the full text without clipping or collisions.</p><code>type-scripts</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-type-scripts">View example<span>Leave room for Vietnamese check-in directions</span></a></li>
 <li data-element="type" data-goal="distinguish-names"><p>Check that assistive technology can determine the page&#x27;s default language and each change of language in passages and phrases, including updated content. Exempt only proper names, technical terms, words of indeterminate language and expressions adopted into the surrounding language from marking changes.</p><code>type-language</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard</span><a href="#ehr-type-language">View example<span>Check the language of a new callback request</span></a></li>
 <li data-element="type" data-goal="value-integrity"><p>In each supported locale, check displayed and entered numbers, currencies, dates and times against known values. Use local separators and date order, label units consistently and specify the time zone where ambiguous.</p><code>type-local-formats</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-type-local-formats">View example<span>Reconcile a payment with its Berlin receipt</span></a></li>
@@ -47251,7 +47830,7 @@ end DesignVerify
 <li data-element="time" data-goal="reduced-motion"><p>Use the profile&#x27;s named durations in milliseconds and easing curves for animation. Replay the same actions with and without reduced motion and switch it on mid-transition. Suppress non-essential interaction animations under reduction, including parallax, spins and animated blur. Keep a steady cue and the same result, accessible state, focus and available actions as an instant update.</p><code>time-motion</code><span class="obligation"><strong>must</strong> · Feature: motion</span><span class="source-kind">Standard + Heuristic + Local choice</span><a href="#ehr-time-motion">View example<span>Reveal the appointment without unfolding the card</span></a></li>
 <li data-element="time" data-goal="reduced-motion"><p>Name what each movement helps people notice or track. Show the action&#x27;s effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action.</p><code>time-choreography</code><span class="obligation"><strong>should</strong> · Feature: motion</span><span class="source-kind">Study + Heuristic + Local choice</span><a href="#ehr-time-choreography">View example<span>Show both sides of a room change together</span></a></li>
 <li data-element="time" data-goal="automatic-content"><p>Analyse the whole rendered sequence, including video, loops and simultaneous effects. In every rolling second, require at most 3 general flashes and at most 3 red flashes, or a combined flashing area no greater than 0.006 steradians in any 10° field.</p><code>time-flashing</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard</span><a href="#ehr-time-flashing">View example<span>Check the join in a looping kiosk guide</span></a></li>
-<li data-element="time" data-goal="automatic-content"><p>For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.</p><code>time-pause</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard</span><a href="#ehr-time-pause">View example<span>Hold the list still while reading out times</span></a></li>
+<li data-element="time" data-goal="automatic-content"><p>For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.</p><code>time-pause</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard</span><a href="#ehr-time-pause">View example<span>Hold the list still while reading out times</span></a></li>
 <li data-element="time" data-goal="session-continuity"><p>Before a content time limit applies, allow switch-off or adjustment over a range at least ten times the default. Alternatively, warn before expiry and give at least 20 usable seconds for a simple extension action each time, at least 10 times. Exempt only required real-time limits with no alternative, essential limits whose extension invalidates the activity and limits over 20 hours.</p><code>time-limits</code><span class="obligation"><strong>must</strong> · Feature: timeouts</span><span class="source-kind">Standard</span><a href="#ehr-time-limits">View example<span>Count usable seconds on the extension button</span></a></li>
 <li data-element="time" data-goal="session-continuity"><p>Disclose inactivity limits that risk data loss. Warn before session expiry with time remaining, work at risk and how to continue. Let the session expire: after re-authentication restore safe work only to the same user and identify required re-entry.</p><code>time-session-expiry</code><span class="obligation"><strong>must</strong> · Feature: timeouts</span><span class="source-kind">Standard + Local choice</span><a href="#ehr-time-session-expiry">View example<span>Return the print setup to the clerk who chose it</span></a></li>
 <li data-element="time" data-goal="prompt-feedback"><p>Use a local delay of 100 ms before showing a busy indicator. Skip it if work has finished. Show results as soon as ready and clear the busy cue on completion. From first display, keep the indicator area stable for its declared minimum duration.</p><code>time-indicator-delay</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Heuristic + Local choice</span><a href="#ehr-time-indicator-delay">View example<span>Clear the busy cue when the matching form appears</span></a></li>
@@ -47309,7 +47888,7 @@ end DesignVerify
 <li data-element="state" data-goal="deliberate-commit"><p>Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately.</p><code>state-duplicate-submission</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Heuristic + Local choice</span><a href="#ehr-state-duplicate-submission">View example<span>Trace a billing retry to the original charge</span></a></li>
 <li data-element="state" data-goal="value-integrity"><p>Paste into plain text and compare with the source. Copy selection preserves only the selected text in logical order. Copy ID or path returns the full original even when truncated, without display-only ellipses or direction marks. Apply state-sensitive-data to every clipboard format.</p><code>state-clipboard</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Heuristic + Local choice</span><a href="#ehr-state-clipboard">View example<span>Paste a scan reference the records desk can find</span></a></li>
 <li data-element="state" data-goal="faithful-export"><p>State the export scope and applied filters. Reopen the file and compare full IDs, values, units, relationship types, directions and endpoints with the authorised source for that scope, including collapsed or offscreen items. Apply state-sensitive-data.</p><code>state-export-fidelity</code><span class="obligation"><strong>must</strong> · Feature: sharing</span><span class="source-kind">House rule</span><a href="#ehr-state-export-fidelity">View example<span>Keep the direction of a correction in the audit file</span></a></li>
-<li data-element="state" data-goal="private-values"><p>Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due.</p><code>state-sensitive-data</code><span class="obligation"><strong>must</strong> · Feature: sensitive</span><span class="source-kind">Study + Heuristic + Local choice</span><a href="#ehr-state-sensitive-data">View example<span>Check what a redacted PDF still reveals</span></a></li>
+<li data-element="state" data-goal="private-values"><p>Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due.</p><code>state-sensitive-data</code><span class="obligation"><strong>must</strong> · Feature: sensitive</span><span class="source-kind">Study + Standard + Heuristic + Local choice</span><a href="#ehr-state-sensitive-data">View example<span>Check what a redacted PDF still reveals</span></a></li>
 <li data-element="state" data-goal="current-outcome"><p>In plain language, identify the affected item and describe in text what failed, what succeeded and the next safe step. Distinguish invalid input from outages and denied access. For detected input errors, suggest known corrections unless doing so risks security or defeats the purpose. Trigger a recoverable error and ask users to correct it and retry unaided. Verify the intended result, not just a retry click.</p><code>state-error-message</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard + Heuristic + Local choice</span><a href="#ehr-state-error-message">View example<span>Explain why the contact note cannot be saved</span></a></li>
 <li data-element="state" data-goal="discover-actions"><p>Collect the words people use for the task before showing candidate labels. Name the action and object in those terms instead of using OK or Yes. With a fresh group, record what each person predicts will change and on which object before activation. Compare the prediction exactly with the actual result using the same approved outcome labels.</p><code>state-action-labels</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Heuristic + Local choice</span><a href="#ehr-state-action-labels">View example<span>Remove a reminder without cancelling the visit</span></a></li>
 <li data-element="state" data-goal="faithful-comparison"><p>Distinguish observations, participant reports, inferences and proposals. Label illustrative trials, calculations and simulations as such, not as observed outcomes. Treat synthetic participants’ answers as hypotheses to check with people. Exclude them from human counts and rates. Link claims to evidence or mark them unverified. For derived values, disclose source inputs, transformations and relevant assumptions; reproduce a result from them. Make correction and override available.</p><code>state-provenance</code><span class="obligation"><strong>must</strong> · Feature: data</span><span class="source-kind">Study + Local choice</span><a href="#ehr-state-provenance">View example<span>Tell a voicemail apart from a confirmed visit</span></a></li>
@@ -47322,7 +47901,7 @@ end DesignVerify
 <li data-element="state" data-goal="correct-fields"><p>Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically.</p><code>state-forms</code><span class="obligation"><strong>must</strong> · Feature: forms</span><span class="source-kind">Study + Standard + Local choice</span><a href="#ehr-state-forms">View example<span>Explain the colon in closing time</span></a></li>
 <li data-element="state" data-goal="value-integrity"><p>With each supported input method editor (IME), compose, cycle candidates, commit and cancel. Composition keys, including Enter and Escape, must not trigger application commands or submission. Insert committed text once, discard cancelled text and verify a separate submit still works.</p><code>state-ime-composition</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard + Local choice</span><a href="#ehr-state-ime-composition">View example<span>Insert the selected character just once</span></a></li>
 <li data-element="state" data-goal="value-integrity"><p>Compare typed and pasted values with those submitted and reloaded after formatting or normalisation. Test significant spaces, leading zeros, case, Unicode variants and decimal precision. Reject or obtain explicit approval before changing meaning.</p><code>state-input-normalization</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">Standard + Local choice</span><a href="#ehr-state-input-normalization">View example<span>Preserve the tilde in a roster name</span></a></li>
-<li data-element="state" data-goal="accessible-sign-in"><p>Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied.</p><code>state-accessible-authentication</code><span class="obligation"><strong>must</strong> · Feature: authentication</span><span class="source-kind">Standard</span><a href="#ehr-state-accessible-authentication">View example<span>Offer a way past a memory question</span></a></li>
+<li data-element="state" data-goal="accessible-sign-in"><p>Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied.</p><code>state-accessible-authentication</code><span class="obligation"><strong>must</strong> · Feature: authentication</span><span class="source-kind">Standard</span><a href="#ehr-state-accessible-authentication">View example<span>Verify identity without a memory question</span></a></li>
 <li data-element="state" data-goal="correct-fields"><p>If information entered by or provided to the user is required again in the same process, prefill it or let the user select it. Exempt only essential re-entry, information needed to secure the content or earlier data no longer valid. Neither privacy alone nor going offline is a blanket exception.</p><code>state-redundant-entry</code><span class="obligation"><strong>must</strong> · Feature: forms</span><span class="source-kind">Standard</span><a href="#ehr-state-redundant-entry">View example<span>Carry the request number through reconnect</span></a></li>
 <li data-element="state" data-goal="correct-fields"><p>After a failed submission or recoverable error, keep safe input editable for retry. Identify fields that require re-entry; do not persist secrets for recovery.</p><code>state-input-preservation</code><span class="obligation"><strong>must</strong> · Feature: forms</span><span class="source-kind">Study + Local choice</span><a href="#ehr-state-input-preservation">View example<span>Keep the roster edits, not the expired code</span></a></li>
     </ul>

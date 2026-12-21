@@ -4,6 +4,7 @@
     const runs = [], targets = [], missing = [], reasons = new Set();
     const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     const range = document.createRange(), boxes = [], samples = [], generated = new WeakSet();
+    const labelParts = new WeakMap();
     const controls = 'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],' +
                      '[role=switch],[role=radio],[role=tab],[role=menuitem],[role=slider]';
     const fields = 'input,textarea,select,[contenteditable]';
@@ -41,8 +42,8 @@
         const hints = input.autocomplete.toLowerCase().split(' ');
         if (hints.at(-1) === 'webauthn') hints.pop();
         const field = hints.at(-1);
-        if (field === '' || field === 'on' || field === 'off') return 'no specific autocomplete purpose exposed';
-        if (field && !purposes[input.type].includes(field)) return 'autocomplete purpose may not match the input type';
+        if (!field || field === 'on' || field === 'off') return 'no specific autocomplete purpose exposed';
+        if (!purposes[input.type].includes(field)) return 'autocomplete purpose may not match the input type';
     }
     function colour(css) {
         const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(css);
@@ -78,6 +79,10 @@
                     return 'mixed first-line or first-letter paint';
             }
             if (opaque) continue;
+            // A child may restore visibility. The hidden ancestor's own box
+            // isn't painted, but effects on its subtree still matter above.
+            if (s.visibility === 'hidden' && el !== document.body && el !== document.documentElement) continue;
+            if (s.visibility !== 'visible') return 'unresolved background visibility';
             const layer = colour(s.backgroundColor);
             if (!layer || s.backgroundImage !== 'none' || s.backgroundClip !== 'border-box')
                 return 'non-flat or unsupported background';
@@ -98,11 +103,19 @@
         }
         if (node.nodeType === Node.TEXT_NODE) {
             const el = node.parentElement;
-            if (el.closest(`${fields},${media},script,style,template,:disabled`) || !/\S/.test(node.data)) continue;
+            if (el.closest(`${fields},${media},script,style,template,:disabled:not(fieldset)`) || !/\S/.test(node.data))
+                continue;
             if (!visible(el) && getComputedStyle(el).display !== 'contents') continue;
             range.selectNodeContents(node);
             const rect = Array.prototype.find.call(range.getClientRects(), onscreen);
-            if (rect) samples.push({el, rect, index: Array.prototype.indexOf.call(el.childNodes, node)});
+            if (!rect) continue;
+            // Count only sampled fragments, never read the whole control or
+            // its accessible name. A word split across spans isn't a set of icons.
+            const control = el.closest(controls);
+            const lexical = control && /[\p{L}\p{N}]/u.test(node.data);
+            if (lexical) labelParts.set(control, (labelParts.get(control) || 0) + 1);
+            const single = lexical && /^[^\p{L}\p{N}]*\p{L}[^\p{L}\p{N}]*$/u.test(node.data);
+            samples.push({el, rect, control, lexical, single, index: Array.prototype.indexOf.call(el.childNodes, node)});
             continue;
         }
         if (node.matches('script:not([type]),script[type=""],script[type=module i],script[type*="script" i]'))
@@ -120,13 +133,15 @@
                 unknown('generated paint', node);
             }
         }
-        if (!node.matches(controls) || node.closest(':disabled,[aria-disabled=true i],[inert]')) continue;
+        // Native :disabled accounts for the first legend of a disabled
+        // fieldset. ARIA alone doesn't establish that a control is inoperable.
+        if (!node.matches(controls) || node.matches(':disabled') || node.closest('[inert]')) continue;
         const hit = node.getClientRects().length === 1 && covers(screen, r) && node.contains(centre(r));
-        const target = {where: where(node), w: r.width, h: r.height, hit};
+        const target = {where: where(node), x: r.x, y: r.y, w: r.width, h: r.height, hit};
         if (hit) target.purposeIssue = purposeIssue(node);
         targets.push(target);
     }
-    for (const {el, rect, index} of samples) {
+    for (const {el, rect, index, control, lexical, single} of samples) {
         // A pointer-transparent overlay is invisible to elementFromPoint. Don't
         // infer an ancestor colour through an overlapping, unrelated box.
         if (centre(rect) !== el || boxes.some(b => intersects(b.rect, rect) && !b.el.contains(el))) {
@@ -134,9 +149,14 @@
             continue;
         }
         const pair = paint(el, rect);
-        if (typeof pair === 'string') unknown(pair, el);
-        else runs.push({id: `${where(el)} [childNodes[${index}]]`, x: rect.x, y: rect.y,
-                        w: rect.width, h: rect.height, ...pair});
+        if (typeof pair === 'string') {
+            unknown(pair, el);
+            continue;
+        }
+        if (control?.closest('[aria-disabled=true i]')) pair.review = 'aria-disabled';
+        else if (control && (!lexical || single && labelParts.get(control) === 1)) pair.review = 'symbol';
+        runs.push({id: `${where(el)} [childNodes[${index}]]`, x: rect.x, y: rect.y,
+                   w: rect.width, h: rect.height, ...pair});
     }
     if (document.fonts.status !== 'loaded' || Array.from(document.fonts).some(font => font.status === 'error'))
         unknown('fonts not settled or unavailable');

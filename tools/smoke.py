@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["playwright==1.56.0"]
+# dependencies = ["playwright==1.56.0", "pyyaml>=6"]
 # ///
 """Run uv run tools/smoke.py after building the visual guide."""
 from pathlib import Path
@@ -17,6 +17,13 @@ REVIEW = (ROOT / "examples/review.html").as_uri()
 DOMAINS = {"ehr": "Medical EHR", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
 PRODUCTS = {"": "All products", **DOMAINS}
 COMPACT_TOOLBAR = "ehr-shape-icons--compact-toolbar"
+# Former cross-product bookmarks and the articles they used to point to.
+BOOKMARKS = (("shop", "shop-type-scale-step"), ("rail", "type-scale-step"),
+             ("rail", "type-case"), ("studio", "studio-type-case"))
+
+
+def _primary_anchor(domain, rule):
+    return rule if domain == "rail" else f"{domain}-{rule}"
 
 
 def choose_example(page, selector):
@@ -136,6 +143,9 @@ def at_example(page, orders, domain, anchor, *, filtered=False):
 
 
 def reading_order(page):
+    # The demo smoke script imports our navigation helpers without the catalogue dependencies.
+    from build import GRAPH, adopted, load
+
     viewport = page.viewport_size
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(GUIDE)
@@ -160,19 +170,22 @@ def reading_order(page):
     site_links(page, "Examples")
     expect(page.get_by_role("heading", level=1)).to_have_text("Example reader")
     controls_fit(page, ".site-header a, .masthead button, .context-bar a[href], .applications a")
-    # The index orders rules. The continuous guide supplies real products and
-    # authored cases within each rule, never aliases for missing products.
+    # Check the index and each product against the source, not against one another.
+    live = {rule["id"] for rule in load(GRAPH / "rules.yaml") if adopted(rule)}
     rules = page.locator("#rule-list code").all_text_contents()
     groups = {rid: [] for rid in rules}
+    assert len(groups) == len(rules) and groups.keys() == live, groups.keys() ^ live
+    primaries = {domain: set() for domain in DOMAINS}
     lessons = page.locator(".lesson").evaluate_all("""lessons => lessons.map(l =>
-        [l.dataset.rule, l.id, l.dataset.domain, l.dataset.element, l.querySelector('h2').textContent])""")
-    for rid, anchor, domain, chapter, title in lessons:
+        [l.dataset.rule, l.id, l.dataset.domain, l.dataset.element, l.querySelector('h2').textContent,
+         l.hasAttribute('data-variant')])""")
+    for rid, anchor, domain, chapter, title, variant in lessons:
         groups[rid].append((anchor, domain, chapter, title))
-    assert len(groups) == len(rules) and all(groups.values())
-    # The opening product covers the published rules itself. Neither a variant
-    # nor a redirect from another product counts as a primary example.
-    primaries = section_ids(page, '.lesson[data-domain="ehr"]:not([data-variant])')
-    assert set(primaries) == {"ehr-" + rid for rid in rules}
+        if not variant:
+            assert anchor == _primary_anchor(domain, rid), (domain, rid, anchor)
+            primaries[domain].add(rid)
+    for domain, ids in primaries.items():
+        assert ids == live, (domain, live - ids, ids - live)
     cases = [case for group in groups.values() for case in group]
     anchors = {anchor for anchor, *_ in cases}
     assert len(anchors) == len(lessons) and anchors.isdisjoint(section_ids(page, ".example-origin"))
@@ -231,25 +244,22 @@ def reading_order(page):
 
 
 def complete_index(page, domain=""):
-    # One link per rule: prefer the selected product, otherwise its first real comparison.
+    # All products opens on Medical EHR. A filter must give every rule a local destination.
     expect(page.locator("#scope")).to_have_text(PRODUCTS[domain])
-    expected = {}
-    cases = page.locator(".lesson:not([data-variant])").evaluate_all("""cases =>
-        cases.map(c => [c.dataset.rule, c.dataset.domain, c.id, c.querySelector('h2').textContent])""")
-    for rid, product, anchor, title in cases:
-        if product == domain or rid not in expected:
-            expected[rid] = (anchor, product, title)
+    product = domain or "ehr"
+    cases = page.locator(f'.lesson[data-domain="{product}"]:not([data-variant])')
+    expected = dict(cases.evaluate_all("""cases =>
+        cases.map(c => [c.dataset.rule, c.querySelector('h2').textContent])"""))
     rows = page.locator("#rule-list li:visible").evaluate_all("""rows => rows.map(row => {
         const link = row.querySelector('a');
         return [row.querySelector('code').textContent, link.hash.slice(1), link.innerText, link.querySelector('span').textContent];
     })""")
     assert len(rows) == len(expected) and {rid for rid, *_ in rows} == expected.keys(), domain
     for rid, anchor, label, title in rows:
-        target, product, heading = expected[rid]
-        assert (anchor, title) == (target, heading), (domain, rid, anchor, title)
-        if product != domain:
-            assert PRODUCTS[product] in label, (domain, rid, label)
+        assert (anchor, title) == (_primary_anchor(product, rid), expected[rid]), (domain, rid, anchor, title)
+        assert PRODUCTS[product] in label, (domain, rid, label)
     expect(page.locator("#rule-list a:visible")).to_have_count(len(expected))
+    expect(page.locator("#rule-list small:visible")).to_have_count(0)
     expect(page.locator("#count")).to_have_text("All rules")
 
 
@@ -512,7 +522,7 @@ def contexts(page, orders):
     number = page.locator("#position .number")
 
     def same_rule(domain, *, filtered=True):
-        target = f"{domain}-{rule}"
+        target = _primary_anchor(domain, rule)
         expect(page).to_have_url(GUIDE + "#" + target)
         at_example(page, orders, domain, target, filtered=filtered)
 
@@ -608,13 +618,19 @@ def contexts(page, orders):
         page.locator("#open-index").click()
         expect(page.locator("#scope")).to_have_text(PRODUCTS[domain])
         page.locator("#goal").select_option("distinguish-names")
-        query.fill(other)
+        # Shared requirement and principle, but only the selected product's example text.
+        target = "#" + _primary_anchor(domain, rule)
+        hint = page.locator("#rule-list li:visible small")
+        query.fill(f"{rule} namespace hierarchy")
+        expect(links).to_have_attribute("href", target)
+        expect(hint).to_be_hidden()
+        query.fill(f"{rule} {other}")
         expect(links).to_have_count(0)
-        query.fill(term)
-        link = page.locator(f'#rule-list a[href="#{domain}-{rule}"]')
-        expect(link).to_be_visible()
-        heading = link.locator("span").inner_text()
-        link.click()
+        query.fill(f"{rule} {term}")
+        expect(links).to_have_attribute("href", target)
+        expect(hint).to_have_text("Match in example")
+        heading = links.locator("span").inner_text()
+        links.click()
         same_rule(domain)
         expect(lesson.locator("h2")).to_have_text(heading)
 
@@ -626,9 +642,12 @@ def contexts(page, orders):
     page.locator("#show-all").click()
     complete_index(page, "ehr")
     page.keyboard.press("Escape")
+    switch_domain(page, "rail")
+    same_rule("rail")
+    find_example("rail", "Kyoto", "Mira Bell")
     switch_domain(page, "studio")
     same_rule("studio")
-    find_example("studio", "Nightfall", "Dune mug")
+    find_example("studio", "Nightfall", "Kyoto")
     name_basis(lesson)
     lesson.locator(".rule").click()
     expect(query).to_have_value(rule)
@@ -778,57 +797,60 @@ def variants(page, orders):
     expect(rows).to_have_count(1)
     expect(rows.locator("a")).to_have_attribute("href", "#" + inline)
 
-    # Rule metadata is global; example text is local, even when the rule has a fallback.
+    # Follow a formerly sparse rule through every product without losing the filter.
     query.fill("type-scale-step intermediate stop")
     expect(rows).to_have_count(0)
-    query.fill("type-scale-step")
+    query.fill("type-scale-step hierarchy")
     expect(rows).to_have_count(1)
-    expect(rows.locator("a")).to_have_attribute("href", "#ehr-type-scale-step")
-    expect(rows.locator("a")).to_contain_text("Medical EHR")
-    expect(rows.locator("small")).to_contain_text("No Online shop example")
+    expect(rows.locator("a")).to_have_attribute("href", "#shop-type-scale-step")
+    expect(rows.locator("small")).to_be_hidden()
     rows.locator("a").press("Enter")
-    at_example(page, orders, "ehr", "ehr-type-scale-step", filtered=True)
-    expect(lesson.locator(".rule-principles a")).to_have_text("Hierarchy")
-    assert section_ids(page, '.lesson[data-rule="type-scale-step"]') == ["ehr-type-scale-step", "type-scale-step"]
-    switch_domain(page, "rail")
-    at_example(page, orders, "rail", "type-scale-step", filtered=True)
-    expect(lesson.locator(".rule-principles a")).to_have_text("Hierarchy")
+    at_example(page, orders, "shop", "shop-type-scale-step", filtered=True)
+    for domain in ("ehr", "studio", "rail"):
+        target = _primary_anchor(domain, "type-scale-step")
+        expect(page.locator(f'.domains a[data-domain="{domain}"]')).to_have_attribute("href", "#" + target)
+        switch_domain(page, domain)
+        at_example(page, orders, domain, target, filtered=True)
+        expect(lesson.locator(".rule-principles a")).to_have_text("Hierarchy")
     page.locator("#open-index").click()
+    complete_index(page, "rail")
+    query.fill("type-scale-step intermediate stop")
+    expect(rows.locator("a")).to_have_attribute("href", "#type-scale-step")
+    expect(rows.locator("small")).to_have_text("Match in example")
     query.fill("type-case")
     expect(rows).to_have_count(1)
-    expect(rows.locator("a")).to_have_attribute("href", "#ehr-type-case")
-    expect(rows.locator("a")).to_contain_text("Medical EHR")
-    expect(rows.locator("small")).to_contain_text("No Rail example")
+    expect(rows.locator("a")).to_have_attribute("href", "#type-case")
+    expect(rows.locator("small")).to_be_hidden()
     query.fill("Skip the spinner for a quick fare reply")
     expect(rows.locator("a")).to_have_attribute("href", "#time-indicator-delay--quick-reply")
     rows.locator("a").press("Enter")
     at_example(page, orders, "rail", "time-indicator-delay--quick-reply", filtered=True)
 
-    # A missing middle product must not hide other real choices or create a local lesson.
+    # Changing the filter in the chooser keeps the rule, not the first item in its chapter.
     page.goto(GUIDE + "#type-body-size")
     expect(page.locator('.domains a[data-domain="ehr"]')).to_have_attribute("href", "#ehr-type-body-size")
-    studio = page.locator('.domains a[data-domain="studio"]')
-    expect(studio).to_be_visible()
-    expect(page.locator('.domains a[data-domain="shop"]')).to_be_hidden()
-    studio.press("Enter")
+    expect(page.locator('.domains a[data-domain="shop"]')).to_have_attribute("href", "#shop-type-body-size")
+    page.locator('.domains a[data-domain="studio"]').press("Enter")
     at_example(page, orders, "studio", "studio-type-body-size")
-    filter_product(page, "shop", orders["shop"][0])
-    at_example(page, orders, "shop", orders["shop"][0], filtered=True)
-    # Bookmarks keep their original owner even though new searches prefer EHR.
-    for old, product, retained in (("shop-type-scale-step", "rail", "type-scale-step"),
-                                   ("type-case", "studio", "studio-type-case")):
-        page.goto(GUIDE + "#" + old)
-        at_example(page, orders, product, retained)
-        expect(lesson.locator(f".example-origin#{old}")).to_have_count(1)
-        expect(page.locator(f".lesson#{old}")).to_have_count(0)
+    filter_product(page, "shop", "shop-type-body-size")
+    at_example(page, orders, "shop", "shop-type-body-size", filtered=True)
 
-    # Shop has screens but no case for this rule: return to the actual Studio lesson.
+    # Both the saved fragment and its former destination now open their own comparison.
+    for product, anchor in BOOKMARKS:
+        page.goto(GUIDE + "#" + anchor)
+        at_example(page, orders, product, anchor)
+        expect(lesson.locator("h2")).to_have_id(anchor + "-title")
+
+    # A screen switch and reload offer the saved rule in the current product.
     page.locator("#screen-link").press("Enter")
     switch_domain(page, "shop")
     expect(page.locator(".screen:visible")).to_have_id("shop-screen-economy")
     page.reload()
-    page.locator("#example-link").press("Enter")
-    at_example(page, orders, "studio", "studio-type-case")
+    back = page.locator("#example-link")
+    expect(back).to_have_accessible_name(re.compile(r"^Same rule in Online shop"))
+    expect(back).to_have_attribute("href", "#shop-type-case")
+    back.press("Enter")
+    at_example(page, orders, "shop", "shop-type-case")
     page.locator("#open-index").click()
     query.fill("Check the shared fader before Undo")
     expect(rows.locator("a")).to_have_attribute("href", "#studio-state-undo-over-confirm--shared-edit")
@@ -2105,9 +2127,10 @@ def main():
         artwork(plain)
         plain.set_viewport_size({"width": 320, "height": 720})
         artwork(plain)
-        for old, retained in (("shop-type-scale-step", "type-scale-step"), ("type-case", "studio-type-case")):
-            plain.goto(GUIDE + "#" + old)
-            expect(plain.locator(f"#{retained} h2")).to_be_in_viewport()
+        for domain, anchor in BOOKMARKS:
+            plain.goto(GUIDE + "#" + anchor)
+            expect(plain.locator(f"#{anchor} .kicker .product")).to_have_text(PRODUCTS[domain])
+            expect(plain.locator(f"#{anchor} h2")).to_be_in_viewport()
         plain.goto(GUIDE + "#shop-state-target-size--mixed-input")
         expect(plain.locator("#shop-state-target-size--mixed-input h2")).to_be_in_viewport()
         plain.locator('#shop-state-target-size--mixed-input .variants a[href="#shop-state-target-size--inline-link"]').press("Enter")

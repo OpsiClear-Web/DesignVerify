@@ -44,7 +44,7 @@ Goal: `readable-type` · Priority: access · Principles: [Proportion](principles
 - **Rationale:** Read ordinary text and tell similar characters apart
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials.
-- **Evidence:** Study + Derivation + Local choice · [`visual-angle`](evidence.md#evidence-visual-angle), [`font-metrics`](evidence.md#evidence-font-metrics), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007)
+- **Evidence:** Study + Derivation + Standard + Local choice · [`visual-angle`](evidence.md#evidence-visual-angle), [`font-metrics`](evidence.md#evidence-font-metrics), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007)
 - **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
 
 Goal: `readable-type` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
@@ -194,7 +194,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.
-- **Evidence:** Derivation + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.md#principle-rhythm), [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
@@ -212,7 +212,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.
-- **Evidence:** Derivation · [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
@@ -356,7 +356,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 - **Rationale:** Read an identifier in a task label without a jump in apparent size
 - **Applicability:** Style: utility
 - **[Verification](rules.md#check-auto):** Automated: Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot.
-- **Evidence:** Study + Derivation + Local choice · [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011), [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Evidence:** Study + Standard + Local choice · [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011), [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Optional remedy:** Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.
 
 Goal: `utility-type` · Priority: clarity · Principles: [Proportion](principles.md#principle-proportion), [Unity](principles.md#principle-unity)
@@ -500,7 +500,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Rhythm](principles.md
 - **Rationale:** Recognise a coherent family of shapes and symbols
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.
-- **Evidence:** Derivation + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Alignment](principles.md#principle-alignment), [Balance](principles.md#principle-balance)
@@ -959,8 +959,8 @@ Goal: `wayfinding` · Priority: task · Principles: [Balance](principles.md#prin
 
 **Model input:** Abstract inputs only · **Lean:** [inside_box_iff](../DesignVerify.lean#L463), [unused_area_conserved](../DesignVerify.lean#L496), [centroid_bounds](../DesignVerify.lean#L1099), [centroid_displacement_invariant](../DesignVerify.lean#L1143), [centroid_reflection_pairs](../DesignVerify.lean#L1177)
 
-- **Conditional claim:** Unused area is nonnegative and normalized centroid displacement survives scaling and translation.
-- **Assumptions:** Two disjoint contained boxes, positive total sample weight, positive extent and scale.
+- **Conditional claim:** Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement.
+- **Assumptions:** For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale.
 - **Still to check:** Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.
 
 ### <a id="rule-space-responsive-priority"></a>`space-responsive-priority` · should
@@ -1517,7 +1517,7 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 
 ### <a id="rule-time-pause"></a>`time-pause` · must
 
-**Requirement:** For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.
+**Requirement:** For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.
 
 - **Rationale:** Avoid hazardous flashes and control interruptions
 - **Applicability:** Universal
@@ -1530,7 +1530,7 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 **Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
 
 - **Conditional claim:** Reported item and control outcomes match the planned set for applicable motion and updates.
-- **Assumptions:** Items classified by start, duration and necessity with approved control choices per item.
+- **Assumptions:** Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item.
 - **Still to check:** Verify applicability and exercise pause, stop, hide or update frequency controls.
 
 ### <a id="rule-time-limits"></a>`time-limits` · must
@@ -1748,7 +1748,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#pri
 - **Rationale:** Apply only the change I approved, once
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By event and input method, count unintended pane or selection changes, forbidden context changes and false approvals separately per event tried. Include keyboard focus, dismissal and timeout.
-- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.1`](evidence.md#evidence-wcag-3.2.1), [`wcag-3.2.2`](evidence.md#evidence-wcag-3.2.2), [`error-taxonomy`](evidence.md#evidence-error-taxonomy), [`edpb-consent`](evidence.md#evidence-edpb-consent)
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.1`](evidence.md#evidence-wcag-3.2.1), [`wcag-3.2.2`](evidence.md#evidence-wcag-3.2.2), [`error-taxonomy`](evidence.md#evidence-error-taxonomy), [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent)
 - **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
@@ -1822,7 +1822,7 @@ Goal: `refine-results` · Priority: task · Principles: [Hierarchy](principles.m
 **Model input:** Abstract inputs only · **Lean:** [overview_detail_exact](../DesignVerify.lean#L870)
 
 - **Conditional claim:** Retrieving details by overview keys restores the original rows in order.
-- **Assumptions:** Distinct retained keys and an unchanged source containing all details.
+- **Assumptions:** The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged.
 - **Still to check:** Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?
 
 ### <a id="rule-state-search-semantics"></a>`state-search-semantics` · must
@@ -2348,7 +2348,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 - **Rationale:** Open the intended object only while access is valid
 - **Applicability:** Feature: permissions
 - **[Verification](rules.md#check-review):** Review: Per denial or revocation, count missing explanations, blocked recovery and leaks of data or object existence. By purpose and input (keyboard or pointer), compare actions, errors, failures and seconds per grant or withdrawal attempt. Count unauthorised reads or transfers per trial, including after reopening. For EU GDPR consent, tally missing advance notices and records retained without grounds or past their deletion deadline.
-- **Evidence:** Standard + Heuristic + Local choice · [`edpb-consent`](evidence.md#evidence-edpb-consent), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
+- **Evidence:** Standard + Heuristic + Local choice · [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
 - **Optional remedy:** Resolve links by ID under current rights. Give denied and missing targets a neutral unavailable view with a safe return or access request. Explain withdrawal before seeking EU GDPR consent. Withdraw consent for one purpose with the account open and verify deletion where due.
 
 Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
@@ -2546,7 +2546,7 @@ Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md
 - **Rationale:** Control where private values appear
 - **Applicability:** Feature: sensitive
 - **[Verification](rules.md#check-review):** Review: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.
-- **Evidence:** Study + Heuristic + Local choice · [`edpb-consent`](evidence.md#evidence-edpb-consent), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
 - **Optional remedy:** Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.
 
 Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)

@@ -25,7 +25,7 @@
       </div>
       <div class="ui-box ui-stack"><b>Review note locked</b><span>Complete the tour to continue.</span></div>
     </div>
-  risk: "The tour blocks review and starts with folders instead of answering whether the note will send anything."
+  risk: "The tour blocks review and starts with the inbox instead of answering whether the note will send anything."
 
 - id: state-consistent-help
   title: "Keep the access guide beside the help desk"
@@ -331,17 +331,15 @@
   risk: "The spelling looks right at submission, but the directory silently changes ñ to n. Only the staff numbers now distinguish the entries."
 
 - id: state-accessible-authentication
-  title: "Offer a way past a memory question"
-  lead: "After signing in with a password manager, a scheduler can’t recall which clinic name they gave at enrolment."
+  title: "Verify identity without a memory question"
+  lead: "A scheduler’s password manager fills in the password. The scheduler has their registered staff key but can’t recall which clinic name they gave at enrolment."
   do: |-
     <div class="sample ui">
       <div class="ui-stack"><b>Staff sign-in · Step 1</b><span>Password filled by manager</span><span class="ui-tag">Accepted</span></div>
       <div class="ui-box ui-stack">
         <b>Step 2 · Verify identity</b>
-        <span>What was your first clinic?</span>
-        <span class="ui-field">&nbsp;</span>
-        <span class="ui-secondary">Check answer</span>
-        <span class="ui-action">Use staff key instead</span>
+        <span>Insert your registered staff key and touch it when prompted.</span>
+        <span class="ui-action">Use staff key</span>
       </div>
       <div class="ui-panel ui-stack"><span class="ui-label">After touching the registered key</span><b>Signed in · Reception</b></div>
     </div>

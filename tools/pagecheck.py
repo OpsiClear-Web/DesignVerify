@@ -19,7 +19,7 @@ import measure
 import policy
 
 
-_HTML_LIMIT = 4 * 1024 * 1024
+HTML_LIMIT = 4 * 1024 * 1024
 _CSS_LIMIT = 512 * 1024
 _LOCAL = "https://designverify.invalid/files/"
 _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
@@ -97,13 +97,43 @@ def _remote(home):
     return read
 
 
-def _local(path):
-    # Reject shares/devices before touching the filesystem. Walk without resolving
-    # links: a junction or symlink must not lead even a metadata lookup elsewhere.
-    if (path.suffix.lower() not in (".htm", ".html") or str(path).startswith(("//", "\\\\"))
+def local_path(path: Path, suffixes: tuple[str, ...], *, new=False) -> Path:
+    """Validate a local input or unused output name. Writers must still open exclusively."""
+    if (path.suffix.lower() not in suffixes or str(path).startswith(("//", "\\\\"))
             or ":" in str(path)[len(path.drive):] or path.drive.startswith("\\\\")):
-        raise ValueError("Expected a local HTML path")
-    page = Path(os.path.abspath(path))
+        raise ValueError("Expected a local path with an allowed file extension")
+    try:
+        file = Path(os.path.abspath(path))
+        chain = (*reversed(file.parents), file)
+        if file.drive.startswith("\\\\") or os.name == "nt" and any(
+                os.path.isreserved(entry) if hasattr(os.path, "isreserved") else PureWindowsPath(entry).is_reserved()
+                for entry in chain):
+            raise ValueError("Share or device path")
+        # Walk top-down without resolving links: even a metadata lookup must
+        # not follow a symlink or junction into a different directory.
+        for entry in chain:
+            try:
+                info = entry.lstat()
+            except FileNotFoundError:
+                if new and entry == file:
+                    return file
+                raise
+            if stat.S_ISLNK(info.st_mode) or (os.name == "nt" and
+                                              info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+                raise ValueError("Linked path")
+            if entry != file and not stat.S_ISDIR(info.st_mode):
+                raise ValueError("Expected a directory")
+    except OSError:
+        raise ValueError("Expected an accessible local file or output directory") from None
+    if new:
+        raise ValueError("Output already exists")
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("Expected a regular file")
+    return file
+
+
+def _local(path):
+    page = local_path(path, (".htm", ".html"))
 
     def read(url, mime, limit):
         file = page
@@ -111,20 +141,10 @@ def _local(path):
             if not url.startswith(_LOCAL):
                 raise ValueError("Stylesheet outside the HTML directory")
             relative = unquote(urlsplit(url).path[len("/files/"):], errors="strict")
-            if (not relative.lower().endswith(".css") or "\\" in relative or ":" in relative
+            if ("\\" in relative or ":" in relative
                     or any(not part or part.endswith((".", " ")) for part in relative.split("/"))):
                 raise ValueError("Expected a contained CSS file")
-            file = page.parent / relative
-        for entry in (*reversed(file.parents), file):
-            if os.name == "nt" and (os.path.isreserved(entry) if hasattr(os.path, "isreserved")
-                                    else PureWindowsPath(entry).is_reserved()):
-                raise ValueError("Device path")
-            info = entry.lstat()
-            if stat.S_ISLNK(info.st_mode) or (os.name == "nt" and
-                                              info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
-                raise ValueError("Linked path")
-        if not stat.S_ISREG(info.st_mode):
-            raise ValueError("Expected a regular file")
+            file = local_path(page.parent / relative, (".css",))
         with file.open("rb") as stream:
             return stream.read(limit + 1)
 
@@ -138,8 +158,8 @@ def _source(target):
             url, read = home.geturl(), _remote(home)
         else:
             url, read = _LOCAL + "index.html", _local(Path(target))
-        body = read(url, "text/html", _HTML_LIMIT)
-        if len(body) > _HTML_LIMIT:
+        body = read(url, "text/html", HTML_LIMIT)
+        if len(body) > HTML_LIMIT:
             raise ValueError("HTML too large")
         return url, body.decode("utf-8"), read
     except _READ_ERRORS:
@@ -147,7 +167,7 @@ def _source(target):
                          "(port 443, no credentials or redirects, up to 4 MiB).") from None
 
 
-def _observe(browser, source, touch):
+def _observe(browser, source, touch, decompose):
     url, body, read = source
     context = browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
                                   accept_downloads=False, has_touch=touch, color_scheme="light",
@@ -197,6 +217,8 @@ def _observe(browser, source, touch):
         return result["result"]["value"]
 
     snapshot = evaluate(Path(__file__).with_suffix(".js").read_text(encoding="utf-8"))
+    if decompose:
+        snapshot["blueprint"] = evaluate(Path(__file__).with_name("blueprint.js").read_text(encoding="utf-8"))
     page.set_viewport_size({"width": 320, "height": 800})
     snapshot["overflow"] = evaluate("document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth")
     snapshot["incomplete"] = incomplete
@@ -210,13 +232,37 @@ def _report(snapshot, minimum, touch):
     def add(status, rule, where, observed, expected, step):
         findings.append(dict(status=status, rule=rule, where=where, observed=observed, expected=expected, next=step))
 
-    for item in measure.inspect_items({"items": runs}, None):
-        status = "UNKNOWN" if item["status"] == "unknown" else "FAIL"
-        add(status, item["rule"], item["item"], item["actual"], item["expected"],
-            "Adjust the text or backing colour and remeasure this run in each state.")
+    observations = dict(text_runs=[], targets=[])
+
+    def text_run(index, run, floor, ratio):
+        where, review = run["id"], run.get("review")
+        criterion = "large_text" if floor == policy.LIMITS["ui_ratio"] else "text"
+        observations["text_runs"].append(dict(
+            where=where, x=run["x"], y=run["y"], w=run["w"], h=run["h"],
+            foreground=run["foreground"], background=run["background"],
+            text_px=run["text_px"], weight=run["weight"], ratio=ratio,
+            criterion="unclassified" if review else criterion, minimum_ratio=None if review else floor))
+        if review == "aria-disabled":
+            add("REVIEW", "color-contrast", where, f"about {ratio:.3g}:1; aria-disabled, operability untested",
+                "the inactive-component exception requires actual inactivity",
+                "Test keyboard and pointer operation. If active, check its text and essential non-text cues.")
+        elif review == "symbol":
+            add("REVIEW", "color-contrast", where, f"about {ratio:.3g}:1; possible control symbol",
+                f"at least {floor}:1 for text of this size or {policy.LIMITS['ui_ratio']}:1 for essential non-text cues",
+                "Determine whether the glyph is language, an essential symbol or decoration. "
+                "Check essential symbols against adjacent colours.")
+        elif ratio < floor:
+            shown = round(ratio, 2)
+            actual = f"{shown:g}:1" if shown < floor else f"<{floor}:1"
+            add("FAIL", "color-contrast", where, actual, f"at least {floor}:1",
+                "Adjust the text or backing colour and remeasure this run in each state.")
+
+    measure.validate_layout({"items": runs}, inspect_item=text_run)
     expected = f"hit area at least {minimum} × {minimum} CSS px"
     for target in targets:
         w, h = target["w"], target["h"]
+        observations["targets"].append(dict(where=target["where"], x=target["x"], y=target["y"],
+                                            w=w, h=h, minimum_px=minimum, hit=target["hit"]))
         if min(w, h) < minimum:
             add("REVIEW", "state-target-size", target["where"], f"box {w} × {h} CSS px", expected,
                 "Check the actual hit region, neighbours and applicable exceptions; enlarge it if needed.")
@@ -251,13 +297,15 @@ def _report(snapshot, minimum, touch):
         counts[finding["status"]] += 1
     mode = "touch" if touch else "pointer"
     scope = (f"Static HTML + CSS, Chrome light 1280 × 800, {mode} ({minimum} CSS px minimum); "
-             "visible flat text samples, control boxes, email/tel/password purpose hints and "
-             "document overflow at 320 × 800. "
-             "No page scripts or interaction; not compliance or release approval.")
-    return dict(scope=scope, counts=counts, findings=findings)
+             "first visible flat text fragments, control boxes, email/tel/password purpose hints and "
+             "document overflow at 320 × 800. A hit means one fully on-screen box with a centre hit, "
+             "not a verified hit region. No page scripts or interaction; not compliance or release approval.")
+    return dict(scope=scope, counts=counts, observations=observations, findings=findings)
 
 
-def inspect_page(target, profile, *, touch=False):
+def inspect_page(target, profile, *, touch=False, decompose=False):
+    if type(decompose) is not bool:
+        raise ValueError("decompose must be a boolean")
     minimum = policy.target_minimum(profile["targets"], touch=touch)
     try:
         from playwright.sync_api import Error, sync_playwright
@@ -271,9 +319,12 @@ def inspect_page(target, profile, *, touch=False):
             browser = playwright.chromium.launch(channel="chrome", chromium_sandbox=True,
                                                  args=["--host-resolver-rules=MAP * ~NOTFOUND"])
             try:
-                snapshot = _observe(browser, source, touch)
+                snapshot = _observe(browser, source, touch, decompose)
             finally:
                 browser.close()
     except (Error, OSError):
         raise ValueError("Could not inspect the static page. Check Google Chrome and the page's availability.") from None
-    return _report(snapshot, minimum, touch)
+    report = _report(snapshot, minimum, touch)
+    if decompose:
+        report["blueprint"] = snapshot["blueprint"]
+    return report

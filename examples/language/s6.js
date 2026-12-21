@@ -261,8 +261,8 @@
           const LH = 6.4, CLAMP = 2; // line height in cqw, lines shown when clamped
           const box = el('button', 's6-lc');
           const p = el('span', 's6-lc-p s6-lc-clamp',
-            'Long text gets cut off after two lines and ends with an ellipsis, so every card in a list keeps the same height. ' +
-            'Open it to read the rest, then fold it back up again.');
+            'The line clamp limits the preview to two lines. ' +
+            'A separate height setting reserves space for both lines, even when the text is short.');
           const more = el('span', 's6-lc-more');
           box.append(p, more);
           stage.append(box);

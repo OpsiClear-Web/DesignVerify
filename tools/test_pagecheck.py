@@ -50,6 +50,26 @@ class PageSourceTests(LocalPage):
         with self.assertRaises(ValueError):
             read(urljoin(home, "link.css"), "text/css", 1024)
 
+    def test_output_requires_an_unused_name_in_an_existing_local_directory(self):
+        output = self.site / "private.JSON"
+        self.assertEqual(pagecheck.local_path(output, (".json",), new=True), output)
+        output.write_text("{}", encoding="utf-8")
+        self.assertEqual(pagecheck.local_path(output, (".json",)), output)
+        for path in (output, self.site / "private.css", self.site / "missing" / "private.json",
+                     self.site / "private:stream.json", Path(r"\\private\share\file.json")):
+            with self.subTest(path=path), self.assertRaises(ValueError) as failed:
+                pagecheck.local_path(path, (".json",), new=True)
+            self.assertNotIn("private", str(failed.exception))
+
+    def test_new_output_cannot_traverse_a_linked_directory(self):
+        link = self.site / "alias"
+        try:
+            link.symlink_to(self.root, target_is_directory=True)
+        except OSError:
+            self.skipTest("Symlink creation unavailable")
+        with self.assertRaises(ValueError):
+            pagecheck.local_path(link / "output.html", (".html",), new=True)
+
     def test_cross_origin_styles_are_rejected_before_dns(self):
         read = pagecheck._remote(pagecheck._https("https://site.invalid/page"))
         for url in ("https://other.invalid/theme.css", "http://site.invalid/theme.css",
@@ -60,9 +80,10 @@ class PageSourceTests(LocalPage):
 
 @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome for browser checks")
 class PageObservationTests(LocalPage):
-    def check(self, html, *, touch=False):
+    def check(self, html, *, touch=False, decompose=False):
         self.page.write_text("<!doctype html>" + html, encoding="utf-8")
-        return pagecheck.inspect_page(self.page, {"targets": {"pointer_min": 24, "touch_min": 44}}, touch=touch)
+        return pagecheck.inspect_page(self.page, {"targets": {"pointer_min": 24, "touch_min": 44}},
+                                      touch=touch, decompose=decompose)
 
     def test_visible_contrast_survives_unknown_paint_and_independent_reviews(self):
         (self.site / "type.css").write_text("""
@@ -86,6 +107,9 @@ class PageObservationTests(LocalPage):
         self.assertTrue(any(r["status"] == "UNKNOWN" and "background" in r["observed"] for r in rows))
         reviews = {r["rule"]: r for r in rows if r["status"] == "REVIEW"}
         self.assertIn("44 × 44", reviews["state-target-size"]["expected"])
+        self.assertEqual(report["observations"]["targets"][0]["minimum_px"], 44)
+        self.assertEqual([run["criterion"] for run in report["observations"]["text_runs"][:3]],
+                         ["text", "large_text", "large_text"])
         self.assertIn("type-user-scaling", reviews)
         self.assertIn("state-focus-visible", reviews)
         self.assertNotIn("private", json.dumps(report))
@@ -99,6 +123,121 @@ class PageObservationTests(LocalPage):
         self.assertEqual(report["counts"]["UNKNOWN"], 0)
         self.assertEqual(report["counts"]["FAIL"], 0)
         self.assertNotIn("state-target-size", [r["rule"] for r in report["findings"]])
+        target, = report["observations"]["targets"]
+        self.assertEqual((target["w"], target["h"], target["minimum_px"], target["hit"]), (32, 32, 24, True))
+        self.assertNotIn("blueprint", report)
+
+    def test_clean_text_has_a_measured_pair_and_unrounded_ratio_without_disclosing_content(self):
+        report = self.check("""
+            <style>html {background:white} .private {font:24px/1.5 Arial; color:#777}</style>
+            <p class="private" id="private">private</p>
+            """)
+        self.assertEqual(report["findings"], [])
+        run, = report["observations"]["text_runs"]
+        self.assertEqual((run["foreground"], run["background"]), ("#777777", ["#ffffff"]))
+        self.assertEqual((run["criterion"], run["minimum_ratio"]), ("large_text", 3))
+        self.assertGreater(run["ratio"], 4.47)
+        self.assertLess(run["ratio"], 4.48)
+        self.assertNotIn("private", json.dumps(report, allow_nan=False))
+
+    def test_hidden_background_is_not_painted_but_ancestor_compositing_still_matters(self):
+        report = self.check("""
+            <style>html {background:black} div {visibility:hidden; background:white; padding:8px}
+            span {visibility:visible}</style>
+            <div><span style="color:white">Light</span> <span style="color:black">Dark</span></div>
+            <div style="opacity:.5"><span>Composited</span></div>
+            """)
+        light, dark = report["observations"]["text_runs"]
+        self.assertEqual((light["ratio"], dark["ratio"]), (21, 1))
+        self.assertEqual([r["where"] for r in report["findings"] if r["status"] == "FAIL"], [dark["where"]])
+        self.assertGreater(report["counts"]["UNKNOWN"], 0)
+
+    def test_first_legend_input_and_explanation_survive_disabled_fieldset(self):
+        report = self.check("""
+            <style>html {background:white} p {color:#777}</style>
+            <fieldset disabled>
+              <legend><input type="email"></legend>
+              <legend><input type="tel"></legend>
+              <p>Read this explanation</p><input type="password"><button>Unavailable</button>
+            </fieldset>
+            """)
+        target, = report["observations"]["targets"]
+        self.assertEqual([r["where"] for r in report["findings"] if r["rule"] == "state-forms"], [target["where"]])
+        explanation, = report["observations"]["text_runs"]
+        self.assertEqual([r["where"] for r in report["findings"] if r["status"] == "FAIL"], [explanation["where"]])
+
+    def test_symbolic_and_possibly_inactive_controls_do_not_exempt_other_language(self):
+        report = self.check("""
+            <style>html {background:white} button, div, p {display:block; appearance:none; border:0; padding:0;
+              font:16px/36px monospace; color:#888; background:white; width:180px} span {display:inline-block}</style>
+            <button aria-label="private">X</button>
+            <div role="button"><span>&gt;</span> <span>Next</span></div>
+            <div role="button" aria-disabled="true" style="color:#ccc"><span>private</span></div>
+            <div role="button"><span>G</span><span>o</span></div>
+            <button>Next &gt;</button>
+            <p aria-disabled="true">Ordinary explanation</p>
+            """)
+        close, arrow, label, disabled, first, last, mixed, paragraph = report["observations"]["text_runs"]
+        reviews = [r for r in report["findings"] if r["rule"] == "color-contrast" and r["status"] == "REVIEW"]
+        self.assertEqual([r["where"] for r in reviews], [close["where"], arrow["where"], disabled["where"]])
+        self.assertIn("aria-disabled", reviews[-1]["observed"])
+        for run in (close, arrow, disabled):
+            self.assertEqual(run["criterion"], "unclassified")
+            self.assertIsNone(run["minimum_ratio"])
+        self.assertEqual([r["where"] for r in report["findings"] if r["status"] == "FAIL"],
+                         [run["where"] for run in (label, first, last, mixed, paragraph)])
+        self.assertEqual(report["counts"]["targets"], 5)
+        self.assertNotIn("private", json.dumps(report, allow_nan=False))
+
+    def test_observations_share_the_capture_limit_even_for_symbols(self):
+        report = self.check("""
+            <style>html {background:white} body {display:grid;grid-template-columns:repeat(20,40px)}
+            a {line-height:32px;text-align:center}</style>
+            """ + '<a href="?private">&gt;</a>' * 130)
+        observations = report["observations"]
+        self.assertEqual(len(observations["text_runs"]) + len(observations["targets"]), 256)
+        self.assertTrue(any(r["status"] == "UNKNOWN" and "limit" in r["observed"] for r in report["findings"]))
+        self.assertNotIn("private", json.dumps(report))
+
+    def test_decompose_captures_the_wide_render_and_keeps_source_findings(self):
+        report = self.check("""
+            <style>html {background:white} p {color:#777} @media(max-width:400px) {p {display:none}}</style>
+            <p id="private">private</p>
+            """, decompose=True)
+        self.assertEqual(report["blueprint"]["viewport"], [1280, 800])
+        self.assertIn("p", [node["kind"] for node in report["blueprint"]["nodes"]])
+        self.assertEqual(report["counts"]["FAIL"], 1)
+        self.assertNotIn("private", json.dumps(report, allow_nan=False))
+
+    def test_decompose_distinguishes_grid_columns_and_keeps_enabled_fieldset_content(self):
+        report = self.check("""
+            <main style="display:grid;gap:16px">
+              <h1>Title</h1>
+              <section style="display:grid;grid-template-columns:1fr 1fr">
+                <h2 style="grid-column:1/-1">Options</h2>
+                <p>Left</p><p>Right</p>
+              </section>
+            </main>
+            <fieldset disabled>
+              <legend>Choose <a href="/private">Help</a></legend>
+              <button>Blocked</button><input value="private"><p>Explanation</p>
+            </fieldset>
+            """, decompose=True)
+        pattern = report["blueprint"]
+        nodes = pattern["nodes"]
+        slots = [nodes[item["node"]] for item in pattern["content"]["items"]]
+        self.assertEqual([slot["kind"] for slot in slots], ["h1", "h2", "p", "p", "p", "link", "p"])
+        title, heading, left, right = slots[:4]
+        wrapper = nodes[title["parent"]]
+        self.assertEqual(wrapper["layout"], "stack")
+        self.assertEqual(pattern["styles"][wrapper["style"]]["gap"], 16)
+        self.assertEqual(heading["parent"], left["parent"])
+        self.assertEqual(left["parent"], right["parent"])
+        grid = nodes[left["parent"]]
+        self.assertEqual(grid["parent"], title["parent"])
+        self.assertEqual(grid["layout"], "grid")
+        self.assertIn("fields", pattern["omissions"])
+        self.assertNotIn("private", json.dumps(report))
 
     def test_default_canvas_colour_is_not_a_measured_background(self):
         report = self.check('<p style="color:#777">No explicit surface</p>')
@@ -112,10 +251,12 @@ class PageObservationTests(LocalPage):
             <input type="password" id="private" autocomplete="on" value="private">
             <input type="email" autocomplete="section-private billing mobile tel">
             <input type="password" autocomplete="private">
+            <input type="tel" autocomplete="webauthn">
             """)
         rows = [r for r in report["findings"] if r["rule"] == "state-forms"]
-        self.assertEqual(len(rows), 5)
-        self.assertEqual(len({r["where"] for r in rows}), 5)
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(len({r["where"] for r in rows}), 6)
+        self.assertIn("no specific", rows[-1]["observed"])
         self.assertEqual({r["status"] for r in rows}, {"REVIEW"})
         self.assertTrue(any("match" in r["observed"] for r in rows))
         self.assertNotIn("private", json.dumps(report))

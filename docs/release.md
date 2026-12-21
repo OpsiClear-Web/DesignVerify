@@ -233,7 +233,7 @@ If `shape-aggregation` applies anywhere, include collapse evidence in at least o
 | `shape-identity-stability` / `copy` | `selection` (node IDs), `external` (`keep` links to unchanged peers or `drop` them), `delta` (`[dx,dy]`). Copy the same selection and policy at least twice consecutively. | `mapping`: old ID → fresh ID for every selected node, descendant, port, internal edge and retained external edge. Never reuse an ID from an earlier graph snapshot in this flow, even after deletion. Exercise connected nodes and a boundary link; preserve originals and remap references. |
 | `shape-identity-stability` / `ports` | Exercise each supported edit on a connected port: `edit: "reorder"` with `node, order` (port IDs); `"delete"` with `port, resolution: "disconnect"`; `"incompatible"` with `port, type, resolution` (`disconnect` or `flag`). | No extra result. Preserve endpoint IDs on reorder; disconnect or mark invalid as approved, never silently retarget. |
 | `space-no-overlap` / `route` | Visible `node`, new `box`; move or resize with an unrelated visible obstacle present | `routes`: each valid visible link’s original edge ID → at least two `[x,y]` points with no consecutive duplicates. Attach at the visible endpoint boundaries; avoid unrelated visible interiors. Ancestors and boundary contact are not obstructions. |
-| `shape-groups` / `move` | `selection`, `delta`; include an ancestor and descendant with a nested collapsed group | No extra result. Move the union of selected subtrees exactly once, including hidden members. Expanded ancestors may refit their boxes; each must contain all children. Preserve unrelated nodes. |
+| `shape-groups` / `move` | `selection`, `delta`; select both an ancestor and a descendant. The move must include a collapsed group and its parent. | No extra result. Move the union of selected subtrees exactly once, including hidden members. Expanded ancestors may refit their boxes; each must contain all children. Preserve unrelated nodes. |
 
 For routing, replace each hidden endpoint with its outermost collapsed ancestor. Omit links internal to the same folded subtree, not genuine visible self-loops. If several links share a rendered route, report that polyline for each source edge ID. Keep the underlying port references unchanged. Hidden boxes neither block routes nor supply attachment points.
 
@@ -334,7 +334,7 @@ Choose `proof` by **basis first**, then method. A reviewer’s **FAIL** cannot b
 
 | Basis and method | Required proof |
 | --- | --- |
-| `measured` | [Raw layout data](measurements.md#measure-layouts). All non-trial observations must meet policy. Trials also need the approved `study`, IDs and `context`. |
+| `measured` | [Raw layout data](measurements.md#measure-layouts). For `PASS`, every non-trial observation must meet its threshold. A valid measurement that fails a `should` can still allow release under an approved `EXCEPTION`. Trials also need the approved `study`, IDs and `context`. |
 | `attested`, `auto` | `actual` with exactly the planned assertions, matching by type and value. Review the external test; the gate does not rerun it. |
 | `attested`, `visual` or `review` | `{procedure, observed, attachment, sha256}` with a pinned capture. Review it directly; the gate cannot judge its meaning. |
 | `attested`, `user-test` | `{procedure, observed, attachment, sha256, context, attempts}`. `attempts` is an array with one row per assigned ID, e.g. `{"id":"a1","participant":"p-34ca8f31073def80","completed":false}`. Include failures; the gate computes totals, not the truth of the observations. |
@@ -347,7 +347,7 @@ Point `--fonts` at the shipped files, not substitutes. **Both sans and monospace
 
 ## 4. Decide and retain the receipt
 
-Both runs must clear the gate on the same build, plan and policy. Repeated checks must agree on status, deterministic scores and command miss counts by outcome, not raw timings. Repeated user tests must **PASS independently** (no exceptions); neither the attempt nor the participant score may differ by more than `margin`.
+Both runs must clear the gate on the same build, plan and policy. Repeated checks must agree on status, deterministic scores and command miss counts by outcome, not raw timings. Each approved trace must also have the same pass/fail verdict in both runs, even when both findings are `EXCEPTION`. The receipt does not store trace verdicts separately. Repeated user tests must **PASS independently** (no exceptions); neither the attempt nor the participant score may differ by more than `margin`.
 
 Have trusted CI supply the build ID and independently reviewed approval and run file digests. First release (POSIX shell):
 

@@ -1,3 +1,97 @@
+- id: type-body-size
+  title: "Read the cutoff for cancelling a tea refill"
+  lead: "A subscriber wants to cancel on Monday afternoon. The x-height estimates model Inter at 55 cm and 96 CSS px per inch, not the text on this screen."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Tea refill</b><span>$12 a month</span></div>
+      <p style="font-size:14px;line-height:1.5">Cancel by noon on Monday to stop this month’s box. After that, cancellation starts next month.</p>
+      <span class="ui-action">Manage subscription</span>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Body · 14&nbsp;px</span><b>≈ 0.211°</b></div>
+        <span class="ui-sub">Local x-height target: 0.20°</span>
+      </div>
+    </div>
+  why: "The default 14 px body clears the target. Check the reading task separately: ask which box will still ship after a Monday afternoon cancellation."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Tea refill</b><span>$12 a month</span></div>
+      <p style="font-size:13px;line-height:1.5">Cancel by noon on Monday to stop this month’s box. After that, cancellation starts next month.</p>
+      <span class="ui-action">Manage subscription</span>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Body · 13&nbsp;px</span><b>≈ 0.196°</b></div>
+        <span class="ui-sub">Local x-height target: 0.20°</span>
+      </div>
+    </div>
+  risk: "At 13 px the estimate rounds to 0.20° at two decimal places but falls short of the target. Rounding before comparing would hide the shortfall."
+
+- id: type-caps-size
+  title: "Check the inside width of a tray"
+  lead: "Will a 28 cm insert fit? The cap heights below model Inter at 55 cm and 96 CSS px per inch. They aren’t measurements of the preview."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Oak tray · Width</b>
+      <div class="ui-stack" style="text-align:center">
+        <div><span class="ui-label" style="font-size:12px">Inside</span> · <b>27&nbsp;cm</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 84" role="img" aria-label="Tray cross-section. The upper measure spans the opening. The lower one includes both walls.">
+          <path d="M20 24h10v26h180V24h10v36H20Z" fill="var(--well)" stroke="currentColor" stroke-width="2"/>
+          <path d="M30 4v14m0-7h180m0-7v14M20 66v14m0-7h200m0-7v14" fill="none" stroke="var(--blue)" stroke-width="2"/>
+        </svg>
+        <div><span class="ui-label" style="font-size:12px">Outside</span> · <b>30&nbsp;cm</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>12&nbsp;px capitals</span><b>≈ 0.24°</b></div>
+        <span class="ui-sub">Local cap-height target: 0.20°</span>
+      </div>
+    </div>
+  why: "The capitals clear the target. Ask shoppers to read both labels and choose the relevant width. The 27 cm opening is too narrow."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Oak tray · Width</b>
+      <div class="ui-stack" style="text-align:center">
+        <div><span class="ui-label" style="font-size:9px">Inside</span> · <b>27&nbsp;cm</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 84" role="img" aria-label="Tray cross-section. The upper measure spans the opening. The lower one includes both walls.">
+          <path d="M20 24h10v26h180V24h10v36H20Z" fill="var(--well)" stroke="currentColor" stroke-width="2"/>
+          <path d="M30 4v14m0-7h180m0-7v14M20 66v14m0-7h200m0-7v14" fill="none" stroke="var(--blue)" stroke-width="2"/>
+        </svg>
+        <div><span class="ui-label" style="font-size:9px">Outside</span> · <b>30&nbsp;cm</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>9&nbsp;px capitals</span><b>≈ 0.18°</b></div>
+        <span class="ui-sub">Local cap-height target: 0.20°</span>
+      </div>
+    </div>
+  risk: "At 9 px the labels fall below target while the numbers stay large. A buyer who reads only 30 cm could order a tray that won’t take the insert."
+
+- id: type-scale-step
+  title: "Tell the full price from one instalment"
+  lead: "A shopper compares the Arc lamp with another shop’s offer. Both proposed price styles use mixed case and weight 700."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span>Arc lamp</span></div>
+      <div class="ui-stack" style="font-weight:700">
+        <div class="ui-row" style="font-size:20px"><span>Full price</span><span>$68</span></div>
+        <div class="ui-row" style="font-size:16px"><span>4 payments of</span><span>$17</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>20&nbsp;px ÷ 16&nbsp;px = 1.25×</b>
+        <span class="ui-sub">Local minimum: 1.125×</span>
+      </div>
+    </div>
+  why: "The 1.25× step gives the total more emphasis without changing the payment plan. Ask which price to compare across shops."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span>Arc lamp</span></div>
+      <div class="ui-stack" style="font-weight:700">
+        <div class="ui-row" style="font-size:16px"><span>Full price</span><span>$68</span></div>
+        <div class="ui-row" style="font-size:16px"><span>4 payments of</span><span>$17</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <b>16&nbsp;px ÷ 16&nbsp;px = 1×</b>
+        <span class="ui-sub">Local minimum: 1.125×</span>
+      </div>
+    </div>
+  risk: "A tie counts as a 1× step, below the local minimum. Both prices now carry equal weight in the layout even though $17 covers only a quarter of the lamp."
+
 - id: type-role-count
   title: "Give every order the same reading order"
   lead: "A shopper compares two deliveries to see which parcel will arrive first."
@@ -225,6 +319,40 @@
     </div>
   risk: "A single tight line height crowds the washing advice and squeezes the two settings against each other."
 
+- id: type-box-height
+  title: "Leave room for the tails in a gift code"
+  lead: "A shopper types a case-sensitive code at checkout. The height calculation uses the default profile’s JetBrains Mono metrics at 14 px, not the font in this preview."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Gift credit</b><b>$24</b></div>
+        <span>Enter at checkout</span>
+        <div class="ui-mono" style="font-size:14px;line-height:20px;padding-block:2px;background:var(--surface);text-align:center">j7p4-q9</div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Ascent + descent</span><span>14.28 + 4.20&nbsp;px</span></div>
+        <div class="ui-row"><span>Padding</span><span>2 + 2&nbsp;px</span></div>
+        <div class="ui-row"><span>Model minimum</span><b>22.48&nbsp;px</b></div>
+        <div class="ui-row"><span>Code box</span><b>24&nbsp;px</b></div>
+      </div>
+    </div>
+  why: "A 20 px line plus padding leaves room for a baseline in the model. Inspect the actual dot over j and the tails of j, p and q before asking buyers to copy the code."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><b>Gift credit</b><b>$24</b></div>
+        <span>Enter at checkout</span>
+        <div class="ui-mono" style="font-size:14px;line-height:8px;padding-block:2px;background:var(--surface);text-align:center;overflow:hidden">j7p4-q9</div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Ascent + descent</span><span>14.28 + 4.20&nbsp;px</span></div>
+        <div class="ui-row"><span>Padding</span><span>2 + 2&nbsp;px</span></div>
+        <div class="ui-row"><span>Model minimum</span><b>22.48&nbsp;px</b></div>
+        <div class="ui-row"><span>Code box</span><b>12&nbsp;px</b></div>
+      </div>
+    </div>
+  risk: "No baseline can fit the modelled ascent and descent into the 8 px left between the pads. Cropping the code here can hide the features a buyer needs to copy."
+
 - id: type-spacing-override
   title: "Keep the damage report usable with wider spacing"
   lead: "A shopper reports a chip with four overrides together: 1.5 line height, 2 em after paragraphs, 0.12 em letter spacing and 0.16 em word spacing."
@@ -306,3 +434,33 @@
       </div>
     </div>
   risk: "Centred prose has no steady starting edge. The decimals may look aligned here, but centring won’t keep them together when an amount gains a digit."
+
+- id: type-case
+  title: "Keep the small m in millilitres"
+  lead: "A shopper checks whether one pot of tea will fill both mugs in a set."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Tea for two</b>
+      <div class="ui-line">
+        <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+        <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Size</span>
+        <p style="line-height:1.5">The pot holds 600&nbsp;mL. That’s enough to fill two 300&nbsp;mL mugs.</p>
+      </div>
+    </div>
+  why: "The short label SIZE uses capitals. The description preserves mL for millilitres, so the shopper can compare the pot with each mug."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Tea for two</b>
+      <div class="ui-line">
+        <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+        <svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Size</span>
+        <p style="line-height:1.5;text-transform:uppercase">The pot holds 600&nbsp;mL. That’s enough to fill two 300&nbsp;mL mugs.</p>
+      </div>
+    </div>
+  risk: "Capitalising the whole paragraph displays ML instead of mL. In metric units, M means mega, not milli. The numbers still add up but the displayed capacities are wrong."

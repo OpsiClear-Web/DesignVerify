@@ -2513,7 +2513,7 @@
       { name: 'Skeleton Screen', hint: 'auto', setup: skeleton },
       { name: 'Inline Validation', hint: 'type', setup: validation },
       { name: 'Auto-save', hint: 'type', setup: autosave },
-      { name: 'Throttle', hint: 'move', setup: throttle },
+      { name: 'Throttle', hint: 'throttle', setup: throttle },
       { name: 'Onboarding / Coach Marks', hint: 'click', setup: coach },
       { name: 'Confirmation Dialog', hint: 'click', setup: confirmDialog },
       { name: 'Copy to Clipboard', hint: 'click', setup: copyClip },

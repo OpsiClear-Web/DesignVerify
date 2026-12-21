@@ -22,6 +22,46 @@
     </div>
   risk: "With less opacity, the time drops to 2.82:1 and the marker to 2.16:1, making the entry easy to miss."
 
+- id: color-polarity
+  title: "Set the lyric monitor’s dark-theme ink"
+  lead: "A singer previews the first line of a verse. Both designs offer Light. The scale shows the relative luminance of the specified dark-theme text, not the monitor’s brightness."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-toggle">Light</span><span class="ui-toggle is-on">✓ Dark</span></div>
+      <div class="ui-panel ui-stack" style="background:#111216;color:#e6eaf0">
+        <span>Verse 2 · Bar 33</span>
+        <b style="font-size:22px;line-height:1.25">Now the river<br>runs so slow</b>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Ink · #E6EAF0</span><b>≈ 0.82</b></div>
+        <svg class="ui-plot" viewBox="0 0 220 28" role="img" aria-label="The ink marker at 0.82 is inside the outlined target band.">
+          <path d="M10 8v12m0-6h200m0-6v12" fill="none" stroke="currentColor"/>
+          <rect x="150" y="5" width="40" height="18" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M174 1v26" stroke="var(--blue)" stroke-width="4"/>
+        </svg>
+        <span class="ui-sub">Box: 0.7–0.9 on a 0–1 scale</span>
+      </div>
+    </div>
+  why: "The default ink falls inside the local band. Try both themes in the booth and ask the singer to read the line from the microphone."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-toggle">Light</span><span class="ui-toggle is-on">✓ Dark</span></div>
+      <div class="ui-panel ui-stack" style="background:#111216;color:#bcbcbc">
+        <span>Verse 2 · Bar 33</span>
+        <b style="font-size:22px;line-height:1.25">Now the river<br>runs so slow</b>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Ink · #BCBCBC</span><b>≈ 0.50</b></div>
+        <svg class="ui-plot" viewBox="0 0 220 28" role="img" aria-label="The ink marker at 0.50 is below the outlined target band.">
+          <path d="M10 8v12m0-6h200m0-6v12" fill="none" stroke="currentColor"/>
+          <rect x="150" y="5" width="40" height="18" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M110.6 1v26" stroke="var(--blue)" stroke-width="4"/>
+        </svg>
+        <span class="ui-sub">Box: 0.7–0.9 on a 0–1 scale</span>
+      </div>
+    </div>
+  risk: "This grey still exceeds 4.5:1 contrast on #111216, but its luminance falls below the studio’s target. A contrast check alone would miss that difference."
+
 - id: color-tokens
   title: "Give both playheads one colour setting"
   lead: "An editor changes the playhead from amber to ice blue to spot it over a dense waveform."

@@ -120,7 +120,7 @@
   VC.section({
     items: [
       {
-        name: 'Modal / Dialog',
+        name: 'Modal Dialog',
         hint: 'click',
         setup(stage, ctx) {
           const files = ['report.pdf', 'notes.md', 'photo.jpg'];

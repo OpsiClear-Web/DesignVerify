@@ -11,6 +11,8 @@
   const download = byId('download');
   const reset = byId('reset-brief');
   const suggestion = byId('suggestion');
+  const prefer = byId('prefer');
+  const preferRows = prefer.rows;
   const query = new URLSearchParams(location.search);
   const term = query.get('term') || '';
   const style = query.get('style');
@@ -93,6 +95,9 @@
   }
   if (Array.from(byId('styles').options).some(option => option.value === style)) {
     byId('style').value = style;
+    const details = Workshop.styleDetails(query);
+    prefer.value = details.join('\n');
+    prefer.rows = Math.max(preferRows, details.length);
   }
 
   form.addEventListener('submit', event => event.preventDefault());
@@ -115,6 +120,7 @@
   reset.addEventListener('click', () => {
     if (!confirm('Clear all answers and the brief?')) return;
     form.reset();
+    prefer.rows = preferRows;
     generated = '';
     suggestion.hidden = !byId('term').textContent;
     updateBrief();

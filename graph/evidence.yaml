@@ -52,9 +52,9 @@
   cite: "[Atilgan et al. (2020)](https://pubmed.ncbi.nlm.nih.gov/33168745/)"
 - id: return-sweep
   kind: empirical
-  claim: "Readers' eye movements back to the next line fell short more often with longer lines and less often with larger letters in the tested conditions."
-  scope: "Does not establish an optimal character count, margin alignment or line height."
-  cite: "[Vasilev et al. (2021)](https://pubmed.ncbi.nlm.nih.gov/33652273/)"
+  claim: "When readers moved to the next line, they made corrective leftward eye movements more often after longer lines and less often with larger letters. With larger letters their eyes initially landed farther to the right of the line start."
+  scope: "An under-sweep required both falling short of the line start and a subsequent leftward eye movement. The study does not establish an optimal character count, margin alignment or line height."
+  cite: "[Vasilev et al. (2021), Vision Research](https://pubmed.ncbi.nlm.nih.gov/33652273/), [manuscript, §2.5 and Table 2](https://eprints.bournemouth.ac.uk/33005/13/1911.00716%20%282%29.pdf#page=17)"
 - id: dyson-haselgrove-2001
   kind: empirical
   claim: "Comprehension was highest at 55 characters per line among the lengths tested by Dyson & Haselgrove. In another experiment long lines were read faster than very short ones but rated harder to read."
@@ -130,10 +130,10 @@
   scope: "One device pixel is a local guardrail. Sampled outline widths cannot predict every glyph, hinting, rasteriser or fallback."
   cite: "Rasterisation geometry"
 - id: font-metrics
-  kind: principle
-  claim: "Typographic ascent, descent and line gap describe recommended line spacing. Cap height and x-height describe letter heights relative to the baseline."
-  scope: "These metrics are font-specific, not bounds on all rendered ink, diacritics or fallback glyphs."
-  cite: "[OpenType OS/2 metrics](https://learn.microsoft.com/en-us/typography/opentype/spec/os2)"
+  kind: standard
+  claim: "OpenType recommends combining the typographic ascender, descender and line gap for default line spacing. Its x-height and cap-height fields give approximate heights above the baseline for non-ascending lowercase letters and capitals respectively."
+  scope: "These font metrics do not bound all rendered ink, diacritics or fallback glyphs. OpenType does not prescribe the profile’s padding or line-height ratios."
+  cite: "[OpenType 1.9.1, OS/2 table, sTypoAscender, sTypoDescender, sTypoLineGap, sxHeight and sCapHeight](https://learn.microsoft.com/en-us/typography/opentype/spec/os2#stypoascender)"
 - id: swiss-modular-grid
   kind: heuristic
   claim: "The Swiss Style (International Typographic Style) used typographic grids. Josef Müller-Brockmann describes aligning text and pictures in modular grids of rows and columns."
@@ -300,14 +300,19 @@
   cite: "[Schaffner, Heysen & Chetty (2026), CHI, systematic review](https://doi.org/10.1145/3772318.3790383), [§§5.2–5.3 and 6.2](https://www.marshini.net/_files/ugd/15c022_336085bdf00349be8fef4d7617600bcb.pdf)"
 - id: icpen-gpen-2024
   kind: empirical
-  claim: "Among auto-renewal sellers reviewed by ICPEN, 70% omitted cancellation steps during enrolment. GPEN reviewers found hidden deletion routes, repeated prompts to reconsider and demands for more data to delete an account than to create it."
+  claim: "Among auto-renewal sellers reviewed by ICPEN, 70% did not explain how to cancel during enrolment. GPEN reviewers had difficulty finding or using account deletion options. They also encountered repeated prompts to reconsider and demands for more personal data to delete an account than to create it."
   scope: "Coordinated sweeps of selected services: 642 subscription traders and 1,010 website or app reviews respectively. Observations, not population estimates, causal effects or findings of illegality."
   cite: "[ICPEN (2024), subscription sweep, pp. 2–3](https://icpen.org/sites/default/files/2024-07/Public%20Report%20ICPEN%20Dark%20Patterns%20Sweep.pdf); [GPEN (2024), deceptive design sweep, indicators 3–5](https://www.privacyenforcement.net/system/files/2024-07/GPEN%20Sweep%202024%20-%20%27Deceptive%20Design%20Patterns%27_0.pdf)"
+- id: gdpr-consent
+  kind: standard
+  claim: "EU GDPR consent must be freely given, specific, informed and unambiguous, expressed by a statement or clear affirmative action. Before people give consent, inform them of their right to withdraw it at any time. Withdrawal must be as easy as giving consent. Limit personal data to what is necessary for the purposes of processing."
+  scope: "Withdrawal leaves prior lawful processing intact. Stop processing based on the withdrawn consent. Erase the affected data without undue delay if no other legal ground for processing exists, except to the extent processing is necessary under Article 17(3)."
+  cite: "[EU GDPR, Articles 4(11), 5(1)(c), 6(1)(a), 7(3), 17(1)(b) and 17(3)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng)"
 - id: edpb-consent
   kind: heuristic
-  claim: "Before asking for EU GDPR consent, explain that people can withdraw it at any time. Seek an informed affirmative choice by purpose and minimise the data used to record it. Make withdrawal as easy as consent. On withdrawal, stop the affected use. Erase the personal data without undue delay if no other lawful ground or Article 17(3) exception applies."
-  scope: "Withdrawal does not invalidate earlier lawful use. Check independent grounds for any retention. The EDPB’s closure examples concern social media, not universal rules for clicks, timing or receipts."
-  cite: "[EU GDPR, Articles 7(3), 17(1)(b) and 17(3)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng); [EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 64, 81–90, 106 and 113–120](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf); [EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61](https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf)"
+  claim: "The EDPB calls for separate choices for distinct purposes, rejects ordinary scrolling as consent and advises collecting only what is needed to demonstrate consent. Where a service obtains consent through its own electronic interface, the EDPB expects withdrawal through that interface."
+  scope: "Regulatory guidance on applying the GDPR. The EDPB’s social media examples flag hidden deletion routes, missing retention information, preselected pauses and forced surveys. They do not set universal click counts, time limits or receipt requirements."
+  cite: "[EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 84–86, 106 and 113–120](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf); [EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61](https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf)"
 - id: jachimowicz-2019
   kind: empirical
   claim: "Across 58 observations from 55 studies in 35 articles, decisions shifted towards the target option on average under opt-out versus opt-in defaults. Effects varied substantially: 46 observations favoured the default, 10 showed no significant effect and two showed a reversal."
@@ -513,9 +518,9 @@
   cite: "[WCAG 2.2 SC 2.2.1 (A)](https://www.w3.org/TR/WCAG22/#timing-adjustable); [W3C notes on time limits](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html#intent)"
 - id: wcag-2.2.2
   kind: standard
-  claim: "For information starting automatically alongside other content, allow pause, stop or hide for motion, blinking or scrolling lasting more than 5 seconds. For auto-updates, allow the same choices or control of update frequency."
-  scope: "Essential activity is exempt. The duration condition does not apply to auto-updates. A pause lasts until the user resumes."
-  cite: "[WCAG 2.2 SC 2.2.2 (A)](https://www.w3.org/TR/WCAG22/#pause-stop-hide)"
+  claim: "For information starting automatically alongside other content, allow pause, stop or hide for movement, blinking or scrolling lasting more than 5 seconds. For auto-updates of any duration, allow the same choices or control of update frequency."
+  scope: "Only the motion or auto-updating itself can qualify as essential to the activity: removing it would fundamentally change the information or functionality and no conforming alternative exists. A pause lasts until the user resumes."
+  cite: "WCAG 2.2 [SC 2.2.2 (A)](https://www.w3.org/TR/WCAG22/#pause-stop-hide), [essential](https://www.w3.org/TR/WCAG22/#dfn-essential), [paused](https://www.w3.org/TR/WCAG22/#dfn-paused)"
 - id: wcag-2.2.6
   kind: standard
   claim: "Warn of the inactivity duration that could cause data loss unless data is preserved for more than 20 hours of inactivity. Separately, after session expiry users can resume without data loss after re-authenticating."
@@ -574,7 +579,7 @@
 - id: wcag-2.5.8
   kind: standard
   claim: "AA requires 24 by 24 CSS px for pointer targets. W3C illustrates an axis-aligned square inside the hit area. For the spacing exception, a 24 CSS px diameter circle centred on each undersized target's bounding box must not intersect another target or such circle."
-  scope: "Other AA exceptions: a conforming equivalent control on the same page, inline or text-line-height constraints, unmodified user-agent sizing, essential or legally required presentation. AAA uses 44 by 44 CSS px for all pointers, with different exceptions and no spacing option. The local touch minimum is separate."
+  scope: "The AA inline exception applies when the target is in a sentence or its size is otherwise constrained by the line height of non-target text. Other AA exceptions: a conforming equivalent control on the same page, unmodified user-agent sizing, essential or legally required presentation. AAA uses 44 by 44 CSS px for all pointers, with different exceptions and no spacing option. The local touch minimum is separate."
   cite: "WCAG 2.2 [SC 2.5.8 (AA)](https://www.w3.org/TR/WCAG22/#target-size-minimum), [illustrations](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [SC 2.5.5 (AAA)](https://www.w3.org/TR/WCAG22/#target-size-enhanced)"
 - id: wcag-3.1.1
   kind: standard
@@ -794,9 +799,9 @@
   cite: "[web.dev, High-performance CSS animations](https://web.dev/articles/animations-guide), “Check for dropped frames” and “Check whether an animation triggers paint”."
 - id: motion-replay
   kind: heuristic
-  claim: "Kowalski suggests considering how often users repeat an action and testing reversals mid-transition, including closing a dialog as it opens and reopening it as it closes."
-  scope: "Practitioner probes, not a frequency cutoff, a ban on keyboard animation or permission to interact behind an active modal."
-  cite: "Emil Kowalski, [Design Engineering, Animation Decision Framework](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md), [Interrupting UI](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md)"
+  claim: "Kowalski recommends no animation for keyboard-initiated actions or animations people would see 100 or more times a day. He also suggests testing reversals mid-transition, such as closing a dialog as it opens and reopening it as it closes."
+  scope: "DesignVerify tests repetition and interruption without adopting that frequency cutoff or ruling out all keyboard-triggered animation. Background actions should work after dismissal, not through an active modal."
+  cite: "Emil Kowalski, [Design Engineering, Animation Decision Framework](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md#the-animation-decision-framework), [Interrupting UI](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md)"
 - id: layout-shift-trace
   kind: heuristic
   claim: "Compare recordings of slow cold loads and subsequent interactions with buffered layout-shift entries from PerformanceObserver where supported."
@@ -864,9 +869,9 @@
   cite: "[Norman (1986), Cognitive Engineering, Figs. 3.1–3.3](https://cel.cs.brown.edu/static/pdf/norman-cognitive-engineering.pdf#page=7); [Norman (2013), The Design of Everyday Things, ch. 2](https://jnd.org/books/the-design-of-everyday-things-revised-and-expanded-edition/)"
 - id: command-retention
   kind: empirical
-  claim: "In a UNIX tutor, transfer between selecting listed commands (recognition) and typing them from memory (recall) was incomplete. In a separate spreadsheet experiment, trained keyboard users were faster than menu users on return after six days. Differences at 12 and 18 days were not significant."
+  claim: "In a UNIX tutor, 36 students practised selecting commands from menus, typing them from memory or both. Mean errors declined when they repeated the tasks four weeks later. In a separate spreadsheet experiment, trained keyboard users were faster than mouse-menu users on return after six days. Differences at 12 and 18 days were not significant."
   scope: "Practised tasks, not first-use discovery. The spreadsheet comparison also changed the input device. Neither experiment sets a retest interval or justifies removing visible controls."
-  cite: "[Durham & Emurian (1998), abstract](https://www.sciencedirect.com/science/article/pii/S0747563298000260), [authors’ account of the four-week retest, pp. 21–24](https://userpages.umbc.edu/~emurian/cv/HCIpdf.pdf#page=21); [Kim & Ritter (2015), §5.3 and Fig. 8](https://acs.ist.psu.edu/papers/kimRip.pdf#page=32)"
+  cite: "[Durham & Emurian (1998), Learning and retention with a menu and a command line interface](https://doi.org/10.1016/S0747-5632%2898%2900026-0), [Emurian & Durham (2003), authors’ account of the four-week retest, PDF pp. 21–24](https://userpages.umbc.edu/~emurian/cv/HCIpdf.pdf#page=21); [Kim & Ritter (2015), §5.3 and Fig. 8](https://acs.ist.psu.edu/papers/kimRip.pdf#page=32)"
 - id: wiedenbeck-1995
   kind: empirical
   claim: "In a randomised HyperCard study, participants given concrete practice tasks, with or without further exploration, were faster and more accurate on both familiar and novel procedures than those asked to devise their own practice with guiding questions."

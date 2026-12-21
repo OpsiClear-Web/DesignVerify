@@ -90,7 +90,7 @@
           <div id="seat-map" role="group" aria-label="Car 4 seats" aria-describedby="instructions">
             <span>Window</span><span>Middle</span><span>Aisle</span>
           </div>
-          <p class="note">To try a conflict, check seats 9B and 9C.</p>
+          <p class="note" id="conflict-hint">To try a conflict, check seats 9B and 9C.</p>
         </div>
         <div id="fare" class="summary stack" hidden>
           <strong id="pair"></strong>
@@ -118,7 +118,7 @@
               <p class="note">Practice ticket · Booking #41</p>
             </div>
           </details>
-          <p><strong>Ticket review complete.</strong> Contrast helps you spot the 09:12. What tells you both seats are booked, not just selected?</p>
+          <p><strong>Booking confirmed.</strong> Open both tickets and match the seats to your booking. What tells you both seats are booked, not just selected?</p>
         </div>
         <div class="actions" id="end" hidden>
           <button id="restart">Restart practice</button>
@@ -181,6 +181,7 @@
       function start() {
         pair = ['8A', '8B'];
         for (const seat of taken) seats.get(seat).disabled = false;
+        byId('conflict-hint').hidden = false;
         byId('issued').open = false;
         markSeats();
         show('offline', 'Offline draft', 'Request not sent. No seats held. Nothing queued.');
@@ -236,6 +237,7 @@
         const conflict = pair.find(seat => taken.has(seat));
         if (conflict) {
           seats.get(conflict).disabled = true;
+          byId('conflict-hint').hidden = true;
           pair.splice(pair.indexOf(conflict), 1);
           markSeats();
           suggestNeighbour(`${conflict} is taken. ${pair[0]} is still selected, not held.`);

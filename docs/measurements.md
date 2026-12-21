@@ -2,7 +2,7 @@
 
 [DesignVerify](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release)
 
-Choose by the evidence you have. [Inspect one page](#inspect-one-page) for static observations from Chrome, [test moving targets](#test-moving-targets) in a running interface, [measure layouts](#measure-layouts) to compare supplied values, [test a composition](#test-a-composition) to investigate a design choice or [check typed observations](#check-typed-observations) against a plan. None clears a release obligation.
+Choose by the evidence you have. [Inspect one page](#inspect-one-page) for static observations from Chrome or [adapt a reference](#adapt-a-reference) and check the result. [Test moving targets](#test-moving-targets) in a running interface, [measure layouts](#measure-layouts) to compare supplied values, [test a composition](#test-a-composition) to investigate a design choice or [check typed observations](#check-typed-observations) against a plan. None clears a release obligation.
 
 ## Inspect one page
 
@@ -55,13 +55,47 @@ Sampling stops at 5,000 DOM nodes or 256 candidate text runs and targets combine
 | **REVIEW** | A small target box, horizontal overflow, field purpose or a keyboard question needs judgement. | Test actual hit areas, exceptions, reflow, form semantics, keyboard order and visible focus on the product. |
 | **UNKNOWN** | The checker lacks a reliable observation, e.g. unsupported paint, missing resources, no samples or truncated coverage. | Resolve missing inputs or measure the affected state another way. Never substitute a pass. |
 
-**[Field purpose](../views/rules.md#rule-state-forms) is REVIEW only.** For each visible, editable, single-value `email`, `tel` or `password` input that passes the target hit check, `check` flags a missing, generic, invalid or implausible browser-readable `autocomplete` purpose. It doesn't examine labels or entered values for this finding. A plausible hint isn't a pass; native field paint remains independently UNKNOWN.
+**Check what the control means.** An “X” might be a close icon rather than ordinary text. `aria-disabled="true"` alone doesn’t stop activation. Review ambiguous symbols and claimed inactive states before choosing a contrast criterion or exemption.
+
+**[Field purpose](../views/rules.md#rule-state-forms) is REVIEW only.** For each visible, editable, single-value `email`, `tel` or `password` input that passes the target hit check, `check` flags a missing, generic, invalid or implausible browser-readable `autocomplete` purpose. `webauthn` alone names no purpose. A field in a disabled `fieldset`’s first `legend` can still be enabled. The checker doesn’t examine labels or entered values for this finding. A plausible hint isn't a pass; native field paint remains independently UNKNOWN.
 
 Check the label and whose data it requests: `type="email"` fits both your address and an invitee’s. [WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) covers listed purposes **about the user** where the technology supports identification. For “Your email”, keeping the associated label and adding [`autocomplete="email"`](https://www.w3.org/WAI/WCAG22/Techniques/html/H98) is one option. This isn't a requirement on every field or a test of autofill or [combobox suggestions](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
-With `--json`, read `scope` before `counts` and `findings`. Each finding identifies `status`, `rule`, `where`, `observed`, `expected` and `next`. Use the rule ID in `rules` for the supporting sources and remedy. `counts` reports `text_runs`, `targets` and findings by status. These aren't a grade.
+With `--json`, read `scope` first. `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
 
-`check` exits **1** if any FAIL is present, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input or browser error; **0** otherwise. REVIEW may remain at zero. A page can have serious problems in states or content the checker never saw.
+- `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null`: review the sample, don’t infer a pass. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
+- `targets`: compare both dimensions with `minimum_px`. `hit: true` means one fully onscreen box with a hit at its centre. It doesn’t establish the clickable area.
+
+`counts` summarises text runs, targets and findings by status. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`. Look up the rule ID in `rules` for sources and a remedy.
+
+`check`, `decompose` and `compose` exit **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at zero. A written file isn’t a verdict.
+
+### Adapt a reference
+
+Return `record.html` to `#999999`. Keep the same layout, but this time help someone find a library hold:
+
+```sh
+uv run designverify decompose record.html --out pattern.json
+```
+
+Expect **FAIL** on the **source** (2.85:1 against 4.5:1, exit `1`). A usable template is still saved. Open `pattern.json` and fill the two blanks in `content`, leaving `lang`, the item’s `node` number and the rest of the file intact:
+
+| Field | New value |
+| --- | --- |
+| `content.title` | `Library pickup` |
+| `content.items[0].text` | `Find your hold on shelf B-17.` |
+
+```sh
+uv run designverify compose pattern.json --out pickup.html --json
+```
+
+`compose` adapts the layout for reflow and replaces the faint ink. Compare the reported adjustments with `observations`: Chrome measures **`pickup.html`**, not a prediction from the template. Does the new ratio reach 4.5:1? Open the page at a narrow width. Can you still find B-17? After hand edits, rerun `uv run designverify check pickup.html`.
+
+For a richer local reference, use the [Design style workshop’s standalone HTML download](guide.md#try-a-style-on-a-real-task) in place of `record.html`. Both commands accept `--touch` and `--json`; the report is separate from `--out`. Use new local output names each time: existing files aren’t overwritten.
+
+- **Permission and privacy.** Use only pages you may inspect and adapt. `decompose` has the same [input limits](#inspect-one-page) as `check`. It saves measured boxes, style values and inferred groups, not the original text, destinations, markup or CSS. Blank content doesn’t anonymise a distinctive layout or brand. Review before sharing.
+- **Coverage.** The template samples at most 128 nodes in the 1280 × 800 viewport. Check `omissions` for fields, media, offscreen content, unsupported paint or structure and limits. With no usable content, there’s no template. Rebuild missing parts separately.
+- **Fresh content.** Use UTF-8 JSON (up to 1 MiB). Set `lang` for your text, fill the title and every `text` with plain words, and supply each `href` with a public HTTPS destination or `#block-N` for another existing node number. Captured actions become links. The standalone HTML has no scripts and can’t reproduce a purchase, save or other application behaviour.
 
 ## Test moving targets
 

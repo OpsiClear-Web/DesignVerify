@@ -3,7 +3,7 @@
 [Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md)
 
 - **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically) · [Inspect a page](measurements.md#inspect-one-page) · [Design brief](#get-a-design-brief)
-- **Adapt:** [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
+- **Adapt:** [Try a style](#try-a-style-on-a-real-task) · [Adapt a reference](measurements.md#adapt-a-reference) · [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
 - **Evaluate:** [Layout diagnostics](#read-layout-diagnostics) · [Composition](#test-a-composition-not-a-doctrine) · [Lean proofs](#what-lean-proves) · [Blind studies](#run-a-blind-study)
 
 ## Use the visual guide
@@ -47,6 +47,8 @@ A shopper tried to pay for two mugs but got no reply. Can they check what happen
 
 ### Find and compare examples
 
+Each of the 159 adopted rules has a primary example in each of the four products. These illustrate how to use the rules, not a requirement to apply all 159 to your task. Check [when the rule applies](#read-a-rule-critically).
+
 - **Quick find** on Rules opens the reader's search. You can also open it from Examples. Try `stockroom pick list`, or narrow by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once. A rule ID button limits the search to that rule. **Show all** resets the search and filters.
 - **All products** starts with [Medical EHR](../views/examples.html#ehr-type-qualified-names). The arrows browse available examples of a rule before the next rule. To compare names directly, switch to [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) or [Audio studio](../views/examples.html#studio-type-qualified-names). A rule can have several examples per product, like [mixed input](../views/examples.html#shop-state-target-size--mixed-input) and [an inline link](../views/examples.html#shop-state-target-size--inline-link).
 - **Choose example** opens a dialog. Select a product, element and example, then **Open example**. The filter changes what you browse, not which rules apply. On a screen, use **Choose screen** then **Open screen**. Escape cancels unconfirmed changes.
@@ -58,7 +60,17 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 **More practice.** [Resume a mix](../examples/studio.html) or [fix a mapping](../examples/counterexample.html). These JavaScript simulations make no real bookings or charges. Launch a task from a lesson to use **Back to lesson** with the original product filter.
 
-**Optional design tools.** In the [English–Chinese visual glossary](../examples/language.html), select an illustration to run the example or its title to link to it. Still illustrations work without JavaScript. You can also [preview CSS](../examples/style.html) or [write a portable text brief](../examples/preferences.html). These tools don’t change rules or verdicts.
+**Explore an effect.** In the [English–Chinese visual glossary](../examples/language.html), select an illustration to run the example or its title to link to it. Still illustrations work without JavaScript.
+
+### Try a style on a real task
+
+Can a late arrival find the right cinema screen in a hurry? Open [Design style](../examples/style.html) with `uv run designverify guide style`.
+
+1. Choose a task priority. Read the reason, trade-off and alternative before applying the suggestion. You can instead pick a direction yourself. Pin a copy, then try a longer film title and your own screening and arrival details.
+2. Adjust the type, palette, corners, spacing and alignment. The [preference brief](../examples/preferences.html) link in the workshop carries your direction and those five choices, not the ticket text. Record why you prefer one version.
+3. Take the scoped CSS for your own page or download the standalone HTML. From the checkout, run `uv run designverify check design-style.html` with the path to the download, **not the editor**. [Inspect the measurements](measurements.md#interpret-the-findings), then ask someone to find the screen on each version. Contrast alone can’t answer that question.
+
+The workshop proposes a design. It doesn’t set your [brief’s `style`](#describe-your-context), change verification criteria or approve a page. To start from a page instead, [adapt a reference](measurements.md#adapt-a-reference).
 
 ### Read a rule critically
 

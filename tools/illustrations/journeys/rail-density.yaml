@@ -1,5 +1,5 @@
 title: "Set a platform alert for the right train"
-lead: "At Tokyo Station, a rider has a ticket for train 214 to Kyoto, scheduled for 09:12. Train 241 leaves two minutes earlier. Both are delayed, and platforms are changing."
+lead: "At Tokyo Station, a rider has a ticket for train 214 to Kyoto, scheduled for 09:12. Train 241 is scheduled two minutes earlier, at 09:10. Both are delayed, and platforms are changing."
 steps:
   - title: "Scan the scheduled times"
     sample: |-

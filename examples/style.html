@@ -8,21 +8,22 @@
   <link rel="stylesheet" href="workshop.css">
   <style>
     #editor { row-gap: 32px; }
-    .directions { display: flex; flex-wrap: wrap; gap: 0 12px; margin-block: 12px 8px; }
-    .directions label { font-weight: 700; }
+    #directions .field { margin-top: 16px; }
+    .directions { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 12px; }
+    .directions label, .setting label { font-weight: 700; }
     #details { gap: 12px; }
     .setting { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: 12px; }
-    .setting label { font-weight: 700; }
+    #edit-copy summary { cursor: pointer; padding-block: 12px; font-weight: 700; }
     .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 20px; }
-    .gallery figure { container-type: inline-size; }
     .gallery figcaption { margin-bottom: 12px; }
     .export { margin-top: 64px; padding-top: 48px; border-top: 1px solid var(--site-line); }
     .export code { font: .9375rem/1.6 var(--site-mono); }
+    #tokens { max-height: 32rem; overflow: auto; }
     @media (min-width: 801px) {
       .style-grid { grid-template-columns: minmax(21rem, 1fr) minmax(0, 2fr); }
       #editor { grid-template-rows: auto 1fr; }
       .preview { grid-area: 1 / 2 / span 2; }
-      #details .jump { display: none; }
+      .jump { display: none; }
     }
     @media (max-width: 760px) {
       .export { margin-top: 40px; padding-top: 32px; gap: 24px; }
@@ -30,9 +31,9 @@
     @media (max-width: 18rem) {
       .setting { grid-template-columns: minmax(0, 1fr); gap: 4px; }
     }
-
-    /* Each control selects a fixed set of tokens on the ticket alone. */
-    .ticket {
+  </style>
+  <style id="ticket-roles">
+    .design-style {
       --ds-paper: #faf0de;
       --ds-ink: #29201b;
       --ds-accent: #a33224;
@@ -42,110 +43,122 @@
       --ds-weight: 400;
       --ds-tracking: -.04em;
       --ds-case: none;
+      --ds-title-limit: 4.75rem;
       --ds-radius: .5rem;
       --ds-space: 1.5rem;
+      --ds-art: clamp(7.5rem, 31cqi, 12rem);
       --ds-align: center;
     }
-    .ticket[data-palette="night"] {
-      --ds-paper: #102337;
-      --ds-ink: #eef7ff;
-      --ds-accent: #86e8dc;
-      --ds-tint: #27425b;
-    }
-    .ticket[data-palette="sun"] {
-      --ds-paper: #fff170;
-      --ds-ink: #1d1335;
-      --ds-accent: #601799;
-      --ds-tint: #ffbdad;
-    }
-    .ticket[data-palette="pine"] {
-      --ds-paper: #e0f1e9;
-      --ds-ink: #10251a;
-      --ds-accent: #006048;
-      --ds-tint: #aad3be;
-    }
-    .ticket[data-palette="mono"] {
-      --ds-paper: #f4f4f4;
-      --ds-ink: #101010;
-      --ds-accent: #454545;
-      --ds-tint: #d5d5d5;
-    }
-    .ticket[data-type="technical"] {
-      --ds-heading: system-ui, sans-serif;
-      --ds-text: ui-monospace, "Cascadia Mono", monospace;
-      --ds-weight: 700;
-      --ds-tracking: -.025em;
-    }
-    .ticket[data-type="poster"] {
-      --ds-heading: "Arial Black", system-ui, sans-serif;
-      --ds-weight: 900;
-      --ds-tracking: -.06em;
-      --ds-case: uppercase;
-    }
-    .ticket[data-corners="square"] { --ds-radius: 0; }
-    .ticket[data-corners="round"] { --ds-radius: 1.5rem; }
-    .ticket[data-spacing="compact"] { --ds-space: .75rem; }
-    .ticket[data-spacing="regular"] { --ds-space: 1.125rem; }
-    .ticket[data-align="left"] { --ds-align: left; }
-    .ticket[data-align="right"] { --ds-align: right; }
-
-    .ticket {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--ds-space);
-      padding: calc(1.5 * var(--ds-space));
-      border-radius: var(--ds-radius);
-      background: var(--ds-paper);
-      color: var(--ds-ink);
-      font-family: var(--ds-text);
-      text-align: var(--ds-align);
-    }
-    .ticket .issuer {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: .875rem;
-      font-weight: 700;
-    }
-    .ticket .issuer span {
-      padding: 4px 12px;
-      border-radius: var(--ds-radius);
-      background: var(--ds-accent);
-      color: var(--ds-paper);
-    }
-    .ticket svg {
-      display: block;
-      width: 100%;
-      height: clamp(7.5rem, 31cqi, 12rem);
-      border-radius: var(--ds-radius);
-      background: var(--ds-tint);
-      fill: currentColor;
-    }
-    .ticket h3 {
-      margin-bottom: 8px;
-      color: inherit;
-      font: var(--ds-weight) clamp(2.25rem, 13cqi, 4.75rem)/1 var(--ds-heading);
-      letter-spacing: var(--ds-tracking);
-      text-transform: var(--ds-case);
-    }
-    .ticket dl {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--ds-space) 8px;
-      padding-top: var(--ds-space);
-      border-top: 1px dashed;
-      font-weight: 700;
-    }
-    .ticket dt { font-size: .875rem; color: var(--ds-accent); }
-    @container (min-width: 26rem) {
-      .ticket dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-    @media (forced-colors: active) {
-      .ticket, .ticket .issuer span { outline: 1px solid CanvasText; }
-      .ticket svg { display: none; }
-    }
+  </style>
+  <style id="ticket-components">
+.design-style {
+  --ds-action: var(--ds-accent);
+  --ds-on-action: var(--ds-paper);
+  --ds-focus: var(--ds-ink);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-space);
+  width: min(100%, 44rem);
+  margin-inline: auto;
+  padding: min(6%, calc(1.5 * var(--ds-space)));
+  border-radius: var(--ds-radius);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font: 1rem/1.5 var(--ds-text);
+  font-variant-numeric: tabular-nums;
+  text-align: var(--ds-align);
+  overflow-wrap: anywhere;
+}
+.design-style, .design-style * { box-sizing: border-box; }
+.design-style :where(p, dl, dd) { margin: 0; }
+.design-style .issuer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  font-size: .9375rem;
+  text-align: left;
+}
+.design-style .venue { display: block; }
+.design-style svg {
+  display: block;
+  width: 100%;
+  height: var(--ds-art);
+  border-radius: var(--ds-radius);
+  background: var(--ds-tint);
+  fill: currentColor;
+}
+.design-style .film {
+  margin: 0 0 .5rem;
+  color: inherit;
+  font: var(--ds-weight) clamp(2rem, 12cqi, var(--ds-title-limit))/1.08 var(--ds-heading);
+  letter-spacing: var(--ds-tracking);
+  text-transform: var(--ds-case);
+  text-wrap: balance;
+}
+.design-style dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space) .5rem;
+  padding-top: var(--ds-space);
+  border-top: 1px dashed;
+  font-weight: 700;
+}
+.design-style dt { font-size: .875rem; color: var(--ds-accent); }
+@container (min-width: 26rem) {
+  .design-style dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.design-style .visit {
+  display: grid;
+  gap: .5rem;
+  padding-top: var(--ds-space);
+  border-top: 1px solid;
+  text-align: left;
+}
+.design-style .visit-title {
+  margin: 0;
+  color: inherit;
+  font: 700 1.125rem/1.3 var(--ds-text);
+  letter-spacing: normal;
+}
+.design-style .action, .design-style .return {
+  display: inline-flex;
+  align-items: center;
+  min-height: max(44px, 2.75rem);
+  font-weight: 700;
+  text-underline-offset: .25em;
+}
+.design-style .action {
+  background: var(--ds-action);
+  color: var(--ds-on-action);
+  padding: .5rem 1rem;
+  border-radius: var(--ds-radius);
+  text-decoration: none;
+}
+.design-style .return { justify-self: start; color: var(--ds-accent); }
+.design-style .action:hover, .design-style .return:hover {
+  text-decoration: underline;
+  text-decoration-thickness: .15em;
+}
+.design-style .action:is(:hover, :active) { color: var(--ds-on-action); }
+.design-style .action:active { background: var(--ds-ink); }
+.design-style .return:is(:hover, :active) { color: var(--ds-ink); }
+.design-style .visit:target {
+  border-top-color: var(--ds-accent);
+  box-shadow: inset 0 2px var(--ds-accent);
+}
+.design-style a:focus-visible, .design-style .visit:focus-visible,
+.design-style.ticket:focus {
+  outline: 3px solid var(--ds-focus);
+  outline-offset: 3px;
+}
+.design-style.ticket:focus { outline-offset: -6px; }
+@media (forced-colors: active) {
+  .design-style, .design-style .action { border: 1px solid CanvasText; }
+  .design-style svg { display: none; }
+}
   </style>
 </head>
 <body class="workshop">
@@ -165,9 +178,9 @@
   <main id="main" tabindex="-1">
     <header class="intro">
       <h1>Design style</h1>
-      <p>Try three directions on the same cinema ticket. Pin a copy to compare, then take the CSS for your version.</p>
+      <p>Choose a task for a suggestion, or try any of three directions on the same cinema ticket. Pin a copy to compare, then take the CSS or a working page.</p>
     </header>
-    <form id="editor" class="workspace style-grid" autocomplete="off">
+    <form id="editor" class="workspace style-grid" autocomplete="off" spellcheck="false">
       <noscript>
         <section class="stack">
           <h2>Editorial</h2>
@@ -176,12 +189,28 @@
       </noscript>
       <fieldset id="directions" hidden>
         <legend><h2>Direction</h2></legend>
+        <div class="field">
+          <label for="priority">What matters most?</label>
+          <select id="priority">
+            <option value="">Choose a task (optional)</option>
+            <option value="story">Read the film programme</option>
+            <option value="entry">Find the seat at the door</option>
+            <option value="festival">Spot a film at a festival</option>
+          </select>
+          <div class="field" id="recommendation" hidden>
+            <div role="status">
+              <p><strong id="suggested"></strong> <span id="reason"></span></p>
+              <p class="note"><span id="trade-off"></span> <span id="alternative"></span></p>
+            </div>
+            <button id="apply-suggestion" type="button"></button>
+          </div>
+        </div>
         <div class="directions">
           <label><input type="radio" name="direction" value="Editorial" checked>Editorial</label>
           <label><input type="radio" name="direction" value="Precision">Precision</label>
           <label><input type="radio" name="direction" value="Expressive">Expressive</label>
         </div>
-        <p id="purpose" class="note" aria-live="polite"></p>
+        <p class="note">Switching direction replaces the five style settings, not your ticket text.</p>
       </fieldset>
       <section class="stack preview" aria-labelledby="preview-title">
         <div class="row">
@@ -191,8 +220,11 @@
         <div class="gallery">
           <figure id="current">
             <figcaption class="eyebrow" aria-live="polite">Current · Editorial</figcaption>
-            <article class="ticket">
-              <p class="issuer">North Pier Cinema <span>Admit one</span></p>
+            <article id="ticket" class="design-style ticket" tabindex="-1">
+              <header class="issuer">
+                <p><strong class="venue">North Pier Cinema</strong>Admit one</p>
+                <a class="action" href="#visit">Entry details</a>
+              </header>
               <svg viewBox="0 0 640 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                 <circle cx="370" cy="102" r="72" fill="var(--ds-accent)"/>
                 <path d="M0 89 67 96 128 114 162 113 220 135H0ZM443 135 511 109 543 110 604 89 640 84V135Z"/>
@@ -203,15 +235,20 @@
                 <path d="M0 147H86M111 147H150M193 147H344M364 147H450M513 147H593M50 163H219M259 163H294M326 163H416M439 163H530M552 163H640M0 179H65M86 179H123M166 179H279M297 179H382M412 179H462M493 179H599" fill="none" stroke="var(--ds-paper)" stroke-width="3"/>
               </svg>
               <div>
-                <h3>High Tide</h3>
-                <p>35 mm screening · 108 min</p>
+                <h3 class="film">High Tide</h3>
+                <p class="screening">35 mm screening · 108 min</p>
               </div>
               <dl>
-                <div><dt>Date</dt><dd>16 Oct</dd></div>
-                <div><dt>Start</dt><dd>19:30</dd></div>
-                <div><dt>Screen</dt><dd>02</dd></div>
-                <div><dt>Seat</dt><dd>F12</dd></div>
+                <div><dt>Date</dt><dd class="date">16 Oct</dd></div>
+                <div><dt>Start</dt><dd class="start">19:30</dd></div>
+                <div><dt>Screen</dt><dd class="screen">02</dd></div>
+                <div><dt>Seat</dt><dd class="seat">F12</dd></div>
               </dl>
+              <section class="visit" id="visit" tabindex="-1">
+                <h4 class="visit-title">At the cinema</h4>
+                <p class="arrival">Use the Pier Road entrance opposite the ferry stop. Show this ticket at the desk. The lift is on your left.</p>
+                <a class="return" href="#ticket">Back to ticket</a>
+              </section>
             </article>
           </figure>
           <figure id="reference" hidden>
@@ -227,61 +264,90 @@
         </div>
         <div class="setting">
           <label for="type">Type</label>
-          <select id="type" name="type">
-            <option value="book">Serif + sans</option>
-            <option value="technical">Sans + mono</option>
-            <option value="poster">Heavy sans</option>
-          </select>
+          <select id="type" name="type"></select>
         </div>
         <div class="setting">
           <label for="palette">Palette</label>
-          <select id="palette" name="palette">
-            <option value="paper">Cream &amp; red</option>
-            <option value="night">Navy &amp; ice</option>
-            <option value="sun">Yellow &amp; violet</option>
-            <option value="pine">Mint &amp; pine</option>
-            <option value="mono">Monochrome</option>
-          </select>
+          <select id="palette" name="palette"></select>
         </div>
         <div class="setting">
           <label for="corners">Corners</label>
-          <select id="corners" name="corners">
-            <option value="soft">Soft</option>
-            <option value="square">Square</option>
-            <option value="round">Round</option>
-          </select>
+          <select id="corners" name="corners"></select>
         </div>
         <div class="setting">
           <label for="spacing">Spacing</label>
-          <select id="spacing" name="spacing">
-            <option value="airy">Airy</option>
-            <option value="regular">Regular</option>
-            <option value="compact">Compact</option>
-          </select>
+          <select id="spacing" name="spacing"></select>
         </div>
         <div class="setting">
           <label for="align">Align</label>
-          <select id="align" name="align">
-            <option value="center">Center</option>
-            <option value="left">Left</option>
-            <option value="right">Right</option>
-          </select>
+          <select id="align" name="align"></select>
         </div>
+        <details id="edit-copy">
+          <summary>Edit ticket text</summary>
+          <div class="stack">
+            <p class="note">Use fresh text for your HTML file. Leave a field blank to use the example.</p>
+            <div class="field">
+              <label for="venue">Cinema</label>
+              <input type="text" id="venue" maxlength="80">
+            </div>
+            <div class="field">
+              <label for="film">Film title</label>
+              <input type="text" id="film" maxlength="120">
+            </div>
+            <div class="field">
+              <label for="screening">Screening description</label>
+              <input type="text" id="screening" maxlength="180">
+            </div>
+            <div class="field-pair">
+              <div class="field">
+                <label for="date">Date</label>
+                <input type="text" id="date" maxlength="32">
+              </div>
+              <div class="field">
+                <label for="start">Start</label>
+                <input type="text" id="start" maxlength="24">
+              </div>
+              <div class="field">
+                <label for="screen">Screen</label>
+                <input type="text" id="screen" maxlength="24">
+              </div>
+              <div class="field">
+                <label for="seat">Seat</label>
+                <input type="text" id="seat" maxlength="24">
+              </div>
+            </div>
+            <div class="field">
+              <label for="arrival">Entry instructions</label>
+              <textarea id="arrival" rows="4" maxlength="600"></textarea>
+            </div>
+          </div>
+        </details>
         <div class="jump"><a href="#preview-title">Back to preview</a></div>
       </section>
     </form>
     <section class="workspace style-grid export" aria-labelledby="css-title">
       <div class="stack">
-        <h2 id="css-title">Style tokens</h2>
-        <p>Add <code>class="design-style"</code> to a container and use the variables in your rules, for example <code>color: var(--ds-ink)</code>. The CSS includes the current values, not the ticket layout.</p>
-        <div class="actions" id="exports" hidden>
-          <button class="primary" type="button" id="copy">Copy CSS</button>
-          <button type="button" id="download">Download CSS</button>
-          <p class="status" role="status" id="copy-status"></p>
+        <h2 id="css-title">Use this design</h2>
+        <noscript><p>Copy the Editorial variables and use them inside a container with <code>class="design-style"</code>.</p></noscript>
+        <div class="stack" id="exports" hidden>
+          <p>HTML includes your ticket text and works offline without scripts. CSS includes the colour and type roles plus the ticket layout, scoped to <code>.design-style</code>.</p>
+          <div class="actions">
+            <button class="primary" type="button" id="download-html">Download HTML</button>
+            <button type="button" id="copy">Copy CSS</button>
+            <button type="button" id="download">Download CSS</button>
+            <p class="status" role="status" id="copy-status"></p>
+          </div>
+          <div class="field">
+            <p>With DesignVerify installed, run this in your download folder:</p>
+            <code>designverify check design-style.html</code>
+            <p>For an editable blueprint with blank text:</p>
+            <code>designverify decompose design-style.html --out ticket.json</code>
+          </div>
+          <p class="note">Design preferences receives the direction and five settings, never your ticket text.</p>
         </div>
-        <p class="note">These choices don’t affect DesignVerify’s verdicts. Check the real screen with longer text, larger type and a narrow window.</p>
+        <p class="note">These are suggestions, not verification rules. Try the links with Tab and Enter. Look for a clear focus ring and destination. Keep motion for changes that need explaining; this ticket stays still.</p>
       </div>
-      <pre class="output" id="tokens" tabindex="0" aria-label="Current CSS">.design-style {
+      <pre class="output" id="tokens" tabindex="0" role="region" aria-label="Current CSS">.design-style {
   --ds-paper: #faf0de;
   --ds-ink: #29201b;
   --ds-accent: #a33224;
@@ -291,8 +357,10 @@
   --ds-weight: 400;
   --ds-tracking: -.04em;
   --ds-case: none;
+  --ds-title-limit: 4.75rem;
   --ds-radius: .5rem;
   --ds-space: 1.5rem;
+  --ds-art: clamp(7.5rem, 31cqi, 12rem);
   --ds-align: center;
 }</pre>
     </section>
@@ -304,86 +372,6 @@
     </nav>
   </main>
   <script src="workshop.js"></script>
-  <script>
-    (() => {
-      const presets = {
-        Editorial: {
-          purpose: 'For a film journal, give the title room to breathe before introducing the screening details.',
-          settings: { type: 'book', palette: 'paper', corners: 'soft', spacing: 'airy', align: 'center' }
-        },
-        Precision: {
-          purpose: 'For a queue at the door, line up the details and use even-width digits so people can scan for their seat.',
-          settings: { type: 'technical', palette: 'night', corners: 'square', spacing: 'compact', align: 'left' }
-        },
-        Expressive: {
-          purpose: 'For a festival poster, use a heavy title and a bright backdrop to catch the eye from a distance.',
-          settings: { type: 'poster', palette: 'sun', corners: 'round', spacing: 'regular', align: 'right' }
-        }
-      };
-      const tokens = ['paper', 'ink', 'accent', 'tint', 'heading', 'text', 'weight', 'tracking', 'case', 'radius', 'space', 'align'];
-      const editor = document.getElementById('editor');
-      const controls = Array.from(editor.querySelectorAll('select'));
-      const ticket = document.querySelector('#current .ticket');
-      const caption = document.querySelector('#current figcaption');
-      const compare = document.getElementById('compare');
-      const reference = document.getElementById('reference');
-      const comparison = document.getElementById('comparison');
-      const output = document.getElementById('tokens');
-      const status = document.getElementById('copy-status');
-
-      function render() {
-        const name = editor.elements.direction.value;
-        const { settings } = presets[name];
-        for (const control of controls) ticket.dataset[control.name] = control.value;
-        const edited = controls.some(control => control.value !== settings[control.name]);
-        caption.textContent = `Current · ${name}${edited ? ' (edited)' : ''}`;
-        const style = getComputedStyle(ticket);
-        const rules = tokens.map(key => `  --ds-${key}: ${style.getPropertyValue(`--ds-${key}`).trim()};`);
-        output.textContent = `.design-style {\n${rules.join('\n')}\n}`;
-        status.textContent = '';
-      }
-
-      function chooseDirection() {
-        const name = editor.elements.direction.value;
-        const preset = presets[name];
-        for (const control of controls) control.value = preset.settings[control.name];
-        document.getElementById('purpose').textContent = preset.purpose;
-        document.getElementById('preferences').href = `preferences.html?style=${encodeURIComponent(name)}`;
-        render();
-      }
-
-      function clearComparison() {
-        reference.hidden = true;
-        reference.querySelector('.ticket')?.remove();
-        compare.textContent = 'Pin a copy';
-        compare.setAttribute('aria-expanded', 'false');
-        comparison.textContent = 'Pin a copy before switching directions. A new direction replaces all five details.';
-      }
-
-      compare.addEventListener('click', () => {
-        if (!reference.hidden) return clearComparison();
-        reference.querySelector('figcaption').textContent = caption.textContent.replace('Current', 'Pinned');
-        reference.append(ticket.cloneNode(true));
-        reference.hidden = false;
-        compare.textContent = 'Remove copy';
-        compare.setAttribute('aria-expanded', 'true');
-        const choices = controls.map(control => control.selectedOptions[0].textContent);
-        comparison.textContent = `Pinned: ${choices.join(' · ')}. Change a detail or direction to compare.`;
-      });
-      document.getElementById('directions').addEventListener('change', chooseDirection);
-      document.getElementById('details').addEventListener('change', render);
-      document.getElementById('reset-style').addEventListener('click', () => {
-        editor.reset();
-        clearComparison();
-        chooseDirection();
-      });
-      document.getElementById('copy').addEventListener('click', () => Workshop.copy(output.textContent, output, status));
-      document.getElementById('download').addEventListener('click', () => Workshop.download(output.textContent, 'design-style.css', 'text/css'));
-
-      clearComparison();
-      chooseDirection();
-      for (const id of ['directions', 'details', 'compare', 'comparison', 'exports']) document.getElementById(id).hidden = false;
-    })();
-  </script>
+  <script src="style.js"></script>
 </body>
 </html>

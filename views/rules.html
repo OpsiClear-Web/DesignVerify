@@ -160,7 +160,7 @@
 <div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-time-flashing">Medical EHR: Check the join in a looping kiosk guide</a> <a href="examples.html#time-flashing">Rail: Count flashes in the finished video</a> <a href="examples.html#shop-time-flashing">Online shop: Count the sale banner and film together</a> <a href="examples.html#studio-time-flashing">Audio studio: Keep the recording light steady</a></div>
 </li>
 <li id="rule-time-pause" tabindex="-1" aria-labelledby="title-goal-automatic-content title-rule-time-pause">
-<p class="rule-statement">For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.</p>
+<p class="rule-statement">For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.</p>
 <p class="row-meta">must · Universal · <span class="source-kind">Standard</span> · <code id="title-rule-time-pause">time-pause</code></p>
 <div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-time-pause">Medical EHR: Hold the list still while reading out times</a> <a href="examples.html#time-pause">Rail: Let riders pause the guide</a> <a href="examples.html#shop-time-pause">Online shop: Let the shopper hold a room view</a> <a href="examples.html#studio-time-pause">Audio studio: Freeze the mix notes while reading</a></div>
 </li>
@@ -281,7 +281,7 @@
 <ul class="requirements">
 <li id="rule-state-sensitive-data" tabindex="-1" aria-labelledby="title-goal-private-values title-rule-state-sensitive-data">
 <p class="rule-statement">Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due.</p>
-<p class="row-meta">must · Feature: sensitive · <span class="source-kind">Study + Heuristic + Local choice</span> · <code id="title-rule-state-sensitive-data">state-sensitive-data</code></p>
+<p class="row-meta">must · Feature: sensitive · <span class="source-kind">Study + Standard + Heuristic + Local choice</span> · <code id="title-rule-state-sensitive-data">state-sensitive-data</code></p>
 <div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-state-sensitive-data">Medical EHR: Check what a redacted PDF still reveals</a> <a href="examples.html#state-sensitive-data">Rail: Keep the name masked beyond the screen</a> <a href="examples.html#shop-state-sensitive-data">Online shop: Keep the pickup code out of previews</a> <a href="examples.html#studio-state-sensitive-data">Audio studio: Keep the room PIN out of copied notes</a></div>
 </li>
 </ul>
@@ -389,12 +389,12 @@
 <li id="rule-type-body-size" tabindex="-1" aria-labelledby="title-goal-readable-type title-rule-type-body-size">
 <p class="rule-statement">For body text, use a local target of at least 0.2° of x-height in the profile model: size_px &gt;= 0.2 / (degrees_per_css_px * x_height). Check actual reading separately.</p>
 <p class="row-meta">should · Universal · <span class="source-kind">Study + Derivation + Local choice</span> · <code id="title-rule-type-body-size">type-body-size</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-body-size">Medical EHR: Read why the chart won’t save</a> <a href="examples.html#type-body-size">Rail: Size the x in exit</a> <a href="examples.html#studio-type-body-size">Audio studio: Let the singer read what gets replaced</a></div>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-body-size">Medical EHR: Read why the chart won’t save</a> <a href="examples.html#type-body-size">Rail: Size the x in exit</a> <a href="examples.html#shop-type-body-size">Online shop: Read the cutoff for cancelling a tea refill</a> <a href="examples.html#studio-type-body-size">Audio studio: Let the singer read what gets replaced</a></div>
 </li>
 <li id="rule-type-caps-size" tabindex="-1" aria-labelledby="title-goal-readable-type title-rule-type-caps-size">
 <p class="rule-statement">For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size.</p>
-<p class="row-meta">should · Universal · <span class="source-kind">Study + Derivation + Local choice</span> · <code id="title-rule-type-caps-size">type-caps-size</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-caps-size">Medical EHR: Tell FILED from FAILED in the import log</a> <a href="examples.html#type-caps-size">Rail: Can you spot the car number?</a> <a href="examples.html#studio-type-caps-size">Audio studio: Distinguish PHONES from MASTER</a></div>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Derivation + Standard + Local choice</span> · <code id="title-rule-type-caps-size">type-caps-size</code></p>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-caps-size">Medical EHR: Tell FILED from FAILED in the import log</a> <a href="examples.html#type-caps-size">Rail: Can you spot the car number?</a> <a href="examples.html#shop-type-caps-size">Online shop: Check the inside width of a tray</a> <a href="examples.html#studio-type-caps-size">Audio studio: Distinguish PHONES from MASTER</a></div>
 </li>
 <li id="rule-type-stem-floor" tabindex="-1" aria-labelledby="title-goal-readable-type title-rule-type-stem-floor">
 <p class="rule-statement">Check each weight at its smallest size using the case&#x27;s device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio.</p>
@@ -453,12 +453,12 @@
 <ul class="requirements">
 <li id="rule-type-box-height" tabindex="-1" aria-labelledby="title-goal-resilient-layout title-rule-type-box-height">
 <p class="rule-statement">Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.</p>
-<p class="row-meta">must · Universal · <span class="source-kind">Derivation</span> · <code id="title-rule-type-box-height">type-box-height</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-box-height">Medical EHR: Leave room for the accent and the tail in a surname</a> <a href="examples.html#type-box-height">Rail: Keep the bar above Ōmiya</a></div>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span> · <code id="title-rule-type-box-height">type-box-height</code></p>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-box-height">Medical EHR: Leave room for the accent and the tail in a surname</a> <a href="examples.html#type-box-height">Rail: Keep the bar above Ōmiya</a> <a href="examples.html#shop-type-box-height">Online shop: Leave room for the tails in a gift code</a> <a href="examples.html#studio-type-box-height">Audio studio: Place the baseline inside a timeline marker</a></div>
 </li>
 <li id="rule-type-line-height" tabindex="-1" aria-labelledby="title-goal-resilient-layout title-rule-type-line-height">
 <p class="rule-statement">Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides.</p>
-<p class="row-meta">should · Universal · <span class="source-kind">Derivation + Local choice</span> · <code id="title-rule-type-line-height">type-line-height</code></p>
+<p class="row-meta">should · Universal · <span class="source-kind">Standard + Local choice</span> · <code id="title-rule-type-line-height">type-line-height</code></p>
 <div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-line-height">Medical EHR: Follow the instructions for a returned letter</a> <a href="examples.html#type-line-height">Rail: Fit line spacing to the task</a> <a href="examples.html#shop-type-line-height">Online shop: Set a rhythm for the care guide</a> <a href="examples.html#studio-type-line-height">Audio studio: Give export advice room without spreading out the controls</a></div>
 </li>
 <li id="rule-type-user-scaling" tabindex="-1" aria-labelledby="title-goal-resilient-layout title-rule-type-user-scaling">
@@ -649,7 +649,7 @@
 <li id="rule-state-accessible-authentication" tabindex="-1" aria-labelledby="title-goal-accessible-sign-in title-rule-state-accessible-authentication">
 <p class="rule-statement">Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied.</p>
 <p class="row-meta">must · Feature: authentication · <span class="source-kind">Standard</span> · <code id="title-rule-state-accessible-authentication">state-accessible-authentication</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-state-accessible-authentication">Medical EHR: Offer a way past a memory question</a> <a href="examples.html#state-accessible-authentication">Rail: Allow paste at the second step</a> <a href="examples.html#shop-state-accessible-authentication">Online shop: Accept a pasted code at Checkout</a> <a href="examples.html#studio-state-accessible-authentication">Audio studio: Offer device approval instead of a puzzle</a></div>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-state-accessible-authentication">Medical EHR: Verify identity without a memory question</a> <a href="examples.html#state-accessible-authentication">Rail: Allow paste at the second step</a> <a href="examples.html#shop-state-accessible-authentication">Online shop: Accept a pasted code at Checkout</a> <a href="examples.html#studio-state-accessible-authentication">Audio studio: Offer device approval instead of a puzzle</a></div>
 </li>
 </ul>
 </div>
@@ -944,7 +944,7 @@
 <li id="rule-type-scale-step" tabindex="-1" aria-labelledby="title-goal-visual-hierarchy title-rule-type-scale-step">
 <p class="rule-statement">Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them.</p>
 <p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span> · <code id="title-rule-type-scale-step">type-scale-step</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-scale-step">Medical EHR: Separate a routing request from its import stamp</a> <a href="examples.html#type-scale-step">Rail: Distinguish the destination from an intermediate stop</a></div>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-scale-step">Medical EHR: Separate a routing request from its import stamp</a> <a href="examples.html#type-scale-step">Rail: Distinguish the destination from an intermediate stop</a> <a href="examples.html#shop-type-scale-step">Online shop: Tell the full price from one instalment</a> <a href="examples.html#studio-type-scale-step">Audio studio: Check both steps in the loop menu</a></div>
 </li>
 <li id="rule-type-weight-before-size" tabindex="-1" aria-labelledby="title-goal-visual-hierarchy title-rule-type-weight-before-size">
 <p class="rule-statement">In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast.</p>
@@ -954,7 +954,7 @@
 <li id="rule-type-case" tabindex="-1" aria-labelledby="title-goal-visual-hierarchy title-rule-type-case">
 <p class="rule-statement">Reserve all-caps styling for short labels. Use mixed case for prose in scripts with case.</p>
 <p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span> · <code id="title-rule-type-case">type-case</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-case">Medical EHR: Distinguish a saved note from a sent message</a> <a href="examples.html#studio-type-case">Audio studio: Keep all caps for the SOLO label</a></div>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-case">Medical EHR: Distinguish a saved note from a sent message</a> <a href="examples.html#type-case">Rail: Find the right half of a dividing train</a> <a href="examples.html#shop-type-case">Online shop: Keep the small m in millilitres</a> <a href="examples.html#studio-type-case">Audio studio: Keep all caps for the SOLO label</a></div>
 </li>
 <li id="rule-type-tracking" tabindex="-1" aria-labelledby="title-goal-visual-hierarchy title-rule-type-tracking">
 <p class="rule-statement">Default Latin tracking: +0.04 to +0.08 em on small all-caps labels, normal on body text, -0.025 to -0.015 em on display text from 20 px. Check rendered pairs for collisions.</p>
@@ -973,7 +973,7 @@
 </li>
 <li id="rule-type-mono-scale" tabindex="-1" aria-labelledby="title-goal-utility-type title-rule-type-mono-scale">
 <p class="rule-statement">Aim for equal inline x-heights: size_mono = size_sans * x_height_sans / x_height_mono. Never go below the canvas role minimum to match. For slotted text, use the closest eligible slot to the target, not an off-slot size.</p>
-<p class="row-meta">should · Style: utility · <span class="source-kind">Study + Derivation + Local choice</span> · <code id="title-rule-type-mono-scale">type-mono-scale</code></p>
+<p class="row-meta">should · Style: utility · <span class="source-kind">Study + Standard + Local choice</span> · <code id="title-rule-type-mono-scale">type-mono-scale</code></p>
 <div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-mono-scale">Medical EHR: Match the x in a fax queue and its code</a> <a href="examples.html#type-mono-scale">Rail: Match the height of lowercase letters</a> <a href="examples.html#shop-type-mono-scale">Online shop: Fit the coupon code into the offer</a> <a href="examples.html#studio-type-mono-scale">Audio studio: Bring a preset name down to text height</a></div>
 </li>
 </ul>
@@ -1071,7 +1071,7 @@
 <li id="rule-color-polarity" tabindex="-1" aria-labelledby="title-goal-stable-themes title-rule-color-polarity">
 <p class="rule-statement">Offer a light theme. For the dark theme, use a local target of 0.7-0.9 for primary ink relative luminance.</p>
 <p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span> · <code id="title-rule-color-polarity">color-polarity</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-color-polarity">Medical EHR: Offer a light page for the handover log</a> <a href="examples.html#color-polarity">Rail: Give riders a light option</a> <a href="examples.html#shop-color-polarity">Online shop: Offer a paper view of the receipt</a></div>
+<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-color-polarity">Medical EHR: Offer a light page for the handover log</a> <a href="examples.html#color-polarity">Rail: Give riders a light option</a> <a href="examples.html#shop-color-polarity">Online shop: Offer a paper view of the receipt</a> <a href="examples.html#studio-color-polarity">Audio studio: Set the lyric monitor’s dark-theme ink</a></div>
 </li>
 <li id="rule-state-component-states" tabindex="-1" aria-labelledby="title-goal-stable-themes title-rule-state-component-states">
 <p class="rule-statement">Define default, hover, active, focus-visible, selected, disabled, loading and error states where applicable. Make the keyboard focus target clear. Distinguish selection from focus and hover even when combined. Keep targets stable through transient changes. Show draft feedback without changing the saved item’s status.</p>
@@ -1108,7 +1108,7 @@
 </li>
 <li id="rule-type-optical-centre" tabindex="-1" aria-labelledby="title-goal-visual-finish title-rule-type-optical-centre">
 <p class="rule-statement">Centre single-line labels and icons on their ink. Estimate the cap centre&#x27;s offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result.</p>
-<p class="row-meta">should · Universal · <span class="source-kind">Derivation + Local choice</span> · <code id="title-rule-type-optical-centre">type-optical-centre</code></p>
+<p class="row-meta">should · Universal · <span class="source-kind">Standard + Local choice</span> · <code id="title-rule-type-optical-centre">type-optical-centre</code></p>
 <div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> <a href="examples.html#ehr-type-optical-centre">Medical EHR: Centre the printer beside PRINT</a> <a href="examples.html#type-optical-centre">Rail: Align the arrow with the capitals</a> <a href="examples.html#shop-type-optical-centre">Online shop: Balance the bag icon with its label</a> <a href="examples.html#studio-type-optical-centre">Audio studio: Align the record light with REC</a></div>
 </li>
 <li id="rule-type-glyph-conventions" tabindex="-1" aria-labelledby="title-goal-visual-finish title-rule-type-glyph-conventions">

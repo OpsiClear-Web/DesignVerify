@@ -283,19 +283,23 @@ def size_floor(p, caps=False):
     distance = need(p, "viewing.distance_cm")
     need(p, "viewing.css_px_per_inch")
     metric = "cap_height" if caps else "x_height"
-    angle = px_deg(p) * need(p, f"fonts.sans.{metric}")
-    if not positive(angle):
+    degrees = px_deg(p)
+    if not positive(degrees):
         raise UnknownInput(f"cannot compute {metric} angle")
+    # As in formal_profile, keep the computed viewing angle's binary value
+    # but interpret the supplied metric, sizes and target as decimals.
+    angle = Fraction(degrees) * exact(need(p, f"fonts.sans.{metric}"))
     target = LIMITS["angle_deg"]
-    floor = target / angle
+    floor = exact(target) / angle
     sizes = {name: role["size"] for name, role in type_roles(p)
              if (role.get("case") == "upper" if caps else name == "body")}
     if not sizes:
         raise UnknownInput("no uppercase role to compare" if caps else "missing type_roles.body")
     actual = ", ".join(f"{name} {size} px" for name, size in sizes.items())
-    hits = sum(size >= floor for size in sizes.values())
+    hits = sum(exact(size) >= floor for size in sizes.values())
     return compare(hits == len(sizes), f"Roles meeting the floor: {hits} of {len(sizes)} ({actual}); "
-                   f"{target:g}° {metric} needs {floor:.3f} px at {distance} cm")
+                   f"CSS size ≥ {target:g}° / (degrees per CSS px × {metric}). "
+                   f"Floor ≈ {_exact_amount(round(floor, 3))} px at {distance} cm; compare before rounding.")
 
 
 def role_count(p):
@@ -327,9 +331,9 @@ def scale_step(p):
 
 
 def stem_floor(p):
-    dpr = need(p, "display.dpr_min")
+    dpr = exact(need(p, "display.dpr_min"))
     stems = need(p, "fonts.sans.stem", mapping)
-    minimum = LIMITS["stem_px"]
+    minimum = exact(LIMITS["stem_px"])
     smallest = math.inf
     thin = []
     for name, role in type_roles(p):
@@ -337,14 +341,15 @@ def stem_floor(p):
         ratio = stems.get(weight)
         if not positive(ratio):
             raise UnknownInput(f"{name}: no valid stem metric for weight {weight}")
-        width = role["size"] * ratio * dpr
+        width = exact(role["size"]) * exact(ratio) * dpr
         smallest = min(smallest, width)
         if width < minimum:
-            thin.append(f"{name} at {role['size']} px, weight {weight}: {width:.3f} device px")
+            thin.append(f"{name} at {role['size']} px, weight {weight}: {_exact_amount(width)} device px")
     total = len(p["type_roles"])
     detail = (f"{total - len(thin)} of {total} roles meet the minimum; "
-              f"smallest estimated stem at {dpr}x: {smallest:.3f} device px (minimum {minimum:g})")
-    return compare(not thin, detail + ("; " + "; ".join(thin) if thin else ""))
+              f"smallest estimated stem at {_exact_amount(dpr)}x: {_exact_amount(smallest)} device px "
+              f"(minimum {_exact_amount(minimum)})")
+    return compare(not thin, detail + ("; below minimum: " + "; ".join(thin) if thin else ""))
 
 
 def spacing(p):
@@ -368,7 +373,7 @@ def whole_device_step(unit, scale):
     return (exact(unit) * exact(scale)).denominator == 1
 
 
-def _grid_amount(value):
+def _exact_amount(value):
     if isinstance(value, Fraction) and value.denominator != 1 and value <= sys.float_info.max:
         decimal = float(value)
         if exact(decimal) == value:
@@ -386,7 +391,7 @@ def grid(p):
     total = len(bounds) + len(tokens)
 
     def scales(values):
-        return "[" + ", ".join(map(_grid_amount, values)) + "]"
+        return "[" + ", ".join(map(_exact_amount, values)) + "]"
 
     return compare(not off and not fractional, f"{total - len(off)} of {total} spacing bounds and tokens "
                    f"on the {unit} px grid; off-grid: {off}. Whole device steps at "
@@ -416,7 +421,7 @@ def card_height(p):
                 off.append(row)
         if off:
             aligned = False
-        details.append(f"{name}: {_grid_amount(total)} px, off-grid parts: {off}")
+        details.append(f"{name}: {_exact_amount(total)} px, off-grid parts: {off}")
     return compare(aligned, f"{unit} px grid; " + "; ".join(details))
 
 
@@ -641,8 +646,8 @@ def mono_scale(p, *, shared_slots=()):
 
 def frame_period(p):
     hz = need(p, "display.refresh_hz")
-    return "REVIEW", (f"One frame is {1000 / hz:.1f} ms at {hz} Hz. "
-                      f"Measure drag, pan and zoom frame times and check input-to-display lag below {LIMITS['lag_ms']:g} ms.")
+    return "REVIEW", ("For drag, pan and zoom, check frame time ≤ 1000 / refresh_hz ms before rounding "
+                      f"(≈ {1000 / hz:.1f} ms at {hz} Hz). Check input-to-display lag below {LIMITS['lag_ms']:g} ms.")
 
 
 PROFILE_CHECKS = {
@@ -1914,7 +1919,8 @@ def view_evidence(rules, evidence, checks, principles):
             lines.append(f"  - Used by: {', '.join(used[ev['id']]) or 'nothing'}")
     lines.append("\n## Needs verification\n")
     lines.extend([f"- {_link('evidence', 'evidence', e['id'])} {escape(e['verify'], quote=False)}"
-                  for e in evidence.values() if "verify" in e] or ["None."])
+                  for e in evidence.values() if "verify" in e] or [
+                      "No unresolved **verify** flags. This does not certify the sources or their claims."])
     unused = [e["id"] for e in evidence.values() if not used[e["id"]]]
     lines.append("\n## Unused\n\n" + (", ".join(_link("evidence", "evidence", u) for u in unused) or "None."))
     return "\n".join(lines) + "\n", unused

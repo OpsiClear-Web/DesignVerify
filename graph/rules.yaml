@@ -181,6 +181,7 @@
   elements: [type]
   principles: [proportion, legibility]
   evidence: [font-metrics]
+  chosen: true
   check: auto
 - id: type-spacing-override
   proofs: [projection_exact]
@@ -770,8 +771,8 @@
 - id: space-balance
   model:
     via: model
-    claim: "Unused area is nonnegative and normalized centroid displacement survives scaling and translation."
-    assumes: "Two disjoint contained boxes, positive total sample weight, positive extent and scale."
+    claim: "Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement."
+    assumes: "For area, two disjoint contained boxes. For displacement, fixed nonnegative weights with positive total and a positive extent. Apply the same positive scale and translation to sample positions and the reference point; multiply the extent by that scale."
     open: "Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together."
   proofs: [inside_box_iff, unused_area_conserved, centroid_bounds, centroid_displacement_invariant, centroid_reflection_pairs]
   metric: "Before and after reallocating space, record unused area (CSS px²) and clipped items per region, then wrong or missed group assignments / attempts."
@@ -1232,10 +1233,10 @@
   model:
     via: projection
     claim: "Reported item and control outcomes match the planned set for applicable motion and updates."
-    assumes: "Items classified by start, duration and necessity with approved control choices per item."
+    assumes: "Items classified by automatic start, parallel content, duration and whether the motion or auto-updating itself is essential, with approved control choices per item."
     open: "Verify applicability and exercise pause, stop, hide or update frequency controls."
   metric: "Record motion duration (s); count uncontrolled items / applicable items separately for motion and auto-updates, crediting adjustable frequency for updates."
-  rule: "For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency."
+  rule: "For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity."
   level: must
   elements: [time, state]
   principles: [forgiveness, legibility]
@@ -1422,7 +1423,7 @@
   level: must
   elements: [state]
   principles: [forgiveness, predictability]
-  evidence: [wcag-3.2.1, wcag-3.2.2, error-taxonomy, edpb-consent]
+  evidence: [wcag-3.2.1, wcag-3.2.2, error-taxonomy, gdpr-consent, edpb-consent]
   chosen: true
   check: review
 - id: state-consistency
@@ -1467,7 +1468,7 @@
   model:
     via: model
     claim: "Retrieving details by overview keys restores the original rows in order."
-    assumes: "Distinct retained keys and an unchanged source containing all details."
+    assumes: "The source retains all details and has unique keys. The overview includes every source key exactly once in source order, and the source stays unchanged."
     open: "Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?"
   proofs: [overview_detail_exact]
   metric: "Separately count common and safety-critical facts hidden before commitment. By task and pace, record failed selections, filters, detail lookups and returns to the original row / attempts at each."
@@ -1910,7 +1911,7 @@
   level: must
   elements: [state]
   principles: [feedback, predictability]
-  evidence: [edpb-consent, wcag-2.1.1]
+  evidence: [gdpr-consent, edpb-consent, wcag-2.1.1]
   chosen: true
   check: review
 - id: state-data-quality
@@ -2070,7 +2071,7 @@
   level: must
   elements: [state, type]
   principles: [forgiveness, predictability]
-  evidence: [edpb-consent, icpen-gpen-2024]
+  evidence: [gdpr-consent, edpb-consent, icpen-gpen-2024]
   chosen: true
   check: review
 - id: state-error-message

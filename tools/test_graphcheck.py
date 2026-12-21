@@ -94,6 +94,18 @@ class GraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected"):
             self.replay(nested(0), (move, nested(20), dict(passed=True)))
 
+    def test_move_rejects_expanded_nested_group_and_separate_collapsed_root(self):
+        def separate(x):
+            graph = nested(x)
+            graph["nodes"]["h"]["collapsed"] = False
+            graph["nodes"].update(fold=node([x, 12, 5, 5], collapsed=True),
+                                  hidden=node([x + 1, 13, 1, 1], parent="fold"))
+            return graph
+
+        move = dict(kind="move", selection=["g", "h", "fold"], delta=[20, 0])
+        with self.assertRaisesRegex(ValueError, "nested collapsed group"):
+            self.replay(separate(0), (move, separate(20), {}))
+
     def test_move_refits_only_unselected_ancestors_and_contains_moved_and_static_children(self):
         def grouped(x, width):
             graph = nested(x)

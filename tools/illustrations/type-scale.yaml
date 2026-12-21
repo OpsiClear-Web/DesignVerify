@@ -400,3 +400,33 @@
       <p>Keep this receipt if you need to change your seat or claim a refund.</p>
     </div>
   risk: "Centering everything shifts the start of each line and moves the fee’s digits out of their columns."
+
+- id: type-case
+  title: "Find the right half of a dividing train"
+  lead: "A passenger in car 2 is going to Pine Bay. Should they move before the train reaches Lake Junction?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#rail"/></svg>On board · Car 2</div>
+      <div class="ui-stack">
+        <span class="ui-label">Split</span>
+        <p style="line-height:1.5">This train divides at Lake Junction. The front goes to Mill End. Ride in the rear for Pine Bay.</p>
+      </div>
+      <div class="ui-grid">
+        <div class="ui-panel ui-stack"><b>Front</b><span>Cars 1–3</span></div>
+        <div class="ui-panel ui-stack"><b>Rear</b><span>Cars 4–6</span></div>
+      </div>
+    </div>
+  why: "Only the five-letter label SPLIT uses capitals throughout. The place names keep their initial capitals as the passenger matches Pine Bay to cars 4–6."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#rail"/></svg>On board · Car 2</div>
+      <div class="ui-stack">
+        <span class="ui-label">Split</span>
+        <p style="line-height:1.5;text-transform:uppercase">This train divides at Lake Junction. The front goes to Mill End. Ride in the rear for Pine Bay.</p>
+      </div>
+      <div class="ui-grid">
+        <div class="ui-panel ui-stack"><b>Front</b><span>Cars 1–3</span></div>
+        <div class="ui-panel ui-stack"><b>Rear</b><span>Cars 4–6</span></div>
+      </div>
+    </div>
+  risk: "The whole notice now looks like the label, and capitals no longer pick out station names. Check how often riders stay in car 2 by mistake."

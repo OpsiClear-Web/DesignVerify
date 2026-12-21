@@ -302,9 +302,8 @@ def _move(step, old, new, certificates):
     selected = set(step["selection"])
     moved = old.expand(selected)
     require(any(old.nodes[n]["parent"] in moved for n in selected), "select both ancestor and descendant")
-    require(any(old.nodes[n]["collapsed"] for n in moved) and
-            any(n in old.children and old.nodes[n]["parent"] in moved for n in moved),
-            "exercise nested and collapsed groups")
+    require(any(old.nodes[n]["collapsed"] and old.nodes[n]["parent"] in moved for n in moved),
+            "move a nested collapsed group with its parent")
     _reposition(old, new, moved, delta=step["delta"])
     if certificates is not None:
         from formal_graph import move_case

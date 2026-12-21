@@ -216,7 +216,7 @@
       byId('export').focus();
     });
 
-    byId('send').textContent = `Bass · Hall send ${String(snapshot.sendDb).replace('-', '−')} dB`;
+    byId('send').textContent = `Dry bass · Vocal → Hall ${String(snapshot.sendDb).replace('-', '−')} dB`;
     waveform(dry, snapshot.vocal);
     showQueue();
     byId('queue').hidden = false;

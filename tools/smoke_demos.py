@@ -5,6 +5,9 @@
 """Run uv run tools/smoke_demos.py after building the guide pages."""
 import re
 import wave
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import parse_qsl, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -123,21 +126,110 @@ def open_task(page, product):
     navigation(page)
 
 
+def ticket_style(ticket):
+    return ticket.evaluate("""ticket => {
+        const card = getComputedStyle(ticket);
+        const title = getComputedStyle(ticket.querySelector('h1, h3'));
+        return [card.backgroundColor, card.color, card.borderRadius, card.paddingTop,
+            title.fontFamily, title.fontWeight, title.textAlign];
+    }""")
+
+
+def visit_ticket(page, film, screening, arrival):
+    ticket = page.locator('.ticket:has(a[href="#visit"])')
+    expect(ticket).to_contain_text(film)
+    expect(ticket).to_contain_text(screening)
+    ticket.locator('a[href="#visit"]').press('Enter')
+    expect(page).to_have_url(re.compile(r'#visit$'))
+    expect(page.locator('#visit')).to_be_in_viewport()
+    expect(page.locator('#visit')).to_contain_text(arrival)
+    assert page.evaluate("""() => document.documentElement.scrollWidth <= innerWidth &&
+        [...document.querySelectorAll('.ticket')].every(t => t.scrollWidth <= t.clientWidth)"""), page.url
+    return ticket_style(ticket)
+
+
+def style_downloads(page, css, copy):
+    preview = visit_ticket(page, **copy)
+    with page.expect_download() as download:
+        enter(page, '#download')
+    assert download.value.path().read_text(encoding='utf-8').strip() == css.strip()
+
+    with TemporaryDirectory() as folder:
+        with page.expect_download() as download:
+            enter(page, '#download-html')
+        assert download.value.suggested_filename == 'design-style.html'
+        path = Path(folder) / download.value.suggested_filename
+        download.value.save_as(path)
+        saved = page.context.browser.new_page(offline=True, java_script_enabled=False, viewport=page.viewport_size)
+        saved.goto(path.as_uri())
+        expect(saved.locator('script')).to_have_count(0)
+        assert saved.evaluate("""() => [...document.querySelectorAll('*')].every(el =>
+            el.getAttributeNames().every(name => !name.startsWith('on')))""")
+        assert visit_ticket(saved, **copy) == preview
+        saved.close()
+
+
 def tool_resets(page):
     enter(page, 'a[href="examples/style.html"]')
     tokens = page.locator('#tokens')
     initial = tokens.inner_text()
-    enter(page, '#compare')
-    page.locator('#palette').select_option('night')
+    priority = page.locator('#priority')
     pinned = page.locator('#reference .ticket')
-    expect(pinned).to_be_visible()
+    enter(page, '#compare', '#edit-copy summary')
+    film = page.locator('#film')
+    original = film.input_value()
+    film.fill('Morning show')
+    priority.select_option('entry')
+    shows(page, '#recommendation', 'Precision')
+    expect(page.get_by_role('radio', name='Editorial')).to_be_checked()
+    expect(tokens).to_have_text(initial)
+    enter(page, '#apply-suggestion')
+    expect(page.get_by_role('radio', name='Precision')).to_be_checked()
+    expect(page.locator('#current .ticket')).to_contain_text('Morning show')
     expect(tokens).not_to_have_text(initial)
     enter(page, '#reset-style')
     expect(pinned).to_have_count(0)
     expect(tokens).to_have_text(initial)
+    expect(priority).to_have_value('')
+    expect(film).to_have_value(original)
+
+    # Pin the default, then mix a different direction with manual overrides.
+    if not film.is_visible():
+        enter(page, '#edit-copy summary')
+    enter(page, '#compare')
+    baseline = ticket_style(pinned)
+    priority.select_option('festival')
+    shows(page, '#recommendation', 'Expressive')
+    enter(page, '#apply-suggestion')
+    expect(page.get_by_role('radio', name='Expressive')).to_be_checked()
+    choices = dict(type='technical', palette='pine', corners='square', spacing='compact', align='left')
+    labels = []
+    for name, value in choices.items():
+        control = page.locator('#' + name)
+        control.select_option(value)
+        labels.append(control.locator('option:checked').inner_text())
+    css = tokens.inner_text()
+    copy = dict(film='East <b>Wing</b> & "West"', screening='16 mm · 76 min', arrival='Use the <south> gate.')
+    for name, value in copy.items():
+        page.locator('#' + name).fill(value)
+    priority.select_option('story')
+    shows(page, '#recommendation', 'Editorial')
+    expect(tokens).to_have_text(css)
+    expect(pinned).to_be_visible()
+    expect(pinned).to_contain_text(original)
+    assert ticket_style(pinned) == baseline
+    assert ticket_style(page.locator('#current .ticket')) != baseline
+    style_downloads(page, css, copy)
 
     enter(page, '#preferences')
+    destination = urlsplit(page.url)
+    assert not destination.fragment
+    assert sorted(parse_qsl(destination.query, keep_blank_values=True)) == sorted(
+        dict(style='Expressive', **choices).items())
     task, brief = page.locator('#task'), page.locator('#brief')
+    imported = brief.input_value()
+    for label in ['Expressive', *labels]:
+        assert label in imported, imported
     task.fill('Compare fares')
     expect(brief).to_have_value(re.compile('Compare fares'))
     brief.fill('Show totals including fees.')
@@ -337,34 +429,48 @@ def ehr(page):
 
 
 def rail(page):
+    def try_conflict():
+        shows(page, '#conflict-hint', '9B', '9C')
+        enter(page, '#seat-8A', '#seat-8B', '#seat-9B', '#seat-9C', '#check-seats')
+        shows(page, '#status', '9C', '9B', '9A')
+        expect(page.locator('#seat-9C')).to_be_disabled()
+        expect(page.locator('#conflict-hint')).to_be_hidden()
+        expect(page.locator('#seat-9B')).to_have_attribute('aria-pressed', 'true')
+        expect(page.locator('#pay')).to_be_hidden()
+        fits(page)
+        expect(page.locator('#seat-9A')).to_be_focused()
+        page.keyboard.press('Enter')
+        enter(page, '#check-seats')
+        shows(page, '#pair', 'Car 4', '9A', '9B')
+
     for seat in ('8A', '8B'):
         expect(page.locator('#seat-' + seat)).to_have_attribute('aria-pressed', 'true')
     enter(page, '#reconnect', '#check-seats')
     shows(page, '#pair', '8A', '8B')
     enter(page, '#edit')
     expect(page.locator('#pay')).to_be_hidden()
-    enter(page, '#seat-8A', '#seat-8B', '#seat-9B', '#seat-9C', '#check-seats')
-    shows(page, '#status', '9C', '9B')
+    try_conflict()
+    enter(page, '#edit')
     expect(page.locator('#seat-9C')).to_be_disabled()
-    expect(page.locator('#seat-9B')).to_have_attribute('aria-pressed', 'true')
-    expect(page.locator('#pay')).to_be_hidden()
-    fits(page)
-    expect(page.locator('#seat-9A')).to_be_focused()
-    page.keyboard.press('Enter')
+    expect(page.locator('#conflict-hint')).to_be_hidden()
     enter(page, '#check-seats')
-    shows(page, '#pair', 'Car 4', '9A', '9B')
     shows(page, '.work', '¥3,100', '¥6,200', re.compile('refund', re.I))
     enter(page, '#pay')
     page.keyboard.press('Enter')
     shows(page, '#stage', '#41')
     shows(page, '#status', '1 practice booking')
     shows(page, '#total', 'Paid ¥6,200')
+    shows(page, '#confirmation', 'Booking confirmed', 'Open both tickets')
+    expect(page.locator('#first-seat')).to_be_hidden()
+    expect(page.locator('#second-seat')).to_be_hidden()
     enter(page, '#tickets')
     shows(page, '#first-seat', 'Car 4', '9A')
     shows(page, '#second-seat', 'Car 4', '9B')
     fits(page)
     enter(page, '#restart', '#reconnect', '#check-seats')
     shows(page, '#pair', '8A', '8B')
+    enter(page, '#edit')
+    try_conflict()
     enter(page, '#cancel')
     shows(page, '#status', 'No booking', 'Nothing charged')
     expect(page.locator('#tickets')).to_be_hidden()
@@ -551,10 +657,10 @@ def main():
         page.on('pageerror', lambda error: errors.append(error))
         page.on('request', lambda r: errors.append(r.url) if not r.url.startswith(('file:', 'blob:', 'data:')) else None)
         introduction(page, interactive=True)
-        tool_resets(page)
         desktop = page.viewport_size
         phone = {'width': 320, 'height': 720}
         page.set_viewport_size(phone)
+        tool_resets(page)
         layout(page, '.destinations a', stacked=True)
         glossary(page, interactive=True)
         page.get_by_role('link', name='DesignVerify', exact=True).press('Enter')

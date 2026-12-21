@@ -555,6 +555,18 @@ class ProfileTests(unittest.TestCase):
     def test_missing_weight_prevents_stem_pass(self):
         self.assertEqual(self.statuses("type-stem-floor"), {"UNKNOWN"})
 
+    def test_stem_just_below_one_pixel_does_not_round_up_to_a_pass(self):
+        self.profile["display"]["dpr_min"] = 1.25
+        self.profile["fonts"]["sans"]["stem"] = {400: 0.087890625}
+        micro = {"size": 9.102222222222222, "weight": 400}
+        self.profile["type_roles"] = {"micro": micro}
+        # The decimal product is 0.9999999999999999755859375, but binary64 gives 1.
+        status, detail = build.stem_floor(self.profile)
+        self.assertEqual(status, "FAIL")
+        self.assertIn("micro", detail)
+        micro["size"] = math.nextafter(micro["size"], math.inf)
+        self.assertEqual(build.stem_floor(self.profile)[0], "PASS")
+
     def test_role_sizes_must_be_positive_finite_scalars(self):
         roles = self.profile["type_roles"]
         roles["label"] = {"size": 12, "weight": 400}
@@ -744,6 +756,23 @@ class ProfileTests(unittest.TestCase):
                 with self.subTest(key=key, target=target):
                     self.profile["targets"][key] = target
                     self.assertEqual(self.statuses("state-target-size"), {status})
+
+    def test_report_distinguishes_rounded_estimates_from_actionable_limits(self):
+        self.profile["viewing"] = {"distance_cm": 55, "css_px_per_inch": 96}
+        self.profile["fonts"]["sans"]["x_height"] = 0.5458984375
+        self.profile["type_roles"]["body"]["size"] = 13.292
+        status, detail = build.size_floor(self.profile)
+        self.assertEqual(status, "FAIL")
+        self.assertIn("≈ 13.292 px", detail)
+        self.assertIn("≥ 0.2° / (degrees per CSS px × x_height)", detail)
+
+        self.profile["display"]["refresh_hz"] = 60
+        status, detail = build.frame_period(self.profile)
+        self.assertEqual(status, "REVIEW")
+        self.assertIn("≈ 16.7 ms", detail)
+        self.assertIn("≤ 1000 / refresh_hz", detail)
+        event = dict(kind="frame", ms=16.7)
+        self.assertEqual(MEASURES["feedback"]({"events": [event]}, self.profile)[0], 0)
 
     def test_fractional_reading_floors_apply_to_profile_roles(self):
         # Floors are about 14.31 px for body text and 10.23 px for capitals.

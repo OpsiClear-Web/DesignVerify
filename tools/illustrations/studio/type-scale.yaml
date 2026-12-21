@@ -51,6 +51,40 @@
     </div>
   risk: "The levels remain prominent, but the 8 px capitals identifying each output fall near 0.16°, short of the model’s 0.20° target."
 
+- id: type-scale-step
+  title: "Check both steps in the loop menu"
+  lead: "A singer wants to loop a verse, not the whole song or just the pickup. The proposed song, section and cue styles all use weight 700 and mixed case."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row ui-sub"><span>Loop range</span><span>Duration</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">3:20</span></div>
+        <div class="ui-row"><b style="font-size:20px">Second verse</b><span class="ui-mono">0:32</span></div>
+        <div class="ui-row"><b style="font-size:16px">Vocal pickup</b><span class="ui-mono">0:04</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>24 ÷ 20</span><b>1.2×</b></div>
+        <div class="ui-row"><span>20 ÷ 16</span><b>1.25×</b></div>
+        <span class="ui-sub">Sizes in px · Minimum 1.125×</span>
+      </div>
+    </div>
+  why: "Both neighbouring steps clear the local minimum. Check whether the singer can pick the 32-second section by name without relying on its duration."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row ui-sub"><span>Loop range</span><span>Duration</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">3:20</span></div>
+        <div class="ui-row"><b style="font-size:22px">Second verse</b><span class="ui-mono">0:32</span></div>
+        <div class="ui-row"><b style="font-size:16px">Vocal pickup</b><span class="ui-mono">0:04</span></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>24 ÷ 22</span><b>≈ 1.091×</b></div>
+        <div class="ui-row"><span>22 ÷ 16</span><b>1.375×</b></div>
+        <span class="ui-sub">Sizes in px · Minimum 1.125×</span>
+      </div>
+    </div>
+  risk: "Comparing only 24 to 16 gives 1.5× in both designs. That hides the short step between the song and the enlarged verse."
+
 - id: type-role-count
   title: "Make review notes easy to scan by time"
   lead: "An editor works through two collaborators’ notes in playback order."
@@ -275,6 +309,42 @@
       <span class="ui-action">Export mix</span>
     </div>
   risk: "One loose setting pulls the two halves of the title apart and puts extra distance between the tail length and Export mix."
+
+- id: type-box-height
+  title: "Place the baseline inside a timeline marker"
+  lead: "The Bridge marker has a 28 px lane with 2 px reserved at each edge. Dashed lines mark the padded limits. The bracket models 16 px Inter, not the ink in the drawing."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span>Bar 17</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 108" role="img" aria-label="Bridge cue. The modelled ascent and descent both fit between the dashed limits, 2 to 26 pixels down the lane.">
+        <rect x="2" y="8" width="236" height="84" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 14H238M2 86H238" stroke="currentColor" stroke-dasharray="4 4"/>
+        <path d="M8 68H230" stroke="var(--blue)" stroke-width="2"/>
+        <text x="12" y="68" font-size="48" font-weight="700" fill="currentColor">Bridge</text>
+        <path d="M205 21.5h12v58.08h-12" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      </svg>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Baseline from top</span><b>20&nbsp;px</b></div>
+        <div class="ui-row"><span>Model span</span><span>4.50–23.86&nbsp;px</span></div>
+      </div>
+    </div>
+  why: "At 20 px down, the 15.50 px ascent and 3.86 px descent fit between 2 and 26 px. Still inspect the rendered g against the lower limit."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Nightfall</b><span>Bar 17</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 108" role="img" aria-label="Bridge cue. The baseline is below the lower padded limit. The bracket extends past the bottom edge of the lane.">
+        <rect x="2" y="8" width="236" height="84" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M2 14H238M2 86H238" stroke="currentColor" stroke-dasharray="4 4"/>
+        <path d="M8 89H230" stroke="var(--blue)" stroke-width="2"/>
+        <text x="12" y="89" font-size="48" font-weight="700" fill="currentColor">Bridge</text>
+        <path d="M205 42.5h12v58.08h-12" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      </svg>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span>Baseline from top</span><b>27&nbsp;px</b></div>
+        <div class="ui-row"><span>Model span</span><span>11.50–30.86&nbsp;px</span></div>
+      </div>
+    </div>
+  risk: "The lane is tall enough, but moving the baseline down 7 px puts the modelled bottom past the 28 px edge. Clipping to the lane could cut off the tail of g."
 
 - id: type-spacing-override
   title: "Keep the two sharing choices distinct"

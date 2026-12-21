@@ -103,7 +103,7 @@
       },
       {
         name: 'Split Screen',
-        hint: 'hover',
+        hint: 'split',
         setup(stage) {
           const view = win(stage);
           view.innerHTML = `<div class="s7-split">
@@ -417,7 +417,7 @@
       },
       {
         name: 'Full-bleed',
-        hint: 'hover',
+        hint: 'bleed',
         setup(stage, ctx) {
           const view = win(stage);
           view.innerHTML = `<div class="s7-fb">
