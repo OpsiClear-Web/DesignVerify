@@ -15,12 +15,19 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = (
     "lean-toolchain", "lakefile.toml", "DesignVerify.lean", "tools/formal.py", "tools/formal_browser.py",
     "tools/formal_cases.py", "tools/formal_graph.py", "tools/formal_profile.py", "tools/formal_target.py",
-    "tools/guidance.py", "tools/layout_metrics.py", "tools/composition.py", "tools/verification/traces.py",
+    "tools/layout_metrics.py", "tools/verification/traces.py",
     "tools/verification/trace_sets.py", "tools/verification/trace_steps.py", "tools/verification/trial.py",
 )
 _THEOREM = re.compile(r"^theorem[ \t]+([a-z][a-z0-9]*(?:_[a-z0-9]+)*)(?=[ \t:({\[]|$)")
 _CERTIFICATE = re.compile(r"example : (\S.* = .*\S) := by decide \+kernel")
 _NOT_TERM = re.compile(r"[\x00-\x1f;]|:=|--|/-|-/|\bby\b")
+
+
+def example(term, result=True):
+    """Close a generated equality with the kernel, not a native evaluation axiom."""
+    if isinstance(result, bool):
+        result = "true" if result else "false"
+    return f"example : {term} = {result} := by decide +kernel"
 
 
 def theorem_lines(source=None):
@@ -44,7 +51,7 @@ def _linked_proofs(rules, source):
     errors = validate_models(rules, proof_lines=lines)
     if errors:
         raise ValueError("\n  ".join(errors))
-    if not any(adopted(rule) for rule in rules.values()):
+    if not any(adopted(rule) and "proofs" in rule for rule in rules.values()):
         raise ValueError("No adopted rule links to model proofs")
     linked = {name for rule in rules.values() for name in rule.get("proofs", ())}
     # Interpolate only closed names from this exact source. Lean must still find
@@ -137,9 +144,11 @@ def _trace_results(rules, plan, observed, certificates):
     for rid, samples in plan.items():
         if rid not in rules or not adopted(rules[rid]):
             raise ValueError(f"{rid!r}: expected an adopted rule ID")
-        model = rules[rid]["model"]
-        via = model["via"]
-        if via not in traces.THEOREMS:
+        model = rules[rid].get("model")
+        if not isinstance(model, dict):
+            raise ValueError(f"{rid}: no standalone trace check without a model")
+        via = model.get("via")
+        if not isinstance(via, str) or via not in traces.THEOREMS:
             raise ValueError(f"{rid}: no standalone trace check for {via!r}")
         satisfied = traces.check(rid, via, samples, observed[rid], certificates)
         results[rid] = dict(model, theorem=traces.THEOREMS[via], samples=len(samples), satisfied=satisfied)

@@ -1,11 +1,9 @@
 """Closed Lean checks of classified release evidence and validated graph queries."""
+from formal import example
+
 
 _LEVEL = {"must": ".must", "should": ".should"}
 _STATUS = {None: "MISSING", ".invalid": "INVALID", ".passed": "PASS", ".failed": "FAIL"}
-
-
-def _example(term, result=True):
-    return f"example : {term} = {str(result).lower()} := by decide +kernel"
 
 
 def coverage(scopes, rules, checked, findings, *, blocked):
@@ -43,7 +41,7 @@ def coverage(scopes, rules, checked, findings, *, blocked):
         if not accepted and not blocked:
             raise ValueError(f"{scope}: insufficient evidence for acceptance")
         observed = ", ".join(f"({ids[rid]}, {actual[rid]})" for rid in sorted(actual))
-        yield _example(f"covers [{', '.join(expected)}] [{observed}]", accepted)
+        yield example(f"covers [{', '.join(expected)}] [{observed}]", accepted)
 
 
 class Collapse:
@@ -55,9 +53,9 @@ class Collapse:
 
     def path(self, src, dst, path):
         steps = [self.ids[node] for node in path]
-        self.examples.append(_example(f"pathOK {self.edges} {self.ids[src]} {self.ids[dst]} {steps}"))
+        self.examples.append(example(f"pathOK {self.edges} {self.ids[src]} {self.ids[dst]} {steps}"))
 
     def cuts(self, src, targets, reached):
         cut = str(sorted(self.ids[node] for node in reached))
         for dst in targets:
-            self.examples.append(_example(f"cutOK {self.edges} {self.ids[src]} {self.ids[dst]} {cut}"))
+            self.examples.append(example(f"cutOK {self.edges} {self.ids[src]} {self.ids[dst]} {cut}"))

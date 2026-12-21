@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design preferences · Demos · DesignVerify</title>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="workshop.css">
+  <style>
+    .jump { display: none; }
+    @media (max-width: 800px) {
+      .jump { display: inline-flex; align-items: center; min-height: 44px; }
+    }
+    @media (min-width: 801px) and (min-height: 48rem) {
+      .brief { position: sticky; top: 24px; align-self: start; }
+    }
+  </style>
+  <script defer src="workshop.js"></script>
+  <script defer src="preferences.js"></script>
+</head>
+<body class="workshop">
+  <a class="site-skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="site-brand" href="../index.html">DesignVerify</a>
+      <nav class="site-links" aria-label="Main">
+        <a href="../views/rules.html">Rules</a>
+        <a href="../views/examples.html">Examples</a>
+        <a href="../views/screens.html">Screens</a>
+        <a href="../views/journeys.html">Journeys</a>
+        <a href="../demos.html">Demos</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <header class="intro">
+      <h1>Design preferences</h1>
+      <p>Write a plain-text brief for one task. Describe who’s doing it and why a particular choice fits. Leave anything undecided blank.</p>
+    </header>
+    <noscript>
+      <section class="stack">
+        <h2>Write your brief by hand</h2>
+        <p>Copy these prompts into a text editor, or enable JavaScript to build and download a brief here. These preferences don’t affect DesignVerify results.</p>
+        <pre class="output">Task:
+People and setting:
+
+Style:
+Density:
+Draw attention to:
+Motion:
+
+Prefer:
+When and why:
+
+Avoid:
+When and why:
+
+Other context:</pre>
+      </section>
+    </noscript>
+    <form id="preferences" class="workspace" autocomplete="off" spellcheck="false" hidden>
+      <div id="answers" class="stack">
+        <div id="suggestion" class="row" hidden>
+          <p>Suggested term: <strong id="term"></strong></p>
+          <div class="actions">
+            <button type="button" id="prefer-term">Prefer</button>
+            <button type="button" id="avoid-term">Avoid</button>
+          </div>
+        </div>
+        <section class="stack" aria-labelledby="context">
+          <div class="row">
+            <h2 id="context">Task and people</h2>
+            <a class="jump" href="#brief-title">Go to brief</a>
+          </div>
+          <div class="field-pair">
+            <div class="field">
+              <label for="task">Task</label>
+              <textarea id="task" rows="2" placeholder="Compare train fares"></textarea>
+            </div>
+            <div class="field">
+              <label for="people">People and setting</label>
+              <textarea id="people" rows="2" placeholder="Commuters on a phone"></textarea>
+            </div>
+          </div>
+        </section>
+        <section class="stack" aria-labelledby="direction">
+          <h2 id="direction">Visual direction</h2>
+          <div class="field-pair">
+            <div class="field">
+              <label for="style">Style</label>
+              <input id="style" type="text" list="styles" placeholder="Choose or describe one">
+              <datalist id="styles">
+                <option value="Editorial"></option>
+                <option value="Precision"></option>
+                <option value="Expressive"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <label for="density">Density</label>
+              <select id="density">
+                <option value="">No preference</option>
+                <option>Spacious</option>
+                <option>Moderate</option>
+                <option>Compact</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="attention">Draw attention to</label>
+              <input id="attention" type="text" placeholder="Total fare">
+            </div>
+            <div class="field">
+              <label for="motion">Motion</label>
+              <select id="motion">
+                <option value="">No preference</option>
+                <option>Still</option>
+                <option>Only to show changes</option>
+                <option>Expressive</option>
+              </select>
+            </div>
+          </div>
+        </section>
+        <section class="stack" aria-labelledby="choices">
+          <h2 id="choices">What fits and why</h2>
+          <p class="note" id="list-help">List one choice per line. To check a term, open <a href="language.html" target="_blank" rel="noopener noreferrer">Design language in a new tab</a> and paste its name here.</p>
+          <div class="field-pair">
+            <div class="field">
+              <label for="prefer">Prefer</label>
+              <textarea id="prefer" rows="2" aria-describedby="list-help" placeholder="Fare table"></textarea>
+            </div>
+            <div class="field">
+              <label for="prefer-why">When and why to prefer it</label>
+              <textarea id="prefer-why" rows="2" placeholder="Compare prices side by side"></textarea>
+            </div>
+            <div class="field">
+              <label for="avoid">Avoid</label>
+              <textarea id="avoid" rows="2" aria-describedby="list-help" placeholder="Modal / Dialog"></textarea>
+            </div>
+            <div class="field">
+              <label for="avoid-why">When and why to avoid it</label>
+              <textarea id="avoid-why" rows="2" placeholder="Keep other fares in view while choosing"></textarea>
+            </div>
+          </div>
+          <p id="conflict" class="note" role="status" hidden></p>
+          <div class="field">
+            <label for="notes">Other context</label>
+            <textarea id="notes" rows="3"></textarea>
+          </div>
+        </section>
+      </div>
+      <section class="stack brief" aria-labelledby="brief-title">
+        <div class="row">
+          <h2 id="brief-title" tabindex="-1">Your brief</h2>
+          <button type="button" id="reset-brief" disabled>Reset</button>
+        </div>
+        <div class="field">
+          <textarea id="brief" class="output" rows="14" aria-labelledby="brief-title" aria-describedby="sync" placeholder="Your answers will appear here."></textarea>
+          <p class="note" id="sync" role="status">Updates as you answer. You can also edit this text separately.</p>
+          <button type="button" id="use-answers" hidden>Replace text with answers</button>
+        </div>
+        <div class="actions">
+          <button type="button" id="copy" class="primary" disabled>Copy brief</button>
+          <button type="button" id="download" disabled>Download .txt</button>
+        </div>
+        <p id="status" class="status" role="status"></p>
+        <p class="note">This page doesn’t save your work. Copy or download it to keep it. Your preferences don’t change DesignVerify results.</p>
+      </section>
+    </form>
+    <nav class="reading" aria-label="Design tools">
+      <a href="../demos.html#tools">All tools</a>
+      <a href="style.html" target="_blank" rel="noopener noreferrer">Design style (new tab)</a>
+      <a href="language.html" target="_blank" rel="noopener noreferrer">Design language (new tab)</a>
+    </nav>
+  </main>
+</body>
+</html>

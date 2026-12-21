@@ -3,8 +3,7 @@ import re
 import sys
 from urllib.parse import urlsplit
 
-from measure import exact, nonblank, number, same_state, wilson
-from .observations import TIMING, TRIALS
+from measure import TIMING, TRIALS, exact, nonblank, number, same_state, wilson
 from .scopecheck import day, digest, identity, record, require, utc_time, valid_sha256
 from .trial import assignment_groups
 

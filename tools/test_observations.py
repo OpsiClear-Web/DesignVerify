@@ -5,10 +5,10 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from measure import wilson
+from measure import TRIALS, wilson
 from policy import LIMITS
 from verification.observations import (
-    TRIALS, browser_contrast, evaluate, protocol_digest, required_score,
+    browser_contrast, evaluate, protocol_digest, required_score,
     validate_assertions, validate_assignments, validate_expectations,
 )
 from verification.scopecheck import digest

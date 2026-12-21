@@ -17,15 +17,16 @@ REVIEW = (ROOT / "examples/review.html").as_uri()
 PRODUCTS = {"": "All products", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
 
 
-def browse(page, selector):
-    page.locator("#browse-toggle").click()
+def choose_example(page, selector):
+    page.locator("#filter-toggle").click()
+    expect(page.get_by_role("dialog", name="Filter examples")).to_be_visible()
     item = page.locator(selector)
     expect(item).to_be_visible()
     return item
 
 
 def switch_domain(page, domain):
-    browse(page, f'.domains a[data-domain="{domain}"]').click()
+    page.locator(f'.domains a[data-domain="{domain}"]').click()
 
 
 def filter_product(page, product, target):
@@ -35,13 +36,64 @@ def filter_product(page, product, target):
     picker.select_option(product)
     expect(page.locator("#example")).to_have_value(target)
     page.locator("#go").press("Enter")
-    expect(page.locator("#browse")).to_be_hidden()
+    expect(page.locator("#chooser")).to_be_hidden()
     expect(page.locator(".lesson:visible")).to_have_id(target)
     expect(page.locator("#reading-scope")).to_have_text(PRODUCTS[product])
 
 
 def section_ids(page, selector):
     return page.locator(selector).evaluate_all("sections => sections.map(section => section.id)")
+
+
+def site_links(page, current):
+    expect(page.get_by_role("link", name="DesignVerify", exact=True)).to_have_attribute("href", "../index.html")
+    nav = page.get_by_role("navigation", name="Main", exact=True)
+    expect(nav.get_by_role("link")).to_have_text(["Rules", "Examples", "Screens", "Journeys", "Demos"])
+    expect(nav.locator('[aria-current="page"]')).to_have_text(current)
+    assert nav.locator("a").evaluate_all("links => links.map(a => a.getAttribute('href'))") == [
+        "rules.html", "examples.html", "screens.html", "journeys.html", "../demos.html"]
+    return nav
+
+
+def controls_fit(page, selector):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), page.url
+    issues = page.locator(selector).evaluate_all("""(items, size) => items.flatMap(item => {
+        const box = item.getBoundingClientRect();
+        if (box.width && (box.left < -.5 || box.right > innerWidth + .5 || Math.min(box.width, box.height) < size))
+            return [item.outerHTML.slice(0, 120)];
+        return [];
+    })""", LIMITS["touch_px"])
+    assert not issues, (page.url, issues)
+
+
+def directories(page):
+    # No script: visit each real directory, compare all its destinations with
+    # the published reader, then follow a deep link back to a worked example.
+    viewport = page.viewport_size
+    page.set_viewport_size({"width": 320, "height": 720})
+    page.goto(GUIDE)
+    for label, title, kind, example in (
+        ("Rules", "Rules by goal", "lesson", "shop-state-target-size--mixed-input"),
+        ("Screens", "Whole screens", "screen", "shop-screen-variation"),
+        ("Journeys", "Journeys", "journey", "studio-journey-handoff"),
+    ):
+        targets = section_ids(page, "." + kind)
+        site_links(page, "Examples").get_by_role("link", name=label).press("Enter")
+        expect(page).to_have_url((ROOT / f"views/{label.lower()}.html").as_uri())
+        expect(page.get_by_role("heading", level=1)).to_have_text(title)
+        site_links(page, label)
+        controls_fit(page, ".site-header a, main a")
+        links = page.locator('main a[href^="examples.html#"]')
+        destinations = links.evaluate_all("links => links.map(a => a.hash.slice(1))")
+        assert sorted(destinations) == sorted(targets), label
+        jump = page.locator("main .contents a").first
+        fragment = jump.get_attribute("href")
+        jump.press("Enter")
+        expect(page.locator(fragment + " h2").first).to_be_in_viewport()
+        page.locator(f'main a[href="examples.html#{example}"]').press("Enter")
+        expect(page).to_have_url(GUIDE + "#" + example)
+        expect(page.locator(f"#{example} h2")).to_be_in_viewport()
+    page.set_viewport_size(viewport)
 
 
 def at_example(page, orders, domain, anchor, *, filtered=False):
@@ -62,8 +114,30 @@ def at_example(page, orders, domain, anchor, *, filtered=False):
 
 
 def reading_order(page):
+    viewport = page.viewport_size
+    page.set_viewport_size({"width": 390, "height": 844})
     page.goto(GUIDE)
-    expect(page.get_by_role("link", name="Demos", exact=True)).to_have_attribute("href", "../index.html")
+    # Buffered entries include the first paint during parsing. Check for the
+    # reader or article moving, not a load-time threshold or a field CLS score.
+    jumps = page.evaluate("""async () => {
+        const entries = [];
+        const observer = new PerformanceObserver(list => entries.push(...list.getEntries()));
+        observer.observe({type: 'layout-shift', buffered: true});
+        await document.fonts.ready;
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        entries.push(...observer.takeRecords());
+        observer.disconnect();
+        return entries.filter(e => !e.hadRecentInput).flatMap(e => e.sources)
+            .filter(s => s.node?.matches?.('.frame.guide, #content, .lesson') &&
+                s.previousRect.width && s.currentRect.width &&
+                Math.abs(s.previousRect.y - s.currentRect.y) > 1)
+            .map(s => [s.node.id || s.node.className, s.previousRect.y, s.currentRect.y]);
+    }""")
+    assert not jumps, jumps
+    page.set_viewport_size(viewport)
+    site_links(page, "Examples")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Example reader")
+    controls_fit(page, ".site-header a, .masthead button, .context-bar a[href], .applications a")
     # The index orders rules. The continuous guide supplies real products and
     # authored cases within each rule, never aliases for missing products.
     rules = page.locator("#rule-list code").all_text_contents()
@@ -77,12 +151,11 @@ def reading_order(page):
     anchors = {anchor for anchor, *_ in cases}
     assert len(anchors) == len(lessons) and anchors.isdisjoint(section_ids(page, ".example-origin"))
 
-    product = browse(page, "#product")
+    expect(page.locator("#position .total")).to_have_text(str(len(lessons)))
+    expect(page.locator(".lesson:visible")).to_have_id(cases[0][0])
+    product = choose_example(page, "#product")
     expect(product).to_have_accessible_name(re.compile("product", re.I))
     expect(product).to_have_value("")
-    for name, count in (("rules", len(rules)), ("examples", len(lessons)),
-                        ("screens", page.locator(".screen").count()), ("journeys", page.locator(".journey").count())):
-        expect(page.locator(f"#{name}-total")).to_have_text(str(count))
 
     # Check every choice in every scope, including the order across chapter boundaries.
     orders = {}
@@ -113,7 +186,7 @@ def reading_order(page):
     expect(page).to_have_url(GUIDE + "#" + second[0])
     previous.press("Space")
     at_example(page, orders, first[1], first[0])
-    browse(page, "#jump").select_option(last[2])
+    choose_example(page, "#jump").select_option(last[2])
     page.locator("#example").select_option(last[0])
     page.locator("#go").press("Enter")
     at_example(page, orders, last[1], last[0])
@@ -145,7 +218,7 @@ def complete_index(page, domain=""):
         if product != domain:
             assert PRODUCTS[product] in label, (domain, rid, label)
     expect(page.locator("#rule-list a:visible")).to_have_count(len(expected))
-    expect(page.locator("#count")).to_have_text(f"{len(expected)} of {len(expected)} rules")
+    expect(page.locator("#count")).to_have_text("All rules")
 
 
 def name_basis(lesson):
@@ -154,7 +227,7 @@ def name_basis(lesson):
     expect(lesson.locator(".basis-meta")).to_contain_text(re.compile("should.*Universal", re.I))
     detail = lesson.locator(".basis")
     summary = detail.locator("summary")
-    expect(summary).to_have_text("Formal model and evidence")
+    expect(summary).to_have_text("How to verify")
     model = detail.locator(".model")
     expect(model).to_be_hidden()
     summary.press("Space")
@@ -165,8 +238,9 @@ def name_basis(lesson):
     proof = model.locator("a", has_text="projection_exact")
     expect(proof).to_be_visible()
     expect(detail.locator(".source-kind")).to_contain_text("House rule")
-    expect(detail.get_by_text(re.compile(r"^Measure\b")).first).to_be_visible()
-    expect(detail.get_by_text("Release proof:", exact=True)).to_be_visible()
+    expect(detail.locator(".verification")).to_contain_text("Count qualified names")
+    expect(detail.locator('.verification a[href="#check-review"]')).to_be_visible()
+    expect(detail.get_by_text("One way to fix it:", exact=True)).to_be_visible()
     assert model.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
     page = lesson.page
     proof.scroll_into_view_if_needed()
@@ -191,11 +265,13 @@ def name_basis(lesson):
 def guide(page):
     page.goto(GUIDE + "#time-response-tiers")
     expect(page.locator("#time-response-tiers")).to_be_visible()
-    menu = page.locator("#browse")
-    toggle = page.locator("#browse-toggle")
+    menu = page.locator("#chooser")
+    toggle = page.locator("#filter-toggle")
     expect(menu).to_be_hidden()
     expect(page.locator("#example")).to_be_hidden()
-    expect(page.locator(".domains")).to_be_hidden()
+    expect(page.locator(".domains")).to_be_visible()
+    expect(page.locator("#screen-link")).to_be_visible()
+    expect(page.locator("#journey-link")).to_be_visible()
     expect(page.locator("#next")).to_be_visible()
     toggle.press("Enter")
     expect(menu).to_be_visible()
@@ -219,7 +295,9 @@ def guide(page):
     query = page.locator("#query")
     goal = page.locator("#goal")
     links = page.locator("#rule-list a:visible")
+    expect(opener).to_have_accessible_name("Quick find")
     opener.click()
+    expect(index).to_have_accessible_name("Quick find")
     expect(query).to_be_focused()
     goal.focus()
     goal.select_option("stable-themes")
@@ -277,7 +355,7 @@ def guide(page):
     link.click()
     expect(page).to_have_url(GUIDE + fragment)
     expect(page.locator(".lesson:visible h2")).to_have_text(heading)
-    expect(page).to_have_title(re.compile(re.escape(heading) + r".*Visual guide.*DesignVerify"))
+    expect(page).to_have_title(re.compile(re.escape(heading) + r".*Example reader.*DesignVerify"))
     page.reload()
     expect(index).to_be_hidden()
     expect(page.locator(fragment + " h2")).to_be_visible()
@@ -315,8 +393,8 @@ def guide(page):
     expect(goal).to_be_in_viewport()
     page.keyboard.press("Escape")
     expect(index).to_be_hidden()
-    browse(page, "#jump")
-    page.locator("#close-browse").click()
+    choose_example(page, "#jump")
+    page.locator("#close-chooser").click()
     expect(toggle).to_be_focused()
     expect(page.locator("#jump")).to_be_hidden()
 
@@ -327,6 +405,21 @@ def guide_entry(page, orders):
     url = GUIDE + "#" + anchor
     query = page.locator("#query")
     demo = page.locator(".lesson:visible .try-demo")
+
+    # The directory is a page; only its explicit Quick find link opens a dialog.
+    page.goto(GUIDE + "#shop-state-target-size--mixed-input")
+    controls_fit(page, ".site-header a, .masthead button, .context-bar a[href], .lesson:visible :is(a, summary)")
+    page.locator("#rule-link").press("Enter")
+    expect(page).to_have_url((ROOT / "views/rules.html").as_uri() + "#rule-state-target-size")
+    row = page.locator("#rule-state-target-size")
+    expect(row).to_be_in_viewport()
+    expect(row.locator('a[href="examples.html#shop-state-target-size--mixed-input"]')).to_be_visible()
+    page.get_by_role("link", name="Quick find", exact=True).press("Enter")
+    expect(page).to_have_url(GUIDE)
+    expect(query).to_be_focused()
+    query.fill("stockroom pick list")
+    page.locator('#rule-list a[href="#shop-state-target-size--mixed-input"]').press("Enter")
+    at_example(page, orders, "shop", "shop-state-target-size--mixed-input")
 
     # A return from a demo restores only a filter that matches the actual lesson.
     page.goto(GUIDE + "?product=rail#" + anchor)
@@ -374,6 +467,8 @@ def contexts(page, orders):
         at_example(page, orders, domain, target, filtered=filtered)
 
     # Comparing products follows a real link without silently applying a filter.
+    expect(lesson.locator(".other-products")).to_be_hidden()
+    expect(page.locator('.domains a[data-domain="shop"]')).to_have_attribute("href", "#shop-" + rule)
     switch_domain(page, "shop")
     same_rule("shop", filtered=False)
     switch_domain(page, "studio")
@@ -383,7 +478,7 @@ def contexts(page, orders):
     page.reload()
     same_rule("shop", filtered=False)
 
-    menu = page.locator("#browse")
+    menu = page.locator("#chooser")
     picker = page.locator("#example")
     shortcut = page.get_by_role("button", name=re.compile("Product filter.*All products"))
     shortcut.press("Enter")
@@ -409,7 +504,7 @@ def contexts(page, orders):
     same_rule("shop")
 
     # Arrow keys preview both fields without navigating, including at 320px.
-    jump = browse(page, "#jump")
+    jump = choose_example(page, "#jump")
     expect(product).to_have_value("shop")
     go = menu.get_by_role("button", name="Open example", exact=True)
     colors = page.locator('.lesson[data-domain="shop"][data-element="color"]')
@@ -435,7 +530,7 @@ def contexts(page, orders):
     same_rule("shop")
 
     # Without a second selection, open the first example in that element.
-    browse(page, "#jump").select_option("color")
+    choose_example(page, "#jump").select_option("color")
     go.click()
     first = colors.first.get_attribute("id")
     expect(lesson).to_have_id(first)
@@ -515,10 +610,10 @@ def variants(page, orders):
     at_example(page, orders, "shop", primary)
     filter_product(page, "shop", primary)
     at_example(page, orders, "shop", primary, filtered=True)
-    rules = browse(page, "#browse-rules")
-    expect(page.locator("#example")).to_have_value(primary)
-    assert page.locator("#browse").evaluate("el => el.scrollWidth <= el.clientWidth")
-    rules.press("Enter")
+    expect(choose_example(page, "#example")).to_have_value(primary)
+    assert page.locator("#chooser").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Quick find", exact=True).press("Enter")
     expect(query).to_be_focused()
     expect(page.locator("#scope")).to_have_text("Online shop")
     query.fill("")
@@ -548,10 +643,10 @@ def variants(page, orders):
     assert page.locator("#rule-index").evaluate("el => el.scrollWidth <= el.clientWidth")
     rows.locator("a").press("Enter")
     at_example(page, orders, "shop", mixed, filtered=True)
-    expect(page.locator("#purpose")).to_be_visible()
-    expect(page.locator("#purpose-goal")).to_have_text("Hit the intended control and cancel a slip")
-    expect(page.locator("#purpose-principles")).to_have_text("Proportion")
     lesson = page.locator(".lesson:visible")
+    expect(lesson.locator(".rule-goal")).to_be_visible()
+    expect(lesson.locator(".rule-goal")).to_contain_text("Hit the intended control and cancel a slip")
+    expect(lesson.locator(".rule-principles a")).to_have_text("Proportion")
     expect(lesson.locator("h2")).to_be_focused()
     nav = lesson.get_by_role("navigation", name="Examples for this rule")
     expect(nav.locator('[aria-current="page"]')).to_have_attribute("href", "#" + mixed)
@@ -574,12 +669,15 @@ def variants(page, orders):
     at_example(page, orders, "shop", mixed, filtered=True)
     page.locator("#next").click()
     at_example(page, orders, "shop", inline, filtered=True)
-    expect(browse(page, "#example")).to_have_value(inline)
+    expect(choose_example(page, "#example")).to_have_value(inline)
     page.keyboard.press("Escape")
     switch_domain(page, "rail")
     at_example(page, orders, "rail", "state-target-size", filtered=True)
-    lesson.locator(".applications summary").press("Enter")
-    lesson.locator(f'.applications a[href="#{mixed}"]').press("Enter")
+    expect(page.locator('.domains a[data-domain="shop"]')).to_have_attribute("href", "#" + primary)
+    related = lesson.get_by_role("navigation", name="See this rule in context")
+    expect(related.locator(f'a[href="#{primary}"]')).to_be_hidden()
+    expect(related.locator(f'a[href="#{inline}"]')).to_be_visible()
+    related.locator(f'a[href="#{mixed}"]').press("Enter")
     at_example(page, orders, "shop", mixed, filtered=True)
 
     page.locator("#open-index").click()
@@ -601,7 +699,7 @@ def variants(page, orders):
     expect(rows.locator("a")).to_contain_text("Rail")
     rows.locator("a").press("Enter")
     at_example(page, orders, "rail", "type-scale-step", filtered=True)
-    expect(page.locator("#purpose-principles")).to_have_text("Hierarchy")
+    expect(lesson.locator(".rule-principles a")).to_have_text("Hierarchy")
     expect(page.locator('.lesson[data-rule="type-scale-step"]')).to_have_count(1)
     page.locator("#open-index").click()
     query.fill("type-case")
@@ -615,7 +713,8 @@ def variants(page, orders):
 
     # A missing middle product must not hide the other real choice or create a local lesson.
     page.goto(GUIDE + "#type-body-size")
-    studio = browse(page, '.domains a[data-domain="studio"]')
+    studio = page.locator('.domains a[data-domain="studio"]')
+    expect(studio).to_be_visible()
     expect(page.locator('.domains a[data-domain="shop"]')).to_be_hidden()
     studio.press("Enter")
     at_example(page, orders, "studio", "studio-type-body-size")
@@ -629,11 +728,11 @@ def variants(page, orders):
         expect(page.locator(f".lesson#{old}")).to_have_count(0)
 
     # Shop has screens but no case for this rule: return to the actual Studio lesson.
-    browse(page, "#screen-link").press("Enter")
+    page.locator("#screen-link").press("Enter")
     switch_domain(page, "shop")
     expect(page.locator(".screen:visible")).to_have_id("shop-screen-economy")
     page.reload()
-    browse(page, "#screen-link").press("Enter")
+    page.locator("#example-link").press("Enter")
     at_example(page, orders, "studio", "studio-type-case")
     page.locator("#open-index").click()
     query.fill("Check the shared fader before Undo")
@@ -645,8 +744,6 @@ def variants(page, orders):
     def follow_application(destination, target):
         related = lesson.locator(".applications")
         link = related.locator(f'a[href="#{destination}"]')
-        expect(link).to_be_hidden()
-        related.locator("summary").press("Space")
         expect(link).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         link.press("Enter")
@@ -877,7 +974,7 @@ def levels(page):
         expect(page).to_have_url(GUIDE + "#journeys")
         expect(catalogue).to_be_visible()
         expect(current).to_have_count(0)
-        expect(page.locator("#browse")).to_be_hidden()
+        expect(page.locator("#chooser")).to_be_hidden()
         expect(page.locator("#position")).to_be_hidden()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
@@ -888,14 +985,17 @@ def levels(page):
         expect(current).to_have_id(anchor)
         expect(current).to_have_attribute("data-domain", domain)
         expect(catalogue).to_be_hidden()
-        expect(page.locator("#browse")).to_be_hidden()
+        expect(page.locator("#chooser")).to_be_hidden()
         expect(page.locator("#position")).to_be_visible()
         expect(page.locator("#position .unit")).to_have_text("Screen" if screen else "Journey")
         expect(page.locator("#position .number")).to_have_text(str(items.index(anchor) + 1))
         expect(page.locator("#position .total")).to_have_text(str(len(items)))
         expect(page.locator("#reading-scope")).to_have_text(PRODUCTS[domain if screen else ""])
         expect(page.locator("#filter-toggle")).to_be_hidden()
+        expect(page.locator("#example-link")).to_be_visible()
         if screen:
+            expect(page.locator("#choose-screen")).to_be_visible()
+            expect(page.locator("#journey-link")).to_be_visible()
             expect(page.locator('.domains a[aria-current="true"]')).to_have_attribute("data-domain", domain)
             expect(current.locator(".topic")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), f"{anchor} overflows at 320px"
@@ -963,29 +1063,34 @@ def levels(page):
 
     page.goto(GUIDE + "#journey")
     active("rail", "journey")
-    browse(page, "#journey-link").click()
+    page.locator("#example-link").click()
     expect(lesson).to_have_id(page.locator('.lesson[data-domain="rail"]').first.get_attribute("id"))
 
     rule = "shop-state-target-size--inline-link"
     page.goto(GUIDE + "#" + rule)
     filter_product(page, "shop", rule)
-    browse(page, "#screen-link").press("Enter")
+    page.locator("#screen-link").press("Enter")
     active("shop", "shop-screen-economy")
-    browse(page, "#journey-link").click()
+    page.locator("#journey-link").click()
     at_catalogue()
     page.reload()
     at_catalogue()
-    back = browse(page, "#journey-link")
+    back = page.locator("#example-link")
+    expect(back).to_have_attribute("href", "#" + rule)
     expect(picker).to_be_hidden()
     expect(page.locator("#go")).to_be_hidden()
     expect(page.locator(".domains")).to_be_hidden()
-    page.locator("#jump").select_option("color")
-    expect(picker).to_be_visible()
-    expect(page.locator("#go")).to_be_visible()
+    expect(page.locator("#choose-screen")).to_be_hidden()
+    page.locator("#open-index").press("Enter")
+    expect(page.locator("#scope")).to_have_text("Online shop")
+    page.locator("#query").fill("color-contrast")
+    expect(page.locator('#rule-list a[href="#shop-color-contrast"]')).to_be_visible()
     expect(catalogue).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#open-index")).to_be_focused()
     back.click()
     expect(lesson).to_have_id(rule)
-    browse(page, "#journey-link").press("Enter")
+    page.locator("#journey-link").press("Enter")
     expect(catalogue.locator("h2")).to_be_focused()
     page.keyboard.press("Tab")
     expect(choices.first).to_be_focused()
@@ -1001,19 +1106,18 @@ def levels(page):
     active("studio", "studio-journey-onboarding")
     previous.press("Enter")
     active("shop", "shop-journey-discovery")
-    back = browse(page, "#journey-link")
     expect(picker).to_be_hidden()
     expect(page.locator(".domains")).to_be_hidden()
     back.press("Enter")
     expect(lesson).to_have_id(rule)
 
-    browse(page, "#journey-link").press("Enter")
+    page.locator("#journey-link").press("Enter")
     catalogue.locator('a[href="#shop-journey"]').click()
     active("shop", "shop-journey")
     switch_domain(page, "studio")
     active("studio", "studio-journey")
     option, target = follow_rule(journey.locator(".journey-options .journey-source").first, "studio")
-    browse(page, "#journey-link").press("Enter")
+    page.locator("#journey-link").press("Enter")
     catalogue.locator('a[href="#studio-journey"]').press("Enter")
     active("studio", "studio-journey")
     expect(journey.locator("h2")).to_be_focused()
@@ -1032,14 +1136,17 @@ def levels(page):
 
     page.goto(GUIDE + "#time-response-tiers")
     filter_product(page, "rail", "time-response-tiers")
-    browse(page, "#screen-link").press("Enter")
+    page.locator("#screen-link").press("Enter")
     active("rail", "screen-economy")
     expect(current.locator("h2")).to_be_focused()
     expect(previous).to_be_disabled()
     next_button.press("Space")
     switch_domain(page, "shop")
     active("shop", "shop-screen-hierarchy")
-    browse(page, "#example")
+    page.get_by_role("button", name="Choose screen", exact=True).press("Enter")
+    expect(picker).to_be_focused()
+    expect(page.locator("#product")).to_be_hidden()
+    expect(page.locator("#jump")).to_be_hidden()
     expect(picker).to_have_value("shop-screen-hierarchy")
     expect(picker.locator("option")).to_have_count(len(screens["shop"]))
     expect(picker.locator("option:checked")).to_contain_text(current.locator(".topic").text_content())
@@ -1050,7 +1157,7 @@ def levels(page):
     expect(current).to_have_id("shop-screen-hierarchy")
     expect(page).to_have_url(GUIDE + "#shop-screen-hierarchy")
     page.emulate_media(media="print")
-    expect(page.locator("#browse")).to_be_hidden()
+    expect(page.locator("#chooser")).to_be_hidden()
     expect(current).to_have_id("shop-screen-hierarchy")
     page.emulate_media(media="screen")
     page.get_by_role("button", name="Open screen", exact=True).press("Space")
@@ -1064,7 +1171,7 @@ def levels(page):
     page.reload()
     active("shop", "shop-screen-density")
     expect(page).to_have_title(re.compile(re.escape(current.locator("h2").inner_text())))
-    browse(page, "#screen-link").press("Enter")
+    page.locator("#example-link").press("Enter")
     expect(lesson).to_have_id("shop-time-response-tiers")
     expect(page.locator("#reading-scope")).to_have_text("Online shop")
     page.go_back()
@@ -1074,7 +1181,7 @@ def levels(page):
     active("shop", "shop-screen-density")
 
     # Changing levels and contexts must not discard the last component example.
-    browse(page, "#journey-link").press("Enter")
+    page.locator("#journey-link").press("Enter")
     at_catalogue()
     catalogue.locator('a[href="#shop-journey-handoff"]').press("Enter")
     active("shop", "shop-journey-handoff")
@@ -1093,11 +1200,13 @@ def levels(page):
     page.emulate_media(media="print")
     expect(current).to_have_id("studio-journey-change")
     expect(catalogue).to_be_hidden()
-    expect(page.locator("#browse-toggle")).to_be_hidden()
+    expect(page.locator(".site-header")).to_be_hidden()
+    expect(page.locator(".context-bar")).to_be_hidden()
+    expect(page.locator("#open-index")).to_be_hidden()
     page.emulate_media(media="screen")
     page.reload()
     active("studio", "studio-journey-change")
-    browse(page, "#journey-link").press("Enter")
+    page.locator("#example-link").press("Enter")
     expect(lesson).to_have_id("studio-time-response-tiers")
     expect(page.locator("#reading-scope")).to_have_text("Audio studio")
     page.emulate_media(media="print")
@@ -1410,6 +1519,13 @@ def basis(page):
     page.goto(GUIDE + "#time-response-tiers")
     query = page.locator("#query")
     rows = page.locator("#rule-list li:visible")
+    lessons = page.locator(".lesson")
+    expect(lessons.locator(".basis > summary", has_text=re.compile("^How to verify$"))).to_have_count(lessons.count())
+    expect(lessons.locator(".basis", has_text="Release proof:")).to_have_count(0)
+    # Only the measured studies link to the trial accounting theorem.
+    study_links = lessons.locator('.basis a[href="#lean-trial_accounting_exact"]')
+    study_rules = study_links.evaluate_all("links => links.map(a => a.closest('.lesson').dataset.rule)")
+    assert set(study_rules) == {"type-glyph-distinct", "state-action-labels"}
     page.locator("#open-index").click()
     page.locator("#goal").select_option("")
     query.fill("house rule")
@@ -1456,7 +1572,7 @@ def basis(page):
     expect(detail.locator(".source-kind")).to_contain_text("Study + Local choice")
     expect(detail.locator(".model a", has_text="proximity_robust")).to_be_visible()
     expect(citation).to_be_visible()
-    expect(detail.get_by_text(re.compile(r"^Measure\b")).first).to_be_visible()
+    expect(detail.locator(".verification")).to_contain_text("Record smallest outer gap")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     citation.press("Enter")
     expect(page).to_have_url(GUIDE + "#evidence-gestalt-proximity")
@@ -1482,6 +1598,8 @@ def basis(page):
     expect(page).to_have_url(GUIDE + "#shop-state-action-labels")
     detail = page.locator("#shop-state-action-labels .basis")
     detail.locator("summary").press("Enter")
+    expect(detail.locator(".model")).to_contain_text("Measured study:")
+    expect(detail.locator('a[href="#lean-trial_accounting_exact"]')).to_be_visible()
     detail.get_by_role("link", name="User test", exact=True).press("Enter")
     expect(page).to_have_url(GUIDE + "#check-user-test")
     expect(reference).to_contain_text("Specify users")
@@ -1516,7 +1634,16 @@ def basis(page):
     page.goto(GUIDE + "#shape-edge-direction")
     detail = page.locator("#shape-edge-direction .basis")
     detail.locator("summary").press("Enter")
-    expect(detail).to_contain_text("Release proof: Attested outcomes:")
+    expect(detail.locator(".model a")).to_have_text(["directed_route_sound", "directed_route_reversal"])
+    expect(detail).to_contain_text("tally conflations, reversals, misses and endpoint errors")
+    page.goto(GUIDE + "#space-common-region")
+    detail = page.locator("#space-common-region .basis")
+    detail.locator("summary").press("Enter")
+    expect(detail.locator('.model, a[href^="#lean-"]')).to_have_count(0)
+    expect(detail.locator('a[href="#check-visual"]')).to_be_visible()
+    expect(detail.locator('a[href="#evidence-common-region"]')).to_be_visible()
+    expect(detail).to_contain_text("which control each label describes")
+    expect(detail.get_by_text("One way to fix it:", exact=True)).to_be_visible()
 
 
 def review(page):
@@ -1665,12 +1792,14 @@ def main():
         variants(page, orders)
         motion(page)
         plain = browser.new_page(offline=True, java_script_enabled=False)
+        directories(plain)
         plain.goto(GUIDE + "?find=rules#state-search-semantics")
-        expect(plain).to_have_title(re.compile("Visual guide.*DesignVerify"))
+        expect(plain).to_have_title(re.compile("Example reader.*DesignVerify"))
         expect(plain.locator("#state-search-semantics h2")).to_be_in_viewport()
         expect(plain.locator("#time-response-tiers")).to_be_visible()
         expect(plain.locator("#open-index")).to_be_hidden()
-        expect(plain.locator("#browse-toggle")).to_be_hidden()
+        expect(plain.locator("#filter-toggle")).to_be_hidden()
+        expect(plain.locator("#choose-screen")).to_be_hidden()
         expect(plain.get_by_role("link", name="Demos", exact=True)).to_be_visible()
         expect(plain.locator("#product")).to_be_hidden()
         expect(plain.locator("#jump")).to_be_hidden()
@@ -1678,6 +1807,7 @@ def main():
         expect(plain.locator("#go")).to_be_hidden()
         plain.locator('.domains a[data-domain="shop"]').click()
         expect(plain.locator("#shop-type-qualified-names h2")).to_be_in_viewport()
+        expect(plain.locator('#shop-type-qualified-names .other-products a[href="#type-qualified-names"]')).to_be_visible()
         plain.goto(GUIDE + "#studio-type-qualified-names")
         expect(plain.locator("#studio-type-qualified-names h2")).to_be_in_viewport()
         expect(plain.locator("#studio-type-qualified-names .product")).to_be_visible()

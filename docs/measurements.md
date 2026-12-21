@@ -1,24 +1,85 @@
 # Measurements
 
-[DesignVerify](../README.md) · [Design guide](guide.md) · [Verify a release](release.md#verify-a-release)
+[DesignVerify](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release)
 
-[Measure layouts](#measure-layouts) to compare supplied values, [test a composition](#test-a-composition) to investigate a design choice, or [check typed observations](#check-typed-observations) against a plan. None of these diagnostics inspects the live interface or clears a release obligation.
+Choose by the evidence you have. [Inspect one page](#inspect-one-page) for static observations from Chrome, [test moving targets](#test-moving-targets) in a running interface, [measure layouts](#measure-layouts) to compare supplied values, [test a composition](#test-a-composition) to investigate a design choice or [check typed observations](#check-typed-observations) against a plan. None clears a release obligation.
 
-Run commands from the repository root with [uv](https://docs.astral.sh/uv/). Use `--profile NAME` to select a profile instead of [default](../profiles/default.yaml). For `--verify` and `formal.py`, install the [pinned Lean toolchain](../lean-toolchain) via [elan](https://github.com/leanprover/elan) or put its `lean` on `PATH`. See [what Lean proves](guide.md#what-lean-proves).
+## Inspect one page
+
+Install [Google Chrome](https://www.google.com/chrome/). From the checkout use [uv](https://docs.astral.sh/uv/); it supplies Playwright. With the [installed command](../README.md#use-the-command-line), omit `uv run`. No plan, approval, repeat run, custom profile or Lean installation is needed.
+
+```sh
+uv run designverify check https://example.com/
+uv run designverify check departure.html --touch --json
+uv run designverify explain color-contrast
+```
+
+The input is **one static HTML document**, not a crawl or a tour of a running application. Use UTF-8, up to 4 MiB of HTML and at most eight stylesheets of up to 512 KiB each.
+
+- **Remote:** use a direct public HTTPS URL on port 443. The server must return uncompressed `200` responses: `text/html` for the page and `text/css` for same-origin stylesheets. No credentials, cookies, redirects, private addresses or local servers. Don't put private information in URLs.
+- **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Use relative `.css` links in the same directory or its subdirectories, not absolute paths or parent directories. Symbolic links, junctions and network shares aren't supported.
+- **Both:** page scripts don't run. Images and web fonts aren't loaded. The checker doesn't sign in, activate controls or submit forms. For a script-rendered view, inspect a representative static export and test the running interface separately. A blocked dependency can change what renders.
+
+To reproduce the colour pair from the [09:12 example](../README.md#a-worked-example-can-you-read-0912), save this static input as `departure.html`:
+
+```html
+<!doctype html>
+<html lang="en">
+<title>Departure time</title>
+<body style="background:#fff; color:#999999; font:400 16px Roboto, sans-serif">
+<p>09:12</p>
+</body>
+</html>
+```
+
+Run `uv run designverify check departure.html`. Compare the ordinary text with 4.5:1, not the 3:1 large-text minimum. Change only the ink to `#555555` and rerun. This isolates the text pair; it doesn't reproduce the original controls, their focus states or the task.
+
+### Interpret the findings
+
+The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session in light mode. At 1280 × 800 CSS px, it [samples](../tools/pagecheck.js) the first visible fragment of each eligible text run and the boxes of native controls and common ARIA controls. Contrast requires flat colours and an explicit opaque backing. At 320 × 800 it checks document overflow only.
+
+Sampling stops at 5,000 DOM nodes or 256 candidate text runs and targets combined. A truncated sample or a detected page script that wasn't run leaves an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check accessible names, screen-reader behaviour and keyboard interaction separately.
+
+| Status | What it tells you | Next step |
+| --- | --- | --- |
+| **FAIL** | A supported observation falls below its criterion, such as flat sRGB text below the applicable contrast minimum. | Inspect that pair and its classification, change the design and repeat the measurement. |
+| **REVIEW** | A small target box, horizontal overflow, field purpose or a keyboard question needs judgement. | Test actual hit areas, exceptions, reflow, form semantics, keyboard order and visible focus on the product. |
+| **UNKNOWN** | The checker lacks a reliable observation, e.g. unsupported paint, missing resources, no samples or truncated coverage. | Resolve missing inputs or measure the affected state another way. Never substitute a pass. |
+
+**[Field purpose](../views/rules.md#rule-state-forms) is REVIEW only.** For each visible, editable, single-value `email`, `tel` or `password` input that passes the target hit check, `check` flags a missing, generic, invalid or implausible browser-readable `autocomplete` purpose. It doesn't examine labels or entered values for this finding. A plausible hint isn't a pass; native field paint remains independently UNKNOWN.
+
+Check the label and whose data it requests: `type="email"` fits both your address and an invitee’s. [WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) covers listed purposes **about the user** where the technology supports identification. For “Your email”, keeping the associated label and adding [`autocomplete="email"`](https://www.w3.org/WAI/WCAG22/Techniques/html/H98) is one option. This isn't a requirement on every field or a test of autofill or [combobox suggestions](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
+
+With `--json`, read `scope` before `counts` and `findings`. Each finding identifies `status`, `rule`, `where`, `observed`, `expected` and `next`. Use the rule ID in `rules` for the supporting sources and remedy. `counts` reports `text_runs`, `targets` and findings by status. These aren't a grade.
+
+`check` exits **1** if any FAIL is present, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input or browser error; **0** otherwise. REVIEW may remain at zero. A page can have serious problems in states or content the checker never saw.
+
+## Test moving targets
+
+Use a running test build with scripts, real assets and disposable data. Neither `check` nor the [stable keyboard traversal](release.md#capture-a-browser-case) shows what happens between aiming and activating. Record a DevTools Performance trace with screenshots, starting before navigation.
+
+1. **Cold load.** At narrow and wide widths, [disable cache and throttle the network](https://github.com/emilkowalski/skills/blob/main/skills/fix-layout-shift/SKILL.md). Watch without input through late arrivals. Delay one resource at a time: compare fallback and final fonts, empty and loaded media slots. Trace a displaced control to what changed above or beside it. Try [reserving the image’s aspect ratio](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md#images) and repeat under identical conditions.
+2. **After settling.** Delay a validation response. At aim, log the intended control ID, its viewport rectangle and the pointer point in CSS px. Let the response arrive, then click at that point without re-aiming. Record times, the rectangle at activation, the [actual recipient and effect](../views/rules.md#rule-state-target-placement) (including misses), not just a box hit. Track [peak edge movement](../views/rules.md#rule-state-component-states) between frames and [focus or scroll changes](../views/rules.md#rule-state-no-focus-stealing) during the update.
+3. **Interrupt.** [Repeat, reverse or cancel](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md) a transition early and late. Inspect slow playback for jumps, then retry at normal speed. Deliver stale replies last. Check the [latest action](../views/rules.md#rule-time-interruption) takes effect without waiting for animation. Replay with [reduced motion](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md#prefers-reduced-motion) on and switch it on mid-transition. Compare focus, accessible state, available actions and result with the [instant update](#motion-and-reversal).
+
+Keep misses even when [Cumulative Layout Shift](https://web.dev/articles/cls) is zero. CLS excludes shifts within 500 ms of discrete input such as a tap or keypress, not continuous scrolling. A transform can move a target without a layout shift. A load-only lab run can miss later changes that field data covers across a visit.
 
 ## Measure layouts
 
+The remaining commands are **source scripts**. Run them from the repository root. They read supplied records, not pages. Use `--profile NAME` to select a profile instead of [default](../profiles/default.yaml). Only `--verify` and `formal.py` here require the [pinned Lean toolchain](../lean-toolchain) via [elan](https://github.com/leanprover/elan) or `lean` on `PATH`. See [what Lean proves](guide.md#what-lean-proves).
+
 ```sh
+uv run tools/design.py examples/editor.yaml --layout examples/messy.json
 uv run tools/measure.py examples/tidy.json examples/messy.json
 ```
 
 Start with [tidy](../examples/tidy.json) and [messy](../examples/messy.json). Use distinct file stems. Set `direction` to `rtl` for right-to-left layouts (default `ltr`). Duplicate keys and non-finite numbers are errors.
 
-[measure.py](../tools/measure.py) reports shares, not an overall grade. `-` means no standalone target; `n/a` means insufficient data, **not a pass**. See the [worked example](guide.md#read-layout-diagnostics) and [principles and limits](../views/principles.md) before interpreting a difference.
+[design.py](../tools/design.py) identifies individual items, including contrast and target-size findings for the supplied context. [measure.py](../tools/measure.py) compares shares, not target sizes or an overall grade. `-` means no standalone target; `n/a` means insufficient data, **not a pass**. See the [worked example](guide.md#read-layout-diagnostics) and [principles and limits](../views/principles.md) before interpreting a difference.
 
 ### Raw observations
 
-For a [release artifact](release.md#rule-and-scenario-evidence), put **raw values**, not scores or the whole example layout, in `proof`. Use each approved ID exactly once per series, nonnegative milliseconds and, if supplied, a `viewport` matching the case. Browser contrast comes directly from [runtime evidence](release.md#runtime-evidence), not a separate proof.
+Record the **raw values** behind each claim. Use stable IDs for controls, samples and events. For text, supply size and weight even when you expect the higher contrast minimum. Omitting `text_px` classifies a cue as non-text, not unknown text. If a colour is missing, the contrast share is unknown, even if some pairs can be measured.
 
 | Measured rule | What to capture |
 | --- | --- |
@@ -27,6 +88,8 @@ For a [release artifact](release.md#rule-and-scenario-evidence), put **raw value
 | `time-direct-manipulation` | `events` of **both** kinds, `frame` and `input`, with `ms` but no `outcome`. |
 | `state-undo-over-confirm` | `actions` with unique `id`, distinct `before` and `after` state objects and the [approved safeguard](#actions). |
 | `type-glyph-distinct`, `state-action-labels` | [Trials](#trials) for `legibility` and `predictability`, respectively. |
+
+**For an approved release only:** put the applicable raw values, not scores or the whole example layout, in the [artifact's `proof`](release.md#rule-and-scenario-evidence). Use each approved ID exactly once per series, nonnegative milliseconds and, if supplied, a `viewport` matching the case. Browser contrast comes directly from [approved runtime evidence](release.md#runtime-evidence), not a separate proof or `designverify check`.
 
 ### Timing
 
@@ -40,7 +103,7 @@ The command and input budgets are [local policy](../tools/policy.py), not univer
 
 ### Actions
 
-Approve each ID in `case.expected.actions`. Compare snapshots exactly, including types.
+Compare snapshots exactly, including types. For a release, approve each ID in `case.expected.actions` before collection.
 
 - **Undo:** use `"undo"`. `restored` must equal `before`.
 - **Two editors:** approve a [write plan](#concurrent-undo) instead of a mode string. Standalone diagnostics reject concurrent actions: snapshots alone cannot show independence.
@@ -61,7 +124,7 @@ Match `target`, `loss` and `control` exactly. The text must name target and loss
 
 ### Concurrent undo
 
-Approve **every write in order**, first `local`, then `remote`. A `path` is a nonempty list of nonblank object keys. Treat arrays and replaced or removed records as whole values; don’t mix parent and child paths. Assign one stable `unit` ID per path.
+This check requires an [approved release case](release.md#case-profile-and-expected-observations), not a standalone layout. Approve **every write in order**, first `local`, then `remote`. A `path` is a nonempty list of nonblank object keys. Treat arrays and replaced or removed records as whole values; don’t mix parent and child paths. Assign one stable `unit` ID per path.
 
 Group dependent fields in the **same conflict unit**, even under different parents. Starting with dates `(10,20)`, changing the start to `1` and then the end to `5` must not produce `(10,5)` on undo. Approve both dates as one unit. Review the grouping and outcome against product constraints; the checker cannot infer either from field names.
 
@@ -106,6 +169,8 @@ For `resolve`, also record the saved state when undo stops (`blocked`, unchanged
 ```
 
 ### Trials
+
+These are literal-answer measurements for [`type-glyph-distinct`](../views/rules.md#rule-type-glyph-distinct) and [`state-action-labels`](../views/rules.md#rule-state-action-labels). Use `measure.py` with layout records, not `formal.py` with a trace. Correct accounting can't establish recruitment quality or what people understood.
 
 Supply `study` (protocol ID), `trial_plan` (series → list of unique trial IDs) and `trials` (series → array of rows, one per planned ID). Each row has `id`, `participant`, `expected` and `observed`. Compare strings exactly, including case and spaces. Keep misses and failures.
 
@@ -162,7 +227,7 @@ Time totals cover only timed attempts within each outcome. Read rating frequenci
 
 ## Check typed observations
 
-Use [formal.py](../tools/formal.py) to compare planned and observed records. Agree on the task, units, eligible records and expected behaviour **before** collection. Choose an adopted rule with a supported `model.via` in [rules.yaml](../graph/rules.yaml) or the [coverage matrix](../views/matrix.md). The catalog selects the check; submit no type, theorem or verdict.
+Use [formal.py](../tools/formal.py) to compare planned and observed records. Agree on the task, units, eligible records and expected behaviour **before** collection. Choose an adopted [rule](../views/rules.md) whose `model.via` in [rules.yaml](../graph/rules.yaml) matches a [row format](#row-formats) below. The catalogue selects the check; submit no type, theorem or verdict. Rules without a model and models for other inputs don't accept standalone traces.
 
 For example, track orders **tied on unchanged sort keys** across a refresh. Save the reference order as `PLAN.json`:
 
@@ -202,15 +267,8 @@ Both files are nonempty UTF-8 JSON objects: **rule ID → sample ID → row**. M
 | `edit` | `{text, boundaries:[offset], start, stop}` | `{result}` | Strings with zero-based Unicode code-point offsets. Supply independently determined, strictly increasing boundaries from 0 through text length. Delete exactly one cluster between adjacent offsets `[start,stop)` and preserve the rest. No segmentation inference. |
 | `range` | `{min, max}` except [two fixed limits](#fixed-limits) | `{values:[number]}` except those two checks | Ordered, inclusive bounds in one unit. Every sample in a nonempty series must fit; no guarantee between samples. Digit spreads and absolute deviations are nonnegative. Count samples and bounds must be whole and nonnegative. Respect the [card-tier and accent ceilings](../tools/policy.py), at most one border stroke and exactly one default pill line. |
 | `scale` | `{source:[number], factor}` | `{marks:[number]}` | Nonempty source and positive factor. Match length and multiply each point exactly, including zeros. Does not measure rendered marks. |
-| `trials` | `{cohort, task, data, minimum, min_participant_success, min_participants, min_attempts, max_interval_width, margin, assignments}` | `{context:{cohort,task,data}, attempts:[{id,participant,completed}]}` | Standalone only, on rules marked `trials`. Use [primary-only assignments](#primary-only-assignments). Checks accounting, not recruitment, scoring judgements or comprehension. |
 
-The diagnostic cannot authenticate either file. To require one of the first eight checks in a release, [approve a trace](release.md#2-approve-the-plan) for an eligible attested rule before collection. It supplements, never replaces, [ordinary proof](release.md#rule-and-scenario-evidence).
-
-### Primary-only assignments
-
-For `trials`, follow the [outcome protocol](release.md#2-approve-the-plan), copying the three context strings exactly. Set `min_attempts ≥ min_participants ≥ 1` and assign enough distinct people and attempts. For example, `"assignments":{"a1":{"primary":"p-34ca8f31073def80"}}` assigns one attempt to a pseudonym (`p-` plus 16 lowercase hex digits). Omit `repeat`. Record **every** assigned attempt once, including failures, e.g. `{"id":"a1","participant":"p-34ca8f31073def80","completed":false}`.
-
-Compare the completion share with `minimum` and the share of people completing **all** their attempts with `min_participant_success`. `margin` doesn’t relax either floor. Python checks the maximum width of the participant 95% Wilson interval. The Lean kernel checks assignment and score accounting, **not Wilson arithmetic**.
+The diagnostic cannot authenticate either file. To require a typed check in a release, [approve a trace](release.md#rules-per-scope) for an eligible attested rule before collection. It supplements, never replaces, [ordinary evidence](release.md#rule-and-scenario-evidence). User-test assignments and outcome accounting belong to the [approved user-test protocol](release.md#user-tests).
 
 ### Fixed limits
 

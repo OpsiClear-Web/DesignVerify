@@ -1,5 +1,4 @@
 """Finite Python/Lean agreement checks, not proofs of Python, perception or submitted evidence."""
-from datetime import date
 from fractions import Fraction
 from itertools import chain, combinations, product
 
@@ -8,6 +7,7 @@ import layout_metrics
 import measure
 import policy
 from decisions import _CONTEXT, _STYLES, context_from, select
+from formal import example
 
 
 # Bind the model to adopted rules, not to an arbitrary catalog of the same size.
@@ -93,44 +93,11 @@ def _selection(rules, decisions):
             yield f'selectScope {terms[when]} "{platform}" {option}', "." + row["status"]
 
 
-def _policy(rules):
-    import release
-
-    today = date(2026, 1, 1)
-    approval = dict(reason="documented deviation", reviewer="reviewer", expires=today.isoformat())
-    inventory = {"case": {"expected": dict(items={}, actions={}, events={})}}
+def _brief_policy(rules):
     for rid in ("space-grid", "shape-anchor-inset"):
         level = rules[rid]["level"]
         for status, issue in (("FAIL", True), ("UNKNOWN", True), ("PASS", False), ("REVIEW", False)):
             yield f"blocksBrief .{level} {_bool(issue)}", _bool(policy.blocks_brief(level, status))
-
-        key = "case", rid
-        catalog = {rid: dict(level=level, method=rules[rid]["check"])}
-        base = dict(exclude={}, exceptions={}, studies={}, outcomes={}, assertions={rid: {"met": True}})
-        for requested in (False, True):
-            spec = dict(base, exceptions={rid: approval}) if requested else base
-            try:
-                applicable = release.applicability({"case": spec}, inventory, catalog, today)
-            except ValueError as exc:
-                if not (requested and level == "must" and "cannot waive a must" in str(exc)):
-                    raise
-                # The guard rejected this request. Compare both Lean flags to the
-                # validated unwaived must; never hand assess a forged approval.
-                spec = base
-            else:
-                if key not in applicable or (requested and level == "must"):
-                    raise ValueError(f"{rid}: obligation dropped or must exception accepted")
-            for evidence, reviewer, passed in (
-                ("missing", None, None), ("invalid", "PASS", None), ("invalid", "FAIL", None),
-                ("passed", "PASS", True), ("failed", "PASS", False),
-                ("failed", "FAIL", True), ("failed", "FAIL", False),
-            ):
-                row = None if reviewer is None else {"result": reviewer}
-                verdict = None if passed is None else {"score": None}
-                errors = []
-                status = release.assess(key, spec, row, passed, verdict, errors)
-                ok = status in ("PASS", "EXCEPTION") and not errors
-                yield f"sufficient .{level} .{evidence} {_bool(requested)}", _bool(ok)
 
 
 def _rational(value):
@@ -273,8 +240,7 @@ def _examples(observations):
                 raise ValueError(f"inconsistent Python results for {term}")
             continue
         seen[term] = result
-        # Rat operations need kernel transparency. Native evaluation would add a trusted axiom.
-        yield f"example : {term} = {result} := by decide +kernel"
+        yield example(term, result)
 
 
 def cases(rules, decisions, profile):
@@ -282,7 +248,7 @@ def cases(rules, decisions, profile):
     import formal_target
 
     return _examples(chain(_partition(rules, decisions), _selection(rules, decisions),
-                           _policy(rules), _profile(profile), formal_target.cases(profile),
+                           _brief_policy(rules), _profile(profile), formal_target.cases(profile),
                            formal_profile.cases(profile), _quantities(), _undo()))
 
 

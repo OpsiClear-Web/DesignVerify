@@ -3,24 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visual guide · DesignVerify</title>
+<title>Example reader · DesignVerify</title>
+<link rel="preload" href="../fonts/roboto-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/roboto-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/roboto-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  // Render the requested article as it arrives, not the entire continuous book
+  // before the index has been parsed. Without script the book stays intact.
+  function decodeHash(hash) {
+    try { return decodeURIComponent(hash); }
+    catch { return ''; }
+  }
+  const entryStyle = document.createElement('style');
+  {
+    const id = decodeHash(location.hash).slice(1);
+    const target = '#' + CSS.escape(id);
+    const article = id ? `${target}, :has(> ${target}), .lean:has(${target})` : '[data-first]';
+    const reference = /^(check|principle|evidence|lean)-/.test(id);
+    const listing = reference || id === 'journeys' || id === 'journeys-title';
+    entryStyle.textContent = `
+      main > :is(section, nav, article):not(${article}),
+      .guide > .context-bar, main > .help, #practice-links, .applications,
+      .browsing .masthead .steps${listing ? '' : ' > *'} { display: none; }
+    `;
+    if (id) {
+      // The live action will replace this gap between the lead and the artwork.
+      const lesson = CSS.escape(id.replace(/-title$/, ''));
+      entryStyle.textContent += `
+        #practice-links:has(a[data-lessons~="${lesson}"]) ~ #${lesson} > :is(.pair, .journey-steps) {
+          margin-top: calc(var(--sm) + var(--target) + var(--md));
+        }`;
+    }
+    document.head.append(entryStyle);
+    document.documentElement.classList.add('browsing');
+    if (reference) document.documentElement.dataset.level = 'reference';
+  }
+</script>
 <style>
   :root {
-    --paper: #f8f9fa;
-    --ink: #151d30;
-    --muted: #526077;
-    --link: #285276;
-    --blue: #234ecc;
+    --paper: var(--site-paper);
+    --ink: var(--site-ink);
+    --muted: var(--site-muted);
+    --link: var(--site-ink);
     --green: #116847;
     --red: #b02e22;
-    --line: #dce1ea;
-    --well: #eff3f9;
-    --mono: ui-monospace, Consolas, "Liberation Mono", monospace;
-    --surface: #fff;
-    --secondary: #3b485e;
-    --control-edge: #64748b;
-    --pressed: #d3e0fc;
-    --focus: #002a61;
+    --line: var(--site-line);
+    --well: var(--site-tint);
+    --mono: var(--site-mono);
+    --surface: var(--site-paper);
+    --secondary: var(--site-muted);
+    --control-edge: var(--site-muted);
+    --pressed: var(--site-tint);
+    --focus: var(--site-accent);
     /* MOTION_TOKENS */
     --xs: .25rem;
     --sm: .5rem;
@@ -30,9 +64,11 @@
     --xxl: 2rem;
     --compact: .875rem;
     --heading: 1.125rem;
-    --radius: .5rem;
+    --radius: 2px;
     --target: max(44px, 2.75rem);
-    --measure: 62ch;
+    --measure: 32em;
+    --lead-space: 2.5rem;
+    --section-space: 3.5rem;
     --bar-height: 4rem;
     --sticky-height: var(--bar-height);
     scroll-padding-block: calc(var(--sticky-height) + var(--sm)) var(--sm);
@@ -42,14 +78,14 @@
   body, h1, h2, h3, p, figure, ul { margin: 0; }
   body {
     background: var(--paper);
-    color: var(--ink);
-    font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--site-copy);
+    font: 400 1rem/1.5 var(--site-font);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
   button, select, input { color: inherit; font: inherit; max-width: 100%; }
   button, select, summary { cursor: pointer; }
-  button, select, input, summary, .picker, .skip, .context-bar a, #demos, .try-demo,
+  button, select, input, summary, .picker, .skip, .context-bar a, .try-demo,
   .journey-rule, .principle, .basis a, .reference a, #rule-list a, #journeys a, .journey .kicker a,
   .variants a, .applications a { min-width: var(--target); min-height: var(--target); }
   button, .verdict { display: flex; align-items: center; }
@@ -65,11 +101,11 @@
     padding: var(--md) var(--lg);
     background: var(--surface);
     color: var(--link);
-    font-weight: 600;
+    font-weight: 700;
     border-radius: var(--radius);
   }
   .skip:focus { transform: none; }
-  .frame { width: min(50rem, 100% - 2 * clamp(var(--md), 4vw, 4rem)); margin-inline: auto; }
+  .frame { width: min(50rem, 100% - 2 * var(--site-gutter)); margin-inline: auto; }
   .icon {
     flex: none;
     width: 1.25rem;
@@ -85,42 +121,43 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--paper);
+    background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
   .masthead .frame {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--sm) var(--xl);
+    gap: var(--xs) var(--xl);
     min-height: 4rem;
     padding-block: var(--sm);
   }
-  .identity { margin-inline-end: auto; line-height: 1.25; }
-  .identity span { font-size: var(--compact); color: var(--muted); }
-  h1 {
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -.02em;
+  h1, h3, .context-bar h2 { color: var(--ink); font-size: 1rem; line-height: 1.5; font-weight: 700; }
+  .kicker, .basis-meta, #open-index, #reference-back, #show-all, #go, .replay, .try-demo, .source-kind {
+    font: 700 .75rem/1.3334 var(--site-font);
+    letter-spacing: .1em;
+    text-transform: uppercase;
   }
-  #demos, .try-demo, #open-index, #browse-toggle, #reference-back, .picker, .context-bar, #show-all, .replay, summary {
-    font-size: var(--compact);
-    font-weight: 600;
-    line-height: 1.4;
+  .picker, .context-bar, summary { font-weight: 700; }
+  .try-demo {
+    display: block;
+    width: fit-content;
+    align-content: center;
+    margin-top: var(--sm);
+    padding-block: var(--sm);
+    color: var(--link);
+    text-underline-offset: .2em;
   }
-  #demos, .try-demo { display: block; width: fit-content; align-content: center; color: var(--link); text-underline-offset: .2em; }
-  #demos { text-decoration: none; }
-  .try-demo { margin-top: var(--xs); padding-block: var(--sm); }
   .try-demo:hover { text-decoration-thickness: 2px; }
   .try-demo + :is(.pair, .journey-steps) { margin-top: var(--md); }
-  #open-index, #browse-toggle, #reference-back, #show-all, summary, .levels a, #browse-rules, .steps button, .close { color: var(--link); }
-  #demos:hover, #open-index:hover, #browse-toggle:hover, #reference-back:hover, #browse-rules:hover, .context-bar a[href]:hover,
+  #open-index, #reference-back, #show-all, summary, .steps button, .close { color: var(--link); }
+  #open-index:hover, #reference-back:hover, .context-bar a[href]:hover,
   .variants a:hover, #show-all:enabled:hover, summary:hover {
     text-decoration: underline;
     text-underline-offset: .2em;
   }
   .picker, .steps { display: flex; align-items: center; }
+  .steps { margin-inline-start: auto; min-height: var(--target); }
   .picker {
     position: relative;
     justify-content: space-between;
@@ -141,7 +178,7 @@
     pointer-events: none;
   }
   .picker:hover::before { border-color: currentColor; }
-  .picker::after, #browse-toggle::after, #filter-toggle::after {
+  .picker::after, .choose::after {
     content: "";
     pointer-events: none;
     flex: none;
@@ -151,12 +188,11 @@
     border-width: 0 2px 2px 0;
     transform: translateY(-.125rem) rotate(45deg);
   }
-  #browse-toggle::after { margin-inline-end: var(--xs); }
   .picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
   .steps button, .close { flex: none; width: var(--target); border-radius: var(--radius); }
   .steps button:enabled:hover, .close:hover { background: var(--well); color: var(--ink); }
   .steps button:disabled { color: var(--control-edge); }
-  #filter-toggle {
+  .steps .choose {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 var(--sm);
@@ -170,78 +206,76 @@
     line-height: 1.35;
     text-align: start;
   }
-  #filter-toggle::after { grid-column: 2; grid-row: 1 / 3; }
-  #filter-toggle:hover { border-color: currentColor; }
-  #filter-toggle #reading-scope { font-weight: 600; }
+  .choose::after { grid-column: 2; grid-row: 1 / 3; }
+  .choose:hover { border-color: currentColor; }
+  #filter-toggle #reading-scope { font-weight: 700; }
   .progress { min-width: 16ch; color: var(--secondary); text-align: center; font-size: var(--compact); line-height: 1.4; }
   .progress #reading-scope { display: block; color: var(--muted); }
-  #position .number { color: var(--ink); font-weight: 600; }
+  #position .number { color: var(--ink); font-weight: 700; }
   #announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  main, #browse { container-type: inline-size; }
-  #browse { width: min(32rem, 100% - 2rem); padding: var(--lg) var(--pad); }
-  #browse[open] { display: block; }
-  .context-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--md); }
-  .context-bar label, .index-filters label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--xs); color: var(--muted); }
-  .destination { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--xs) var(--md); }
-  #pick-label { grid-column: 1 / -1; }
-  .domains, main > .context-bar, main .levels {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 var(--md);
-  }
-  .steps[hidden], #filter-toggle[hidden], #reference-back[hidden], .context-bar [hidden] { display: none; }
-  .context-bar a { align-content: center; text-align: center; text-decoration: none; }
-  .domains { border-bottom: 1px solid var(--line); }
-  #domain-label { flex-basis: 100%; color: var(--muted); }
-  .domains a { color: var(--link); border-bottom: 2px solid transparent; }
-  .domains a[aria-current] { color: var(--ink); border-color: currentColor; }
-  #filter-note { color: var(--secondary); font-weight: 400; }
-  #browse .levels { border-bottom: 1px solid var(--line); }
-  #browse .levels > div {
+  main { container-type: inline-size; }
+  .steps[hidden], .steps button[hidden], #reference-back[hidden], .context-bar [hidden] { display: none; }
+  .context-bar {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    align-items: center;
-    min-height: var(--target);
-    padding-block: var(--xs);
-    border-top: 1px solid var(--line);
-    font-size: 1rem;
+    gap: var(--xxl);
+    align-content: start;
+    padding-block: var(--section-space);
   }
-  .levels p { color: var(--muted); text-align: end; font-size: var(--compact); font-weight: 400; }
-  .levels p > span + span::before { content: " · "; }
-  .levels a, #browse-rules { display: flex; align-items: center; gap: var(--sm); width: fit-content; }
-  .levels a::after, #browse-rules::after {
+  .context-bar h2 { padding-bottom: var(--sm); }
+  .context-bar a {
+    display: block;
+    position: relative;
+    align-content: center;
+    padding: var(--md) var(--xl) var(--md) 0;
+    color: var(--link);
+    font-weight: 400;
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .context-bar a::after {
     content: "";
-    flex: none;
+    position: absolute;
+    top: 1.15rem;
+    right: var(--xs);
     width: .5rem;
     height: .5rem;
-    border-top: 2px solid;
-    border-right: 2px solid;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
     transform: rotate(45deg);
   }
-  .levels .back { flex-direction: row-reverse; }
-  .levels .back::after { transform: rotate(-135deg); }
-  main > .context-bar { margin-block: var(--sm); }
-  main > .context-bar :is(.interactive, .levels p, label, .destination, #domain-label) { display: none; }
-  @container (width < 23rem) {
-    .levels p > span + span { display: block; }
-    .levels p > span + span::before { content: none; }
-    .domains { column-gap: var(--xs); }
-    .destination { grid-template-columns: minmax(0, 1fr); }
-    #go { margin-top: var(--sm); }
+  .context-bar a[aria-current] { font-weight: 700; }
+  .context-bar a[aria-current]::after { width: .8rem; transform: rotate(135deg); }
+  .context-bar small { display: block; font-size: var(--compact); font-weight: 400; color: var(--muted); }
+  #rule-link small { font-family: var(--mono); }
+  @media screen and (38rem <= width < 70rem) {
+    .context-bar:has(.domains:not([hidden])) { grid-template-columns: 1fr 1fr; }
+  }
+  @media screen and (min-width: 70rem) {
+    .browsing .frame { width: min(var(--site-width), 100% - 2 * var(--site-gutter)); }
+    .browsing .guide {
+      display: grid;
+      grid-template-columns: minmax(0, 50rem) minmax(13rem, 15rem);
+      justify-content: space-between;
+      gap: var(--xxl);
+    }
+    .browsing[data-level="reference"] .guide { display: block; max-width: 50rem; }
+  }
+  [data-level="reference"] .context-bar { display: none; }
+  @media screen {
+    :root:not(.browsing) .context-bar { display: flex; flex-wrap: wrap; gap: 0 var(--xl); padding-block: var(--sm); }
+    :root:not(.browsing) .context-bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--lg); }
+    :root:not(.browsing) .context-bar :is(h2, small),
+    :root:not(.browsing) .context-bar a::after { display: none; }
+    :root:not(.browsing) .context-bar a { padding-inline-end: 0; border: none; text-decoration: underline; }
   }
 
-  .kicker, .basis-meta, .source-kind, .basis-key, #query-help, .index-status, #rule-list small {
-    color: var(--muted);
-    font-size: var(--compact);
-  }
+  .basis-key, #query-help, .index-status, #rule-list small { color: var(--muted); font-size: var(--compact); }
+  .kicker, .basis-meta, .source-kind { color: var(--muted); }
   #missing { margin-top: var(--lg); color: var(--red); }
-  .lesson, .screen, .journey, #journeys { padding-block: var(--xxl); }
-  .lesson { max-width: 46rem; margin-inline: auto; }
+  .lesson, .screen, .journey, #journeys { padding-block: var(--section-space); }
+  .lesson { max-width: 46rem; }
   .example-origin { display: block; scroll-margin-top: var(--xl); }
-  .kicker .product { color: var(--secondary); font-weight: 600; }
   .variants {
     display: inline-flex;
     align-items: center;
@@ -256,11 +290,12 @@
     text-align: center;
     align-content: center;
     color: var(--link);
-    font-weight: 600;
-    text-decoration: none;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
     border-bottom: 2px solid transparent;
   }
-  .variants a[aria-current] { color: var(--ink); border-color: currentColor; }
+  .variants a[aria-current] { color: var(--ink); border-color: currentColor; text-decoration: none; }
   .rule-id {
     margin-inline-end: var(--md);
     color: var(--muted);
@@ -268,16 +303,19 @@
   }
   main h2 {
     max-width: 32ch;
-    margin-top: var(--sm);
-    font-size: clamp(1.625rem, 4.5cqi, 2.25rem);
-    line-height: 1.15;
+    margin-top: var(--md);
+    color: var(--ink);
+    font-size: clamp(1.75rem, 3.2vw, 3rem);
+    line-height: 1.1;
+    font-weight: 900;
     letter-spacing: -.025em;
     text-wrap: balance;
   }
   main h2 + p {
     max-width: var(--measure);
-    margin-top: var(--md);
+    margin-top: var(--lead-space);
     font-size: var(--heading);
+    line-height: 1.5556;
     color: var(--secondary);
     text-wrap: pretty;
   }
@@ -321,23 +359,20 @@
   .pair figcaption, .journey figcaption { max-width: var(--measure); color: var(--secondary); text-wrap: pretty; }
 
   .references {
-    margin-top: var(--xxl);
-    padding-top: var(--lg);
+    margin-top: var(--section-space);
+    padding-top: var(--xl);
     border-top: 1px solid var(--line);
   }
-  .rule-statement { max-width: var(--measure); margin-top: var(--xs); text-wrap: pretty; }
-  #purpose:not([hidden]) {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--xs) var(--lg);
-    margin-block: var(--lg) var(--sm);
-    color: var(--secondary);
-    font-size: var(--compact);
+  .rule-statement { max-width: var(--measure); margin-top: var(--sm); font-size: var(--heading); text-wrap: pretty; }
+  .rule-goal { margin-top: var(--md); max-width: var(--measure); color: var(--secondary); }
+  .basis { margin-top: var(--sm); }
+  .applications { margin-top: var(--xl); border-top: 1px solid var(--line); }
+  .applications h3 { margin-top: var(--lg); font-size: 1rem; }
+  .applications a { display: block; width: fit-content; padding-block: var(--sm); align-content: center; }
+  @media screen {
+    .applications a.compared, .other-products:not(:has(a:not(.compared))),
+    .applications:not(:has(a:not(.compared))) { display: none; }
   }
-  #purpose dt { font-weight: 600; }
-  #purpose dd { margin: 0; }
-  .applications h3 { margin-top: var(--md); font-size: 1rem; }
-  .applications a { display: block; padding-block: var(--sm); align-content: center; }
   .rule, .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a, .applications a {
     color: var(--link);
     text-decoration: underline;
@@ -352,8 +387,13 @@
   :is(.journey, .screen) summary { margin-block: var(--sm); }
   #matches summary { outline-offset: -3px; }
   .basis > p, .basis-key, .model, .screen-source { max-width: var(--measure); }
-  .model { color: var(--secondary); }
-  .model, .basis-key { padding-bottom: var(--lg); }
+  .model {
+    margin-block: var(--lg);
+    padding-inline-start: var(--lg);
+    border-inline-start: 2px solid var(--line);
+    color: var(--secondary);
+  }
+  .basis-key { padding-bottom: var(--lg); }
   .basis p + p, .reference p + p, .basis-key p + p { margin-top: var(--md); }
   .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a {
     display: inline-block;
@@ -366,8 +406,8 @@
   .citation a { max-width: calc(100% - 1ch); vertical-align: baseline; }
   .basis-key strong { color: var(--ink); }
 
-  .reference { margin-inline: auto; max-width: var(--measure); padding-block: var(--xxl); }
-  .reference h2 { scroll-margin-top: var(--xxl); }
+  .reference { margin-inline: auto; max-width: var(--measure); padding-block: var(--section-space); }
+  .reference h2 { margin-bottom: var(--lead-space); scroll-margin-top: var(--xxl); }
   .lean { max-width: none; }
   .lean pre { white-space: pre-wrap; }
   .lean code { font: var(--compact)/1.5 var(--mono); }
@@ -384,7 +424,7 @@
     border-top: 1px solid var(--line);
   }
   #journeys h3, #journeys a { padding-block: var(--md); font-size: 1rem; line-height: 1.4; }
-  #journeys h3 { font-weight: 600; text-wrap: balance; }
+  #journeys h3 { text-wrap: balance; }
   #journeys a {
     grid-column: 2;
     display: grid;
@@ -393,10 +433,10 @@
     align-content: center;
     column-gap: var(--lg);
     color: var(--link);
-    text-decoration: none;
+    text-decoration: underline;
     text-underline-offset: .2em;
   }
-  #journeys a:is(:hover, :focus-visible) { text-decoration: underline; }
+  #journeys a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; }
   #journeys .product { font-size: var(--compact); color: var(--muted); }
   .journey .kicker { display: block; text-wrap: balance; }
   .journey .product { display: inline-block; }
@@ -413,12 +453,12 @@
     align-items: baseline;
     gap: var(--sm);
     margin: 0;
-    font-size: var(--heading);
-    line-height: 1.3;
-    letter-spacing: -.015em;
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 700;
     text-wrap: balance;
   }
-  .journey h4 span { flex: none; color: var(--muted); font: 600 var(--compact)/1.4 var(--mono); }
+  .journey h4 span { flex: none; color: var(--muted); font: 700 var(--compact)/1.4 var(--mono); }
   .journey figure > .sample { align-self: start; }
   .journey figcaption {
     display: grid;
@@ -435,9 +475,6 @@
   .journey h3 {
     margin-top: var(--xxl);
     max-width: 42ch;
-    font-size: 1.375rem;
-    line-height: 1.25;
-    letter-spacing: -.02em;
     text-wrap: balance;
   }
   .journey-check { margin-top: var(--md); }
@@ -457,12 +494,10 @@
       .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
     }
     @container (width < 38rem) {
-      .lesson, .screen, .journey, #journeys { padding-top: var(--xl); }
       .variants { display: flex; margin-inline-start: 0; margin-top: var(--xs); }
       #journeys > div { display: block; padding-block: var(--md) var(--xs); }
       #journeys h3 { padding-block: 0 var(--xs); }
       #journeys a { padding-block: var(--sm); }
-      main h2 + p { margin-top: var(--sm); font-size: 1rem; }
       .pair, .screen .pair, .journey-options { grid-template-columns: minmax(0, 1fr); row-gap: var(--xxl); margin-top: var(--xl); }
       .pair, .journey-options { max-width: 320px; }
       .screen .pair, .cue-demo { max-width: 396px; }
@@ -477,6 +512,19 @@
     }
   }
 
+  /* Keep the authored product drawings independent of the reading interface. */
+  .sample, .motion-demo {
+    --ink: #142035;
+    --muted: #4e5c70;
+    --secondary: #3b485e;
+    --line: #d4d7db;
+    --well: #eff3f9;
+    --blue: #234ecc;
+    --control-edge: #64748b;
+    --radius: .5rem;
+    --mono: ui-monospace, Consolas, "Liberation Mono", monospace;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
   [data-domain="rail"] :is(.sample, .motion-demo) { --panel: #edf3ff; --tag: #e5ecff; }
   [data-domain="shop"] :is(.sample, .motion-demo) { --blue: #99401c; --panel: #fff3e9; --tag: #ffe6d5; }
   [data-domain="studio"] :is(.sample, .motion-demo) { --blue: #5a36ab; --panel: #f4f0ff; --tag: #eae3ff; }
@@ -499,7 +547,7 @@
   }
   .motion-demo button[aria-pressed="true"] { background: var(--panel); }
   .motion-demo button:hover, .replay:hover { border-color: var(--focus); }
-  #go { background: var(--blue); color: var(--surface); border-color: var(--blue); }
+  #go { min-height: 48px; background: var(--ink); color: var(--surface); border-color: var(--ink); }
   #go:hover { background: var(--focus); border-color: var(--focus); }
   .motion-demo button:active { background: var(--tag); }
   .replay { display: none; color: var(--link); margin-top: var(--lg); }
@@ -555,6 +603,7 @@
   .bag-stage .motion-cue[inert] { transform: translateX(100%); }
   [data-domain="studio"] [aria-pressed="false"] .motion-cue { opacity: 0; }
   @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .browsing [data-screen="restraint"] > .pair { margin-top: calc(var(--lg) + var(--target) + var(--md)); }
     .replay { display: flex; }
     .replay + .pair { margin-top: var(--md); }
     .replaying .update, .replaying .avoid .distraction {
@@ -567,8 +616,9 @@
       /* Keep the control beside the current verdict, only for the length of the pair. */
       .replay, .replay + .pair .verdict { position: sticky; top: var(--sticky-height); }
       .replay { z-index: 1; margin-inline-start: auto; margin-bottom: calc(-1 * var(--target)); outline-offset: -3px; }
+      .browsing [data-screen="restraint"] > .pair { margin-top: var(--lg); }
       .replay + .pair { margin-top: 0; }
-      .replay + .pair .verdict { min-height: var(--target); background: var(--paper); }
+      .browsing [data-screen="restraint"] .verdict { min-height: var(--target); background: var(--paper); }
     }
     .motion-demo:has(input) label { display: flex; }
     .motion-demo:has(input) .motion-instant { display: none; }
@@ -811,12 +861,23 @@
     color: var(--ink);
   }
   dialog[open] { display: flex; flex-direction: column; }
-  dialog::backdrop { background: #151d3066; }
+  dialog::backdrop { background: rgb(0 0 0 / 45%); }
+  #chooser { width: min(32rem, 100% - 1rem); padding: var(--lg) var(--pad) var(--xl); }
+  #chooser[open], #example-filters:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lg); }
+  #chooser label, .index-filters label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--xs);
+    color: var(--muted);
+    font-size: var(--compact);
+    font-weight: 700;
+  }
+  #filter-note { color: var(--secondary); font-weight: 400; }
   .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--line); }
   dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
-  dialog h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -.02em; }
+  dialog h2 { color: var(--ink); font-size: 1.75rem; font-weight: 900; line-height: 1.143; letter-spacing: -.025em; }
   .close { margin-right: -.5rem; }
-  .index-head label[for="query"] { display: block; margin-block: var(--sm); font-weight: 500; }
+  .index-head label[for="query"] { display: block; margin-block: var(--sm); }
   #query { width: 100%; padding: var(--sm) var(--md); border: 1px solid var(--control-edge); border-radius: var(--radius); }
   #query-help { margin-top: var(--xs); }
   .index-filters {
@@ -825,8 +886,6 @@
     align-items: start;
     gap: var(--sm) var(--md);
     margin-top: var(--md);
-    font-size: var(--compact);
-    font-weight: 600;
   }
   .index-status { flex-wrap: wrap; gap: 0 var(--lg); margin-top: var(--xs); }
   #show-all:disabled { visibility: hidden; }
@@ -847,29 +906,38 @@
     padding-block: var(--lg) var(--sm);
     border-top: 1px solid var(--line);
   }
-  #rule-list p { flex-basis: 100%; margin-bottom: var(--xs); font-weight: 500; text-wrap: pretty; }
+  #rule-list p { flex-basis: 100%; margin-bottom: var(--xs); text-wrap: pretty; }
   #rule-list code, #rule-list .obligation { color: var(--muted); font-size: var(--compact); }
-  #rule-list a { flex-basis: 100%; font-weight: 600; }
+  #rule-list a { flex-basis: 100%; font-weight: 700; }
   #rule-list a span { font-weight: 400; }
   #rule-list a span::before { content: " → "; }
   #empty { padding-block: var(--xl); }
-  #demos:active, .try-demo:active, #open-index:active, #browse-toggle:active, #reference-back:active, .picker:active, .rule:active, .steps button:enabled:active,
+  .try-demo:active, #open-index:active, #reference-back:active, .picker:active, .rule:active, .steps button:enabled:active,
   .context-bar a[href]:active, #go:active, .close:active, .replay:active, #show-all:active, summary:active,
   .basis a:active, .reference a:active, .journey-rule:active, .principle:active, #rule-list a:active,
-  #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active, #browse-rules:active {
+  #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active {
     background: var(--pressed);
     color: var(--focus);
   }
 
+  @media (max-width: 760px) {
+    :root { --section-space: 2.5rem; --lead-space: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .context-bar a, .applications a, #open-index, #go {
+      transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease);
+    }
+  }
+  .context-bar a[href]:hover, .applications a:hover, #open-index:hover { color: var(--site-accent); }
   @media (max-width: 50rem) {
-    .masthead .frame { gap: var(--sm); min-height: 0; }
+    .masthead .frame { gap: var(--xs) var(--sm); min-height: 0; }
     .progress { min-width: 10ch; }
     :root[data-level="lessons"] #position .unit { display: block; }
   }
   @media (max-width: 43rem) {
+    :root { --bar-height: calc(2 * var(--target) + var(--lg) + var(--xs) + 1px); }
+    h1 { margin-inline-end: auto; }
     .steps { flex-basis: 100%; justify-content: space-between; }
-    #filter-toggle { margin-inline-end: auto; }
-    #filter-toggle:not([hidden]) + #previous { margin-inline-start: var(--sm); }
   }
   @media (max-width: 38rem) {
     dialog { --edge: var(--sm); --pad: var(--lg); width: calc(100% - 1rem); }
@@ -879,14 +947,14 @@
     .index-filters { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 24rem) {
-    h1 { font-size: var(--compact); }
-    #open-index .icon, #browse-toggle::after { display: none; }
-    #filter-toggle { column-gap: var(--xs); padding-inline: var(--xs); }
-    .progress { min-width: 9ch; }
+    #open-index .icon { display: none; }
+    .steps .choose { column-gap: var(--xs); padding-inline: var(--xs); font-size: .8125rem; }
+    #choose-screen { width: 5.5rem; }
+    .progress { min-width: 9ch; font-size: .8125rem; }
   }
   @media (max-width: 19rem) {
     .steps { flex-wrap: wrap; row-gap: var(--sm); }
-    #filter-toggle { flex-basis: 100%; }
+    .steps .choose { flex-basis: 100%; }
   }
   @media (max-height: 30rem), (max-width: 19rem) {
     :root { --sticky-height: 0px; }
@@ -905,12 +973,12 @@
   }
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }
-  :root:not(.browsing) :is(.steps, #browse-toggle, #open-index, .rule) { display: none; }
+  :root:not(.browsing) :is(.steps, #open-index, .rule) { display: none; }
   :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
-    .skip, .context-bar, .steps, #demos, .try-demo, #practice-links, #browse-toggle, #open-index, #reference-back, .rule, .motion-demo, dialog[open], #browse[open],
-    .variants, #purpose:not([hidden]) { display: none; }
+    .skip, :root .site-header, :root .context-bar, .steps, .try-demo, #practice-links, #open-index, #reference-back,
+    .rule, .motion-demo, dialog[open], #chooser[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
     :root[data-level="lessons"][data-domain="rail"] .lesson[data-domain="rail"],
@@ -930,6 +998,7 @@
     .scene, .journey { print-color-adjust: exact; }
   }
 </style>
+<link rel="stylesheet" href="../site.css">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -1079,18 +1148,29 @@
 </svg>
 
 <a class="skip" href="#content">Skip to content</a>
-<header class="masthead">
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="../index.html">DesignVerify</a>
+    <nav class="site-links" aria-label="Main">
+      <a href="rules.html">Rules</a>
+      <a href="examples.html" aria-current="page">Examples</a>
+      <a href="screens.html">Screens</a>
+      <a href="journeys.html">Journeys</a>
+      <a href="../demos.html">Demos</a>
+    </nav>
+  </div>
+</header>
+<div class="masthead">
   <div class="frame">
-    <div class="identity"><span>DesignVerify</span><h1>Visual guide</h1></div>
-    <a id="demos" href="../index.html">Demos</a>
-    <button id="browse-toggle" type="button" aria-controls="browse" aria-haspopup="dialog">Browse</button>
-    <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Rule index</span></button>
+    <h1>Example reader</h1>
+    <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
     <button id="reference-back" type="button" hidden>Back</button>
     <nav class="steps" aria-label="Examples">
-      <button id="filter-toggle" type="button" aria-controls="browse" aria-haspopup="dialog">
+      <button class="choose" id="filter-toggle" type="button" aria-controls="chooser" aria-haspopup="dialog">
         <span>Product filter</span>
         <span id="reading-scope"></span>
       </button>
+      <button class="choose" id="choose-screen" type="button" aria-controls="chooser" aria-haspopup="dialog" hidden>Choose screen</button>
       <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
       <span class="progress">
         <span id="position"><span class="unit">Example</span> <span class="number"></span> of <span class="total"></span></span>
@@ -1099,72 +1179,23 @@
     </nav>
     <span id="announcement" role="status"></span>
   </div>
-</header>
+</div>
 <div class="frame guide">
+  <aside class="context-bar" aria-label="Related examples">
+    <nav class="domains" aria-labelledby="domain-label">
+      <h2 id="domain-label">Product examples</h2>
+      <!-- DOMAINS -->
+    </nav>
+    <nav class="levels" aria-labelledby="related-title">
+      <h2 id="related-title">Keep reading</h2>
+      <a id="rule-link" hidden>Rule details<small></small></a>
+      <a id="example-link" hidden><span></span><small></small></a>
+      <a id="screen-link" href="#FIRST_SCREEN">Whole screens</a>
+      <a id="journey-link" href="#journeys">Journey list</a>
+    </nav>
+  </aside>
   <main id="content" tabindex="-1">
-    <div class="context-bar">
-      <nav class="levels" aria-label="Guide contents">
-        <div class="interactive">
-          <button id="browse-rules" type="button" aria-haspopup="dialog" aria-controls="rule-index">Rule index</button>
-          <p><span id="rules-total"></span> by goal or principle</p>
-        </div>
-        <div class="interactive">
-          <span id="lessons-level">Examples</span>
-          <p><span id="examples-scope"></span> <span><span id="examples-total"></span> total</span></p>
-        </div>
-        <div>
-          <span id="screens-level"><a id="screen-link" data-level="screens" href="#FIRST_SCREEN">Screens</a></span>
-          <p><span id="screens-scope"></span> <span><span id="screens-total"></span> total</span></p>
-        </div>
-        <div>
-          <span id="journeys-level"><a id="journey-link" data-level="journeys" href="#journeys">Journeys</a></span>
-          <p><span id="journeys-total"></span> across all products</p>
-        </div>
-      </nav>
-      <nav class="domains" aria-label="Product">
-        <span id="domain-label"></span>
-        <!-- DOMAINS -->
-      </nav>
-      <label>
-        <span id="filter-label">Filter examples by product</span>
-        <span class="picker">
-          <span id="product-label" aria-hidden="true"></span>
-          <select id="product" aria-labelledby="filter-label" aria-describedby="filter-note" autocomplete="off">
-            <option value="">All products</option>
-          </select>
-        </span>
-        <span id="filter-note" hidden>Open the example to apply this filter.</span>
-      </label>
-      <label>
-        <span id="jump-kind">Element</span>
-        <span class="picker">
-          <span id="jump-label" aria-hidden="true"></span>
-          <select id="jump" autocomplete="off">
-            <option value="">Choose an element</option>
-            <option value="type">Type</option>
-            <option value="color">Color</option>
-            <option value="space">Space</option>
-            <option value="shape">Shape</option>
-            <option value="depth">Depth</option>
-            <option value="time">Time</option>
-            <option value="state">State</option>
-          </select>
-        </span>
-      </label>
-      <div class="destination">
-        <label id="pick-label" for="example">Examples</label>
-        <span class="picker">
-          <span id="selection" aria-hidden="true"></span>
-          <select id="example" autocomplete="off"></select>
-        </span>
-        <button id="go" type="button">Open example</button>
-      </div>
-    </div>
     <p id="missing" role="status" hidden>Example not found. Showing the first example.</p>
-    <dl id="purpose" hidden>
-      <dt>Goal</dt><dd id="purpose-goal"></dd>
-      <dt>Principles</dt><dd id="purpose-principles"></dd>
-    </dl>
     <details class="help">
       <summary>Scope, evidence and example notes</summary>
       <div class="basis-key">
@@ -1194,19 +1225,53 @@
   </main>
 </div>
 
-<dialog id="browse" aria-labelledby="browse-title" closedby="any">
+<dialog id="chooser" aria-labelledby="choose-title" closedby="any">
   <header>
-    <h2 id="browse-title">Browse</h2>
-    <button class="close" id="close-browse" type="button" aria-label="Close browse menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <h2 id="choose-title">Filter examples</h2>
+    <button class="close" id="close-chooser" type="button" aria-label="Cancel selection"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
   </header>
+  <div id="example-filters">
+    <label>
+      <span id="filter-label">Product</span>
+      <span class="picker">
+        <span id="product-label" aria-hidden="true"></span>
+        <select id="product" aria-labelledby="filter-label" aria-describedby="filter-note" autocomplete="off">
+          <option value="">All products</option>
+        </select>
+      </span>
+      <span id="filter-note" hidden>Open the example to apply this filter.</span>
+    </label>
+    <label>Element
+      <span class="picker">
+        <span id="jump-label" aria-hidden="true"></span>
+        <select id="jump" autocomplete="off">
+          <option value="type">Type</option>
+          <option value="color">Color</option>
+          <option value="space">Space</option>
+          <option value="shape">Shape</option>
+          <option value="depth">Depth</option>
+          <option value="time">Time</option>
+          <option value="state">State</option>
+        </select>
+      </span>
+    </label>
+  </div>
+  <label>
+    <span id="pick-label">Examples</span>
+    <span class="picker">
+      <span id="selection" aria-hidden="true"></span>
+      <select id="example" autocomplete="off"></select>
+    </span>
+  </label>
+  <button id="go" type="button">Open example</button>
 </dialog>
 <dialog id="rule-index" aria-labelledby="index-title" closedby="any">
   <div class="index-head">
     <header>
-      <h2 id="index-title">Rule index</h2>
-      <button class="close" id="close-index" type="button" aria-label="Close rule index"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+      <h2 id="index-title">Quick find</h2>
+      <button class="close" id="close-index" type="button" aria-label="Close Quick find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     </header>
-    <label for="query">Search all rules · Examples: <strong id="scope"></strong></label>
+    <label for="query">Search rules · Examples: <strong id="scope"></strong></label>
     <input id="query" type="search" aria-describedby="query-help" autocomplete="off" spellcheck="false" autofocus>
     <p id="query-help">Match all terms across a rule, its source labels and one example. Partial words count. Search ignores case and Latin accents.</p>
     <div class="index-filters">
@@ -1298,22 +1363,26 @@
   </div>
 </template>
 <script>
+  const siteHeader = document.querySelector('.site-header');
   const masthead = document.querySelector('.masthead');
   const skip = document.querySelector('.skip');
-  const browse = document.getElementById('browse');
-  const browseToggle = document.getElementById('browse-toggle');
+  const chooser = document.getElementById('chooser');
   const filterToggle = document.getElementById('filter-toggle');
+  const chooseScreen = document.getElementById('choose-screen');
   const readingScope = document.getElementById('reading-scope');
   const progress = document.querySelector('.progress');
-  const purpose = document.getElementById('purpose');
-  browse.append(document.querySelector('.context-bar'));
-  document.getElementById('close-browse').addEventListener('click', () => browse.close());
-  const domainLinks = browse.querySelector('.domains');
-  const levelLinks = browse.querySelectorAll('.levels a');
+  document.getElementById('close-chooser').addEventListener('click', () => chooser.close());
+  // The continuous guide starts with shortcuts. For a single comparison, put
+  // those links after the article, beside it on wide screens.
+  document.getElementById('content').after(document.querySelector('.context-bar'));
+  const domainLinks = document.querySelector('.domains');
+  const ruleLink = document.getElementById('rule-link');
+  const exampleLink = document.getElementById('example-link');
+  const screenLink = document.getElementById('screen-link');
+  const journeyLink = document.getElementById('journey-link');
   const levelNames = { lessons: 'Examples', screens: 'Screens', journeys: 'Journeys' };
   const product = document.getElementById('product');
   const jump = document.getElementById('jump');
-  const destination = browse.querySelector('.destination');
   const picker = document.getElementById('example');
   const go = document.getElementById('go');
   const steps = document.querySelector('.steps');
@@ -1329,7 +1398,7 @@
   function collection(key, name) {
     const chapters = new Map();
     for (const option of jump.options) {
-      if (option.value) chapters.set(option.value, { name: option.text, items: [] });
+      chapters.set(option.value, { name: option.text, items: [] });
     }
     return {
       key, name, lessons: [], chapters, cases: new Map(),
@@ -1357,7 +1426,6 @@
   }
   register(catalogue);
   // Legacy fragments are destinations, never additional examples.
-  let screenCount = 0;
   for (const section of document.querySelectorAll('main > section')) {
     const domain = domains.get(section.dataset.domain);
     const { element, rule, screen } = section.dataset;
@@ -1376,11 +1444,8 @@
     } else {
       position.items = screen ? domain.screens : journeys;
       position.i = position.items.push(position) - 1;
-      if (screen) screenCount++;
     }
   }
-  document.getElementById('screens-total').textContent = screenCount;
-  document.getElementById('journeys-total').textContent = journeys.length;
 
   // The continuous guide keeps a single demo menu. In reading mode put each
   // link just after the lead, outside the illustration and its searchable text.
@@ -1405,8 +1470,7 @@
     positions.set('#' + heading.id, { heading, section, level: 'reference' });
   }
   function lookup(hash) {
-    try { return positions.get(decodeURIComponent(hash)); }
-    catch { return; } // Malformed percent escapes in an incoming fragment.
+    return positions.get(decodeHash(hash));
   }
   function address(position) {
     return '#' + (position.level === 'reference' ? encodeURIComponent(position.heading.id) : position.section.id);
@@ -1422,11 +1486,12 @@
     return positions.get(domain.prefix + key);
   }
 
-  function showContents(position, listing) {
-    const { domain, level } = position;
+  function showContents(position) {
+    const { domain, level, chapter, section } = position;
+    if (level === 'reference') return;
     let available = 0;
     for (const target of domains.values()) {
-      const item = !listing && counterpart(position, target);
+      const item = position !== catalogue && counterpart(position, target);
       target.link.hidden = !item;
       if (item) available++;
       if (item && target !== domain) target.link.href = address(item);
@@ -1435,38 +1500,33 @@
       else target.link.removeAttribute('aria-current');
     }
     domainLinks.hidden = available < 2;
-    const topic = position.chapter ? 'rule' : level === 'screens' ? 'screen topic' : 'challenge';
-    document.getElementById('domain-label').textContent = `Switch product now · same ${topic}`;
-    // Keep the contents in a fixed order. The active level is a label;
-    // the link it replaces leads back to the last comparison.
-    for (const link of levelLinks) {
-      const back = level === link.dataset.level;
-      const destination = back ? 'lessons' : link.dataset.level;
-      let item;
-      if (back) {
-        const saved = lookup(history.state?.example);
-        item = saved?.chapter ? counterpart(saved, domain) ?? saved : domain.lessons[0] ?? firstLesson;
-      } else item = destination === 'journeys' ? catalogue : domain.screens[0];
-      link.href = address(item);
-      link.textContent = back && item.domain !== domain ? `Examples · ${item.domain.name}` : levelNames[destination];
-      link.classList.toggle('back', back);
-      const slot = document.getElementById(destination + '-level');
-      if (link.parentElement !== slot) {
-        slot.removeAttribute('aria-current');
-        slot.replaceChildren(link);
+    const topic = chapter ? 'rule' : level === 'screens' ? 'screen topic' : 'challenge';
+    document.getElementById('domain-label').textContent = `Compare this ${topic}`;
+    screenLink.hidden = level === 'screens';
+    screenLink.href = address(domain.screens[0]);
+    journeyLink.hidden = level === 'journeys';
+    ruleLink.hidden = !chapter;
+    exampleLink.hidden = !!chapter;
+    if (chapter) {
+      ruleLink.href = `rules.html#rule-${section.dataset.rule}`;
+      ruleLink.querySelector('small').textContent = section.dataset.rule;
+      // The rail can land on a matching variant, not necessarily the primary.
+      for (const link of section.querySelectorAll('.other-products a')) {
+        link.classList.toggle('compared', link.hash === domains.get(link.dataset.domain).link.hash);
       }
+    } else {
+      const saved = lookup(history.state?.example);
+      const item = saved?.chapter ? counterpart(saved, domain) ?? saved : domain.lessons[0] ?? firstLesson;
+      exampleLink.href = address(item);
+      exampleLink.querySelector('span').textContent = saved?.chapter ? 'Back to example' : 'Open an example';
+      exampleLink.querySelector('small').textContent = `${item.domain.name} · ${item.heading.textContent}`;
     }
-    const active = level === 'reference' ? 'lessons' : level;
-    const label = document.getElementById(active + '-level');
-    label.textContent = levelNames[active];
-    if (level === 'reference') label.removeAttribute('aria-current');
-    else label.setAttribute('aria-current', 'true');
   }
 
   let current, scope, pages, cursor, renderedHash;
   let returnLink;
   function showPosition(position, focusHeading = false, traversal = false) {
-    if (browse.open) browse.close();
+    if (chooser.open) chooser.close();
     // Escape can queue a dialog close event that arrives after Back restores the link.
     opener = null;
     if (index.open) index.close();
@@ -1476,7 +1536,7 @@
     const lastDomain = current?.domain;
     const reference = position.level === 'reference';
     const listing = position === catalogue || reference;
-    // Keep the opening context for Browse and the index even after a reload.
+    // Keep the opening product for the catalogue and Quick find after reload.
     if (listing) position.domain = domains.get(history.state?.domain) ?? firstLesson.domain;
     const { domain, chapter, level, section, heading, topic } = position;
     const switched = lastDomain !== domain;
@@ -1489,16 +1549,13 @@
     const unit = chapter ? 'example' : level === 'screens' ? 'screen' : 'journey';
     const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
       : listing ? heading.textContent : `${heading.textContent} — ${label} / ${domain.name}`;
-    document.title = `${title} · Visual guide · DesignVerify`;
+    document.title = `${title} · Example reader · DesignVerify`;
     skip.href = '#' + heading.id;
     if (position.demo) {
       const { action, from } = position.demo;
       action.href = from + (scope.key ? `&product=${scope.key}` : '') + action.hash;
     }
-    if (switched) {
-      document.documentElement.dataset.domain = domain.key;
-      document.getElementById('screens-scope').textContent = `${domain.screens.length} in ${domain.name}`;
-    }
+    if (switched) document.documentElement.dataset.domain = domain.key;
     product.value = scope.key;
     if (scopeChanged) document.getElementById('scope').textContent = scope.name;
     document.documentElement.dataset.level = level;
@@ -1506,6 +1563,7 @@
       const name = levelNames[level];
       const range = chapter ? scope : level === 'screens' ? domain : allProducts;
       filterToggle.hidden = !chapter;
+      chooseScreen.hidden = level !== 'screens';
       (chapter ? filterToggle : progress).append(readingScope);
       readingScope.textContent = range.name;
       steps.setAttribute('aria-label', range === allProducts ? `${name} across all products` : `${name} in ${range.name}`);
@@ -1516,14 +1574,7 @@
     if (current && current !== position) current.section.hidden = true;
     current = position;
     section.hidden = false;
-    if (chapter) {
-      const rule = rules.get(section.dataset.rule);
-      document.getElementById('purpose-goal').textContent = goals.get(rule.goalID);
-      document.getElementById('purpose-principles').textContent = rule.names;
-      section.querySelector('.basis').before(purpose);
-      purpose.hidden = false;
-    }
-    showContents(position, listing);
+    showContents(position);
     // Return to the precise link, even for a principle repeated in several steps.
     const restore = traversal && returnLink && section.contains(returnLink) ? returnLink : null;
     const origin = reference && lookup(history.state?.from);
@@ -1542,8 +1593,8 @@
       sizeMasthead();
       target.focus({ preventScroll: true });
     }
-    // A pending fragment scroll can run during layout when the pager reappears.
-    window.scrollTo(0, 0);
+    // Keep a pinned pager under the pointer; don't jump back over the site header.
+    window.scrollTo(0, Math.min(window.scrollY, siteHeader.offsetHeight));
     target?.scrollIntoView({ block: heading.dataset.location ? 'start' : 'nearest' });
   }
 
@@ -1576,7 +1627,7 @@
   });
 
   // Preview the product, chapter and exact case together. Only opening the selection commits them.
-  let optionsFor, browseOpener;
+  let optionsFor;
   function previewScope() {
     return domains.get(product.value) ?? allProducts;
   }
@@ -1584,15 +1635,13 @@
     document.getElementById('selection').textContent = picker.selectedOptions[0].text;
   }
   function previewElement(preview) {
-    document.getElementById('jump-label').textContent = jump.selectedOptions[0].text;
     const selected = previewScope();
-    const chapter = selected.chapters.get(jump.value);
-    destination.hidden = !chapter && current.level !== 'screens';
-    if (destination.hidden) return;
+    const chapter = current.chapter && selected.chapters.get(jump.value);
+    if (chapter) document.getElementById('jump-label').textContent = chapter.name;
     const items = chapter?.items ?? current.items;
     if (items !== optionsFor) {
       optionsFor = items;
-      const name = chapter ? `Examples in ${chapter.name} (${items.length})` : levelNames.screens;
+      const name = chapter ? `Examples in ${chapter.name}` : levelNames.screens;
       document.getElementById('pick-label').textContent = name;
       go.textContent = chapter ? 'Open example' : 'Open screen';
       picker.setAttribute('aria-label', `${name}: ${chapter ? selected.name : current.domain.name}`);
@@ -1613,29 +1662,26 @@
     const selected = previewScope();
     document.getElementById('product-label').textContent = selected.name;
     document.getElementById('filter-note').hidden = selected === scope;
-    document.getElementById('examples-scope').textContent = selected === allProducts
-      ? selected.name : `${selected.lessons.length} in ${selected.name}`;
-    const examples = !!current.chapter || selected !== scope;
-    const screens = !examples && current.level === 'screens';
-    document.getElementById('jump-kind').textContent = screens ? 'Screen or example element' : 'Element';
-    jump.options[0].text = screens ? 'Whole screens' : 'Choose an element';
     for (const option of jump.options) {
-      option.hidden = option.disabled = option.value ? !selected.chapters.get(option.value).items.length : examples;
+      option.hidden = option.disabled = !selected.chapters.get(option.value).items.length;
     }
     if (jump.selectedOptions[0].disabled) jump.value = selected.lessons[0].section.dataset.element;
     previewElement(preview);
   }
-  function openBrowse(event) {
-    browseOpener = event.currentTarget;
+  function openChooser() {
+    document.getElementById('choose-title').textContent = current.chapter ? 'Filter examples' : 'Choose screen';
+    document.getElementById('example-filters').hidden = !current.chapter;
     product.value = scope.key;
-    jump.value = current.section.dataset.element ?? '';
-    previewProduct(current);
-    browse.showModal();
-    if (browseOpener === filterToggle) product.focus();
+    if (current.chapter) {
+      jump.value = current.section.dataset.element;
+      previewProduct(current);
+    } else previewElement(current);
+    chooser.showModal();
+    (current.chapter ? product : picker).focus();
   }
-  browseToggle.addEventListener('click', openBrowse);
-  filterToggle.addEventListener('click', openBrowse);
-  product.addEventListener('change', () => previewProduct(destination.hidden ? current : lookup('#' + picker.value)));
+  filterToggle.addEventListener('click', openChooser);
+  chooseScreen.addEventListener('click', openChooser);
+  product.addEventListener('change', () => previewProduct(lookup('#' + picker.value)));
   jump.addEventListener('change', () => previewElement(current));
   picker.addEventListener('change', showSelection);
   go.addEventListener('click', () => navigate(lookup('#' + picker.value), true, null, previewScope()));
@@ -1712,14 +1758,13 @@
     const hint = document.createElement('small');
     row.append(hint);
     rules.set(id, {
-      row, id, hint, goalID, principleIDs, names, first, basis, link, title: link.querySelector('span'),
+      row, id, hint, goalID, principleIDs, first, basis, link, title: link.querySelector('span'),
       text: fold([row.dataset.element, goalID, goals.get(goalID), id, names, ...principleIDs,
         row.querySelector('.obligation').textContent.replace(': ', ':'), row.querySelector('.source-kind').textContent,
         row.querySelector('p').textContent].join(' '))
     });
   }
   const firstLesson = allProducts.lessons[0];
-  document.getElementById('examples-total').textContent = allProducts.lessons.length;
   for (const domain of domains.values()) {
     if (domain.lessons.length) product.add(new Option(domain.name, domain.key));
     for (const [element, chapter] of domain.chapters) {
@@ -1729,7 +1774,6 @@
   for (const [key, name] of Array.from(principles).sort((a, b) => a[1].localeCompare(b[1]))) {
     if (key) principle.add(new Option(name, key));
   }
-  document.getElementById('rules-total').textContent = rules.size;
 
   function pointTo(rule, example) {
     if (rule.target === example) return;
@@ -1803,7 +1847,8 @@
         shown++;
       }
     }
-    count.textContent = shown ? `${shown} of ${rules.size} rules` : 'No matching rules';
+    count.textContent = shown === rules.size ? 'All rules' : !shown ? 'No matching rules'
+      : `${shown} matching ${shown === 1 ? 'rule' : 'rules'}`;
     empty.hidden = shown !== 0;
     goalLabel.textContent = goals.get(goal.value);
     principleLabel.textContent = principles.get(principle.value);
@@ -1855,13 +1900,9 @@
   for (const button of document.querySelectorAll('#open-index, .rule')) {
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', index.id);
-    if (button.dataset.rule) button.setAttribute('aria-label', `${button.dataset.rule} — open in rule index`);
+    if (button.dataset.rule) button.setAttribute('aria-label', `${button.dataset.rule} — open in Quick find`);
     button.addEventListener('click', () => openIndex(button));
   }
-  document.getElementById('browse-rules').addEventListener('click', () => {
-    browse.close();
-    openIndex(browseOpener);
-  });
   query.addEventListener('input', () => filterRules());
   for (const filter of [goal, principle]) {
     filter.addEventListener('change', () => {
@@ -1972,7 +2013,7 @@
       ? { ...history.state, product: requestedProduct } : history.state;
     history.replaceState(state, '', launch);
   }
-  document.documentElement.classList.add('browsing');
+  entryStyle.remove();
   showPosition(initial);
   function sizeMasthead() {
     document.documentElement.style.setProperty('--bar-height', `${masthead.offsetHeight}px`);

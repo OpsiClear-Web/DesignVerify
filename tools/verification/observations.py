@@ -6,14 +6,11 @@ from operator import itemgetter
 from pathlib import Path
 
 import measure
+from measure import INVENTORIES, MEASURED, TIMING, TRIALS
 from . import trial
 from .scopecheck import digest, record, validate_expected
 
 
-TRIALS = {"type-glyph-distinct": "legibility", "state-action-labels": "predictability"}
-TIMING = {"time-command-speed": {"command"}, "time-direct-manipulation": {"frame", "input"}}
-_INVENTORIES = {"color-contrast": "items", "state-undo-over-confirm": "actions"}
-MEASURED = frozenset((*TRIALS, *TIMING, *_INVENTORIES))
 _CONTEXT = ("cohort", "task", "data")
 _CODE = re.compile(r"p-[0-9a-f]{16}")
 _ARMS = ({"primary"}, {"primary", "repeat"})
@@ -175,8 +172,8 @@ def _trace_type(rule, method, model):
     via = model.get("via") if isinstance(model, dict) else None
     # Studies and outcomes already have mandatory, arm-specific assignments.
     if (rule in MEASURED or method not in ("auto", "visual", "review")
-            or not isinstance(via, str) or via == "trials" or via not in THEOREMS):
-        raise ValueError(f"{rule}: optional traces require an attested rule with a typed non-trial model")
+            or not isinstance(via, str) or via not in THEOREMS):
+        raise ValueError(f"{rule}: optional traces require an attested rule with a registered trace model")
     return via
 
 
@@ -184,7 +181,7 @@ def validate_expectations(case, spec, rules, applicable):
     """Match the validated inventory and user-test targets to the applicable rules."""
     expected = case["expected"]
     validate_expected(expected)
-    for rid, key in _INVENTORIES.items():
+    for rid, key in INVENTORIES.items():
         if bool(expected[key]) != (rid in applicable):
             raise ValueError(f"expected.{key} must be nonempty exactly when {rid} applies")
     kinds = {kind for rid in applicable for kind in TIMING.get(rid, ())}
@@ -263,7 +260,7 @@ def _measured(rule, layout, case, profile, studies=None, arm=None, certificates=
         evidence = sorted((event for event in layout["events"] if event["kind"] in TIMING[rule]),
                           key=itemgetter("kind", "id"))
     else:
-        key = _INVENTORIES[rule]
+        key = INVENTORIES[rule]
         if key == "actions":
             score, note = measure.forgiveness(layout, profile, modes=expected[key])
         else:

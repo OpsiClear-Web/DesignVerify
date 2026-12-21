@@ -1,20 +1,23 @@
 # Author and check DesignVerify
 
-[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md#measure-layouts) · [Release verification](release.md#verify-a-release)
+[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release)
 
 [Source map](#source-map) · [Build and check](#build-and-check) · [Rules](#change-a-rule) · [Examples](#illustrate-a-decision) · [UI review](#audit-the-interface-against-its-rules)
 
 ## Source map
 
-Edit the source, not [generated views](../views/). The demos and visual guide already work from a local clone; build after changing their inputs.
+Edit the source, not [generated views](../views/). The published pages also open as local files. Keep navigation as ordinary relative links so each page can be opened directly, offline or under the GitHub Pages project path.
 
 | To change | Edit |
 | --- | --- |
 | Requirements and scope | [Rules](../graph/rules.yaml), [decisions](../graph/decisions.yaml), [elements](../graph/elements.yaml), [principles](../graph/principles.yaml), [checks](../graph/checks.yaml) and [evidence](../graph/evidence.yaml) |
 | Shared limits or product assumptions | [Policy](../tools/policy.py) or [profiles](../profiles/). Keep product values out of shared limits. |
-| Guide layout and content | [HTML template](../tools/examples.html), [illustrations](../tools/illustrations/) and [generator](../tools/build.py) |
-| Demos, studies and sample inputs | [Home page](../index.html) and [examples](../examples/). These are source files, not build outputs. |
-| CLI behaviour | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
+| Introduction and shared navigation | [Introduction](../index.html) and [site styles](../site.css). Keep the same destinations and order on every public page; mark the current page. |
+| Rules, examples, screens and journeys | [Rule descriptions](../tools/rulebook.py), [generator](../tools/build.py), [directory styles](../directories.css), [reader template](../tools/examples.html) and [illustrations](../tools/illustrations/) |
+| Demos, studies and sample inputs | [Practice directory](../demos.html) and [examples](../examples/). These are source files, not build outputs. |
+| Optional design tools | [Visual glossary](../examples/language.html), [style preview](../examples/style.html) and [preference brief](../examples/preferences.html). Keep appearance choices out of the verification policy. |
+| Public commands | [Project dependencies and entry point](../pyproject.toml), [command line](../tools/cli.py) and [page diagnostic](../tools/pagecheck.py) |
+| Source tools | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
 | Proofs and their links to observations | [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml) and [formal checks](../tools/formal.py) |
 
 ## Build and check
@@ -25,7 +28,12 @@ Run from the repository root with [uv](https://docs.astral.sh/uv/). The scripts 
 uv run tools/build.py
 ```
 
-The default build validates the graph and regenerates the [visual guide](../views/examples.html), [rules](../views/rules.md), [decisions](../views/decisions.md), [principles](../views/principles.md), [checklist](../views/checklist.md), [coverage matrix](../views/matrix.md), [evidence](../views/evidence.md) and [profile report](../views/profile-report.md). It doesn't need Lean. Read the report even on success:
+The default build validates the graph and regenerates:
+
+- **HTML:** [Rules](../views/rules.html), [Examples](../views/examples.html), [Screens](../views/screens.html) and [Journeys](../views/journeys.html).
+- **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md) and the [profile report](../views/profile-report.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
+
+The default build doesn't require the Lean compiler. Read the profile report even on success:
 
 - **PASS / FAIL** compare the named settings with their criterion, not a rendered screen.
 - **UNKNOWN** means missing or invalid input or an unavailable check.
@@ -33,14 +41,14 @@ The default build validates the graph and regenerates the [visual guide](../view
 
 ### Check the browser pages
 
-Install Google Chrome. After building, run the offline Playwright scripts:
+Install [Google Chrome](https://www.google.com/chrome/). After building, run the offline Playwright scripts:
 
 ```sh
 uv run tools/smoke.py
 uv run tools/smoke_demos.py
 ```
 
-The [guide checks](../tools/smoke.py) exercise navigation, search, examples and study views. The [demo checks](../tools/smoke_demos.py) exercise local tasks, recovery, lesson links and separation of guided practice from blind trials. No web server is needed. Follow with the [UI review](#audit-the-interface-against-its-rules).
+The [guide checks](../tools/smoke.py) exercise navigation, search, examples and study views. The [demo checks](../tools/smoke_demos.py) exercise local tasks, recovery, lesson links and separation of guided practice from blind trials. No web server is needed. Follow with the [UI review](#audit-the-interface-against-its-rules). The public [page diagnostic](measurements.md#inspect-one-page) doesn't run site scripts or exercise these interactions.
 
 ### Check the model and catalogue
 
@@ -68,9 +76,9 @@ Start with a concrete failure. If an existing rule already covers it, improve th
 1. **State the requirement once** in [rules.yaml](../graph/rules.yaml). Use a stable `id`, observable `rule`, `level` (`must` or `should`), `elements` (first determines placement), `principles` and `check`. Link applicable `params` and evidence. For every adopted rule specify a `metric` with the task, observations and units or denominator. Prefer wrong selections per attempt to a score for matching a convention.
 2. **Record the basis.** In [evidence.yaml](../graph/evidence.yaml), give each source one record with claim, citation and limits. `scope` is required for empirical and heuristic sources. Put open citation questions in `verify`. A flagged source doesn't count toward the basis; no flag doesn't mean independent verification. Sources for a diagnostic or check aren't automatically sources for the rule.
 3. **Separate policy from findings.** Mark local extensions and numbers `chosen: true` and state where they apply. Give inputs and formulas for derived values. Reference [shared limits](../tools/policy.py) as `{key}` in rules and `measure.formula`. For each diagnostic state `assumes` and `limits`. Use `threshold: null` when there's no standalone target; otherwise justify it in `threshold_basis`.
-4. **Link the model.** For each adopted rule put relevant public theorem names in `proofs`. In `model`, state `claim`, `assumes`, `via` and `open`. Separate calculations on declared inputs from observations of the interface. Don't change a rule's basis or verification method to fit a theorem.
-5. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, actionable `remedy` and `rules`. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform.
-6. **Illustrate and inspect.** Give each adopted rule a comparison somewhere, not a quota per product. Rebuild and follow it from the index to the example, evidence and model. Run `uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio` with the relevant context and rule ID to check the advice and its limits.
+4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, actionable `remedy` and `rules`. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform.
+5. **Link only relevant mathematics.** Omit both `model` and `proofs` when there's no specific property to establish. Otherwise supply both: `model` states `claim`, `assumes`, `via` and `open`; `proofs` names the relevant public theorems. For a [typed observation](measurements.md#row-formats), use the matching check and theorem. Don't add a counting theorem to a judgement about perception or change a verification method to fit a proof.
+6. **Illustrate and inspect.** Give each adopted rule a comparison somewhere, not a quota per product. Rebuild and follow the rule to its example, sources and any model. Run `uv run designverify explain space-proximity-ratio` with the relevant ID. Check the requirement, rationale, applicability, verification, evidence and remedy against the source records. For task-specific advice also try `uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio`.
 
 ## Illustrate a decision
 
@@ -93,7 +101,11 @@ Review neighbouring **Do** examples together. Compare [Solo in the mixer](../vie
 
 ## Audit the interface against its rules
 
-Test a real path: open `index.html` → **Find a rule** → search `stockroom pick list` → open the example. Use **Product filter** to open **Browse**. Change the selection and press Escape; the original lesson and filter should remain. Repeat and confirm with **Open example**. Follow a lesson into practice and use **Back to lesson**. Check that both the lesson and filter return.
+Start with `index.html`. On **Darken the time**, press Home and then use the arrow keys. Check the original, the threshold and the darker example: `#777777` on white is still below 4.5:1, while `#767676` meets it. Without JavaScript, compare the static measurements.
+
+Follow **Rules** to the [duplicate-submission rule](../views/rules.html#rule-state-duplicate-submission), open the shop example, expand **How to verify** and follow a source. Return to the lesson and check focus returns to that source link. Launch the shop exercise, recover the missing reply and use **Back to lesson**. Check that the lesson and product filter return.
+
+Open **Screens**, **Journeys** and **Demos** directly and through the site links. Each should have its own address and useful content without opening a dialog or changing settings. In **Examples**, use **Quick find** to search `stockroom pick list`. Change **Product filter** and press Escape: the lesson and filter should stay put. Repeat and confirm with **Open example**. Follow the visible product, screen and journey links, use **Choose screen** and return to the saved example.
 
 Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enlarged text, forced colours and reduced motion. Record the page, state, input, expected outcome, observation and any remaining uncertainty.
 
@@ -101,7 +113,7 @@ Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enl
 | --- | --- |
 | [Orientation](../views/rules.md#rule-state-orientation) | Check the tab title, current location, shared navigation order and return path after navigation and Back. Reload a direct lesson link. From a demo launched with `?from=`, return to that lesson. |
 | [Action labels](../views/rules.md#rule-state-action-labels) | Before activation, ask fresh users what will change and on which item. Compare predictions with actual outcomes. A successful click alone doesn't test wording. |
-| [Focus order](../views/rules.md#rule-state-focus-order), [visibility](../views/rules.md#rule-state-focus-visible) and [recovery](../views/rules.md#rule-state-focus-recovery) | Move forward and back, open and dismiss the index, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
+| [Focus order](../views/rules.md#rule-state-focus-order), [visibility](../views/rules.md#rule-state-focus-visible) and [recovery](../views/rules.md#rule-state-focus-recovery) | Move forward and back, open and dismiss Quick find, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
 | [Target size](../views/rules.md#rule-state-target-size) | Measure both sides of actual hit areas, including edge taps and neighbours. Apply the [input and profile floors](guide.md#can-a-compact-row-still-work), including 44 CSS px for touch and mixed input. |
 | [Responsive priority](../views/rules.md#rule-space-responsive-priority) | Interrupt the task, resize and resume. Check the primary action and necessary cues remain usable and collapsed content stays reachable. |
 | [Contrast](../views/rules.md#rule-color-contrast) | Measure actual composited pairs in each state, including focused labels and indicators. Don't round up. Check ordinary text at 4.5:1 and large text and essential non-text cues at 3:1, applying the rule's classifications. |

@@ -3,99 +3,388 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Demos · DesignVerify</title>
-  <link rel="stylesheet" href="examples/demos.css">
+  <title>DesignVerify · A field guide to interface design</title>
+  <meta name="description" content="Review an interface one decision at a time. Learn the rule, compare examples and see what a check can and cannot tell you.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body, figure, h1, h2, h3, p, dl, dd, ol { margin: 0; }
+    body {
+      background: var(--site-paper);
+      color: var(--site-copy);
+      font: 1rem/1.5 var(--site-font);
+      overflow-wrap: anywhere;
+    }
+    main {
+      width: min(var(--site-width), 100% - 2 * var(--site-gutter));
+      margin-inline: auto;
+    }
+    main a {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 48px;
+      color: var(--site-ink);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    main a:is(:hover, :active) { color: var(--site-accent); }
+    :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 4px; }
+    main:focus-visible { outline-offset: -3px; }
+    h1, h2 { color: var(--site-ink); font-weight: 900; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
+    h1 { font-size: clamp(2.5rem, 5.2vw, 4.5rem); }
+    h2 { font-size: clamp(1.75rem, 3.2vw, 3rem); }
+    h3 { color: var(--site-ink); font-size: 1rem; }
+    .intro, .method, .path {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(48px, 6vw, 80px);
+      align-items: center;
+      padding-block: 96px;
+    }
+    .intro { min-height: min(860px, 100svh - 72px); padding-block: clamp(56px, 8vh, 96px); }
+    .lede, .copy p {
+      margin-top: 40px;
+      max-width: 36ch;
+      color: var(--site-muted);
+      font-size: 1.125rem;
+      line-height: 1.5556;
+      text-wrap: pretty;
+    }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 24px; }
+    .actions a, .copy a {
+      font-size: .75rem;
+      line-height: 1.333;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+    .action {
+      padding: 12px 28px;
+      border-radius: 2px;
+      background: var(--site-ink);
+      color: var(--site-paper);
+    }
+    .action:is(:hover, :active) { background: var(--site-accent); color: var(--site-paper); }
+    .arrow { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; }
+
+    /* Only the marked time changes. Its ink and measurements share the same value. */
+    #contrast {
+      --ink: #555555;
+      background: var(--site-tint);
+      padding: clamp(24px, 3.2vw, 48px);
+      padding-bottom: 24px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .ticket { background: var(--site-paper); border-radius: 6px; }
+    .landscape { display: block; width: 100%; border-radius: 6px 6px 0 0; }
+    .route, .details, .observation, .adjust {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+    .route {
+      position: relative;
+      padding: 12px 24px;
+      font-size: 1.5rem;
+      font-weight: 900;
+      letter-spacing: -.025em;
+      border-bottom: 1px dashed #afbbbb;
+    }
+    .route::before, .route::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--site-tint);
+    }
+    .route::before { left: -8px; }
+    .route::after { right: -8px; }
+    .route svg { flex: 1 0 2rem; min-width: 0; max-width: 8rem; height: 1rem; color: var(--site-accent); }
+    .details { padding: 16px 24px 24px; }
+    .details dt, .ratios dt, .ratios small {
+      color: var(--site-muted);
+      font-size: .875rem;
+      line-height: 1.43;
+    }
+    #sample {
+      display: inline-block;
+      position: relative;
+      color: var(--ink);
+      background: white;
+      outline: 2px solid var(--site-accent);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+    #sample::after {
+      content: "";
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      height: 36px;
+      border-left: 1px solid var(--site-accent);
+    }
+    .observation { margin: 24px 0 16px; font-weight: 700; }
+    #verdict.below { color: #8a382d; }
+    .ratios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .ratios dd { font-size: 1.5rem; font-weight: 700; }
+    .ratios small { display: block; font-weight: 400; }
+    .ratios code {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--site-muted);
+      font: .875rem/1.43 var(--site-mono);
+    }
+    .ratios code::before {
+      content: "";
+      flex: none;
+      width: 12px;
+      height: 12px;
+      background: var(--ink);
+      border-radius: 50%;
+    }
+    .original code { --ink: #999999; }
+    .adjust { margin-top: 12px; }
+    .adjust[hidden] { display: none; }
+    .adjust label { display: flex; align-items: center; min-height: 44px; font-weight: 700; }
+    #ink {
+      flex: 1 1 8rem;
+      min-width: 44px;
+      min-height: 44px;
+      margin: 0;
+      accent-color: var(--site-ink);
+      cursor: pointer;
+    }
+    .method, .path { border-top: 1px solid var(--site-line); }
+    .copy a { margin-top: 24px; }
+    .findings { display: grid; gap: 32px; max-width: 52ch; }
+    .findings p, .path small { margin-top: 4px; color: var(--site-muted); font-size: 1rem; }
+    .path ol { padding: 0; list-style: none; }
+    .path li + li { border-top: 1px solid var(--site-line); }
+    .path a { display: flex; justify-content: space-between; padding-block: 20px; }
+    .path small { display: block; font-weight: 400; }
+    .path strong { font-weight: 700; }
+    .path a:is(:hover, :active, :focus-visible) strong, .copy a:is(:hover, :active),
+    .actions a:not(.action):is(:hover, :active) { text-decoration: underline; text-underline-offset: .25em; }
+    @media (max-width: 940px) {
+      .intro, .method, .path { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; }
+      .actions { column-gap: 16px; }
+      .action { padding-inline: 20px; }
+    }
+    @media (max-width: 760px) {
+      main { max-width: 36rem; }
+      .intro, .method, .path { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-block: 64px; }
+      .intro { min-height: auto; padding-top: 40px; }
+      .lede, .copy p { max-width: none; margin-top: 24px; }
+    }
+    @media (max-width: 440px) {
+      #contrast { padding: 16px; }
+      .route, .details { padding-inline: 16px; gap: 8px; }
+      .observation { font-size: .875rem; }
+      .ratios code { font-size: .75rem; gap: 4px; }
+      .ratios code::before { width: 10px; height: 10px; }
+      .ratios dd { font-size: 1.125rem; }
+      .adjust { gap: 0 12px; }
+      .actions { gap: 4px 16px; }
+      .action { padding-inline: 16px; }
+    }
+    @media (max-width: 22rem) {
+      .details { display: grid; grid-template-columns: 1fr 1fr; }
+      #sample::after { display: none; }
+      .observation { margin-top: 16px; }
+    }
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      main a { transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease); }
+    }
+    @media (forced-colors: active) {
+      :focus-visible { outline-color: Highlight; }
+      #sample, .ratios code::before { forced-color-adjust: none; }
+      .path strong, .actions a, .copy a { text-decoration: underline; }
+    }
+    @media print {
+      .intro, .method, .path { break-inside: avoid; padding-block: 16px; min-height: auto; }
+      .adjust { display: none; }
+      #sample { print-color-adjust: exact; }
+    }
+  </style>
+  <link rel="stylesheet" href="site.css">
 </head>
-<body class="demo home">
-  <header class="demo-head">
-    <a class="skip" href="#main">Skip to main content</a>
-    <nav class="demo-nav" aria-label="Site">
-      <span class="demo-brand">DesignVerify</span>
-      <a href="views/examples.html?find=rules">Find a rule</a>
-      <a class="guide-cta" href="views/examples.html">
-        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
-          <path d="M12 6v14M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Z"/>
-        </svg>
-        Visual guide
-      </a>
-    </nav>
+<body>
+  <a class="site-skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="site-brand" href="index.html" aria-current="page">DesignVerify</a>
+      <nav class="site-links" aria-label="Main">
+        <a href="views/rules.html">Rules</a>
+        <a href="views/examples.html">Examples</a>
+        <a href="views/screens.html">Screens</a>
+        <a href="views/journeys.html">Journeys</a>
+        <a href="demos.html">Demos</a>
+      </nav>
+    </div>
   </header>
   <main id="main" tabindex="-1">
-    <h1>Try a task</h1>
-    <p>See design rules in action. Practice offline with no real bookings or payments.</p>
-    <noscript><p>Interactive tasks need JavaScript. You can still read the visual guide.</p></noscript>
+    <div class="intro">
+      <div>
+        <h1>Design rules you can test.</h1>
+        <p class="lede">Review an interface one decision at a time. See why a rule matters, when it applies, how to check it and what to change.</p>
+        <div class="actions">
+          <a class="action" href="views/rules.html">Find a rule</a>
+          <a href="views/examples.html#color-contrast">Compare examples
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
 
-    <nav class="destinations" aria-label="Practice tasks">
-      <a href="examples/rail.html" data-product="rail">
-        <span class="art">
-          <svg aria-hidden="true" viewBox="0 0 160 112">
-            <path d="M14 96h132"/>
-            <g id="seat">
-              <path d="M34 84v12m28-12v12"/>
-              <rect x="24" y="16" width="48" height="66" rx="11" fill="var(--surface)"/>
-              <path d="M35 16h26v10a5 5 0 0 1-5 5H40a5 5 0 0 1-5-5Z" fill="currentColor"/>
-              <rect x="24" y="63" width="48" height="21" rx="7" fill="var(--tint)"/>
-              <path d="M26 76h44"/>
-              <rect x="19" y="56" width="9" height="21" rx="4" fill="var(--surface)"/>
-              <rect x="68" y="56" width="9" height="21" rx="4" fill="var(--surface)"/>
+      <figure id="contrast" aria-label="Text contrast on a rail ticket">
+        <div class="ticket">
+          <svg class="landscape" viewBox="0 0 480 160" aria-hidden="true">
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#aac2c1"/><stop offset=".7" stop-color="#f7eede"/>
+              </linearGradient>
+              <linearGradient id="peak" x2=".4" y2="1">
+                <stop stop-color="#435b61"/><stop offset="1" stop-color="#91a6a6"/>
+              </linearGradient>
+              <g id="pine"><path d="M0 0-6 16h2l-5 12H9L4 16h2Z"/></g>
+            </defs>
+            <rect width="480" height="160" fill="url(#sky)"/>
+            <circle cx="366" cy="43" r="23" fill="#de855a"/>
+            <path d="M12 24h116m-59 5h99m49 6h-40m166 14h62m-26-6h92M17 60h69m-76 5h38" stroke="#fff" opacity=".65" stroke-linecap="round" stroke-width="2"/>
+            <path d="M57 109Q195 86 255 23l19-1q60 60 195 87Z" fill="url(#peak)"/>
+            <path d="m273 23 32 31 16 6 18 17 41 14-25 2-55-19 13 15-40-27-5-17-41 40 26-42Z" fill="#667f83"/>
+            <path d="M174 79q56-31 81-56l19-1q24 25 70 49l-41-15 17 15-31-20 5 12-22-27-4 16-5-9-20 21 11-26-26 24 5-12-26 19 10-12Z" fill="#fcfcf9"/>
+            <path d="M0 92q48-33 95-23l38 14 43-4 48 20 59-6 53 4 64-19 80-9v46H0Z" fill="#90a3a0"/>
+            <path d="M0 69q50 4 111 23l58-6 75 18 69-6 69-11 61-27 37-6v68H0Z" fill="#536d6d"/>
+            <path d="M0 103h480v29H0Z" fill="#c9d6d2"/>
+            <path d="M256 111h87m-44-4h55m-94 10h131m-62-5h66" stroke="white" opacity=".8"/>
+            <path d="M10 108h127m220 0h22m-59 8h59m-34 4h66" stroke="#f0bd90" stroke-width="3"/>
+            <g fill="#293d3f">
+              <path d="M0 63 24 74l13-1 38 11 51 6 25 11 39 7H0Zm340 66 52-23 88-8v34Z"/>
+              <use href="#pine" x="382" y="88"/><use href="#pine" x="390" y="83"/>
+              <use href="#pine" x="402" y="80"/><use href="#pine" x="450" y="76"/>
+              <use href="#pine" x="459" y="68"/><use href="#pine" x="467" y="76"/>
+              <use href="#pine" x="472" y="63"/><use href="#pine" x="480" y="55"/>
+              <path d="M410 102V69h27v33ZM422 59l1.5-18 1.5 18Z"/>
+              <path d="M423 55q11 11 22 9l-9 5h-26l-9-5q12 2 22-9Zm0 12q12 10 26 9l-10 5h-32l-10-5q13 1 26-9Zm0 12q13 10 31 9l-12 5h-38l-12-5q17 1 31-9Z"/>
+              <path d="M416 70h14m-17 12h20m-20 13h20" stroke="#e3b08a" stroke-width="2" stroke-dasharray="3 2"/>
             </g>
-            <use href="#seat" x="64"/>
-            <g fill="currentColor" stroke="none" font-size="16" font-weight="700" text-anchor="middle">
-              <text x="48" y="53">8A</text><text x="112" y="53">8B</text>
-            </g>
+            <path d="M0 92h214c58 0 64 13 86 21l34 11q11 7-4 8H0Z" fill="#fdfefb"/>
+            <path d="M0 120h296l17 4H0Z" fill="#435b61"/>
+            <path d="M0 126h336l-6 6H0Z" fill="#afc0bf"/>
+            <path d="M249 97q22 3 49 17h-16q-16-3-33-17Z" fill="#162c31"/>
+            <path d="M0 108h226" stroke="#293d3f" stroke-width="10" stroke-dasharray="11 5"/>
+            <path d="M73 94v36m110-36v36" stroke="#a8b4b5" stroke-width="3"/>
+            <path d="M0 133h480v27H0Z" fill="#1f2c2e"/>
+            <path d="M0 139h480m-480 8h180m80 0h220" stroke="#819395" stroke-width="2"/>
+            <path d="M31 150h61m132-5h78m93 6h37" stroke="#cfd9d7"/>
           </svg>
-        </span>
-        <div class="caption"><h2>Rail</h2><p>Keep two seats together after going offline.</p></div>
-      </a>
-      <a href="examples/shop.html" data-product="shop">
-        <span class="art">
-          <svg aria-hidden="true" viewBox="0 0 160 112">
-            <path d="M21 96h115"/>
-            <path fill="var(--surface)" fill-rule="evenodd" d="M98 35h15a20 20 0 0 1 0 40H98ZM98 44h15a11 11 0 0 1 0 22H98Z"/>
-            <path fill="var(--surface)" d="M35 26h70l-5 54c-2 21-58 21-60 0Z"/>
-            <ellipse cx="70" cy="26" rx="35" ry="9" fill="var(--tint)"/>
-            <path d="M45 28q25-8 50 0"/>
-            <circle cx="57" cy="52" r="5" fill="currentColor"/>
-            <path d="M39 66c26 0 33-21 63-14"/>
-            <path d="M40 76c22-15 43 4 61-14l-1 13c-13 14-44-3-60 9Z" fill="currentColor"/>
-          </svg>
-        </span>
-        <div class="caption"><h2>Online shop</h2><p>Order two mugs for pickup and pay only once.</p></div>
-      </a>
-      <a href="examples/studio.html" data-product="studio">
-        <span class="art">
-          <svg aria-hidden="true" viewBox="0 0 160 112">
-            <path d="M10 58h140" stroke-opacity=".35"/>
-            <path stroke-width="4" d="M14 54v8m7-17v26m7-35v44m7-54v64m7-48v32m7-24v16m7-23v30m7-44v58m7-66v74m7-59v44m7-30v15"/>
-            <path stroke-width="4" stroke-opacity=".55" d="M100 47v22m7-33v44m7-51v58m7-46v34m7-24v14m7-22v30m7-20v10"/>
-            <path d="M92 22v76M86 14h12v5l-6 6-6-6Z" fill="currentColor"/>
-          </svg>
-        </span>
-        <div class="caption"><h2>Audio studio</h2><p>Resume a paused export and compare two WAVs.</p></div>
-      </a>
-      <a href="examples/counterexample.html" data-product="mapping">
-        <span class="art">
-          <svg aria-hidden="true" viewBox="0 0 160 112">
-            <g id="fields">
-              <rect x="10" y="16" width="50" height="54" rx="6" fill="var(--surface)"/>
-              <path d="M10 30v-8a6 6 0 0 1 6-6h38a6 6 0 0 1 6 6v8Z" fill="currentColor"/>
-              <path d="M20 41h25M20 58h16"/>
-              <path d="M11 50h48" stroke-opacity=".3"/>
-            </g>
-            <use href="#fields" x="90" y="26"/>
-            <path d="M60 41c27 0 11 43 39 43m-7-7 7 7-7 7"/>
-            <circle cx="60" cy="41" r="4" fill="currentColor"/>
-          </svg>
-        </span>
-        <div class="caption"><h2>Field mapping</h2><p>Spot unclear links, then make and undo one.</p></div>
-      </a>
-    </nav>
+          <div class="route">
+            Tokyo
+            <svg viewBox="0 0 128 16" aria-hidden="true">
+              <path d="M4 8h120m-7-6 7 6-7 6" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="5" cy="8" r="4" fill="currentColor"/>
+            </svg>
+            Kyoto
+          </div>
+          <dl class="details">
+            <div><dt>Departure</dt><dd><time id="sample" datetime="09:12">09:12</time></dd></div>
+            <div><dt>Date</dt><dd>14 May</dd></div>
+            <div><dt>Car</dt><dd>4</dd></div>
+            <div><dt>Seat</dt><dd>8A</dd></div>
+          </dl>
+        </div>
+        <figcaption>
+          <p class="observation"><span>Contrast of 09:12 on white</span><span id="verdict">Meets minimum</span></p>
+          <dl class="ratios">
+            <div class="original"><dt>Original</dt><dd>2.85:1<code>#999999</code></dd></div>
+            <div class="current"><dt>Adjusted</dt><dd><output id="ratio" for="ink" aria-live="off">7.46:1</output><code id="hex">#555555</code></dd></div>
+            <div><dt>Minimum</dt><dd><span id="minimum">4.5</span>:1<small>Ordinary text</small></dd></div>
+          </dl>
+          <div class="adjust" hidden>
+            <label for="ink">Darken the time</label>
+            <input type="range" id="ink" min="0" max="153" value="68" aria-describedby="threshold">
+          </div>
+        </figcaption>
+      </figure>
+    </div>
 
-    <nav class="reading" aria-labelledby="learn">
-      <strong id="learn">In the visual guide</strong>
-      <a href="views/examples.html#screen-economy">Compare screens</a>
-      <a href="views/examples.html#journeys">Follow worked journeys</a>
+    <section class="method">
+      <div class="copy">
+        <h2>What does the number tell you?</h2>
+        <p id="threshold">The original departure time has a contrast ratio of 2.85:1 on white. WCAG 2.2 requires at least 4.5:1 for ordinary text, so the time needs darker ink.</p>
+        <a href="views/rules.html#rule-color-contrast">Contrast rule and sources
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </a>
+      </div>
+      <div class="findings">
+        <div>
+          <h3>Measured</h3>
+          <p>Calculate contrast from the two colours. Compare the ratio with the minimum before rounding. Even 4.49:1 falls short.</p>
+        </div>
+        <div>
+          <h3>Needs review</h3>
+          <p>A ratio can’t tell you whether someone can find their train. Ask a passenger when it leaves and watch which label they read first.</p>
+        </div>
+        <div>
+          <h3>Unknown</h3>
+          <p>If the time sits over a photo, a background colour alone can’t establish contrast. Check the pixels behind the text in each layout.</p>
+        </div>
+      </div>
+    </section>
+
+    <nav class="path" aria-labelledby="explore">
+      <div class="copy">
+        <h2 id="explore">From one label to a whole journey</h2>
+        <p>Start with a detail that matters to your users. What else competes for their attention, and what happens when a step goes wrong?</p>
+        <a href="demos.html#tools">Glossary, style and preferences
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </a>
+      </div>
+      <ol>
+        <li><a href="views/rules.html"><span><strong>Rules</strong><small>Find a requirement, its rationale, sources and remedy.</small></span>
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
+        <li><a href="views/examples.html"><span><strong>Examples</strong><small>Compare two versions of the same detail.</small></span>
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
+        <li><a href="views/screens.html"><span><strong>Screens</strong><small>See how layout changes what stands out.</small></span>
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
+        <li><a href="views/journeys.html"><span><strong>Journeys</strong><small>Follow a task through choices, errors and recovery.</small></span>
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
+        <li><a href="demos.html"><span><strong>Demos</strong><small>Try it yourself. Keep two seats together after losing the connection.</small></span>
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></li>
+      </ol>
     </nav>
   </main>
+  <script>
+    const contrast = document.getElementById('contrast');
+    const ink = document.getElementById('ink');
+    const minimum = Number(document.getElementById('minimum').textContent);
+    const verdict = document.getElementById('verdict');
+    const reading = document.getElementById('ratio');
+    const hex = document.getElementById('hex');
+
+    function measure() {
+      // On this ticket the background is opaque white and all three sRGB channels are equal.
+      const channel = 0x99 - ink.valueAsNumber;
+      const colour = '#' + channel.toString(16).padStart(2, '0').repeat(3);
+      const s = channel / 255;
+      const luminance = s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4;
+      const ratio = 1.05 / (luminance + .05);
+      contrast.style.setProperty('--ink', colour);
+      hex.textContent = colour;
+      reading.value = ratio.toFixed(2) + ':1';
+      verdict.textContent = ratio < minimum ? 'Below minimum' : 'Meets minimum';
+      verdict.classList.toggle('below', ratio < minimum);
+      ink.setAttribute('aria-valuetext', `${colour} on white, ${reading.value}. ${verdict.textContent}.`);
+    }
+
+    ink.addEventListener('input', measure);
+    measure();
+    ink.parentElement.hidden = false;
+  </script>
 </body>
 </html>

@@ -7,39 +7,53 @@
 <script defer src="demos.js"></script>
 <style>
   :root {
-    color-scheme: dark;
-    --canvas: #111216; --group: #181A20; --card: #1F222A; --selected: #262B36;
-    --ink: #E6EAF0; --border: #727B8D; --focus: #A8EAFF; --note: #FFCA88;
-    --pad: 12px; --gap: 24px;
+    --focus: var(--site-accent);
+    --ink: #e6eaf0;
+    --border: #727b8d;
+    --note: #ffca88;
+    --card: #1f222a;
+    --selected: #262b36;
   }
-  body { margin: 0; padding-inline: clamp(16px, 5vw, 40px); background: var(--canvas); color: var(--ink); font: .875rem/1.5 Inter, system-ui, sans-serif; overflow-wrap: anywhere }
-  body > .demo-head, main { max-width: 62rem; margin-inline: auto }
-  main { padding-block: clamp(16px, 5vw, 40px) }
+  body { margin: 0; background: var(--site-paper); color: var(--site-copy); font: 1rem/1.5 var(--site-font); overflow-wrap: anywhere }
+  main { width: min(var(--site-width), 100% - 2 * var(--site-gutter)); margin-inline: auto; padding-block: 96px }
   h1, h2, p, figure { margin: 0 }
-  main header strong { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--note) }
-  h1 { font-size: 1.125rem; font-weight: 600; margin: 4px 0 8px }
-  h2 { font-size: 1rem; line-height: 1.4; margin-bottom: 4px }
-  article { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--gap); align-items: start }
-  figure { border: 1px solid var(--border); border-radius: 8px; background: var(--group) }
-  svg { display: block; width: 100%; max-width: 30rem; margin: auto; fill: var(--ink); font: 11px Inter, system-ui, sans-serif }
-  figcaption { border-top: 1px solid var(--border); padding: var(--pad) }
-  figcaption b, h2 b { color: var(--note); margin-right: 8px }
-  section + section { margin-top: 16px }
-  main nav { margin: var(--pad) 0 var(--gap); display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px }
-  main a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; color: var(--focus); text-underline-offset: 4px }
-  article a { padding-inline-end: 8px; box-sizing: border-box }
-  a:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px }
+  main header strong { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--site-muted) }
+  h1 { font-size: clamp(2.5rem, 5.2vw, 4.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -.025em; color: var(--site-ink); margin-block: 16px 40px; text-wrap: balance }
+  main header p { color: var(--site-muted); font-size: 1.125rem; line-height: 1.5556; max-width: 36rem }
+  h2 { font-size: 1rem; line-height: 1.5; margin-bottom: 4px }
+  article { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 48px; align-items: start }
+  svg { display: block; width: 100%; border-radius: 6px; background: #181a20; fill: var(--ink); font: 11px var(--site-font) }
+  figcaption { margin-top: 24px }
+  h2 b { color: var(--site-muted); margin-right: 8px }
+  section + section { margin-top: 32px }
+  main nav { margin: 24px 0 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px }
+  main a { display: inline-flex; align-items: center; min-height: 48px; max-width: 100%; color: var(--site-ink); font-weight: 700; text-underline-offset: 4px }
+  main a:is(:hover, :active) { color: var(--site-accent); text-decoration-thickness: 2px }
+  article a { padding-inline-end: 12px; box-sizing: border-box }
+  a:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px }
+  @media (max-width: 760px) {
+    main { padding-block: 40px 64px }
+    h1 { margin-bottom: 24px }
+    main nav { margin-bottom: 40px }
+    article { gap: 32px }
+  }
   @media (forced-colors: active) {
     :root { --ink: CanvasText; --border: CanvasText; --focus: LinkText; --note: CanvasText; --card: Canvas; --selected: Canvas }
   }
 </style>
-<header class="demo-head">
-  <a class="skip" href="#main">Skip to main content</a>
-  <nav class="demo-nav" aria-label="Site">
-    <span class="demo-brand">DesignVerify</span>
-    <a href="../index.html">Demos</a>
-    <a href="../views/examples.html">Visual guide</a>
-  </nav>
+<link rel="stylesheet" href="../site.css">
+<a class="site-skip" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="../index.html">DesignVerify</a>
+    <nav class="site-links" aria-label="Main">
+      <a href="../views/rules.html">Rules</a>
+      <a href="../views/examples.html">Examples</a>
+      <a href="../views/screens.html">Screens</a>
+      <a href="../views/journeys.html">Journeys</a>
+      <a href="../demos.html">Demos</a>
+    </nav>
+  </div>
 </header>
 <main id="main" tabindex="-1">
   <header>

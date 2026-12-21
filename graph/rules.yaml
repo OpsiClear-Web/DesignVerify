@@ -3,8 +3,8 @@
 #   elements    what it constrains (the first one decides where it is listed)
 #   principles  what it serves
 #   evidence    source ids; no evidence or argument means a local convention
-#   proofs      related public DesignVerify.lean theorem names, not product evidence or normative sources
-#   model       checked property, input route, assumptions and remaining product checks
+#   model       optional checked property, input route, assumptions and remaining product checks
+#   proofs      public DesignVerify.lean theorems for that model; supply both fields or neither
 #   chosen      true for local targets or extensions not established by the cited sources
 #   {key}       executable limit from tools/policy.py; source claims retain their own values
 #   tag + why   only for rules justified by a one-line argument instead of an evidence node
@@ -93,13 +93,7 @@
   chosen: true
   check: review
 - id: type-face
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Recorded correct readings and readers correct on all assigned trials are scored against separate floors."
-    assumes: "Assigned readings, independently scored responses and an external precision check."
-    open: "Verify the scoring, actual fonts and any advantage from seeing the same string twice."
-  metric: "Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects."
+  metric: "Verify the rendered fonts and score readings independently. Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects."
   rule: "Compare faces on representative labels at their intended size. Try open apertures and a generous x-height; judge actual recognition, not serif classification."
   level: should
   elements: [type]
@@ -151,13 +145,7 @@
   params: [fonts.sans.stem, display.dpr_min, type_roles]
   check: auto
 - id: type-weight-before-size
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact first-selection and all-correct participant rates against approved floors."
-    assumes: "Assigned variant trials, attested choices and external precision check."
-    open: "Compare actual selections, letter confusions and contrast across weight, luminance and size variants."
-  metric: "Compare intended first selections / attempts, letter confusions and minimum contrast across weight, luminance and size variants."
+  metric: "Assign the variants in advance. Compare intended first selections / attempts, letter confusions and minimum contrast across weight, luminance and size variants."
   rule: "In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast."
   level: should
   elements: [type, color]
@@ -681,13 +669,7 @@
   params: [spacing]
   check: auto
 - id: space-common-region
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact match and all-correct participant rates against approved floors."
-    assumes: "Assigned label-to-control matches, attested outcomes and external precision check."
-    open: "Keep positions fixed and vary a gap in the outline between groups. Ask which side the edge belongs to. Does completing the outline across the gap put a label with the wrong control?"
-  metric: "Before and after reflow, compare incorrect, uncertain or missing label-to-control matches / assigned matches, errors / task attempt and seconds per attempt with and without each cue or grouping."
+  metric: "Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue."
   rule: "Start with spacing. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels."
   level: should
   elements: [space, shape]
@@ -863,13 +845,7 @@
 
 # ============================== SHAPE ==============================
 - id: shape-signifiers
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact prediction and all-correct participant rates against approved floors."
-    assumes: "Assigned action predictions, attested outcomes and external precision check."
-    open: "Establish which actions work for each input method. Ask users what they expect before hover or activation, then observe separately which actions they perform successfully."
-  metric: "Wrong, uncertain or missing predictions / presentations before hover, by input method and action. Distinguish unavailable actions users expect from available actions they miss."
+  metric: "Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete."
   rule: "Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap."
   level: must
   elements: [shape, state]
@@ -922,12 +898,6 @@
   chosen: true
   check: auto
 - id: shape-label-association
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact match and all-correct participant rates against approved floors."
-    assumes: "Assigned label-to-object matches, attested outcomes and external precision check."
-    open: "Check for wrong, ambiguous or missing associations after zoom, collapse and rerouting."
   metric: "Count wrong, ambiguous or missing label-to-object matches / expected matches after each view or routing change."
   rule: "Trace each label unambiguously to its node, group, port or edge. Use an enclosure, leader line or linked highlight where placement is ambiguous. Inspect crossings, parallel links and repeated names after zoom, collapse and rerouting."
   level: must
@@ -967,7 +937,7 @@
   chosen: true
   check: auto
 - id: shape-edge-direction
-  proofs: [directed_route_sound, directed_route_reversal, trial_accounting_exact]
+  proofs: [directed_route_sound, directed_route_reversal]
   model:
     via: graph
     claim: "Each supplied route starts and ends on the respective endpoint boundaries. Reversal fails for disjoint boundaries."
@@ -1069,13 +1039,7 @@
   chosen: true
   check: visual
 - id: shape-text-alternatives
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact attempt and all-success participant rates against approved floors."
-    assumes: "Assigned text alternative tasks, attested outcomes and external precision check."
-    open: "Verify conveyed facts, relationships, control names and silent decorations with assistive technology."
-  metric: "Count missing or distorted facts and relationships, misnamed controls and decorations exposed to assistive technology by content type."
+  metric: "Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type."
   rule: "Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Apply the specific WCAG provisions for media, tests, sensory experiences and CAPTCHAs."
   level: must
   elements: [shape, type]
@@ -1176,13 +1140,7 @@
 
 # ============================== TIME ==============================
 - id: time-direct-manipulation
-  model:
-    via: model
-    claim: "Each on-time share lies between zero and one; no samples gives no share."
-    assumes: "Separate frame and lag counts with hits no greater than the samples in each series."
-    open: "Verify planned event coverage, actual refresh rate and input-to-display instrumentation."
-  proofs: [share_bounds, share_empty]
-  metric: "On-time frames / planned frames and timely lag samples / planned inputs separately. Record peak milliseconds for each; missing measurements leave coverage incomplete."
+  metric: "Verify the actual refresh rate and input-to-display instrumentation. Report on-time frames / planned frames and timely lag samples / planned inputs separately. Record peak milliseconds for each; missing measurements leave coverage incomplete."
   rule: "Apply two local budgets to drag, pan and zoom: keep rendering within one frame at the case's refresh rate (1000 / refresh_hz ms) and measured input-to-display lag below {lag_ms} ms."
   level: must
   elements: [time]
@@ -1207,13 +1165,7 @@
   chosen: true
   check: auto
 - id: time-command-speed
-  model:
-    via: model
-    claim: "The on-time success share is bounded by zero and one and undefined without invocations."
-    assumes: "One timed outcome per planned invocation: completed, failed or unfinished. Only timely successful completions count as hits."
-    open: "Verify the actual effect, clock, cutoff and completeness of the invocation log."
-  proofs: [share_bounds, share_empty]
-  metric: "On-time successes / all planned invocations. Measure from activation to effect, failure or observation cutoff (ms). Record peak completion time, late successes, failures and unfinished commands separately."
+  metric: "Verify the clock, cutoff and invocation log. Measure from activation to actual effect, failure or cutoff (ms). Report on-time successes / all planned invocations, peak completion time, late successes, failures and unfinished commands separately."
   rule: "Local target: routine commands succeed within {command_ms} ms. A quick error or initial acknowledgement is not completion."
   level: should
   elements: [time]
@@ -1222,13 +1174,7 @@
   chosen: true
   check: auto
 - id: time-first-glance
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Attested correct-answer and all-correct participant rates are scored against approved floors."
-    assumes: "One first exposure per person across variants, comparable groups and question loads, and an external precision check."
-    open: "Verify first exposure, timing, fair scoring and any loss of needed instructions. Check nonvisual reading order and keyboard focus order separately."
-  metric: "Compare fresh views with and without competing emphasis, matching task, facts and state. If several cues change, compare versions without crediting one cue. Repeat across tasks, languages and layouts, including LTR and RTL. Record first items indicated and rivals by role. For purpose and starting action separately, record seconds and accepted, wrong or missing responses / assigned questions."
+  metric: "Compare first exposures with and without competing emphasis. Match groups, tasks, facts, state and question load. If several cues change, credit the version rather than one cue. Repeat across tasks, languages and layouts, including LTR and RTL. Record first items indicated and rivals by role. For purpose and starting action separately, record seconds and accepted, wrong or missing responses / assigned questions. Check nonvisual reading order and keyboard focus order separately."
   rule: "Show each person one version of the whole default screen. Ask what it is for and where to start. Set the answer key in advance and give equivalent answers equal credit. Neither reports nor first actions show an F- or Z-shaped eye path. Fixation alone cannot show intent. Reduce competing emphasis where it helps without losing task cues or instructions."
   level: should
   elements: [time, state]
@@ -1259,12 +1205,12 @@
     claim: "Recorded changes follow allowed steps between the planned endpoints."
     assumes: "Approved events and transitions identify the action, affected object, related updates and their dependencies."
     open: "Edit one row just before an independent refresh changes another. Keep event order and timing fixed but vary which row moves. Ask what changed in each row and which change the edit caused."
-  metric: "Compare matched animated and instant tasks. Record wrong or missed objects and causes / attempts, seconds from action to identification, and delays before the next action is usable (ms)."
+  metric: "Compare matched animated and instant tasks on first use and across repeated actions, including keyboard runs. By input and repetition, record wrong or missed objects and causes / attempts, seconds from action to identification and delays before the next action is usable (ms)."
   rule: "Name what each movement helps people notice or track. Show the action's effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action."
   level: should
   elements: [time, state]
   principles: [movement, rhythm, emphasis, feedback]
-  evidence: [heer-robertson-2007, chevalier-2014, abrams-christ-2003, aristotle-poetics]
+  evidence: [heer-robertson-2007, chevalier-2014, abrams-christ-2003, aristotle-poetics, motion-replay]
   chosen: true
   check: review
 - id: time-flashing
@@ -1345,13 +1291,13 @@
     via: transition
     claim: "Recorded request and feedback states follow allowed steps between the planned endpoints."
     assumes: "Approved transitions track the current action or request, cancellation, visible and accessible state, result, error and progress."
-    open: "Induce races and absent completion events. Verify that ignored late callbacks leave state unchanged, including transient feedback and input availability."
-  metric: "Per interruption trial count stale result, error, progress or feedback changes, missing or duplicate outcomes and blocked inputs. Measure lag from state change to visible and accessible feedback separately (ms)."
+    open: "Induce races and absent completion events. Check transient feedback and input availability after late callbacks. Dismiss a modal during entry, reopen during exit, then dismiss again and try the next keyboard and pointer actions."
+  metric: "Per interruption trial count stale result, error, progress or feedback changes, missing or duplicate outcomes and blocked inputs. Separate background activations while modal from wrong focus returns and blocked actions after dismissal. Measure lag from state change to visible and accessible feedback separately (ms)."
   rule: "Complete overlapping requests in reverse order and deliver late responses after cancellation. Repeat, reverse or cancel input mid-transition and try it with animation off. Reflect the current state immediately, including pending work, without waiting for animation to end. Superseded or cancelled work and callbacks must not overwrite results, errors, progress or control state."
   level: should
   elements: [time, state]
   principles: [feedback, predictability]
-  evidence: [css-transition-events]
+  evidence: [css-transition-events, motion-replay, apg-modal]
   chosen: true
   check: auto
 
@@ -1417,13 +1363,7 @@
   chosen: true
   check: review
 - id: state-primary-actions
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact choice and all-success participant rates against approved floors."
-    assumes: "Assigned action choices, attested outcomes and external precision check."
-    open: "With labels and locations fixed, compare uniform styling with distinct cues for the Save command and Saved status. Can people find Save and Undo unaided, including by keyboard at narrow widths?"
-  metric: "Test cue changes separately from placement. By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance."
+  metric: "With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance."
   rule: "Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status."
   level: should
   elements: [state]
@@ -1432,13 +1372,7 @@
   chosen: true
   check: review
 - id: state-navigation-shape
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact completion and all-success participant rates against approved floors."
-    assumes: "Assigned destination searches, attested outcomes and external precision check."
-    open: "Compare first encounters across similar groups. Accept valid alternative paths. If breadth or grouping also changes, do not credit depth alone."
-  metric: "By destination and menu, compare completions / attempts and record seconds, wrong turns and backtracks per attempt, including failures. For equal assignments, compare people completing every task / participants per menu."
+  metric: "Compare similar groups on first use and accept valid alternative paths. Do not credit depth alone if breadth or grouping changes. By destination and menu, compare completions / attempts and record seconds, wrong turns and backtracks per attempt, including failures. For equal assignments, compare people completing every task / participants per menu."
   rule: "Give people the goal without hinting at the route. Compare shallow, intermediate and deeper labelled menus for the same destinations. To investigate wrong turns, change only the suspect label, then compare groupings with destination names held fixed."
   level: should
   elements: [state]
@@ -1452,13 +1386,13 @@
     via: profile
     claim: "The shortcut uniqueness check excludes equal normalized bindings at distinct action positions."
     assumes: "One binding per configured action, case-folded with whitespace removed."
-    open: "Host shortcuts, keyboard layouts, gestures, assistive technology and blocked native commands."
-  metric: "Count conflicting bindings and blocked native commands by host, keyboard layout, gesture and assistive technology."
-  rule: "Check shortcuts and gestures on each host, keyboard layout and supported assistive technology. Match native editing commands. Remove or rebind conflicts; preserve browser print, scrolling and page zoom."
+    open: "Host shortcuts, keyboard layouts, gestures, assistive technology, blocked native commands and actual navigation outcomes."
+  metric: "Count conflicts and blocked commands by host, keyboard layout, gesture and assistive technology. Try Copy Link and opening a new tab by modified or middle click where supported. For shareable searches, count wrong destinations or lost non-sensitive query, filters or page / visits via copied link, Back and Forward."
+  rule: "Check shortcuts and gestures on each host, keyboard layout and supported assistive technology. Match native editing commands, including paste. Remove or rebind conflicts; preserve browser Find, print, scrolling, page zoom, link actions and history navigation."
   level: should
   elements: [state]
   principles: [repetition, predictability]
-  evidence: [nielsen-heuristics, host-shortcuts]
+  evidence: [nielsen-heuristics, host-shortcuts, browser-link-behaviour]
   chosen: true
   params: [shortcuts]
   check: review
@@ -1521,13 +1455,7 @@
   chosen: true
   check: auto
 - id: state-empty
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact attempt and all-success participant rates against approved floors."
-    assumes: "Assigned empty-pane tasks, attested outcomes and external precision check."
-    open: "Inspect each cause of emptiness for an explanation and a genuinely available next action."
-  metric: "Count empty panes missing an explanation, an available next action or both, by cause of emptiness."
+  metric: "Try the next action for each cause of emptiness. Count panes missing an explanation, a working next action or both."
   rule: "Explain why a pane is empty and show the next available action."
   level: must
   elements: [state]
@@ -1858,13 +1786,7 @@
   chosen: true
   check: review
 - id: state-recognition
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact find and all-success participant rates against approved floors."
-    assumes: "Assigned first-time searches, attested outcomes and external precision check."
-    open: "After the unaided trials, ask how people planned to reach the goal. Distinguish a mistaken plan from choosing the wrong steps or being unable to execute the right ones. Use separate cohorts for named-command searches, coaching or delayed tests."
-  metric: "Unaided first-time finds / all assigned searches and detours per search, by action or destination and view. Report people finding every target / assigned participants. Keep misses rescued by hints as misses."
+  metric: "Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests."
   rule: "Show valid actions and shortcuts in context rather than requiring recall of commands, gestures or hidden paths. Before a link attempt, show eligible destinations and explain incompatibilities on the canvas and in the nonvisual view. Give newcomers a goal without naming the control. Count a find only when they identify the right action or destination unaided, not just open a menu."
   level: should
   elements: [state]
@@ -1923,13 +1845,13 @@
     via: preserve
     claim: "The reported post-update map matches every recorded focus, popup, viewport and target value."
     assumes: "Comparable snapshots in a common coordinate frame with stable IDs and no omitted keys."
-    open: "Observe transient focus changes, popups and peak displacement during background updates."
-  metric: "Count unexpected focus changes and popups; record maximum viewport and active-target displacement in CSS pixels during each background update."
+    open: "Snapshots can miss transient changes and cannot establish what was hit. Compare recorded frames with buffered layout-shift entries where supported, including those flagged hadRecentInput."
+  metric: "On a cold load and after interaction, delay fonts, media and async content in turn. Count unexpected focus changes and popups; measure peak viewport and active-target displacement (CSS px) per update. With test data, aim at an enabled control before the update and tap or click that point afterwards. Count misses and wrong activations / attempts."
   rule: "Background updates do not steal focus, open popups, move the viewport or displace an active target."
   level: must
   elements: [state]
   principles: [forgiveness, predictability]
-  evidence: [nielsen-heuristics]
+  evidence: [nielsen-heuristics, layout-shift-trace]
   chosen: true
   check: review
 - id: state-operational-states
@@ -2112,13 +2034,14 @@
     via: model
     claim: "A logical slice returns the selected characters and the full slice reproduces the source."
     assumes: "Source Unicode code points and correct logical selection offsets and lengths."
-    open: "Compare actual plain-text paste with the source and inspect every format for sensitive data."
+    open: "Check actual write outcomes, compare plain-text paste with the source and inspect every format for sensitive data."
   proofs: [clipboard_selection, clipboard_full_source]
-  metric: "Count plain-text insertions, deletions and substitutions in Unicode code points against the logical selection or full source identifier or path."
+  metric: "For app Copy commands, deny the write and count false success reports / denied writes. Retry with permission. Count plain-text insertions, deletions and substitutions in Unicode code points against the logical selection or full source identifier or path."
   rule: "Paste into plain text and compare with the source. Copy selection preserves only the selected text in logical order. Copy ID or path returns the full original even when truncated, without display-only ellipses or direction marks. Apply state-sensitive-data to every clipboard format."
   level: must
   elements: [state, type]
   principles: [unity, predictability]
+  evidence: [clipboard-outcome]
   chosen: true
   check: auto
 - id: state-export-fidelity
@@ -2151,13 +2074,7 @@
   chosen: true
   check: review
 - id: state-error-message
-  proofs: [trial_accounting_exact]
-  model:
-    via: trials
-    claim: "Exact recovery and all-success participant rates against approved floors."
-    assumes: "Assigned error trials, attested outcomes and external precision check."
-    open: "Distinguish failures to notice the message, understand the cause or carry out the remedy. Verify what actually changed and check for lost work or duplicate effects."
-  metric: "Unaided recoveries / all assigned error trials and people recovering every time / assigned participants. Keep assisted attempts and stops as misses. By failure type, record repeated errors and seconds to recovery or stopping per trial."
+  metric: "Report unaided recoveries / assigned error trials and people recovering every time / assigned participants. Count assisted attempts and stops as misses. Distinguish missed messages, misunderstood causes and failed remedies. By failure type, record repeated errors and seconds to recovery or stopping per trial. Check for lost work and duplicate effects."
   rule: "In plain language, identify the affected item and describe in text what failed, what succeeded and the next safe step. Distinguish invalid input from outages and denied access. For detected input errors, suggest known corrections unless doing so risks security or defeats the purpose. Trigger a recoverable error and ask users to correct it and retry unaided. Verify the intended result, not just a retry click."
   level: must
   elements: [state, type]
@@ -2231,12 +2148,12 @@
     claim: "One recorded forward pass visits exactly the discovered Tab stops once in approved order."
     assumes: "Declared order and focusable IDs for the active scope: the page or an open modal, excluding its inert background."
     open: "Check page exit or modal wrap and return, boundary fixture coverage, activation and reporting of omitted or rejected data."
-  metric: "By input and pane size, count unreachable actions and omitted or rejected items missing from the report."
+  metric: "In a narrow pane combine long translated labels with unbroken identifiers. Include RTL layouts where supported. Try keyboard alone and, on touch devices, tap without hovering. By input, pane size, locale and direction, count unreachable actions and omitted or rejected items missing from the report."
   rule: "Exercise empty, single-item and largest supported views, narrow panes and long or malformed input. Keep actions reachable and report omitted or rejected items."
   level: must
   elements: [state, space]
   principles: [forgiveness]
-  evidence: [boundary-values]
+  evidence: [boundary-values, boundary-fixtures]
   chosen: true
   check: auto
 - id: state-gesture-alternative
@@ -2287,13 +2204,13 @@
     via: browser
     claim: "Control lookup preserves ordered label and description links and requires text for linked descriptions."
     assumes: "Approved control records and captured ordered DOM references."
-    open: "Missing links in the plan, label visibility, validation timing and corrective guidance."
-  metric: "Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error."
-  rule: "Keep labels visible and associated with inputs. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically."
+    open: "Label links do not establish input purpose or autocomplete validity. Review omitted links, label visibility, validation timing and corrective guidance."
+  metric: "Manually count missing or incorrect programmatic purposes / eligible fields. If using HTML technique H98, check autocomplete syntax and match tokens to the labelled purpose, e.g. given-name versus family-name. Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error."
+  rule: "Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically."
   level: must
   elements: [state, type]
   principles: [feedback, forgiveness]
-  evidence: [wcag-1.3.1, wcag-3.3.1, wcag-3.3.2, wcag-3.3.3, seckler-2014]
+  evidence: [wcag-1.3.1, wcag-1.3.5, wcag-3.3.1, wcag-3.3.2, wcag-3.3.3, seckler-2014]
   chosen: true
   check: review
 - id: state-ime-composition
@@ -2333,7 +2250,7 @@
     claim: "Reported challenge and aid or alternative pairs match the approved set after declared exemptions."
     assumes: "Pseudonymous authentication steps and independently classified challenges, aids and alternative routes."
     open: "Check actual usability, cognitive demands and exemption validity at every factor."
-  metric: "Count nonexempt cognitive challenges with neither a usable aid nor a test-free alternative at each authentication step."
+  metric: "Count nonexempt cognitive challenges with neither a usable aid nor a test-free alternative at each authentication step. Where paste is the aid, paste a whole test code once, including into segmented fields. Count blocked or partial pastes / attempts."
   rule: "Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied."
   level: must
   elements: [state]
@@ -2347,7 +2264,7 @@
     claim: "Reported prefill or selection outcomes match the planned repeat requests minus declared exemptions."
     assumes: "Request IDs paired with approved reuse outcomes for earlier information in the same process."
     open: "Test same-process reuse after reconnect, protect private values and justify each exception. Reuse need not entail durable storage."
-  metric: "Forced manual re-entries / nonexempt repeat requests in the same process, by step including reconnect."
+  metric: "With browser autofill turned off for the trial, count forced manual re-entries / nonexempt repeat requests in the same process, by step including reconnect."
   rule: "If information entered by or provided to the user is required again in the same process, prefill it or let the user select it. Exempt only essential re-entry, information needed to secure the content or earlier data no longer valid. Neither privacy alone nor going offline is a blanket exception."
   level: must
   elements: [state]

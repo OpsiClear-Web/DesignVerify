@@ -222,8 +222,6 @@ class DesignCommandTests(unittest.TestCase):
         self.assertEqual(text.count(keyboard["remedy"]), 1)
         brief = self.command()
         self.assertIn("style: editorial", brief)
-        for notice in (brief, data["scope"], self.command("--explain", "type-families")):
-            self.assertRegex(notice, r"(?i)shipped.*sans.*mono.*release")
         self.assertIn("soft keyboard", brief)
         self.assertIn("must (required)", brief)
         self.assertIn("should (recommended)", brief)
@@ -552,7 +550,6 @@ class DesignCommandTests(unittest.TestCase):
         self.assertEqual(rule["evidence"], ["wcag-1.4.3"])
         self.assertNotIn("Standard", rule["basis"])
         self.assertIn(f"Rule basis: {rule['basis']}", explanation)
-        self.assertRegex(explanation, r"Basis.*rationale.*release evidence")
         diagnostic = data["principles"]["contrast"]["measure"]
         self.assertIn(diagnostic["threshold_basis"], explanation)
         self.assertIn(diagnostic["assumes"], explanation)

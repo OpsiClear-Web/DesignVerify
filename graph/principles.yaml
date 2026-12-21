@@ -1,7 +1,7 @@
 # Each question has either a review task or a diagnostic for one observable part.
 # Measures describe supplied observations, never overall design quality.
 # Origin (figma or added) labels the catalogue grouping, not authorship of the questions, checks or evidence.
-# A null threshold means no standalone target. Release criteria come from the rules and approved plan.
+# A null threshold means no standalone target.
 
 - id: alignment
   name: Alignment
@@ -100,7 +100,7 @@
     grade: heuristic
     assumes: "Each event counts once. Time commands from activation to effect, failure or cutoff. Frames need display.refresh_hz. An interval requires independent events of one kind with a common on-time rate."
     threshold: null
-    limits: "Budgets are local. Check each kind separately; frequent kinds dominate and frames may be correlated. Release requires all planned events, using the approved case’s refresh rate. Verify actual effects and outcomes: paint callbacks establish neither command success nor hardware refresh or input lag. Timing does not reveal frustration. If sampling it during use, compare each person’s worst and final ratings with their average. Ask separately about satisfaction afterwards and recall after a stated delay."
+    limits: "Budgets are local. Check each kind separately; frequent kinds dominate and frames may be correlated. Use the display’s actual refresh rate. Verify effects and outcomes: paint callbacks establish neither command success nor hardware refresh or input lag. Timing does not reveal frustration. If sampling it during use, compare each person’s worst and final ratings with their average. Ask separately about satisfaction afterwards and recall after a stated delay."
     evidence: [frame-period, touch-latency, doherty-1982, next-paint, wilson-interval]
 
 - id: forgiveness
@@ -113,7 +113,7 @@
     statistic: proportion
     input: actions
     grade: heuristic
-    assumes: "Each logged change counts once. Concurrent cases need ordered write histories by editor and independently approved conflict units grouping coupled fields. A write still counts if later reversed."
+    assumes: "Each logged change counts once. Snapshots alone cannot establish concurrent undo. Record each editor’s writes in order and group coupled fields into the same conflict unit. A write still counts if later reversed."
     threshold: 1.0
     threshold_basis: "Local coverage target: every logged action must demonstrate its safeguard."
     limits: "Undo restores values and types; arrays are units. Shared writes require comparison without automatic overwrite, explicit resolution and reload. Confirmation needs distinct literal terms. Independently verify domain validity, history completeness, actual controls and user understanding. Snapshot equality and warning studies cannot establish these."
@@ -131,7 +131,7 @@
     grade: formal
     assumes: "One row per planned ID. More trials increase a person’s weight in the trial share and can lower their chance of an all-correct result. The interval assumes independent people with a common all-correct probability."
     threshold: null
-    limits: "Name the study and use trials.legibility. Release scores both shares against separate floors. Compare the same strings, grouping and load per reader under matched conditions; changing recruitment codes alone does not change the task. Transcription is not fluency or comprehension."
+    limits: "Name the study and use trials.legibility. Compare the same strings, grouping and load per reader under matched conditions. Transcription is not fluency or comprehension."
     evidence: [wilson-interval, govuk-benchmark]
 
 - id: predictability
@@ -146,5 +146,5 @@
     grade: formal
     assumes: "One row per planned ID. More trials increase a person’s weight in the trial share and can lower their chance of an all-correct result. The interval assumes independent people with a common all-correct probability."
     threshold: null
-    limits: "Name the study and use trials.predictability with common labels. Release scores both shares against separate floors. Match tasks, outcomes, grouping and load per person before comparing rounds. Check timestamps, prior exposure and label fairness. Distinguish what people wanted from what they predicted. Afterwards ask which expectations, if any, went unmet. A correctly predicted failure counts as agreement, not satisfaction."
+    limits: "Name the study and use trials.predictability with common labels. Match tasks, outcomes, grouping and load per person before comparing rounds. Check timestamps, prior exposure and label fairness. Distinguish what people wanted from what they predicted. Afterwards ask which expectations, if any, went unmet. A correctly predicted failure counts as agreement, not satisfaction."
     evidence: [wilson-interval, govuk-benchmark]

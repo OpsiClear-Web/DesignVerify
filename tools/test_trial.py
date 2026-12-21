@@ -1,8 +1,14 @@
+import json
 import math
 import unittest
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import measure
-from verification.trial import certify, evaluate
+from verification.observations import evaluate, validate_assignments
+from verification.scopecheck import digest
+from verification.trial import certify
 
 
 CONTEXT = dict(cohort="new readers", task="choose a label", data="catalogue")
@@ -16,21 +22,42 @@ OBSERVED = dict(context=CONTEXT, attempts=ROWS)
 
 
 class TrialTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.root = Path(directory.name).resolve()
+        log = b"Session notes: label choices"
+        (cls.root / "session").write_bytes(log)
+        cls.capture = dict(procedure="Choose a label", observed="Recorded choices", attachment="session",
+                           sha256=sha256(log).hexdigest())
+
+    def outcome(self, plan, observed):
+        row = dict(build="B1", scope="home", rule="state-recognition", method="user-test", capture_id="session")
+        spec = {"studies": {}, "outcomes": {row["rule"]: plan}}
+        validate_assignments({"home": spec}, set())
+        pin = digest({})
+        envelope = dict(row, case_sha256=pin, proof=self.capture | observed)
+        certificates = []
+        verdict = evaluate(json.dumps(envelope).encode(), row, pin, {}, spec, self.root, {}, certificates=certificates)
+        certificate, = certificates
+        return certificate, verdict["passed"]
+
     def test_one_miss_affects_the_whole_person_not_the_other_reader(self):
-        accepted = evaluate(PLAN, OBSERVED)
+        accepted = self.outcome(PLAN, OBSERVED)
         self.assertTrue(accepted[1])
-        self.assertEqual(evaluate(PLAN, dict(OBSERVED, attempts=ROWS[::-1])), accepted)
+        self.assertEqual(self.outcome(PLAN, dict(OBSERVED, attempts=ROWS[::-1])), accepted)
         for patch in ({"minimum": 0.67}, {"min_participant_success": 0.51}):
             with self.subTest(patch=patch):
-                self.assertFalse(evaluate(PLAN | patch, OBSERVED)[1])
+                self.assertFalse(self.outcome(PLAN | patch, OBSERVED)[1])
 
     def test_renaming_people_preserves_accounting_but_regrouping_misses_does_not(self):
         def attempts(people):
             assignments = {k: {"primary": p} for k, p in zip("abcdef", people)}
             rows = [dict(id=k, participant=owner["primary"], completed=k not in "ab")
                     for k, owner in assignments.items()]
-            return evaluate(dict(PLAN, assignments=assignments, min_participant_success=2/3),
-                            dict(OBSERVED, attempts=rows))
+            return self.outcome(dict(PLAN, assignments=assignments, min_participant_success=2/3),
+                                dict(OBSERVED, attempts=rows))
 
         concentrated = attempts((A, A, B, B, C, C))
         self.assertTrue(concentrated[1])
@@ -43,20 +70,20 @@ class TrialTests(unittest.TestCase):
         plan = dict(PLAN, minimum=0.8, min_participant_success=0.8, assignments=owners)
         observed = dict(OBSERVED, attempts=[dict(id=k, participant=v["primary"], completed=k != "0")
                                              for k, v in owners.items()])
-        self.assertTrue(evaluate(plan, observed)[1])
+        self.assertTrue(self.outcome(plan, observed)[1])
         for field in ("minimum", "min_participant_success"):
             with self.subTest(field=field):
-                self.assertFalse(evaluate(plan | {field: 0.8333333333333334}, observed)[1])
+                self.assertFalse(self.outcome(plan | {field: 0.8333333333333334}, observed)[1])
 
     def test_precision_and_sample_minima_are_not_per_attempt_votes(self):
         lo, hi = measure.wilson(1, 2)
-        self.assertTrue(evaluate(dict(PLAN, max_interval_width=hi - lo), OBSERVED)[1])
+        self.assertTrue(self.outcome(dict(PLAN, max_interval_width=hi - lo), OBSERVED)[1])
         with self.assertRaisesRegex(ValueError, "interval"):
-            evaluate(dict(PLAN, max_interval_width=math.nextafter(hi - lo, 0)), OBSERVED)
+            self.outcome(dict(PLAN, max_interval_width=math.nextafter(hi - lo, 0)), OBSERVED)
         for patch in ({"min_participants": 3}, {"min_attempts": 4}, {"min_attempts": True},
                       {"assignments": {}}, {"assignments": dict(PLAN["assignments"], first={"primary": A, "repeat": C})}):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
-                evaluate(PLAN | patch, OBSERVED)
+                self.outcome(PLAN | patch, OBSERVED)
 
     def test_only_the_exact_assigned_attempts_and_context_are_admissible(self):
         first, *rest = ROWS
@@ -64,11 +91,11 @@ class TrialTests(unittest.TestCase):
                      [dict(first, participant=B), *rest], [dict(first, participant=C), *rest],
                      [dict(first, completed=None), *rest], [dict(first, completed=1), *rest]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
-                evaluate(PLAN, dict(OBSERVED, attempts=rows))
+                self.outcome(PLAN, dict(OBSERVED, attempts=rows))
         for observed in ({"attempts": ROWS}, dict(OBSERVED, context=dict(CONTEXT, data="different")),
                          dict(OBSERVED, passed=True)):
             with self.subTest(observed=observed), self.assertRaises(ValueError):
-                evaluate(PLAN, observed)
+                self.outcome(PLAN, observed)
 
     def test_private_measured_answers_and_arm_codes_never_enter_the_certificate(self):
         keys = ["private-id", "second", "third"]

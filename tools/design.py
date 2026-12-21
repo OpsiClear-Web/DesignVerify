@@ -24,13 +24,12 @@ from policy import PROFILE_ISSUES, blocks_brief
 
 
 POLICY = ("Settings and recommendations are local policy, not perceptual findings. "
-          "Basis is the rationale for a rule, not its priority or release evidence. "
+          "Basis explains why a rule exists, not its priority. "
           "Remedies and options are optional tactics.")
 NOTICE = ("CSS px reference. Profile checks cover active settings, not rendered UI. "
           "FAIL or UNKNOWN blocks the brief for a must and warns for a should. REVIEW is open work. "
           "Rule measures are local protocols, not results.")
-SCOPE = ("Apply each rule's own conditions. Conditional means unconfirmed, not waived. "
-         "Selection is not release evidence or an exclusion.")
+SCOPE = "Apply each rule's own conditions. Conditional means unconfirmed; outside means the context does not match."
 SOURCES = ("Only direct rule sources and reasoning count toward its basis, not check or diagnostic sources. "
            "Flagged citations need verification; no flag does not mean independently verified.")
 
@@ -114,11 +113,8 @@ def report(args):
         if args.layout:
             layout = inspect_layout(args.layout, advice["tokens"]["target_px"], owners, certificates=layout_checks)
 
-    scope = SCOPE
-    if context.get("style") == "editorial":
-        scope += " Editorial styling still requires both shipped font families (sans and monospace) at release."
     data = {
-        "status": status, "notice": f"{POLICY} {NOTICE}", "scope": scope, "source_limits": SOURCES,
+        "status": status, "notice": f"{POLICY} {NOTICE}", "scope": SCOPE, "source_limits": SOURCES,
         "context": context, "task_defaulted": "task" not in document["context"],
         "profile": settings,
         "guidance": advice, "layout": layout, "priorities": PRIORITIES, "decisions": selected,

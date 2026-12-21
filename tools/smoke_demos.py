@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["playwright==1.56.0"]
 # ///
-"""Run uv run tools/smoke_demos.py after building the visual guide."""
+"""Run uv run tools/smoke_demos.py after building the guide pages."""
 import re
 import wave
 
@@ -12,6 +12,7 @@ from policy import LIMITS
 from smoke import GUIDE, REVIEW, ROOT, TRIAL
 
 HOME = (ROOT / "index.html").as_uri()
+DIRECTORY = (ROOT / "demos.html").as_uri()
 DEMOS = (ROOT / "examples").as_uri()
 
 
@@ -29,11 +30,103 @@ def shows(page, selector, *parts):
 
 def fits(page):
     assert page.evaluate("""minimum => document.documentElement.scrollWidth <= innerWidth &&
-        [...document.querySelectorAll('a, button, audio, summary')].every(item => {
+        [...document.querySelectorAll('a, button, input, audio, summary')].every(item => {
             const box = item.getBoundingClientRect();
             return !box.width || (box.left >= -0.5 && box.right <= innerWidth + 0.5 &&
                 Math.min(box.width, box.height) >= minimum);
         })""", LIMITS['touch_px']), (page.url, page.viewport_size)
+
+
+def navigation(page):
+    links = page.locator('.site-header a:visible')
+    expect(links).to_have_text(['DesignVerify', 'Rules', 'Examples', 'Screens', 'Journeys', 'Demos'])
+    assert links.evaluate_all('links => links.map(a => a.href)') == [
+        HOME, (ROOT / 'views/rules.html').as_uri(), GUIDE, (ROOT / 'views/screens.html').as_uri(),
+        (ROOT / 'views/journeys.html').as_uri(), DIRECTORY,
+    ], page.url
+
+
+def layout(page, selector, *, stacked):
+    fits(page)
+    boxes = page.locator(selector).evaluate_all('items => items.map(item => item.getBoundingClientRect().toJSON())')
+    assert len(boxes) >= 2
+    for first, second in zip(boxes, boxes[1:]):
+        if stacked:
+            assert first['bottom'] <= second['top'], boxes
+        else:
+            assert first['right'] <= second['left'], boxes
+
+
+def reading(page, grey, ratio, verdict):
+    expect(page.locator('#sample')).to_have_css('color', f'rgb({grey}, {grey}, {grey})')
+    expect(page.locator('#hex')).to_have_text('#' + f'{grey:02x}' * 3)
+    expect(page.locator('#ratio')).to_have_text(f'{ratio:.2f}:1')
+    shows(page, '.observation', '09:12 on white', verdict)
+
+
+def introduction(page, *, interactive):
+    page.goto(HOME)
+    navigation(page)
+    layout(page, 'h1, #contrast', stacked=False)
+    expect(page.locator('.site-header [aria-current="page"]')).to_have_text('DesignVerify')
+    expect(page.get_by_role('link', name='Find a rule', exact=True)).to_have_attribute('href', 'views/rules.html')
+    expect(page.get_by_role('link', name='Compare examples')).to_have_attribute('href', 'views/examples.html#color-contrast')
+    expect(page.locator('#minimum')).to_have_text(str(LIMITS['text_ratio']))
+    expect(page.locator('#sample')).to_have_css('background-color', 'rgb(255, 255, 255)')
+    shows(page, '#contrast', 'Original', '2.85:1', 'Ordinary text')
+    reading(page, 85, 7.46, 'Meets minimum')
+    if interactive:
+        slider = page.get_by_role('slider', name='Darken the time')
+        slider.press('Home')
+        reading(page, 153, 2.85, 'Below minimum')
+        # Adjacent grey shades straddle the ordinary-text minimum.
+        slider.fill('34')
+        reading(page, 119, 4.48, 'Below minimum')
+        slider.press('ArrowRight')
+        reading(page, 118, 4.54, 'Meets minimum')
+        slider.press('End')
+        reading(page, 0, 21, 'Meets minimum')
+        enter(page, 'main a[href="demos.html"]')
+        expect(page).to_have_url(DIRECTORY)
+    else:
+        expect(page.locator('input:visible')).to_have_count(0)
+        page.get_by_role('link', name='Glossary, style and preferences').press('Enter')
+        expect(page).to_have_url(DIRECTORY + '#tools')
+        expect(page.get_by_role('heading', name='Design tools')).to_be_in_viewport()
+    navigation(page)
+    expect(page.locator('.site-header [aria-current="page"]')).to_have_text('Demos')
+    expect(page.get_by_role('navigation', name='Practice tasks').get_by_role('link')).to_have_count(4)
+    tools = page.get_by_role('navigation', name='Design tools')
+    for tool in ('language', 'style', 'preferences'):
+        expect(tools.get_by_role('link', name=f'Design {tool}')).to_have_attribute('href', f'examples/{tool}.html')
+    layout(page, '.destinations a', stacked=False)
+
+
+def tool_resets(page):
+    enter(page, 'a[href="examples/style.html"]')
+    tokens = page.locator('#tokens')
+    initial = tokens.inner_text()
+    enter(page, '#compare')
+    page.locator('#palette').select_option('night')
+    pinned = page.locator('#reference .ticket')
+    expect(pinned).to_be_visible()
+    expect(tokens).not_to_have_text(initial)
+    enter(page, '#reset-style')
+    expect(pinned).to_have_count(0)
+    expect(tokens).to_have_text(initial)
+
+    enter(page, '#preferences')
+    task, brief = page.locator('#task'), page.locator('#brief')
+    task.fill('Compare fares')
+    expect(brief).to_have_value(re.compile('Compare fares'))
+    brief.fill('Show totals including fees.')
+    task.fill('Compare return fares')
+    expect(brief).to_have_value('Show totals including fees.')
+    page.once('dialog', lambda dialog: dialog.accept())
+    enter(page, '#reset-brief')
+    expect(task).to_have_value('')
+    expect(brief).to_have_value('')
+    enter(page, 'a[href="../demos.html"]')
 
 
 def rail(page):
@@ -161,6 +254,7 @@ def editors(page):
         ('b', '#o2', '#o2-i3', '#o2-i2', 'aside ul li'),
     ):
         enter(page, f'a[href*="route-{route}.html"]')
+        navigation(page)
         unfinished(page)
         saved = page.locator(rows + ':visible')
         enter(page, source, wrong, '#connect')
@@ -186,6 +280,7 @@ def editors(page):
     trial = TRIAL + '?from=shape-edge-direction'
     expect(page).to_have_url(trial + '#practice')
     expect(page).to_have_title(re.compile('DesignVerify'))
+    navigation(page)
     page.keyboard.press('Tab')
     page.keyboard.press('Enter')
     expect(page.locator('main')).to_be_focused()
@@ -229,14 +324,14 @@ def main():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel='chrome', headless=True)
         plain = browser.new_page(offline=True, java_script_enabled=False)
-        plain.goto(HOME)
-        fits(plain)
+        introduction(plain, interactive=False)
         for product, anchor in [('rail', 'journey'), ('shop', 'shop-journey'), ('studio', 'studio-journey')]:
             enter(plain, f'a[href="examples/{product}.html"]')
             fits(plain)
             expect(plain.locator('button:visible, input:visible')).to_have_count(0)
             expect(plain.locator('[data-return]:visible')).to_have_attribute('href', '../views/examples.html#' + anchor)
             plain.get_by_role('link', name='Demos', exact=True).press('Enter')
+            expect(plain).to_have_url(DIRECTORY)
         plain.close()
 
         errors = []
@@ -244,24 +339,34 @@ def main():
         page.set_default_timeout(3000)
         page.on('pageerror', lambda error: errors.append(error))
         page.on('request', lambda r: errors.append(r.url) if not r.url.startswith(('file:', 'blob:', 'data:')) else None)
-        page.goto(HOME)
+        introduction(page, interactive=True)
+        tool_resets(page)
         desktop = page.viewport_size
         phone = {'width': 320, 'height': 720}
         page.set_viewport_size(phone)
+        layout(page, '.destinations a', stacked=True)
+        page.get_by_role('link', name='DesignVerify', exact=True).press('Enter')
+        expect(page).to_have_url(HOME)
+        layout(page, 'h1, #contrast', stacked=True)
+        page.get_by_role('slider', name='Darken the time').press('Home')
+        reading(page, 153, 2.85, 'Below minimum')
         fits(page)
-        expect(page.locator('a[href="views/examples.html"]:visible').first).to_be_visible()
+        page.get_by_role('link', name='Demos', exact=True).press('Enter')
+        expect(page).to_have_url(DIRECTORY)
         for product, run in [('rail', rail), ('shop', shop), ('studio', studio)]:
             enter(page, f'a[href="examples/{product}.html"]')
+            navigation(page)
             page.set_viewport_size(desktop)
             fits(page)
             page.set_viewport_size(phone)
             fits(page)
             run(page)
             page.get_by_role('link', name='Demos', exact=True).press('Enter')
-            expect(page).to_have_url(HOME)
+            expect(page).to_have_url(DIRECTORY)
         enter(page, 'a[href="examples/counterexample.html"]')
+        navigation(page)
         fits(page)
-        page.get_by_role('link', name='Visual guide', exact=True).press('Enter')
+        page.get_by_role('link', name='Examples', exact=True).press('Enter')
         expect(page).to_have_url(re.compile('^' + re.escape(GUIDE) + '(#|$)'))
         page.emulate_media(forced_colors='active')
         for anchor, demo in [('shop-state-duplicate-submission', 'shop'), ('shape-edge-direction', 'counterexample')]:
@@ -274,6 +379,12 @@ def main():
             expect(page).to_have_url(GUIDE + '#' + anchor)
             expect(page.locator('#' + anchor + ' h2')).to_be_in_viewport()
 
+        origin = '?from=shape-edge-direction&product=rail'
+        page.goto(DEMOS + '/counterexample.html' + origin)
+        enter(page, 'a[href*="route-a.html"]', 'a[href*="trial-x.html"]')
+        expect(page).to_have_url(TRIAL + origin + '#practice')
+        expect(page.locator('[data-return]')).to_have_attribute(
+            'href', '../views/examples.html?product=rail#shape-edge-direction')
         for source in ('https%3A%2F%2Fexample.invalid', 'state-offline%23extra', 'state-offline&from=shop-journey'):
             page.goto(DEMOS + '/rail.html?from=' + source)
             expect(page.locator('[data-return]:visible')).to_have_attribute('href', '../views/examples.html#journey')

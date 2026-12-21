@@ -8,22 +8,22 @@
 <style>
   :root {
     color-scheme: dark;
-    --canvas: #111216; --group: #181A20; --card: #1F222A; --selected: #262B36;
-    --ink: #E6EAF0; --border: #727B8D; --focus: #A8EAFF; --route: #8DE4C5;
-    --detail: #B6BFCE; --rule: #474F5D;
-    --unit: 4px; --small: 8px; --pad: 12px; --inset: 16px; --gap: 24px; --hit: 44px;
-    --line: 1px; --ring: 2px; --corner: 12px; --control: 8px;
-    --face: Inter, system-ui, sans-serif;
+    --canvas: #0a0d0e; --group: #121718; --card: #1a1f20; --selected: #253031;
+    --ink: #fff; --border: #798789; --focus: #d2e5e6; --route: #bdeddc;
+    --detail: #afbabb; --rule: #474f50;
+    --unit: 4px; --small: 8px; --pad: 12px; --inset: 16px; --gap: 24px; --hit: 48px;
+    --line: 1px; --ring: 2px; --corner: 6px; --control: 2px;
+    --face: var(--site-font);
     --body: 400 .875rem/1.43 var(--face); --title: 700 1rem/1.5 var(--face);
-    --heading: 600 1.25rem/1.4 var(--face); --eyebrow: 600 .75rem/1.5 var(--face);
+    --heading: 700 1.25rem/1.4 var(--face); --eyebrow: 700 .75rem/1.333 var(--face);
     --motion-quick: 180ms; --motion-enter: ease-out;
   }
   * { box-sizing: border-box }
   body {
-    margin: 0; padding: 0 var(--pad) var(--gap);
+    margin: 0; padding-bottom: var(--gap);
     background: var(--canvas); color: var(--ink); font: var(--body); overflow-wrap: anywhere;
   }
-  body > .demo-head, main { max-inline-size: 70rem; margin-inline: auto }
+  .mapping-links, main { width: min(70rem, 100% - 2 * var(--pad)); margin-inline: auto }
   main { padding-top: var(--gap); font-variant-numeric: tabular-nums }
   main header, h1, .split, .actions, .exercise { display: flex; gap: var(--small); align-items: center; flex-wrap: wrap }
   main header, .split { justify-content: space-between }
@@ -81,7 +81,7 @@
   tr.current > * { background: var(--selected) }
   tr.current th { border-left: var(--unit) solid var(--route); padding-left: var(--pad) }
   td:has(button[aria-pressed=true]) { outline: var(--ring) solid var(--route); outline-offset: calc(-1 * var(--ring)) }
-  td.linked { background: var(--card); font-weight: 600 }
+  td.linked { background: var(--card); font-weight: 700 }
   .narrow { display: none }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
   button {
@@ -99,7 +99,7 @@
   #connect:enabled:not(:active) { color: var(--canvas); background: var(--route); border-color: var(--route); font-weight: 600 }
   button:disabled { cursor: default; border-style: dashed; color: var(--detail); background: var(--group) }
   #cancel { flex-wrap: wrap }
-  kbd { color: inherit; font: .8125rem/1.4 ui-monospace, monospace }
+  kbd { color: inherit; font: .8125rem/1.4 var(--site-mono) }
   [hidden] { display: none }
   @media (max-width: 64rem) {
     .desk { grid-template-columns: minmax(0, 1fr) }
@@ -124,13 +124,19 @@
   }
 </style>
 <noscript><style>.desk { display: none }</style></noscript>
-<header class="demo-head">
-  <a class="skip" href="#main">Skip to main content</a>
-  <nav class="demo-nav" aria-label="Site">
-    <span class="demo-brand">DesignVerify</span>
-    <a href="../index.html">Demos</a>
-    <a href="../views/examples.html">Visual guide</a>
-  </nav>
+<link rel="stylesheet" href="../site.css">
+<a class="site-skip" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="../index.html">DesignVerify</a>
+    <nav class="site-links" aria-label="Main">
+      <a href="../views/rules.html">Rules</a>
+      <a href="../views/examples.html">Examples</a>
+      <a href="../views/screens.html">Screens</a>
+      <a href="../views/journeys.html">Journeys</a>
+      <a href="../demos.html">Demos</a>
+    </nav>
+  </div>
 </header>
 <main id="main" tabindex="-1">
   <header>
@@ -179,8 +185,8 @@
     </aside>
   </div>
 </main>
-<footer class="demo-head">
-  <nav class="demo-nav" aria-label="More field mapping">
+<footer class="mapping-links">
+  <nav aria-label="More field mapping">
     <a data-practice href="counterexample.html">Static example</a>
     <a data-practice href="route-a.html">Route A: cards</a>
     <a data-practice href="trial-x.html#practice">Swap practice</a>

@@ -875,6 +875,12 @@ def predictability(layout, profile):
 
 MEASURES = {f.__name__: f for f in (proximity, contrast, feedback, forgiveness, legibility, predictability)}
 
+# One mapping for diagnostic rule links and the evidence recomputed from raw observations.
+TRIALS = {"type-glyph-distinct": "legibility", "state-action-labels": "predictability"}
+TIMING = {"time-command-speed": {"command"}, "time-direct-manipulation": {"frame", "input"}}
+INVENTORIES = {"color-contrast": "items", "state-undo-over-confirm": "actions"}
+MEASURED = frozenset((*TRIALS, *TIMING, *INVENTORIES))
+
 
 # ------------------------------------------------- descriptive task study
 _TASK_OUTCOMES = ("unaided", "assisted", "delegated", "failed", "abandoned", "unobserved")
@@ -975,15 +981,13 @@ def score_layout(layout, profile, *, action_findings=None):
 
 
 def _rule_links():
-    from verification import observations
-
-    inventory = {key: rid for rid, key in observations._INVENTORIES.items()}
+    inventory = {key: rid for rid, key in INVENTORIES.items()}
     return {
         "contrast": inventory["items"],
         "forgiveness": inventory["actions"],
         "feedback": "; ".join(f"{rid} (requires {' + '.join(sorted(kinds))})"
-                              for rid, kinds in observations.TIMING.items()),
-        **{series: rid for rid, series in observations.TRIALS.items()},
+                              for rid, kinds in TIMING.items()),
+        **{series: rid for rid, series in TRIALS.items()},
     }
 
 

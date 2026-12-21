@@ -2,7 +2,9 @@
 
 [DesignVerify](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md)
 
-Use this workflow to decide whether a **specific build** can ship. Context selections, recommendations, examples and profile checks are not evidence about the shipped product. They never exclude rules, grant exceptions or clear manual reviews.
+This is the **optional advanced workflow** for teams making a documented decision about a specific build. Routine commands — [guide and explain](guide.md#use-the-visual-guide) and [check](measurements.md#inspect-one-page) — require no approval, repeat collection or retention plan. Their output cannot exclude rules, grant exceptions, clear reviews or replace evidence about the shipped product.
+
+**A release decision always requires two independent runs.** Inventory at least one high-risk case. One collector covers every case; a second covers every high-risk case plus any other scopes explicitly selected in the approved plan. Keep the accepted receipt and account for evidence disposal. Acceptance records a decision under this policy, not certification.
 
 | Step | What to produce |
 | --- | --- |
@@ -22,7 +24,7 @@ lean --short-version
 uv run tools/build.py product --strict
 ```
 
-Inspect the [profile report](../views/profile-report.md), [checklist](../views/checklist.md) and [source limitations](../views/evidence.md). Use `--profile product` with `measure.py` and [release.py](../tools/release.py). Strict builds and both release modes check the catalog, [linked theorems](guide.md#what-lean-proves) and finite agreement cases for this profile. A missing or mismatched compiler, failed proof or disagreement stops verification.
+Inspect the [profile report](../views/profile-report.md), [rules and check methods](../views/rules.md) and [source limitations](../views/evidence.md). Use `--profile product` with `measure.py` and [release.py](../tools/release.py). Strict builds and both release modes check the catalog, [linked theorems](guide.md#what-lean-proves) and finite agreement cases for this profile. Both release modes additionally check agreement on evidence sufficiency and exception policy. A missing or mismatched compiler, failed proof or disagreement stops verification.
 
 **Who can approve?** CI must protect the verifier, graph, profile, inventory, plan, approval record and previous receipt from submitters. Authenticate the `implementer`, two independent `collector`s and all `reviewer`s. Neither collector nor the implementer may review either run or approve the plan or disposals. Reviewers may repeat. The gate normalizes identities (NFKC, whitespace removal, case folding) but cannot detect aliases.
 
@@ -129,12 +131,12 @@ uv run tools/release.py --digests --profile product --inventory inventory.json >
 
 Read `catalog.json` → `rules` before approving the plan:
 
-- **Proof:** choose by `basis` (`measured` or `attested`) and `method`, never by theorem list or `via`. `metric` describes what to observe, not a measurement or a pass threshold.
-- **Rationale:** `rule_basis` identifies a heuristic, study or local choice. `direct_sources` lists only the rule’s own citations (`[]` if none). Review the full `sources` list, which also includes citations from checks and principle diagnostics.
-- **Limits:** `model` gives the conditional property (`claim`), inputs and assumptions (`assumes`), check or record format (`via`) and unresolved questions (`open`). `model_theorems` lists identifiers from the rule’s `proofs`. Compare the [matrix](../views/matrix.md) with the actual evidence.
+- **Evidence to collect:** read `required_evidence` for each rule. Choose the [artifact format](#rule-and-scenario-evidence) by `basis` (`measured` or `attested`) and `method`, never by theorem list or `via`. `metric` describes what to observe, not a measurement or a pass threshold.
+- **Rationale:** `rule_basis` is the support labelled `basis` in ordinary guidance, e.g. a heuristic, study or local choice. `direct_sources` lists only the rule’s own citations (`[]` if none). Review the full `sources` list, which also includes citations from checks and principle diagnostics.
+- **Limits:** where a [rule](../views/rules.md) has a `model`, read the conditional property (`claim`), inputs and assumptions (`assumes`), check or record format (`via`) and unresolved questions (`open`). `model_theorems` lists the linked identifiers. Without a model, `model` is omitted and `model_theorems` is `[]`. Evidence is still required: for example, `time-command-speed` needs [raw command events and outcomes](measurements.md#timing).
 - **Scope:** `design_scope` comes from the [design decision](../graph/decisions.yaml). It is `universal` or names a platform (`platform:mobile`), style (`style:utility`), feature (`graph`), input (`pointer`) or audience (`professional`). This guides approval only. A mismatch never implies an exclusion. Consider each rule’s preconditions per case, even for universal rules.
 
-**Policy changes:** edits to the graph (including `model` and `proofs`), Lean model or verifier change `policy_sha256` even with unchanged product behaviour. Regenerate the catalog. Review `time-choreography` (review) and `depth-effects` (visual) in every case, along with the motion and interruption checks. Recheck source approvals, obtain an approved [policy migration](#5-review-the-previous-release) for an existing baseline, reapprove the plan before collection and use the new policy pin in both fresh runs. Never edit old pins or restart history.
+**Policy changes:** changes to the resolved graph (including `model` and `proofs`), profile, limits, Lean model or pinned verifier can change `policy_sha256` even with unchanged product behaviour. Regenerate the catalog and compare the actual pins. Recheck source approvals. If the policy changed and there is an existing baseline, obtain an approved [policy migration](#5-review-the-previous-release). Reapprove the plan before collection and use the current pin in both fresh runs. Never edit old pins or restart history.
 
 ## 2. Approve the plan
 
@@ -142,7 +144,7 @@ Independently approve `plan.json` before testing: `{product, profile, inventory_
 
 - `privacy`: `{reviewer, purpose, retain_until}`. Set the shortest justified retention period covering both captures and the decision. Use synthetic data or redact **before capture**, including URLs, pixels, free text and attachments. Keep personal identifiers out of evidence and receipts.
 - `sources`: required evidence IDs → `{sha256, reviewer, reviewed, expires}`. Check the claim and scope before using the digest from `catalog.json` → `sources`. Recheck on change or expiry.
-- `repeat`: array of distinct scope names including **every high-risk case**. Only these scopes get a second run.
+- `repeat`: nonempty array of distinct scope names including **every high-risk case** and any additional cases chosen for independent repetition. The second collector covers exactly this set.
 - `shared_exclusions`: adopted rule ID → `{scopes, reason, reviewer, expires}`. Use `{}` if none. Each `scopes` array needs at least two distinct names, no wildcards or overlap with local exclusions or exceptions.
 
 ### Rules per scope
@@ -155,11 +157,11 @@ Independently approve `plan.json` before testing: `{product, profile, inventory_
 - `studies`: each applicable measured series (`legibility`, `predictability`) → the common fields below **plus** `study` (protocol ID) and `truth` (trial ID → approved nonblank literal, e.g. `{"t1":"Il1"}`).
 - `outcomes`: each applicable attested `user-test` rule ID → the common fields **plus** `min_attempts` (integer ≥ `min_participants`).
 
-**Optional traces:** in `plan.scopes[scope].traces`, put a [typed plan](measurements.md#check-typed-observations) in the same shape as `PLAN.json`: applicable rule ID → sample ID → plan row. Only `attested` rules with method `auto`, `visual` or `review` and a matching non-`trials` [row format](measurements.md#row-formats) qualify. Keep ordinary `assertions` for applicable `attested` `auto` rules, including `time-motion` and `time-interruption`. Omit `traces` if unused. Once approved, each check is required in [every run covering that case](#rule-and-scenario-evidence).
+**Optional traces:** in `plan.scopes[scope].traces`, put a [typed plan](measurements.md#check-typed-observations) in the same shape as `PLAN.json`: applicable rule ID → sample ID → plan row. Only `attested` rules with method `auto`, `visual` or `review` and a model registered for a matching [row format](measurements.md#row-formats) qualify. Keep ordinary `assertions` for applicable `attested` `auto` rules, including `time-motion` and `time-interruption`. Omit `traces` if unused. Once approved, each check is required in [every run covering that case](#rule-and-scenario-evidence).
 
 ### User tests
 
-Every applicable `user-test` needs a preapproved protocol, a capture and review in each required run. Collect repeated scopes independently. Use `studies` for literal answers (`type-glyph-distinct`, `state-action-labels`) and `outcomes` for attested completion, including `shape-edge-direction` even when collecting graph routes. Standalone accounting cannot replace a capture. A `trials` model does not make a visual or review check a user test.
+Every applicable `user-test` needs a preapproved protocol, a capture and review in each required run. Collect repeated scopes independently. Use `studies` for [literal answers](measurements.md#trials) (`type-glyph-distinct`, `state-action-labels`) and `outcomes` for attested completion, including `shape-edge-direction` even when collecting graph routes. Neither a theorem nor a standalone measurement replaces a capture.
 
 **Common user-test fields:** `{cohort, task, data, minimum, min_participant_success, min_participants, max_interval_width, margin, assignments}`.
 
@@ -274,7 +276,7 @@ For browser cases, `browser.elements` maps exactly the expected contrast IDs to 
 
 Use a stable page at the exact URL. Closed author roots, cross-origin, `srcdoc` or transformed frames, `contenteditable`, popups, workers, WebSockets, further navigation or unfinished requests are unsupported.
 
-For each case and run, give [capture.py](../tools/capture.py) a fresh empty directory. Set `URL` to the approved document URL, `CAPTURE_ID` to the ID of this run and `PLAN_SHA256` to the approved plan digest. For the primary example:
+For each case and run, give [capture.py](../tools/capture.py) a fresh empty directory. This is an approved browser capture, not `designverify check`: it requires the inventory, delivery pins and plan digest. Set `URL` to the approved document URL, `CAPTURE_ID` to the ID of this run and `PLAN_SHA256` to the approved plan digest. For the primary example:
 
 ```sh
 uv run tools/capture.py inventory.json editor/actions "$URL" run/captures/actions \
@@ -339,7 +341,7 @@ Choose `proof` by **basis first**, then method. A reviewer’s **FAIL** cannot b
 
 **Reuse only build-wide checks.** If all applicable scopes have identical `color-tokens` assertions, one whole-build observation may replace their rows per run. Use `scope: "@build"` in row and artifact and the catalog’s `build_rules["color-tokens"]` as `case_sha256`. Never share UI captures across cases or runs.
 
-Point `--fonts` at the shipped files, not substitutes. In `fonts.sans.assets` and `fonts.mono.assets`, map each numeric weight to `{file, sha256}` using a basename. The default uses static Latin WOFFs from `package/files/` in `@fontsource/inter@5.3.2` and `@fontsource/jetbrains-mono@5.3.1`. Release verifies bytes, metrics and sampled stems once per release, not per screen. Still inspect rendering and fallback.
+Point `--fonts` at the shipped files, not substitutes. **Both sans and monospace families are required at release, even for an editorial design.** In `fonts.sans.assets` and `fonts.mono.assets`, map each numeric weight to `{file, sha256}` using a basename. The default uses static Latin WOFFs from `package/files/` in `@fontsource/inter@5.3.2` and `@fontsource/jetbrains-mono@5.3.1`. Release verifies bytes, metrics and sampled stems once per release, not per screen. Still inspect rendering and fallback.
 
 `run.scenarios` maps exactly the applicable scenario IDs to `{artifact, sha256, reviewer}`. Each artifact contains `{build, capture_id, scope, case_sha256, scenario, procedure, observed, attachment, sha256, result}`. Bind it to the assigned case, use the scenario ID, pin the supporting attachment and record the combined result. Only `PASS` clears the scenario.
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, time, timezone
+from datetime import date, datetime, time, timezone
 from hashlib import sha256
 from itertools import chain
 from pathlib import Path
@@ -19,11 +19,11 @@ sys.dont_write_bytecode = True
 import build
 import formal_release
 from decisions import load_decisions
-from measure import number, parse_json
+from measure import INVENTORIES, MEASURED, TIMING, TRIALS, number, parse_json
 from policy import LIMITS
 from verification import continuity, workflow
 from verification.observations import (
-    MEASURED, TRIALS, artifact, browser_contrast, evaluate, pinned, protocol_digest,
+    artifact, browser_contrast, evaluate, pinned, protocol_digest,
     required_score, validate_assertions, validate_assignments, validate_expectations,
 )
 from verification.runtime import verify_runtime
@@ -35,7 +35,7 @@ from verification.scopecheck import (
 
 
 VERIFIER = (
-    "tools/build.py", "tools/capture.py", "tools/decisions.py", "tools/design.py",
+    "tools/build.py", "tools/capture.py", "tools/decisions.py", "tools/rulebook.py",
     "tools/formal_release.py", "tools/measure.py", "tools/policy.py", "tools/release.py",
     "tools/verification/__init__.py", "tools/verification/continuity.py", "tools/verification/fontcheck.py",
     "tools/verification/graphcheck.py", "tools/verification/observations.py", "tools/verification/runtime.py",
@@ -48,7 +48,26 @@ def build_case(build_id):
     return digest({"build": build_id, "rule": "color-tokens"})
 
 
-def digests(catalog, decisions=()):
+def _required_evidence(rid, method):
+    """The raw measurement or attestation required regardless of any optional model."""
+    if series := TRIALS.get(rid):
+        return f"Raw {series} trials (literal answers or null)"
+    if kinds := TIMING.get(rid):
+        outcomes = " with outcomes" if "command" in kinds else ""
+        return f"Raw {' and '.join(sorted(kinds))} events{outcomes}"
+    inventory = INVENTORIES.get(rid)
+    if inventory == "actions":
+        return "Raw before/after states and safeguard records"
+    if inventory == "items":
+        return "Raw contrast items for native cases, browser capture only for web"
+    if method == "auto":
+        return "External assertions against approved values"
+    if method == "user-test":
+        return "Completion per assigned attempt and a reviewed attachment"
+    return "Procedure, observations and a reviewed attachment"
+
+
+def digests(catalog, decisions=(), *, details=False):
     from formal import SOURCES
 
     _, _, principles, evidence, checks, rules = catalog
@@ -61,8 +80,14 @@ def digests(catalog, decisions=()):
         sources.update(checks[method].get("evidence", ()))
         for pid in rule["principles"]:
             sources.update(principles[pid].get("measure", {}).get("evidence", ()))
-        live[rid] = {"level": rule["level"], "method": method, "sources": sorted(sources),
-                     "basis": "measured" if rid in MEASURED else "attested", "model": rule.get("model")}
+        entry = live[rid] = {"level": rule["level"], "method": method, "sources": sorted(sources),
+                             "basis": "measured" if rid in MEASURED else "attested"}
+        if "model" in rule:
+            entry["model"] = rule["model"]
+        if details:
+            entry.update(metric=rule["metric"], rule_basis=build.basis(rule, evidence),
+                         direct_sources=rule.get("evidence", []), model_theorems=rule.get("proofs", []),
+                         required_evidence=_required_evidence(rid, method))
     for decision in decisions:
         for rid in decision["rules"]:
             live[rid]["design_scope"] = decision.get("when", "universal")
@@ -423,12 +448,49 @@ def decide(args, catalog, today, *, decisions=(), certificates=None):
     return report
 
 
+def _evidence_cases(rules):
+    """Compare the actual exception guard and evidence decisions with Lean in both release modes."""
+    from formal_cases import _bool
+
+    today = date(2026, 1, 1)
+    approval = dict(reason="documented deviation", reviewer="reviewer", expires=today.isoformat())
+    inventory = {"case": {"expected": dict(items={}, actions={}, events={})}}
+    for rid in ("space-grid", "shape-anchor-inset"):
+        level = rules[rid]["level"]
+        key = "case", rid
+        catalog = {rid: dict(level=level, method=rules[rid]["check"])}
+        base = dict(exclude={}, exceptions={}, studies={}, outcomes={}, assertions={rid: {"met": True}})
+        for requested in (False, True):
+            spec = dict(base, exceptions={rid: approval}) if requested else base
+            try:
+                applicable = applicability({"case": spec}, inventory, catalog, today)
+            except ValueError as exc:
+                if not (requested and level == "must" and "cannot waive a must" in str(exc)):
+                    raise
+                # Compare both Lean flags to the validated unwaived must. Never assess a forged approval.
+                spec = base
+            else:
+                if key not in applicable or (requested and level == "must"):
+                    raise ValueError(f"{rid}: obligation dropped or must exception accepted")
+            for evidence, reviewer, passed in (
+                ("missing", None, None), ("invalid", "PASS", None), ("invalid", "FAIL", None),
+                ("passed", "PASS", True), ("failed", "PASS", False),
+                ("failed", "FAIL", True), ("failed", "FAIL", False),
+            ):
+                row = None if reviewer is None else {"result": reviewer}
+                verdict = None if passed is None else {"score": None}
+                errors = []
+                status = assess(key, spec, row, passed, verdict, errors)
+                ok = status in ("PASS", "EXCEPTION") and not errors
+                yield f"sufficient .{level} .{evidence} {_bool(requested)}", _bool(ok)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("plan", nargs="?", type=Path)
     parser.add_argument("run", nargs="?", type=Path)
     parser.add_argument("--profile", default="default")
-    parser.add_argument("--digests", action="store_true", help="list current policy, source digests and adopted rules")
+    parser.add_argument("--digests", action="store_true", help="list policy and source digests, rules and required evidence")
     parser.add_argument("--inventory", type=Path, help="independently approved build manifest")
     parser.add_argument("--approval", type=Path, help="trusted dated plan approval and disposal records")
     parser.add_argument("--approval-sha256", help="approval pin provided independently by trusted CI/reviewer")
@@ -451,27 +513,25 @@ def main():
                     "--build ID --run-sha256 HEX --fonts DIR")
 
         import formal
+        from formal_cases import _examples
+
         catalog = build.catalog(args.profile)
-        _, _, _, evidence, _, rules = catalog
+        profile, _, _, _, _, rules = catalog
         decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+        certificates = []
+        if not args.digests:
+            from verification.fontcheck import verify_fonts
+            verify_fonts(profile, args.fonts)
+            report = decide(args, catalog, datetime.now(timezone.utc), decisions=decisions, certificates=certificates)
+
+        formal.verify(rules, decisions, profile, certificates=chain(_examples(_evidence_cases(rules)), certificates))
         if args.digests:
-            formal.verify(rules, decisions, catalog[0])
-            report = digests(catalog, decisions)
-            for rid, entry in report["rules"].items():
-                rule = rules[rid]
-                entry.update(metric=rule["metric"], rule_basis=build.basis(rule, evidence),
-                             direct_sources=rule.get("evidence", []), model_theorems=rule.get("proofs", []))
+            report = digests(catalog, decisions, details=True)
             if args.inventory is not None:
                 data = args.inventory.read_bytes()
                 inventory = parse_json(data)
                 report.update(inventory_sha256=sha256(data).hexdigest(), cases=inventory_cases(inventory),
                               build_rules={"color-tokens": build_case(inventory["build"])})
-        else:
-            from verification.fontcheck import verify_fonts
-            verify_fonts(catalog[0], args.fonts)
-            certificates = []
-            report = decide(args, catalog, datetime.now(timezone.utc), decisions=decisions, certificates=certificates)
-            formal.verify(rules, decisions, catalog[0], certificates=certificates)
     except (ImportError, OSError, ValueError, OverflowError, RuntimeError, yaml.YAMLError) as exc:
         if report is None or args.digests:
             report = {"coverage": continuity.coverage(()), "findings": [], "comparisons": [], "errors": []}

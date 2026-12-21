@@ -1,14 +1,13 @@
 """Bind planned samples to their observations using only registered projection checks."""
-from formal_release import _example
+from formal import example
 from measure import nonblank
 from . import timing
 from .scopecheck import require
 from .trace_sets import CHECKS as _SETS, KEEP_ALL, VISIBLE_ALL, help_pairs
 from .trace_steps import CHECKS as _STEPS, COUNT_BOUNDS, UNSIGNED_RANGES
-from .trial import CHECKS as _TRIALS
 
 
-CHECKS = _SETS | _STEPS | _TRIALS
+CHECKS = _SETS | _STEPS
 THEOREMS = {via: proof for via, (proof, _) in CHECKS.items()}
 
 
@@ -53,7 +52,7 @@ def check(rid, via, plan, observed, certificates):
             for term, passed in _comparisons(rid, via, expected, actual):
                 satisfied &= passed
                 if examples is not None:
-                    examples.append(_example(term, passed))
+                    examples.append(example(term, passed))
         except (ArithmeticError, LookupError, TypeError, ValueError) as exc:
             raise ValueError(f"{rid} sample {sample!r}: {exc}") from exc
     if examples is not None:

@@ -3,7 +3,6 @@ from collections import defaultdict
 from fractions import Fraction
 
 import measure
-from .scopecheck import record
 
 
 _FIELDS = {"legibility": ("expected", "observed"), "predictability": ("observed", "expected")}
@@ -78,23 +77,7 @@ def _accounting(plan, rows, arm, counts, series, passed):
 def certify(plan, rows, arm, counts, certificates=None, *, series=None):
     """Bind validated mandatory evidence for the current release arm."""
     if certificates is not None:
-        from formal_release import _example
+        from formal import example
 
         passed = _passes(plan, counts)
-        certificates.append(_example(_accounting(plan, rows, arm, counts, series, passed), passed))
-
-
-def evaluate(plan, observed):
-    """Standalone projections use a single primary, attested outcome protocol."""
-    from .observations import _attempts, _outcome
-
-    _outcome("trials", {"trials": plan})
-    if any(owners.keys() != {"primary"} for owners in plan["assignments"].values()):
-        raise ValueError("standalone trials require primary-only assignments")
-    record(observed, "trials", "", "context attempts")
-    _, counts = _attempts(observed, plan, "primary")
-    _, passed = score(plan, counts)
-    return _accounting(plan, observed["attempts"], "primary", counts, None, passed), passed
-
-
-CHECKS = {"trials": ("trial_accounting_exact", evaluate)}
+        certificates.append(example(_accounting(plan, rows, arm, counts, series, passed), passed))

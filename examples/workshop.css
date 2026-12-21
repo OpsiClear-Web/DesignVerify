@@ -1,0 +1,159 @@
+html { scroll-padding-block: .5rem; }
+.workshop {
+  margin: 0;
+  color: var(--site-copy);
+  background: var(--site-paper);
+  font: 1rem/1.5 var(--site-font);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+:where(.workshop, .workshop *), .workshop main *::before, .workshop main *::after { box-sizing: border-box; }
+.workshop [hidden] { display: none !important; }
+.workshop main {
+  width: min(var(--site-width), 100% - 2 * var(--site-gutter));
+  margin-inline: auto;
+  padding-block: 96px;
+}
+.workshop :where(h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset, pre) { margin: 0; }
+.workshop :where(h1, h2, h3) {
+  color: var(--site-ink);
+  font-weight: 900;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.workshop h1 { font-size: clamp(2.5rem, 5.2vw, 4.5rem); line-height: 1.1; }
+.workshop h2 { font-size: 1.75rem; line-height: 1.143; }
+.workshop h3 { font-size: 1rem; font-weight: 700; letter-spacing: normal; }
+.intro { max-width: 42rem; margin-bottom: 56px; }
+.intro h1 + p {
+  margin-top: 40px;
+  color: var(--site-muted);
+  font-size: 1.125rem;
+  line-height: 1.5556;
+  text-wrap: pretty;
+}
+.note { color: var(--site-muted); text-wrap: pretty; }
+.status { font-weight: 700; }
+.eyebrow {
+  color: var(--site-muted);
+  font-size: .75rem;
+  line-height: 1.333;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.workspace, .field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 48px;
+}
+.field-pair { gap: 16px; }
+.stack, .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+}
+.field { gap: 8px; }
+.row, .actions, .reading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.row { justify-content: space-between; gap: 8px 16px; }
+.reading {
+  margin-top: 80px;
+  border-top: 1px solid var(--site-line);
+  padding-top: 32px;
+  gap: 0 32px;
+}
+.reading strong { margin-inline-end: auto; }
+
+.workshop main :where(a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: max(44px, 2.75rem);
+  max-width: 100%;
+  color: var(--site-ink);
+  font-weight: 700;
+  text-underline-offset: .25em;
+}
+.workshop main a:is(:hover, :active) { color: var(--site-accent); text-decoration-thickness: 2px; }
+.workshop :where(fieldset, legend) { min-width: 0; padding: 0; border: 0; }
+.workshop :where(legend, .field > label) { font-weight: 700; }
+.workshop :where(button, input, select, textarea) {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  font: inherit;
+  accent-color: var(--site-ink);
+}
+.workshop :where(button, select, input:not([type="checkbox"], [type="radio"], [type="range"]), textarea) {
+  min-height: max(48px, 2.75rem);
+  padding: 8px 12px;
+  border: 1px solid var(--site-muted);
+  border-radius: 2px;
+  background: var(--site-paper);
+}
+.workshop :where(select, input:not([type="checkbox"], [type="radio"]), textarea) { width: 100%; }
+.workshop :where(input[type="radio"], input[type="checkbox"]) { flex: none; width: 1.125rem; height: 1.125rem; }
+.workshop :where(label:has(input[type="checkbox"], input[type="radio"])) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: max(44px, 2.75rem);
+  cursor: pointer;
+}
+.workshop :where(button, input[type="range"], select) { cursor: pointer; }
+.workshop input[type="range"] { min-height: 44px; }
+.workshop textarea { resize: vertical; }
+.workshop button {
+  padding-inline: 16px;
+  color: var(--site-ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.workshop button.primary {
+  padding-inline: 24px;
+  background: var(--site-ink);
+  border-color: var(--site-ink);
+  color: var(--site-paper);
+  font-size: .75rem;
+  line-height: 1.333;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.workshop button:enabled:is(:hover, :active) { text-decoration: underline; text-underline-offset: .25em; }
+.workshop button.primary:enabled:is(:hover, :active) { background: var(--site-accent); border-color: var(--site-accent); }
+.workshop button:disabled { color: var(--site-muted); background: var(--site-paper); border-style: dashed; cursor: default; }
+.output {
+  padding: 16px;
+  color: var(--site-ink);
+  background: var(--site-tint);
+  font: .9375rem/1.6 var(--site-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workshop main :focus-visible, .workshop main:focus-visible { outline: 3px solid var(--site-accent); outline-offset: 3px; }
+.workshop main:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 800px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .workshop main { padding-block: 40px 64px; }
+  .intro { margin-bottom: 40px; }
+  .intro h1 + p { margin-top: 24px; }
+  .reading { margin-top: 56px; }
+  .reading strong { width: 100%; margin-bottom: 8px; }
+}
+@media (max-width: 479px) {
+  .field-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .workshop button.primary { transition: background-color var(--site-fast) var(--site-ease); }
+}
+@media (forced-colors: active) {
+  .workshop main :focus-visible, .workshop main:focus-visible { outline-color: Highlight; }
+  .workshop button.primary { border: 3px double ButtonText; }
+  .output { outline: 1px solid CanvasText; }
+}

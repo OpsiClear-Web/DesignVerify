@@ -2,8 +2,8 @@
 from fractions import Fraction
 from itertools import pairwise
 
+from formal import example
 from formal_cases import _rat
-from formal_release import _example
 
 
 def _point(p):
@@ -28,7 +28,7 @@ def move_case(old, new, selected, moved, delta):
     # Closure uses the full forest. A refitted ancestor is not a fixed-box claim.
     rows = ", ".join(f"({i}, {_box(old.nodes[n]['box'])}, {_box(new.nodes[n]['box'])})"
                      for n, i in ids.items() if n in moved or old.nodes[n]["box"] == new.nodes[n]["box"])
-    return _example(f"groupMoveOK {parents} {selection} {closure} {_point(delta)} [{rows}]")
+    return example(f"groupMoveOK {parents} {selection} {closure} {_point(delta)} [{rows}]")
 
 
 def _direction(a, b):
@@ -94,7 +94,7 @@ def route_cases(graph, lines, endpoints):
         src, dst = endpoints[eid]
         start, finish = _box(graph.nodes[src]["box"]), _box(graph.nodes[dst]["box"])
         points = ", ".join(map(_point, line))
-        yield _example(f"directedRouteOK {start} {finish} [{points}] {turns(line)}")
+        yield example(f"directedRouteOK {start} {finish} [{points}] {turns(line)}")
 
     pairs, scores = [], []
     for s, t in crossing_pairs(lines.values()):
@@ -103,4 +103,4 @@ def route_cases(graph, lines, endpoints):
         if score is not None:
             scores.append(_crossing_score(score))
     if pairs:
-        yield _example(f"decide (routeCrossings [{', '.join(pairs)}] = [{', '.join(scores)}])")
+        yield example(f"decide (routeCrossings [{', '.join(pairs)}] = [{', '.join(scores)}])")

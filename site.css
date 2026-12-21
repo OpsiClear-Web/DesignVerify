@@ -1,0 +1,164 @@
+@font-face {
+  font-family: "Roboto";
+  src: url("fonts/roboto-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto";
+  src: url("fonts/roboto-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto";
+  src: url("fonts/roboto-latin-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("fonts/roboto-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --site-ink: #000;
+  --site-copy: #1a1f20;
+  --site-paper: #fff;
+  --site-line: #e4e8e8;
+  --site-muted: #5b696b;
+  --site-tint: #f4f6f6;
+  --site-accent: #3d4647;
+  --site-width: 1080px;
+  --site-gutter: 48px;
+  --site-font: "Roboto", Arial, sans-serif;
+  --site-mono: "Roboto Mono", ui-monospace, monospace;
+  --site-fast: .2s;
+  --site-ease: cubic-bezier(.65, 0, .35, 1);
+}
+
+.site-skip, .site-header {
+  box-sizing: border-box;
+  background: var(--site-paper);
+  color: var(--site-ink);
+  font: 700 1rem/1.5 var(--site-font);
+  overflow-wrap: anywhere;
+}
+.site-skip {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  max-width: calc(100% - 24px);
+  padding: 8px 16px;
+  border: 1px solid;
+  border-radius: 2px;
+}
+.site-skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+button.site-skip:is(:hover, :active, :focus-visible) { background: var(--site-paper); color: var(--site-ink); }
+.site-header { margin: 0; }
+.site-bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100% - 64px, 1600px);
+  min-height: 72px;
+  padding-block: 12px;
+  margin-inline: auto;
+}
+.site-header a {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(44px, 2.75rem);
+  min-width: 44px;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+.site-header .site-brand {
+  position: relative;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: -.04em;
+}
+.site-brand::before {
+  content: "";
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  background: var(--site-ink);
+  border-radius: 2px;
+}
+.site-brand::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - .52em);
+  left: .51em;
+  width: .28em;
+  height: .65em;
+  border: solid var(--site-paper);
+  border-width: 0 .15em .15em 0;
+  transform: rotate(43deg);
+  box-sizing: content-box;
+}
+.site-links {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 clamp(16px, 2.2vw, 32px);
+  font: 700 .75rem/1.333 var(--site-font);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.site-header a:is(:hover, :active) { color: var(--site-accent); }
+.site-links a:is(:hover, :active, [aria-current="page"]) {
+  text-decoration: underline 2px;
+  text-underline-offset: .45em;
+}
+@media (min-width: 761px) {
+  .site-links { padding-inline-start: 16px; }
+  .site-links a:first-child, .site-links a:last-child { margin-inline-start: auto; }
+  .site-links a:last-child {
+    min-height: 48px;
+    padding: 8px 28px;
+    background: var(--site-ink);
+    color: var(--site-paper);
+    border-radius: 2px;
+  }
+  .site-links a:last-child:is(:hover, :active) { background: var(--site-accent); }
+}
+.site-skip:focus, .site-header a:focus-visible {
+  outline: 3px solid var(--site-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  :root { --site-gutter: 16px; }
+  .site-bar { width: calc(100% - 2 * var(--site-gutter)); flex-direction: column; align-items: start; padding-block: 8px; }
+  .site-links { width: 100%; gap: 0; }
+}
+@media (max-width: 360px) {
+  .site-links { letter-spacing: .02em; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .site-header a:is(:hover, :active) { transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease); }
+}
+@media (forced-colors: active) {
+  .site-skip:focus, .site-header a:focus-visible { outline-color: Highlight; }
+  .site-brand::before, .site-brand::after { forced-color-adjust: none; }
+  .site-brand::before { background: LinkText; }
+  .site-brand::after { border-color: Canvas; }
+}
+@media print {
+  .site-skip, .site-header { display: none; }
+}

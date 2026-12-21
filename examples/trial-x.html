@@ -82,9 +82,9 @@ kbd { padding:0 4px; font:400 .75rem/1.5 "Segoe UI", system-ui, sans-serif; colo
 .destination .field button:hover:not(:disabled) { background:#AFF5E1; border-color:#AFF5E1 }
 .destination .field button:active:not(:disabled) { background:#6EC9B3 }
 body:has(> .practice-shell) { grid-template-rows:auto auto 1fr auto }
-.practice-shell, #practice-footer { padding-inline:clamp(12px, 3vw, 24px) }
+#practice-footer { padding-inline:clamp(12px, 3vw, 24px) }
 .practice-shell .exercise {
-  display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin-block:12px;
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin:12px clamp(12px, 3vw, 24px);
   background:var(--group); border-inline-start:3px solid var(--accent); padding:12px;
 }
 .practice-shell strong { color:var(--accent) }
@@ -166,14 +166,20 @@ dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px }
 <template data-practice-nav>
   <div class="practice-shell">
     <link rel="stylesheet" href="demos.css">
-    <div class="demo-head">
-      <button class="skip">Skip to main content</button>
-      <nav class="demo-nav" aria-label="Site">
-        <span class="demo-brand">DesignVerify</span>
-        <a href="../index.html">Demos</a>
-        <a href="../views/examples.html">Visual guide</a>
-      </nav>
-    </div>
+    <link rel="stylesheet" href="../site.css">
+    <button class="site-skip">Skip to main content</button>
+    <header class="site-header">
+      <div class="site-bar">
+        <a class="site-brand" href="../index.html">DesignVerify</a>
+        <nav class="site-links" aria-label="Main">
+          <a href="../views/rules.html">Rules</a>
+          <a href="../views/examples.html">Examples</a>
+          <a href="../views/screens.html">Screens</a>
+          <a href="../views/journeys.html">Journeys</a>
+          <a href="../demos.html">Demos</a>
+        </nav>
+      </div>
+    </header>
     <div class="exercise">
       <strong>Swap practice</strong>
       <p id="practice-progress" class="status" role="status" aria-atomic="true" data-step="start">Connect Orders Total to Ledger Sales / Amount, not Returns / Amount. Swap the amount rows, then undo just your link. Keep ID connected to Reference.</p>
@@ -181,8 +187,8 @@ dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px }
     </div>
   </div>
   <button id="reorder" aria-describedby="practice-progress">Swap amount rows</button>
-  <footer class="demo-head" id="practice-footer">
-    <nav class="demo-nav" aria-label="More field mapping">
+  <footer class="mapping-links" id="practice-footer">
+    <nav aria-label="More field mapping">
       <a data-practice href="counterexample.html">Static example</a>
       <a data-practice href="route-a.html">Route A: cards</a>
       <a data-practice href="route-b.html">Route B: table</a>
@@ -453,7 +459,7 @@ function syncPractice(event) {
     // A fragment link here would leave #practice and reset the exercise.
     main.tabIndex = -1;
     main.setAttribute('aria-describedby', 'practice-progress');
-    controls.querySelector('.skip').onclick = () => main.focus();
+    controls.querySelector('.site-skip').onclick = () => main.focus();
     byId('inputs').after(controls.querySelector('#reorder'));
     main.after(controls.querySelector('footer'));
     document.body.prepend(controls.firstElementChild);

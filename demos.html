@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demos · DesignVerify</title>
+  <link rel="stylesheet" href="examples/demos.css">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body class="demo directory">
+  <a class="site-skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="site-brand" href="index.html">DesignVerify</a>
+      <nav class="site-links" aria-label="Main">
+        <a href="views/rules.html">Rules</a>
+        <a href="views/examples.html">Examples</a>
+        <a href="views/screens.html">Screens</a>
+        <a href="views/journeys.html">Journeys</a>
+        <a href="demos.html" aria-current="page">Demos</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="intro">
+      <h1>Try a task</h1>
+      <p>See what the interface remembers when a step goes wrong. Practice runs in this tab, even offline, with no real bookings, orders or charges.</p>
+      <noscript><p>Interactive tasks need JavaScript. You can still read the field mapping example and follow the worked journeys.</p></noscript>
+    </div>
+    <nav class="destinations" aria-label="Practice tasks">
+      <a href="examples/rail.html" data-product="rail">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <ellipse cx="80" cy="97" rx="65" ry="4" fill="var(--shade)" stroke="none"/>
+            <g id="seat">
+              <path d="M34 84v10m28-10v10m-34 1h12m16 0h12"/>
+              <rect x="24" y="16" width="48" height="66" rx="11" fill="var(--surface)"/>
+              <path d="M35 16h26v10a5 5 0 0 1-5 5H40a5 5 0 0 1-5-5Z" fill="currentColor"/>
+              <path d="M42 22h12" stroke="var(--surface)"/>
+              <rect x="24" y="63" width="48" height="21" rx="7" fill="var(--shade)"/>
+              <path d="M26 76h44m-40-40v19m36-19v19" stroke-opacity=".5"/>
+              <rect x="19" y="56" width="9" height="21" rx="4" fill="var(--surface)"/>
+              <rect x="68" y="56" width="9" height="21" rx="4" fill="var(--surface)"/>
+            </g>
+            <use href="#seat" x="64"/>
+            <g fill="currentColor" stroke="none" font-size="16" font-weight="700" text-anchor="middle">
+              <text x="48" y="53">8A</text><text x="112" y="53">8B</text>
+            </g>
+          </svg>
+        </span>
+        <div class="caption"><h2>Rail</h2><p>Keep two seats together after going offline.</p></div>
+      </a>
+      <a href="examples/shop.html" data-product="shop">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <ellipse cx="80" cy="92" rx="62" ry="7" fill="var(--shade)" stroke="none"/>
+            <g id="mug">
+              <path fill="var(--surface)" fill-rule="evenodd" d="M123 28h8a16 16 0 0 1 0 32h-8ZM123 35h8a9 9 0 0 1 0 18h-8Z"/>
+              <path fill="var(--surface)" d="M73 20h55l-4 44c-1 16-46 16-47 0Z"/>
+              <ellipse cx="100.5" cy="20" rx="27.5" ry="7" fill="var(--shade)"/>
+              <path d="M81 21q19-6 39 0"/>
+              <circle cx="90" cy="41" r="4" fill="currentColor" stroke="none"/>
+              <path d="M76 55c20 0 27-22 49-12"/>
+              <path d="M77 60c17-12 33 2 48-13l-1 11c-13 11-35-2-46 10Z" fill="currentColor"/>
+            </g>
+            <use href="#mug" transform="translate(164 16) scale(-1.08 1.08)"/>
+          </svg>
+        </span>
+        <div class="caption"><h2>Online shop</h2><p>Order two mugs for pickup and pay only once.</p></div>
+      </a>
+      <a href="examples/studio.html" data-product="studio">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <path d="M10 58h140M15 26v64m35-64v64m29-64v64m35-64v64m31-64v64" stroke="var(--shade)"/>
+            <path stroke-width="4" d="M14 54v8m7-17v26m7-35v44m7-54v64m7-48v32m7-24v16m7-23v30m7-44v58m7-66v74m7-59v44m7-30v15"/>
+            <path stroke-width="4" stroke-opacity=".55" d="M100 47v22m7-33v44m7-51v58m7-46v34m7-24v14m7-22v30m7-20v10"/>
+            <path d="M92 22v76M86 14h12v5l-6 6-6-6Z" fill="currentColor"/>
+            <path d="M89 18h6" stroke="var(--surface)" stroke-width="1.5"/>
+          </svg>
+        </span>
+        <div class="caption"><h2>Audio studio</h2><p>Resume a paused export and compare two WAVs.</p></div>
+      </a>
+      <a href="examples/counterexample.html" data-product="mapping">
+        <span class="art">
+          <svg aria-hidden="true" viewBox="0 0 160 112">
+            <g id="fields">
+              <rect x="10" y="16" width="50" height="54" rx="6" fill="var(--surface)"/>
+              <path d="M10 30v-8a6 6 0 0 1 6-6h38a6 6 0 0 1 6 6v8Z" fill="currentColor"/>
+              <path d="M20 41h25M20 58h16"/>
+              <path d="M11 50h48" stroke="var(--shade)"/>
+              <path d="M18 23h10" stroke="var(--surface)"/>
+            </g>
+            <use href="#fields" x="90" y="26"/>
+            <path d="M60 58c27 0 11 9 39 9" stroke-opacity=".5" stroke-dasharray="3 5"/>
+            <path d="M60 41c27 0 11 43 39 43m-7-7 7 7-7 7" stroke-width="3"/>
+            <circle cx="60" cy="41" r="4" fill="currentColor"/>
+          </svg>
+        </span>
+        <div class="caption"><h2>Field mapping</h2><p>Spot unclear links, then make and undo one.</p></div>
+      </a>
+    </nav>
+    <section id="tools" class="tools" tabindex="-1">
+      <div>
+        <h2 id="tools-title">Design tools</h2>
+        <p>Look up a term or describe a direction for your own project. Each tool works on its own.</p>
+      </div>
+      <nav aria-labelledby="tools-title">
+        <a href="examples/language.html">
+          <span><strong>Design language</strong><small>Explore illustrated terms in English and Chinese.</small></span>
+        </a>
+        <a href="examples/style.html">
+          <span><strong>Design style</strong><small>Preview a visual direction and export its CSS.</small></span>
+        </a>
+        <a href="examples/preferences.html">
+          <span><strong>Design preferences</strong><small>Write a brief to copy or save.</small></span>
+        </a>
+      </nav>
+    </section>
+
+    <nav class="reading" aria-labelledby="learn">
+      <strong id="learn">Study the design</strong>
+      <a href="views/screens.html">Compare screens</a>
+      <a href="views/journeys.html">Follow worked journeys</a>
+      <a href="views/rules.html">Find a rule</a>
+    </nav>
+  </main>
+</body>
+</html>

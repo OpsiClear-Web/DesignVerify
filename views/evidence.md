@@ -258,15 +258,15 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-task-satisfaction"></a>**`task-satisfaction`** In three related usability tests, answers to the three-item After-Scenario Questionnaire (ASQ) grouped by scenario. In a separate analysis, the correlation between participants’ mean post-task satisfaction ratings and their whole-test ratings averaged r = 0.64 across 15 datasets.
   - Limits: Not a pooled correlation across attempts or evidence that the ratings are interchangeable. The ASQ asks about satisfaction with ease, time and support. Evidence for similar scenarios does not validate a rewritten item or delayed recall.
   - Source: [Lewis (1991), ASQ](https://doi.org/10.1145/122672.122692); [Sauro &amp; Lewis (2009), Tables 11–12 and Differences in Task- and Test-Level Satisfaction](https://measuringu.com/papers/Sauro_Lewis_CHI2009.pdf)
-  - Used by: [`time-response-tiers`](rules.md#rule-time-response-tiers), [`check:user-test`](checklist.md#check-user-test)
+  - Used by: [`time-response-tiers`](rules.md#rule-time-response-tiers), [`check:user-test`](rules.md#check-user-test)
 - <a id="evidence-perceived-usability"></a>**`perceived-usability`** In 105 paired system comparisons, the system with a higher System Usability Scale (SUS) score had longer task times in 25 comparisons and a higher error rate in 24.
   - Limits: The analysis used the largest SUS difference per paper. These counts show direction, not magnitude or significance. SUS measures perceived usability, not task performance or satisfaction with a particular step.
   - Source: [Hertzum (2026), International Journal of Human–Computer Interaction](https://doi.org/10.1080/10447318.2026.2625260), [author version, Data Analysis and Table 3](https://mortenhertzum.dk/publ/IJHCI2026.pdf)
-  - Used by: [`check:user-test`](checklist.md#check-user-test)
+  - Used by: [`check:user-test`](rules.md#check-user-test)
 - <a id="evidence-peak-end-recall"></a>**`peak-end-recall`** Patients’ remembered pain correlated with pain at its worst and in the final three minutes. In a vocabulary app study, 32 students rated their overall feeling retrospectively after replay and page ratings. It correlated more strongly with the reconstructed peak and end together than with the page average.
   - Limits: For 40 viewers of a VR film, the most positive segment best predicted overall feeling immediately, but the mean across reconstructed segments did best about a week later. These associations give no formula for satisfaction or reason to prolong a wait.
   - Source: [Redelmeier &amp; Kahneman (1996), Pain](https://pubmed.ncbi.nlm.nih.gov/8857625/); [Xie &amp; Li (2026), Table 4 and §4.5](https://doi.org/10.3390/bs16050779); [Strijbosch et al. (2019), Tables 2–3](https://doi.org/10.3389/fpsyg.2019.01705)
-  - Used by: [`check:user-test`](checklist.md#check-user-test)
+  - Used by: [`check:user-test`](rules.md#check-user-test)
 - <a id="evidence-furnas-1987"></a>**`furnas-1987`** In each of five domains, the estimated chance that two people spontaneously chose the same term for an object was below 20%.
   - Limits: Producing a name is not recognising a displayed label. The result predicts neither a menu error rate nor which term works best in a particular locale.
   - Source: [Furnas et al. (1987), The vocabulary problem in human-system communication, abstract](https://doi.org/10.1145/32206.32212)
@@ -298,7 +298,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-needs-affect"></a>**`needs-affect`** In over 500 accounts of positive product experiences, need fulfilment was associated with positive affect and more closely linked to hedonic than pragmatic quality. Whether people credited the product mattered.
   - Limits: Selected positive accounts cannot establish causation, a universal benefit or the experience of excluded users.
   - Source: [Hassenzahl, Diefenbach &amp; Göritz (2010), abstract](https://doi.org/10.1016/j.intcom.2010.04.002)
-  - Used by: [`check:review`](checklist.md#check-review)
+  - Used by: [`check:review`](rules.md#check-review)
 - <a id="evidence-proxy-support-2026"></a>**`proxy-support-2026`** UK participants described advising, teaching and doing tasks for someone else, including risky workarounds such as sharing passwords. Stakeholders proposed limited, reversible delegation.
   - Limits: Paired interviews and a survey of 2,261 adults who helped another adult online. Not causal evidence or a test of the proposed permissions.
   - Source: [The Social Agency for DSIT (September 2026), Informal and proxy support for digital inclusion, §§2–3](https://www.gov.uk/government/publications/how-people-are-helped-online-informal-and-proxy-digital-support/informal-and-proxy-support-for-digital-inclusion-final-report)
@@ -377,6 +377,10 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: This concerns author-imposed orientation restrictions, not user device locks or changes due to available space. Checking for missing tasks across layouts goes further.
   - Source: [WCAG 2.2 SC 1.3.4 (AA)](https://www.w3.org/TR/WCAG22/#orientation); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html#intent)
   - Used by: [`space-device-orientation`](rules.md#rule-space-device-orientation)
+- <a id="evidence-wcag-1.3.5"></a>**`wcag-1.3.5`** The purpose of an input collecting information about the user must be programmatically determinable when WCAG lists that purpose and the technology supports identifying it.
+  - Limits: Not another person's details. Browser autofill is neither required nor proof. HTML technique H98 is sufficient, not mandatory. For a field accepting two purposes that cannot be declared together, W3C allows either or neither.
+  - Source: [WCAG 2.2 SC 1.3.5 (AA)](https://www.w3.org/TR/WCAG22/#identify-input-purpose), [Input Purposes](https://www.w3.org/TR/WCAG22/#input-purposes); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html#intent), [H98 examples and tests](https://www.w3.org/WAI/WCAG22/Techniques/html/H98)
+  - Used by: [`state-forms`](rules.md#rule-state-forms)
 - <a id="evidence-wcag-1.4.1"></a>**`wcag-1.4.1`** Colour is not the only visual means of conveying information, indicating an action, prompting a response or distinguishing an element.
   - Limits: W3C guidance accepts lightness contrast of at least 3:1 as an additional distinction unless identifying a particular colour matters. Requiring a cue independent of lightness too is local policy.
   - Source: [WCAG 2.2 SC 1.4.1 (A)](https://www.w3.org/TR/WCAG22/#use-of-color); [W3C lightness and specific-colour examples](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html#intent)
@@ -523,7 +527,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Used by: [`state-redundant-entry`](rules.md#rule-state-redundant-entry)
 - <a id="evidence-wcag-3.3.8"></a>**`wcag-3.3.8`** No authentication step requires a cognitive function test unless it offers a method without such a test, provides assistance, tests object recognition or asks users to identify non-text content they supplied to the site.
   - Limits: Password managers and copy and paste are examples of assistance, not mandatory techniques. The object recognition and personal content exceptions apply at AA, not under the enhanced AAA criterion.
-  - Source: WCAG 2.2 [SC 3.3.8 (AA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-minimum), [SC 3.3.9 (AAA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-enhanced)
+  - Source: WCAG 2.2 [SC 3.3.8 (AA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-minimum), [SC 3.3.9 (AAA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-enhanced); [W3C on pasting verification codes](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html#copy-paste)
   - Used by: [`state-accessible-authentication`](rules.md#rule-state-accessible-authentication)
 - <a id="evidence-wcag-4.1.2"></a>**`wcag-4.1.2`** Every control has a programmatically determinable name and role. User-settable states, properties and values can be set programmatically. User agents, including assistive technologies, can receive change notifications.
   - Limits: Applies to native and custom controls; it does not prescribe screen bounds or require explicit ARIA on native controls.
@@ -540,11 +544,11 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-survey-nonresponse"></a>**`survey-nonresponse`** Account for each sampled case. Distinguish responses, eligible nonrespondents, unknown eligibility and ineligible cases. State how partial responses and unknown eligibility affect the denominator.
   - Limits: Survey reporting, not a UX pass mark. A response rate alone neither establishes nor rules out nonresponse bias. Check whether respondents and nonrespondents differ on relevant observed outcomes.
   - Source: [AAPOR (2023), Standard Definitions: Final Dispositions of Case Codes and Outcome Rates for Surveys, 10th ed., pp. 6–7](https://aapor.org/wp-content/uploads/2024/03/Standards-Definitions-10th-edition.pdf#page=6)
-  - Used by: [`check:user-test`](checklist.md#check-user-test)
+  - Used by: [`check:user-test`](rules.md#check-user-test)
 - <a id="evidence-iso-9241-11"></a>**`iso-9241-11`** Usability concerns specified users achieving specified goals in context. Effectiveness is accuracy and completeness; efficiency relates resources used to results. Satisfaction concerns how well physical, cognitive and emotional responses to use meet needs and expectations.
   - Limits: A single trial score does not establish overall usability. The standard does not prescribe a particular evaluation method.
   - Source: [ISO 9241-11:2018, §§1, 3.1.1, 3.1.12–14](https://www.iso.org/standard/63500.html)
-  - Used by: [`check:user-test`](checklist.md#check-user-test)
+  - Used by: [`check:user-test`](rules.md#check-user-test)
 - <a id="evidence-iso-9241-110"></a>**`iso-9241-110`** Conformity with user expectations means behaviour is predictable given the context of use and accepted conventions.
   - Limits: Does not specify which settings to persist or a pass mark for predicting outcomes.
   - Source: [ISO 9241-110:2020, 5.3](https://www.iso.org/standard/75258.html)
@@ -583,7 +587,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-falsifiability"></a>**`falsifiability`** A universal claim excludes some possible observations. Distinguish a logical counterexample from a reported anomaly that might reflect a faulty observation or auxiliary assumption.
   - Limits: Methodological analogy for review, not a usability finding. One missed target can refute an unconditional guarantee of access in that state; it cannot estimate a population effect or establish its cause.
   - Source: [Stanford Encyclopedia of Philosophy, Karl Popper §4](https://plato.stanford.edu/entries/popper/#BasiStatFalsConv)
-  - Used by: [`check:review`](checklist.md#check-review)
+  - Used by: [`check:review`](rules.md#check-review)
 - <a id="evidence-edpb-consent"></a>**`edpb-consent`** Before asking for EU GDPR consent, explain that people can withdraw it at any time. Seek an informed affirmative choice by purpose and minimise the data used to record it. Make withdrawal as easy as consent. On withdrawal, stop the affected use. Erase the personal data without undue delay if no other lawful ground or Article 17(3) exception applies.
   - Limits: Withdrawal does not invalidate earlier lawful use. Check independent grounds for any retention. The EDPB’s closure examples concern social media, not universal rules for clicks, timing or receipts.
   - Source: [EU GDPR, Articles 7(3), 17(1)(b) and 17(3)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng); [EDPB (2020), Guidelines 05/2020 v1.1, ¶¶42–46, 64, 81–90, 106 and 113–120](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_202005_consent_en.pdf); [EDPB (2023), Guidelines 03/2022 v2.0, examples 28–34 and 52–61](https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf)
@@ -595,7 +599,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-heart-goals"></a>**`heart-goals`** Start with a user goal, identify behaviour or attitudes that signal success or failure, then define a measure. HEART offers a choice of happiness, engagement, adoption, retention and task success.
   - Limits: A framework from Google web products, not five required metrics. Separate new users from returning users. More visits can reflect confusion; a successful one-off service may need no return.
   - Source: [Rodden, Hutchinson &amp; Fu (2010), CHI, HEART and Goals–Signals–Metrics](https://doi.org/10.1145/1753326.1753687); [author version, pp. 2–4](https://storage.googleapis.com/gweb-research2023-media/pubtools/pdf/36299.pdf)
-  - Used by: [`state-persistence`](rules.md#rule-state-persistence), [`check:user-test`](checklist.md#check-user-test)
+  - Used by: [`state-persistence`](rules.md#rule-state-persistence), [`check:user-test`](rules.md#check-user-test)
 - <a id="evidence-jobs-to-be-done"></a>**`jobs-to-be-done`** Jobs to Be Done frames a choice in terms of the progress someone seeks in particular circumstances. Practical, social and emotional concerns can matter, and alternatives can come from outside the product category.
   - Limits: A lens for asking about choices, not a universal explanation, evidence of demand or a reason to build a particular feature.
   - Source: [Christensen, Hall, Dillon &amp; Duncan (2016), Know Your Customers’ “Jobs to Be Done”](https://hbr.org/2016/09/know-your-customers-jobs-to-be-done); [Christensen Institute (2024), definition and morning milkshakes](https://www.christenseninstitute.org/theory/jobs-to-be-done/)
@@ -656,6 +660,14 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Web profiling guidance. Cost depends on the scene and device; neither a property name nor an example frame rate guarantees smoothness.
   - Source: [web.dev, High-performance CSS animations](https://web.dev/articles/animations-guide), “Check for dropped frames” and “Check whether an animation triggers paint”.
   - Used by: [`depth-effects`](rules.md#rule-depth-effects)
+- <a id="evidence-motion-replay"></a>**`motion-replay`** Kowalski suggests considering how often users repeat an action and testing reversals mid-transition, including closing a dialog as it opens and reopening it as it closes.
+  - Limits: Practitioner probes, not a frequency cutoff, a ban on keyboard animation or permission to interact behind an active modal.
+  - Source: Emil Kowalski, [Design Engineering, Animation Decision Framework](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md), [Interrupting UI](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md)
+  - Used by: [`time-choreography`](rules.md#rule-time-choreography), [`time-interruption`](rules.md#rule-time-interruption)
+- <a id="evidence-layout-shift-trace"></a>**`layout-shift-trace`** Compare recordings of slow cold loads and subsequent interactions with buffered layout-shift entries from PerformanceObserver where supported.
+  - Limits: Practitioner diagnostic using a WICG draft, not a CLS target. Transform-only motion can go unreported. Sources sample what moved, not necessarily the cause. Recent input does not establish intent.
+  - Source: [Emil Kowalski, Fixing Layout Shift](https://github.com/emilkowalski/skills/blob/main/skills/fix-layout-shift/SKILL.md); WICG Layout Instability API, [source attribution and example](https://wicg.github.io/layout-instability/#source-attribution), [unstable nodes](https://wicg.github.io/layout-instability/#sec-unstable-nodes)
+  - Used by: [`state-no-focus-stealing`](rules.md#rule-state-no-focus-stealing)
 - <a id="evidence-apg-keyboard"></a>**`apg-keyboard`** Make focus visually distinct from selection. When a focused element is hidden or removed, move focus logically instead of leaving it on the document body.
   - Limits: Authoring guidance, not a WCAG rule prescribing which surviving object receives focus. Selection may follow focus in some single-select widgets.
   - Source: [W3C APG, keyboard focus](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_focus_discernable_predictable), [focus versus selection](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_focus_vs_selection)
@@ -663,11 +675,19 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-apg-modal"></a>**`apg-modal`** For a named modal dialog, make the background inert, move focus inside, keep Tab and Shift+Tab inside, close on Escape and normally return focus to the invoker.
   - Limits: W3C pattern guidance, not a WCAG criterion. Initial focus depends on content; use a logical return target if the invoker is gone or the workflow clearly calls for a next step.
   - Source: [W3C ARIA Authoring Practices Guide, Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
-  - Used by: [`state-modal-focus`](rules.md#rule-state-modal-focus)
+  - Used by: [`time-interruption`](rules.md#rule-time-interruption), [`state-modal-focus`](rules.md#rule-state-modal-focus)
 - <a id="evidence-host-shortcuts"></a>**`host-shortcuts`** Keep functions reachable without shortcuts. On Windows, Edge uses Ctrl+Shift+P for system print and Chrome uses Ctrl+wheel for page zoom.
   - Limits: Host examples, not portable bindings. Check the actual browser, operating system, keyboard layout and assistive technology.
   - Source: [W3C APG, keyboard interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/); [Edge shortcuts](https://support.microsoft.com/en-us/microsoft-edge/keyboard-shortcuts-in-microsoft-edge-50d3edab-30d9-c7e4-21ce-37fe2713cfad); [Chrome shortcuts](https://support.google.com/chrome/answer/157179?hl=en)
   - Used by: [`state-platform-conventions`](rules.md#rule-state-platform-conventions), [`state-accelerators`](rules.md#rule-state-accelerators)
+- <a id="evidence-browser-link-behaviour"></a>**`browser-link-behaviour`** W3C authoring guidance favours native links for navigation and context menus. Vercel recommends preserving modified clicks and linking to filtered or paginated views.
+  - Limits: Host actions vary. Not a requirement to encode every state in a URL. Exclude sensitive values: URLs can appear in logs, displays and bookmarks.
+  - Source: [W3C APG, Link Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/link/); [Vercel, Navigation &amp; State](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md); [RFC 9110 §17.9](https://www.rfc-editor.org/rfc/rfc9110.html#section-17.9)
+  - Used by: [`state-platform-conventions`](rules.md#rule-state-platform-conventions)
+- <a id="evidence-clipboard-outcome"></a>**`clipboard-outcome`** For an asynchronous Copy command, wait for the clipboard write to succeed or fail before reporting the outcome.
+  - Limits: Web implementation guidance. The Clipboard API draft describes rejected writes, not message wording, selection fidelity or which values may be copied.
+  - Source: [web.dev, Writing data to the clipboard](https://web.dev/articles/async-clipboard); [W3C Clipboard API draft, writeText](https://www.w3.org/TR/clipboard-apis/#dom-clipboard-writetext)
+  - Used by: [`state-clipboard`](rules.md#rule-state-clipboard)
 - <a id="evidence-windows-touch-keyboard"></a>**`windows-touch-keyboard`** Windows guidance for custom text controls recommends keeping the field in view as the touch keyboard appears, including by scrolling.
   - Limits: Platform guidance, not a guarantee that every desktop has a soft keyboard or that keeping a field visible makes its correction controls usable.
   - Source: [Microsoft, Respond to the presence of the touch keyboard](https://learn.microsoft.com/en-us/windows/apps/develop/input/respond-to-the-presence-of-the-touch-keyboard#touch-keyboard-and-a-custom-ui)
@@ -767,6 +787,10 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-boundary-values"></a>**`boundary-values`** Exercise the boundaries of ordered input ranges when choosing test cases.
   - Limits: Not an estimate of where failures occur or a substitute for malformed-input cases.
   - Source: [ISTQB, Boundary value analysis](https://glossary.istqb.org/en_US/term/boundary-value-analysis/2)
+  - Used by: [`state-boundary-data`](rules.md#rule-state-boundary-data)
+- <a id="evidence-boundary-fixtures"></a>**`boundary-fixtures`** Kowalski suggests trying plausible values or actual field limits in the component's own container, including long translations, unbroken identifiers and supported RTL layouts.
+  - Limits: Exploratory cases, not universal screen widths or a substitute for exercising actions on the supported devices.
+  - Source: Emil Kowalski, [Breaking UI](https://github.com/emilkowalski/skills/blob/main/skills/break-ui/SKILL.md), [Worst-Case Catalog](https://github.com/emilkowalski/skills/blob/main/skills/break-ui/CATALOG.md)
   - Used by: [`state-boundary-data`](rules.md#rule-state-boundary-data)
 - <a id="evidence-next-paint"></a>**`next-paint`** Interaction to Next Paint measures responsiveness through the next paint, not eventual effects such as asynchronous results.
   - Limits: Web performance guidance, not a command completion test, a hardware latency measurement or a reason for the local time budget.

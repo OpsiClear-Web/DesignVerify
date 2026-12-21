@@ -451,6 +451,11 @@
   claim: "Content does not restrict viewing and operation to a single display orientation unless a specific orientation is essential."
   scope: "This concerns author-imposed orientation restrictions, not user device locks or changes due to available space. Checking for missing tasks across layouts goes further."
   cite: "[WCAG 2.2 SC 1.3.4 (AA)](https://www.w3.org/TR/WCAG22/#orientation); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html#intent)"
+- id: wcag-1.3.5
+  kind: standard
+  claim: "The purpose of an input collecting information about the user must be programmatically determinable when WCAG lists that purpose and the technology supports identifying it."
+  scope: "Not another person's details. Browser autofill is neither required nor proof. HTML technique H98 is sufficient, not mandatory. For a field accepting two purposes that cannot be declared together, W3C allows either or neither."
+  cite: "[WCAG 2.2 SC 1.3.5 (AA)](https://www.w3.org/TR/WCAG22/#identify-input-purpose), [Input Purposes](https://www.w3.org/TR/WCAG22/#input-purposes); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html#intent), [H98 examples and tests](https://www.w3.org/WAI/WCAG22/Techniques/html/H98)"
 - id: wcag-1.4.1
   kind: standard
   claim: "Colour is not the only visual means of conveying information, indicating an action, prompting a response or distinguishing an element."
@@ -635,7 +640,7 @@
   kind: standard
   claim: "No authentication step requires a cognitive function test unless it offers a method without such a test, provides assistance, tests object recognition or asks users to identify non-text content they supplied to the site."
   scope: "Password managers and copy and paste are examples of assistance, not mandatory techniques. The object recognition and personal content exceptions apply at AA, not under the enhanced AAA criterion."
-  cite: "WCAG 2.2 [SC 3.3.8 (AA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-minimum), [SC 3.3.9 (AAA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-enhanced)"
+  cite: "WCAG 2.2 [SC 3.3.8 (AA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-minimum), [SC 3.3.9 (AAA)](https://www.w3.org/TR/WCAG22/#accessible-authentication-enhanced); [W3C on pasting verification codes](https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html#copy-paste)"
 - id: wcag-4.1.2
   kind: standard
   claim: "Every control has a programmatically determinable name and role. User-settable states, properties and values can be set programmatically. User agents, including assistive technologies, can receive change notifications."
@@ -787,6 +792,16 @@
   claim: "Blur, including blurred shadows, can cost more to paint than a flat fill. Inspect repainted regions and dropped frames in browser developer tools."
   scope: "Web profiling guidance. Cost depends on the scene and device; neither a property name nor an example frame rate guarantees smoothness."
   cite: "[web.dev, High-performance CSS animations](https://web.dev/articles/animations-guide), “Check for dropped frames” and “Check whether an animation triggers paint”."
+- id: motion-replay
+  kind: heuristic
+  claim: "Kowalski suggests considering how often users repeat an action and testing reversals mid-transition, including closing a dialog as it opens and reopening it as it closes."
+  scope: "Practitioner probes, not a frequency cutoff, a ban on keyboard animation or permission to interact behind an active modal."
+  cite: "Emil Kowalski, [Design Engineering, Animation Decision Framework](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md), [Interrupting UI](https://github.com/emilkowalski/skills/blob/main/skills/interrupt-ui/SKILL.md)"
+- id: layout-shift-trace
+  kind: heuristic
+  claim: "Compare recordings of slow cold loads and subsequent interactions with buffered layout-shift entries from PerformanceObserver where supported."
+  scope: "Practitioner diagnostic using a WICG draft, not a CLS target. Transform-only motion can go unreported. Sources sample what moved, not necessarily the cause. Recent input does not establish intent."
+  cite: "[Emil Kowalski, Fixing Layout Shift](https://github.com/emilkowalski/skills/blob/main/skills/fix-layout-shift/SKILL.md); WICG Layout Instability API, [source attribution and example](https://wicg.github.io/layout-instability/#source-attribution), [unstable nodes](https://wicg.github.io/layout-instability/#sec-unstable-nodes)"
 - id: apg-keyboard
   kind: heuristic
   claim: "Make focus visually distinct from selection. When a focused element is hidden or removed, move focus logically instead of leaving it on the document body."
@@ -802,6 +817,16 @@
   claim: "Keep functions reachable without shortcuts. On Windows, Edge uses Ctrl+Shift+P for system print and Chrome uses Ctrl+wheel for page zoom."
   scope: "Host examples, not portable bindings. Check the actual browser, operating system, keyboard layout and assistive technology."
   cite: "[W3C APG, keyboard interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/); [Edge shortcuts](https://support.microsoft.com/en-us/microsoft-edge/keyboard-shortcuts-in-microsoft-edge-50d3edab-30d9-c7e4-21ce-37fe2713cfad); [Chrome shortcuts](https://support.google.com/chrome/answer/157179?hl=en)"
+- id: browser-link-behaviour
+  kind: heuristic
+  claim: "W3C authoring guidance favours native links for navigation and context menus. Vercel recommends preserving modified clicks and linking to filtered or paginated views."
+  scope: "Host actions vary. Not a requirement to encode every state in a URL. Exclude sensitive values: URLs can appear in logs, displays and bookmarks."
+  cite: "[W3C APG, Link Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/link/); [Vercel, Navigation & State](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md); [RFC 9110 §17.9](https://www.rfc-editor.org/rfc/rfc9110.html#section-17.9)"
+- id: clipboard-outcome
+  kind: heuristic
+  claim: "For an asynchronous Copy command, wait for the clipboard write to succeed or fail before reporting the outcome."
+  scope: "Web implementation guidance. The Clipboard API draft describes rejected writes, not message wording, selection fidelity or which values may be copied."
+  cite: "[web.dev, Writing data to the clipboard](https://web.dev/articles/async-clipboard); [W3C Clipboard API draft, writeText](https://www.w3.org/TR/clipboard-apis/#dom-clipboard-writetext)"
 - id: windows-touch-keyboard
   kind: heuristic
   claim: "Windows guidance for custom text controls recommends keeping the field in view as the touch keyboard appears, including by scrolling."
@@ -962,6 +987,12 @@
   claim: "Exercise the boundaries of ordered input ranges when choosing test cases."
   scope: "Not an estimate of where failures occur or a substitute for malformed-input cases."
   cite: "[ISTQB, Boundary value analysis](https://glossary.istqb.org/en_US/term/boundary-value-analysis/2)"
+
+- id: boundary-fixtures
+  kind: heuristic
+  claim: "Kowalski suggests trying plausible values or actual field limits in the component's own container, including long translations, unbroken identifiers and supported RTL layouts."
+  scope: "Exploratory cases, not universal screen widths or a substitute for exercising actions on the supported devices."
+  cite: "Emil Kowalski, [Breaking UI](https://github.com/emilkowalski/skills/blob/main/skills/break-ui/SKILL.md), [Worst-Case Catalog](https://github.com/emilkowalski/skills/blob/main/skills/break-ui/CATALOG.md)"
 
 # --- Measurement ------------------------------------------------------------
 - id: next-paint

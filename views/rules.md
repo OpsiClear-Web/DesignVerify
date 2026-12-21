@@ -2,223 +2,2845 @@
 
 # Rules
 
-159 adopted rules and 0 proposed, grouped by the first element each one constrains. Adopt a rule only if you can identify the failure it prevents. Merge rules that prevent the same failure in the same circumstances.
+159 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
 
-**Design scope** comes from the rule’s [decision](decisions.md). **Universal** covers all platforms and styles. In every scope, check the rule’s own preconditions.
+**Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. Universal means across platforms and styles. Active means consider the rule’s own conditions. A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.
 
-**Level** is local policy, not strength of evidence. Where applicable, **must** is required and **should** is recommended. At release a failed **must** cannot be waived; a failed **should** needs an approved exception. Remedies are optional tactics.
+**Priority.** Keep every applicable **must**. A **should** is recommended. If requirements conflict, redesign or report the conflict. Choose between viable alternatives in this local order, not by evidence strength:
 
-**Basis** uses only the rule’s own [sources](evidence.md) or argument. A **Study** reports observations; a **Derivation** reasons from stated premises; a **Standard** sets requirements within its scope; a **Heuristic** is practical guidance, not a measured effect. None proves the whole rule. **Local choice** flags an added value or extension. **House rule** is local dogma: a convention without a source or derivation. **Unverified** flags a source to **verify**, excluded from support.
+Safety and correctness (`safety`) → Accessibility and legibility (`access`) → Task effectiveness (`task`) → Comprehension and hierarchy (`clarity`) → Consistency and efficiency (`consistency`) → Aesthetic expression (`expression`).
 
-**Measure** is a local plan for collecting observations, not a result or a claim made by the sources. Keep counts and units. Compare like tasks and conditions; do not combine measures into a score.
+**Evidence.** Only a rule’s own reasoning and [sources](evidence.md) support it. A Study reports observations, a Derivation follows from premises, a Standard sets requirements and a Heuristic offers guidance. Local choice adds to that basis; a House rule has no cited source or derivation. **Unverified** sources are flagged **verify** and do not count as support.
 
-[Lean model](../docs/guide.md#what-lean-proves) links describe consequences of stated assumptions. They are not product evidence or proof of human perception.
+**Verification.** Record counts, units and conditions. These are plans, not results. Compare like tasks; never combine measures into a score. A [Lean model](../docs/guide.md#what-lean-proves) establishes a conditional property, not the truth of the inputs or what people understand.
 
 
 ## Type
 
 Words and scripts, typefaces and fallbacks, size, weight, spacing, wrapping and truncation.
 
-| Rule | Measure | Level | Design scope | Basis and sources | Serves | Check |
-| --- | --- | --- | --- | --- | --- | --- |
-| <a id="rule-type-body-size"></a>**`type-body-size`**<br>For body text, use a local target of at least 0.2° of x-height in the profile model: size_px &gt;= 0.2 / (degrees_per_css_px * x_height). Check actual reading separately. | Record the body x-height in degrees from the profile’s CSS font size, x-height fraction and viewing geometry. | should | Universal | Study + Derivation + Local choice<br>[`visual-angle`](evidence.md#evidence-visual-angle), [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011) | [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-type-body-size)<br>[Model](matrix.md#model-type-body-size) |
-| <a id="rule-type-caps-size"></a>**`type-caps-size`**<br>For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size. | Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials. | should | Universal | Study + Derivation + Local choice<br>[`visual-angle`](evidence.md#evidence-visual-angle), [`font-metrics`](evidence.md#evidence-font-metrics), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007) | [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-type-caps-size)<br>[Model](matrix.md#model-type-caps-size) |
-| <a id="rule-type-scale-step"></a>**`type-scale-step`**<br>Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them. | For each weight and case, divide adjacent sizes in ascending order (larger / smaller). Record the minimum, including ties. | should | Universal | Study + Local choice<br>[`alexander-2018`](evidence.md#evidence-alexander-2018), [`timpany-2018`](evidence.md#evidence-timpany-2018) | [Hierarchy](principles.md#principle-hierarchy) | [`auto`](checklist.md#item-type-scale-step)<br>[Model](matrix.md#model-type-scale-step) |
-| <a id="rule-type-role-count"></a>**`type-role-count`**<br>Use 5 to 7 named type roles with distinct purposes. Reuse one role for content of equal visual priority. | Count named roles, distinct purposes and equal-priority content groups split across multiple roles. | should | Style: utility | Heuristic + Local choice<br>[`carbon-type`](evidence.md#evidence-carbon-type) | [Repetition](principles.md#principle-repetition), [Hierarchy](principles.md#principle-hierarchy) | [`review`](checklist.md#item-type-role-count)<br>[Model](matrix.md#model-type-role-count) |
-| <a id="rule-type-card-tiers"></a>**`type-card-tiers`**<br>Use at most 3 text tiers on dense cards: eyebrow, title and supporting detail. | Count distinct text tiers per dense card and name any beyond eyebrow, title and supporting detail. | should | Style: utility | House rule | [Hierarchy](principles.md#principle-hierarchy) | [`review`](checklist.md#item-type-card-tiers)<br>[Model](matrix.md#model-type-card-tiers) |
-| <a id="rule-type-face"></a>**`type-face`**<br>Compare faces on representative labels at their intended size. Try open apertures and a generous x-height; judge actual recognition, not serif classification. | Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects. | should | Universal | Study + Local choice<br>[`dobres-2016`](evidence.md#evidence-dobres-2016), [`arditi-cho-2005`](evidence.md#evidence-arditi-cho-2005), [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011) | [Legibility](principles.md#principle-legibility) | [`review`](checklist.md#item-type-face)<br>[Model](matrix.md#model-type-face) |
-| <a id="rule-type-glyph-distinct"></a>**`type-glyph-distinct`**<br>Have readers transcribe identifiers containing 1/l/I and 0/O at the smallest supported size. Compare each planned trial exactly with the source, count omissions as misses and record confusions. | Exact transcriptions / planned trials, counting omissions as misses. Report all-correct participants / participants and record character confusions. | must | Universal | House rule | [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility) | [`user-test`](checklist.md#item-type-glyph-distinct)<br>[Model](matrix.md#model-type-glyph-distinct) |
-| <a id="rule-type-families"></a>**`type-families`**<br>Use a primary UI sans and a monospace family, with fallbacks for script coverage. Use supplied weights, not synthetic bold. | Count rendered UI and monospace families separately from script fallbacks, plus text runs using synthetic bold or missing glyphs. | must | Style: utility | House rule | [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity) | [`review`](checklist.md#item-type-families)<br>[Model](matrix.md#model-type-families) |
-| <a id="rule-type-stem-floor"></a>**`type-stem-floor`**<br>Check each weight at its smallest size using the case's device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio. | Minimum estimated stem width in device pixels per weight and tested device pixel ratio, including the profile minimum. | must | Universal | Derivation + Local choice<br>[`stem-sampling`](evidence.md#evidence-stem-sampling) | [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-type-stem-floor)<br>[Model](matrix.md#model-type-stem-floor) |
-| <a id="rule-type-weight-before-size"></a>**`type-weight-before-size`**<br>In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast. | Compare intended first selections / attempts, letter confusions and minimum contrast across weight, luminance and size variants. | should | Universal | Study + Local choice<br>[`bernard-2013`](evidence.md#evidence-bernard-2013) | [Hierarchy](principles.md#principle-hierarchy), [Emphasis](principles.md#principle-emphasis) | [`review`](checklist.md#item-type-weight-before-size)<br>[Model](matrix.md#model-type-weight-before-size) |
-| <a id="rule-type-line-height"></a>**`type-line-height`**<br>Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides. | Record minimum and maximum default line height divided by font size, both in CSS px, per role and script. | should | Universal | Derivation + Local choice<br>[`font-metrics`](evidence.md#evidence-font-metrics) | [Rhythm](principles.md#principle-rhythm), [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-type-line-height)<br>[Model](matrix.md#model-type-line-height) |
-| <a id="rule-type-box-height"></a>**`type-box-height`**<br>Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping. | Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders. | must | Universal | Derivation<br>[`font-metrics`](evidence.md#evidence-font-metrics) | [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-type-box-height)<br>[Model](matrix.md#model-type-box-height) |
-| <a id="rule-type-spacing-override"></a>**`type-spacing-override`**<br>Test supported overrides together, not as defaults: line height 1.5, space after paragraphs 2 em, letter spacing 0.12 em and word spacing 0.16 em. Preserve content and functionality. | Count content items lost and actions that stop working with all spacing overrides applied together, relative to the same view before overrides. | must | Universal | Standard<br>[`wcag-1.4.12`](evidence.md#evidence-wcag-1.4.12) | [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-type-spacing-override)<br>[Model](matrix.md#model-type-spacing-override) |
-| <a id="rule-type-measure"></a>**`type-measure`**<br>For Latin prose, use a local target of 45–75 characters per line where space permits. In narrow panes or at high magnification, let lines shorten and reflow rather than shrinking type or forcing a minimum width. | Record characters per nonfinal Latin prose line including spaces, font-size change and horizontal overflow in CSS px as panes narrow. | should | Feature: reading | Study + Standard + Local choice<br>[`atilgan-2020`](evidence.md#evidence-atilgan-2020), [`return-sweep`](evidence.md#evidence-return-sweep), [`dyson-haselgrove-2001`](evidence.md#evidence-dyson-haselgrove-2001), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10) | [Proportion](principles.md#principle-proportion), [Movement](principles.md#principle-movement), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-type-measure)<br>[Model](matrix.md#model-type-measure) |
-| <a id="rule-type-flush-left"></a>**`type-flush-left`**<br>Align prose to logical start (left in LTR, right in RTL). Centre only short labels and align numeric columns by place value. Equal-width examples can hide a centred column. | Measure prose start-edge offsets and same-place digit alignment spread in CSS px by direction. Include numbers of different widths where supported. Count centred prose blocks. | should | Universal | Study + Local choice<br>[`return-sweep`](evidence.md#evidence-return-sweep) | [Alignment](principles.md#principle-alignment), [Movement](principles.md#principle-movement) | [`review`](checklist.md#item-type-flush-left)<br>[Model](matrix.md#model-type-flush-left) |
-| <a id="rule-type-case"></a>**`type-case`**<br>Reserve all-caps styling for short labels. Use mixed case for prose in scripts with case. | Count all-caps prose passages in cased scripts and record the longest all-caps label in grapheme clusters. | should | Universal | Study + Local choice<br>[`tinker-1963`](evidence.md#evidence-tinker-1963), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007) | [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility) | [`review`](checklist.md#item-type-case)<br>[Model](matrix.md#model-type-case) |
-| <a id="rule-type-tracking"></a>**`type-tracking`**<br>Default Latin tracking: +0.04 to +0.08 em on small all-caps labels, normal on body text, -0.025 to -0.015 em on display text from 20 px. Check rendered pairs for collisions. | Record Latin tracking in em by role and size, noting normal spacing separately, and count rendered letter pairs with overlapping ink. | should | Universal | Study + Local choice<br>[`crowding`](evidence.md#evidence-crowding) | [Proportion](principles.md#principle-proportion) | [`auto`](checklist.md#item-type-tracking)<br>[Model](matrix.md#model-type-tracking) |
-| <a id="rule-type-glyph-conventions"></a>**`type-glyph-conventions`**<br>Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code. | Tally unspaced or substituted metadata separators, three-dot ellipses and ASCII arrows outside code, plus substituted arrow glyphs in code. | should | Universal | House rule | [Repetition](principles.md#principle-repetition) | [`review`](checklist.md#item-type-glyph-conventions)<br>[Model](matrix.md#model-type-glyph-conventions) |
-| <a id="rule-type-tabular-numerals"></a>**`type-tabular-numerals`**<br>Numbers that change or sit in columns use tabular figures. | Measure widest minus narrowest rendered digit advance in CSS px for each changing or columnar number style. | must | Universal | Derivation<br>With equal digit widths, replacing a digit does not change the width of the number. | [Alignment](principles.md#principle-alignment) | [`auto`](checklist.md#item-type-tabular-numerals)<br>[Model](matrix.md#model-type-tabular-numerals) |
-| <a id="rule-type-mono-scale"></a>**`type-mono-scale`**<br>Aim for equal inline x-heights: size_mono = size_sans * x_height_sans / x_height_mono. Never go below the canvas role minimum to match. For slotted text, use the closest eligible slot to the target, not an off-slot size. | Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot. | should | Style: utility | Study + Derivation + Local choice<br>[`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011), [`font-metrics`](evidence.md#evidence-font-metrics) | [Proportion](principles.md#principle-proportion), [Unity](principles.md#principle-unity) | [`auto`](checklist.md#item-type-mono-scale)<br>[Model](matrix.md#model-type-mono-scale) |
-| <a id="rule-type-qualified-names"></a>**`type-qualified-names`**<br>Show the local name in primary ink and the namespace or path in secondary ink below or after it. | Count qualified names with incorrect local or path ink roles, missing qualifiers or qualifiers preceding the local name. | should | Universal | House rule | [Hierarchy](principles.md#principle-hierarchy) | [`review`](checklist.md#item-type-qualified-names)<br>[Model](matrix.md#model-type-qualified-names) |
-| <a id="rule-type-title-priority"></a>**`type-title-priority`**<br>In single-line titles, shorten secondary metadata before the name. Make the full title available on focus, hover and tap if truncated. | As width decreases, count names shortened before or alongside metadata and truncated titles unrecoverable by focus, hover or tap separately. | must | Universal | House rule | [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-type-title-priority)<br>[Model](matrix.md#model-type-title-priority) |
-| <a id="rule-type-path-truncation"></a>**`type-path-truncation`**<br>When shortening paths or qualified IDs, elide the middle, keep the root and leaf and expose the full value. If names still collide, show the distinguishing segment. | Among shortened paths and IDs, count missing roots, missing leaves, unrecoverable originals and distinct values sharing a visible string. | should | Universal | Study + Local choice<br>[`info-scent`](evidence.md#evidence-info-scent) | [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-type-path-truncation)<br>[Model](matrix.md#model-type-path-truncation) |
-| <a id="rule-type-grapheme-integrity"></a>**`type-grapheme-integrity`**<br>Truncate, move the caret and select only at extended grapheme cluster boundaries. Test combining marks, flag pairs and joined emoji: Backspace and Delete each remove one whole cluster without damaging its neighbours. | Count within-cluster cuts, caret stops and selection endpoints; tally deletions differing from the expected remaining string by key and cluster type. | must | Universal | Standard + Local choice<br>[`unicode-graphemes`](evidence.md#evidence-unicode-graphemes) | [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-type-grapheme-integrity)<br>[Model](matrix.md#model-type-grapheme-integrity) |
-| <a id="rule-type-pill-labels"></a>**`type-pill-labels`**<br>Keep badge and pill labels short and on one line by default; allow growth rather than clipping translated or enlarged text. | Record default line count and changes in pill width and height in CSS px, counting clipped labels by translation and scale. | should | Universal | House rule | [Alignment](principles.md#principle-alignment), [Rhythm](principles.md#principle-rhythm) | [`visual`](checklist.md#item-type-pill-labels)<br>[Model](matrix.md#model-type-pill-labels) |
-| <a id="rule-type-error-wrap"></a>**`type-error-wrap`**<br>Descriptions and error text wrap; recovery instructions are never truncated. | Count overflowing descriptions and errors by available width, and compare visible recovery steps with the source to tally missing instructions. | must | Universal | House rule | [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-type-error-wrap)<br>[Model](matrix.md#model-type-error-wrap) |
-| <a id="rule-type-zoom-slots"></a>**`type-zoom-slots`**<br>Choose canvas text sizes from fixed zoom slots with adjacent ratios of 1.2–1.3. These steps organise the scale, not the user's ability to detect a change. | Record consecutive canvas slot size ratios in configured order, including ties, and count rendered sizes absent from the slot list. | should | Feature: graph | House rule | [Rhythm](principles.md#principle-rhythm) | [`auto`](checklist.md#item-type-zoom-slots)<br>[Model](matrix.md#model-type-zoom-slots) |
-| <a id="rule-type-optical-centre"></a>**`type-optical-centre`**<br>Centre single-line labels and icons on their ink. Estimate the cap centre's offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result. | Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate. | should | Universal | Derivation + Local choice<br>[`font-metrics`](evidence.md#evidence-font-metrics) | [Alignment](principles.md#principle-alignment), [Balance](principles.md#principle-balance) | [`visual`](checklist.md#item-type-optical-centre)<br>[Model](matrix.md#model-type-optical-centre) |
-| <a id="rule-type-scripts"></a>**`type-scripts`**<br>Render supported scripts, fallback fonts and long translations. Preserve shaping, marks and access to the full text without clipping or collisions. | Count strings with broken shaping, displaced or missing marks, clipping, collisions or inaccessible text by script, rendered font and translation. | must | Universal | House rule | [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness) | [`visual`](checklist.md#item-type-scripts)<br>[Model](matrix.md#model-type-scripts) |
-| <a id="rule-type-language"></a>**`type-language`**<br>Check that assistive technology can determine the page's default language and each change of language in passages and phrases, including updated content. Exempt only proper names, technical terms, words of indeterminate language and expressions adopted into the surrounding language from marking changes. | Count missing or incorrect languages exposed to assistive technology for page defaults and nonexempt language changes, separating initial and updated content. | must | Universal | Standard<br>[`wcag-3.1.1`](evidence.md#evidence-wcag-3.1.1), [`wcag-3.1.2`](evidence.md#evidence-wcag-3.1.2) | [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-type-language)<br>[Model](matrix.md#model-type-language) |
-| <a id="rule-type-local-formats"></a>**`type-local-formats`**<br>In each supported locale, check displayed and entered numbers, currencies, dates and times against known values. Use local separators and date order, label units consistently and specify the time zone where ambiguous. | Tally display mismatches, rejected valid inputs and incorrect parsed values against known examples by locale and field type, including units and zones. | must | Universal | House rule | [Legibility](principles.md#principle-legibility), [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition) | [`auto`](checklist.md#item-type-local-formats)<br>[Model](matrix.md#model-type-local-formats) |
-| <a id="rule-type-bidirectional"></a>**`type-bidirectional`**<br>Set layout and paragraph direction for the content. Isolate embedded IDs and paths; check digit order, punctuation and suffixes in mixed LTR/RTL text in both layouts. | Count wrong layout or paragraph directions and mixed-direction strings with reordered ID or path segments, digits, punctuation or suffixes per layout. | must | Universal | House rule | [Legibility](principles.md#principle-legibility), [Movement](principles.md#principle-movement) | [`visual`](checklist.md#item-type-bidirectional)<br>[Model](matrix.md#model-type-bidirectional) |
-| <a id="rule-type-user-scaling"></a>**`type-user-scaling`**<br>Preserve content and functionality when resizing text up to 200% without assistive technology, except captions and images of text. Separately, reflow without loss or two-axis scrolling at 320 CSS px wide for vertical scrolling or 256 CSS px high for horizontal scrolling. Exempt only parts needing two dimensions, not surrounding controls or prose. | Count lost content and failed actions separately for text resizing and reflow; measure nonexempt cross-axis overflow in CSS px during reflow. | must | Universal | Standard<br>[`wcag-1.4.4`](evidence.md#evidence-wcag-1.4.4), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10) | [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-type-user-scaling)<br>[Model](matrix.md#model-type-user-scaling) |
-| <a id="rule-type-zoom-floor"></a>**`type-zoom-floor`**<br>Use each role's profile size as its minimum canvas text size in CSS px. Every role needs a zoom slot at least that large. Inspect the rendered canvas at the first such slot and just below it: show detail at and above the slot, a summary below it instead of shrinking labels. Keep full detail available on selection or zoom. | Per role, record missing eligible slots, maximum detail-size shortfall in CSS px, missing summaries below transition and failed detail reveals. | must | Feature: graph | Study + Local choice<br>[`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011) | [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-type-zoom-floor)<br>[Model](matrix.md#model-type-zoom-floor) |
+### <a id="rule-type-body-size"></a>`type-body-size` · should
+
+**Requirement:** For body text, use a local target of at least 0.2° of x-height in the profile model: size_px &gt;= 0.2 / (degrees_per_css_px * x_height). Check actual reading separately.
+
+- **Rationale:** Read ordinary text and tell similar characters apart
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record the body x-height in degrees from the profile’s CSS font size, x-height fraction and viewing geometry.
+- **Evidence:** Study + Derivation + Local choice · [`visual-angle`](evidence.md#evidence-visual-angle), [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011)
+- **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+
+Goal: `readable-type` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Profile settings · **Lean:** [angular_floor_exact](../DesignVerify.lean#L1263)
+
+- **Conditional claim:** The body x-height angle meets its target exactly when the CSS size meets the derived floor.
+- **Assumptions:** Positive sans x-height fraction and supplied degrees per CSS pixel.
+- **Still to check:** Physical viewing geometry, rendered glyphs and actual reading.
+
+### <a id="rule-type-caps-size"></a>`type-caps-size` · should
+
+**Requirement:** For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size.
+
+- **Rationale:** Read ordinary text and tell similar characters apart
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials.
+- **Evidence:** Study + Derivation + Local choice · [`visual-angle`](evidence.md#evidence-visual-angle), [`font-metrics`](evidence.md#evidence-font-metrics), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007)
+- **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+
+Goal: `readable-type` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Profile settings · **Lean:** [angular_floor_exact](../DesignVerify.lean#L1263)
+
+- **Conditional claim:** The cap-angle target is equivalent to the derived size floor for every configured uppercase role.
+- **Assumptions:** Nonempty uppercase roles, positive sans cap fraction and supplied degrees per CSS pixel.
+- **Still to check:** Viewing geometry, rendered capitals and label recognition.
+
+### <a id="rule-type-scale-step"></a>`type-scale-step` · should
+
+**Requirement:** Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them.
+
+- **Rationale:** Recognise the task and its most important information
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: For each weight and case, divide adjacent sizes in ascending order (larger / smaller). Record the minimum, including ties.
+- **Evidence:** Study + Local choice · [`alexander-2018`](evidence.md#evidence-alexander-2018), [`timpany-2018`](evidence.md#evidence-timpany-2018)
+- **Optional remedy:** Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
+
+Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy)
+
+**Model input:** Abstract inputs only · **Lean:** [type_scale_order](../DesignVerify.lean#L1012), [type_step_grows](../DesignVerify.lean#L1016)
+
+- **Conditional claim:** A common positive scale factor preserves order; geometric steps above unity increase size.
+- **Assumptions:** Positive base sizes and a fixed multiplier repeated whole steps.
+- **Still to check:** Check adjacent profile ratios by weight and case. On the page, vary scale, weight or alignment one at a time and count how often readers mistake labels for headings or vice versa.
+
+### <a id="rule-type-role-count"></a>`type-role-count` · should
+
+**Requirement:** Use 5 to 7 named type roles with distinct purposes. Reuse one role for content of equal visual priority.
+
+- **Rationale:** Spot the next action among repeated cards and controls
+- **Applicability:** Style: utility
+- **[Verification](rules.md#check-review):** Review: Count named roles, distinct purposes and equal-priority content groups split across multiple roles.
+- **Evidence:** Heuristic + Local choice · [`carbon-type`](evidence.md#evidence-carbon-type)
+- **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
+
+Goal: `utility-hierarchy` · Priority: clarity · Principles: [Repetition](principles.md#principle-repetition), [Hierarchy](principles.md#principle-hierarchy)
+
+**Model input:** Profile settings · **Lean:** [role_count_exact](../DesignVerify.lean#L1359)
+
+- **Conditional claim:** The count diagnostic checks the advisory range and distinct role names.
+- **Assumptions:** One identifier per configured role name.
+- **Still to check:** Distinct purposes and consistent use at equal priority.
+
+### <a id="rule-type-card-tiers"></a>`type-card-tiers` · should
+
+**Requirement:** Use at most 3 text tiers on dense cards: eyebrow, title and supporting detail.
+
+- **Rationale:** Spot the next action among repeated cards and controls
+- **Applicability:** Style: utility
+- **[Verification](rules.md#check-review):** Review: Count distinct text tiers per dense card and name any beyond eyebrow, title and supporting detail.
+- **Evidence:** House rule
+- **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
+
+Goal: `utility-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Each supplied dense-card tier count stays within the local cap and any tighter approved range.
+- **Assumptions:** A consistent text-tier classification and one whole count per sampled card.
+- **Still to check:** Inspect which roles the tiers serve and whether any are misclassified.
+
+### <a id="rule-type-face"></a>`type-face` · should
+
+**Requirement:** Compare faces on representative labels at their intended size. Try open apertures and a generous x-height; judge actual recognition, not serif classification.
+
+- **Rationale:** Read ordinary text and tell similar characters apart
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Verify the rendered fonts and score readings independently. Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects.
+- **Evidence:** Study + Local choice · [`dobres-2016`](evidence.md#evidence-dobres-2016), [`arditi-cho-2005`](evidence.md#evidence-arditi-cho-2005), [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011)
+- **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+
+Goal: `readable-type` · Priority: access · Principles: [Legibility](principles.md#principle-legibility)
+
+### <a id="rule-type-glyph-distinct"></a>`type-glyph-distinct` · must
+
+**Requirement:** Have readers transcribe identifiers containing 1/l/I and 0/O at the smallest supported size. Compare each planned trial exactly with the source, count omissions as misses and record confusions.
+
+- **Rationale:** Read ordinary text and tell similar characters apart
+- **Applicability:** Universal
+- **[Verification](rules.md#check-user-test):** User test: Exact transcriptions / planned trials, counting omissions as misses. Report all-correct participants / participants and record character confusions.
+- **Evidence:** House rule
+- **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+
+Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Measured study: approved plan and recorded answers · **Lean:** [share_bounds](../DesignVerify.lean#L102), [share_empty](../DesignVerify.lean#L96), [share_excess](../DesignVerify.lean#L99), [trial_accounting_exact](../DesignVerify.lean#L2142), [trial_null_misses](../DesignVerify.lean#L2161)
+
+- **Conditional claim:** Exact transcription shares lie between zero and one; empty or overfull counts give no share. Missing responses count as misses, and assigned trials determine each participant’s all-correct status.
+- **Assumptions:** Approved strings and trial assignments. Compare like tasks and the same grouping and load per reader, not recruitment codes.
+- **Still to check:** Verify source strings, smallest rendered size, sampling, exposure and character confusions.
+
+### <a id="rule-type-families"></a>`type-families` · must
+
+**Requirement:** Use a primary UI sans and a monospace family, with fallbacks for script coverage. Use supplied weights, not synthetic bold.
+
+- **Rationale:** Read an identifier in a task label without a jump in apparent size
+- **Applicability:** Style: utility
+- **[Verification](rules.md#check-review):** Review: Count rendered UI and monospace families separately from script fallbacks, plus text runs using synthetic bold or missing glyphs.
+- **Evidence:** House rule
+- **Optional remedy:** Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.
+
+Goal: `utility-type` · Priority: clarity · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
+
+**Model input:** Profile settings · **Lean:** [weight_domain_coverage](../DesignVerify.lean#L1370)
+
+- **Conditional claim:** Matching asset and stem weight sets cover each requested weight in a passing declaration check.
+- **Assumptions:** Separate sans and mono declarations with role weights requested only of sans.
+- **Still to check:** CSS weight validity, font bytes, actual loading, fallback, glyphs and synthesis.
+
+### <a id="rule-type-stem-floor"></a>`type-stem-floor` · must
+
+**Requirement:** Check each weight at its smallest size using the case's device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio.
+
+- **Rationale:** Read ordinary text and tell similar characters apart
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Minimum estimated stem width in device pixels per weight and tested device pixel ratio, including the profile minimum.
+- **Evidence:** Derivation + Local choice · [`stem-sampling`](evidence.md#evidence-stem-sampling)
+- **Optional remedy:** Enlarge the text role or choose a face with larger lowercase forms and clearer strokes. Compare caps and confusable IDs at the smallest rendering, including fallbacks.
+
+Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Profile settings · **Lean:** [stem_floor_monotone](../DesignVerify.lean#L1283)
+
+- **Conditional claim:** A passing estimated stem stays above or at the floor as size and pixel ratio increase.
+- **Assumptions:** Fixed stem fraction per weight, positive CSS size and minimum device pixel ratio.
+- **Still to check:** Untested glyphs, optical sizing, hinting and rasterisation.
+
+### <a id="rule-type-weight-before-size"></a>`type-weight-before-size` · should
+
+**Requirement:** In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast.
+
+- **Rationale:** Recognise the task and its most important information
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Assign the variants in advance. Compare intended first selections / attempts, letter confusions and minimum contrast across weight, luminance and size variants.
+- **Evidence:** Study + Local choice · [`bernard-2013`](evidence.md#evidence-bernard-2013)
+- **Optional remedy:** Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
+
+Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy), [Emphasis](principles.md#principle-emphasis)
+
+### <a id="rule-type-line-height"></a>`type-line-height` · should
+
+**Requirement:** Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.
+- **Evidence:** Derivation + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.md#principle-rhythm), [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Abstract inputs only · **Lean:** [line_ink_nonoverlap](../DesignVerify.lean#L1050)
+
+- **Conditional claim:** Successive ink bounds are separated by at least twice the padding.
+- **Assumptions:** A fitting line box, baselines at least its height apart and ink within ascent and descent.
+- **Still to check:** Measure default ratios by role and script and check ink after user overrides.
+
+### <a id="rule-type-box-height"></a>`type-box-height` · must
+
+**Requirement:** Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.
+- **Evidence:** Derivation · [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Profile settings · **Lean:** [line_fit_baseline](../DesignVerify.lean#L1028), [line_ink_nonoverlap](../DesignVerify.lean#L1050)
+
+- **Conditional claim:** The padded ascent and descent sum is the least height admitting a baseline.
+- **Assumptions:** Profile role sizes paired with available face metrics and minimum padding in CSS px.
+- **Still to check:** Check actual face assignments, box heights and unclipped ink including marks and descenders.
+
+### <a id="rule-type-spacing-override"></a>`type-spacing-override` · must
+
+**Requirement:** Test supported overrides together, not as defaults: line height 1.5, space after paragraphs 2 em, letter spacing 0.12 em and word spacing 0.16 em. Preserve content and functionality.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count content items lost and actions that stop working with all spacing overrides applied together, relative to the same view before overrides.
+- **Evidence:** Standard · [`wcag-1.4.12`](evidence.md#evidence-wcag-1.4.12)
+- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported content and action outcomes after overrides match the eligible baseline set.
+- **Assumptions:** Stable item and outcome IDs for the same view with all overrides applied together.
+- **Still to check:** Exercise the actions and inspect the rendered content for actual loss.
+
+### <a id="rule-type-measure"></a>`type-measure` · should
+
+**Requirement:** For Latin prose, use a local target of 45–75 characters per line where space permits. In narrow panes or at high magnification, let lines shorten and reflow rather than shrinking type or forcing a minimum width.
+
+- **Rationale:** Find the next line of prose comfortably
+- **Applicability:** Feature: reading
+- **[Verification](rules.md#check-auto):** Automated: Record characters per nonfinal Latin prose line including spaces, font-size change and horizontal overflow in CSS px as panes narrow.
+- **Evidence:** Study + Standard + Local choice · [`atilgan-2020`](evidence.md#evidence-atilgan-2020), [`return-sweep`](evidence.md#evidence-return-sweep), [`dyson-haselgrove-2001`](evidence.md#evidence-dyson-haselgrove-2001), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10)
+- **Optional remedy:** Cap wide prose columns in character units. Let lines wrap at zoom.
+
+Goal: `reading-column` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Movement](principles.md#principle-movement), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Each submitted line length lies within the approved character-count interval.
+- **Assumptions:** Nonfinal Latin prose lines including spaces where the measure target applies.
+- **Still to check:** Check available space, type size and horizontal overflow during narrow reflow.
+
+### <a id="rule-type-flush-left"></a>`type-flush-left` · should
+
+**Requirement:** Align prose to logical start (left in LTR, right in RTL). Centre only short labels and align numeric columns by place value. Equal-width examples can hide a centred column.
+
+- **Rationale:** Scan related items and compare rows
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Measure prose start-edge offsets and same-place digit alignment spread in CSS px by direction. Include numbers of different widths where supported. Count centred prose blocks.
+- **Evidence:** Study + Local choice · [`return-sweep`](evidence.md#evidence-return-sweep)
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment](principles.md#principle-alignment), [Movement](principles.md#principle-movement)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Reported start-edge offsets or digit alignment spreads meet their respective bounds.
+- **Assumptions:** Separate CSS pixel samples by direction and metric, grouping digits by place.
+- **Still to check:** Verify actual alignment references and review which text is centred.
+
+### <a id="rule-type-case"></a>`type-case` · should
+
+**Requirement:** Reserve all-caps styling for short labels. Use mixed case for prose in scripts with case.
+
+- **Rationale:** Recognise the task and its most important information
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count all-caps prose passages in cased scripts and record the longest all-caps label in grapheme clusters.
+- **Evidence:** Study + Local choice · [`tinker-1963`](evidence.md#evidence-tinker-1963), [`arditi-cho-2007`](evidence.md#evidence-arditi-cho-2007)
+- **Optional remedy:** Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
+
+Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported passage and label case assignments match the planned set for eligible text.
+- **Assumptions:** Text IDs paired with case categories for the relevant scripts.
+- **Still to check:** Inspect rendered casing and assess label length in grapheme clusters.
+
+### <a id="rule-type-tracking"></a>`type-tracking` · should
+
+**Requirement:** Default Latin tracking: +0.04 to +0.08 em on small all-caps labels, normal on body text, -0.025 to -0.015 em on display text from 20 px. Check rendered pairs for collisions.
+
+- **Rationale:** Recognise the task and its most important information
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record Latin tracking in em by role and size, noting normal spacing separately, and count rendered letter pairs with overlapping ink.
+- **Evidence:** Study + Local choice · [`crowding`](evidence.md#evidence-crowding)
+- **Optional remedy:** Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
+
+Goal: `visual-hierarchy` · Priority: clarity · Principles: [Proportion](principles.md#principle-proportion)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Submitted numeric tracking samples meet the approved interval for each role and size.
+- **Assumptions:** Measured Latin spacing in em, with normal spacing recorded separately.
+- **Still to check:** Check normal body spacing and inspect rendered letter pairs for collisions.
+
+### <a id="rule-type-glyph-conventions"></a>`type-glyph-conventions` · should
+
+**Requirement:** Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code.
+
+- **Rationale:** Recognise a coherent family of shapes and symbols
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Tally unspaced or substituted metadata separators, three-dot ellipses and ASCII arrows outside code, plus substituted arrow glyphs in code.
+- **Evidence:** House rule
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+
+Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported separator, ellipsis and arrow strings match the eligible source assignments by occurrence.
+- **Assumptions:** Occurrence IDs paired with exact characters including spaces, classified as prose or code.
+- **Still to check:** Verify context classification, unlisted occurrences and the displayed glyphs.
+
+### <a id="rule-type-tabular-numerals"></a>`type-tabular-numerals` · must
+
+**Requirement:** Numbers that change or sit in columns use tabular figures.
+
+- **Rationale:** Scan related items and compare rows — With equal digit widths, replacing a digit does not change the width of the number.
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Measure widest minus narrowest rendered digit advance in CSS px for each changing or columnar number style.
+- **Evidence:** Derivation
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment](principles.md#principle-alignment)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Each reported digit advance spread is within the declared bounds.
+- **Assumptions:** Widest minus narrowest digit advance in CSS pixels per rendered number style.
+- **Still to check:** Measure all digits in the actual fonts used for changing and columnar numbers.
+
+### <a id="rule-type-mono-scale"></a>`type-mono-scale` · should
+
+**Requirement:** Aim for equal inline x-heights: size_mono = size_sans * x_height_sans / x_height_mono. Never go below the canvas role minimum to match. For slotted text, use the closest eligible slot to the target, not an off-slot size.
+
+- **Rationale:** Read an identifier in a task label without a jump in apparent size
+- **Applicability:** Style: utility
+- **[Verification](rules.md#check-auto):** Automated: Record the chosen size and signed mono minus sans x-height in CSS px. Note any deviation due to a floor or slot.
+- **Evidence:** Study + Derivation + Local choice · [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011), [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Optional remedy:** Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.
+
+Goal: `utility-type` · Priority: clarity · Principles: [Proportion](principles.md#principle-proportion), [Unity](principles.md#principle-unity)
+
+**Model input:** Profile settings · **Lean:** [inline_mono_match](../DesignVerify.lean#L1295)
+
+- **Conditional claim:** Without size constraints, exactly one mono size matches the modelled sans x-height.
+- **Assumptions:** Positive x-height fractions in em and role sizes in CSS pixels.
+- **Still to check:** Check actual adjacent runs, fallback, perceived size and whether the target is feasible.
+
+### <a id="rule-type-qualified-names"></a>`type-qualified-names` · should
+
+**Requirement:** Show the local name in primary ink and the namespace or path in secondary ink below or after it.
+
+- **Rationale:** Identify the right item in any supported language
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count qualified names with incorrect local or path ink roles, missing qualifiers or qualifiers preceding the local name.
+- **Evidence:** House rule
+- **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+
+Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported local-name and qualifier ink assignments match the expected set.
+- **Assumptions:** Stable name-part IDs paired with approved ink roles for each qualified name.
+- **Still to check:** Check rendered contrast and whether the qualifier follows or sits below the name.
+
+### <a id="rule-type-title-priority"></a>`type-title-priority` · must
+
+**Requirement:** In single-line titles, shorten secondary metadata before the name. Make the full title available on focus, hover and tap if truncated.
+
+- **Rationale:** Identify the right item in any supported language
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: As width decreases, count names shortened before or alongside metadata and truncated titles unrecoverable by focus, hover or tap separately.
+- **Evidence:** House rule
+- **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+
+Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded title states follow an allowed path for the planned narrowing and reveal events.
+- **Assumptions:** Approved endpoints and transitions tracking metadata, name truncation and full-title access.
+- **Still to check:** Observe clipping at real widths and test focus, hover and tap separately.
+
+### <a id="rule-type-path-truncation"></a>`type-path-truncation` · should
+
+**Requirement:** When shortening paths or qualified IDs, elide the middle, keep the root and leaf and expose the full value. If names still collide, show the distinguishing segment.
+
+- **Rationale:** Identify the right item in any supported language
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Among shortened paths and IDs, count missing roots, missing leaves, unrecoverable originals and distinct values sharing a visible string.
+- **Evidence:** Study + Local choice · [`info-scent`](evidence.md#evidence-info-scent)
+- **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+
+Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Abstract inputs only · **Lean:** [overview_detail_exact](../DesignVerify.lean#L870), [clipboard_full_source](../DesignVerify.lean#L896)
+
+- **Conditional claim:** Keyed summaries recover the original rows and a full logical copy returns the source string.
+- **Assumptions:** Unique keys retained alongside summaries and access to the unchanged source.
+- **Still to check:** Inspect visible roots, leaves, distinguishing segments and access to the full value.
+
+### <a id="rule-type-grapheme-integrity"></a>`type-grapheme-integrity` · must
+
+**Requirement:** Truncate, move the caret and select only at extended grapheme cluster boundaries. Test combining marks, flag pairs and joined emoji: Backspace and Delete each remove one whole cluster without damaging its neighbours.
+
+- **Rationale:** Keep the meaning of entered and copied values
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count within-cluster cuts, caret stops and selection endpoints; tally deletions differing from the expected remaining string by key and cluster type.
+- **Evidence:** Standard + Local choice · [`unicode-graphemes`](evidence.md#evidence-unicode-graphemes)
+- **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
+
+Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `edit` trace: plan and observations · **Lean:** [cluster_edit_exact](../DesignVerify.lean#L2006)
+
+- **Conditional claim:** The result deletes exactly one supplied cluster and preserves the surrounding code points.
+- **Assumptions:** Source text, independent full segmentation and deletion endpoints in Unicode code points.
+- **Still to check:** Validate segmentation and test both deletion keys, caret stops, selection and truncation.
+
+### <a id="rule-type-pill-labels"></a>`type-pill-labels` · should
+
+**Requirement:** Keep badge and pill labels short and on one line by default; allow growth rather than clipping translated or enlarged text.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Record default line count and changes in pill width and height in CSS px, counting clipped labels by translation and scale.
+- **Evidence:** House rule
+- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Alignment](principles.md#principle-alignment), [Rhythm](principles.md#principle-rhythm)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Each supplied default badge or pill line count meets the planned bounds.
+- **Assumptions:** Rendered label line counts under the declared default settings.
+- **Still to check:** Inspect growth and clipping with translated or enlarged text.
+
+### <a id="rule-type-error-wrap"></a>`type-error-wrap` · must
+
+**Requirement:** Descriptions and error text wrap; recovery instructions are never truncated.
+
+- **Rationale:** Know what actually succeeded and what to fix
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count overflowing descriptions and errors by available width, and compare visible recovery steps with the source to tally missing instructions.
+- **Evidence:** House rule
+- **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+
+Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported visible recovery instructions match the applicable source steps at each sampled width.
+- **Assumptions:** IDs identifying each step and its full text, not just the enclosing message.
+- **Still to check:** Inspect wrapping, overflow and partial clipping in errors and descriptions.
+
+### <a id="rule-type-zoom-slots"></a>`type-zoom-slots` · should
+
+**Requirement:** Choose canvas text sizes from fixed zoom slots with adjacent ratios of 1.2–1.3. These steps organise the scale, not the user's ability to detect a change.
+
+- **Rationale:** Keep my bearings at any canvas scale
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: Record consecutive canvas slot size ratios in configured order, including ties, and count rendered sizes absent from the slot list.
+- **Evidence:** House rule
+- **Optional remedy:** Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
+
+Goal: `graph-overview` · Priority: access · Principles: [Rhythm](principles.md#principle-rhythm)
+
+**Model input:** Abstract inputs only · **Lean:** [type_step_grows](../DesignVerify.lean#L1016)
+
+- **Conditional claim:** Each successive size in a geometric sequence is strictly larger.
+- **Assumptions:** Positive initial size and a constant multiplier greater than one.
+- **Still to check:** Check each configured slot ratio and confirm rendered sizes use those slots.
+
+### <a id="rule-type-optical-centre"></a>`type-optical-centre` · should
+
+**Requirement:** Centre single-line labels and icons on their ink. Estimate the cap centre's offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result.
+
+- **Rationale:** Recognise a coherent family of shapes and symbols
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.
+- **Evidence:** Derivation + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+
+Goal: `visual-finish` · Priority: expression · Principles: [Alignment](principles.md#principle-alignment), [Balance](principles.md#principle-balance)
+
+**Model input:** Profile settings · **Lean:** [cap_midpoint_offset](../DesignVerify.lean#L1307)
+
+- **Conditional claim:** The signed cap offset equals the cap midpoint minus the ascent-to-descent midpoint.
+- **Assumptions:** Shared baseline, upward axis, em metrics and positive descent magnitude.
+- **Still to check:** Rendered ink centres, icon alignment and optical judgement.
+
+### <a id="rule-type-scripts"></a>`type-scripts` · must
+
+**Requirement:** Render supported scripts, fallback fonts and long translations. Preserve shaping, marks and access to the full text without clipping or collisions.
+
+- **Rationale:** Identify the right item in any supported language
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count strings with broken shaping, displaced or missing marks, clipping, collisions or inaccessible text by script, rendered font and translation.
+- **Evidence:** House rule
+- **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+
+Goal: `distinguish-names` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported retrievable text runs and values match the eligible source set.
+- **Assumptions:** Stable run IDs paired with exact text identities per translation and font case.
+- **Still to check:** Inspect shaping, mark placement, clipping and collisions in the rendered scripts.
+
+### <a id="rule-type-language"></a>`type-language` · must
+
+**Requirement:** Check that assistive technology can determine the page's default language and each change of language in passages and phrases, including updated content. Exempt only proper names, technical terms, words of indeterminate language and expressions adopted into the surrounding language from marking changes.
+
+- **Rationale:** Identify the right item in any supported language
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count missing or incorrect languages exposed to assistive technology for page defaults and nonexempt language changes, separating initial and updated content.
+- **Evidence:** Standard · [`wcag-3.1.1`](evidence.md#evidence-wcag-3.1.1), [`wcag-3.1.2`](evidence.md#evidence-wcag-3.1.2)
+- **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+
+Goal: `distinguish-names` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported page and passage language assignments match the source after declared exemptions.
+- **Assumptions:** Reference languages and accessible language readings keyed by passage and update state.
+- **Still to check:** Review the languages and exemptions and test what assistive technology actually receives.
+
+### <a id="rule-type-local-formats"></a>`type-local-formats` · must
+
+**Requirement:** In each supported locale, check displayed and entered numbers, currencies, dates and times against known values. Use local separators and date order, label units consistently and specify the time zone where ambiguous.
+
+- **Rationale:** Keep the meaning of entered and copied values
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Tally display mismatches, rejected valid inputs and incorrect parsed values against known examples by locale and field type, including units and zones.
+- **Evidence:** House rule
+- **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
+
+Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principles.md#principle-legibility), [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported display strings and parse outcomes match the eligible locale examples exactly.
+- **Assumptions:** Example IDs paired with reference outputs for the specified locale, units and zone.
+- **Still to check:** Validate the examples and exercise actual formatting, input acceptance and parsing.
+
+### <a id="rule-type-bidirectional"></a>`type-bidirectional` · must
+
+**Requirement:** Set layout and paragraph direction for the content. Isolate embedded IDs and paths; check digit order, punctuation and suffixes in mixed LTR/RTL text in both layouts.
+
+- **Rationale:** Identify the right item in any supported language
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count wrong layout or paragraph directions and mixed-direction strings with reordered ID or path segments, digits, punctuation or suffixes per layout.
+- **Evidence:** House rule
+- **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
+
+Goal: `distinguish-names` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Movement](principles.md#principle-movement)
+
+**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+
+- **Conditional claim:** At least two shared token occurrences retain their reference relative order in the reported layout.
+- **Assumptions:** Distinct occurrence IDs in expected and observed visual order for one direction and string.
+- **Still to check:** Check missing characters, isolation and layout and paragraph direction in both layouts.
+
+### <a id="rule-type-user-scaling"></a>`type-user-scaling` · must
+
+**Requirement:** Preserve content and functionality when resizing text up to 200% without assistive technology, except captions and images of text. Separately, reflow without loss or two-axis scrolling at 320 CSS px wide for vertical scrolling or 256 CSS px high for horizontal scrolling. Exempt only parts needing two dimensions, not surrounding controls or prose.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count lost content and failed actions separately for text resizing and reflow; measure nonexempt cross-axis overflow in CSS px during reflow.
+- **Evidence:** Standard · [`wcag-1.4.4`](evidence.md#evidence-wcag-1.4.4), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10)
+- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Abstract inputs only · **Lean:** [resize_capacity](../DesignVerify.lean#L1040)
+
+- **Conditional claim:** A line box fitting the maximum size and metrics fits smaller combinations.
+- **Assumptions:** Positive bounded size, ascent and descent with unchanged padding and box height.
+- **Still to check:** Test content, actions and scrolling under text resizing and narrow or short viewport reflow.
+
+### <a id="rule-type-zoom-floor"></a>`type-zoom-floor` · must
+
+**Requirement:** Use each role's profile size as its minimum canvas text size in CSS px. Every role needs a zoom slot at least that large. Inspect the rendered canvas at the first such slot and just below it: show detail at and above the slot, a summary below it instead of shrinking labels. Keep full detail available on selection or zoom.
+
+- **Rationale:** Keep my bearings at any canvas scale
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-visual):** Visual: Per role, record missing eligible slots, maximum detail-size shortfall in CSS px, missing summaries below transition and failed detail reveals.
+- **Evidence:** Study + Local choice · [`legge-bigelow-2011`](evidence.md#evidence-legge-bigelow-2011)
+- **Optional remedy:** Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
+
+Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Profile settings · **Lean:** [zoom_floor_exists](../DesignVerify.lean#L1317), [zoom_floor_minimal](../DesignVerify.lean#L1321)
+
+- **Conditional claim:** A slot is returned exactly when one reaches the role size, and it is the smallest adequate slot.
+- **Assumptions:** Increasing zoom slots and role minima in CSS pixels.
+- **Still to check:** Rendered detail, summaries below each transition and access on selection.
 
 ## Color
 
 Hue, saturation, luminance and opacity of ink, surfaces and cues across themes.
 
-| Rule | Measure | Level | Design scope | Basis and sources | Serves | Check |
-| --- | --- | --- | --- | --- | --- | --- |
-| <a id="rule-color-contrast"></a>**`color-contrast`**<br>Check composited adjacent colours in each state, including focus. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass. | Passing pairs / supplied pairs; incomplete colour data leaves the share unknown. Report minimum unrounded contrast by class and state. Classify each run or sample separately, including mixed canvas text and graphics. | must | Universal | Standard + Local choice<br>[`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11) | [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-color-contrast)<br>[Model](matrix.md#model-color-contrast) |
-| <a id="rule-color-polarity"></a>**`color-polarity`**<br>Offer a light theme. For the dark theme, use a local target of 0.7-0.9 for primary ink relative luminance. | Record light theme availability and the minimum and maximum relative luminance of dark theme primary ink. | should | Universal | Study + Local choice<br>[`piepenbrock-2014`](evidence.md#evidence-piepenbrock-2014) | [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility) | [`auto`](checklist.md#item-color-polarity)<br>[Model](matrix.md#model-color-polarity) |
-| <a id="rule-color-tokens"></a>**`color-tokens`**<br>Components reference colours by semantic role, never by raw value. | Divide component colour declarations lacking a semantic role reference by all component colour declarations. | must | Universal | House rule | [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity) | [`auto`](checklist.md#item-color-tokens)<br>[Model](matrix.md#model-color-tokens) |
-| <a id="rule-color-not-alone"></a>**`color-not-alone`**<br>Pair colour-coded information, actions and prompts with visible cues such as labels, symbols or stroke styles. Locally, even a strong lightness difference alone is insufficient. | Distinctions lost / intended distinctions by state, action and data encoding. Equalise the colours encoding alternatives, including lightness, while retaining ink-to-background contrast. | must | Universal | Standard + Local choice<br>[`wcag-1.4.1`](evidence.md#evidence-wcag-1.4.1) | [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback) | [`visual`](checklist.md#item-color-not-alone)<br>[Model](matrix.md#model-color-not-alone) |
-| <a id="rule-color-forced-colors"></a>**`color-forced-colors`**<br>Enable system forced colours on supported platforms. With the user palette in effect and shadows removed, check that text, icons, control boundaries, keyboard focus, selection, errors and data cues remain distinguishable. | Count unreadable or indistinguishable cues / cues inspected by type under each forced palette with shadows disabled. | must | Universal | Standard + Local choice<br>[`css-forced-colors`](evidence.md#evidence-css-forced-colors) | [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Feedback](principles.md#principle-feedback) | [`visual`](checklist.md#item-color-forced-colors)<br>[Model](matrix.md#model-color-forced-colors) |
-| <a id="rule-color-accent-budget"></a>**`color-accent-budget`**<br>Use a local budget of at most 2 distinct saturated colours per viewport region. Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions. | Per region count distinct saturated accents, uses of each and visible area covered (%). For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions. | should | Style: utility | Study + Local choice<br>[`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`rosenholtz-2007`](evidence.md#evidence-rosenholtz-2007), [`mairena-2020`](evidence.md#evidence-mairena-2020) | [Emphasis](principles.md#principle-emphasis) | [`visual`](checklist.md#item-color-accent-budget)<br>[Model](matrix.md#model-color-accent-budget) |
-| <a id="rule-color-palette"></a>**`color-palette`**<br>Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Inspect rendered combinations for indistinguishable pairs under colour-vision-deficiency simulations. | Count off-palette colours and unrelated uses of status colours. By viewing condition record false mismatches / identical pairs, false matches / different pairs and omissions / all pairs. Under each simulation record indistinguishable pairs / rendered pairs. | should | Universal | Heuristic + Local choice<br>[`newton-colour-circle`](evidence.md#evidence-newton-colour-circle), [`goethe-afterimages`](evidence.md#evidence-goethe-afterimages), [`chevreul-simultaneous-contrast`](evidence.md#evidence-chevreul-simultaneous-contrast), [`albers-interaction-of-color`](evidence.md#evidence-albers-interaction-of-color) | [Contrast](principles.md#principle-contrast), [Repetition](principles.md#principle-repetition) | [`visual`](checklist.md#item-color-palette)<br>[Model](matrix.md#model-color-palette) |
-| <a id="rule-color-light-theme"></a>**`color-light-theme`**<br>Match light and dark theme roles for ink, surface levels, borders and interaction states. Flag any missing counterparts. | Divide roles missing from either theme by the number of distinct roles across both themes, by role family. | should | Universal | House rule | [Unity](principles.md#principle-unity), [Repetition](principles.md#principle-repetition) | [`auto`](checklist.md#item-color-light-theme)<br>[Model](matrix.md#model-color-light-theme) |
-| <a id="rule-color-data-encoding"></a>**`color-data-encoding`**<br>Use distinct hues for categories, ordered lightness for ordinal data (darker need not mean more) and a labelled reference value for diverging scales. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend. | Record reversed, tied or unreadable ordinal pairs / pairs presented, category confusions, missing reference labels and mapping or legend discrepancies across views. | should | Feature: data | Study + Heuristic + Local choice<br>[`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`schloss-2019`](evidence.md#evidence-schloss-2019), [`colorbrewer`](evidence.md#evidence-colorbrewer) | [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Repetition](principles.md#principle-repetition) | [`visual`](checklist.md#item-color-data-encoding)<br>[Model](matrix.md#model-color-data-encoding) |
+### <a id="rule-color-contrast"></a>`color-contrast` · must
+
+**Requirement:** Check composited adjacent colours in each state, including focus. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass.
+
+- **Rationale:** Distinguish text, boundaries and state cues
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Passing pairs / supplied pairs; incomplete colour data leaves the share unknown. Report minimum unrounded contrast by class and state. Classify each run or sample separately, including mixed canvas text and graphics.
+- **Evidence:** Standard + Local choice · [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
+- **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
+
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Profile settings · **Lean:** [contrast_product](../DesignVerify.lean#L150), [contrast_black_or_white](../DesignVerify.lean#L155), [contrast_band_exact](../DesignVerify.lean#L921), [contrast_quantifier_gap](../DesignVerify.lean#L935), [channel_alpha_bounds](../DesignVerify.lean#L976)
+
+- **Conditional claim:** The ordinary-text model tests a fixed ink against every luminance in a band. The profile checks discrete ink, border and focus pairs.
+- **Assumptions:** Externally computed normalised luminances and correct classification of each pair.
+- **Still to check:** Verify actual backgrounds, composites, run styles, sample coverage, exceptions and changes on focus.
+
+### <a id="rule-color-polarity"></a>`color-polarity` · should
+
+**Requirement:** Offer a light theme. For the dark theme, use a local target of 0.7-0.9 for primary ink relative luminance.
+
+- **Rationale:** Recognise the same states across themes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record light theme availability and the minimum and maximum relative luminance of dark theme primary ink.
+- **Evidence:** Study + Local choice · [`piepenbrock-2014`](evidence.md#evidence-piepenbrock-2014)
+- **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
+
+Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Profile settings · **Lean:** [polarity_margin](../DesignVerify.lean#L1383)
+
+- **Conditional claim:** Dark ink within the target band by a given margin stays in range under deviations up to that margin.
+- **Assumptions:** Validated palettes and supplied dark ink luminance; the profile tests the inclusive band.
+- **Still to check:** Light theme availability, actual compositing and user preference.
+
+### <a id="rule-color-tokens"></a>`color-tokens` · must
+
+**Requirement:** Components reference colours by semantic role, never by raw value.
+
+- **Rationale:** Recognise the same states across themes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Divide component colour declarations lacking a semantic role reference by all component colour declarations.
+- **Evidence:** House rule
+- **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
+
+Goal: `stable-themes` · Priority: consistency · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
+
+**Model input:** Abstract inputs only · **Lean:** [theme_role_stable](../DesignVerify.lean#L999)
+
+- **Conditional claim:** Colour lookup succeeds in both themes exactly for declared roles.
+- **Assumptions:** Both theme key lists permute the same nonempty list of distinct roles.
+- **Still to check:** Audit component declarations for raw values and incorrect semantic references.
+
+### <a id="rule-color-not-alone"></a>`color-not-alone` · must
+
+**Requirement:** Pair colour-coded information, actions and prompts with visible cues such as labels, symbols or stroke styles. Locally, even a strong lightness difference alone is insufficient.
+
+- **Rationale:** Distinguish text, boundaries and state cues
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Distinctions lost / intended distinctions by state, action and data encoding. Equalise the colours encoding alternatives, including lightness, while retaining ink-to-background contrast.
+- **Evidence:** Standard + Local choice · [`wcag-1.4.1`](evidence.md#evidence-wcag-1.4.1)
+- **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
+
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported noncolour cues match the planned distinction-to-cue pairs after colour differences are removed.
+- **Assumptions:** Each required distinction paired with its visible noncolour cue.
+- **Still to check:** Inspect the neutralised rendering and test whether people still distinguish the meanings.
+
+### <a id="rule-color-forced-colors"></a>`color-forced-colors` · must
+
+**Requirement:** Enable system forced colours on supported platforms. With the user palette in effect and shadows removed, check that text, icons, control boundaries, keyboard focus, selection, errors and data cues remain distinguishable.
+
+- **Rationale:** Distinguish text, boundaries and state cues
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count unreadable or indistinguishable cues / cues inspected by type under each forced palette with shadows disabled.
+- **Evidence:** Standard + Local choice · [`css-forced-colors`](evidence.md#evidence-css-forced-colors)
+- **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
+
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported cue IDs match the expected set for each forced palette without shadows.
+- **Assumptions:** All required cues, none hidden, and observed visible IDs per palette and component state.
+- **Still to check:** Enable real system palettes and assess legibility and distinguishability.
+
+### <a id="rule-color-accent-budget"></a>`color-accent-budget` · should
+
+**Requirement:** Use a local budget of at most 2 distinct saturated colours per viewport region. Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions.
+
+- **Rationale:** Spot the next action among repeated cards and controls
+- **Applicability:** Style: utility
+- **[Verification](rules.md#check-visual):** Visual: Per region count distinct saturated accents, uses of each and visible area covered (%). For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions.
+- **Evidence:** Study + Local choice · [`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`rosenholtz-2007`](evidence.md#evidence-rosenholtz-2007), [`mairena-2020`](evidence.md#evidence-mairena-2020)
+- **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
+
+Goal: `utility-hierarchy` · Priority: clarity · Principles: [Emphasis](principles.md#principle-emphasis)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Each supplied count of distinct saturated accents falls within the approved regional budget.
+- **Assumptions:** Regions, saturation criterion and method for counting distinct colours fixed before comparison.
+- **Still to check:** Ask people to find ‘Resume’ on the full page. Keep palette, labels, positions and passing contrast fixed. Change only whether badges repeat the button colour. Separately vary only the gap to the target. Which cues compete?
+
+### <a id="rule-color-palette"></a>`color-palette` · should
+
+**Requirement:** Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Inspect rendered combinations for indistinguishable pairs under colour-vision-deficiency simulations.
+
+- **Rationale:** Recognise the same states across themes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count off-palette colours and unrelated uses of status colours. By viewing condition record false mismatches / identical pairs, false matches / different pairs and omissions / all pairs. Under each simulation record indistinguishable pairs / rendered pairs.
+- **Evidence:** Heuristic + Local choice · [`newton-colour-circle`](evidence.md#evidence-newton-colour-circle), [`goethe-afterimages`](evidence.md#evidence-goethe-afterimages), [`chevreul-simultaneous-contrast`](evidence.md#evidence-chevreul-simultaneous-contrast), [`albers-interaction-of-color`](evidence.md#evidence-albers-interaction-of-color)
+- **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
+
+Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](principles.md#principle-contrast), [Repetition](principles.md#principle-repetition)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported component and meaning assignments to palette entries match the approved set.
+- **Assumptions:** Use-site IDs paired with their meanings and named palette entries.
+- **Still to check:** Check rendered values, non-colour cues and contrast separately. Keep swatches, labels and positions fixed. Vary only the surrounds, then in a separate comparison only the preceding view. Can people tell which finishes match?
+
+### <a id="rule-color-light-theme"></a>`color-light-theme` · should
+
+**Requirement:** Match light and dark theme roles for ink, surface levels, borders and interaction states. Flag any missing counterparts.
+
+- **Rationale:** Recognise the same states across themes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Divide roles missing from either theme by the number of distinct roles across both themes, by role family.
+- **Evidence:** House rule
+- **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
+
+Goal: `stable-themes` · Priority: consistency · Principles: [Unity](principles.md#principle-unity), [Repetition](principles.md#principle-repetition)
+
+**Model input:** Abstract inputs only · **Lean:** [theme_role_stable](../DesignVerify.lean#L999)
+
+- **Conditional claim:** Changing between matched themes preserves which role lookups resolve.
+- **Assumptions:** Each theme lists every declared role exactly once and no others.
+- **Still to check:** Compare actual ink, surface, border and interaction role inventories across themes.
+
+### <a id="rule-color-data-encoding"></a>`color-data-encoding` · should
+
+**Requirement:** Use distinct hues for categories, ordered lightness for ordinal data (darker need not mean more) and a labelled reference value for diverging scales. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-visual):** Visual: Record reversed, tied or unreadable ordinal pairs / pairs presented, category confusions, missing reference labels and mapping or legend discrepancies across views.
+- **Evidence:** Study + Heuristic + Local choice · [`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`schloss-2019`](evidence.md#evidence-schloss-2019), [`colorbrewer`](evidence.md#evidence-colorbrewer)
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Repetition](principles.md#principle-repetition)
+
+**Model input:** Abstract inputs only · **Lean:** [gradient_endpoints](../DesignVerify.lean#L958), [gradient_order](../DesignVerify.lean#L965)
+
+- **Conditional claim:** Linear interpolation returns both endpoints and preserves their order along a channel.
+- **Assumptions:** An increasing scalar channel and ordered interpolation positions.
+- **Still to check:** Test perceived lightness, category distinctions, reference labels and mapping consistency across views.
 
 ## Space
 
 Position and extent: grids, gaps, padding, hit areas and room for content to grow.
 
-| Rule | Measure | Level | Design scope | Basis and sources | Serves | Check |
-| --- | --- | --- | --- | --- | --- | --- |
-| <a id="rule-space-grid"></a>**`space-grid`**<br>Use grid multiples for fixed layout dimensions and spacing tokens. At each supported effective scale the grid pitch must span whole device pixels. Let text boxes grow off-grid. | Record maximum deviation from a grid multiple (CSS px) and grid pitch minus the nearest whole device pixel per effective scale. Check exact products before rounding for display. | must | Universal | Study + Derivation + Heuristic + Local choice<br>[`dpi-lcm`](evidence.md#evidence-dpi-lcm), [`swiss-modular-grid`](evidence.md#evidence-swiss-modular-grid), [`mcmanus-2010`](evidence.md#evidence-mcmanus-2010), [`amirshahi-2014`](evidence.md#evidence-amirshahi-2014) | [Rhythm](principles.md#principle-rhythm), [Alignment](principles.md#principle-alignment) | [`auto`](checklist.md#item-space-grid)<br>[Model](matrix.md#model-space-grid) |
-| <a id="rule-space-proximity-ratio"></a>**`space-proximity-ratio`**<br>Set the smallest outer gap to at least 1.5× the largest inner padding. This local ratio compares spacing tokens, not perceived group membership. | Record smallest outer gap and largest inner padding in CSS px and divide the former by the latter, flagging zero denominators. | should | Universal | Study + Local choice<br>[`gestalt-proximity`](evidence.md#evidence-gestalt-proximity) | [Proximity](principles.md#principle-proximity) | [`auto`](checklist.md#item-space-proximity-ratio)<br>[Model](matrix.md#model-space-proximity-ratio) |
-| <a id="rule-space-common-region"></a>**`space-common-region`**<br>Start with spacing. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels. | Before and after reflow, compare incorrect, uncertain or missing label-to-control matches / assigned matches, errors / task attempt and seconds per attempt with and without each cue or grouping. | should | Universal | Study + Heuristic + Local choice<br>[`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`common-region`](evidence.md#evidence-common-region), [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation) | [Proximity](principles.md#principle-proximity), [Unity](principles.md#principle-unity) | [`visual`](checklist.md#item-space-common-region)<br>[Model](matrix.md#model-space-common-region) |
-| <a id="rule-space-alignment-axes"></a>**`space-alignment-axes`**<br>Align corresponding fields in peer rows and columns to shared edges or baselines. Highlight a row without shifting them. Vary content widths and flag isolated offsets before and after reflow. | At each layout width, report maximum minus minimum coordinate per declared peer edge, centre or rendered baseline and maximum shift on highlight (CSS px). | should | Universal | Study + Local choice<br>[`parush-1998`](evidence.md#evidence-parush-1998) | [Alignment](principles.md#principle-alignment) | [`visual`](checklist.md#item-space-alignment-axes)<br>[Model](matrix.md#model-space-alignment-axes) |
-| <a id="rule-space-no-overlap"></a>**`space-no-overlap`**<br>After content changes and reflow, prevent collisions between peer cards, labels and controls. Exclude containment and intentional overlays. Route visible links clear of unrelated visible node interiors, including after moves where supported. At collapse use summary boundaries, not hidden descendants. An edge must not look attached to a node it passes. | Positive-area overlaps / non-contained same-layer peer pairs excluding intentional overlays. Count missing visible routes, unrelated node interior crossings and apparent false attachments separately. | must | Universal | Study + Local choice<br>[`ware-2002`](evidence.md#evidence-ware-2002) | [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility), [Movement](principles.md#principle-movement) | [`auto`](checklist.md#item-space-no-overlap)<br>[Model](matrix.md#model-space-no-overlap) |
-| <a id="rule-space-card-height"></a>**`space-card-height`**<br>At default settings a card's height is the sum of its grid-aligned rows, gaps and padding. Let rows expand for content and user overrides. | Measure default height minus summed rows, gaps and padding in CSS px; count clipped rows after content or setting changes. | should | Universal | House rule | [Proportion](principles.md#principle-proportion), [Rhythm](principles.md#principle-rhythm) | [`auto`](checklist.md#item-space-card-height)<br>[Model](matrix.md#model-space-card-height) |
-| <a id="rule-space-aspect-ratio"></a>**`space-aspect-ratio`**<br>Compare layout orientations at fit-to-view. Prefer fuller use of the viewport only among layouts that preserve node shapes, meet text floors and keep labels and paths distinguishable. | By orientation record fitted bounding-box area / usable viewport area, minimum text size (CSS px), maximum absolute change in node aspect ratio and wrong or unfinished traces / attempts. | should | Feature: graph | Heuristic + Local choice<br>[`vitruvius-proportion`](evidence.md#evidence-vitruvius-proportion) | [Balance](principles.md#principle-balance), [Proportion](principles.md#principle-proportion) | [`visual`](checklist.md#item-space-aspect-ratio)<br>[Model](matrix.md#model-space-aspect-ratio) |
-| <a id="rule-space-zones"></a>**`space-zones`**<br>Keep navigation, main stage, inspector and status in stable relative positions within each layout mode. Let regions move between modes for reflow rather than shrinking content or restricting zoom. | Count zone pairs changing left–right or above–below order / zone pairs compared within each mode, noting ties and missing zones. | should | Platform: desktop | Study + Local choice<br>[`scarr-2013`](evidence.md#evidence-scarr-2013) | [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-space-zones)<br>[Model](matrix.md#model-space-zones) |
-| <a id="rule-space-scale"></a>**`space-scale`**<br>Choose gaps and padding from the profile's named spacing scale. | Divide gap and padding declarations outside the named spacing scale by all gap and padding declarations. | should | Universal | House rule | [Rhythm](principles.md#principle-rhythm), [Repetition](principles.md#principle-repetition) | [`auto`](checklist.md#item-space-scale)<br>[Model](matrix.md#model-space-scale) |
-| <a id="rule-space-balance"></a>**`space-balance`**<br>Compare neighbouring regions with sparse and dense content. Reallocate unused space where it would relieve crowding without obscuring group boundaries. | Before and after reallocating space, record unused area (CSS px²) and clipped items per region, then wrong or missed group assignments / attempts. | should | Universal | Heuristic + Local choice<br>[`ma-yuan-moonlight`](evidence.md#evidence-ma-yuan-moonlight) | [Balance](principles.md#principle-balance) | [`visual`](checklist.md#item-space-balance)<br>[Model](matrix.md#model-space-balance) |
-| <a id="rule-space-responsive-priority"></a>**`space-responsive-priority`**<br>Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls. | At each breakpoint, record collapse order, failed primary tasks / attempts and unreachable collapsed items / collapsed items. | should | Universal | Heuristic + Local choice<br>[`sweller-cognitive-load`](evidence.md#evidence-sweller-cognitive-load) | [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability) | [`visual`](checklist.md#item-space-responsive-priority)<br>[Model](matrix.md#model-space-responsive-priority) |
-| <a id="rule-space-device-orientation"></a>**`space-device-orientation`**<br>Check access to the same information and functions in portrait and landscape, allowing different layouts. Restrict viewing or operation to one orientation only where essential. | Per orientation, absent or unreadable items / all eligible items and unavailable or failed operations / all planned eligible operations. Report missing items and impossible attempts separately; leave untested outcomes open. | must | Universal | Standard + Heuristic + Local choice<br>[`wcag-1.3.4`](evidence.md#evidence-wcag-1.3.4), [`uswds-continuity`](evidence.md#evidence-uswds-continuity) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-space-device-orientation)<br>[Model](matrix.md#model-space-device-orientation) |
-| <a id="rule-space-mental-map"></a>**`space-mental-map`**<br>Compare graph coordinates across filters, expansion and incremental updates: keep unaffected nodes fixed unless resolving a collision. Also compare viewport coordinates: anchor the zoom point during zoom and the active object during filtering or expansion; if it disappears, retain a nearby surviving reference rather than resetting the view. | Measure maximum unaffected-node displacement in graph units and viewport anchor drift in CSS px per update, noting collision moves and lost anchors. | should | Feature: graph | Study + Local choice<br>[`graph-orientation`](evidence.md#evidence-graph-orientation) | [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability) | [`auto`](checklist.md#item-space-mental-map)<br>[Model](matrix.md#model-space-mental-map) |
-| <a id="rule-space-soft-keyboard"></a>**`space-soft-keyboard`**<br>Where text entry supports an on-screen keyboard, including on desktop, open the real keyboard, rotate where supported, then close it. Preserve the edit throughout. Let users see the caret, read any correction message and use the correction action, scrolling to each in turn if needed without dismissing the keyboard. | Per transition count lost or obscured edits / planned edits. For each correction record whether the caret was visible, the message readable and the action reachable and usable after scrolling. | must | Universal | Heuristic + Local choice<br>[`windows-touch-keyboard`](evidence.md#evidence-windows-touch-keyboard) | [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness) | [`visual`](checklist.md#item-space-soft-keyboard)<br>[Model](matrix.md#model-space-soft-keyboard) |
+### <a id="rule-space-grid"></a>`space-grid` · must
+
+**Requirement:** Use grid multiples for fixed layout dimensions and spacing tokens. At each supported effective scale the grid pitch must span whole device pixels. Let text boxes grow off-grid.
+
+- **Rationale:** Scan related items and compare rows
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record maximum deviation from a grid multiple (CSS px) and grid pitch minus the nearest whole device pixel per effective scale. Check exact products before rounding for display.
+- **Evidence:** Study + Derivation + Heuristic + Local choice · [`dpi-lcm`](evidence.md#evidence-dpi-lcm), [`swiss-modular-grid`](evidence.md#evidence-swiss-modular-grid), [`mcmanus-2010`](evidence.md#evidence-mcmanus-2010), [`amirshahi-2014`](evidence.md#evidence-amirshahi-2014)
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](principles.md#principle-rhythm), [Alignment](principles.md#principle-alignment)
+
+**Model input:** Profile settings · **Lean:** [grid_integral](../DesignVerify.lean#L163), [grid_quarters](../DesignVerify.lean#L168), [grid_subdivision_integral](../DesignVerify.lean#L421)
+
+- **Conditional claim:** Divisibility determines whole device pixels per grid unit and permits exact integral subdivisions.
+- **Assumptions:** Positive grid unit in CSS px and exact CSS-to-device factors. In browser cases multiply device pixel ratio by visual viewport scale.
+- **Still to check:** Check captured scales, origins and actual grid multiples. Separately, try modular alignment, a golden rectangle or rule-of-thirds placement one at a time. Compare clipping and wrong first choices with a layout fitted to the content.
+
+### <a id="rule-space-proximity-ratio"></a>`space-proximity-ratio` · should
+
+**Requirement:** Set the smallest outer gap to at least 1.5× the largest inner padding. This local ratio compares spacing tokens, not perceived group membership.
+
+- **Rationale:** Scan related items and compare rows
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record smallest outer gap and largest inner padding in CSS px and divide the former by the latter, flagging zero denominators.
+- **Evidence:** Study + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity)
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity](principles.md#principle-proximity)
+
+**Model input:** Abstract inputs only · **Lean:** [proximity_robust](../DesignVerify.lean#L432)
+
+- **Conditional claim:** The shorter of two axis gaps stays shorter after bounded endpoint movement.
+- **Assumptions:** The original gap difference exceeds four times the per-coordinate error bound.
+- **Still to check:** Check the outer-to-inner token ratio, zero padding and perceived grouping separately.
+
+### <a id="rule-space-common-region"></a>`space-common-region` · should
+
+**Requirement:** Start with spacing. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels.
+
+- **Rationale:** Scan related items and compare rows
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue.
+- **Evidence:** Study + Heuristic + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`common-region`](evidence.md#evidence-common-region), [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation)
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity](principles.md#principle-proximity), [Unity](principles.md#principle-unity)
+
+### <a id="rule-space-alignment-axes"></a>`space-alignment-axes` · should
+
+**Requirement:** Align corresponding fields in peer rows and columns to shared edges or baselines. Highlight a row without shifting them. Vary content widths and flag isolated offsets before and after reflow.
+
+- **Rationale:** Scan related items and compare rows
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: At each layout width, report maximum minus minimum coordinate per declared peer edge, centre or rendered baseline and maximum shift on highlight (CSS px).
+- **Evidence:** Study + Local choice · [`parush-1998`](evidence.md#evidence-parush-1998)
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment](principles.md#principle-alignment)
+
+**Model input:** Abstract inputs only · **Lean:** [alignment_invariant](../DesignVerify.lean#L396)
+
+- **Conditional claim:** Two coordinates coincide after a common transform exactly when they coincided before.
+- **Assumptions:** The same positive scale and translation on one axis without rounding.
+- **Still to check:** Check which fields correspond and measure rendered edges, centres and baselines, not just outer boxes.
+
+### <a id="rule-space-no-overlap"></a>`space-no-overlap` · must
+
+**Requirement:** After content changes and reflow, prevent collisions between peer cards, labels and controls. Exclude containment and intentional overlays. Route visible links clear of unrelated visible node interiors, including after moves where supported. At collapse use summary boundaries, not hidden descendants. An edge must not look attached to a node it passes.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Positive-area overlaps / non-contained same-layer peer pairs excluding intentional overlays. Count missing visible routes, unrelated node interior crossings and apparent false attachments separately.
+- **Evidence:** Study + Local choice · [`ware-2002`](evidence.md#evidence-ware-2002)
+- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility), [Movement](principles.md#principle-movement)
+
+**Model input:** Abstract inputs only · **Lean:** [peer_overlap_iff](../DesignVerify.lean#L457), [row_placement](../DesignVerify.lean#L478)
+
+- **Conditional claim:** Peer boxes overlap in positive area exactly when they share a positive length on both axes.
+- **Assumptions:** Axis-aligned peer rectangles in common coordinates, excluding containment and intentional overlays. Edge contact has zero area.
+- **Still to check:** Verify exclusions, peer coverage, visible routes and apparent false attachments after reflow, movement or collapse.
+
+### <a id="rule-space-card-height"></a>`space-card-height` · should
+
+**Requirement:** At default settings a card's height is the sum of its grid-aligned rows, gaps and padding. Let rows expand for content and user overrides.
+
+- **Rationale:** Scan related items and compare rows
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Measure default height minus summed rows, gaps and padding in CSS px; count clipped rows after content or setting changes.
+- **Evidence:** House rule
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proportion](principles.md#principle-proportion), [Rhythm](principles.md#principle-rhythm)
+
+**Model input:** Profile settings · **Lean:** [card_prefix_grid](../DesignVerify.lean#L1413)
+
+- **Conditional claim:** Grid-aligned card parts yield an integral number of steps at every prefix and at the total height.
+- **Assumptions:** Positive grid pitch and ordered padding, row and gap lengths in CSS pixels.
+- **Still to check:** Rendered height, clipping and expansion with content or overrides.
+
+### <a id="rule-space-aspect-ratio"></a>`space-aspect-ratio` · should
+
+**Requirement:** Compare layout orientations at fit-to-view. Prefer fuller use of the viewport only among layouts that preserve node shapes, meet text floors and keep labels and paths distinguishable.
+
+- **Rationale:** Keep my bearings at any canvas scale
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-visual):** Visual: By orientation record fitted bounding-box area / usable viewport area, minimum text size (CSS px), maximum absolute change in node aspect ratio and wrong or unfinished traces / attempts.
+- **Evidence:** Heuristic + Local choice · [`vitruvius-proportion`](evidence.md#evidence-vitruvius-proportion)
+- **Optional remedy:** Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
+
+Goal: `graph-overview` · Priority: access · Principles: [Balance](principles.md#principle-balance), [Proportion](principles.md#principle-proportion)
+
+**Model input:** Abstract inputs only · **Lean:** [proportion_invariant](../DesignVerify.lean#L404)
+
+- **Conditional claim:** Uniform scaling leaves the width-to-height ratio unchanged.
+- **Assumptions:** Positive height and the same positive scale on both axes.
+- **Still to check:** Fit the same graph to the same viewport in each orientation. Can people still distinguish similar labels and trace the requested path in the fuller view?
+
+### <a id="rule-space-zones"></a>`space-zones` · should
+
+**Requirement:** Keep navigation, main stage, inspector and status in stable relative positions within each layout mode. Let regions move between modes for reflow rather than shrinking content or restricting zoom.
+
+- **Rationale:** Find familiar workspace regions when I switch items
+- **Applicability:** Platform: desktop
+- **[Verification](rules.md#check-review):** Review: Count zone pairs changing left–right or above–below order / zone pairs compared within each mode, noting ties and missing zones.
+- **Evidence:** Study + Local choice · [`scarr-2013`](evidence.md#evidence-scarr-2013)
+- **Optional remedy:** Dock an inspector beside the stage in a wide layout or below it in a compact one. Switch items and compare region order within each layout.
+
+Goal: `desktop-zones` · Priority: task · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+
+- **Conditional claim:** At least two shared zones retain their relative order along the sampled axis.
+- **Assumptions:** Strict zone orderings from the same layout mode, compared separately by axis.
+- **Still to check:** Inspect ties, absent zones and reflow between modes.
+
+### <a id="rule-space-scale"></a>`space-scale` · should
+
+**Requirement:** Choose gaps and padding from the profile's named spacing scale.
+
+- **Rationale:** Scan related items and compare rows
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Divide gap and padding declarations outside the named spacing scale by all gap and padding declarations.
+- **Evidence:** House rule
+- **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
+
+Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](principles.md#principle-rhythm), [Repetition](principles.md#principle-repetition)
+
+**Model input:** Abstract inputs only · **Lean:** [rhythm_invariant](../DesignVerify.lean#L410)
+
+- **Conditional claim:** A constant gap remains regular under common scaling and translation.
+- **Assumptions:** A sequence of positions with the same increment at every step.
+- **Still to check:** Compare actual gaps and padding declarations with the named profile scale.
+
+### <a id="rule-space-balance"></a>`space-balance` · should
+
+**Requirement:** Compare neighbouring regions with sparse and dense content. Reallocate unused space where it would relieve crowding without obscuring group boundaries.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Before and after reallocating space, record unused area (CSS px²) and clipped items per region, then wrong or missed group assignments / attempts.
+- **Evidence:** Heuristic + Local choice · [`ma-yuan-moonlight`](evidence.md#evidence-ma-yuan-moonlight)
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Balance](principles.md#principle-balance)
+
+**Model input:** Abstract inputs only · **Lean:** [inside_box_iff](../DesignVerify.lean#L463), [unused_area_conserved](../DesignVerify.lean#L496), [centroid_bounds](../DesignVerify.lean#L1099), [centroid_displacement_invariant](../DesignVerify.lean#L1143), [centroid_reflection_pairs](../DesignVerify.lean#L1177)
+
+- **Conditional claim:** Unused area is nonnegative and normalized centroid displacement survives scaling and translation.
+- **Assumptions:** Two disjoint contained boxes, positive total sample weight, positive extent and scale.
+- **Still to check:** Keep the same items, order, extent and total gap. Move space from between groups to inside one. Ask which controls belong together.
+
+### <a id="rule-space-responsive-priority"></a>`space-responsive-priority` · should
+
+**Requirement:** Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: At each breakpoint, record collapse order, failed primary tasks / attempts and unreachable collapsed items / collapsed items.
+- **Evidence:** Heuristic + Local choice · [`sweller-cognitive-load`](evidence.md#evidence-sweller-cognitive-load)
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Abstract inputs only · **Lean:** [responsive_priority](../DesignVerify.lean#L518)
+
+- **Conditional claim:** Shrinking capacity retains a primary-first prefix; appending hidden items restores the full order.
+- **Assumptions:** Fixed secondary order and at least one available item slot.
+- **Still to check:** Match the task, prior knowledge and interruption. At each breakpoint compare a needed cue in view versus collapsed. On resuming, check for a wrong next step, a misremembered value or a failed lookup.
+
+### <a id="rule-space-device-orientation"></a>`space-device-orientation` · must
+
+**Requirement:** Check access to the same information and functions in portrait and landscape, allowing different layouts. Restrict viewing or operation to one orientation only where essential.
+
+- **Rationale:** Keep content and controls usable as text or the viewport changes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Per orientation, absent or unreadable items / all eligible items and unavailable or failed operations / all planned eligible operations. Report missing items and impossible attempts separately; leave untested outcomes open.
+- **Evidence:** Standard + Heuristic + Local choice · [`wcag-1.3.4`](evidence.md#evidence-wcag-1.3.4), [`uswds-continuity`](evidence.md#evidence-uswds-continuity)
+- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+
+Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported content and operation outcomes match the eligible source set for each orientation.
+- **Assumptions:** A common inventory of required content and operation outcomes, with essential restrictions justified separately.
+- **Still to check:** Test on rotated devices. Distinguish author-imposed restrictions from device locks and changes due to available space.
+
+### <a id="rule-space-mental-map"></a>`space-mental-map` · should
+
+**Requirement:** Compare graph coordinates across filters, expansion and incremental updates: keep unaffected nodes fixed unless resolving a collision. Also compare viewport coordinates: anchor the zoom point during zoom and the active object during filtering or expansion; if it disappears, retain a nearby surviving reference rather than resetting the view.
+
+- **Rationale:** Keep my bearings at any canvas scale
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: Measure maximum unaffected-node displacement in graph units and viewport anchor drift in CSS px per update, noting collision moves and lost anchors.
+- **Evidence:** Study + Local choice · [`graph-orientation`](evidence.md#evidence-graph-orientation)
+- **Optional remedy:** Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
+
+Goal: `graph-overview` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Graph trace (where supported) · **Lean:** [group_nonmembers_fixed](../DesignVerify.lean#L1535)
+
+- **Conditional claim:** In the supplied move rows, boxes outside the selected subtrees stay fixed.
+- **Assumptions:** Matched IDs and graph coordinates. Separate affected ancestors needing a bounds refit from the fixed rows.
+- **Still to check:** Check refits, viewport anchors, collision handling and updates other than group moves.
+
+### <a id="rule-space-soft-keyboard"></a>`space-soft-keyboard` · must
+
+**Requirement:** Where text entry supports an on-screen keyboard, including on desktop, open the real keyboard, rotate where supported, then close it. Preserve the edit throughout. Let users see the caret, read any correction message and use the correction action, scrolling to each in turn if needed without dismissing the keyboard.
+
+- **Rationale:** See what I am editing and correct it with the on-screen keyboard open
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Per transition count lost or obscured edits / planned edits. For each correction record whether the caret was visible, the message readable and the action reachable and usable after scrolling.
+- **Evidence:** Heuristic + Local choice · [`windows-touch-keyboard`](evidence.md#evidence-windows-touch-keyboard)
+- **Optional remedy:** Where text entry supports an on-screen keyboard, resize the pane to the visible area or add scroll space for the keyboard. Try correcting the last field in each supported orientation.
+
+Goal: `on-screen-keyboard` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+
+- **Conditional claim:** Each keyboard change preserves every recorded edit and its value.
+- **Assumptions:** Pseudonymous snapshots of all edits, with no omissions, across opening, supported rotations and closing.
+- **Still to check:** Verify actual keyboard availability and check the caret, message and action on the device; touch emulation alone cannot show this.
 
 ## Shape
 
 Contours and patterns: icons, line styles, borders, dividers, graph paths and anchors.
 
-| Rule | Measure | Level | Design scope | Basis and sources | Serves | Check |
-| --- | --- | --- | --- | --- | --- | --- |
-| <a id="rule-shape-signifiers"></a>**`shape-signifiers`**<br>Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap. | Wrong, uncertain or missing predictions / presentations before hover, by input method and action. Distinguish unavailable actions users expect from available actions they miss. | must | Universal | Study + Heuristic + Local choice<br>[`mackamul-2023`](evidence.md#evidence-mackamul-2023), [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`norman-signifiers`](evidence.md#evidence-norman-signifiers) | [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback) | [`visual`](checklist.md#item-shape-signifiers)<br>[Model](matrix.md#model-shape-signifiers) |
-| <a id="rule-shape-single-divider"></a>**`shape-single-divider`**<br>Avoid doubled borders at shared boundaries. Name one optional cue and the benefit you expect it to provide. Repeat the same task from the same state without just that cue. Keep ornament that aids orientation, section recognition or grouping. Preserve required facts, actions, recovery paths and control, focus, state and safety cues. | Count shared boundaries with multiple strokes / boundaries inspected. Compare wrong groupings / assignments and section misidentifications / prompts. For each pair, record rated appeal separately from completion, errors and seconds per attempt. Flag any incomplete task, extra error or slower attempt, even if the average improves. | should | Universal | Study + Heuristic + Local choice<br>[`tufte-data-ink`](evidence.md#evidence-tufte-data-ink), [`bell-significant-form`](evidence.md#evidence-bell-significant-form), [`getty-formal-analysis`](evidence.md#evidence-getty-formal-analysis), [`occams-razor`](evidence.md#evidence-occams-razor), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`schlamann-2026`](evidence.md#evidence-schlamann-2026) | [Unity](principles.md#principle-unity) | [`visual`](checklist.md#item-shape-single-divider)<br>[Model](matrix.md#model-shape-single-divider) |
-| <a id="rule-shape-identity-cue"></a>**`shape-identity-cue`**<br>Use one consistent identity cue per card type: an icon, a leading rail or a labelled dot. Do not rely on a shared mark to distinguish different functions. | Count cards with absent, multiple or inconsistent identity cues / cards inspected per type. | should | Universal | Heuristic + Local choice<br>[`gestalt-organisation`](evidence.md#evidence-gestalt-organisation) | [Repetition](principles.md#principle-repetition), [Emphasis](principles.md#principle-emphasis) | [`visual`](checklist.md#item-shape-identity-cue)<br>[Model](matrix.md#model-shape-identity-cue) |
-| <a id="rule-shape-identity-stability"></a>**`shape-identity-stability`**<br>Even in read-only views, track nodes, ports and edges by stable IDs, not names or positions. With duplicate names, preserve IDs, references and endpoints on reload and through supported filtering, restoration, renaming and rearrangement. Where copying is supported, copy a connected selection twice. Use never-issued IDs, even after deletion. Remap internal references and endpoints one-to-one, apply the declared external-link policy and preserve originals and earlier copies. Where ports can change, preserve connections on reorder and require explicit resolution of deleted or incompatible endpoints; never silently retarget. | Per operation, count unexpected ID changes or reuse, non-bijective copy mappings, incorrect references or endpoints and unflagged broken links. | must | Feature: graph | House rule | [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability) | [`auto`](checklist.md#item-shape-identity-stability)<br>[Model](matrix.md#model-shape-identity-stability) |
-| <a id="rule-shape-label-association"></a>**`shape-label-association`**<br>Trace each label unambiguously to its node, group, port or edge. Use an enclosure, leader line or linked highlight where placement is ambiguous. Inspect crossings, parallel links and repeated names after zoom, collapse and rerouting. | Count wrong, ambiguous or missing label-to-object matches / expected matches after each view or routing change. | must | Feature: graph | Study + Local choice<br>[`common-region`](evidence.md#evidence-common-region) | [Proximity](principles.md#principle-proximity), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-shape-label-association)<br>[Model](matrix.md#model-shape-label-association) |
-| <a id="rule-shape-edge-crossings"></a>**`shape-edge-crossings`**<br>Compare routes for the same visible graph, preserving readable labels, direction and stable node positions. For tracing, reduce crossings on the task path before reducing the total. For finding nodes, keep names unobstructed even if more edges cross. | For each routing of the same visible graph, count crossing pairs involving the task path, all crossing pairs and obscured node names separately. | should | Feature: graph | Study + Derivation + Local choice<br>[`purchase-1997`](evidence.md#evidence-purchase-1997), [`ware-2002`](evidence.md#evidence-ware-2002), [`huang-2008`](evidence.md#evidence-huang-2008), [`planarity-bound`](evidence.md#evidence-planarity-bound) | [Movement](principles.md#principle-movement) | [`auto`](checklist.md#item-shape-edge-crossings)<br>[Model](matrix.md#model-shape-edge-crossings) |
-| <a id="rule-shape-edge-continuity"></a>**`shape-edge-continuity`**<br>Minimise changes of direction through branches. Aim for near-right-angle crossings without adding detours: the local target is 70–90° measured as the smaller angle between the paths. | Record branch deflection angles and minimum acute or right crossing angle in degrees, plus route length in graph units per alternative. | should | Feature: graph | Study + Local choice<br>[`ware-2002`](evidence.md#evidence-ware-2002), [`huang-2008`](evidence.md#evidence-huang-2008) | [Movement](principles.md#principle-movement) | [`auto`](checklist.md#item-shape-edge-continuity)<br>[Model](matrix.md#model-shape-edge-continuity) |
-| <a id="rule-shape-edge-direction"></a>**`shape-edge-direction`**<br>Distinguish parallel edges, reciprocal links and self-loops. Mark sources and destinations, preserving both directions between collapsed groups. Ask users to count and trace individual links in each direction and identify endpoints; record conflations, reversals and misses. | Compare reported and actual link counts by direction; tally conflations, reversals, misses and endpoint errors across all trace attempts. | must | Feature: graph | House rule | [Movement](principles.md#principle-movement), [Legibility](principles.md#principle-legibility) | [`user-test`](checklist.md#item-shape-edge-direction)<br>[Model](matrix.md#model-shape-edge-direction) |
-| <a id="rule-shape-hidden-continuation"></a>**`shape-hidden-continuation`**<br>Pan until an edge leaves the viewport. Mark its continuation and direction where applicable, identify the authorised offscreen endpoint and let users reveal it and return. Distinguish clipping from a filtered or missing link. | Record mistaken link states, directions or endpoints and failed reveal-and-return attempts / attempts per authorised offscreen destination. | must | Feature: graph | House rule | [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback) | [`review`](checklist.md#item-shape-hidden-continuation)<br>[Model](matrix.md#model-shape-hidden-continuation) |
-| <a id="rule-shape-dense-graph"></a>**`shape-dense-graph`**<br>At crossings, label the focused, hovered or selected route and distinguish it through to both endpoints. Dim unrelated edges only while essential cues retain contrast; use a distinct stroke otherwise. | Record unlabelled routes, failed two-endpoint traces / traces attempted and minimum essential cue contrast ratio per interaction state. | should | Feature: graph | Study + Standard + Local choice<br>[`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`ware-2002`](evidence.md#evidence-ware-2002), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11) | [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy) | [`visual`](checklist.md#item-shape-dense-graph)<br>[Model](matrix.md#model-shape-dense-graph) |
-| <a id="rule-shape-anchor-inset"></a>**`shape-anchor-inset`**<br>Inset each end centre by at least the corner radius plus that port’s radius. Use equal centre spacing for equal radii; for unequal radii equalise edge clearances. If the straight span cannot fit the diameters, change the layout rather than overlap ports. | In CSS px per side, record straight length minus summed diameters, each end inset minus corner and end-port radii, and minimum and spread of adjacent clearances (centre distance minus both radii). | should | Feature: graph | Derivation + Local choice<br>Fixed end centres and radii leave a fixed sum of clearances. Equal centre spacing can still overlap larger neighbours. | [Balance](principles.md#principle-balance), [Rhythm](principles.md#principle-rhythm) | [`auto`](checklist.md#item-shape-anchor-inset)<br>[Model](matrix.md#model-shape-anchor-inset) |
-| <a id="rule-shape-groups"></a>**`shape-groups`**<br>Route links around group headers. Even in read-only views, show collapsed groups as centred summaries with aggregated external links preserving reachability. If moves are supported, translate the union of selected subtrees once, including hidden descendants and nested selections. Refit affected ancestor bounds to contain children; keep unrelated boxes fixed. | Count header intersections, lost external links and out-of-bounds children. For moves, measure maximum displacement error in graph units for the selected subtrees and drift of unrelated boxes. | must | Feature: graph | House rule | [Proximity](principles.md#principle-proximity), [Unity](principles.md#principle-unity) | [`auto`](checklist.md#item-shape-groups)<br>[Model](matrix.md#model-shape-groups) |
-| <a id="rule-shape-aggregation"></a>**`shape-aggregation`**<br>Show counts and inspectable membership for aggregated nodes and links. Explain omitted relationships, including internal or filtered links. Reconcile with the source in scope, even for static summaries and after each supported filter, collapse or expansion. Collapse must neither hide a real directed path nor imply one through disconnected members. | Record incorrect counts, member discrepancies and unexplained omissions. Tally false and missing paths over all planned pairs. Across collapse cases in one run test a real through-path and a false shortcut via disconnected members; the groups may differ. | must | Feature: graph | House rule | [Hierarchy](principles.md#principle-hierarchy), [Feedback](principles.md#principle-feedback), [Unity](principles.md#principle-unity) | [`review`](checklist.md#item-shape-aggregation)<br>[Model](matrix.md#model-shape-aggregation) |
-| <a id="rule-shape-icons"></a>**`shape-icons`**<br>Give unfamiliar or ambiguous icons a visible text label naming the action or object. Use a shared icon size grid and stroke weight. | Wrong or missing identifications / icon presentations by familiarity and label presence; record grid and stroke deviations in CSS px. | should | Universal | Study + Local choice<br>[`icon-meaning`](evidence.md#evidence-icon-meaning) | [Repetition](principles.md#principle-repetition), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-shape-icons)<br>[Model](matrix.md#model-shape-icons) |
-| <a id="rule-shape-text-alternatives"></a>**`shape-text-alternatives`**<br>Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Apply the specific WCAG provisions for media, tests, sensory experiences and CAPTCHAs. | Count missing or distorted facts and relationships, misnamed controls and decorations exposed to assistive technology by content type. | must | Universal | Standard<br>[`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1) | [Unity](principles.md#principle-unity), [Legibility](principles.md#principle-legibility) | [`review`](checklist.md#item-shape-text-alternatives)<br>[Model](matrix.md#model-shape-text-alternatives) |
-| <a id="rule-shape-radius-stroke"></a>**`shape-radius-stroke`**<br>Take corner radii and border widths from the profile's named scales in CSS px, not component-specific literals. Compare rendered corners and borders with the chosen values at each display scale. | Count unnamed radius and stroke values; measure maximum absolute rendered deviation from each selected value in CSS px per display scale. | should | Universal | Heuristic + Local choice<br>[`greenberg-medium-specificity`](evidence.md#evidence-greenberg-medium-specificity) | [Repetition](principles.md#principle-repetition), [Rhythm](principles.md#principle-rhythm) | [`auto`](checklist.md#item-shape-radius-stroke)<br>[Model](matrix.md#model-shape-radius-stroke) |
-| <a id="rule-shape-data-integrity"></a>**`shape-data-integrity`**<br>Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; keep encoded lengths and areas proportional to magnitude and use common scales for direct comparisons. | Measure maximum plotted value error and bar baseline offset in source units; count missing units, disproportionate marks and mismatched comparison scales. | should | Feature: data | Study + Heuristic + Local choice<br>[`heer-bostock-2010`](evidence.md#evidence-heer-bostock-2010), [`correll-2020`](evidence.md#evidence-correll-2020), [`ons-chart-scales`](evidence.md#evidence-ons-chart-scales) | [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility) | [`review`](checklist.md#item-shape-data-integrity)<br>[Model](matrix.md#model-shape-data-integrity) |
+### <a id="rule-shape-signifiers"></a>`shape-signifiers` · must
+
+**Requirement:** Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete.
+- **Evidence:** Study + Heuristic + Local choice · [`mackamul-2023`](evidence.md#evidence-mackamul-2023), [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`norman-signifiers`](evidence.md#evidence-norman-signifiers)
+- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
+
+### <a id="rule-shape-single-divider"></a>`shape-single-divider` · should
+
+**Requirement:** Avoid doubled borders at shared boundaries. Name one optional cue and the benefit you expect it to provide. Repeat the same task from the same state without just that cue. Keep ornament that aids orientation, section recognition or grouping. Preserve required facts, actions, recovery paths and control, focus, state and safety cues.
+
+- **Rationale:** Recognise a coherent family of shapes and symbols
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count shared boundaries with multiple strokes / boundaries inspected. Compare wrong groupings / assignments and section misidentifications / prompts. For each pair, record rated appeal separately from completion, errors and seconds per attempt. Flag any incomplete task, extra error or slower attempt, even if the average improves.
+- **Evidence:** Study + Heuristic + Local choice · [`tufte-data-ink`](evidence.md#evidence-tufte-data-ink), [`bell-significant-form`](evidence.md#evidence-bell-significant-form), [`getty-formal-analysis`](evidence.md#evidence-getty-formal-analysis), [`occams-razor`](evidence.md#evidence-occams-razor), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`schlamann-2026`](evidence.md#evidence-schlamann-2026)
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+
+Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.md#principle-unity)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Reported border stroke counts per shared boundary meet the declared bounds.
+- **Assumptions:** Separate rendered stroke counts for the sampled shared boundaries.
+- **Still to check:** Mask labels on a copy and reduce pictures to blocks of tone. Predict groups from lines, shapes, colour, value, texture and negative space. Restore labels, subject matter and interaction. If one stroke works as well as two, is spacing alone enough or does the remaining group border matter? Compare at the same spacing.
+
+### <a id="rule-shape-identity-cue"></a>`shape-identity-cue` · should
+
+**Requirement:** Use one consistent identity cue per card type: an icon, a leading rail or a labelled dot. Do not rely on a shared mark to distinguish different functions.
+
+- **Rationale:** Recognise a coherent family of shapes and symbols
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count cards with absent, multiple or inconsistent identity cues / cards inspected per type.
+- **Evidence:** Heuristic + Local choice · [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation)
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+
+Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Emphasis](principles.md#principle-emphasis)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported card and cue occurrences match the planned assignments for each card type.
+- **Assumptions:** A reference cue per type and distinct IDs even for repeated cue instances.
+- **Still to check:** Verify the type assignments. Keep labels fixed and compare identical versus distinct cues on cards with different functions. Ask what each card does and note confusion or uncertainty.
+
+### <a id="rule-shape-identity-stability"></a>`shape-identity-stability` · must
+
+**Requirement:** Even in read-only views, track nodes, ports and edges by stable IDs, not names or positions. With duplicate names, preserve IDs, references and endpoints on reload and through supported filtering, restoration, renaming and rearrangement. Where copying is supported, copy a connected selection twice. Use never-issued IDs, even after deletion. Remap internal references and endpoints one-to-one, apply the declared external-link policy and preserve originals and earlier copies. Where ports can change, preserve connections on reorder and require explicit resolution of deleted or incompatible endpoints; never silently retarget.
+
+- **Rationale:** Preserve the actual connections and selected objects
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: Per operation, count unexpected ID changes or reuse, non-bijective copy mappings, incorrect references or endpoints and unflagged broken links.
+- **Evidence:** House rule
+- **Optional remedy:** Track selection and group members by stable ID. Show a path through a collapsed group only if its actual links connect the entry to the exit.
+
+Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Abstract inputs only · **Lean:** [filtered_ids_stable](../DesignVerify.lean#L832)
+
+- **Conditional claim:** Filtered IDs form a duplicate-free subsequence of the source IDs.
+- **Assumptions:** Unique source IDs and filtering without rewriting retained records. Determine supported operations independently of the submitted trace.
+- **Still to check:** Verify reloads, the history of issued IDs, copy mappings, endpoints and broken-link handling for the supported operations.
+
+### <a id="rule-shape-label-association"></a>`shape-label-association` · must
+
+**Requirement:** Trace each label unambiguously to its node, group, port or edge. Use an enclosure, leader line or linked highlight where placement is ambiguous. Inspect crossings, parallel links and repeated names after zoom, collapse and rerouting.
+
+- **Rationale:** Follow the right connection through a dense graph
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-visual):** Visual: Count wrong, ambiguous or missing label-to-object matches / expected matches after each view or routing change.
+- **Evidence:** Study + Local choice · [`common-region`](evidence.md#evidence-common-region)
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Proximity](principles.md#principle-proximity), [Legibility](principles.md#principle-legibility)
+
+### <a id="rule-shape-edge-crossings"></a>`shape-edge-crossings` · should
+
+**Requirement:** Compare routes for the same visible graph, preserving readable labels, direction and stable node positions. For tracing, reduce crossings on the task path before reducing the total. For finding nodes, keep names unobstructed even if more edges cross.
+
+- **Rationale:** Follow the right connection through a dense graph
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: For each routing of the same visible graph, count crossing pairs involving the task path, all crossing pairs and obscured node names separately.
+- **Evidence:** Study + Derivation + Local choice · [`purchase-1997`](evidence.md#evidence-purchase-1997), [`ware-2002`](evidence.md#evidence-ware-2002), [`huang-2008`](evidence.md#evidence-huang-2008), [`planarity-bound`](evidence.md#evidence-planarity-bound)
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement)
+
+**Model input:** Graph trace (where supported) · **Lean:** [proper_crossing_exact](../DesignVerify.lean#L1653), [crossing_count_exact](../DesignVerify.lean#L1667)
+
+- **Conditional claim:** Counts segment pairs from distinct source edges that cross strictly inside both segments, not unique points on screen. Endpoint and collinear contacts do not count.
+- **Assumptions:** All segment pairs with overlapping bounds from different source edges in the visible projection. Repeat each shared route once per represented edge ID, including aggregate links.
+- **Still to check:** Check the projection, task paths, alternatives, obscured labels and crossings exactly at bends. Inspect shared strokes separately for visual clutter.
+
+### <a id="rule-shape-edge-continuity"></a>`shape-edge-continuity` · should
+
+**Requirement:** Minimise changes of direction through branches. Aim for near-right-angle crossings without adding detours: the local target is 70–90° measured as the smaller angle between the paths.
+
+- **Rationale:** Follow the right connection through a dense graph
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: Record branch deflection angles and minimum acute or right crossing angle in degrees, plus route length in graph units per alternative.
+- **Evidence:** Study + Local choice · [`ware-2002`](evidence.md#evidence-ware-2002), [`huang-2008`](evidence.md#evidence-huang-2008)
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement)
+
+**Model input:** Graph trace (where supported) · **Lean:** [zero_turns_exact](../DesignVerify.lean#L1573), [crossing_angle_normalized](../DesignVerify.lean#L1691)
+
+- **Conditional claim:** Counts heading changes and scores proper crossings by squared sine, maximal only at right angles.
+- **Assumptions:** Ordered nonzero visible segments in common Euclidean units, with exact coordinates.
+- **Still to check:** Compare measured angles with the local target and inspect branch deflections, detours and traceability.
+
+### <a id="rule-shape-edge-direction"></a>`shape-edge-direction` · must
+
+**Requirement:** Distinguish parallel edges, reciprocal links and self-loops. Mark sources and destinations, preserving both directions between collapsed groups. Ask users to count and trace individual links in each direction and identify endpoints; record conflations, reversals and misses.
+
+- **Rationale:** Follow the right connection through a dense graph
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-user-test):** User test: Compare reported and actual link counts by direction; tally conflations, reversals, misses and endpoint errors across all trace attempts.
+- **Evidence:** House rule
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Legibility](principles.md#principle-legibility)
+
+**Model input:** Graph trace (where supported) · **Lean:** [directed_route_sound](../DesignVerify.lean#L1585), [directed_route_reversal](../DesignVerify.lean#L1593)
+
+- **Conditional claim:** Each supplied route starts and ends on the respective endpoint boundaries. Reversal fails for disjoint boundaries.
+- **Assumptions:** Source port ownership, visible endpoint boxes after collapse and ordered route points.
+- **Still to check:** Reconcile displayed links with source IDs. Check exact port placement, arrows and user traces of parallel or reciprocal links and loops.
+
+### <a id="rule-shape-hidden-continuation"></a>`shape-hidden-continuation` · must
+
+**Requirement:** Pan until an edge leaves the viewport. Mark its continuation and direction where applicable, identify the authorised offscreen endpoint and let users reveal it and return. Distinguish clipping from a filtered or missing link.
+
+- **Rationale:** Follow the right connection through a dense graph
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-review):** Review: Record mistaken link states, directions or endpoints and failed reveal-and-return attempts / attempts per authorised offscreen destination.
+- **Evidence:** House rule
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded pan, reveal and return steps connect the planned views through allowed link states.
+- **Assumptions:** Approved events and transitions encoding link status, direction, authorised endpoint and return view.
+- **Still to check:** Check actual access, marker interpretation and successful navigation to the intended endpoint.
+
+### <a id="rule-shape-dense-graph"></a>`shape-dense-graph` · should
+
+**Requirement:** At crossings, label the focused, hovered or selected route and distinguish it through to both endpoints. Dim unrelated edges only while essential cues retain contrast; use a distinct stroke otherwise.
+
+- **Rationale:** Follow the right connection through a dense graph
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-visual):** Visual: Record unlabelled routes, failed two-endpoint traces / traces attempted and minimum essential cue contrast ratio per interaction state.
+- **Evidence:** Study + Standard + Local choice · [`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`ware-2002`](evidence.md#evidence-ware-2002), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported route labels and endpoint associations match the expected set per interaction state.
+- **Assumptions:** Route IDs paired with label and endpoint identities for each sampled crossing.
+- **Still to check:** Trace the visible strokes through crossings and measure essential cue contrast.
+
+### <a id="rule-shape-anchor-inset"></a>`shape-anchor-inset` · should
+
+**Requirement:** Inset each end centre by at least the corner radius plus that port’s radius. Use equal centre spacing for equal radii; for unequal radii equalise edge clearances. If the straight span cannot fit the diameters, change the layout rather than overlap ports.
+
+- **Rationale:** Follow the right connection through a dense graph — Fixed end centres and radii leave a fixed sum of clearances. Equal centre spacing can still overlap larger neighbours.
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: In CSS px per side, record straight length minus summed diameters, each end inset minus corner and end-port radii, and minimum and spread of adjacent clearances (centre distance minus both radii).
+- **Evidence:** Derivation + Local choice
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Balance](principles.md#principle-balance), [Rhythm](principles.md#principle-rhythm)
+
+**Model input:** Abstract inputs only · **Lean:** [equal_spacing_optimal](../DesignVerify.lean#L128)
+
+- **Conditional claim:** Equalising adjacent gaps maximises the smallest gap for fixed count and sum.
+- **Assumptions:** At least two circular ports in fixed order with fixed radii and end centres on an unobstructed side.
+- **Still to check:** Check fit, corner insets, intervening obstacles and actual hit areas separately.
+
+### <a id="rule-shape-groups"></a>`shape-groups` · must
+
+**Requirement:** Route links around group headers. Even in read-only views, show collapsed groups as centred summaries with aggregated external links preserving reachability. If moves are supported, translate the union of selected subtrees once, including hidden descendants and nested selections. Refit affected ancestor bounds to contain children; keep unrelated boxes fixed.
+
+- **Rationale:** Preserve the actual connections and selected objects
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: Count header intersections, lost external links and out-of-bounds children. For moves, measure maximum displacement error in graph units for the selected subtrees and drift of unrelated boxes.
+- **Evidence:** House rule
+- **Optional remedy:** Track selection and group members by stable ID. Show a path through a collapsed group only if its actual links connect the entry to the exit.
+
+Goal: `graph-integrity` · Priority: safety · Principles: [Proximity](principles.md#principle-proximity), [Unity](principles.md#principle-unity)
+
+**Model input:** Graph trace (where supported) · **Lean:** [group_closure_exact](../DesignVerify.lean#L1496), [group_moves_once](../DesignVerify.lean#L1528)
+
+- **Conditional claim:** Each supplied selected or descendant box has net displacement equal to one translation, even for overlapping selections.
+- **Assumptions:** Complete parent forest, before and after boxes and approved offset. Check affected unselected ancestors separately for refit.
+- **Still to check:** Inspect intermediate movement, ancestor containment, header clearance and collapsed summaries.
+
+### <a id="rule-shape-aggregation"></a>`shape-aggregation` · must
+
+**Requirement:** Show counts and inspectable membership for aggregated nodes and links. Explain omitted relationships, including internal or filtered links. Reconcile with the source in scope, even for static summaries and after each supported filter, collapse or expansion. Collapse must neither hide a real directed path nor imply one through disconnected members.
+
+- **Rationale:** Preserve the actual connections and selected objects
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-review):** Review: Record incorrect counts, member discrepancies and unexplained omissions. Tally false and missing paths over all planned pairs. Across collapse cases in one run test a real through-path and a false shortcut via disconnected members; the groups may differ.
+- **Evidence:** House rule
+- **Optional remedy:** Track selection and group members by stable ID. Show a path through a collapsed group only if its actual links connect the entry to the exit.
+
+Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principles.md#principle-hierarchy), [Feedback](principles.md#principle-feedback), [Unity](principles.md#principle-unity)
+
+**Model input:** Graph trace (where supported) · **Lean:** [path_reachable](../DesignVerify.lean#L747), [cut_excludes_reachability](../DesignVerify.lean#L762), [collapse_paths_exact](../DesignVerify.lean#L780)
+
+- **Conditional claim:** A checked path proves directed reachability; a closed separating cut rules it out.
+- **Assumptions:** Valid underlying links and approved ordered endpoint pairs outside the group, not paths inferred from the summary.
+- **Still to check:** Check the visible projection, totals, members, disclosures and implied paths against the authorised source.
+
+### <a id="rule-shape-icons"></a>`shape-icons` · should
+
+**Requirement:** Give unfamiliar or ambiguous icons a visible text label naming the action or object. Use a shared icon size grid and stroke weight.
+
+- **Rationale:** Recognise a coherent family of shapes and symbols
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Wrong or missing identifications / icon presentations by familiarity and label presence; record grid and stroke deviations in CSS px.
+- **Evidence:** Study + Local choice · [`icon-meaning`](evidence.md#evidence-icon-meaning)
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+
+Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported icon and visible label pairs match the applicable planned assignments.
+- **Assumptions:** An independently classified icon inventory and reference action or object labels.
+- **Still to check:** Test identification and inspect actual icon size, grid and stroke weight.
+
+### <a id="rule-shape-text-alternatives"></a>`shape-text-alternatives` · must
+
+**Requirement:** Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Apply the specific WCAG provisions for media, tests, sensory experiences and CAPTCHAs.
+
+- **Rationale:** Understand and operate the view without relying on its appearance
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type.
+- **Evidence:** Standard · [`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1)
+- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+
+Goal: `accessible-structure` · Priority: access · Principles: [Unity](principles.md#principle-unity), [Legibility](principles.md#principle-legibility)
+
+### <a id="rule-shape-radius-stroke"></a>`shape-radius-stroke` · should
+
+**Requirement:** Take corner radii and border widths from the profile's named scales in CSS px, not component-specific literals. Compare rendered corners and borders with the chosen values at each display scale.
+
+- **Rationale:** Recognise a coherent family of shapes and symbols
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count unnamed radius and stroke values; measure maximum absolute rendered deviation from each selected value in CSS px per display scale.
+- **Evidence:** Heuristic + Local choice · [`greenberg-medium-specificity`](evidence.md#evidence-greenberg-medium-specificity)
+- **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink and label unfamiliar symbols. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+
+Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Rhythm](principles.md#principle-rhythm)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Each supplied absolute radius or stroke deviation lies within its approved interval.
+- **Assumptions:** Rendered minus selected values in absolute CSS pixels, separated by kind and display scale.
+- **Still to check:** Verify the named scale references and measure rendered corners and borders. On each target display, note where an edge breaks or merges with the focus ring as users zoom.
+
+### <a id="rule-shape-data-integrity"></a>`shape-data-integrity` · should
+
+**Requirement:** Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; keep encoded lengths and areas proportional to magnitude and use common scales for direct comparisons.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Measure maximum plotted value error and bar baseline offset in source units; count missing units, disproportionate marks and mismatched comparison scales.
+- **Evidence:** Study + Heuristic + Local choice · [`heer-bostock-2010`](evidence.md#evidence-heer-bostock-2010), [`correll-2020`](evidence.md#evidence-correll-2020), [`ons-chart-scales`](evidence.md#evidence-ons-chart-scales)
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `scale` trace: plan and observations · **Lean:** [scale_exact](../DesignVerify.lean#L2061)
+
+- **Conditional claim:** Reported marks match every source magnitude times one positive factor, including any supplied zero.
+- **Assumptions:** Aligned source and mark sequences in declared units, using length or area as encoded.
+- **Still to check:** Inspect the actual baseline, units and shared scales across comparison views.
 
 ## Depth
 
 Which surfaces appear in front, what they cover, what remains visible behind them and how background texture affects foreground detail.
 
-| Rule | Measure | Level | Design scope | Basis and sources | Serves | Check |
-| --- | --- | --- | --- | --- | --- | --- |
-| <a id="rule-depth-z-order"></a>**`depth-z-order`**<br>Stack canvas layers back to front: grid, groups, guides, edges, nodes, nodes_active, then decorations including the minimap. | Count reversed or tied layer pairs / ordered layer comparisons required by the profile, recording missing layers separately. | must | Feature: graph | House rule | [Hierarchy](principles.md#principle-hierarchy) | [`auto`](checklist.md#item-depth-z-order)<br>[Model](matrix.md#model-depth-z-order) |
-| <a id="rule-depth-figure-ground"></a>**`depth-figure-ground`**<br>Distinguish adjacent surface levels with a luminance step or border. Keep background detail from masking text and other foreground content, including over the busiest parts of textures and images. | Record absolute relative luminance difference per rendered adjacent surface pair, separating bordered pairs. Count masked foreground items and record wrong or missed panel assignments / attempts. | must | Universal | Study + Heuristic + Local choice<br>[`scharff-2000`](evidence.md#evidence-scharff-2000), [`chiaroscuro`](evidence.md#evidence-chiaroscuro) | [Contrast](principles.md#principle-contrast), [Hierarchy](principles.md#principle-hierarchy) | [`visual`](checklist.md#item-depth-figure-ground)<br>[Model](matrix.md#model-depth-figure-ground) |
-| <a id="rule-depth-effects"></a>**`depth-effects`**<br>When using effects such as blur, glow, shadows or particles, test them together over changing backgrounds and again with decoration disabled or unsupported. Keep labels, state and focus clear even at the worst frame. Give them a solid outline or opaque backing where needed. Keep decoration out of the input path. Check contrast, flashing and reduced motion on the full composition. | With effects combined and off, record the lowest rendered contrast per cue, lost cues / required cues, blocked taps / attempts and obscured focus stops. For moving effects compare dropped frames / total frames on the same device and task. | should | Universal | Standard + Heuristic + Local choice<br>[`css-forced-colors`](evidence.md#evidence-css-forced-colors), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`animation-paint`](evidence.md#evidence-animation-paint) | [Contrast](principles.md#principle-contrast), [Emphasis](principles.md#principle-emphasis), [Feedback](principles.md#principle-feedback) | [`visual`](checklist.md#item-depth-effects)<br>[Model](matrix.md#model-depth-effects) |
-| <a id="rule-depth-elevation"></a>**`depth-elevation`**<br>Stack menus, popovers and tooltips above their owner. A modal covers prior layers, not its own overlays. Define a shadow or scrim for each overlay type. | Count overlays obscured by owners, prior layers visible above modals and overlays lacking both shadow and scrim, by type. | must | Feature: overlay | House rule | [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability) | [`visual`](checklist.md#item-depth-elevation)<br>[Model](matrix.md#model-depth-elevation) |
+### <a id="rule-depth-z-order"></a>`depth-z-order` · must
+
+**Requirement:** Stack canvas layers back to front: grid, groups, guides, edges, nodes, nodes_active, then decorations including the minimap.
+
+- **Rationale:** Keep my bearings at any canvas scale
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: Count reversed or tied layer pairs / ordered layer comparisons required by the profile, recording missing layers separately.
+- **Evidence:** House rule
+- **Optional remedy:** Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
+
+Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy)
+
+**Model input:** Profile settings · **Lean:** [layer_order_unique](../DesignVerify.lean#L1460)
+
+- **Conditional claim:** Complete layers satisfying adjacent precedences have the unique required order and no cycle.
+- **Assumptions:** Named profile layers and the required back-to-front sequence.
+- **Still to check:** Actual stacking contexts, draw order and occlusion.
+
+### <a id="rule-depth-figure-ground"></a>`depth-figure-ground` · must
+
+**Requirement:** Distinguish adjacent surface levels with a luminance step or border. Keep background detail from masking text and other foreground content, including over the busiest parts of textures and images.
+
+- **Rationale:** Distinguish text, boundaries and state cues
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Record absolute relative luminance difference per rendered adjacent surface pair, separating bordered pairs. Count masked foreground items and record wrong or missed panel assignments / attempts.
+- **Evidence:** Study + Heuristic + Local choice · [`scharff-2000`](evidence.md#evidence-scharff-2000), [`chiaroscuro`](evidence.md#evidence-chiaroscuro)
+- **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
+
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Hierarchy](principles.md#principle-hierarchy)
+
+**Model input:** Profile settings · **Lean:** [surface_step_positive](../DesignVerify.lean#L1395)
+
+- **Conditional claim:** The absolute step between adjacent configured surfaces is positive exactly when their luminances differ.
+- **Assumptions:** Supplied opaque luminances for the four named surface levels in each theme.
+- **Still to check:** Keep the same positive surface step, border and controls. Shift a background stripe from alignment with a panel edge to alignment with a row inside it. Which controls appear to belong to the panel?
+
+### <a id="rule-depth-effects"></a>`depth-effects` · should
+
+**Requirement:** When using effects such as blur, glow, shadows or particles, test them together over changing backgrounds and again with decoration disabled or unsupported. Keep labels, state and focus clear even at the worst frame. Give them a solid outline or opaque backing where needed. Keep decoration out of the input path. Check contrast, flashing and reduced motion on the full composition.
+
+- **Rationale:** Distinguish text, boundaries and state cues
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: With effects combined and off, record the lowest rendered contrast per cue, lost cues / required cues, blocked taps / attempts and obscured focus stops. For moving effects compare dropped frames / total frames on the same device and task.
+- **Evidence:** Standard + Heuristic + Local choice · [`css-forced-colors`](evidence.md#evidence-css-forced-colors), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`animation-paint`](evidence.md#evidence-animation-paint)
+- **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
+
+Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Emphasis](principles.md#principle-emphasis), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** The supplied cue IDs match the planned set for the effects-off view.
+- **Assumptions:** A complete inventory of required cues, none hidden, and independent observations per state and fallback.
+- **Still to check:** Inspect the actual composite and fallback. Test contrast, focus, hit targets, flashes and frame delivery separately.
+
+### <a id="rule-depth-elevation"></a>`depth-elevation` · must
+
+**Requirement:** Stack menus, popovers and tooltips above their owner. A modal covers prior layers, not its own overlays. Define a shadow or scrim for each overlay type.
+
+- **Rationale:** Inspect or dismiss a layer without losing my place
+- **Applicability:** Feature: overlay
+- **[Verification](rules.md#check-visual):** Visual: Count overlays obscured by owners, prior layers visible above modals and overlays lacking both shadow and scrim, by type.
+- **Evidence:** House rule
+- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+
+Goal: `overlay-focus` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+
+- **Conditional claim:** At least two shared layer IDs retain their planned back-to-front order.
+- **Assumptions:** Strict reference and observed stacks for the relevant owner, modal and overlays.
+- **Still to check:** Check missing or tied layers, actual occlusion and each overlay's shadow or scrim.
 
 ## Time
 
 When changes happen and how long they take: latency, progress and motion.
 
-| Rule | Measure | Level | Design scope | Basis and sources | Serves | Check |
-| --- | --- | --- | --- | --- | --- | --- |
-| <a id="rule-time-direct-manipulation"></a>**`time-direct-manipulation`**<br>Apply two local budgets to drag, pan and zoom: keep rendering within one frame at the case's refresh rate (1000 / refresh_hz ms) and measured input-to-display lag below 50 ms. | On-time frames / planned frames and timely lag samples / planned inputs separately. Record peak milliseconds for each; missing measurements leave coverage incomplete. | must | Universal | Study + Derivation + Local choice<br>[`frame-period`](evidence.md#evidence-frame-period), [`touch-latency`](evidence.md#evidence-touch-latency) | [Feedback](principles.md#principle-feedback), [Movement](principles.md#principle-movement) | [`auto`](checklist.md#item-time-direct-manipulation)<br>[Model](matrix.md#model-time-direct-manipulation) |
-| <a id="rule-time-response-tiers"></a>**`time-response-tiers`**<br>For visible waits, use local tiers: a busy cue under 1 s if still waiting after the indicator delay, labelled progress from 1 s and background work with cancellation where safe beyond 10 s. Show percentages and estimates only when known. | By elapsed tier, count waits with missing or late cues and waits with unsupported estimates per visible wait. Beyond 10 s, count blocked background work / waits and unavailable safe cancellations / waits safe to cancel. | must | Universal | Study + Heuristic + Local choice<br>[`latency-limits`](evidence.md#evidence-latency-limits), [`task-satisfaction`](evidence.md#evidence-task-satisfaction) | [Feedback](principles.md#principle-feedback) | [`auto`](checklist.md#item-time-response-tiers)<br>[Model](matrix.md#model-time-response-tiers) |
-| <a id="rule-time-command-speed"></a>**`time-command-speed`**<br>Local target: routine commands succeed within 400 ms. A quick error or initial acknowledgement is not completion. | On-time successes / all planned invocations. Measure from activation to effect, failure or observation cutoff (ms). Record peak completion time, late successes, failures and unfinished commands separately. | should | Universal | Study + Heuristic + Local choice<br>[`doherty-1982`](evidence.md#evidence-doherty-1982), [`next-paint`](evidence.md#evidence-next-paint) | [Feedback](principles.md#principle-feedback) | [`auto`](checklist.md#item-time-command-speed)<br>[Model](matrix.md#model-time-command-speed) |
-| <a id="rule-time-first-glance"></a>**`time-first-glance`**<br>Show each person one version of the whole default screen. Ask what it is for and where to start. Set the answer key in advance and give equivalent answers equal credit. Neither reports nor first actions show an F- or Z-shaped eye path. Fixation alone cannot show intent. Reduce competing emphasis where it helps without losing task cues or instructions. | Compare fresh views with and without competing emphasis, matching task, facts and state. If several cues change, compare versions without crediting one cue. Repeat across tasks, languages and layouts, including LTR and RTL. Record first items indicated and rivals by role. For purpose and starting action separately, record seconds and accepted, wrong or missing responses / assigned questions. | should | Universal | Study + Heuristic + Local choice<br>[`web-glance`](evidence.md#evidence-web-glance), [`nng-f-scanning`](evidence.md#evidence-nng-f-scanning), [`z-pattern`](evidence.md#evidence-z-pattern), [`w3c-content-load`](evidence.md#evidence-w3c-content-load), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark), [`bentley-2026`](evidence.md#evidence-bentley-2026) | [Hierarchy](principles.md#principle-hierarchy), [Emphasis](principles.md#principle-emphasis) | [`user-test`](checklist.md#item-time-first-glance)<br>[Model](matrix.md#model-time-first-glance) |
-| <a id="rule-time-motion"></a>**`time-motion`**<br>Use the profile's named durations in milliseconds and easing curves for animation. Replay the same actions with and without reduced motion and switch it on mid-transition. Suppress non-essential interaction animations under reduction, including parallax, spins and animated blur. Keep a steady cue and the same result, accessible state, focus and available actions as an instant update. | Measure uninterrupted duration errors (ms) and count easing mismatches. Count non-essential animations surviving reduction and checkpoints with missing, extra or changed functional values / planned checkpoints, including mid-transition switches. | must | Feature: motion | Standard + Heuristic + Local choice<br>[`wcag-2.3.3`](evidence.md#evidence-wcag-2.3.3), [`css-reduced-motion`](evidence.md#evidence-css-reduced-motion), [`apple-reduced-motion`](evidence.md#evidence-apple-reduced-motion) | [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-time-motion)<br>[Model](matrix.md#model-time-motion) |
-| <a id="rule-time-choreography"></a>**`time-choreography`**<br>Name what each movement helps people notice or track. Show the action's effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action. | Compare matched animated and instant tasks. Record wrong or missed objects and causes / attempts, seconds from action to identification, and delays before the next action is usable (ms). | should | Feature: motion | Study + Heuristic + Local choice<br>[`heer-robertson-2007`](evidence.md#evidence-heer-robertson-2007), [`chevalier-2014`](evidence.md#evidence-chevalier-2014), [`abrams-christ-2003`](evidence.md#evidence-abrams-christ-2003), [`aristotle-poetics`](evidence.md#evidence-aristotle-poetics) | [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Emphasis](principles.md#principle-emphasis), [Feedback](principles.md#principle-feedback) | [`review`](checklist.md#item-time-choreography)<br>[Model](matrix.md#model-time-choreography) |
-| <a id="rule-time-flashing"></a>**`time-flashing`**<br>Analyse the whole rendered sequence, including video, loops and simultaneous effects. In every rolling second, require at most 3 general flashes and at most 3 red flashes, or a combined flashing area no greater than 0.006 steradians in any 10° field. | Per rolling one-second window record separate general and red counts and the largest simultaneous union of flashing areas across all effects and both types in any 10° field at typical viewing distance (steradians). Count overlapping pixels once. | must | Universal | Standard<br>[`wcag-2.3.1`](evidence.md#evidence-wcag-2.3.1) | [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-time-flashing)<br>[Model](matrix.md#model-time-flashing) |
-| <a id="rule-time-pause"></a>**`time-pause`**<br>For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. | Record motion duration (s); count uncontrolled items / applicable items separately for motion and auto-updates, crediting adjustable frequency for updates. | must | Universal | Standard<br>[`wcag-2.2.2`](evidence.md#evidence-wcag-2.2.2) | [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility) | [`review`](checklist.md#item-time-pause)<br>[Model](matrix.md#model-time-pause) |
-| <a id="rule-time-limits"></a>**`time-limits`**<br>Before a content time limit applies, allow switch-off or adjustment over a range at least ten times the default. Alternatively, warn before expiry and give at least 20 usable seconds for a simple extension action each time, at least 10 times. Exempt only required real-time limits with no alternative, essential limits whose extension invalidates the activity and limits over 20 hours. | Per limit record advance switch-off, adjustment range and default. For each extension record warning lead, usable seconds and outcome. Do not add disconnected intervals or count disabled time. | must | Feature: timeouts | Standard<br>[`wcag-2.2.1`](evidence.md#evidence-wcag-2.2.1) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-time-limits)<br>[Model](matrix.md#model-time-limits) |
-| <a id="rule-time-session-expiry"></a>**`time-session-expiry`**<br>Disclose inactivity limits that risk data loss. Warn before session expiry with time remaining, work at risk and how to continue. Let the session expire: after re-authentication restore safe work only to the same user and identify required re-entry. | Measure warning lead (s); count missing disclosures, safe fields lost, undisclosed re-entry requirements and fields restored to another user. | must | Feature: timeouts | Standard + Local choice<br>[`wcag-2.2.6`](evidence.md#evidence-wcag-2.2.6) | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-time-session-expiry)<br>[Model](matrix.md#model-time-session-expiry) |
-| <a id="rule-time-indicator-delay"></a>**`time-indicator-delay`**<br>Use a local delay of 100 ms before showing a busy indicator. Skip it if work has finished. Show results as soon as ready and clear the busy cue on completion. From first display, keep the indicator area stable for its declared minimum duration. | Per operation, measure onset delay and stable-area duration when shown, result delay after readiness and post-completion busy time (ms). Count missing indicators and indicators shown for already finished work separately. | should | Universal | Heuristic + Local choice<br>[`latency-limits`](evidence.md#evidence-latency-limits) | [Feedback](principles.md#principle-feedback) | [`auto`](checklist.md#item-time-indicator-delay)<br>[Model](matrix.md#model-time-indicator-delay) |
-| <a id="rule-time-interruption"></a>**`time-interruption`**<br>Complete overlapping requests in reverse order and deliver late responses after cancellation. Repeat, reverse or cancel input mid-transition and try it with animation off. Reflect the current state immediately, including pending work, without waiting for animation to end. Superseded or cancelled work and callbacks must not overwrite results, errors, progress or control state. | Per interruption trial count stale result, error, progress or feedback changes, missing or duplicate outcomes and blocked inputs. Measure lag from state change to visible and accessible feedback separately (ms). | should | Universal | Standard + Local choice<br>[`css-transition-events`](evidence.md#evidence-css-transition-events) | [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability) | [`auto`](checklist.md#item-time-interruption)<br>[Model](matrix.md#model-time-interruption) |
+### <a id="rule-time-direct-manipulation"></a>`time-direct-manipulation` · must
+
+**Requirement:** Apply two local budgets to drag, pan and zoom: keep rendering within one frame at the case's refresh rate (1000 / refresh_hz ms) and measured input-to-display lag below 50 ms.
+
+- **Rationale:** Tell that input registered and follow ongoing work
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Verify the actual refresh rate and input-to-display instrumentation. Report on-time frames / planned frames and timely lag samples / planned inputs separately. Record peak milliseconds for each; missing measurements leave coverage incomplete.
+- **Evidence:** Study + Derivation + Local choice · [`frame-period`](evidence.md#evidence-frame-period), [`touch-latency`](evidence.md#evidence-touch-latency)
+- **Optional remedy:** Paint input feedback first and defer expensive work. Delay only the busy cue; skip it on a quick finish. Show results immediately and keep the space stable rather than prolonging the cue. For an unknown duration show the activity and a safe way to stop.
+
+Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Movement](principles.md#principle-movement)
+
+### <a id="rule-time-response-tiers"></a>`time-response-tiers` · must
+
+**Requirement:** For visible waits, use local tiers: a busy cue under 1 s if still waiting after the indicator delay, labelled progress from 1 s and background work with cancellation where safe beyond 10 s. Show percentages and estimates only when known.
+
+- **Rationale:** Tell that input registered and follow ongoing work
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: By elapsed tier, count waits with missing or late cues and waits with unsupported estimates per visible wait. Beyond 10 s, count blocked background work / waits and unavailable safe cancellations / waits safe to cancel.
+- **Evidence:** Study + Heuristic + Local choice · [`latency-limits`](evidence.md#evidence-latency-limits), [`task-satisfaction`](evidence.md#evidence-task-satisfaction)
+- **Optional remedy:** Paint input feedback first and defer expensive work. Delay only the busy cue; skip it on a quick finish. Show results immediately and keep the space stable rather than prolonging the cue. For an unknown duration show the activity and a safe way to stop.
+
+Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported wait cues and actions match the eligible set for the supplied elapsed-time tier.
+- **Assumptions:** Waits classified by measured seconds, with known estimates and safe cancellation identified.
+- **Still to check:** Verify timing, progress accuracy, background availability and whether cancellation is safe. When comparing cues, match delays and ask about satisfaction with the wait separately after success, failure or cancellation.
+
+### <a id="rule-time-command-speed"></a>`time-command-speed` · should
+
+**Requirement:** Local target: routine commands succeed within 400 ms. A quick error or initial acknowledgement is not completion.
+
+- **Rationale:** Tell that input registered and follow ongoing work
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Verify the clock, cutoff and invocation log. Measure from activation to actual effect, failure or cutoff (ms). Report on-time successes / all planned invocations, peak completion time, late successes, failures and unfinished commands separately.
+- **Evidence:** Study + Heuristic + Local choice · [`doherty-1982`](evidence.md#evidence-doherty-1982), [`next-paint`](evidence.md#evidence-next-paint)
+- **Optional remedy:** Paint input feedback first and defer expensive work. Delay only the busy cue; skip it on a quick finish. Show results immediately and keep the space stable rather than prolonging the cue. For an unknown duration show the activity and a safe way to stop.
+
+Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
+
+### <a id="rule-time-first-glance"></a>`time-first-glance` · should
+
+**Requirement:** Show each person one version of the whole default screen. Ask what it is for and where to start. Set the answer key in advance and give equivalent answers equal credit. Neither reports nor first actions show an F- or Z-shaped eye path. Fixation alone cannot show intent. Reduce competing emphasis where it helps without losing task cues or instructions.
+
+- **Rationale:** Recognise the task and its most important information
+- **Applicability:** Universal
+- **[Verification](rules.md#check-user-test):** User test: Compare first exposures with and without competing emphasis. Match groups, tasks, facts, state and question load. If several cues change, credit the version rather than one cue. Repeat across tasks, languages and layouts, including LTR and RTL. Record first items indicated and rivals by role. For purpose and starting action separately, record seconds and accepted, wrong or missing responses / assigned questions. Check nonvisual reading order and keyboard focus order separately.
+- **Evidence:** Study + Heuristic + Local choice · [`web-glance`](evidence.md#evidence-web-glance), [`nng-f-scanning`](evidence.md#evidence-nng-f-scanning), [`z-pattern`](evidence.md#evidence-z-pattern), [`w3c-content-load`](evidence.md#evidence-w3c-content-load), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark), [`bentley-2026`](evidence.md#evidence-bentley-2026)
+- **Optional remedy:** Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
+
+Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy), [Emphasis](principles.md#principle-emphasis)
+
+### <a id="rule-time-motion"></a>`time-motion` · must
+
+**Requirement:** Use the profile's named durations in milliseconds and easing curves for animation. Replay the same actions with and without reduced motion and switch it on mid-transition. Suppress non-essential interaction animations under reduction, including parallax, spins and animated blur. Keep a steady cue and the same result, accessible state, focus and available actions as an instant update.
+
+- **Rationale:** Follow a change without needing to watch animation
+- **Applicability:** Feature: motion
+- **[Verification](rules.md#check-auto):** Automated: Measure uninterrupted duration errors (ms) and count easing mismatches. Count non-essential animations surviving reduction and checkpoints with missing, extra or changed functional values / planned checkpoints, including mid-transition switches.
+- **Evidence:** Standard + Heuristic + Local choice · [`wcag-2.3.3`](evidence.md#evidence-wcag-2.3.3), [`css-reduced-motion`](evidence.md#evidence-css-reduced-motion), [`apple-reduced-motion`](evidence.md#evidence-apple-reduced-motion)
+- **Optional remedy:** Mark the changed item with a steady cue and provide a reduced-motion path straight to the result. Move related items together rather than delaying each row. Compare how quickly and accurately people find the change with an instant update.
+
+Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `preserve` trace: plan and observations · **Lean:** [reduced_motion_equivalent](../DesignVerify.lean#L716), [preservation_exact](../DesignVerify.lean#L1915)
+
+- **Conditional claim:** Recorded functional keys and values match the instant reference exactly at the supplied checkpoint. Separately, removing action-free frames preserves the model's final state.
+- **Assumptions:** Same start and actions; skipped frames have no state effects. At each checkpoint compare against a complete instant reference including focus, accessible state and available actions. Keep every key; omit none.
+- **Still to check:** Verify reference completeness, actual playback, live preference changes, essential exceptions and transient differences.
+
+### <a id="rule-time-choreography"></a>`time-choreography` · should
+
+**Requirement:** Name what each movement helps people notice or track. Show the action's effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action.
+
+- **Rationale:** Follow a change without needing to watch animation
+- **Applicability:** Feature: motion
+- **[Verification](rules.md#check-review):** Review: Compare matched animated and instant tasks on first use and across repeated actions, including keyboard runs. By input and repetition, record wrong or missed objects and causes / attempts, seconds from action to identification and delays before the next action is usable (ms).
+- **Evidence:** Study + Heuristic + Local choice · [`heer-robertson-2007`](evidence.md#evidence-heer-robertson-2007), [`chevalier-2014`](evidence.md#evidence-chevalier-2014), [`abrams-christ-2003`](evidence.md#evidence-abrams-christ-2003), [`aristotle-poetics`](evidence.md#evidence-aristotle-poetics), [`motion-replay`](evidence.md#evidence-motion-replay)
+- **Optional remedy:** Mark the changed item with a steady cue and provide a reduced-motion path straight to the result. Move related items together rather than delaying each row. Compare how quickly and accurately people find the change with an instant update.
+
+Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Rhythm](principles.md#principle-rhythm), [Emphasis](principles.md#principle-emphasis), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded changes follow allowed steps between the planned endpoints.
+- **Assumptions:** Approved events and transitions identify the action, affected object, related updates and their dependencies.
+- **Still to check:** Edit one row just before an independent refresh changes another. Keep event order and timing fixed but vary which row moves. Ask what changed in each row and which change the edit caused.
+
+### <a id="rule-time-flashing"></a>`time-flashing` · must
+
+**Requirement:** Analyse the whole rendered sequence, including video, loops and simultaneous effects. In every rolling second, require at most 3 general flashes and at most 3 red flashes, or a combined flashing area no greater than 0.006 steradians in any 10° field.
+
+- **Rationale:** Avoid hazardous flashes and control interruptions
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Per rolling one-second window record separate general and red counts and the largest simultaneous union of flashing areas across all effects and both types in any 10° field at typical viewing distance (steradians). Count overlapping pixels once.
+- **Evidence:** Standard · [`wcag-2.3.1`](evidence.md#evidence-wcag-2.3.1)
+- **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page.
+
+Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** In each supplied one-second window, both flash counts stay within the count limit or the peak combined area stays within the area limit.
+- **Assumptions:** Independently detected general and red flashes and simultaneous union area for the same window of the final picture.
+- **Still to check:** Verify detection, full window and visual field coverage, viewing geometry, loop boundaries and any fine, balanced pattern exception.
+
+### <a id="rule-time-pause"></a>`time-pause` · must
+
+**Requirement:** For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.
+
+- **Rationale:** Avoid hazardous flashes and control interruptions
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Record motion duration (s); count uncontrolled items / applicable items separately for motion and auto-updates, crediting adjustable frequency for updates.
+- **Evidence:** Standard · [`wcag-2.2.2`](evidence.md#evidence-wcag-2.2.2)
+- **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page.
+
+Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported item and control outcomes match the planned set for applicable motion and updates.
+- **Assumptions:** Items classified by start, duration and necessity with approved control choices per item.
+- **Still to check:** Verify applicability and exercise pause, stop, hide or update frequency controls.
+
+### <a id="rule-time-limits"></a>`time-limits` · must
+
+**Requirement:** Before a content time limit applies, allow switch-off or adjustment over a range at least ten times the default. Alternatively, warn before expiry and give at least 20 usable seconds for a simple extension action each time, at least 10 times. Exempt only required real-time limits with no alternative, essential limits whose extension invalidates the activity and limits over 20 hours.
+
+- **Rationale:** Finish a timed task without losing work
+- **Applicability:** Feature: timeouts
+- **[Verification](rules.md#check-review):** Review: Per limit record advance switch-off, adjustment range and default. For each extension record warning lead, usable seconds and outcome. Do not add disconnected intervals or count disabled time.
+- **Evidence:** Standard · [`wcag-2.2.1`](evidence.md#evidence-wcag-2.2.1)
+- **Optional remedy:** Offer time controls before starting and an Extend action in the warning. After expiry, reopen safe drafts only for the original account after sign-in.
+
+Goal: `session-continuity` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** On the Extend path only, each of the first ten reported opportunities gives at least 20 usable seconds and a successful extension.
+- **Assumptions:** Successive opportunities in one sequence. Measure continuous availability after a perceivable warning through the effective cutoff.
+- **Still to check:** Verify timing, warning delivery, action simplicity and actual extension near the server cutoff. Assess advance controls and any exemptions separately.
+
+### <a id="rule-time-session-expiry"></a>`time-session-expiry` · must
+
+**Requirement:** Disclose inactivity limits that risk data loss. Warn before session expiry with time remaining, work at risk and how to continue. Let the session expire: after re-authentication restore safe work only to the same user and identify required re-entry.
+
+- **Rationale:** Finish a timed task without losing work
+- **Applicability:** Feature: timeouts
+- **[Verification](rules.md#check-review):** Review: Measure warning lead (s); count missing disclosures, safe fields lost, undisclosed re-entry requirements and fields restored to another user.
+- **Evidence:** Standard + Local choice · [`wcag-2.2.6`](evidence.md#evidence-wcag-2.2.6)
+- **Optional remedy:** Offer time controls before starting and an Extend action in the warning. After expiry, reopen safe drafts only for the original account after sign-in.
+
+Goal: `session-continuity` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+
+- **Conditional claim:** The reported post-expiry field map contains exactly the prior values approved for that returning user.
+- **Assumptions:** Pseudonymous field and value IDs with a retention decision per field and user case.
+- **Still to check:** Verify identity, safe-work classification, warnings and re-entry notices in real sessions.
+
+### <a id="rule-time-indicator-delay"></a>`time-indicator-delay` · should
+
+**Requirement:** Use a local delay of 100 ms before showing a busy indicator. Skip it if work has finished. Show results as soon as ready and clear the busy cue on completion. From first display, keep the indicator area stable for its declared minimum duration.
+
+- **Rationale:** Tell that input registered and follow ongoing work
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Per operation, measure onset delay and stable-area duration when shown, result delay after readiness and post-completion busy time (ms). Count missing indicators and indicators shown for already finished work separately.
+- **Evidence:** Heuristic + Local choice · [`latency-limits`](evidence.md#evidence-latency-limits)
+- **Optional remedy:** Paint input feedback first and defer expensive work. Delay only the busy cue; skip it on a quick finish. Show results immediately and keep the space stable rather than prolonging the cue. For an unknown duration show the activity and a safe way to stop.
+
+Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
+
+**Model input:** `range` trace: plan and observations · **Lean:** [sample_range_exact](../DesignVerify.lean#L2044)
+
+- **Conditional claim:** Reported onset delays, stable durations and result or busy lags meet their separate bounds.
+- **Assumptions:** Milliseconds from start to cue, stable-area duration, readiness to result or completion to idle.
+- **Still to check:** Check actual indicator visibility, layout stability and busy state for work finishing before, at and after the delay.
+
+### <a id="rule-time-interruption"></a>`time-interruption` · should
+
+**Requirement:** Complete overlapping requests in reverse order and deliver late responses after cancellation. Repeat, reverse or cancel input mid-transition and try it with animation off. Reflect the current state immediately, including pending work, without waiting for animation to end. Superseded or cancelled work and callbacks must not overwrite results, errors, progress or control state.
+
+- **Rationale:** Know what actually succeeded and what to fix
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Per interruption trial count stale result, error, progress or feedback changes, missing or duplicate outcomes and blocked inputs. Separate background activations while modal from wrong focus returns and blocked actions after dismissal. Measure lag from state change to visible and accessible feedback separately (ms).
+- **Evidence:** Standard + Heuristic + Local choice · [`css-transition-events`](evidence.md#evidence-css-transition-events), [`motion-replay`](evidence.md#evidence-motion-replay), [`apg-modal`](evidence.md#evidence-apg-modal)
+- **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+
+Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded request and feedback states follow allowed steps between the planned endpoints.
+- **Assumptions:** Approved transitions track the current action or request, cancellation, visible and accessible state, result, error and progress.
+- **Still to check:** Induce races and absent completion events. Check transient feedback and input availability after late callbacks. Dismiss a modal during entry, reopen during exit, then dismiss again and try the next keyboard and pointer actions.
 
 ## State
 
 Object identity, focus, selection, available actions and transitions such as loading, success, error and recovery.
 
-| Rule | Measure | Level | Design scope | Basis and sources | Serves | Check |
-| --- | --- | --- | --- | --- | --- | --- |
-| <a id="rule-state-component-states"></a>**`state-component-states`**<br>Define default, hover, active, focus-visible, selected, disabled, loading and error states where applicable. Make the keyboard focus target clear. Distinguish selection from focus and hover even when combined. Keep targets stable through transient changes. Show draft feedback without changing the saved item’s status. | Count missing applicable states, indistinguishable selection combinations, unrelated targets appearing focused at once and draft errors attributed to saved items. Measure maximum target-edge displacement (CSS px) during transient changes. | must | Universal | Heuristic + Local choice<br>[`apg-keyboard`](evidence.md#evidence-apg-keyboard) | [Feedback](principles.md#principle-feedback), [Repetition](principles.md#principle-repetition) | [`visual`](checklist.md#item-state-component-states)<br>[Model](matrix.md#model-state-component-states) |
-| <a id="rule-state-target-size"></a>**`state-target-size`**<br>Test the rendering for each supported input combination. Require actual hit areas of at least 24 by 24 CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require 44 by 44 CSS px locally. Honour stricter profile minima. A device label or bounding box alone is not evidence. | Record declared and observed input capabilities, smallest hit-area side (CSS px) and below-minimum boxes / interactive boxes per rendering. Check actual geometry and exceptions separately. | must | Input: pointer | Study + Standard + Local choice<br>[`wcag-2.5.8`](evidence.md#evidence-wcag-2.5.8), [`pointer-capability`](evidence.md#evidence-pointer-capability), [`parhi-2006`](evidence.md#evidence-parhi-2006) | [Proportion](principles.md#principle-proportion) | [`auto`](checklist.md#item-state-target-size)<br>[Model](matrix.md#model-state-target-size) |
-| <a id="rule-state-pointer-cancellation"></a>**`state-pointer-cancellation`**<br>For each single-pointer action, press, move off target and release. No part executes on press unless release reverses its effects, completion on release allows abort beforehand or undo afterwards, or completion on press is essential. | Count actions executing on press and effects persisting after off-target release; distinguish undoable effects and essential press actions. | must | Input: pointer | Standard<br>[`wcag-2.5.2`](evidence.md#evidence-wcag-2.5.2) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-pointer-cancellation)<br>[Model](matrix.md#model-state-pointer-cancellation) |
-| <a id="rule-state-target-placement"></a>**`state-target-placement`**<br>Place contextual actions near their object. Enlarge frequent hit areas without stealing neighbouring hits. Rely on an edge only if it stops the pointer. Separate destructive actions from edges and frequent targets. If leaving a path interrupts the action, test a shorter or wider path. Check errors as well as speed. | Measure object-to-action distance, travel from the start, hit width along the approach and destructive-target clearance (CSS px). By input, frequency and edge behaviour, compare ms to first attempt, misses and misactivations / first attempts. For constrained paths compare length and width (CSS px), ms per successful pass and attempts with exits / attempts at matched latency. | should | Input: pointer | Study + Heuristic + Local choice<br>[`fitts`](evidence.md#evidence-fitts), [`pointing-speed-accuracy`](evidence.md#evidence-pointing-speed-accuracy), [`steering-law`](evidence.md#evidence-steering-law), [`steering-latency`](evidence.md#evidence-steering-latency), [`windows-targeting`](evidence.md#evidence-windows-targeting) | [Proximity](principles.md#principle-proximity), [Proportion](principles.md#principle-proportion) | [`review`](checklist.md#item-state-target-placement)<br>[Model](matrix.md#model-state-target-placement) |
-| <a id="rule-state-primary-actions"></a>**`state-primary-actions`**<br>Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status. | Test cue changes separately from placement. By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance. | should | Universal | Study + Heuristic + Local choice<br>[`mcgrenere-2002`](evidence.md#evidence-mcgrenere-2002), [`hick-hyman`](evidence.md#evidence-hick-hyman), [`menu-practice`](evidence.md#evidence-menu-practice), [`alberti-composition`](evidence.md#evidence-alberti-composition) | [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy), [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity) | [`review`](checklist.md#item-state-primary-actions)<br>[Model](matrix.md#model-state-primary-actions) |
-| <a id="rule-state-navigation-shape"></a>**`state-navigation-shape`**<br>Give people the goal without hinting at the route. Compare shallow, intermediate and deeper labelled menus for the same destinations. To investigate wrong turns, change only the suspect label, then compare groupings with destination names held fixed. | By destination and menu, compare completions / attempts and record seconds, wrong turns and backtracks per attempt, including failures. For equal assignments, compare people completing every task / participants per menu. | should | Universal | Study + Standard + Heuristic + Local choice<br>[`menu-breadth`](evidence.md#evidence-menu-breadth), [`info-scent`](evidence.md#evidence-info-scent), [`iso-9241-115`](evidence.md#evidence-iso-9241-115), [`govuk-discovery`](evidence.md#evidence-govuk-discovery), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark) | [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement) | [`user-test`](checklist.md#item-state-navigation-shape)<br>[Model](matrix.md#model-state-navigation-shape) |
-| <a id="rule-state-platform-conventions"></a>**`state-platform-conventions`**<br>Check shortcuts and gestures on each host, keyboard layout and supported assistive technology. Match native editing commands. Remove or rebind conflicts; preserve browser print, scrolling and page zoom. | Count conflicting bindings and blocked native commands by host, keyboard layout, gesture and assistive technology. | should | Universal | Heuristic + Local choice<br>[`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`host-shortcuts`](evidence.md#evidence-host-shortcuts) | [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-platform-conventions)<br>[Model](matrix.md#model-state-platform-conventions) |
-| <a id="rule-state-scroll-containment"></a>**`state-scroll-containment`**<br>Test wheel, touch and keyboard input in nested panes and zoomable canvases, including at scroll and zoom limits. One gesture moves or zooms only its intended region. Check deliberate handoff to the parent and continued access to page scrolling and browser zoom. | Count gestures moving unintended regions, failed parent handoffs and blocked page scroll or browser zoom attempts by input and boundary. | must | Universal | House rule | [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-scroll-containment)<br>[Model](matrix.md#model-state-scroll-containment) |
-| <a id="rule-state-click-not-hover"></a>**`state-click-not-hover`**<br>Require deliberate activation to open or switch panes. Hover may preview but not navigate or change selection. Receiving focus must never submit, navigate, move focus elsewhere or otherwise change context. Changing a value must not do so automatically unless users were told what would happen before using the control. Never treat hover, focus, scrolling, inactivity or dismissing a prompt as agreement. | By event and input method, count unintended pane or selection changes, forbidden context changes and false approvals separately per event tried. Include keyboard focus, dismissal and timeout. | must | Universal | Study + Standard + Heuristic + Local choice<br>[`wcag-3.2.1`](evidence.md#evidence-wcag-3.2.1), [`wcag-3.2.2`](evidence.md#evidence-wcag-3.2.2), [`error-taxonomy`](evidence.md#evidence-error-taxonomy), [`edpb-consent`](evidence.md#evidence-edpb-consent) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-click-not-hover)<br>[Model](matrix.md#model-state-click-not-hover) |
-| <a id="rule-state-consistency"></a>**`state-consistency`**<br>Replay the same action with the same inputs and context across components and views. Require the same outcome, including side effects. Follow an eligible task from the screen through a supported handoff (such as a counter visit) to the actual decision or delivery. Reuse only necessary, authorised details. | Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start. | should | Universal | Heuristic + Local choice<br>[`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`service-blueprinting`](evidence.md#evidence-service-blueprinting), [`govuk-joined-service`](evidence.md#evidence-govuk-joined-service) | [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition) | [`auto`](checklist.md#item-state-consistency)<br>[Model](matrix.md#model-state-consistency) |
-| <a id="rule-state-single-selection"></a>**`state-single-selection`**<br>Project one canonical selection across tree, breadcrumbs, canvas and inspector. Distinguish unselected, partially selected and fully selected groups. Collapse and filter: compare visible selections and counts hidden by collapse or filtering with the selected IDs. Let users inspect and clear hidden selections. | Per view, count missing or extra selected IDs and incorrect group states; record hidden-count discrepancies and failed inspection or clearing attempts. | must | Feature: graph | House rule | [Unity](principles.md#principle-unity), [Feedback](principles.md#principle-feedback) | [`auto`](checklist.md#item-state-single-selection)<br>[Model](matrix.md#model-state-single-selection) |
-| <a id="rule-state-empty"></a>**`state-empty`**<br>Explain why a pane is empty and show the next available action. | Count empty panes missing an explanation, an available next action or both, by cause of emptiness. | must | Universal | Heuristic + Local choice<br>[`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics) | [Feedback](principles.md#principle-feedback) | [`visual`](checklist.md#item-state-empty)<br>[Model](matrix.md#model-state-empty) |
-| <a id="rule-state-staged-disclosure"></a>**`state-staged-disclosure`**<br>Show an overview and let people select, filter and revisit clearly labelled details at their own pace. Keep information most users need visible. Before acting, show what is needed to choose safely, even for rare decisions. | Separately count common and safety-critical facts hidden before commitment. By task and pace, record failed selections, filters, detail lookups and returns to the original row / attempts at each. | should | Feature: filters | Heuristic + Local choice<br>[`shneiderman-1996`](evidence.md#evidence-shneiderman-1996), [`chinese-handscrolls`](evidence.md#evidence-chinese-handscrolls), [`govuk-details`](evidence.md#evidence-govuk-details) | [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement) | [`review`](checklist.md#item-state-staged-disclosure)<br>[Model](matrix.md#model-state-staged-disclosure) |
-| <a id="rule-state-search-semantics"></a>**`state-search-semantics`**<br>Show the search scope, fields, matching rules (including case, accents and partial matches) and what the count represents. With active filters and collapsed groups, reconcile result IDs and totals with known authorised matches. Mark partial counts and make every match reachable. | Per scoped query, count missing, extra and unreachable matches against authorised IDs; record total discrepancies and unmarked partial counts. | must | Feature: search | House rule | [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-search-semantics)<br>[Model](matrix.md#model-state-search-semantics) |
-| <a id="rule-state-active-filters"></a>**`state-active-filters`**<br>Keep active filters and their values visible with the results, even with no matches or the filter pane closed. Remove each filter individually by keyboard and pointer; verify the remaining filters, query and sort still apply. | Count hidden active values by result and pane state; tally failed removals and unintended filter, query or sort changes by input. | must | Feature: filters | House rule | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-active-filters)<br>[Model](matrix.md#model-state-active-filters) |
-| <a id="rule-state-sort-stability"></a>**`state-sort-stability`**<br>Show sort keys and directions. Use a deterministic tie-breaker. Insert, delete and update records, then refresh in a different arrival order. Records tied on unchanged keys retain their relative order, including across page boundaries. | Count reversed pairs / surviving pairs tied on unchanged keys after each mutation and reordered refresh, including cross-page ties. | must | Feature: data | House rule | [Predictability](principles.md#principle-predictability) | [`auto`](checklist.md#item-state-sort-stability)<br>[Model](matrix.md#model-state-sort-stability) |
-| <a id="rule-state-reversible-canvas"></a>**`state-reversible-canvas`**<br>Provide controls to reset the view and fit the selection. If users can edit the layout, provide snap guides. Show the minimap at the profile threshold. Compare finding an offscreen node and returning with and without the map in sparse and dense graphs. | Compare find-and-return completions / attempts and elapsed seconds per attempt with and without the minimap, by graph density. | should | Feature: graph | House rule | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-reversible-canvas)<br>[Model](matrix.md#model-state-reversible-canvas) |
-| <a id="rule-state-semantic-structure"></a>**`state-semantic-structure`**<br>Compare the accessibility tree with the rendered structure after loading, reflow and updates. Expose heading levels, named regions, list membership and nesting, and each data cell's row and column headers. Where sequence matters, verify a programmatic reading order that preserves meaning without relying on visual position or Tab order. | After each render change, count incorrect or missing heading levels, named regions, list relationships, cell headers and meaning-critical reading-order relationships. | must | Universal | Standard + Local choice<br>[`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2) | [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement) | [`review`](checklist.md#item-state-semantic-structure)<br>[Model](matrix.md#model-state-semantic-structure) |
-| <a id="rule-state-bypass-blocks"></a>**`state-bypass-blocks`**<br>Use the keyboard to bypass navigation and other blocks repeated across pages or views. Reach main content directly and verify that sequential navigation continues there rather than returning to the skipped block. | Record keystrokes to main content, failed bypasses and immediate returns to skipped blocks on subsequent sequential navigation. | must | Universal | Standard + Local choice<br>[`wcag-2.4.1`](evidence.md#evidence-wcag-2.4.1) | [Movement](principles.md#principle-movement), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-bypass-blocks)<br>[Model](matrix.md#model-state-bypass-blocks) |
-| <a id="rule-state-nonvisual-graph"></a>**`state-nonvisual-graph`**<br>Provide a navigable text equivalent of the graph. With a keyboard and screen reader, find named nodes, identify relationship types and follow incoming, outgoing and undirected links to their endpoints. Compare both views with the source in scope after each supported filter, collapse and expansion. | Count missing or extra nodes, typed links and actions in each view against the expected projection, plus failed screen-reader traversals by direction. | must | Feature: graph | Standard + Local choice<br>[`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1), [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1) | [Movement](principles.md#principle-movement), [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-nonvisual-graph)<br>[Model](matrix.md#model-state-nonvisual-graph) |
-| <a id="rule-state-keyboard"></a>**`state-keyboard`**<br>Make all functionality operable by keyboard without specific keystroke timing, except where the underlying function requires the path of movement, not just its endpoints. | Count keyboard-inaccessible or timing-dependent functions / functions tested; report movement-path exceptions separately. | must | Universal | Standard<br>[`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-keyboard)<br>[Model](matrix.md#model-state-keyboard) |
-| <a id="rule-state-character-shortcuts"></a>**`state-character-shortcuts`**<br>Test each character-only shortcut, including single keys and sequences. Users can disable it or remap it to include a non-printable key, or it works only while its component has focus. Verify the original binding stops working when disabled, remapped or outside that focus scope. | Count character bindings lacking safeguards and unintended original-binding activations after disabling, remapping or leaving the required focus scope. | must | Universal | Standard<br>[`wcag-2.1.4`](evidence.md#evidence-wcag-2.1.4) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-character-shortcuts)<br>[Model](matrix.md#model-state-character-shortcuts) |
-| <a id="rule-state-focus-order"></a>**`state-focus-order`**<br>Where sequence matters, keyboard focus order preserves meaning and operation. Users can leave every component by keyboard; explain any nonstandard exit keys. | Count focus transitions breaking task sequence, components trapping keyboard users and nonstandard exits lacking instructions. | must | Universal | Standard<br>[`wcag-2.4.3`](evidence.md#evidence-wcag-2.4.3), [`wcag-2.1.2`](evidence.md#evidence-wcag-2.1.2) | [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-focus-order)<br>[Model](matrix.md#model-state-focus-order) |
-| <a id="rule-state-focus-recovery"></a>**`state-focus-recovery`**<br>Scroll a virtualised list: keep focus tied to the item, not a recycled row. Delete, filter out or collapse a focused object, including the last item. On change or return to the view, verify focus moves to the documented surviving neighbour, enclosing control or empty-state action. Continue keyboard navigation there. | Count lost focus, wrong focused item IDs and failed onward navigation by mutation, row recycling and view return. | must | Universal | Heuristic + Local choice<br>[`apg-keyboard`](evidence.md#evidence-apg-keyboard) | [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-focus-recovery)<br>[Model](matrix.md#model-state-focus-recovery) |
-| <a id="rule-state-modal-focus"></a>**`state-modal-focus`**<br>Move focus inside the modal and make the background inert. Tab from the last stop wraps to the first; Shift+Tab from the first wraps to the last. Escape closes it. Return focus to the opener unless it is gone or the completed task calls for a logical next step. | Per opening record entry ID and both traversal orders. Count skipped stops, wrong wraps, background activations, failed Escape dismissals and returns differing from the planned ID. | must | Feature: overlay | Heuristic<br>[`apg-modal`](evidence.md#evidence-apg-modal) | [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-modal-focus)<br>[Model](matrix.md#model-state-modal-focus) |
-| <a id="rule-state-accessible-names"></a>**`state-accessible-names`**<br>Expose each control's name, role, states and values to assistive technology. Allow it to set user-adjustable properties, states and values and receive change notifications. Also expose bounds for custom-drawn items. | Count missing or incorrect accessibility properties and custom bounds, failed assistive updates and missed change notifications by control type. | must | Universal | Standard + Local choice<br>[`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2), [`wai-aria`](evidence.md#evidence-wai-aria) | [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback) | [`auto`](checklist.md#item-state-accessible-names)<br>[Model](matrix.md#model-state-accessible-names) |
-| <a id="rule-state-label-in-name"></a>**`state-label-in-name`**<br>Compare each control's computed accessible name with its visible label in each locale. The name must contain the visible wording, including text in images. Where speech input is supported, use those words to target the control. | By locale, count names omitting visible wording / visibly labelled controls and failed speech selections / spoken targeting attempts. | must | Universal | Standard + Local choice<br>[`wcag-2.5.3`](evidence.md#evidence-wcag-2.5.3) | [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-label-in-name)<br>[Model](matrix.md#model-state-label-in-name) |
-| <a id="rule-state-announcements"></a>**`state-announcements`**<br>Expose status messages for asynchronous results, errors and progress through appropriate roles or properties so assistive technology can announce them without moving focus. | By status type, count missing announcements and unexpected focus moves across asynchronous result, error and progress events. | must | Universal | Standard<br>[`wcag-4.1.3`](evidence.md#evidence-wcag-4.1.3) | [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-announcements)<br>[Model](matrix.md#model-state-announcements) |
-| <a id="rule-state-focus-visible"></a>**`state-focus-visible`**<br>Keep keyboard focus visible and focused controls fully clear of overlays. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Recheck focused labels and essential cues under color-contrast. | Count stops without visible focus and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately. | must | Universal | Standard + Local choice<br>[`wcag-2.4.7`](evidence.md#evidence-wcag-2.4.7), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3) | [Emphasis](principles.md#principle-emphasis), [Contrast](principles.md#principle-contrast) | [`visual`](checklist.md#item-state-focus-visible)<br>[Model](matrix.md#model-state-focus-visible) |
-| <a id="rule-state-task-model"></a>**`state-task-model`**<br>Before designing, observe current work in context with consent. Include disabled people and people excluded by the current route. Trace a recent episode from trigger to outcome. Record the progress sought, alternatives, workarounds or non-use, costs, barriers and expected versus actual results. Seek cases that contradict your explanation. Define success independently of the interface. Map navigation labels and groups to those tasks, not the storage schema. Have users find and complete them in the working product, including with a keyboard and a screen reader. | Count tasks without evidence from people, tasks without a matching reachable path and labels or groups without a documented task. By task and access method, compare wrong first choices and failures per attempt with and without each cue. | should | Universal | Standard + Heuristic + Local choice<br>[`iso-9241-210`](evidence.md#evidence-iso-9241-210), [`iso-9241-115`](evidence.md#evidence-iso-9241-115), [`govuk-discovery`](evidence.md#evidence-govuk-discovery), [`jobs-to-be-done`](evidence.md#evidence-jobs-to-be-done), [`sullivan-form-function`](evidence.md#evidence-sullivan-form-function), [`bauhaus-metal-workshop`](evidence.md#evidence-bauhaus-metal-workshop) | [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement) | [`review`](checklist.md#item-state-task-model)<br>[Model](matrix.md#model-state-task-model) |
-| <a id="rule-state-absorb-complexity"></a>**`state-absorb-complexity`**<br>For repeated tasks, prefill only stable, safe choices that users can inspect and change before acting. Never preselect paid extras, optional renewals or new sharing permissions. Keep a default only if it saves effort without increasing uncorrected mistakes compared with explicit choice. | In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake. | should | Universal | Study + Heuristic + Local choice<br>[`jachimowicz-2019`](evidence.md#evidence-jachimowicz-2019), [`tesler`](evidence.md#evidence-tesler), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-absorb-complexity)<br>[Model](matrix.md#model-state-absorb-complexity) |
-| <a id="rule-state-stable-nouns"></a>**`state-stable-nouns`**<br>In each locale, ask people what they call the objects and actions in a task before showing labels. Have other users predict each candidate label’s effect and target in context. Across views, use consistent terms for the same objects and actions, identify controls with the same function consistently and show which object each contextual action affects. | By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label. | must | Universal | Study + Standard + Heuristic + Local choice<br>[`wcag-3.2.4`](evidence.md#evidence-wcag-3.2.4), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`furnas-1987`](evidence.md#evidence-furnas-1987) | [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-stable-nouns)<br>[Model](matrix.md#model-state-stable-nouns) |
-| <a id="rule-state-orientation"></a>**`state-orientation`**<br>Mark the current location, show available destinations and provide a clear way back to the prior context. On load and after navigation, including dynamic view changes and Back, check that the page title in the browser tab describes the current topic or purpose. Across pages in a set, keep repeated navigation mechanisms in the same relative order unless the user initiates the change. Compare shared items, not pixel positions; a page may add or omit a local submenu. | Count missing location cues, misleading or absent titles, unreachable returns and unrequested shared-item order reversals by navigation event. | must | Universal | Study + Standard + Heuristic + Local choice<br>[`wcag-2.4.2`](evidence.md#evidence-wcag-2.4.2), [`wcag-3.2.3`](evidence.md#evidence-wcag-3.2.3), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`info-scent`](evidence.md#evidence-info-scent) | [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback) | [`review`](checklist.md#item-state-orientation)<br>[Model](matrix.md#model-state-orientation) |
-| <a id="rule-state-mode-awareness"></a>**`state-mode-awareness`**<br>Enter each persistent interaction mode. Keep its name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect. | By mode and input method, count missing cues, failed exits, unintended commits and inputs still acting in the previous mode. | must | Universal | Study + Local choice<br>[`error-taxonomy`](evidence.md#evidence-error-taxonomy) | [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-mode-awareness)<br>[Model](matrix.md#model-state-mode-awareness) |
-| <a id="rule-state-recognition"></a>**`state-recognition`**<br>Show valid actions and shortcuts in context rather than requiring recall of commands, gestures or hidden paths. Before a link attempt, show eligible destinations and explain incompatibilities on the canvas and in the nonvisual view. Give newcomers a goal without naming the control. Count a find only when they identify the right action or destination unaided, not just open a menu. | Unaided first-time finds / all assigned searches and detours per search, by action or destination and view. Report people finding every target / assigned participants. Keep misses rescued by hints as misses. | should | Universal | Study + Heuristic + Local choice<br>[`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle), [`command-retention`](evidence.md#evidence-command-retention) | [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability) | [`user-test`](checklist.md#item-state-recognition)<br>[Model](matrix.md#model-state-recognition) |
-| <a id="rule-state-direct-links"></a>**`state-direct-links`**<br>Follow object references and reopen deep links in a fresh session. Recheck access and restore the target by ID with its linked workspace, view and filters. For stale, missing or denied targets, explain the failure and offer a safe way back without exposing protected details or substituting a namesake. Where delegation is supported, use the proxy’s own identity, never shared passwords. Check the grant’s limits and reopen after refusal and after revocation: no delegated access in either case. | By support mode, access and target status, count wrong or missing restorations, unauthorised actions, protected disclosures and failures without safe return on fresh opens. | must | Feature: permissions | Study + Local choice<br>[`proxy-support-2026`](evidence.md#evidence-proxy-support-2026) | [Movement](principles.md#principle-movement), [Proximity](principles.md#principle-proximity), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-direct-links)<br>[Model](matrix.md#model-state-direct-links) |
-| <a id="rule-state-accelerators"></a>**`state-accelerators`**<br>Show the current keyboard shortcut alongside each frequent action. Keep the visible control reachable and usable without knowing the shortcut. Check that both routes act on the same target with the same safeguards. Compare matched tasks before and after practice; more shortcut use need not mean faster or more accurate work. | Count frequent actions missing either route. By input method and practice, compare correct selections / attempts and seconds per attempt. Report correct shortcut selections / all correct selections separately from correct recall / assigned recall trials. | should | Universal | Study + Heuristic + Local choice<br>[`malacria-2013`](evidence.md#evidence-malacria-2013), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`host-shortcuts`](evidence.md#evidence-host-shortcuts), [`command-retention`](evidence.md#evidence-command-retention) | [Movement](principles.md#principle-movement) | [`review`](checklist.md#item-state-accelerators)<br>[Model](matrix.md#model-state-accelerators) |
-| <a id="rule-state-persistence"></a>**`state-persistence`**<br>Preserve non-sensitive filters, query, sort, scroll position, collapsed groups and manual layout across theme changes, refreshes and returns from detail in the same workspace. On return also restore zoom, pan, selection and keyboard focus for surviving items the user can still access. | By transition, count changed or lost eligible settings / all eligible settings and failed resumptions / planned returns. Compare selected and focused item IDs before and after. If repeat use matters, report separately what share of prior users with another opportunity in the stated window returned. | must | Universal | Standard + Heuristic + Local choice<br>[`iso-9241-110`](evidence.md#evidence-iso-9241-110), [`uswds-continuity`](evidence.md#evidence-uswds-continuity), [`heart-goals`](evidence.md#evidence-heart-goals) | [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-persistence)<br>[Model](matrix.md#model-state-persistence) |
-| <a id="rule-state-no-focus-stealing"></a>**`state-no-focus-stealing`**<br>Background updates do not steal focus, open popups, move the viewport or displace an active target. | Count unexpected focus changes and popups; record maximum viewport and active-target displacement in CSS pixels during each background update. | must | Universal | Heuristic + Local choice<br>[`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-no-focus-stealing)<br>[Model](matrix.md#model-state-no-focus-stealing) |
-| <a id="rule-state-operational-states"></a>**`state-operational-states`**<br>For each object and operation, visibly distinguish working, complete, partial, stale, failed and unknown. Show which items changed, which remain and when the information was current. Separate current state from history and alternatives. Mark uncertainty until confirmation, then show the result. Show an empty result only after confirmed success with no rows. | Count visually indistinguishable state pairs, failures shown as empty and statuses missing the object or time. Per operation, tally conflicting current states, unclear partial results and premature or incorrect outcome claims. | must | Universal | Heuristic + Local choice<br>[`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle) | [Feedback](principles.md#principle-feedback) | [`visual`](checklist.md#item-state-operational-states)<br>[Model](matrix.md#model-state-operational-states) |
-| <a id="rule-state-offline"></a>**`state-offline`**<br>Disconnect with and without cached data. Distinguish offline status, cached data and its freshness, and changes pending sync. Never show queued work as synchronised before confirmation. Reconnect and check both successful sync and recovery from a failed sync. | By cache status, count missing freshness or pending indicators, premature sync claims and unresolved changes after reconnect and retry. | must | Feature: offline | House rule | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-offline)<br>[Model](matrix.md#model-state-offline) |
-| <a id="rule-state-progressive-failure"></a>**`state-progressive-failure`**<br>Fail one subsystem at a time. Identify affected operations, block unsafe dependent actions and verify that unrelated workflows still complete. Restore the subsystem and retry without resetting unrelated work. At a supported handoff, drop the confirmation after acceptance. Have the user recover the same case, identify who owns the next step and obtain the result without opening a second case. | Per outage, count unsafe actions still enabled, unrelated workflows blocked, failed retries and unrelated edits lost on recovery. Per lost confirmation, tally missing or wrong owners, unresolved cases and duplicates. | must | Universal | Heuristic + Local choice<br>[`govuk-joined-service`](evidence.md#evidence-govuk-joined-service) | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-progressive-failure)<br>[Model](matrix.md#model-state-progressive-failure) |
-| <a id="rule-state-permissions"></a>**`state-permissions`**<br>Test denied and revoked access. Explain what is unavailable and why. Offer an authorised request route or safe alternative without revealing protected data or hidden objects. For optional access, say who needs what and why. Ask separately by purpose. Start use only on approval and stop it on withdrawal. Keep unrelated features available after refusal or withdrawal. Make withdrawal as easy as granting in the same interface. Before seeking EU GDPR consent, explain the right to withdraw at any time. Withdraw consent for one purpose without closing the account. Erase affected personal data without undue delay if no independent lawful ground or Article 17(3) exception applies. | Per denial or revocation, count missing explanations, blocked recovery and leaks of data or object existence. By purpose and input (keyboard or pointer), compare actions, errors, failures and seconds per grant or withdrawal attempt. Count unauthorised reads or transfers per trial, including after reopening. For EU GDPR consent, tally missing advance notices and records retained without grounds or past their deletion deadline. | must | Feature: permissions | Standard + Heuristic + Local choice<br>[`edpb-consent`](evidence.md#evidence-edpb-consent), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1) | [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-permissions)<br>[Model](matrix.md#model-state-permissions) |
-| <a id="rule-state-data-quality"></a>**`state-data-quality`**<br>Render zero, missing values, estimates and partial datasets together. Distinguish missing from zero, show uncertainty beside estimates and identify incomplete coverage on affected values and totals. Keep quantities with their labels and units. Reconcile values and totals with the source records in scope. Count each observation once even if shown twice. | Count missing entries visually indistinguishable from zero, estimates without adjacent uncertainty and partial values or totals without coverage notices. Before and after reflow, tally detached labels or units, mismatches with source records or active filters and double-counted observations. | must | Feature: data | House rule | [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility) | [`visual`](checklist.md#item-state-data-quality)<br>[Model](matrix.md#model-state-data-quality) |
-| <a id="rule-state-consequences"></a>**`state-consequences`**<br>Before a consequential action, show affected items, audience, total cost and lasting effects, including recurring charges, next billing date and how and when to cancel. Allow correction or cancellation before commit without side effects. Show optional acceptance and refusal together, equally prominent and plainly worded. Remove guilt, false urgency and repeated pressure. Let users cancel subscriptions or close accounts where they signed up, without forced surveys or a substitute pause. Explain necessary identity or loss checks. Give a redacted receipt with status and effective date. Cancel an active subscription and verify it ends as promised with no further renewal charge. | By keyboard and pointer, pair accept/refuse, enrol/cancel and open/close on matched offers and accounts. Record actions, errors, failures and seconds to finish or stop per attempt. Count missing terms, side effects of correction or pre-commit cancellation and mismatches between preview, choice, receipt and actual charges, access or data use through renewal or closure. For cancellations include the first renewal date on or after cancellation takes effect. | must | Universal | Study + Standard + Heuristic + Local choice<br>[`wcag-3.3.4`](evidence.md#evidence-wcag-3.3.4), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`nouwens-2020`](evidence.md#evidence-nouwens-2020), [`zac-2026`](evidence.md#evidence-zac-2026), [`schaffner-2026`](evidence.md#evidence-schaffner-2026), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024), [`edpb-consent`](evidence.md#evidence-edpb-consent) | [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-consequences)<br>[Model](matrix.md#model-state-consequences) |
-| <a id="rule-state-bulk-actions"></a>**`state-bulk-actions`**<br>Before a bulk action, show selection scope (such as this page or all matches), selected and affected counts, and whether hidden items are included. Force partial failure: account for successes, skips and failures by item, explain exceptions and let users recover without repeating successes. | Record preview count errors in items and count unaccounted, misclassified or repeated item outcomes after partial failure and retry. | must | Feature: bulk | House rule | [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-bulk-actions)<br>[Model](matrix.md#model-state-bulk-actions) |
-| <a id="rule-state-unsaved-work"></a>**`state-unsaved-work`**<br>Show unsaved changes. On navigation or close, preserve safe work or offer save, explicit discard and cancel. Cancelling or a failed save must leave edits intact. Interrupt and reopen: recover safe drafts only for the same user and identify any required re-entry. | By interruption and save outcome, count safe edits lost without explicit discard, unannounced re-entry fields and drafts exposed across users. | must | Feature: editing | House rule | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-unsaved-work)<br>[Model](matrix.md#model-state-unsaved-work) |
-| <a id="rule-state-undo-over-confirm"></a>**`state-undo-over-confirm`**<br>Undo reversible edits, including layout changes. Restore the exact prior state or reverse only the local edit while preserving independent writes. Check the result is valid. If editors wrote to the same or coupled fields, even if a value returned to its earlier state, stop automatic undo. Compare versions, require explicit resolution and verify it on reload. Before irreversible loss, name the target and loss separately. Commit only to that target after affirmative activation, never on display, dismissal or cancellation. | Safeguarded changes / logged changes. Separate exact undo, explicit conflict resolution and confirmation. Tally lost edits, invalid merges, silent overwrites, failed reloads and unconfirmed loss. | must | Universal | Study + Heuristic + Local choice<br>[`warning-habituation`](evidence.md#evidence-warning-habituation), [`concurrent-edits`](evidence.md#evidence-concurrent-edits), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-undo-over-confirm)<br>[Model](matrix.md#model-state-undo-over-confirm) |
-| <a id="rule-state-editing-history"></a>**`state-editing-history`**<br>Name the next Undo and Redo. End a typing run on a caret move, field change or different command. Undo and redo a mixed sequence: each run, paste, IME commit or layout drag is one step, leaving unrelated edits intact. | Compare named and actual commands; count mislabelled, split or merged steps and unrelated changes per Undo and Redo sequence. | must | Feature: editing | House rule | [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-editing-history)<br>[Model](matrix.md#model-state-editing-history) |
-| <a id="rule-state-edit-conflict"></a>**`state-edit-conflict`**<br>Edit the same field in two sessions and save both in turn. Prevent silent overwrite, preserve both versions for comparison and let the user choose or merge them. Verify the chosen result is valid and survives reload. | Per concurrent save pair, count silent overwrites, unavailable versions, invalid merges and resolutions differing after reload. | must | Feature: editing | Heuristic + Local choice<br>[`concurrent-edits`](evidence.md#evidence-concurrent-edits) | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-edit-conflict)<br>[Model](matrix.md#model-state-edit-conflict) |
-| <a id="rule-state-duplicate-submission"></a>**`state-duplicate-submission`**<br>Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately. | Count actual committed effects per intent, including zero, missing or inconsistent results and premature success reports. Compare concurrent retries, restart after a lost reply and deliberate resubmission. | must | Universal | Heuristic + Local choice<br>[`idempotent-retry`](evidence.md#evidence-idempotent-retry) | [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback) | [`auto`](checklist.md#item-state-duplicate-submission)<br>[Model](matrix.md#model-state-duplicate-submission) |
-| <a id="rule-state-clipboard"></a>**`state-clipboard`**<br>Paste into plain text and compare with the source. Copy selection preserves only the selected text in logical order. Copy ID or path returns the full original even when truncated, without display-only ellipses or direction marks. Apply state-sensitive-data to every clipboard format. | Count plain-text insertions, deletions and substitutions in Unicode code points against the logical selection or full source identifier or path. | must | Universal | House rule | [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability) | [`auto`](checklist.md#item-state-clipboard)<br>[Model](matrix.md#model-state-clipboard) |
-| <a id="rule-state-export-fidelity"></a>**`state-export-fidelity`**<br>State the export scope and applied filters. Reopen the file and compare full IDs, values, units, relationship types, directions and endpoints with the authorised source for that scope, including collapsed or offscreen items. Apply state-sensitive-data. | Against the authorised filtered source, count missing or extra records, field mismatches and changed relationship types, directions or endpoints. | must | Feature: sharing | House rule | [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability) | [`auto`](checklist.md#item-state-export-fidelity)<br>[Model](matrix.md#model-state-export-fidelity) |
-| <a id="rule-state-sensitive-data"></a>**`state-sensitive-data`**<br>Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due. | By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline. | must | Feature: sensitive | Study + Heuristic + Local choice<br>[`edpb-consent`](evidence.md#evidence-edpb-consent), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-sensitive-data)<br>[Model](matrix.md#model-state-sensitive-data) |
-| <a id="rule-state-error-message"></a>**`state-error-message`**<br>In plain language, identify the affected item and describe in text what failed, what succeeded and the next safe step. Distinguish invalid input from outages and denied access. For detected input errors, suggest known corrections unless doing so risks security or defeats the purpose. Trigger a recoverable error and ask users to correct it and retry unaided. Verify the intended result, not just a retry click. | Unaided recoveries / all assigned error trials and people recovering every time / assigned participants. Keep assisted attempts and stops as misses. By failure type, record repeated errors and seconds to recovery or stopping per trial. | must | Universal | Standard + Heuristic + Local choice<br>[`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle) | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`user-test`](checklist.md#item-state-error-message)<br>[Model](matrix.md#model-state-error-message) |
-| <a id="rule-state-action-labels"></a>**`state-action-labels`**<br>Collect the words people use for the task before showing candidate labels. Name the action and object in those terms instead of using OK or Yes. With a fresh group, record what each person predicts will change and on which object before activation. Compare the prediction exactly with the actual result using the same approved outcome labels. | Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope. | should | Universal | Study + Heuristic + Local choice<br>[`furnas-1987`](evidence.md#evidence-furnas-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics) | [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback) | [`user-test`](checklist.md#item-state-action-labels)<br>[Model](matrix.md#model-state-action-labels) |
-| <a id="rule-state-provenance"></a>**`state-provenance`**<br>Distinguish observations, participant reports, inferences and proposals. Label illustrative trials, calculations and simulations as such, not as observed outcomes. Treat synthetic participants’ answers as hypotheses to check with people. Exclude them from human counts and rates. Link claims to evidence or mark them unverified. For derived values, disclose source inputs, transformations and relevant assumptions; reproduce a result from them. Make correction and override available. | Count unsupported claims marked verified, examples or model outputs presented as observations, synthetic cases in human trial totals and results that cannot be reproduced from disclosed inputs, transformations and assumptions. | must | Feature: data | Study + Local choice<br>[`automation-bias`](evidence.md#evidence-automation-bias), [`amershi-2019`](evidence.md#evidence-amershi-2019), [`xu-2026`](evidence.md#evidence-xu-2026) | [Feedback](principles.md#principle-feedback), [Contrast](principles.md#principle-contrast) | [`review`](checklist.md#item-state-provenance)<br>[Model](matrix.md#model-state-provenance) |
-| <a id="rule-state-contextual-help"></a>**`state-contextual-help`**<br>Offer a short inline example beside the action. Match the labels, controls and prerequisites in the current view. Let people skip or reopen help without losing work. Never require a tour. When teaching a skill, give people a concrete task to try and a way to check the result. | Per view, count actions missing adjacent help, giving unusable instructions or blocked by a tour. For learning claims, report correct completions / assigned tasks, missed sessions and dropouts separately for guided practice, delayed retention and transfer. | should | Feature: help | Study + Heuristic + Local choice<br>[`carroll-rosson-1987`](evidence.md#evidence-carroll-rosson-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`wiedenbeck-1995`](evidence.md#evidence-wiedenbeck-1995), [`perraud-2024`](evidence.md#evidence-perraud-2024) | [Feedback](principles.md#principle-feedback) | [`review`](checklist.md#item-state-contextual-help)<br>[Model](matrix.md#model-state-contextual-help) |
-| <a id="rule-state-consistent-help"></a>**`state-consistent-help`**<br>Within a page set and layout variant, keep repeated human contact details, contact methods, self-help and automated help in the same order relative to other content unless the user initiates the change. Compare serialised order, not coordinates or the order of unrelated items. | Per page pair and variant count unrequested reversals / shared pairs involving repeated help. Ignore pairs containing no help. | must | Feature: help | Standard<br>[`wcag-3.2.6`](evidence.md#evidence-wcag-3.2.6) | [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-consistent-help)<br>[Model](matrix.md#model-state-consistent-help) |
-| <a id="rule-state-boundary-data"></a>**`state-boundary-data`**<br>Exercise empty, single-item and largest supported views, narrow panes and long or malformed input. Keep actions reachable and report omitted or rejected items. | By input and pane size, count unreachable actions and omitted or rejected items missing from the report. | must | Universal | Heuristic + Local choice<br>[`boundary-values`](evidence.md#evidence-boundary-values) | [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-boundary-data)<br>[Model](matrix.md#model-state-boundary-data) |
-| <a id="rule-state-gesture-alternative"></a>**`state-gesture-alternative`**<br>For each multipoint or path-based gesture the content interprets, such as pinch or swipe, provide the same result with one pointer and no prescribed path unless the gesture itself is essential. Check any dragging requirement separately. | By input, count gestures lacking a path-free single-pointer route / nonessential multipoint or path-based gestures tested, and different outcomes / alternative attempts. | must | Feature: gestures | Standard<br>[`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1), [`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-gesture-alternative)<br>[Model](matrix.md#model-state-gesture-alternative) |
-| <a id="rule-state-drag-alternative"></a>**`state-drag-alternative`**<br>For every drag, including move, connect and resize, let one pointer achieve the same result without dragging, even when only the endpoints matter. Keyboard support alone does not suffice. Exempt only essential dragging and unmodified user-agent interactions. | By input and operation, count missing or inequivalent non-dragging single-pointer routes / nonexempt drag operations tested, and wrong results / alternative attempts from matched starts. | must | Feature: drag | Standard<br>[`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7), [`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-drag-alternative)<br>[Model](matrix.md#model-state-drag-alternative) |
-| <a id="rule-state-hover-content"></a>**`state-hover-content`**<br>Let pointers enter custom hover content. Keep hover or focus content until hover or focus leaves, dismissal or invalidation. If it covers or replaces content, allow dismissal without moving pointer or focus, except for input errors. | By trigger, count failed pointer entries, premature disappearances and required dismissals impossible without moving focus or pointer. | must | Feature: overlay | Standard<br>[`wcag-1.4.13`](evidence.md#evidence-wcag-1.4.13) | [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback) | [`review`](checklist.md#item-state-hover-content)<br>[Model](matrix.md#model-state-hover-content) |
-| <a id="rule-state-forms"></a>**`state-forms`**<br>Keep labels visible and associated with inputs. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically. | Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error. | must | Feature: forms | Study + Standard + Local choice<br>[`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.2`](evidence.md#evidence-wcag-3.3.2), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`seckler-2014`](evidence.md#evidence-seckler-2014) | [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-forms)<br>[Model](matrix.md#model-state-forms) |
-| <a id="rule-state-ime-composition"></a>**`state-ime-composition`**<br>With each supported input method editor (IME), compose, cycle candidates, commit and cancel. Composition keys, including Enter and Escape, must not trigger application commands or submission. Insert committed text once, discard cancelled text and verify a separate submit still works. | By IME, count unintended commands or submissions, missing or duplicate insertions, retained cancelled text and failed separate submissions. | must | Universal | Standard + Local choice<br>[`ui-composition-events`](evidence.md#evidence-ui-composition-events) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`review`](checklist.md#item-state-ime-composition)<br>[Model](matrix.md#model-state-ime-composition) |
-| <a id="rule-state-input-normalization"></a>**`state-input-normalization`**<br>Compare typed and pasted values with those submitted and reloaded after formatting or normalisation. Test significant spaces, leading zeros, case, Unicode variants and decimal precision. Reject or obtain explicit approval before changing meaning. | By typing or paste, count unapproved meaning changes at submission and reload, recording rejected and failed round trips separately. | must | Universal | Standard + Local choice<br>[`unicode-normalization`](evidence.md#evidence-unicode-normalization) | [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness) | [`auto`](checklist.md#item-state-input-normalization)<br>[Model](matrix.md#model-state-input-normalization) |
-| <a id="rule-state-accessible-authentication"></a>**`state-accessible-authentication`**<br>Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied. | Count nonexempt cognitive challenges with neither a usable aid nor a test-free alternative at each authentication step. | must | Feature: authentication | Standard<br>[`wcag-3.3.8`](evidence.md#evidence-wcag-3.3.8) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-accessible-authentication)<br>[Model](matrix.md#model-state-accessible-authentication) |
-| <a id="rule-state-redundant-entry"></a>**`state-redundant-entry`**<br>If information entered by or provided to the user is required again in the same process, prefill it or let the user select it. Exempt only essential re-entry, information needed to secure the content or earlier data no longer valid. Neither privacy alone nor going offline is a blanket exception. | Forced manual re-entries / nonexempt repeat requests in the same process, by step including reconnect. | must | Feature: forms | Standard<br>[`wcag-3.3.7`](evidence.md#evidence-wcag-3.3.7) | [Forgiveness](principles.md#principle-forgiveness) | [`review`](checklist.md#item-state-redundant-entry)<br>[Model](matrix.md#model-state-redundant-entry) |
-| <a id="rule-state-input-preservation"></a>**`state-input-preservation`**<br>After a failed submission or recoverable error, keep safe input editable for retry. Identify fields that require re-entry; do not persist secrets for recovery. | After each failure, count lost or uneditable safe fields, unannounced re-entry requirements and secrets retained for recovery. | must | Feature: forms | Study + Local choice<br>[`seckler-2014`](evidence.md#evidence-seckler-2014) | [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability) | [`auto`](checklist.md#item-state-input-preservation)<br>[Model](matrix.md#model-state-input-preservation) |
+### <a id="rule-state-component-states"></a>`state-component-states` · must
+
+**Requirement:** Define default, hover, active, focus-visible, selected, disabled, loading and error states where applicable. Make the keyboard focus target clear. Distinguish selection from focus and hover even when combined. Keep targets stable through transient changes. Show draft feedback without changing the saved item’s status.
+
+- **Rationale:** Recognise the same states across themes
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count missing applicable states, indistinguishable selection combinations, unrelated targets appearing focused at once and draft errors attributed to saved items. Measure maximum target-edge displacement (CSS px) during transient changes.
+- **Evidence:** Heuristic + Local choice · [`apg-keyboard`](evidence.md#evidence-apg-keyboard)
+- **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
+
+Goal: `stable-themes` · Priority: consistency · Principles: [Feedback](principles.md#principle-feedback), [Repetition](principles.md#principle-repetition)
+
+**Model input:** Browser report (browser cases only) · **Lean:** [focus_edges_invariant](../DesignVerify.lean#L1717)
+
+- **Conditional claim:** All four box edges have zero displacement between baseline and keyboard focus.
+- **Assumptions:** Paired CSS boxes for each recorded Tab stop.
+- **Still to check:** Other states, intermediate movement, perceptual distinctions and which version each cue describes.
+
+### <a id="rule-state-target-size"></a>`state-target-size` · must
+
+**Requirement:** Test the rendering for each supported input combination. Require actual hit areas of at least 24 by 24 CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require 44 by 44 CSS px locally. Honour stricter profile minima. A device label or bounding box alone is not evidence.
+
+- **Rationale:** Hit the intended control and cancel a slip
+- **Applicability:** Input: pointer
+- **[Verification](rules.md#check-auto):** Automated: Record declared and observed input capabilities, smallest hit-area side (CSS px) and below-minimum boxes / interactive boxes per rendering. Check actual geometry and exceptions separately.
+- **Evidence:** Study + Standard + Local choice · [`wcag-2.5.8`](evidence.md#evidence-wcag-2.5.8), [`pointer-capability`](evidence.md#evidence-pointer-capability), [`parhi-2006`](evidence.md#evidence-parhi-2006)
+- **Optional remedy:** Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
+
+Goal: `pointer-targets` · Priority: access · Principles: [Proportion](principles.md#principle-proportion)
+
+**Model input:** Design brief: target minima and optional row cap · **Lean:** [bounds_compose](../DesignVerify.lean#L352), [profile_refinement](../DesignVerify.lean#L357), [feasible_size_witness](../DesignVerify.lean#L363), [feasible_size_conflict](../DesignVerify.lean#L374), [target_minimum_exact](../DesignVerify.lean#L1212), [target_row_witness](../DesignVerify.lean#L1221), [target_row_conflict](../DesignVerify.lean#L1226)
+
+- **Conditional claim:** Meeting the effective target floor satisfies every applicable minimum. For a capped single row, that floor is the least feasible height or exceeds the cap and rules out a fit.
+- **Assumptions:** Input modes available together, policy and profile minima, and an optional positive row cap in CSS px.
+- **Still to check:** Verify actual input capability, hit geometry, exceptions and fit with neighbouring controls.
+
+### <a id="rule-state-pointer-cancellation"></a>`state-pointer-cancellation` · must
+
+**Requirement:** For each single-pointer action, press, move off target and release. No part executes on press unless release reverses its effects, completion on release allows abort beforehand or undo afterwards, or completion on press is essential.
+
+- **Rationale:** Hit the intended control and cancel a slip
+- **Applicability:** Input: pointer
+- **[Verification](rules.md#check-review):** Review: Count actions executing on press and effects persisting after off-target release; distinguish undoable effects and essential press actions.
+- **Evidence:** Standard · [`wcag-2.5.2`](evidence.md#evidence-wcag-2.5.2)
+- **Optional remedy:** Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
+
+Goal: `pointer-targets` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Abstract inputs only · **Lean:** [cancel_before_commit](../DesignVerify.lean#L679)
+
+- **Conditional claim:** Cancelling a pending intent before commitment prevents any later commit for that key.
+- **Assumptions:** A matching cancellation is the next event in the pending intent model.
+- **Still to check:** Test press effects, off-target release, available undo and essential press exceptions.
+
+### <a id="rule-state-target-placement"></a>`state-target-placement` · should
+
+**Requirement:** Place contextual actions near their object. Enlarge frequent hit areas without stealing neighbouring hits. Rely on an edge only if it stops the pointer. Separate destructive actions from edges and frequent targets. If leaving a path interrupts the action, test a shorter or wider path. Check errors as well as speed.
+
+- **Rationale:** Hit the intended control and cancel a slip
+- **Applicability:** Input: pointer
+- **[Verification](rules.md#check-review):** Review: Measure object-to-action distance, travel from the start, hit width along the approach and destructive-target clearance (CSS px). By input, frequency and edge behaviour, compare ms to first attempt, misses and misactivations / first attempts. For constrained paths compare length and width (CSS px), ms per successful pass and attempts with exits / attempts at matched latency.
+- **Evidence:** Study + Heuristic + Local choice · [`fitts`](evidence.md#evidence-fitts), [`pointing-speed-accuracy`](evidence.md#evidence-pointing-speed-accuracy), [`steering-law`](evidence.md#evidence-steering-law), [`steering-latency`](evidence.md#evidence-steering-latency), [`windows-targeting`](evidence.md#evidence-windows-targeting)
+- **Optional remedy:** Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
+
+Goal: `pointer-targets` · Priority: access · Principles: [Proximity](principles.md#principle-proximity), [Proportion](principles.md#principle-proportion)
+
+**Model input:** Browser report (browser cases only) · **Lean:** [peer_enlargement_exact](../DesignVerify.lean#L1742)
+
+- **Conditional claim:** Two peer interiors stay disjoint exactly up to their combined uniform expansion budget.
+- **Assumptions:** Declared nonoverlapping pairs of axis-aligned CSS boxes, with touching edges allowed.
+- **Still to check:** Check actual hit regions, undeclared neighbours and destructive misactivations. Match devices, starting points and speed versus accuracy instructions across layouts.
+
+### <a id="rule-state-primary-actions"></a>`state-primary-actions` · should
+
+**Requirement:** Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.
+- **Evidence:** Study + Heuristic + Local choice · [`mcgrenere-2002`](evidence.md#evidence-mcgrenere-2002), [`hick-hyman`](evidence.md#evidence-hick-hyman), [`menu-practice`](evidence.md#evidence-menu-practice), [`alberti-composition`](evidence.md#evidence-alberti-composition)
+- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy), [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
+
+### <a id="rule-state-navigation-shape"></a>`state-navigation-shape` · should
+
+**Requirement:** Give people the goal without hinting at the route. Compare shallow, intermediate and deeper labelled menus for the same destinations. To investigate wrong turns, change only the suspect label, then compare groupings with destination names held fixed.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-user-test):** User test: Compare similar groups on first use and accept valid alternative paths. Do not credit depth alone if breadth or grouping changes. By destination and menu, compare completions / attempts and record seconds, wrong turns and backtracks per attempt, including failures. For equal assignments, compare people completing every task / participants per menu.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`menu-breadth`](evidence.md#evidence-menu-breadth), [`info-scent`](evidence.md#evidence-info-scent), [`iso-9241-115`](evidence.md#evidence-iso-9241-115), [`govuk-discovery`](evidence.md#evidence-govuk-discovery), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark)
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
+
+### <a id="rule-state-platform-conventions"></a>`state-platform-conventions` · should
+
+**Requirement:** Check shortcuts and gestures on each host, keyboard layout and supported assistive technology. Match native editing commands, including paste. Remove or rebind conflicts; preserve browser Find, print, scrolling, page zoom, link actions and history navigation.
+
+- **Rationale:** Use shortcuts without disrupting typing or host commands
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count conflicts and blocked commands by host, keyboard layout, gesture and assistive technology. Try Copy Link and opening a new tab by modified or middle click where supported. For shareable searches, count wrong destinations or lost non-sensitive query, filters or page / visits via copied link, Back and Forward.
+- **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`host-shortcuts`](evidence.md#evidence-host-shortcuts), [`browser-link-behaviour`](evidence.md#evidence-browser-link-behaviour)
+- **Optional remedy:** Keep commands visible. Bind printable keys only in a focused, non-editing surface and leave host shortcuts such as browser zoom untouched.
+
+Goal: `safe-shortcuts` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Profile settings · **Lean:** [distinct_keys_exact](../DesignVerify.lean#L1343)
+
+- **Conditional claim:** The shortcut uniqueness check excludes equal normalized bindings at distinct action positions.
+- **Assumptions:** One binding per configured action, case-folded with whitespace removed.
+- **Still to check:** Host shortcuts, keyboard layouts, gestures, assistive technology, blocked native commands and actual navigation outcomes.
+
+### <a id="rule-state-scroll-containment"></a>`state-scroll-containment` · must
+
+**Requirement:** Test wheel, touch and keyboard input in nested panes and zoomable canvases, including at scroll and zoom limits. One gesture moves or zooms only its intended region. Check deliberate handoff to the parent and continued access to page scrolling and browser zoom.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count gestures moving unintended regions, failed parent handoffs and blocked page scroll or browser zoom attempts by input and boundary.
+- **Evidence:** House rule
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded region changes follow an allowed path for the planned scroll, zoom and handoff events.
+- **Assumptions:** Approved endpoints and transitions encoding pane, canvas and page positions at boundaries.
+- **Still to check:** Exercise each input and verify intended handoff, page scrolling and browser zoom.
+
+### <a id="rule-state-click-not-hover"></a>`state-click-not-hover` · must
+
+**Requirement:** Require deliberate activation to open or switch panes. Hover may preview but not navigate or change selection. Receiving focus must never submit, navigate, move focus elsewhere or otherwise change context. Changing a value must not do so automatically unless users were told what would happen before using the control. Never treat hover, focus, scrolling, inactivity or dismissing a prompt as agreement.
+
+- **Rationale:** Apply only the change I approved, once
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: By event and input method, count unintended pane or selection changes, forbidden context changes and false approvals separately per event tried. Include keyboard focus, dismissal and timeout.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.1`](evidence.md#evidence-wcag-3.2.1), [`wcag-3.2.2`](evidence.md#evidence-wcag-3.2.2), [`error-taxonomy`](evidence.md#evidence-error-taxonomy), [`edpb-consent`](evidence.md#evidence-edpb-consent)
+- **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
+
+Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Reported context states follow the approved path for the planned hover, focus, change or activation events.
+- **Assumptions:** Start and end states and edges tracking pane, selection, focus, submission and prior notice.
+- **Still to check:** Check actual event effects, advance notice and whether any agreement was recorded without deliberate activation.
+
+### <a id="rule-state-consistency"></a>`state-consistency` · should
+
+**Requirement:** Replay the same action with the same inputs and context across components and views. Require the same outcome, including side effects. Follow an eligible task from the screen through a supported handoff (such as a counter visit) to the actual decision or delivery. Reuse only necessary, authorised details.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.
+- **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`service-blueprinting`](evidence.md#evidence-service-blueprinting), [`govuk-joined-service`](evidence.md#evidence-govuk-joined-service)
+- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported replay outcomes and side effects match the reference set for the same action.
+- **Assumptions:** Matched inputs and contexts with distinct IDs for each result and effect occurrence.
+- **Still to check:** Establish context equivalence and observe all effects. Map each visible handoff to the staff action and system record behind it.
+
+### <a id="rule-state-single-selection"></a>`state-single-selection` · must
+
+**Requirement:** Project one canonical selection across tree, breadcrumbs, canvas and inspector. Distinguish unselected, partially selected and fully selected groups. Collapse and filter: compare visible selections and counts hidden by collapse or filtering with the selected IDs. Let users inspect and clear hidden selections.
+
+- **Rationale:** Preserve the actual connections and selected objects
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-auto):** Automated: Per view, count missing or extra selected IDs and incorrect group states; record hidden-count discrepancies and failed inspection or clearing attempts.
+- **Evidence:** House rule
+- **Optional remedy:** Track selection and group members by stable ID. Show a path through a collapsed group only if its actual links connect the entry to the exit.
+
+Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported visible selected IDs equal the canonical selection minus the declared hidden IDs.
+- **Assumptions:** One canonical selection and a hidden subset per view, filter and collapse state.
+- **Still to check:** Verify visibility decisions, group states, hidden counts and inspection and clearing actions.
+
+### <a id="rule-state-empty"></a>`state-empty` · must
+
+**Requirement:** Explain why a pane is empty and show the next available action.
+
+- **Rationale:** Know what actually succeeded and what to fix
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Try the next action for each cause of emptiness. Count panes missing an explanation, a working next action or both.
+- **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
+- **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+
+Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback)
+
+### <a id="rule-state-staged-disclosure"></a>`state-staged-disclosure` · should
+
+**Requirement:** Show an overview and let people select, filter and revisit clearly labelled details at their own pace. Keep information most users need visible. Before acting, show what is needed to choose safely, even for rare decisions.
+
+- **Rationale:** Narrow or widen results without losing context
+- **Applicability:** Feature: filters
+- **[Verification](rules.md#check-review):** Review: Separately count common and safety-critical facts hidden before commitment. By task and pace, record failed selections, filters, detail lookups and returns to the original row / attempts at each.
+- **Evidence:** Heuristic + Local choice · [`shneiderman-1996`](evidence.md#evidence-shneiderman-1996), [`chinese-handscrolls`](evidence.md#evidence-chinese-handscrolls), [`govuk-details`](evidence.md#evidence-govuk-details)
+- **Optional remedy:** Keep removable filter chips above results even when empty. Let selection open detail without clearing the query, sort or remaining filters.
+
+Goal: `refine-results` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
+
+**Model input:** Abstract inputs only · **Lean:** [overview_detail_exact](../DesignVerify.lean#L870)
+
+- **Conditional claim:** Retrieving details by overview keys restores the original rows in order.
+- **Assumptions:** Distinct retained keys and an unchanged source containing all details.
+- **Still to check:** Try a quick lookup and a pause to compare two records. Do labels say what they reveal? Can people revisit a detail by keyboard without losing their place? Which consequences are visible with details closed?
+
+### <a id="rule-state-search-semantics"></a>`state-search-semantics` · must
+
+**Requirement:** Show the search scope, fields, matching rules (including case, accents and partial matches) and what the count represents. With active filters and collapsed groups, reconcile result IDs and totals with known authorised matches. Mark partial counts and make every match reachable.
+
+- **Rationale:** Understand which items matched and reach them
+- **Applicability:** Feature: search
+- **[Verification](rules.md#check-review):** Review: Per scoped query, count missing, extra and unreachable matches against authorised IDs; record total discrepancies and unmarked partial counts.
+- **Evidence:** House rule
+- **Optional remedy:** Show scope and matching rules beside the query. Count authorised matches by ID, label partial totals and offer Reveal for hidden matches.
+
+Goal: `find-matches` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Abstract inputs only · **Lean:** [search_exact](../DesignVerify.lean#L828), [filtered_ids_stable](../DesignVerify.lean#L832)
+
+- **Conditional claim:** Search returns exactly allowed matching rows without duplicating or reordering IDs.
+- **Assumptions:** Unique source IDs and supplied authorization and matching predicates.
+- **Still to check:** Validate matching rules, displayed scope, count completeness and access through collapsed groups.
+
+### <a id="rule-state-active-filters"></a>`state-active-filters` · must
+
+**Requirement:** Keep active filters and their values visible with the results, even with no matches or the filter pane closed. Remove each filter individually by keyboard and pointer; verify the remaining filters, query and sort still apply.
+
+- **Rationale:** Narrow or widen results without losing context
+- **Applicability:** Feature: filters
+- **[Verification](rules.md#check-review):** Review: Count hidden active values by result and pane state; tally failed removals and unintended filter, query or sort changes by input.
+- **Evidence:** House rule
+- **Optional remedy:** Keep removable filter chips above results even when empty. Let selection open detail without clearing the query, sort or remaining filters.
+
+Goal: `refine-results` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [filtered_ids_stable](../DesignVerify.lean#L832)
+
+- **Conditional claim:** Filtering preserves uniqueness and relative order of surviving row IDs.
+- **Assumptions:** Distinct input IDs and fixed predicates for inclusion.
+- **Still to check:** Check visible active values and individual removal without altering other filters, query or sort.
+
+### <a id="rule-state-sort-stability"></a>`state-sort-stability` · must
+
+**Requirement:** Show sort keys and directions. Use a deterministic tie-breaker. Insert, delete and update records, then refresh in a different arrival order. Records tied on unchanged keys retain their relative order, including across page boundaries.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-auto):** Automated: Count reversed pairs / surviving pairs tied on unchanged keys after each mutation and reordered refresh, including cross-page ties.
+- **Evidence:** House rule
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability)
+
+**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+
+- **Conditional claim:** At least two shared record IDs retain their relative order within one unchanged tie class.
+- **Assumptions:** Before and after orders restricted to the same tied key values across page boundaries.
+- **Still to check:** Verify tie membership, displayed keys, directions and the actual deterministic tie-breaker.
+
+### <a id="rule-state-reversible-canvas"></a>`state-reversible-canvas` · should
+
+**Requirement:** Provide controls to reset the view and fit the selection. If users can edit the layout, provide snap guides. Show the minimap at the profile threshold. Compare finding an offscreen node and returning with and without the map in sparse and dense graphs.
+
+- **Rationale:** Keep my bearings at any canvas scale
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-review):** Review: Compare find-and-return completions / attempts and elapsed seconds per attempt with and without the minimap, by graph density.
+- **Evidence:** House rule
+- **Optional remedy:** Keep the zoom anchor steady. Below each label’s size floor, show a summary and let people select or zoom in for detail.
+
+Goal: `graph-overview` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported canvas controls, guides and minimap match the eligible feature set for the case.
+- **Assumptions:** Expected features selected from edit support, node count and the profile threshold.
+- **Still to check:** Exercise reset and fit and compare find-and-return performance with and without the map.
+
+### <a id="rule-state-semantic-structure"></a>`state-semantic-structure` · must
+
+**Requirement:** Compare the accessibility tree with the rendered structure after loading, reflow and updates. Expose heading levels, named regions, list membership and nesting, and each data cell's row and column headers. Where sequence matters, verify a programmatic reading order that preserves meaning without relying on visual position or Tab order.
+
+- **Rationale:** Understand and operate the view without relying on its appearance
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: After each render change, count incorrect or missing heading levels, named regions, list relationships, cell headers and meaning-critical reading-order relationships.
+- **Evidence:** Standard + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2)
+- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+
+Goal: `accessible-structure` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
+
+**Model input:** Abstract inputs only · **Lean:** [dependency_precedes](../DesignVerify.lean#L803), [hierarchy_acyclic](../DesignVerify.lean#L814)
+
+- **Conditional claim:** An accepted order respects every nonempty dependency path and excludes cycles.
+- **Assumptions:** Declared dependencies point forward in a duplicate-free order containing their endpoints.
+- **Still to check:** Compare rendered structure with accessibility roles, headers and meaning-critical reading order after updates.
+
+### <a id="rule-state-bypass-blocks"></a>`state-bypass-blocks` · must
+
+**Requirement:** Use the keyboard to bypass navigation and other blocks repeated across pages or views. Reach main content directly and verify that sequential navigation continues there rather than returning to the skipped block.
+
+- **Rationale:** Reach every action and keep track of keyboard focus
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Record keystrokes to main content, failed bypasses and immediate returns to skipped blocks on subsequent sequential navigation.
+- **Evidence:** Standard + Local choice · [`wcag-2.4.1`](evidence.md#evidence-wcag-2.4.1)
+- **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
+
+Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Reported focus steps follow the planned keyboard path through bypass and subsequent navigation.
+- **Assumptions:** Approved key events, endpoints and focus transitions for the repeated block and main content.
+- **Still to check:** Verify real keyboard operation, destination identity and continued navigation in context.
+
+### <a id="rule-state-nonvisual-graph"></a>`state-nonvisual-graph` · must
+
+**Requirement:** Provide a navigable text equivalent of the graph. With a keyboard and screen reader, find named nodes, identify relationship types and follow incoming, outgoing and undirected links to their endpoints. Compare both views with the source in scope after each supported filter, collapse and expansion.
+
+- **Rationale:** Follow the right connection through a dense graph
+- **Applicability:** Feature: graph
+- **[Verification](rules.md#check-review):** Review: Count missing or extra nodes, typed links and actions in each view against the expected projection, plus failed screen-reader traversals by direction.
+- **Evidence:** Standard + Local choice · [`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1), [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
+- **Optional remedy:** Separate parallel paths and mark direction and offscreen ends. Offer a keyboard-navigable text list with the same sources, destinations and actions.
+
+Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported text-view nodes, typed links and actions match the expected visible graph facts.
+- **Assumptions:** Stable IDs and a common authorised source, filter, expansion state and supported action inventory.
+- **Still to check:** Check the canvas independently against the same source. Traverse links and operate available actions by keyboard and screen reader.
+
+### <a id="rule-state-keyboard"></a>`state-keyboard` · must
+
+**Requirement:** Make all functionality operable by keyboard without specific keystroke timing, except where the underlying function requires the path of movement, not just its endpoints.
+
+- **Rationale:** Reach every action and keep track of keyboard focus
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count keyboard-inaccessible or timing-dependent functions / functions tested; report movement-path exceptions separately.
+- **Evidence:** Standard · [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
+- **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
+
+Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [keyboard_paths](../DesignVerify.lean#L549)
+
+- **Conditional claim:** Every listed focus stop is reachable from any valid starting position.
+- **Assumptions:** A fixed linear list traversed by forward or backward steps.
+- **Still to check:** Exercise actual functions without timed keystrokes and assess movement-path exceptions.
+
+### <a id="rule-state-character-shortcuts"></a>`state-character-shortcuts` · must
+
+**Requirement:** Test each character-only shortcut, including single keys and sequences. Users can disable it or remap it to include a non-printable key, or it works only while its component has focus. Verify the original binding stops working when disabled, remapped or outside that focus scope.
+
+- **Rationale:** Use shortcuts without disrupting typing or host commands
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count character bindings lacking safeguards and unintended original-binding activations after disabling, remapping or leaving the required focus scope.
+- **Evidence:** Standard · [`wcag-2.1.4`](evidence.md#evidence-wcag-2.1.4)
+- **Optional remedy:** Keep commands visible. Bind printable keys only in a focused, non-editing surface and leave host shortcuts such as browser zoom untouched.
+
+Goal: `safe-shortcuts` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Reported shortcut activations follow allowed transitions for the planned binding, focus and key events.
+- **Assumptions:** Approved endpoints and states encoding the binding, focus scope and command effects.
+- **Still to check:** Test actual character sequences and the usability of disabling, remapping or focus restrictions.
+
+### <a id="rule-state-focus-order"></a>`state-focus-order` · must
+
+**Requirement:** Where sequence matters, keyboard focus order preserves meaning and operation. Users can leave every component by keyboard; explain any nonstandard exit keys.
+
+- **Rationale:** Reach every action and keep track of keyboard focus
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count focus transitions breaking task sequence, components trapping keyboard users and nonstandard exits lacking instructions.
+- **Evidence:** Standard · [`wcag-2.4.3`](evidence.md#evidence-wcag-2.4.3), [`wcag-2.1.2`](evidence.md#evidence-wcag-2.1.2)
+- **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
+
+Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [keyboard_paths](../DesignVerify.lean#L549)
+
+- **Conditional claim:** Finite forward and backward traversal can exit either end of the focus list.
+- **Assumptions:** A valid starting index and linear navigation without wrapping.
+- **Still to check:** Test task order, traps and exit instructions. A modal cycle is not linear; test keyboard dismissal and return separately.
+
+### <a id="rule-state-focus-recovery"></a>`state-focus-recovery` · must
+
+**Requirement:** Scroll a virtualised list: keep focus tied to the item, not a recycled row. Delete, filter out or collapse a focused object, including the last item. On change or return to the view, verify focus moves to the documented surviving neighbour, enclosing control or empty-state action. Continue keyboard navigation there.
+
+- **Rationale:** Reach every action and keep track of keyboard focus
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count lost focus, wrong focused item IDs and failed onward navigation by mutation, row recycling and view return.
+- **Evidence:** Heuristic + Local choice · [`apg-keyboard`](evidence.md#evidence-apg-keyboard)
+- **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
+
+Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [focus_recovery](../DesignVerify.lean#L569), [modal_escape](../DesignVerify.lean#L599)
+
+- **Conditional claim:** Recovery retains a surviving focus ID and otherwise selects the supplied fallback.
+- **Assumptions:** A surviving ID list and an available fallback after a change or modal dismissal.
+- **Still to check:** Test recycled rows, deletion, view return, fallback choice and onward navigation.
+
+### <a id="rule-state-modal-focus"></a>`state-modal-focus` · must
+
+**Requirement:** Move focus inside the modal and make the background inert. Tab from the last stop wraps to the first; Shift+Tab from the first wraps to the last. Escape closes it. Return focus to the opener unless it is gone or the completed task calls for a logical next step.
+
+- **Rationale:** Inspect or dismiss a layer without losing my place
+- **Applicability:** Feature: overlay
+- **[Verification](rules.md#check-auto):** Automated: Per opening record entry ID and both traversal orders. Count skipped stops, wrong wraps, background activations, failed Escape dismissals and returns differing from the planned ID.
+- **Evidence:** Heuristic · [`apg-modal`](evidence.md#evidence-apg-modal)
+- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+
+Goal: `overlay-focus` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [modal_isolation](../DesignVerify.lean#L588), [modal_escape](../DesignVerify.lean#L599)
+
+- **Conditional claim:** Modelled entry, traversal and accepted activations stay in the modal list; Escape selects the surviving opener or fallback.
+- **Assumptions:** Nonempty ordered modal stops with distinct IDs disjoint from the background, including the opener and available return target.
+- **Still to check:** Test actual initial focus, both wrap points, inertness for all inputs, dismissal and suitability of the return target.
+
+### <a id="rule-state-accessible-names"></a>`state-accessible-names` · must
+
+**Requirement:** Expose each control's name, role, states and values to assistive technology. Allow it to set user-adjustable properties, states and values and receive change notifications. Also expose bounds for custom-drawn items.
+
+- **Rationale:** Understand and operate the view without relying on its appearance
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count missing or incorrect accessibility properties and custom bounds, failed assistive updates and missed change notifications by control type.
+- **Evidence:** Standard + Local choice · [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2), [`wai-aria`](evidence.md#evidence-wai-aria)
+- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+
+Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
+
+**Model input:** Browser report (browser cases only) · **Lean:** [browser_name_coverage](../DesignVerify.lean#L1779), [browser_relations_exact](../DesignVerify.lean#L1798)
+
+- **Conditional claim:** Each approved control occurs once with its approved role and nonblank name, with no extra controls.
+- **Assumptions:** Approved and discovered control IDs and interned accessibility properties.
+- **Still to check:** Discovery completeness, meaning, state changes and assistive technology behaviour.
+
+### <a id="rule-state-label-in-name"></a>`state-label-in-name` · must
+
+**Requirement:** Compare each control's computed accessible name with its visible label in each locale. The name must contain the visible wording, including text in images. Where speech input is supported, use those words to target the control.
+
+- **Rationale:** Understand and operate the view without relying on its appearance
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: By locale, count names omitting visible wording / visibly labelled controls and failed speech selections / spoken targeting attempts.
+- **Evidence:** Standard + Local choice · [`wcag-2.5.3`](evidence.md#evidence-wcag-2.5.3)
+- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+
+Goal: `accessible-structure` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported wording extracted from accessible names matches the eligible visible control and wording pairs.
+- **Assumptions:** Independent visible labels and extracted wording keyed by control and locale.
+- **Still to check:** Verify wording inclusion in computed names, including image text, and attempt speech selection.
+
+### <a id="rule-state-announcements"></a>`state-announcements` · must
+
+**Requirement:** Expose status messages for asynchronous results, errors and progress through appropriate roles or properties so assistive technology can announce them without moving focus.
+
+- **Rationale:** Understand and operate the view without relying on its appearance
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: By status type, count missing announcements and unexpected focus moves across asynchronous result, error and progress events.
+- **Evidence:** Standard · [`wcag-4.1.3`](evidence.md#evidence-wcag-4.1.3)
+- **Optional remedy:** Use native headings, tables and visibly labelled controls in reading order. Supply equivalent text for graphics and announce updates in a status region.
+
+Goal: `accessible-structure` · Priority: access · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded announcement and focus states follow the allowed path for the planned asynchronous events.
+- **Assumptions:** Approved endpoints and transitions tracking status exposure, announcement and focus identity.
+- **Still to check:** Inspect roles and listen for real assistive announcements during results, errors and progress.
+
+### <a id="rule-state-focus-visible"></a>`state-focus-visible` · must
+
+**Requirement:** Keep keyboard focus visible and focused controls fully clear of overlays. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Recheck focused labels and essential cues under color-contrast.
+
+- **Rationale:** Reach every action and keep track of keyboard focus
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count stops without visible focus and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately.
+- **Evidence:** Standard + Local choice · [`wcag-2.4.7`](evidence.md#evidence-wcag-2.4.7), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3)
+- **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
+
+Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.md#principle-emphasis), [Contrast](principles.md#principle-contrast)
+
+**Model input:** Browser report (browser cases only) · **Lean:** [focus_outline_inside](../DesignVerify.lean#L1725)
+
+- **Conditional claim:** Every box expansion through the outer focus outline fits the visual viewport.
+- **Assumptions:** Stable rectangular CSS boxes, positive stroke, nonnegative offset and captured scale.
+- **Still to check:** Inspect occlusion, complete outline paint and the focused label and cues beyond sampled points.
+
+### <a id="rule-state-task-model"></a>`state-task-model` · should
+
+**Requirement:** Before designing, observe current work in context with consent. Include disabled people and people excluded by the current route. Trace a recent episode from trigger to outcome. Record the progress sought, alternatives, workarounds or non-use, costs, barriers and expected versus actual results. Seek cases that contradict your explanation. Define success independently of the interface. Map navigation labels and groups to those tasks, not the storage schema. Have users find and complete them in the working product, including with a keyboard and a screen reader.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count tasks without evidence from people, tasks without a matching reachable path and labels or groups without a documented task. By task and access method, compare wrong first choices and failures per attempt with and without each cue.
+- **Evidence:** Standard + Heuristic + Local choice · [`iso-9241-210`](evidence.md#evidence-iso-9241-210), [`iso-9241-115`](evidence.md#evidence-iso-9241-115), [`govuk-discovery`](evidence.md#evidence-govuk-discovery), [`jobs-to-be-done`](evidence.md#evidence-jobs-to-be-done), [`sullivan-form-function`](evidence.md#evidence-sullivan-form-function), [`bauhaus-metal-workshop`](evidence.md#evidence-bauhaus-metal-workshop)
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported task-to-navigation-path assignments match the eligible documented mappings.
+- **Assumptions:** Task IDs paired with paths identifying their labels and groups.
+- **Still to check:** Check rival explanations: did people miss the form, or find it but lack a required document? Check task coverage and path reachability. Remove one visual grouping cue at a time, keeping accessible names and structure intact. Can users still tell destinations apart?
+
+### <a id="rule-state-absorb-complexity"></a>`state-absorb-complexity` · should
+
+**Requirement:** For repeated tasks, prefill only stable, safe choices that users can inspect and change before acting. Never preselect paid extras, optional renewals or new sharing permissions. Keep a default only if it saves effort without increasing uncorrected mistakes compared with explicit choice.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.
+- **Evidence:** Study + Heuristic + Local choice · [`jachimowicz-2019`](evidence.md#evidence-jachimowicz-2019), [`tesler`](evidence.md#evidence-tesler), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
+- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported prefilled field and value pairs match the approved defaults for the task.
+- **Assumptions:** Pseudonymous choice IDs and independently reviewed eligibility for each repeated task.
+- **Still to check:** Assess safety and editability and compare mistakes and time against explicit choice.
+
+### <a id="rule-state-stable-nouns"></a>`state-stable-nouns` · must
+
+**Requirement:** In each locale, ask people what they call the objects and actions in a task before showing labels. Have other users predict each candidate label’s effect and target in context. Across views, use consistent terms for the same objects and actions, identify controls with the same function consistently and show which object each contextual action affects.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.4`](evidence.md#evidence-wcag-3.2.4), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`furnas-1987`](evidence.md#evidence-furnas-1987)
+- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported object and function names match the eligible reference assignments for the locale.
+- **Assumptions:** Shared object and function IDs paired with approved terms across comparable views.
+- **Still to check:** Verify object and function identity across views. Check understanding separately from which name people suggest.
+
+### <a id="rule-state-orientation"></a>`state-orientation` · must
+
+**Requirement:** Mark the current location, show available destinations and provide a clear way back to the prior context. On load and after navigation, including dynamic view changes and Back, check that the page title in the browser tab describes the current topic or purpose. Across pages in a set, keep repeated navigation mechanisms in the same relative order unless the user initiates the change. Compare shared items, not pixel positions; a page may add or omit a local submenu.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count missing location cues, misleading or absent titles, unreachable returns and unrequested shared-item order reversals by navigation event.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-2.4.2`](evidence.md#evidence-wcag-2.4.2), [`wcag-3.2.3`](evidence.md#evidence-wcag-3.2.3), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`info-scent`](evidence.md#evidence-info-scent)
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+
+- **Conditional claim:** At least two shared navigation items retain their relative order across the supplied pages.
+- **Assumptions:** Distinct navigation IDs in page order with user-requested rearrangements excluded.
+- **Still to check:** Check page titles, location cues, available destinations and return to the prior context.
+
+### <a id="rule-state-mode-awareness"></a>`state-mode-awareness` · must
+
+**Requirement:** Enter each persistent interaction mode. Keep its name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect.
+
+- **Rationale:** Apply only the change I approved, once
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: By mode and input method, count missing cues, failed exits, unintended commits and inputs still acting in the previous mode.
+- **Evidence:** Study + Local choice · [`error-taxonomy`](evidence.md#evidence-error-taxonomy)
+- **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
+
+Goal: `deliberate-commit` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded mode changes follow the allowed path for the planned entry, exit and repeated input.
+- **Assumptions:** Approved endpoints and transitions encoding active mode, pending work, commits and input effects.
+- **Still to check:** Inspect mode cues and test actual keyboard and pointer exits without unintended commits.
+
+### <a id="rule-state-recognition"></a>`state-recognition` · should
+
+**Requirement:** Show valid actions and shortcuts in context rather than requiring recall of commands, gestures or hidden paths. Before a link attempt, show eligible destinations and explain incompatibilities on the canvas and in the nonvisual view. Give newcomers a goal without naming the control. Count a find only when they identify the right action or destination unaided, not just open a menu.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-user-test):** User test: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.
+- **Evidence:** Study + Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle), [`command-retention`](evidence.md#evidence-command-retention)
+- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+### <a id="rule-state-direct-links"></a>`state-direct-links` · must
+
+**Requirement:** Follow object references and reopen deep links in a fresh session. Recheck access and restore the target by ID with its linked workspace, view and filters. For stale, missing or denied targets, explain the failure and offer a safe way back without exposing protected details or substituting a namesake. Where delegation is supported, use the proxy’s own identity, never shared passwords. Check the grant’s limits and reopen after refusal and after revocation: no delegated access in either case.
+
+- **Rationale:** Open the intended object only while access is valid
+- **Applicability:** Feature: permissions
+- **[Verification](rules.md#check-review):** Review: By support mode, access and target status, count wrong or missing restorations, unauthorised actions, protected disclosures and failures without safe return on fresh opens.
+- **Evidence:** Study + Local choice · [`proxy-support-2026`](evidence.md#evidence-proxy-support-2026)
+- **Optional remedy:** Resolve links by ID under current rights. Give denied and missing targets a neutral unavailable view with a safe return or access request. Explain withdrawal before seeking EU GDPR consent. Withdraw consent for one purpose with the account open and verify deletion where due.
+
+Goal: `authorised-destination` · Priority: safety · Principles: [Movement](principles.md#principle-movement), [Proximity](principles.md#principle-proximity), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported fresh-open outcomes match the eligible target, context or failure facts for the link.
+- **Assumptions:** Independent access and target status with pseudonymous restoration or safe-return facts.
+- **Still to check:** Verify live access checks, fresh-session restoration and absence of protected disclosures. Distinguish unaided use, advice and an authorised proxy acting for the user.
+
+### <a id="rule-state-accelerators"></a>`state-accelerators` · should
+
+**Requirement:** Show the current keyboard shortcut alongside each frequent action. Keep the visible control reachable and usable without knowing the shortcut. Check that both routes act on the same target with the same safeguards. Compare matched tasks before and after practice; more shortcut use need not mean faster or more accurate work.
+
+- **Rationale:** Use shortcuts without disrupting typing or host commands
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Count frequent actions missing either route. By input method and practice, compare correct selections / attempts and seconds per attempt. Report correct shortcut selections / all correct selections separately from correct recall / assigned recall trials.
+- **Evidence:** Study + Heuristic + Local choice · [`malacria-2013`](evidence.md#evidence-malacria-2013), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`host-shortcuts`](evidence.md#evidence-host-shortcuts), [`command-retention`](evidence.md#evidence-command-retention)
+- **Optional remedy:** Keep commands visible. Bind printable keys only in a focused, non-editing surface and leave host shortcuts such as browser zoom untouched.
+
+Goal: `safe-shortcuts` · Priority: access · Principles: [Movement](principles.md#principle-movement)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported action-to-shortcut and action-to-control pairs match the planned set for frequent actions.
+- **Assumptions:** A frequency-based action inventory with approved keyboard and visible control assignments.
+- **Still to check:** Test shortcut discovery and both routes in use. For a retention claim, ask a separate trained group to recall the binding after a planned delay, before showing it again.
+
+### <a id="rule-state-persistence"></a>`state-persistence` · must
+
+**Requirement:** Preserve non-sensitive filters, query, sort, scroll position, collapsed groups and manual layout across theme changes, refreshes and returns from detail in the same workspace. On return also restore zoom, pan, selection and keyboard focus for surviving items the user can still access.
+
+- **Rationale:** Find the right workspace and return to my place
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: By transition, count changed or lost eligible settings / all eligible settings and failed resumptions / planned returns. Compare selected and focused item IDs before and after. If repeat use matters, report separately what share of prior users with another opportunity in the stated window returned.
+- **Evidence:** Standard + Heuristic + Local choice · [`iso-9241-110`](evidence.md#evidence-iso-9241-110), [`uswds-continuity`](evidence.md#evidence-uswds-continuity), [`heart-goals`](evidence.md#evidence-heart-goals)
+- **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
+
+Goal: `wayfinding` · Priority: task · Principles: [Unity](principles.md#principle-unity), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+
+- **Conditional claim:** The reported workspace map contains exactly the retained settings and item IDs at prior values.
+- **Assumptions:** Matched workspace snapshots with retention chosen by transition, sensitivity, survival and access.
+- **Still to check:** Verify restoration, current permissions and keyboard focus. Observe whether people can resume the task, not just whether they return. A one-off task may need no repeat visit.
+
+### <a id="rule-state-no-focus-stealing"></a>`state-no-focus-stealing` · must
+
+**Requirement:** Background updates do not steal focus, open popups, move the viewport or displace an active target.
+
+- **Rationale:** Reach every action and keep track of keyboard focus
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: On a cold load and after interaction, delay fonts, media and async content in turn. Count unexpected focus changes and popups; measure peak viewport and active-target displacement (CSS px) per update. With test data, aim at an enabled control before the update and tap or click that point afterwards. Count misses and wrong activations / attempts.
+- **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`layout-shift-trace`](evidence.md#evidence-layout-shift-trace)
+- **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
+
+Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+
+- **Conditional claim:** The reported post-update map matches every recorded focus, popup, viewport and target value.
+- **Assumptions:** Comparable snapshots in a common coordinate frame with stable IDs and no omitted keys.
+- **Still to check:** Snapshots can miss transient changes and cannot establish what was hit. Compare recorded frames with buffered layout-shift entries where supported, including those flagged hadRecentInput.
+
+### <a id="rule-state-operational-states"></a>`state-operational-states` · must
+
+**Requirement:** For each object and operation, visibly distinguish working, complete, partial, stale, failed and unknown. Show which items changed, which remain and when the information was current. Separate current state from history and alternatives. Mark uncertainty until confirmation, then show the result. Show an empty result only after confirmed success with no rows.
+
+- **Rationale:** Know what actually succeeded and what to fix
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Count visually indistinguishable state pairs, failures shown as empty and statuses missing the object or time. Per operation, tally conflicting current states, unclear partial results and premature or incorrect outcome claims.
+- **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle)
+- **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+
+Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback)
+
+**Model input:** Abstract inputs only · **Lean:** [successful_empty_only](../DesignVerify.lean#L622)
+
+- **Conditional claim:** The successful empty view occurs exactly for an acknowledged commit with no rows.
+- **Assumptions:** Commit status, acknowledgement and result rows represented by the intent state.
+- **Still to check:** Compare displayed and actual outcomes, including after retry. To check understanding separately, ask what people noticed, what it meant and whether the result met their goal.
+
+### <a id="rule-state-offline"></a>`state-offline` · must
+
+**Requirement:** Disconnect with and without cached data. Distinguish offline status, cached data and its freshness, and changes pending sync. Never show queued work as synchronised before confirmation. Reconnect and check both successful sync and recovery from a failed sync.
+
+- **Rationale:** Know what is saved when connectivity changes
+- **Applicability:** Feature: offline
+- **[Verification](rules.md#check-review):** Review: By cache status, count missing freshness or pending indicators, premature sync claims and unresolved changes after reconnect and retry.
+- **Evidence:** House rule
+- **Optional remedy:** Show offline status and the age of any cached view. If edits are queued, keep them pending until server acknowledgement and let people resolve rejected changes after reconnecting.
+
+Goal: `interrupted-sync` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [committed_result_stable](../DesignVerify.lean#L668), [submission_recovery](../DesignVerify.lean#L700)
+
+- **Conditional claim:** Retry preserves committed rows after a lost response and can recover from a failed attempt.
+- **Assumptions:** A durable key per intent, atomic effect and result, precommit failure and possible loss of acknowledgement after commit.
+- **Still to check:** Test cache freshness, pending cues and recovery through disconnect, reconnect, retry and restart.
+
+### <a id="rule-state-progressive-failure"></a>`state-progressive-failure` · must
+
+**Requirement:** Fail one subsystem at a time. Identify affected operations, block unsafe dependent actions and verify that unrelated workflows still complete. Restore the subsystem and retry without resetting unrelated work. At a supported handoff, drop the confirmation after acceptance. Have the user recover the same case, identify who owns the next step and obtain the result without opening a second case.
+
+- **Rationale:** Know what actually succeeded and what to fix
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Per outage, count unsafe actions still enabled, unrelated workflows blocked, failed retries and unrelated edits lost on recovery. Per lost confirmation, tally missing or wrong owners, unresolved cases and duplicates.
+- **Evidence:** Heuristic + Local choice · [`govuk-joined-service`](evidence.md#evidence-govuk-joined-service)
+- **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+
+Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Reported outage, unrelated work, recovery and retry events connect the planned states by allowed steps.
+- **Assumptions:** Approved transitions tracking dependency status, enabled actions, outcomes and unrelated edits.
+- **Still to check:** Induce the outage and verify dependency safety, workflow completion and recovery. At handoffs, reconcile case ID, owner and outcome with the receiving team.
+
+### <a id="rule-state-permissions"></a>`state-permissions` · must
+
+**Requirement:** Test denied and revoked access. Explain what is unavailable and why. Offer an authorised request route or safe alternative without revealing protected data or hidden objects. For optional access, say who needs what and why. Ask separately by purpose. Start use only on approval and stop it on withdrawal. Keep unrelated features available after refusal or withdrawal. Make withdrawal as easy as granting in the same interface. Before seeking EU GDPR consent, explain the right to withdraw at any time. Withdraw consent for one purpose without closing the account. Erase affected personal data without undue delay if no independent lawful ground or Article 17(3) exception applies.
+
+- **Rationale:** Open the intended object only while access is valid
+- **Applicability:** Feature: permissions
+- **[Verification](rules.md#check-review):** Review: Per denial or revocation, count missing explanations, blocked recovery and leaks of data or object existence. By purpose and input (keyboard or pointer), compare actions, errors, failures and seconds per grant or withdrawal attempt. Count unauthorised reads or transfers per trial, including after reopening. For EU GDPR consent, tally missing advance notices and records retained without grounds or past their deletion deadline.
+- **Evidence:** Standard + Heuristic + Local choice · [`edpb-consent`](evidence.md#evidence-edpb-consent), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1)
+- **Optional remedy:** Resolve links by ID under current rights. Give denied and missing targets a neutral unavailable view with a safe return or access request. Explain withdrawal before seeking EU GDPR consent. Withdraw consent for one purpose with the account open and verify deletion where due.
+
+Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported denial or revocation messages and routes match the planned facts minus excluded disclosures.
+- **Assumptions:** Independently approved disclosure scope and opaque IDs for explanations, routes and restricted facts.
+- **Still to check:** Verify actual access, recovery, disclosures and data use before and after each choice. Check grounds for retaining each field and verify deletion when due.
+
+### <a id="rule-state-data-quality"></a>`state-data-quality` · must
+
+**Requirement:** Render zero, missing values, estimates and partial datasets together. Distinguish missing from zero, show uncertainty beside estimates and identify incomplete coverage on affected values and totals. Keep quantities with their labels and units. Reconcile values and totals with the source records in scope. Count each observation once even if shown twice.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-visual):** Visual: Count missing entries visually indistinguishable from zero, estimates without adjacent uncertainty and partial values or totals without coverage notices. Before and after reflow, tally detached labels or units, mismatches with source records or active filters and double-counted observations.
+- **Evidence:** House rule
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported value statuses, uncertainty labels and coverage notices match the eligible source assignments.
+- **Assumptions:** Stable value and total IDs with independently classified zero, missing, estimated or partial data.
+- **Still to check:** Inspect visual distinctions, notice placement, uncertainty and coverage. Check quantities, units and totals against source records.
+
+### <a id="rule-state-consequences"></a>`state-consequences` · must
+
+**Requirement:** Before a consequential action, show affected items, audience, total cost and lasting effects, including recurring charges, next billing date and how and when to cancel. Allow correction or cancellation before commit without side effects. Show optional acceptance and refusal together, equally prominent and plainly worded. Remove guilt, false urgency and repeated pressure. Let users cancel subscriptions or close accounts where they signed up, without forced surveys or a substitute pause. Explain necessary identity or loss checks. Give a redacted receipt with status and effective date. Cancel an active subscription and verify it ends as promised with no further renewal charge.
+
+- **Rationale:** Apply only the change I approved, once
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: By keyboard and pointer, pair accept/refuse, enrol/cancel and open/close on matched offers and accounts. Record actions, errors, failures and seconds to finish or stop per attempt. Count missing terms, side effects of correction or pre-commit cancellation and mismatches between preview, choice, receipt and actual charges, access or data use through renewal or closure. For cancellations include the first renewal date on or after cancellation takes effect.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.3.4`](evidence.md#evidence-wcag-3.3.4), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`nouwens-2020`](evidence.md#evidence-nouwens-2020), [`zac-2026`](evidence.md#evidence-zac-2026), [`schaffner-2026`](evidence.md#evidence-schaffner-2026), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024), [`edpb-consent`](evidence.md#evidence-edpb-consent)
+- **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
+
+Goal: `deliberate-commit` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [cancel_before_commit](../DesignVerify.lean#L679)
+
+- **Conditional claim:** Cancelling a pending intent leaves it cancelled with zero commits for that key.
+- **Assumptions:** Cancellation precedes commitment and effects are counted only at commit.
+- **Still to check:** Check the preview, pressure or barriers on each route, correction and cancellation side effects and actual outcomes. Cancelling a pending action does not prove that an existing subscription ended.
+
+### <a id="rule-state-bulk-actions"></a>`state-bulk-actions` · must
+
+**Requirement:** Before a bulk action, show selection scope (such as this page or all matches), selected and affected counts, and whether hidden items are included. Force partial failure: account for successes, skips and failures by item, explain exceptions and let users recover without repeating successes.
+
+- **Rationale:** Act on the intended set and recover partial failures
+- **Applicability:** Feature: bulk
+- **[Verification](rules.md#check-review):** Review: Record preview count errors in items and count unaccounted, misclassified or repeated item outcomes after partial failure and retry.
+- **Evidence:** House rule
+- **Optional remedy:** Preview this page vs all matches, selected vs affected counts and whether hidden items are included. Freeze the reviewed, authorised IDs; recheck access on commit and retry. Show each result and offer Retry failed without repeating successes.
+
+Goal: `bulk-scope` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `partition` trace: plan and observations · **Lean:** [bulk_partition_exact](../DesignVerify.lean#L1896)
+
+- **Conditional claim:** Reported successes, skips and failures partition affected IDs exactly, with retries confined to failures.
+- **Assumptions:** A nonempty approved affected set and stable item IDs across outcomes and retry.
+- **Still to check:** Verify preview scope, actual effects, outcome classification, explanations and retry recovery.
+
+### <a id="rule-state-unsaved-work"></a>`state-unsaved-work` · must
+
+**Requirement:** Show unsaved changes. On navigation or close, preserve safe work or offer save, explicit discard and cancel. Cancelling or a failed save must leave edits intact. Interrupt and reopen: recover safe drafts only for the same user and identify any required re-entry.
+
+- **Rationale:** Recover my work without overwriting another change
+- **Applicability:** Feature: editing
+- **[Verification](rules.md#check-review):** Review: By interruption and save outcome, count safe edits lost without explicit discard, unannounced re-entry fields and drafts exposed across users.
+- **Evidence:** House rule
+- **Optional remedy:** Keep safe drafts per account and record named edits against a version. Offer a side-by-side merge if saving or undoing would overwrite a later change.
+
+Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+
+- **Conditional claim:** The reported draft after interruption contains exactly the prior edits marked for retention.
+- **Assumptions:** Pseudonymous edit values and a retain or omit decision by user and save outcome.
+- **Still to check:** Test actual save, cancel and discard choices, user isolation and re-entry notices.
+
+### <a id="rule-state-undo-over-confirm"></a>`state-undo-over-confirm` · must
+
+**Requirement:** Undo reversible edits, including layout changes. Restore the exact prior state or reverse only the local edit while preserving independent writes. Check the result is valid. If editors wrote to the same or coupled fields, even if a value returned to its earlier state, stop automatic undo. Compare versions, require explicit resolution and verify it on reload. Before irreversible loss, name the target and loss separately. Commit only to that target after affirmative activation, never on display, dismissal or cancellation.
+
+- **Rationale:** Apply only the change I approved, once
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Safeguarded changes / logged changes. Separate exact undo, explicit conflict resolution and confirmation. Tally lost edits, invalid merges, silent overwrites, failed reloads and unconfirmed loss.
+- **Evidence:** Study + Heuristic + Local choice · [`warning-habituation`](evidence.md#evidence-warning-habituation), [`concurrent-edits`](evidence.md#evidence-concurrent-edits), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
+- **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
+
+Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [undo_exact](../DesignVerify.lean#L209), [undo_independent](../DesignVerify.lean#L191), [undo_conflict](../DesignVerify.lean#L215)
+
+- **Conditional claim:** The field model restores local differences, retains other values and rejects a field differing at both successive comparisons.
+- **Assumptions:** Aligned atomic fields in three snapshots. Safe automatic undo also needs complete ordered writes by editor and independently approved conflict units grouping dependent fields.
+- **Still to check:** Verify write history, domain validity, real conflict handling and consent. Equal endpoints cannot rule out intervening writes.
+
+### <a id="rule-state-editing-history"></a>`state-editing-history` · must
+
+**Requirement:** Name the next Undo and Redo. End a typing run on a caret move, field change or different command. Undo and redo a mixed sequence: each run, paste, IME commit or layout drag is one step, leaving unrelated edits intact.
+
+- **Rationale:** Recover my work without overwriting another change
+- **Applicability:** Feature: editing
+- **[Verification](rules.md#check-auto):** Automated: Compare named and actual commands; count mislabelled, split or merged steps and unrelated changes per Undo and Redo sequence.
+- **Evidence:** House rule
+- **Optional remedy:** Keep safe drafts per account and record named edits against a version. Offer a side-by-side merge if saving or undoing would overwrite a later change.
+
+Goal: `recover-edits` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded edits, undo and redo follow the approved event sequence and allowed history states.
+- **Assumptions:** Planned endpoints and transitions encoding run boundaries, next command names and document versions.
+- **Still to check:** Inspect actual command grouping, labels and unrelated edits in mixed editing sessions.
+
+### <a id="rule-state-edit-conflict"></a>`state-edit-conflict` · must
+
+**Requirement:** Edit the same field in two sessions and save both in turn. Prevent silent overwrite, preserve both versions for comparison and let the user choose or merge them. Verify the chosen result is valid and survives reload.
+
+- **Rationale:** Recover my work without overwriting another change
+- **Applicability:** Feature: editing
+- **[Verification](rules.md#check-auto):** Automated: Per concurrent save pair, count silent overwrites, unavailable versions, invalid merges and resolutions differing after reload.
+- **Evidence:** Heuristic + Local choice · [`concurrent-edits`](evidence.md#evidence-concurrent-edits)
+- **Optional remedy:** Keep safe drafts per account and record named edits against a version. Offer a side-by-side merge if saving or undoing would overwrite a later change.
+
+Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Abstract inputs only · **Lean:** [undo_conflict](../DesignVerify.lean#L215)
+
+- **Conditional claim:** Fieldwise undo rejects a field changed both locally and again concurrently.
+- **Assumptions:** Aligned atomic fields with distinct successive values in three snapshots.
+- **Still to check:** Check write history, including changes later reversed, and domain dependencies not visible in the snapshots.
+
+### <a id="rule-state-duplicate-submission"></a>`state-duplicate-submission` · must
+
+**Requirement:** Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately.
+
+- **Rationale:** Apply only the change I approved, once
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count actual committed effects per intent, including zero, missing or inconsistent results and premature success reports. Compare concurrent retries, restart after a lost reply and deliberate resubmission.
+- **Evidence:** Heuristic + Local choice · [`idempotent-retry`](evidence.md#evidence-idempotent-retry)
+- **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
+
+Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
+
+**Model input:** Abstract inputs only · **Lean:** [submission_at_most_once](../DesignVerify.lean#L653), [committed_result_stable](../DesignVerify.lean#L668), [deliberate_submission](../DesignVerify.lean#L687), [submission_recovery](../DesignVerify.lean#L700)
+
+- **Conditional claim:** Each intent commits at most once, retries retain committed rows and a fresh key can commit.
+- **Assumptions:** Events serialised per intent. The key, committed effect and saved result are atomic and durable across retries. Failure precedes commit; a lost reply need not.
+- **Still to check:** Verify that coupling across real services, concurrent requests, crashes and restarts. At most once does not prove eventual success.
+
+### <a id="rule-state-clipboard"></a>`state-clipboard` · must
+
+**Requirement:** Paste into plain text and compare with the source. Copy selection preserves only the selected text in logical order. Copy ID or path returns the full original even when truncated, without display-only ellipses or direction marks. Apply state-sensitive-data to every clipboard format.
+
+- **Rationale:** Keep the meaning of entered and copied values
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: For app Copy commands, deny the write and count false success reports / denied writes. Retry with permission. Count plain-text insertions, deletions and substitutions in Unicode code points against the logical selection or full source identifier or path.
+- **Evidence:** Heuristic + Local choice · [`clipboard-outcome`](evidence.md#evidence-clipboard-outcome)
+- **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
+
+Goal: `value-integrity` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Abstract inputs only · **Lean:** [clipboard_selection](../DesignVerify.lean#L890), [clipboard_full_source](../DesignVerify.lean#L896)
+
+- **Conditional claim:** A logical slice returns the selected characters and the full slice reproduces the source.
+- **Assumptions:** Source Unicode code points and correct logical selection offsets and lengths.
+- **Still to check:** Check actual write outcomes, compare plain-text paste with the source and inspect every format for sensitive data.
+
+### <a id="rule-state-export-fidelity"></a>`state-export-fidelity` · must
+
+**Requirement:** State the export scope and applied filters. Reopen the file and compare full IDs, values, units, relationship types, directions and endpoints with the authorised source for that scope, including collapsed or offscreen items. Apply state-sensitive-data.
+
+- **Rationale:** Receive the data I chose to share
+- **Applicability:** Feature: sharing
+- **[Verification](rules.md#check-auto):** Automated: Against the authorised filtered source, count missing or extra records, field mismatches and changed relationship types, directions or endpoints.
+- **Evidence:** House rule
+- **Optional remedy:** Export from the authorised source query, not the visible rows. Include scope and units, then reopen the file and reconcile it with that query.
+
+Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
+
+**Model input:** Abstract inputs only · **Lean:** [export_roundtrip](../DesignVerify.lean#L851)
+
+- **Conditional claim:** Decoding the encoded authorized matches restores those rows in order.
+- **Assumptions:** Supplied authorization and filter predicates and a lossless codec for each matching row.
+- **Still to check:** Reopen actual files and compare scope, values, units, relationships and sensitive fields with the source.
+
+### <a id="rule-state-sensitive-data"></a>`state-sensitive-data` · must
+
+**Requirement:** Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due.
+
+- **Rationale:** Control where private values appear
+- **Applicability:** Feature: sensitive
+- **[Verification](rules.md#check-review):** Review: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.
+- **Evidence:** Study + Heuristic + Local choice · [`edpb-consent`](evidence.md#evidence-edpb-consent), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
+- **Optional remedy:** Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.
+
+Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported exposed value IDs equal the channel inventory minus those designated hidden for that state.
+- **Assumptions:** Opaque IDs only and independent disclosure decisions per channel, actor and reveal or hide state.
+- **Still to check:** Verify necessity, authorisation, deliberate disclosure, actual remasking across outputs and deletion when due.
+
+### <a id="rule-state-error-message"></a>`state-error-message` · must
+
+**Requirement:** In plain language, identify the affected item and describe in text what failed, what succeeded and the next safe step. Distinguish invalid input from outages and denied access. For detected input errors, suggest known corrections unless doing so risks security or defeats the purpose. Trigger a recoverable error and ask users to correct it and retry unaided. Verify the intended result, not just a retry click.
+
+- **Rationale:** Know what actually succeeded and what to fix
+- **Applicability:** Universal
+- **[Verification](rules.md#check-user-test):** User test: Report unaided recoveries / assigned error trials and people recovering every time / assigned participants. Count assisted attempts and stops as misses. Distinguish missed messages, misunderstood causes and failed remedies. By failure type, record repeated errors and seconds to recovery or stopping per trial. Check for lost work and duplicate effects.
+- **Evidence:** Standard + Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle)
+- **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+
+Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+### <a id="rule-state-action-labels"></a>`state-action-labels` · should
+
+**Requirement:** Collect the words people use for the task before showing candidate labels. Name the action and object in those terms instead of using OK or Yes. With a fresh group, record what each person predicts will change and on which object before activation. Compare the prediction exactly with the actual result using the same approved outcome labels.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-user-test):** User test: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.
+- **Evidence:** Study + Heuristic + Local choice · [`furnas-1987`](evidence.md#evidence-furnas-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
+- **Optional remedy:** Put a familiar verb and object beside the target. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions separately before activation. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback)
+
+**Model input:** Measured study: approved plan and recorded answers · **Lean:** [share_bounds](../DesignVerify.lean#L102), [share_empty](../DesignVerify.lean#L96), [trial_accounting_exact](../DesignVerify.lean#L2142), [trial_null_misses](../DesignVerify.lean#L2161)
+
+- **Conditional claim:** The exact prediction share lies between zero and one; no planned trials gives no share. Missing responses count as misses, and assigned trials determine each participant’s all-correct status.
+- **Assumptions:** Approved outcomes and trial assignments. Compare like tasks and the same grouping and load per person, not recruitment codes.
+- **Still to check:** Check the wording with intended users, control prior exposure and verify recording order. Confirm that the actual effect matches the approved outcome.
+
+### <a id="rule-state-provenance"></a>`state-provenance` · must
+
+**Requirement:** Distinguish observations, participant reports, inferences and proposals. Label illustrative trials, calculations and simulations as such, not as observed outcomes. Treat synthetic participants’ answers as hypotheses to check with people. Exclude them from human counts and rates. Link claims to evidence or mark them unverified. For derived values, disclose source inputs, transformations and relevant assumptions; reproduce a result from them. Make correction and override available.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Count unsupported claims marked verified, examples or model outputs presented as observations, synthetic cases in human trial totals and results that cannot be reproduced from disclosed inputs, transformations and assumptions.
+- **Evidence:** Study + Local choice · [`automation-bias`](evidence.md#evidence-automation-bias), [`amershi-2019`](evidence.md#evidence-amershi-2019), [`xu-2026`](evidence.md#evidence-xu-2026)
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Contrast](principles.md#principle-contrast)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported claim classifications and evidence links match the eligible reference assignments.
+- **Assumptions:** Claim IDs paired with reviewed status and evidence IDs, including unverified claims.
+- **Still to check:** Evaluate the evidence, including contradictory cases. Trace human participant and attempt counts to their sources. Reproduce derived values and exercise correction and override.
+
+### <a id="rule-state-contextual-help"></a>`state-contextual-help` · should
+
+**Requirement:** Offer a short inline example beside the action. Match the labels, controls and prerequisites in the current view. Let people skip or reopen help without losing work. Never require a tour. When teaching a skill, give people a concrete task to try and a way to check the result.
+
+- **Rationale:** Get help at the point of difficulty
+- **Applicability:** Feature: help
+- **[Verification](rules.md#check-review):** Review: Per view, count actions missing adjacent help, giving unusable instructions or blocked by a tour. For learning claims, report correct completions / assigned tasks, missed sessions and dropouts separately for guided practice, delayed retention and transfer.
+- **Evidence:** Study + Heuristic + Local choice · [`carroll-rosson-1987`](evidence.md#evidence-carroll-rosson-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`wiedenbeck-1995`](evidence.md#evidence-wiedenbeck-1995), [`perraud-2024`](evidence.md#evidence-perraud-2024)
+- **Optional remedy:** Offer a short example people can skip, using controls available here. Keep repeated help in the same relative order unless the user moves it. Compare demonstration with hands-on practice. After the same delay, test two trained groups unaided, one on the original task and one on a new case.
+
+Goal: `nearby-help` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported action and inline help pairs match the approved set for the view.
+- **Assumptions:** Stable action IDs paired with their intended help entries.
+- **Still to check:** Follow the example in each layout and try the action without a tour. Test learning separately from first use. After the same planned delay, have one trained group repeat the practised task unaided (retention) and another tackle a new case unaided (transfer).
+
+### <a id="rule-state-consistent-help"></a>`state-consistent-help` · must
+
+**Requirement:** Within a page set and layout variant, keep repeated human contact details, contact methods, self-help and automated help in the same order relative to other content unless the user initiates the change. Compare serialised order, not coordinates or the order of unrelated items.
+
+- **Rationale:** Get help at the point of difficulty
+- **Applicability:** Feature: help
+- **[Verification](rules.md#check-review):** Review: Per page pair and variant count unrequested reversals / shared pairs involving repeated help. Ignore pairs containing no help.
+- **Evidence:** Standard · [`wcag-3.2.6`](evidence.md#evidence-wcag-3.2.6)
+- **Optional remedy:** Offer a short example people can skip, using controls available here. Keep repeated help in the same relative order unless the user moves it. Compare demonstration with hands-on practice. After the same delay, test two trained groups unaided, one on the original task and one on a new case.
+
+Goal: `nearby-help` · Priority: task · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `order` trace: plan and observations · **Lean:** [shared_order_exact](../DesignVerify.lean#L1873)
+
+- **Conditional claim:** Each planned help mechanism stays in the same order relative to every other shared item, including other help.
+- **Assumptions:** Serialised orders for one layout variant. The plan’s help list identifies every repeated mechanism by distinct ID. At least one shared non-help item anchors comparison.
+- **Still to check:** Verify which mechanisms or direct links repeat and any user-requested rearrangement. A changed breakpoint or absence of help on a page alone is not a violation.
+
+### <a id="rule-state-boundary-data"></a>`state-boundary-data` · must
+
+**Requirement:** Exercise empty, single-item and largest supported views, narrow panes and long or malformed input. Keep actions reachable and report omitted or rejected items.
+
+- **Rationale:** Know what actually succeeded and what to fix
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: In a narrow pane combine long translated labels with unbroken identifiers. Include RTL layouts where supported. Try keyboard alone and, on touch devices, tap without hovering. By input, pane size, locale and direction, count unreachable actions and omitted or rejected items missing from the report.
+- **Evidence:** Heuristic + Local choice · [`boundary-values`](evidence.md#evidence-boundary-values), [`boundary-fixtures`](evidence.md#evidence-boundary-fixtures)
+- **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
+
+Goal: `current-outcome` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Browser report (browser cases only) · **Lean:** [browser_tab_coverage](../DesignVerify.lean#L1826)
+
+- **Conditional claim:** One recorded forward pass visits exactly the discovered Tab stops once in approved order.
+- **Assumptions:** Declared order and focusable IDs for the active scope: the page or an open modal, excluding its inert background.
+- **Still to check:** Check page exit or modal wrap and return, boundary fixture coverage, activation and reporting of omitted or rejected data.
+
+### <a id="rule-state-gesture-alternative"></a>`state-gesture-alternative` · must
+
+**Requirement:** For each multipoint or path-based gesture the content interprets, such as pinch or swipe, provide the same result with one pointer and no prescribed path unless the gesture itself is essential. Check any dragging requirement separately.
+
+- **Rationale:** Work without precise paths or multiple fingers
+- **Applicability:** Feature: gestures
+- **[Verification](rules.md#check-review):** Review: By input, count gestures lacking a path-free single-pointer route / nonessential multipoint or path-based gestures tested, and different outcomes / alternative attempts.
+- **Evidence:** Standard · [`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1), [`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7)
+- **Optional remedy:** Put discrete controls beside gestural content, such as Zoom in and Zoom out for pinch or Next for swipe.
+
+Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported single-pointer outcomes match the source gesture and result pairs minus declared exemptions.
+- **Assumptions:** Matched starting contexts and outcome IDs for each gesture and its path-free alternative.
+- **Still to check:** Exercise each alternative from the same starting state without keyboard assistance. Check path independence and justify essential gestures.
+
+### <a id="rule-state-drag-alternative"></a>`state-drag-alternative` · must
+
+**Requirement:** For every drag, including move, connect and resize, let one pointer achieve the same result without dragging, even when only the endpoints matter. Keyboard support alone does not suffice. Exempt only essential dragging and unmodified user-agent interactions.
+
+- **Rationale:** Complete an action without holding a drag
+- **Applicability:** Feature: drag
+- **[Verification](rules.md#check-review):** Review: By input and operation, count missing or inequivalent non-dragging single-pointer routes / nonexempt drag operations tested, and wrong results / alternative attempts from matched starts.
+- **Evidence:** Standard · [`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7), [`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1)
+- **Optional remedy:** Offer pick-up and place by clicking or tapping a source and then a compatible destination. Check for the same result without holding down a pointer or using a keyboard. Keep a keyboard route too. If leaving a track cancels the drag, also test a path-free alternative.
+
+Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported non-drag pointer outcomes match the eligible source drag and result pairs.
+- **Assumptions:** Matched starting states, operation and result IDs, and independently declared drag exemptions.
+- **Still to check:** Try different paths between the same endpoints. If leaving a track loses the drag, also check the path-based gesture. Test the alternative without keyboard assistance.
+
+### <a id="rule-state-hover-content"></a>`state-hover-content` · must
+
+**Requirement:** Let pointers enter custom hover content. Keep hover or focus content until hover or focus leaves, dismissal or invalidation. If it covers or replaces content, allow dismissal without moving pointer or focus, except for input errors.
+
+- **Rationale:** Inspect or dismiss a layer without losing my place
+- **Applicability:** Feature: overlay
+- **[Verification](rules.md#check-review):** Review: By trigger, count failed pointer entries, premature disappearances and required dismissals impossible without moving focus or pointer.
+- **Evidence:** Standard · [`wcag-1.4.13`](evidence.md#evidence-wcag-1.4.13)
+- **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For a modal, make the background inert, contain focus and return it to the opener on close.
+
+Goal: `overlay-focus` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded content states follow allowed steps for the planned pointer, focus and dismissal events.
+- **Assumptions:** Approved endpoints and transitions encoding trigger, content visibility, pointer, focus and invalidation.
+- **Still to check:** Inspect actual hover entry, persistence, obstruction and applicable dismissal exceptions.
+
+### <a id="rule-state-forms"></a>`state-forms` · must
+
+**Requirement:** Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically.
+
+- **Rationale:** Correct a submission without starting over
+- **Applicability:** Feature: forms
+- **[Verification](rules.md#check-review):** Review: Manually count missing or incorrect programmatic purposes / eligible fields. If using HTML technique H98, check autocomplete syntax and match tokens to the labelled purpose, e.g. given-name versus family-name. Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error.
+- **Evidence:** Study + Standard + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.5`](evidence.md#evidence-wcag-1.3.5), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.2`](evidence.md#evidence-wcag-3.3.2), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`seckler-2014`](evidence.md#evidence-seckler-2014)
+- **Optional remedy:** Link the error summary to each labelled field. Put the fix beside the input and keep safe answers editable. If earlier information is needed again in the same process, prefill it or offer it for selection. Require re-entry only when essential, needed to secure the content or when the earlier information is no longer valid.
+
+Goal: `correct-fields` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** Browser report (browser cases only) · **Lean:** [browser_relations_exact](../DesignVerify.lean#L1798)
+
+- **Conditional claim:** Control lookup preserves ordered label and description links and requires text for linked descriptions.
+- **Assumptions:** Approved control records and captured ordered DOM references.
+- **Still to check:** Label links do not establish input purpose or autocomplete validity. Review omitted links, label visibility, validation timing and corrective guidance.
+
+### <a id="rule-state-ime-composition"></a>`state-ime-composition` · must
+
+**Requirement:** With each supported input method editor (IME), compose, cycle candidates, commit and cancel. Composition keys, including Enter and Escape, must not trigger application commands or submission. Insert committed text once, discard cancelled text and verify a separate submit still works.
+
+- **Rationale:** Keep the meaning of entered and copied values
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: By IME, count unintended commands or submissions, missing or duplicate insertions, retained cancelled text and failed separate submissions.
+- **Evidence:** Standard + Local choice · [`ui-composition-events`](evidence.md#evidence-ui-composition-events)
+- **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
+
+Goal: `value-integrity` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `transition` trace: plan and observations · **Lean:** [trace_steps_sound](../DesignVerify.lean#L1985)
+
+- **Conditional claim:** Recorded IME states follow an allowed path for the planned composition, commit, cancel or submit events.
+- **Assumptions:** Approved endpoints and transitions tracking composition, inserted text identity, commands and submissions.
+- **Still to check:** Exercise each real IME and observe candidate handling, unintended effects and duplicate insertions.
+
+### <a id="rule-state-input-normalization"></a>`state-input-normalization` · must
+
+**Requirement:** Compare typed and pasted values with those submitted and reloaded after formatting or normalisation. Test significant spaces, leading zeros, case, Unicode variants and decimal precision. Reject or obtain explicit approval before changing meaning.
+
+- **Rationale:** Keep the meaning of entered and copied values
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: By typing or paste, count unapproved meaning changes at submission and reload, recording rejected and failed round trips separately.
+- **Evidence:** Standard + Local choice · [`unicode-normalization`](evidence.md#evidence-unicode-normalization)
+- **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
+
+Goal: `value-integrity` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported submission and reload outcomes match the approved input and result pairs for each case.
+- **Assumptions:** Typed or pasted example IDs paired with exact expected values or rejection outcomes.
+- **Still to check:** Assess meaning changes and verify explicit approval before accepting transformed input.
+
+### <a id="rule-state-accessible-authentication"></a>`state-accessible-authentication` · must
+
+**Requirement:** Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied.
+
+- **Rationale:** Sign in without a memory or transcription barrier
+- **Applicability:** Feature: authentication
+- **[Verification](rules.md#check-review):** Review: Count nonexempt cognitive challenges with neither a usable aid nor a test-free alternative at each authentication step. Where paste is the aid, paste a whole test code once, including into segmented fields. Count blocked or partial pastes / attempts.
+- **Evidence:** Standard · [`wcag-3.3.8`](evidence.md#evidence-wcag-3.3.8)
+- **Optional remedy:** Offer a passkey route and accept password-manager fill or pasted codes, including at later authentication steps.
+
+Goal: `accessible-sign-in` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported challenge and aid or alternative pairs match the approved set after declared exemptions.
+- **Assumptions:** Pseudonymous authentication steps and independently classified challenges, aids and alternative routes.
+- **Still to check:** Check actual usability, cognitive demands and exemption validity at every factor.
+
+### <a id="rule-state-redundant-entry"></a>`state-redundant-entry` · must
+
+**Requirement:** If information entered by or provided to the user is required again in the same process, prefill it or let the user select it. Exempt only essential re-entry, information needed to secure the content or earlier data no longer valid. Neither privacy alone nor going offline is a blanket exception.
+
+- **Rationale:** Correct a submission without starting over
+- **Applicability:** Feature: forms
+- **[Verification](rules.md#check-review):** Review: With browser autofill turned off for the trial, count forced manual re-entries / nonexempt repeat requests in the same process, by step including reconnect.
+- **Evidence:** Standard · [`wcag-3.3.7`](evidence.md#evidence-wcag-3.3.7)
+- **Optional remedy:** Link the error summary to each labelled field. Put the fix beside the input and keep safe answers editable. If earlier information is needed again in the same process, prefill it or offer it for selection. Require re-entry only when essential, needed to secure the content or when the earlier information is no longer valid.
+
+Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
+
+**Model input:** `projection` trace: plan and observations · **Lean:** [projection_exact](../DesignVerify.lean#L1851)
+
+- **Conditional claim:** Reported prefill or selection outcomes match the planned repeat requests minus declared exemptions.
+- **Assumptions:** Request IDs paired with approved reuse outcomes for earlier information in the same process.
+- **Still to check:** Test same-process reuse after reconnect, protect private values and justify each exception. Reuse need not entail durable storage.
+
+### <a id="rule-state-input-preservation"></a>`state-input-preservation` · must
+
+**Requirement:** After a failed submission or recoverable error, keep safe input editable for retry. Identify fields that require re-entry; do not persist secrets for recovery.
+
+- **Rationale:** Correct a submission without starting over
+- **Applicability:** Feature: forms
+- **[Verification](rules.md#check-auto):** Automated: After each failure, count lost or uneditable safe fields, unannounced re-entry requirements and secrets retained for recovery.
+- **Evidence:** Study + Local choice · [`seckler-2014`](evidence.md#evidence-seckler-2014)
+- **Optional remedy:** Link the error summary to each labelled field. Put the fix beside the input and keep safe answers editable. If earlier information is needed again in the same process, prefill it or offer it for selection. Require re-entry only when essential, needed to secure the content or when the earlier information is no longer valid.
+
+Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
+
+**Model input:** `preserve` trace: plan and observations · **Lean:** [preservation_exact](../DesignVerify.lean#L1915)
+
+- **Conditional claim:** The reported retry map contains exactly the retained fields at their pre-failure values.
+- **Assumptions:** Opaque field and value IDs only, with safe and omitted fields independently designated.
+- **Still to check:** Check editability, re-entry notices and whether secrets persist outside the reported map.
+
+## Check methods
+
+Check sources inform the method, not the rule’s basis.
+
+### <a id="check-auto"></a>Automated
+
+Require a passing test or lint result for the current build and applicable inputs. A profile calculation checks only the named settings, not rendered behaviour.
+
+### <a id="check-visual"></a>Visual
+
+Inspect the whole rendered default page before its components. Mark task cues and rivals across navigation, persistent controls, help, provenance, artwork and actions. Record build, theme, scale, locale and state. Include narrow, dense, collapsed and zoomed-out views where applicable. Try one highlighted row among peers. A still cannot establish timing or interaction.
+
+### <a id="check-review"></a>Review
+
+Before comparing, predict the result and say what would change the decision. Walk each case through failure and recovery. Match task, inputs, facts, state, viewport and viewing conditions, including in lesson pairs. Declare differences; compound changes cannot isolate a cause. Trace values and actions to their owner. Compare feedback with actual changes. After simplifying, recheck orientation and keyboard access to deferred controls and sources at narrow widths. For claims about experience, such as greater autonomy or competence, ask what felt different and what people attribute it to. Report observed ability separately. When results conflict, check the observation and the assumption separately. Geometry and logs alone cannot show what users saw or could do. Leave unexamined cases open.
+
+Check sources: [`falsifiability`](evidence.md#evidence-falsifiability), [`needs-affect`](evidence.md#evidence-needs-affect)
+
+### <a id="check-user-test"></a>User test
+
+Specify users, context, task, success criteria and any time budget in advance. Choose a signal, measure, denominator and window per goal. Match conditions except for declared differences. For first impressions count only each person’s first exposure across variants. Observe unaided attempts. Report participants, exclusions and correct completions / all attempts. Account for every assignment, separating unaided, assisted and delegated success, failure, stops and unobserved outcomes. Ask why people stopped; distinguish voluntary exits, barriers and unknown reasons. For onboarding count newcomers reaching the first useful outcome / newcomers with an opportunity. Report errors, time and feedback by outcome. Ask about satisfaction directly, even after failures and stops, with fixed wording, scale and timing. By outcome show ratings and counts eligible, invited, answering and not answering. Mark unknowns; a missing rating does not imply an invitation. Separate task satisfaction, overall perceived usability and delayed recall. Synthetic examples are not user evidence.
+
+Check sources: [`iso-9241-11`](evidence.md#evidence-iso-9241-11), [`heart-goals`](evidence.md#evidence-heart-goals), [`task-satisfaction`](evidence.md#evidence-task-satisfaction), [`perceived-usability`](evidence.md#evidence-perceived-usability), [`survey-nonresponse`](evidence.md#evidence-survey-nonresponse), [`peak-end-recall`](evidence.md#evidence-peak-end-recall)

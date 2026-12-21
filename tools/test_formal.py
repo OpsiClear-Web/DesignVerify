@@ -53,16 +53,20 @@ class AuditTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Lean certificate"):
                 list(formal._retained([bad]))
 
-    def test_strict_verifier_rejects_unauditable_links_even_without_graph_validation(self):
-        for proofs in (["share_bounds]\nrun_cmd auditProofs 0"], ["share_bounds", "share_bounds"],
-                       [False], ["not_a_model_theorem"]):
-            with self.subTest(proofs=proofs), self.assertRaisesRegex(ValueError, "proofs"):
-                formal.verify({"rule": {"proofs": proofs}}, [], {"name": "test"})
+    range_rule = {"model": dict(via="range", claim="Every offset fits.", assumes="Offsets in CSS px.",
+                                open="Inspect the reference edges."), "proofs": ["sample_range_exact"]}
 
-    def test_proposals_cannot_supply_the_only_model_links(self):
-        rules = {"rule": {}, "gap": {"status": "proposed", "proofs": ["share_bounds"]}}
-        with self.assertRaisesRegex(ValueError, "adopted rule"):
-            formal.verify(rules, [], {"name": "test"})
+    def test_strict_verifier_rejects_unauditable_links_even_without_graph_validation(self):
+        for proofs in (["share_bounds]\nrun_cmd auditProofs 0"], ["sample_range_exact"] * 2,
+                       [False], ["sample_range_exact", "not_a_model_theorem"], ["share_bounds"]):
+            rules = {"manual": {}, "offset": self.range_rule, "gap": dict(self.range_rule, status="proposed", proofs=proofs)}
+            with self.subTest(proofs=proofs), self.assertRaisesRegex(ValueError, "proofs"):
+                formal.verify(rules, [], {"name": "test"})
+
+    def test_strict_audit_needs_an_adopted_link_not_just_a_proposal(self):
+        for rules in ({"manual": {}}, {"manual": {}, "gap": dict(self.range_rule, status="proposed")}):
+            with self.subTest(rules=rules), self.assertRaisesRegex(ValueError, "adopted rule"):
+                formal.verify(rules, [], {"name": "test"})
 
     def test_large_partition_checks_the_last_reference(self):
         from formal_cases import _partition
@@ -108,6 +112,13 @@ class TraceTests(unittest.TestCase):
             actual = {observed: {"sample": self.reading}} if observed else {}
             with self.subTest(planned=planned), self.assertRaises(ValueError):
                 formal._trace_results(rules, plan, actual, [])
+
+    def test_unmodeled_rule_cannot_receive_a_standalone_trace_result(self):
+        rules = {"manual": {}, "offset": AuditTests.range_rule}
+        plan = {"manual": {"sample": self.bounds}}
+        observed = {"manual": {"sample": self.reading}}
+        with self.assertRaisesRegex(ValueError, "manual: no standalone trace check"):
+            formal._trace_results(rules, plan, observed, [])
 
     def test_missing_extra_and_blank_samples_cannot_satisfy_a_plan(self):
         plan, actual = {"a": self.bounds}, {"a": self.reading}

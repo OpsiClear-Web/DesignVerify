@@ -1,0 +1,2255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design vocabulary · DesignVerify</title>
+  <link rel="stylesheet" href="demos.css">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="language.css">
+  <script defer src="language.js"></script>
+</head>
+<body class="demo language">
+  <a class="site-skip" href="#main">Skip to main content</a>
+  <header class="site-header" lang="en">
+    <div class="site-bar">
+      <a class="site-brand" href="../index.html">DesignVerify</a>
+      <nav class="site-links" aria-label="Main">
+        <a href="../views/rules.html">Rules</a>
+        <a href="../views/examples.html">Examples</a>
+        <a href="../views/screens.html">Screens</a>
+        <a href="../views/journeys.html">Journeys</a>
+        <a href="../demos.html">Demos</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <header class="intro">
+      <div class="title-row">
+        <h1><span lang="en">Design vocabulary</span> <span lang="zh-Hans">设计术语图解</span></h1>
+        <fieldset id="glossary-language" hidden>
+          <legend><span lang="en">Glossary language</span><span lang="zh-Hans">词典语言</span></legend>
+          <label lang="en"><input type="radio" name="language" value="en" checked> English</label>
+          <label lang="zh-Hans"><input type="radio" name="language" value="zh-Hans"> 简体中文</label>
+        </fieldset>
+      </div>
+      <p lang="en">Find a name for a look or interaction and use it in a design brief. These are descriptions, not recommendations.</p>
+      <p lang="zh-Hans">查找界面风格或交互方式的名称，写进设计需求。这些术语只描述效果，不代表设计建议。</p>
+    </header>
+    <form id="lookup" role="search" hidden>
+      <label for="term-search"><span lang="en">Search names and definitions in English or Chinese</span><span lang="zh-Hans">用中文或英文搜索术语和释义</span></label>
+      <div class="query">
+        <input id="term-search" type="search" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <button type="submit" class="primary"><span lang="en">Go to term</span><span lang="zh-Hans">查看术语</span></button>
+      </div>
+      <div class="summary">
+        <p id="result-count" role="status" aria-atomic="true"></p>
+        <button type="button" id="clear-search" hidden><span lang="en">Clear search</span><span lang="zh-Hans">清空搜索</span></button>
+        <p id="link-hint"><span lang="en">Select an illustration to link directly to that term.</span><span lang="zh-Hans">点击插图可获取该术语的直达链接。</span></p>
+      </div>
+    </form>
+    <nav id="chapters" aria-label="Chapters">
+      <a href="#visual-style"><span lang="en">Visual style</span> <span lang="zh-Hans">视觉风格</span></a>
+      <a href="#light-texture"><span lang="en">Light and texture</span> <span lang="zh-Hans">光影与质感</span></a>
+      <a href="#animation"><span lang="en">Animation</span> <span lang="zh-Hans">动画</span></a>
+      <a href="#cursor-interaction"><span lang="en">Cursor interaction</span> <span lang="zh-Hans">光标交互</span></a>
+      <a href="#scroll-effects"><span lang="en">Scroll effects</span> <span lang="zh-Hans">滚动效果</span></a>
+      <a href="#text-effects"><span lang="en">Text effects</span> <span lang="zh-Hans">文字效果</span></a>
+      <a href="#page-layout"><span lang="en">Page layout</span> <span lang="zh-Hans">页面布局</span></a>
+      <a href="#interaction-patterns"><span lang="en">Interaction patterns</span> <span lang="zh-Hans">交互模式</span></a>
+      <a href="#components"><span lang="en">Components</span> <span lang="zh-Hans">组件</span></a>
+    </nav>
+<section id="visual-style" class="chapter" aria-labelledby="heading-1">
+<h2 id="heading-1"><span lang="en">Visual style</span><span lang="zh-Hans">视觉风格</span></h2>
+<div class="terms">
+<article id="bento-grid">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="30" y="12" width="55" height="49" rx="5"/>
+<circle cx="48" cy="29" r="7" fill="#fff"/>
+<path d="M38 51l12-11 8 6 11-15 8 20Z" fill="#91a4a5"/>
+<rect x="89" y="12" width="61" height="22" rx="5" fill="#d4dede"/>
+<path d="M98 23h29" stroke="#506163" stroke-width="4"/>
+<rect x="89" y="38" width="28" height="23" rx="5" fill="#17695f"/>
+<rect x="121" y="38" width="29" height="50" rx="5" fill="#506163"/>
+<path d="M129 79v-8m7 8V61m7 18V50" stroke="#fff" stroke-width="3"/>
+<rect x="30" y="65" width="87" height="23" rx="5" fill="#d4dede"/>
+<circle cx="42" cy="76.5" r="5" fill="#17695f"/>
+<path d="M55 76.5h44" stroke="#91a4a5" stroke-width="4"/>
+</svg>
+<h3>Bento Grid</h3>
+<p lang="en">Tiles of different sizes share a grid, with aligned edges and even gaps.</p>
+<p lang="zh-Hans">大小不一的内容块沿同一套网格排列，边缘对齐，间距一致。</p>
+</article>
+<article id="glassmorphism">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<clipPath id="v1-glass-pane"><rect x="46" y="22" width="88" height="56" rx="10"/></clipPath>
+<filter id="v1-glass-frost" x="-25%" y="-35%" width="150%" height="170%"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<circle cx="54" cy="34" r="26" fill="#17695f"/>
+<rect x="99" y="42" width="49" height="45" rx="9" transform="rotate(-18 123 64)"/>
+<g clip-path="url(#v1-glass-pane)">
+<rect x="46" y="22" width="88" height="56" fill="#f4f6f6"/>
+<g filter="url(#v1-glass-frost)"><circle cx="54" cy="34" r="26" fill="#17695f"/><rect x="99" y="42" width="49" height="45" rx="9" transform="rotate(-18 123 64)"/></g>
+</g>
+<rect x="46" y="22" width="88" height="56" rx="10" fill="#fff" fill-opacity=".48" stroke="#fff" stroke-width="2"/>
+<circle cx="61" cy="37" r="5"/>
+<path d="M57 56h37m-37 9h23" stroke="currentColor" stroke-width="3"/>
+</svg>
+<h3>Glassmorphism</h3>
+<p lang="en">A translucent panel softens the colors behind it and catches light along its rim.</p>
+<p lang="zh-Hans">半透明面板透出背后朦胧的色彩，边缘泛着一道细细的亮光。</p>
+</article>
+<article id="neumorphism">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><filter id="v1-soft-relief" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+<rect width="180" height="100" fill="#d4dede"/>
+<g filter="url(#v1-soft-relief)"><circle cx="96" cy="56" r="29" fill="#91a4a5"/><circle cx="84" cy="44" r="29" fill="#fff"/></g>
+<circle cx="90" cy="50" r="29" fill="#d4dede"/>
+<path d="M76 50h5l5-10 8 20 5-10h5" stroke="#17695f" stroke-width="3" fill="none"/>
+</svg>
+<h3>Neumorphism</h3>
+<p lang="en">Soft light on one side and shade on the other make a shape look molded from its background.</p>
+<p lang="zh-Hans">一侧提亮，另一侧投下柔和的阴影，形状像是从底面上鼓了起来。</p>
+</article>
+<article id="claymorphism">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<radialGradient id="v1-clay-body" cx=".36" cy=".28" r=".74"><stop stop-color="#ffd1ab"/><stop offset=".58" stop-color="#f69378"/><stop offset=".86" stop-color="#cf5c57"/><stop offset="1" stop-color="#923b4e"/></radialGradient>
+<radialGradient id="v1-clay-base"><stop stop-color="#506163" stop-opacity=".45"/><stop offset="1" stop-color="#506163" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="94" cy="86" rx="40" ry="8" fill="url(#v1-clay-base)"/>
+<path d="M90 86C80 86 42 58 42 35C42 10 70 3 89 22C108 3 138 12 138 36C138 58 102 86 90 86Z" fill="url(#v1-clay-body)"/>
+<path d="M51 36Q55 15 74 21M103 21q14-6 23 6" stroke="#fff" stroke-opacity=".45" stroke-width="5" fill="none"/>
+</svg>
+<h3>Claymorphism</h3>
+<p lang="en">Puffy forms with rounded edges and soft shading resemble hand-shaped clay.</p>
+<p lang="zh-Hans">饱满的造型配上圆润的边缘和柔和的明暗过渡，像手捏的黏土。</p>
+</article>
+<article id="neobrutalism">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g stroke="#000" stroke-width="5" stroke-linejoin="miter">
+<path d="M32 26H96V11L141 46 96 81V66H32Z" transform="translate(7 7)" fill="#000"/>
+<path d="M32 26H96V11L141 46 96 81V66H32Z" fill="#ffd829"/>
+</g>
+</svg>
+<h3>Neobrutalism</h3>
+<p lang="en">Thick black outlines and hard offset shadows frame blocks of vivid color.</p>
+<p lang="zh-Hans">粗黑轮廓勾出鲜艳的色块，错位的实色阴影边界分明。</p>
+</article>
+<article id="mesh-gradient">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<radialGradient id="v1-mesh-mint" cx=".12" cy=".16" r=".76"><stop stop-color="#84f6de"/><stop offset="1" stop-color="#84f6de" stop-opacity="0"/></radialGradient>
+<radialGradient id="v1-mesh-rose" cx=".9" cy=".04" r=".75"><stop stop-color="#ff8b9b"/><stop offset="1" stop-color="#ff8b9b" stop-opacity="0"/></radialGradient>
+<radialGradient id="v1-mesh-gold" cx=".46" cy=".95" r=".62"><stop stop-color="#fff09e"/><stop offset="1" stop-color="#fff09e" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="180" height="100" fill="#6856c4"/>
+<rect width="180" height="100" fill="url(#v1-mesh-mint)"/>
+<rect width="180" height="100" fill="url(#v1-mesh-rose)"/>
+<rect width="180" height="100" fill="url(#v1-mesh-gold)"/>
+</svg>
+<h3>Mesh Gradient</h3>
+<p lang="en">Colors spread from several points and blend across the surface in different directions.</p>
+<p lang="zh-Hans">颜色从多个位置向四周扩散，在不同方向上相互交融。</p>
+</article>
+<article id="aurora-gradient">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<linearGradient id="v1-aurora-veil" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#887ffb" stop-opacity="0"/><stop offset=".6" stop-color="#887ffb" stop-opacity=".45"/><stop offset="1" stop-color="#6ec6ff"/></linearGradient>
+<linearGradient id="v1-aurora-wave" x1=".25" y1="0" x2="0" y2="1"><stop stop-color="#17695f" stop-opacity="0"/><stop offset=".62" stop-color="#159b8f" stop-opacity=".64"/><stop offset="1" stop-color="#8dffcf"/></linearGradient>
+<filter id="v1-aurora-air"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<rect width="180" height="100"/>
+<g filter="url(#v1-aurora-air)">
+<path d="M-12-10H192V70C135 75 121 26 87 40S37 89-12 58Z" fill="url(#v1-aurora-veil)"/>
+<path d="M-12-10H192V33C140 10 122 95 73 76S24 35-12 52Z" fill="url(#v1-aurora-wave)"/>
+</g>
+<path d="M-5 49C33 36 39 66 73 76S121 67 145 46" stroke="#a7ffde" stroke-opacity=".45" stroke-width="2" fill="none"/>
+</svg>
+<h3>Aurora Gradient</h3>
+<p lang="en">Luminous bands of color bend and overlap like curtains of light in a night sky.</p>
+<p lang="zh-Hans">发光的色带蜿蜒交叠，像夜空中垂下的极光。</p>
+</article>
+<article id="film-grain">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<filter id="v1-grain-noise" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".78" numOctaves="2" seed="9"/>
+<feColorMatrix values="1 1 .5 0 -.75  1 1 .5 0 -.75  1 1 .5 0 -.75  0 0 0 0 1"/>
+</filter>
+</defs>
+<rect width="180" height="100" fill="#d4dede"/>
+<circle cx="62" cy="40" r="24" fill="#fff"/>
+<path d="M0 48Q40 38 92 63T180 63V100H0Z" fill="#91a4a5"/>
+<path d="M0 87C67 84 99 42 180 47V100H0Z" fill="#506163"/>
+<rect width="180" height="100" filter="url(#v1-grain-noise)" opacity=".38"/>
+</svg>
+<h3>Film Grain</h3>
+<p lang="en">Tiny, irregular flecks of light and dark texture even the smooth areas of an image.</p>
+<p lang="zh-Hans">细小而不规则的明暗颗粒散布在画面里，连平滑的区域也带有纹理。</p>
+</article>
+<article id="halftone">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<pattern id="v1-halftone-row" width="120" height="10" patternUnits="userSpaceOnUse">
+<circle cx="5" cy="5" r=".7"/><circle cx="15" cy="5" r="1"/><circle cx="25" cy="5" r="1.4"/><circle cx="35" cy="5" r="1.8"/>
+<circle cx="45" cy="5" r="2.2"/><circle cx="55" cy="5" r="2.6"/><circle cx="65" cy="5" r="3"/><circle cx="75" cy="5" r="3.4"/>
+<circle cx="85" cy="5" r="3.8"/><circle cx="95" cy="5" r="4.2"/><circle cx="105" cy="5" r="4.6"/><circle cx="115" cy="5" r="5"/>
+</pattern>
+</defs>
+<rect width="120" height="70" transform="translate(30 15)" fill="url(#v1-halftone-row)"/>
+</svg>
+<h3>Halftone</h3>
+<p lang="en">On a regular grid, larger ink dots produce darker tones and smaller dots produce lighter ones.</p>
+<p lang="zh-Hans">在间距相同的网点中，墨点越大，印出来的色调越深。</p>
+</article>
+<article id="duotone">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><linearGradient id="v1-duo-sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#925659"/><stop offset="1" stop-color="#ff956e"/></linearGradient></defs>
+<rect width="180" height="100" fill="url(#v1-duo-sky)"/>
+<circle cx="124" cy="36" r="21" fill="#ff956e"/>
+<path d="M0 74 34 38 62 56 83 43 105 55 151 30 180 52V100H0Z" fill="#925659"/>
+<path d="M0 91 47 55 75 24 105 53 125 67 157 49 180 66V100H0Z" fill="#5b374f"/>
+<path d="M75 24 105 53 87 46 84 52 79 40 67 48Z" fill="#ff956e"/>
+<path d="M0 65 32 75 47 70 76 82 90 76 112 79 180 52V100H0Z" fill="#241744"/>
+</svg>
+<h3>Duotone</h3>
+<p lang="en">One ink colors the shadows, another colors the highlights, and their blends fill the midtones.</p>
+<p lang="zh-Hans">暗部和亮部各用一种颜色，中间调由这两种颜色混合而成。</p>
+</article>
+<article id="skeuomorphism">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<linearGradient id="v1-dial-rim" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#91a4a5"/><stop offset=".68" stop-color="#fff"/><stop offset="1" stop-color="#506163"/></linearGradient>
+<linearGradient id="v1-dial-face" x1="0" y1=".1" x2="1" y2=".9"><stop stop-color="#91a4a5"/><stop offset=".37" stop-color="#fff"/><stop offset=".57" stop-color="#d4dede"/><stop offset="1" stop-color="#91a4a5"/></linearGradient>
+</defs>
+<path d="M60 80l4-4m-13-10 5-2m-8-14h6m-3-16 5 2m4-16 4 4m10-13 2 5M90 8v6m16-3-2 5m16 4-4 4m13 10-5 2m8 14h-6m3 16-5-2m-4 16-4-4" fill="none" stroke="#506163" stroke-width="2"/>
+<circle cx="90" cy="52" r="32"/>
+<circle cx="90" cy="50" r="31" fill="url(#v1-dial-rim)" stroke="#506163"/>
+<circle cx="90" cy="50" r="25" fill="url(#v1-dial-face)" stroke="#91a4a5"/>
+<path d="M99 41l10-10" stroke="currentColor" stroke-width="4"/>
+</svg>
+<h3>Skeuomorphism</h3>
+<p lang="en">An interface dial borrows the metallic finish, pointer and scale of a physical knob.</p>
+<p lang="zh-Hans">屏幕上的旋钮模仿实物的金属光泽、指针和刻度。</p>
+</article>
+<article id="flat-design">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M62 31 69 17H98L105 31Z"/>
+<rect x="40" y="28" width="100" height="55" rx="8" fill="#17695f"/>
+<circle cx="84" cy="55" r="21" fill="#fff"/>
+<circle cx="84" cy="55" r="14"/>
+<rect x="115" y="37" width="16" height="8" rx="2" fill="#ffbe58"/>
+</svg>
+<h3>Flat Design</h3>
+<p lang="en">Simple shapes and solid fills describe an object without simulated light or shadow.</p>
+<p lang="zh-Hans">用简洁的形状和纯色色块表现物体，不模拟光照和阴影。</p>
+</article>
+<article id="dark-mode">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect width="180" height="100" fill="#d4dede"/>
+<rect x="18" y="13" width="68" height="74" rx="6" fill="#fff"/>
+<rect x="94" y="13" width="68" height="74" rx="6"/>
+<circle cx="39" cy="34" r="5"/>
+<path d="M39 23v3m0 16v3m-11-11h3m16 0h3m-19-8 2 2m12 12 2 2m0-16-2 2M33 40l-2 2" stroke="currentColor" stroke-width="2"/>
+<path d="M119 24a10 10 0 1 0 8 14 10 10 0 0 1-8-14Z" fill="#fff"/>
+<path d="M30 55h31" stroke="currentColor" stroke-width="5"/>
+<path d="M106 55h31" stroke="#fff" stroke-width="5"/>
+<path d="M30 66h44m-44 8h34" stroke="#506163" stroke-width="3"/>
+<path d="M106 66h44m-44 8h34" stroke="#d4dede" stroke-width="3"/>
+</svg>
+<h3>Dark Mode</h3>
+<p lang="en">The same layout uses dark surfaces and lighter text and icons for contrast.</p>
+<p lang="zh-Hans">布局保持不变，底色换成深色，文字和图标相应调亮。</p>
+</article>
+<article id="isometric">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M90 10 124.64 30 90 50 55.36 30Z" fill="#d4dede"/>
+<path d="M55.36 30 90 50V90L55.36 70Z" fill="#91a4a5"/>
+<path d="M124.64 30 90 50V90L124.64 70Z" fill="#17695f"/>
+<path d="M72.68 20 107.32 40V80M107.32 20 72.68 40V80M55.36 50 90 70 124.64 50" stroke="#fff" stroke-width="1.5" fill="none"/>
+</svg>
+<h3>Isometric</h3>
+<p lang="en">All three axes use the same scale, and parallel edges stay parallel as they recede.</p>
+<p lang="zh-Hans">三个轴向采用相同的比例，平行的边向远处延伸时也不会相交。</p>
+</article>
+<article id="pixel-art">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g transform="translate(45 8) scale(6)" shape-rendering="crispEdges">
+<path d="M6 0h3v1h1v4h1V2h3v5h-1v1h-3v1h2v3h-1v2H4v-2H3V9h2V8H2V7H1V3h3v2h1V1h1Z"/>
+<path d="M6 1h3v5h3V3h1v4H9v2H6V7H2V4h1v2h3Z" fill="#17695f"/>
+<path d="M6 1h2v1H7v3H6ZM2 4h1v2H2Zm10-1h1v2h-1Z" fill="#91a4a5"/>
+<path d="M4 10h7v1H4Zm1 2h5v1H5Z" fill="#e7835c"/>
+</g>
+</svg>
+<h3>Pixel Art</h3>
+<p lang="en">Individual squares form the image, leaving visible stair steps along curved edges.</p>
+<p lang="zh-Hans">一个个方形像素拼成图案，弧形边缘保留清晰的阶梯状轮廓。</p>
+</article>
+<article id="monochrome">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M32 86V70a58 58 0 0 1 116 0v16Z" fill="#c6e5df"/>
+<path d="M43 86V70a47 47 0 0 1 94 0v16Z" fill="#86c4ba"/>
+<path d="M54 86V70a36 36 0 0 1 72 0v16Z" fill="#469f92"/>
+<path d="M65 86V70a25 25 0 0 1 50 0v16Z" fill="#17695f"/>
+<path d="M76 86V70a14 14 0 0 1 28 0v16Z" fill="#093c36"/>
+</svg>
+<h3>Monochrome</h3>
+<p lang="en">Lighter and darker versions of a single hue separate the forms in a composition.</p>
+<p lang="zh-Hans">画面只用一种色相，靠颜色的深浅变化区分不同形体。</p>
+</article>
+<article id="y2k-retro-futurism">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<linearGradient id="v1-y2k-chrome" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#423390"/><stop offset=".35" stop-color="#dcfaff"/><stop offset=".46" stop-color="#fff"/><stop offset=".51" stop-color="#433e86"/><stop offset=".85" stop-color="#aabfff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<radialGradient id="v1-y2k-orb" cx=".35" cy=".25" r=".8"><stop stop-color="#fff"/><stop offset=".38" stop-color="#b2e8ff"/><stop offset=".8" stop-color="#6254c9"/><stop offset="1" stop-color="#ffd6ff"/></radialGradient>
+</defs>
+<rect width="180" height="100" fill="#e4e0ff"/>
+<path d="M0 72h180M0 81h180M0 95h180M72 72l-60 28m72-28-20 28m32-28 20 28m-8-28 60 28" stroke="#b2a7e8" fill="none"/>
+<ellipse cx="90" cy="48" rx="64" ry="15" transform="rotate(-19 90 48)" fill="none" stroke="url(#v1-y2k-chrome)" stroke-width="7"/>
+<circle cx="90" cy="48" r="32" fill="url(#v1-y2k-orb)"/>
+<path d="M26 48a64 15 0 0 0 128 0" transform="rotate(-19 90 48)" fill="none" stroke="url(#v1-y2k-chrome)" stroke-width="7"/>
+<path d="M41 11 44 23 54 26 44 29 41 41 38 29 28 26 38 23ZM139 56l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#fff" stroke="#6452ad"/>
+</svg>
+<h3>Y2K / Retro-futurism</h3>
+<p lang="en">Chrome, glossy bubbles and starbursts recall how the future looked around the year 2000.</p>
+<p lang="zh-Hans">镀铬金属、亮面气泡和星芒，重现千禧年前后人们想象中的未来。</p>
+</article>
+<article id="dot-grid-background">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><pattern id="v1-dot-paper" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="2" r="1.2" fill="#91a4a5"/></pattern></defs>
+<rect width="180" height="100" fill="url(#v1-dot-paper)"/>
+<path d="M58 19H104L122 37V81H58Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+<path d="M104 19V37H122Z" fill="#17695f" stroke="currentColor" stroke-width="2"/>
+<path d="M70 46h29m-29 10h40m-40 10h23" stroke="#506163" stroke-width="3"/>
+</svg>
+<h3>Dot Grid Background</h3>
+<p lang="en">Small dots repeat at regular intervals across the space behind the content.</p>
+<p lang="zh-Hans">小圆点按固定的行距和列距排开，铺在内容背后。</p>
+</article>
+</div>
+</section>
+<section id="light-texture" class="chapter" aria-labelledby="heading-2">
+<h2 id="heading-2"><span lang="en">Light and texture</span><span lang="zh-Hans">光影与质感</span></h2>
+<div class="terms">
+<article id="glow-effect">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<radialGradient id="v2-glow-halo"><stop stop-color="#42ffca" stop-opacity="0"/><stop offset=".3" stop-color="#42ffca" stop-opacity=".08"/><stop offset=".5" stop-color="#42ffca" stop-opacity=".85"/><stop offset=".64" stop-color="#42ffca" stop-opacity=".24"/><stop offset="1" stop-color="#42ffca" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="180" height="100"/>
+<circle cx="90" cy="50" r="48" fill="url(#v2-glow-halo)"/>
+<circle cx="90" cy="50" r="24" fill="none" stroke="#d6fff5" stroke-width="3"/>
+</svg>
+<h3>Glow Effect</h3>
+<p lang="en">A halo follows the outline of a shape and fades into the surrounding space.</p>
+<p lang="zh-Hans">光晕沿着形状的轮廓向外扩散，越往外越淡。</p>
+</article>
+<article id="inner-shadow">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<clipPath id="v2-inner-well"><rect x="39" y="20" width="102" height="60" rx="16"/></clipPath>
+<filter id="v2-inner-soft" x="-25%" y="-40%" width="150%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<g clip-path="url(#v2-inner-well)">
+<rect x="39" y="20" width="102" height="60" fill="#d4dede"/>
+<rect x="40" y="23" width="106" height="62" rx="16" fill="none" stroke="#506163" stroke-width="9" stroke-opacity=".85" filter="url(#v2-inner-soft)"/>
+</g>
+</svg>
+<h3>Inner Shadow</h3>
+<p lang="en">A shadow falls inside the edge, making the surface appear recessed.</p>
+<p lang="zh-Hans">阴影落在轮廓内侧，表面看起来向里凹陷。</p>
+</article>
+<article id="layered-shadows">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<filter id="v2-layers-far" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+<filter id="v2-layers-near"><feGaussianBlur stdDeviation="1.5"/></filter>
+</defs>
+<rect x="49" y="32" width="82" height="51" rx="6" opacity=".28" filter="url(#v2-layers-far)"/>
+<rect x="49" y="21" width="82" height="53" rx="6" opacity=".38" filter="url(#v2-layers-near)"/>
+<rect x="49" y="17" width="82" height="53" rx="6" fill="#fff"/>
+<path d="M90 32 102 44 90 56 78 44Z" fill="#17695f"/>
+</svg>
+<h3>Layered Shadows</h3>
+<p lang="en">A tight shadow close to the edge sits over a broader, softer shadow.</p>
+<p lang="zh-Hans">紧贴边缘的窄阴影下方，还叠着一层范围更大、更柔和的阴影。</p>
+</article>
+<article id="ambient-shadow">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<radialGradient id="v2-ambient-floor"><stop stop-color="#151e20" stop-opacity=".54"/><stop offset=".48" stop-color="#506163" stop-opacity=".22"/><stop offset="1" stop-color="#506163" stop-opacity="0"/></radialGradient>
+<linearGradient id="v2-ambient-body" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#91a4a5"/><stop offset=".38" stop-color="#d4dede"/><stop offset="1" stop-color="#91a4a5"/></linearGradient>
+</defs>
+<ellipse cx="90" cy="74" rx="64" ry="20" fill="url(#v2-ambient-floor)"/>
+<path d="M62 26H118V70a28 9 0 0 1-56 0Z" fill="url(#v2-ambient-body)"/>
+<ellipse cx="90" cy="26" rx="28" ry="9" fill="#fff"/>
+</svg>
+<h3>Ambient Shadow</h3>
+<p lang="en">A diffuse shadow gathers around the base of an object without pointing in one clear direction.</p>
+<p lang="zh-Hans">柔和的阴影聚在物体底部四周，没有明显的投射方向。</p>
+</article>
+<article id="backdrop-blur">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<clipPath id="v2-blur-window"><rect x="53" y="14" width="74" height="72" rx="7"/></clipPath>
+<filter id="v2-blur-lines" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<path d="M22 44 151 18M25 62 154 36M29 80 158 54" stroke="#17695f" stroke-width="9"/>
+<g clip-path="url(#v2-blur-window)">
+<rect x="53" y="14" width="74" height="72" fill="#d4dede"/>
+<path d="M22 44 151 18M25 62 154 36M29 80 158 54" stroke="#17695f" stroke-width="9" filter="url(#v2-blur-lines)"/>
+<rect x="53" y="14" width="74" height="72" fill="#fff" fill-opacity=".38"/>
+</g>
+<text x="90" y="59" text-anchor="middle" font-size="27" font-weight="900">Aa</text>
+</svg>
+<h3>Backdrop Blur</h3>
+<p lang="en">Only the scene behind a panel goes out of focus; the panel’s own text stays sharp.</p>
+<p lang="zh-Hans">只有面板背后的景物变得模糊，面板上的文字依然清晰。</p>
+</article>
+<article id="spotlight-effect">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<radialGradient id="v2-spot-light"><stop stop-color="#fff"/><stop offset=".44" stop-color="#d4dede"/><stop offset="1" stop-color="#91a4a5" stop-opacity="0"/></radialGradient>
+<pattern id="v2-spot-grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 14V0H14" stroke="#506163" stroke-width="1.5" fill="none"/></pattern>
+</defs>
+<rect width="180" height="100"/>
+<circle cx="81" cy="43" r="54" fill="url(#v2-spot-light)"/>
+<rect width="180" height="100" fill="url(#v2-spot-grid)" opacity=".64"/>
+<path d="M81 43 108 58 96 61 103 74 96 78 89 65 81 74Z" stroke="#fff" stroke-width="2"/>
+</svg>
+<h3>Spotlight Effect</h3>
+<p lang="en">A pool of light follows the pointer while the rest of the surface stays dim.</p>
+<p lang="zh-Hans">一小片亮区跟随指针移动，其余区域保持暗淡。</p>
+</article>
+<article id="gradient-border">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><linearGradient id="v2-border-ink" x1="0" y1=".1" x2="1" y2=".9"><stop stop-color="#008975"/><stop offset=".5" stop-color="#5757c8"/><stop offset="1" stop-color="#ed6956"/></linearGradient></defs>
+<rect x="37" y="20" width="106" height="60" rx="14" fill="#fff" stroke="url(#v2-border-ink)" stroke-width="5"/>
+</svg>
+<h3>Gradient Border</h3>
+<p lang="en">The color changes smoothly along an outline while the fill stays uniform.</p>
+<p lang="zh-Hans">色彩沿边框平滑过渡，内部的填色保持一致。</p>
+</article>
+<article id="specular-highlight">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><radialGradient id="v2-specular-body" cx=".31" cy=".26" r=".78"><stop stop-color="#91cfc0"/><stop offset=".48" stop-color="#17695f"/><stop offset=".88" stop-color="#102f32"/><stop offset="1" stop-color="#506163"/></radialGradient></defs>
+<circle cx="90" cy="50" r="37" fill="url(#v2-specular-body)"/>
+<ellipse cx="75" cy="33" rx="11" ry="5" transform="rotate(-39 75 33)" fill="#fff"/>
+<circle cx="67" cy="45" r="2.5" fill="#fff"/>
+</svg>
+<h3>Specular Highlight</h3>
+<p lang="en">A bright patch marks where a glossy surface reflects a light source toward the viewer.</p>
+<p lang="zh-Hans">光滑表面把光源的光反射到眼前，在局部形成明亮的高光。</p>
+</article>
+<article id="chromatic-aberration">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-size="76" font-weight="900" text-anchor="middle">
+<text x="86" y="77" fill="#ec3a44">R</text>
+<text x="94" y="77" fill="#00cde0">R</text>
+<text x="90" y="77">R</text>
+</g>
+</svg>
+<h3>Chromatic Aberration</h3>
+<p lang="en">Slightly misaligned color channels leave colored fringes along high-contrast edges.</p>
+<p lang="zh-Hans">不同颜色的通道略微错开，在明暗反差大的边缘留下彩边。</p>
+</article>
+<article id="liquid-glass">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<clipPath id="v2-liquid-lens"><circle cx="90" cy="50" r="36"/></clipPath>
+<radialGradient id="v2-liquid-edge"><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset=".9" stop-color="#91a4a5" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></radialGradient>
+</defs>
+<path d="M34 15V85M48 15V85M62 15V85M76 15V85M90 15V85M104 15V85M118 15V85M132 15V85M146 15V85" stroke="#17695f" stroke-width="6"/>
+<g clip-path="url(#v2-liquid-lens)">
+<circle cx="90" cy="50" r="36" fill="#f4f6f6"/>
+<path d="M62 27Q53 50 62 73M76 17C63 37 63 63 76 83M90 14V86M104 17C117 37 117 63 104 83M118 27Q127 50 118 73" stroke="#17695f" stroke-width="8" fill="none"/>
+<circle cx="90" cy="50" r="36" fill="url(#v2-liquid-edge)"/>
+</g>
+<circle cx="90" cy="50" r="36" fill="none" stroke="#91a4a5"/>
+<path d="M61 39A31 31 0 0 1 87 19" fill="none" stroke="#fff" stroke-width="3"/>
+</svg>
+<h3>Liquid Glass</h3>
+<p lang="en">A rounded transparent surface bends the view behind it like a lens.</p>
+<p lang="zh-Hans">圆润的透明表面像透镜一样折射光线，让背后的图案弯曲变形。</p>
+</article>
+<article id="drop-shadow">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><filter id="v2-drop-soft"><feGaussianBlur stdDeviation="1.5"/></filter></defs>
+<path d="M96 10 55 52H82L73 82 119 37H91L106 10Z" transform="translate(9 8)" opacity=".32" filter="url(#v2-drop-soft)"/>
+<path d="M96 10 55 52H82L73 82 119 37H91L106 10Z" fill="#17695f"/>
+</svg>
+<h3>Drop Shadow</h3>
+<p lang="en">A single shadow echoes the object’s silhouette at an offset to one side.</p>
+<p lang="zh-Hans">物体向一侧投下单层阴影，阴影的形状与物体轮廓相同。</p>
+</article>
+<article id="vignette">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><radialGradient id="v2-vignette-lens" r=".69"><stop offset=".26" stop-color="#151e20" stop-opacity="0"/><stop offset=".7" stop-color="#151e20" stop-opacity=".44"/><stop offset="1" stop-color="#151e20" stop-opacity=".96"/></radialGradient></defs>
+<rect width="180" height="100" fill="#d4dede"/>
+<circle cx="90" cy="43" r="19" fill="#fff"/>
+<path d="M0 45Q43 68 101 60T180 36V100H0Z" fill="#91a4a5"/>
+<path d="M0 56Q63 59 106 73T180 70V100H0Z" fill="#506163"/>
+<rect width="180" height="100" fill="url(#v2-vignette-lens)"/>
+</svg>
+<h3>Vignette</h3>
+<p lang="en">The image gradually darkens toward the edges, most noticeably in the corners.</p>
+<p lang="zh-Hans">画面从中心向边缘逐渐变暗，四角的变化最明显。</p>
+</article>
+<article id="bloom">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><radialGradient id="v2-bloom-light"><stop offset=".12" stop-color="#fff"/><stop offset=".29" stop-color="#fff5c4" stop-opacity=".84"/><stop offset=".54" stop-color="#ffdc9a" stop-opacity=".32"/><stop offset="1" stop-color="#ffdc9a" stop-opacity="0"/></radialGradient></defs>
+<rect width="180" height="100" fill="#506163"/>
+<circle cx="98" cy="49" r="14" fill="#fff"/>
+<path d="M0 56 40 34 76 50 99 54 131 43 151 27 180 40V100H0Z"/>
+<circle cx="98" cy="49" r="50" fill="url(#v2-bloom-light)"/>
+<path d="M0 64 38 74 85 81 143 66 180 62V100H0Z" opacity=".8"/>
+</svg>
+<h3>Bloom</h3>
+<p lang="en">The brightest parts of an image spill soft light over nearby details.</p>
+<p lang="zh-Hans">画面中最亮的区域向外溢出柔光，盖住附近的部分细节。</p>
+</article>
+<article id="bokeh-depth-of-field">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><filter id="v2-bokeh-soft" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+<rect width="180" height="100" fill="#506163"/>
+<g filter="url(#v2-bokeh-soft)" fill="#d4dede">
+<circle cx="19" cy="64" r="25" opacity=".55"/><circle cx="49" cy="29" r="17" opacity=".82"/><circle cx="74" cy="47" r="24" opacity=".38"/>
+<circle cx="115" cy="8" r="29" opacity=".4"/><circle cx="151" cy="47" r="23" opacity=".78"/><circle cx="129" cy="74" r="15" opacity=".55"/>
+</g>
+<path d="M78 100Q83 56 105 23" fill="none" stroke="currentColor" stroke-width="3"/>
+<path d="M98 35Q95 16 119 10 117 32 98 35ZM91 51Q68 42 73 20 93 29 91 51ZM85 67Q96 42 122 49 112 69 85 67ZM81 83Q56 82 49 59 75 58 81 83Z"/>
+</svg>
+<h3>Bokeh / Depth of Field</h3>
+<p lang="en">The subject stays in focus while distant points of light spread into soft discs.</p>
+<p lang="zh-Hans">主体清晰，焦点之外的远处灯光虚化成柔和的光斑。</p>
+</article>
+<article id="shimmer">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><linearGradient id="v2-shimmer-band" gradientUnits="userSpaceOnUse" x1="66" y1="46" x2="114" y2="66"><stop stop-color="#17695f"/><stop offset=".33" stop-color="#75b4a9"/><stop offset=".5" stop-color="#fff"/><stop offset=".67" stop-color="#75b4a9"/><stop offset="1" stop-color="#17695f"/></linearGradient></defs>
+<rect x="27" y="30" width="126" height="51" rx="8" fill="url(#v2-shimmer-band)"/>
+<path d="M65 17h50m-7-6 7 6-7 6" stroke="currentColor" stroke-width="2" fill="none"/>
+</svg>
+<h3>Shimmer</h3>
+<p lang="en">A narrow band of light sweeps across a surface, briefly brightening each part it crosses.</p>
+<p lang="zh-Hans">一条窄窄的光带扫过表面，经过之处短暂变亮。</p>
+</article>
+<article id="emboss-deboss">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect width="180" height="100" fill="#d4dede"/>
+<g transform="translate(54 50)">
+<path d="M-8-24H8V-8H24V8H8V24H-8V8H-24V-8H-8Z" transform="translate(-2 -2)" fill="#fff"/>
+<path d="M-8-24H8V-8H24V8H8V24H-8V8H-24V-8H-8Z" transform="translate(2 2)" fill="#91a4a5"/>
+<path d="M-8-24H8V-8H24V8H8V24H-8V8H-24V-8H-8Z" fill="#d4dede"/>
+</g>
+<g transform="translate(126 50)">
+<path d="M-8-24H8V-8H24V8H8V24H-8V8H-24V-8H-8Z" transform="translate(-2 -2)" fill="#91a4a5"/>
+<path d="M-8-24H8V-8H24V8H8V24H-8V8H-24V-8H-8Z" transform="translate(2 2)" fill="#fff"/>
+<path d="M-8-24H8V-8H24V8H8V24H-8V8H-24V-8H-8Z" fill="#d4dede"/>
+</g>
+</svg>
+<h3>Emboss / Deboss</h3>
+<p lang="en">An embossed mark rises above the surface; a debossed mark presses into it.</p>
+<p lang="zh-Hans">压凸让图案高出表面，压凹则让图案陷入表面。</p>
+</article>
+<article id="reflection">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><linearGradient id="v2-reflection-fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f4f6f6" stop-opacity="0"/><stop offset="1" stop-color="#f4f6f6"/></linearGradient></defs>
+<path d="M88 10V43H57Z" fill="#17695f"/>
+<path d="M93 19 116 43H93ZM50 47H130L119 55H61Z"/>
+<g transform="translate(0 112) scale(1 -1)" opacity=".52">
+<path d="M88 10V43H57Z" fill="#17695f"/>
+<path d="M93 19 116 43H93ZM50 47H130L119 55H61Z"/>
+</g>
+<rect y="56" width="180" height="44" fill="url(#v2-reflection-fade)"/>
+<path d="M27 56H153" stroke="#91a4a5"/>
+</svg>
+<h3>Reflection</h3>
+<p lang="en">A mirrored image appears below the object and fades with distance from the surface.</p>
+<p lang="zh-Hans">物体下方出现上下翻转的倒影，离交界处越远，倒影越淡。</p>
+</article>
+</div>
+</section>
+<section id="animation" class="chapter" aria-labelledby="heading-3">
+<h2 id="heading-3"><span lang="en">Animation</span><span lang="zh-Hans">动画效果</span></h2>
+<div class="terms">
+<article id="staggered-animation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M30 23V80M62 43V80M94 63V80" stroke="#91a4a5" stroke-width="2" stroke-dasharray="2 5"/>
+<path d="M30 22H82M62 42H114M94 62H146" stroke="currentColor" stroke-width="8"/>
+<path d="M26 81H154L148 75M154 81L148 87" fill="none" stroke="#506163" stroke-width="2"/>
+</svg>
+<h3>Staggered Animation</h3>
+<p lang="en">Each item starts the same motion a beat after the previous one.</p>
+<p lang="zh-Hans">一组元素错开起始时间，依次做出相同的动作。</p>
+</article>
+<article id="spring-animation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M18 42H162" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="M21 80C38 80 38 16 55 16S72 58 87 58S100 34 113 34S124 46 135 46S144 42 157 42" fill="none" stroke="currentColor" stroke-width="3"/>
+<circle cx="157" cy="42" r="5" fill="#17695f"/>
+</svg>
+<h3>Spring Animation</h3>
+<p lang="en">A spring pulls an object toward a target while damping gradually settles the bounce.</p>
+<p lang="zh-Hans">弹力把物体拉向目标，阻尼让振幅逐渐减小。</p>
+</article>
+<article id="easing">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="none" stroke-width="2">
+<path d="M30 18V78H154" stroke="#91a4a5"/>
+<path d="M30 78L150 22" stroke="#91a4a5" stroke-dasharray="3 5"/>
+<path d="M30 78C90 78 90 22 150 22" stroke="currentColor" stroke-width="3"/>
+</g>
+<g fill="#17695f"><circle cx="30" cy="78" r="4"/><circle cx="60" cy="72" r="4"/><circle cx="90" cy="50" r="4"/><circle cx="120" cy="28" r="4"/><circle cx="150" cy="22" r="4"/></g>
+</svg>
+<h3>Easing</h3>
+<p lang="en">An easing curve sets the pace of a change, such as a slow start and finish.</p>
+<p lang="zh-Hans">缓动曲线控制变化的快慢，例如两头慢、中间快。</p>
+</article>
+<article id="fade-in">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="17" y="21" width="36" height="36" rx="6" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="3 5"/>
+<rect x="72" y="21" width="36" height="36" rx="6" opacity=".5"/>
+<rect x="127" y="21" width="36" height="36" rx="6"/>
+<g text-anchor="middle" font-weight="700"><text x="35" y="79">0%</text><text x="90" y="79">50%</text><text x="145" y="79">100%</text></g>
+</svg>
+<h3>Fade In</h3>
+<p lang="en">Opacity rises from zero until the element comes into view.</p>
+<p lang="zh-Hans">元素从完全透明逐渐显现。</p>
+</article>
+<article id="slide-in">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="73" y="17" width="87" height="66" rx="5" fill="#fff" stroke="#91a4a5" stroke-width="2"/>
+<rect x="17" y="33" width="40" height="34" rx="4" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="3 5"/>
+<rect x="62" y="33" width="40" height="34" rx="4" fill="#d4dede"/>
+<rect x="108" y="33" width="40" height="34" rx="4"/>
+<path d="M37 50H94L87 43M94 50L87 57" fill="none" stroke="#17695f" stroke-width="2"/>
+</svg>
+<h3>Slide In</h3>
+<p lang="en">An element moves into view from beyond an edge.</p>
+<p lang="zh-Hans">元素从画面边缘外滑入视野。</p>
+</article>
+<article id="scale-animation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="24" y="42" width="16" height="16" rx="2"/>
+<rect x="75" y="35" width="30" height="30" rx="4"/>
+<rect x="123" y="27" width="46" height="46" rx="6"/>
+<path d="M53 50H65L60 45M65 50L60 55M110 50H119L114 45M119 50L114 55" stroke="#506163" stroke-width="2" fill="none"/>
+<g fill="#fff"><circle cx="32" cy="50" r="2.5"/><circle cx="90" cy="50" r="2.5"/><circle cx="146" cy="50" r="2.5"/></g>
+</svg>
+<h3>Scale Animation</h3>
+<p lang="en">An element grows or shrinks around an anchor point.</p>
+<p lang="zh-Hans">元素围绕锚点放大或缩小。</p>
+</article>
+<article id="morphing">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<circle cx="33" cy="50" r="18"/>
+<path d="M90 31C99 31 112 54 108 61S72 68 70 59C68 52 81 31 90 31Z"/>
+<path d="M147 29L169 67H125Z"/>
+<path d="M56 50H65L60 45M65 50L60 55M115 50H124L119 45M124 50L119 55" fill="none" stroke="#506163" stroke-width="2"/>
+</svg>
+<h3>Morphing</h3>
+<p lang="en">The outline of one shape gradually takes the form of another.</p>
+<p lang="zh-Hans">轮廓连续变化，一个形状逐渐变成另一个。</p>
+</article>
+<article id="shared-element-transition">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#fff" stroke="#91a4a5" stroke-width="2"><rect x="17" y="14" width="60" height="72" rx="5"/><rect x="103" y="14" width="60" height="72" rx="5"/></g>
+<path d="M26 25H56M26 65H66M26 73H52M111 64H151M111 72H137" stroke="#d4dede" stroke-width="4"/>
+<path d="M54 41H68M54 48H63" stroke="#506163" stroke-width="3"/>
+<g transform="translate(25 36)"><rect width="22" height="16" rx="2"/><circle cx="6" cy="5" r="2" fill="#fff"/><path d="M3 13L9 8L12 10L16 6L20 13Z" fill="#d4dede"/></g>
+<g transform="translate(111 22) scale(2)"><rect width="22" height="16" rx="2"/><circle cx="6" cy="5" r="2" fill="#fff"/><path d="M3 13L9 8L12 10L16 6L20 13Z" fill="#d4dede"/></g>
+<path d="M83 44H97L91 38M97 44L91 50" fill="none" stroke="#17695f" stroke-width="2"/>
+</svg>
+<h3>Shared Element Transition</h3>
+<p lang="en">The same item stays in view as it moves from a list into a detail page.</p>
+<p lang="zh-Hans">从列表切换到详情页时，同一元素始终可见，连贯地移到新位置。</p>
+</article>
+<article id="flip-animation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M27 23V57M69 23V57M111 23V57M153 23V57" stroke="#d4dede" stroke-width="22"/>
+<circle cx="27" cy="23" r="7"/><circle cx="69" cy="57" r="7"/><circle cx="111" cy="23" r="7"/><circle cx="153" cy="57" r="7"/>
+<g stroke="#506163" fill="none" stroke-width="2" stroke-dasharray="2 4"><circle cx="111" cy="57" r="7"/><circle cx="153" cy="23" r="7"/></g>
+<path d="M111 46V34L106 39M111 34L116 39M153 34V46L148 41M153 46L158 41" fill="none" stroke="#17695f" stroke-width="2"/>
+<g text-anchor="middle" font-weight="700"><text x="27" y="86">F</text><text x="69" y="86">L</text><text x="111" y="86">I</text><text x="153" y="86">P</text></g>
+</svg>
+<h3>FLIP Animation</h3>
+<p lang="en">Measure the first and last layouts, invert the change, then animate the transform away.</p>
+<p lang="zh-Hans">记录布局变化前后的尺寸和位置，反向变换还原初态，再让变换逐渐归零。</p>
+</article>
+<article id="overshoot">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M111 14V86" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 5"/>
+<circle cx="24" cy="35" r="9" fill="#d4dede"/>
+<path d="M37 35H137C162 35 162 65 137 65H124M78 29L84 35L78 41M130 59L124 65L130 71" fill="none" stroke="#17695f" stroke-width="2"/>
+<circle cx="111" cy="65" r="10"/>
+</svg>
+<h3>Overshoot</h3>
+<p lang="en">An object passes its destination briefly, then moves back to land on it.</p>
+<p lang="zh-Hans">物体稍稍越过目标，再回到目标位置。</p>
+</article>
+<article id="hitstop">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M48 31V69M102 31V69M156 31V69" stroke="#506163" stroke-width="6"/>
+<circle cx="25" cy="50" r="9"/><circle cx="90" cy="50" r="9"/><circle cx="144" cy="50" r="9"/>
+<path d="M59 50H72L67 45M72 50L67 55" fill="none" stroke="#91a4a5" stroke-width="2"/>
+<path d="M116 44V56M123 44V56" stroke="currentColor" stroke-width="4"/>
+<path d="M96 37L91 29M96 63L91 71M150 37L145 29M150 63L145 71" stroke="#17695f" stroke-width="2"/>
+</svg>
+<h3>Hitstop</h3>
+<p lang="en">At the moment of contact, the action freezes for a few frames.</p>
+<p lang="zh-Hans">碰撞瞬间，动作定格几帧后再继续。</p>
+</article>
+<article id="impact-frame">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#d4dede"><rect x="12" y="25" width="46" height="50" rx="3"/><rect x="122" y="25" width="46" height="50" rx="3"/></g>
+<circle cx="25" cy="50" r="8"/><circle cx="45" cy="50" r="8"/><circle cx="132" cy="54" r="8"/><circle cx="158" cy="46" r="8"/>
+<rect x="67" y="25" width="46" height="50" rx="3"/>
+<path d="M90 27L94 43L107 35L99 48L113 53L97 55L100 69L89 58L78 70L83 55L67 50L82 46L76 35L87 42Z" fill="#fff"/>
+<path d="M142 42L140 36M148 58L150 64" stroke="#506163" stroke-width="2"/>
+</svg>
+<h3>Impact Frame</h3>
+<p lang="en">A single high-contrast image marks the instant two objects collide.</p>
+<p lang="zh-Hans">两个物体碰撞时，画面中插入一帧明暗反差强烈的图像。</p>
+</article>
+<article id="squash-and-stretch">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M18 81H162" stroke="#91a4a5" stroke-width="2"/>
+<circle cx="34" cy="25" r="11"/><ellipse cx="85" cy="46" rx="7" ry="18"/><ellipse cx="139" cy="74" rx="21" ry="6"/>
+<path d="M51 28L68 37L65 29M68 37L59 39M101 51L116 62L114 54M116 62L108 63" stroke="#17695f" stroke-width="2" fill="none"/>
+</svg>
+<h3>Squash and Stretch</h3>
+<p lang="en">A ball lengthens in flight and flattens on landing while keeping roughly the same volume.</p>
+<p lang="zh-Hans">球下落时拉长，触地时压扁，体积基本不变。</p>
+</article>
+<article id="anticipation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<circle cx="84" cy="32" r="10" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="3 4"/>
+<path d="M69 32H44C21 32 21 66 44 66H130M57 26L51 32L57 38M124 60L130 66L124 72" stroke="#17695f" stroke-width="2" fill="none"/>
+<circle cx="27" cy="49" r="8" fill="#506163"/><circle cx="149" cy="66" r="12"/>
+</svg>
+<h3>Anticipation</h3>
+<p lang="en">A small movement sets up a larger one, like pulling back before a leap.</p>
+<p lang="zh-Hans">大动作之前先有一个小动作做准备，例如起跳前先下蹲。</p>
+</article>
+<article id="motion-blur">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><linearGradient id="v3-blur"><stop stop-color="#151e20" stop-opacity="0"/><stop offset=".65" stop-color="#151e20" stop-opacity=".35"/><stop offset=".93" stop-color="#151e20"/></linearGradient></defs>
+<path d="M42 28H132A22 22 0 0 1 132 72H42Z" fill="url(#v3-blur)"/>
+<path d="M19 41H132V59H19Z" fill="url(#v3-blur)"/>
+<path d="M32 34H127M32 66H127M13 50H127" stroke="url(#v3-blur)" stroke-width="3"/>
+</svg>
+<h3>Motion Blur</h3>
+<p lang="en">Fast motion smears an object’s edges along its direction of travel.</p>
+<p lang="zh-Hans">快速移动时，物体轮廓沿运动方向拖出模糊的影子。</p>
+</article>
+<article id="page-transition">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="13" y="26" width="44" height="56" rx="3"/><path d="M68 26H90V82H68Z"/>
+<path d="M90 26H112V82H90Z" fill="#d4dede"/><rect x="123" y="26" width="44" height="56" rx="3" fill="#d4dede"/>
+<circle cx="35" cy="46" r="10" fill="#fff"/><path d="M68 36A10 10 0 0 1 68 56Z" fill="#fff"/>
+<path d="M22 65H48M22 72H39M68 65H81M68 72H72" stroke="#fff" stroke-width="3"/>
+<path d="M102 36H112V56H102ZM135 36H155V56H135Z" fill="#17695f"/>
+<path d="M99 65H112M99 72H112M132 65H158M132 72H149" stroke="currentColor" stroke-width="3"/>
+<path d="M108 15H72L78 9M72 15L78 21" fill="none" stroke="#506163" stroke-width="2"/>
+</svg>
+<h3>Page Transition</h3>
+<p lang="en">The entire view changes as one page gives way to the next.</p>
+<p lang="zh-Hans">切换页面时，整个视图一起过渡，例如旧页滑出、新页滑入。</p>
+</article>
+<article id="crossfade">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#fff"><rect x="12" y="27" width="46" height="46" rx="3"/><rect x="67" y="27" width="46" height="46" rx="3"/><rect x="122" y="27" width="46" height="46" rx="3"/></g>
+<path d="M12 67L25 44L33 55L41 39L58 67V73H12Z"/><circle cx="24" cy="37" r="4"/>
+<g opacity=".5"><path d="M67 67L80 44L88 55L96 39L113 67V73H67Z"/><circle cx="79" cy="37" r="4"/></g>
+<g fill="#17695f"><path d="M67 27H113V73H67ZM81 50A9 9 0 1 0 99 50A9 9 0 1 0 81 50Z" fill-rule="evenodd" opacity=".5"/><path d="M122 27H168V73H122ZM136 50A9 9 0 1 0 154 50A9 9 0 1 0 136 50Z" fill-rule="evenodd"/></g>
+</svg>
+<h3>Crossfade</h3>
+<p lang="en">One image fades out while another fades in at the same spot.</p>
+<p lang="zh-Hans">在同一位置上，旧图逐渐淡出，新图同时淡入。</p>
+</article>
+<article id="line-drawing">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g stroke-width="3" fill="none">
+<path d="M34 70C32 67 13 55 13 42C13 30 26 25 34 36C42 25 55 30 55 42C55 55 36 67 34 70ZM90 70C88 67 69 55 69 42C69 30 82 25 90 36C98 25 111 30 111 42C111 55 92 67 90 70Z" stroke="#d4dede"/>
+<path d="M34 70C32 67 13 55 13 42M90 70C88 67 69 55 69 42C69 30 82 25 90 36C98 25 111 30 111 42M146 70C144 67 125 55 125 42C125 30 138 25 146 36C154 25 167 30 167 42C167 55 148 67 146 70Z" stroke="currentColor"/>
+</g>
+<g fill="#17695f"><circle cx="13" cy="42" r="4"/><circle cx="111" cy="42" r="4"/><circle cx="146" cy="70" r="4"/></g>
+</svg>
+<h3>Line Drawing</h3>
+<p lang="en">A stroke appears progressively from one end of a path to the other.</p>
+<p lang="zh-Hans">描边沿着路径从起点逐步延伸到终点。</p>
+</article>
+<article id="screen-shake">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g stroke="#91a4a5" stroke-width="2" fill="none"><rect x="35" y="15" width="94" height="58" rx="3"/><rect x="51" y="27" width="94" height="58" rx="3"/></g>
+<rect x="43" y="21" width="94" height="58" rx="3" stroke="currentColor" stroke-width="2" fill="#fff"/>
+<circle cx="70" cy="39" r="7" fill="#17695f"/><path d="M51 70L72 50L81 59L102 35L129 70Z"/>
+<path d="M23 34L15 46L25 53L17 65M163 34L155 46L165 53L157 65" fill="none" stroke="#506163" stroke-width="2"/>
+</svg>
+<h3>Screen Shake</h3>
+<p lang="en">The whole view shifts back and forth in a brief jolt.</p>
+<p lang="zh-Hans">整个视图在短时间内来回错位，呈现震动感。</p>
+</article>
+<article id="confetti">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M44 85L54 52L78 73Z"/><path d="M50 66L63 78" stroke="#fff" stroke-width="3"/>
+<path d="M68 52Q86 7 121 27Q140 38 142 64M80 61Q104 42 112 69" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="3 6"/>
+<path d="M40 37L45 31M63 25L61 18M108 39L112 34M139 69L145 74M115 81L112 76" stroke="#17695f" stroke-width="5"/>
+<path d="M83 23L88 17M126 20L132 22M150 42L155 37M94 65L89 69" stroke="currentColor" stroke-width="4"/>
+<circle cx="27" cy="60" r="3" fill="#91a4a5"/><circle cx="89" cy="42" r="3"/><circle cx="124" cy="55" r="3" fill="#17695f"/>
+</svg>
+<h3>Confetti</h3>
+<p lang="en">Small paper shapes fan out in a burst, then tumble down.</p>
+<p lang="zh-Hans">碎纸片向四周迸开，再翻转着飘落。</p>
+</article>
+<article id="card-flip">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="17" y="22" width="38" height="56" rx="4" fill="#fff" stroke="currentColor" stroke-width="2"/>
+<path d="M36 36L46 50L36 64L26 50Z"/>
+<path d="M87 20L94 26V74L87 80Z" fill="#506163"/>
+<path d="M62 48Q70 35 81 43L74 44M81 43L78 36M99 57Q110 65 118 52L111 54M118 52L120 59" stroke="#17695f" stroke-width="2" fill="none"/>
+<rect x="125" y="22" width="38" height="56" rx="4"/>
+<rect x="131" y="28" width="26" height="44" rx="2" stroke="#fff" stroke-width="2" fill="none"/>
+<circle cx="144" cy="50" r="6" fill="#fff"/>
+</svg>
+<h3>Card Flip</h3>
+<p lang="en">A card turns edge-on before its reverse side comes into view.</p>
+<p lang="zh-Hans">卡片绕轴翻转，先转到侧面，再露出背面。</p>
+</article>
+<article id="pulse">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="none" stroke="#17695f" stroke-width="3">
+<circle cx="34" cy="50" r="10"/><circle cx="90" cy="50" r="17" opacity=".55"/><circle cx="146" cy="50" r="24" opacity=".2"/><circle cx="146" cy="50" r="10"/>
+</g>
+<circle cx="34" cy="50" r="5"/><circle cx="90" cy="50" r="5"/><circle cx="146" cy="50" r="5"/>
+<path d="M53 50H65L60 45M65 50L60 55M111 50H119L114 45M119 50L114 55" fill="none" stroke="#506163" stroke-width="2"/>
+</svg>
+<h3>Pulse</h3>
+<p lang="en">A visual beat repeats, like a halo growing and fading around a dot.</p>
+<p lang="zh-Hans">动效有节奏地重复，例如圆点外的光环一圈圈扩散、淡去。</p>
+</article>
+<article id="knockback">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M15 37H27M20 44H29" stroke="#91a4a5" stroke-width="2"/>
+<circle cx="37" cy="40" r="7"/><path d="M50 33L44 24M53 31V19M50 47L44 56M53 49V61" stroke="#17695f" stroke-width="2"/>
+<rect x="58" y="26" width="28" height="28" rx="3" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 4"/>
+<path d="M93 40H121L114 33M121 40L114 47" stroke="currentColor" fill="none" stroke-width="3"/>
+<rect x="129" y="26" width="28" height="28" rx="3"/>
+<path d="M143 62C143 86 72 86 72 62L66 68M72 62L78 68" stroke="#506163" fill="none" stroke-width="2"/>
+</svg>
+<h3>Knockback</h3>
+<p lang="en">A hit shoves the target away before it recovers.</p>
+<p lang="zh-Hans">目标受击后被推开一段距离，再回到原位。</p>
+</article>
+<article id="invincibility-frames">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<circle cx="34" cy="42" r="12"/><circle cx="90" cy="42" r="12"/>
+<path d="M78 23L80 34L69 31L75 40L63 46L77 47L74 57L86 48L83 39L89 32L82 33Z" fill="#17695f" stroke="#fff" stroke-width="1.5"/>
+<path d="M146 20L163 27V41Q163 54 146 63Q129 54 129 41V27Z" fill="#d4dede" stroke="#17695f" stroke-width="2"/>
+<circle cx="146" cy="41" r="9"/>
+<path d="M116 39H124M120 29L125 34M120 49L125 44" stroke="#17695f" stroke-width="2"/>
+<path d="M15 73H53M71 73H109M127 73H165" stroke="#d4dede" stroke-width="6"/>
+<path d="M15 73H53M71 73H95M127 73H151" stroke="currentColor" stroke-width="6"/>
+</svg>
+<h3>Invincibility Frames</h3>
+<p lang="en">For a few frames after a hit, further hits do no damage.</p>
+<p lang="zh-Hans">受击后的短暂几帧内，再被击中也不会受到伤害。</p>
+</article>
+<article id="juice">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M90 19V81" stroke="#d4dede" stroke-width="2"/>
+<ellipse cx="45" cy="70" rx="16" ry="3" fill="#d4dede"/><ellipse cx="134" cy="75" rx="12" ry="3" fill="#91a4a5"/>
+<circle cx="45" cy="52" r="15"/><path d="M45 45L50 52L45 59L40 52Z" fill="#fff"/>
+<circle cx="134" cy="43" r="24" fill="none" stroke="#d4dede" stroke-width="2"/><ellipse cx="134" cy="43" rx="17" ry="20" fill="#17695f"/>
+<path d="M134 33L141 43L134 53L127 43Z" fill="#fff"/>
+<path d="M104 43H98M113 22L108 17M155 22L160 17M159 60L165 64M110 60L105 65M126 64V69M142 64V69" stroke="currentColor" stroke-width="2"/>
+<path d="M161 30L164 37L171 40L164 43L161 50L158 43L151 40L158 37Z"/>
+</svg>
+<h3>Juice</h3>
+<p lang="en">A simple action gets extra feedback such as a bounce, a flash or a spray of sparks.</p>
+<p lang="zh-Hans">给简单动作叠加弹跳、闪光或火花飞溅等反馈。</p>
+</article>
+</div>
+</section>
+<section id="cursor-interaction" class="chapter" aria-labelledby="heading-4">
+<h2 id="heading-4"><span lang="en">Cursor interaction</span><span lang="zh-Hans">指针交互</span></h2>
+<div class="terms">
+<article id="magnetic-button">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="22" y="32" width="74" height="36" rx="18" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="M30 50H48L42 44M48 50L42 56" fill="none" stroke="#17695f" stroke-width="2"/>
+<rect x="55" y="32" width="74" height="36" rx="18"/>
+<path d="M80 50H104" stroke="#fff" stroke-width="4"/>
+<path d="M137 46L138 66L143 61L147 69L151 67L147 59H154Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Magnetic Button</h3>
+<p lang="en">A button shifts toward the pointer as it approaches.</p>
+<p lang="zh-Hans">指针靠近时，按钮会朝指针方向偏移。</p>
+</article>
+<article id="3d-tilt">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="47" y="21" width="87" height="58" rx="3" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="M39 17L129 33V71L39 88Z" fill="#91a4a5"/>
+<path d="M39 12L129 29V67L39 83Z"/>
+<path d="M52 29L79 32V57L52 59Z" fill="#d4dede"/>
+<path d="M88 39L117 41M88 47H108" stroke="#fff" stroke-width="3"/>
+<path d="M121 57L122 77L127 72L131 80L135 78L131 70H138Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>3D Tilt</h3>
+<p lang="en">A surface tilts in perspective as the pointer moves across it.</p>
+<p lang="zh-Hans">指针在表面移动时，表面随之倾斜，呈现近大远小的透视效果。</p>
+</article>
+<article id="hover-reveal">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#d4dede"><rect x="14" y="23" width="60" height="54" rx="3"/><rect x="106" y="23" width="60" height="54" rx="3"/></g>
+<g fill="#91a4a5"><circle cx="29" cy="37" r="6"/><circle cx="121" cy="37" r="6"/><path d="M14 70L34 49L41 56L55 37L74 61V77H14ZM106 70L126 49L133 56L147 37L166 61V77H106Z"/></g>
+<path d="M82 50H98L92 44M98 50L92 56" fill="none" stroke="#506163" stroke-width="2"/>
+<path d="M106 53H166V77H106Z"/>
+<path d="M114 61H137M114 69H128" stroke="#fff" stroke-width="3"/>
+<path d="M143 48L144 68L149 63L153 71L157 69L153 61H160Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Hover Reveal</h3>
+<p lang="en">Moving the pointer over an item exposes hidden content.</p>
+<p lang="zh-Hans">指针移到元素上时，原先隐藏的内容随之出现。</p>
+</article>
+<article id="hover-lift">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="48" y="33" width="86" height="50" rx="4" fill="#d4dede"/>
+<rect x="48" y="17" width="86" height="50" rx="4"/>
+<path d="M61 32H109M61 42H94" stroke="#fff" stroke-width="4"/>
+<path d="M33 69V31L26 38M33 31L40 38" fill="none" stroke="#17695f" stroke-width="2"/>
+<path d="M118 52L119 72L124 67L128 75L132 73L128 65H135Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Hover Lift</h3>
+<p lang="en">An item rises slightly from its resting position when the pointer enters.</p>
+<p lang="zh-Hans">指针移入时，元素从原位略微向上抬起。</p>
+</article>
+<article id="cursor-trail">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M22 39L23 59L28 54L32 62L36 60L32 52H39Z" opacity=".1"/>
+<path d="M44 52L45 72L50 67L54 75L58 73L54 65H61Z" opacity=".22"/>
+<path d="M68 54L69 74L74 69L78 77L82 75L78 67H85Z" opacity=".35"/>
+<path d="M92 44L93 64L98 59L102 67L106 65L102 57H109Z" opacity=".5"/>
+<path d="M115 30L116 50L121 45L125 53L129 51L125 43H132Z" opacity=".7"/>
+<path d="M139 22L140 42L145 37L149 45L153 43L149 35H156Z"/>
+</svg>
+<h3>Cursor Trail</h3>
+<p lang="en">Fading copies of the pointer trace its recent path.</p>
+<p lang="zh-Hans">一串逐渐淡去的指针残影标出刚刚经过的路径。</p>
+</article>
+<article id="custom-cursor">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M24 38L25 58L30 53L34 61L38 59L34 51H41Z"/>
+<path d="M50 50H77L71 44M77 50L71 56" fill="none" stroke="#506163" stroke-width="2"/>
+<rect x="86" y="19" width="72" height="62" rx="4" fill="#d4dede"/>
+<circle cx="122" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M100 50H113M131 50H144M122 28V41M122 59V72" stroke="currentColor" stroke-width="2"/>
+<circle cx="122" cy="50" r="3" fill="#17695f"/>
+</svg>
+<h3>Custom Cursor</h3>
+<p lang="en">The pointer takes a different shape over a particular area or tool.</p>
+<p lang="zh-Hans">进入特定区域或切换工具时，指针换成相应的图形。</p>
+</article>
+<article id="image-magnifier">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><clipPath id="v4-lens"><circle cx="107" cy="46" r="29"/></clipPath></defs>
+<rect x="24" y="19" width="132" height="62" rx="3" fill="#d4dede"/>
+<circle cx="99" cy="40" r="5" fill="#17695f"/>
+<path d="M24 68L52 36L84 65L96 53L107 64L119 42L156 76V81H24Z" fill="#506163"/>
+<g clip-path="url(#v4-lens)">
+<circle cx="107" cy="46" r="29" fill="#fff"/>
+<g transform="translate(-107 -46) scale(2)"><circle cx="99" cy="40" r="5" fill="#17695f"/><path d="M24 68L52 36L84 65L96 53L107 64L119 42L156 76V81H24Z" fill="#506163"/></g>
+</g>
+<circle cx="107" cy="46" r="29" stroke="currentColor" stroke-width="3" fill="none"/>
+<path d="M124 61L125 81L130 76L134 84L138 82L134 74H141Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Image Magnifier</h3>
+<p lang="en">A lens follows the pointer and enlarges just the part of the image beneath it.</p>
+<p lang="zh-Hans">放大镜随指针移动，只放大镜片下的局部图像。</p>
+</article>
+<article id="ripple-effect">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="none" stroke="#17695f" stroke-width="2">
+<circle cx="83" cy="49" r="35" opacity=".25"/><circle cx="83" cy="49" r="23" opacity=".55"/><circle cx="83" cy="49" r="11"/>
+</g>
+<circle cx="83" cy="49" r="3"/>
+<path d="M83 49L84 69L89 64L93 72L97 70L93 62H100Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Ripple Effect</h3>
+<p lang="en">A click sends a widening ring out from the contact point.</p>
+<p lang="zh-Hans">点击时，圆环从落点向外扩散。</p>
+</article>
+<article id="particle-trail">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#91a4a5"><circle cx="23" cy="41" r="2"/><circle cx="41" cy="48" r="2"/><circle cx="33" cy="62" r="2"/><circle cx="58" cy="69" r="3"/><circle cx="76" cy="78" r="2"/><circle cx="109" cy="65" r="2"/></g>
+<g fill="#17695f"><circle cx="61" cy="51" r="3"/><circle cx="97" cy="54" r="4"/><circle cx="116" cy="39" r="3"/><circle cx="131" cy="33" r="4"/></g>
+<path d="M43 67L52 64M75 61L84 57M112 51L121 46" stroke="#506163" stroke-width="3"/>
+<path d="M88 62L90 67L95 69L90 71L88 76L86 71L81 69L86 67ZM107 23L109 30L116 32L109 34L107 41L105 34L98 32L105 30Z"/>
+<path d="M142 22L143 42L148 37L152 45L156 43L152 35H159Z"/>
+</svg>
+<h3>Particle Trail</h3>
+<p lang="en">Tiny shapes scatter from the moving pointer and fade behind it.</p>
+<p lang="zh-Hans">指针移动时撒出细小粒子，在身后逐渐消散。</p>
+</article>
+<article id="cursor-following-gradient">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs>
+<radialGradient id="v4-gradient-left" cx="30%" cy="68%" r="65%"><stop stop-color="#d4dede"/><stop offset=".5" stop-color="#17695f"/><stop offset="1" stop-color="#151e20"/></radialGradient>
+<radialGradient id="v4-gradient-right" cx="65%" cy="32%" r="65%"><stop stop-color="#d4dede"/><stop offset=".5" stop-color="#17695f"/><stop offset="1" stop-color="#151e20"/></radialGradient>
+</defs>
+<rect x="12" y="18" width="64" height="64" rx="4" fill="url(#v4-gradient-left)"/><rect x="104" y="18" width="64" height="64" rx="4" fill="url(#v4-gradient-right)"/>
+<path d="M82 50H98L92 44M98 50L92 56" fill="none" stroke="#506163" stroke-width="2"/>
+<path d="M31 61L32 81L37 76L41 84L45 82L41 74H48ZM146 38L147 58L152 53L156 61L160 59L156 51H163Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Cursor-following Gradient</h3>
+<p lang="en">The center of a color gradient tracks the pointer.</p>
+<p lang="zh-Hans">渐变色的中心紧随指针移动。</p>
+</article>
+<article id="tooltip">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="61" y="14" width="58" height="25" rx="4"/><path d="M84 38L90 45L96 38Z"/>
+<text x="90" y="31" fill="#fff" font-weight="700" text-anchor="middle">10:15</text>
+<circle cx="90" cy="66" r="14" fill="#fff" stroke="#506163" stroke-width="2"/>
+<path d="M85 62L90 66H99" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M99 68L100 88L105 83L109 91L113 89L109 81H116Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Tooltip</h3>
+<p lang="en">A small label beside a control gives a hint on hover or focus.</p>
+<p lang="zh-Hans">悬停或聚焦时，控件旁会出现一条简短提示。</p>
+</article>
+<article id="hover-card">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<circle cx="33" cy="50" r="15" fill="#d4dede"/>
+<circle cx="33" cy="45" r="5"/><path d="M24 58Q33 44 42 58Q33 66 24 58Z"/>
+<path d="M56 50H70" stroke="#506163" stroke-width="4"/>
+<path d="M38 53L39 73L44 68L48 76L52 74L48 66H55Z" stroke="#fff" stroke-width="1.5"/>
+<path d="M84 16H156Q161 16 161 21V79Q161 84 156 84H84Q79 84 79 79V56L73 50L79 44V21Q79 16 84 16Z" fill="#fff" stroke="#91a4a5" stroke-width="2"/>
+<circle cx="101" cy="38" r="13" fill="#d4dede"/><circle cx="101" cy="34" r="4"/><path d="M93 45Q101 33 109 45Q101 52 93 45Z"/>
+<path d="M122 35H149" stroke="currentColor" stroke-width="4"/>
+<path d="M122 43H139M90 61H149M90 70H133" stroke="#91a4a5" stroke-width="3"/>
+</svg>
+<h3>Hover Card</h3>
+<p lang="en">Resting the pointer on a link or avatar opens a preview with more detail.</p>
+<p lang="zh-Hans">指针停在链接或头像上时，旁边浮出内容更丰富的预览卡片。</p>
+</article>
+<article id="context-menu">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="19" y="27" width="30" height="46" rx="15" fill="#fff" stroke="#506163" stroke-width="2"/>
+<path d="M34 27A15 15 0 0 1 49 42V46H34Z" fill="#17695f"/>
+<path d="M19 46H49M34 27V46" stroke="#506163" stroke-width="2"/>
+<path d="M49 23L54 17M54 30L62 27" stroke="#17695f" stroke-width="2"/>
+<path d="M64 33L65 53L70 48L74 56L78 54L74 46H81Z"/>
+<rect x="85" y="29" width="77" height="55" rx="4"/>
+<path d="M110 41H144M110 56H151M110 71H137" stroke="#fff" stroke-width="3"/>
+<g fill="#91a4a5"><circle cx="98" cy="41" r="3"/><circle cx="98" cy="56" r="3"/><circle cx="98" cy="71" r="3"/></g>
+</svg>
+<h3>Context Menu</h3>
+<p lang="en">A right-click opens a menu of actions for the item under the pointer.</p>
+<p lang="zh-Hans">右键单击时，指针旁会弹出适用于当前项目的操作菜单。</p>
+</article>
+<article id="focus-ring">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="13" y="37" width="35" height="26" rx="4" fill="#fff" stroke="#91a4a5" stroke-width="2"/>
+<text x="30.5" y="54" text-anchor="middle" font-weight="700">Tab</text>
+<path d="M56 50H68L63 45M68 50L63 55" fill="none" stroke="#506163" stroke-width="2"/>
+<rect x="76" y="39" width="22" height="22" rx="3" fill="#d4dede"/>
+<rect x="109" y="39" width="22" height="22" rx="3"/>
+<rect x="104" y="34" width="32" height="32" rx="7" fill="none" stroke="#17695f" stroke-width="3"/>
+<rect x="142" y="39" width="22" height="22" rx="3" fill="#d4dede"/>
+</svg>
+<h3>Focus Ring</h3>
+<p lang="en">An outline marks the control that currently has keyboard focus.</p>
+<p lang="zh-Hans">轮廓线标出当前获得键盘焦点的控件。</p>
+</article>
+<article id="marquee-selection">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M26 17H42V33H26ZM138 17H154V33H138ZM26 43H42V59H26ZM138 43H154V59H138ZM26 69H42V85H26ZM54 69H70V85H54ZM82 69H98V85H82ZM110 69H126V85H110ZM138 69H154V85H138Z" fill="#d4dede"/>
+<path d="M54 17H70V33H54ZM82 17H98V33H82ZM110 17H126V33H110ZM54 43H70V59H54ZM82 43H98V59H82ZM110 43H126V59H110Z" fill="#17695f"/>
+<rect x="48" y="11" width="83" height="44" fill="#17695f" fill-opacity=".1" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+<circle cx="48" cy="11" r="3"/>
+<path d="M131 55L132 75L137 70L141 78L145 76L141 68H148Z" stroke="#fff" stroke-width="1.5"/>
+</svg>
+<h3>Marquee Selection</h3>
+<p lang="en">Dragging out a rectangle selects the items it touches.</p>
+<p lang="zh-Hans">拖出矩形选框，框内和与边框相交的项目都会被选中。</p>
+</article>
+</div>
+</section>
+<section id="scroll-effects" class="chapter" aria-labelledby="heading-5">
+<h2 id="heading-5"><span lang="en">Scroll effects</span><span lang="zh-Hans">滚动效果</span></h2>
+<div class="terms">
+<article id="parallax-scrolling">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M14 16h64v68H14zM102 16h64v68h-64z"/>
+<g fill="#91a4a5"><circle cx="62" cy="31" r="6"/><circle cx="150" cy="26" r="6"/></g>
+<path fill="#d4dede" d="M14 59l24-24 18 17 10-8 12 12v28H14zM102 54l24-24 18 17 10-8 12 12v33h-64z"/>
+<path d="M14 76q16 4 34-2t30-5v15H14zM102 56q16 4 34-2t30-5v35h-64z"/>
+<path d="M32 51l-9 21h7v7h4v-7h7zM120 31l-9 21h7v7h4v-7h7z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M84 50h12m-5-5 5 5-5 5"/>
+</svg>
+<h3>Parallax Scrolling</h3>
+<p lang="en">As the page scrolls, nearby objects move farther than distant ones, suggesting depth.</p>
+<p lang="zh-Hans">滚动时，近处的景物比远处的移动得更远，画面就有了纵深感。</p>
+</article>
+<article id="scroll-reveal">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M16 14h60v56H16zM104 14h60v56h-60z"/>
+<path fill="#91a4a5" d="M24 24h42v4H24zM24 34h30v4H24zM112 22h30v4h-30z"/>
+<g opacity=".2"><path d="M24 62h44v26H24z"/><circle cx="37" cy="75" r="7" fill="#fff"/></g>
+<path d="M112 34h44v26h-44z"/><circle cx="125" cy="47" r="7" fill="#fff"/>
+<path fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 5" d="M11 70h158"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M90 61V34m-6 6 6-6 6 6"/>
+</svg>
+<h3>Scroll Reveal</h3>
+<p lang="en">An item starts to fade or slide in when it enters the visible part of the page.</p>
+<p lang="zh-Hans">元素滚进屏幕时，才开始淡入或滑入。</p>
+</article>
+<article id="scroll-snap">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M18 20h56v15H18zM106 64h56v17h-56z"/>
+<path d="M18 41h56v38H18zM106 20h56v38h-56z"/>
+<g text-anchor="middle" fill="#fff" font-size="18" font-weight="700"><text x="46" y="66">2</text><text x="134" y="45">2</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" stroke-dasharray="4 5" d="M12 16h156"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M80 60q10 0 10-10V39h10m-5-5 5 5-5 5"/>
+</svg>
+<h3>Scroll Snap</h3>
+<p lang="en">When scrolling stops, the content settles at a set position, such as the start of a panel.</p>
+<p lang="zh-Hans">停止滚动后，内容会自动对齐到预设位置，例如下一屏的开头。</p>
+</article>
+<article id="scroll-driven-animation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="none" stroke="#d4dede" stroke-width="4" d="M17 23v54M71 23v54M125 23v54"/>
+<g fill="#17695f"><circle cx="17" cy="23" r="5"/><circle cx="71" cy="50" r="5"/><circle cx="125" cy="77" r="5"/></g>
+<path d="M36 43h14v14H36z"/>
+<path transform="rotate(22.5 97 50)" d="M87 40h20v20H87z"/>
+<path transform="rotate(45 151 50)" d="M138 37h26v26h-26z"/>
+</svg>
+<h3>Scroll-driven Animation</h3>
+<p lang="en">How far you scroll determines how much a shape turns, grows or fades.</p>
+<p lang="zh-Hans">滚动距离决定动画进度，例如方块转过的角度。</p>
+</article>
+<article id="sticky-scroll">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M15 14h62v72H15zM103 14h62v72h-62z"/>
+<path d="M15 14h62v18H15zM103 14h62v18h-62z"/>
+<path fill="#fff" d="M24 21h28v4H24zM112 21h28v4h-28z"/>
+<g fill="#506163" font-weight="700"><text x="24" y="50">1</text><text x="24" y="75">2</text><text x="112" y="50">2</text><text x="112" y="75">3</text></g>
+<path fill="#d4dede" d="M38 43h28v5H38zM38 68h22v5H38zM126 43h22v5h-22zM126 68h30v5h-30z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M83 23h14M90 72V46m-5 5 5-5 5 5"/>
+</svg>
+<h3>Sticky Scroll</h3>
+<p lang="en">A heading stops at the top and stays there as the rest of its section scrolls past.</p>
+<p lang="zh-Hans">标题滚到顶部后停住，直到这一节的内容滚完。</p>
+</article>
+<article id="horizontal-scroll">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M12 19h14v48H12zM32 19h55v48H32zM154 19h14v48h-14z"/>
+<path fill="#506163" d="M42 56l17-27 17 27z"/>
+<path d="M93 19h55v48H93z"/><circle cx="120.5" cy="43" r="14" fill="#fff"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M33 81h114M39 75l-6 6 6 6m102-12 6 6-6 6"/>
+</svg>
+<h3>Horizontal Scroll</h3>
+<p lang="en">Move left or right to see the rest of a row that extends beyond the screen.</p>
+<p lang="zh-Hans">一行内容超出屏幕宽度时，左右滚动就能看到其余部分。</p>
+</article>
+<article id="scroll-progress">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M35 13h110v74H35z"/>
+<path fill="#d4dede" d="M35 13h110v5H35zM48 56h84v4H48zM48 65h84v4H48zM48 74h53v4H48z"/>
+<path fill="#17695f" d="M35 13h66v5H35z"/>
+<text x="47" y="46" font-size="22" font-weight="900">60%</text>
+</svg>
+<h3>Scroll Progress</h3>
+<p lang="en">A bar fills as you scroll to show how far down the page you are.</p>
+<p lang="zh-Hans">进度条随页面向下滚动而逐渐填满，标出当前读到的位置。</p>
+</article>
+<article id="scroll-scrubbing">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M20 15h140v48H20z"/>
+<path fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 7" d="M23 19h134M23 59h134"/>
+<path fill="#d4dede" d="M25 24h40v30H25zM115 24h40v30h-40z"/><path fill="#fff" d="M70 24h40v30H70z"/>
+<circle cx="38" cy="46" r="6" fill="#506163"/><circle cx="90" cy="32" r="6" fill="#17695f"/><circle cx="142" cy="46" r="6" fill="#506163"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M30 79h120M35 74l-5 5 5 5m110-10 5 5-5 5M90 64v15"/>
+<circle cx="90" cy="79" r="5" fill="#17695f"/>
+</svg>
+<h3>Scroll Scrubbing</h3>
+<p lang="en">Scroll forward or back to pick out a frame in a video or animation.</p>
+<p lang="zh-Hans">来回滚动页面，就像拖动播放头一样，可以停在视频或动画的某一帧。</p>
+</article>
+<article id="scrollytelling">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="none" stroke="#91a4a5" stroke-width="2" d="M26 22v56m-5-5 5 5 5-5"/>
+<path fill="#506163" d="M41 17h47v4H41zM41 45h39v4H41zM41 73h50v4H41z"/>
+<path fill="#d4dede" d="M41 25h36v3H41zM41 53h43v3H41zM41 81h34v3H41z"/>
+<path fill="none" stroke="#91a4a5" stroke-width="2" d="M112 30h40M112 58h40M112 86h40"/>
+<ellipse cx="132" cy="27" rx="5" ry="3"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M132 57v-9M132 85V69"/>
+<path fill="#17695f" d="M132 51q-1-10 10-10-1 10-10 10M132 79q-13 0-15-12 13 0 15 12M132 72q1-11 14-11-2 11-14 11"/>
+</svg>
+<h3>Scrollytelling</h3>
+<p lang="en">Each passage you scroll to advances a story, often by changing an illustration alongside it.</p>
+<p lang="zh-Hans">随着页面向下滚动，故事逐段展开，旁边的配图也跟着情节变化。</p>
+</article>
+<article id="infinite-scroll">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M32 13h16v16H32zM32 36h16v16H32z"/>
+<path fill="#91a4a5" d="M56 15h66v4H56zM56 23h42v4H56zM56 38h51v4H56zM56 46h60v4H56z"/>
+<path fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 5" d="M22 61h136"/>
+<path fill="#17695f" d="M32 70h16v16H32zM56 72h62v4H56zM56 80h46v4H56z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M143 15v35m-6-6 6 6 6-6M136 78h14m-7-7v14"/>
+</svg>
+<h3>Infinite Scroll</h3>
+<p lang="en">As you approach the end of a feed, the next batch of items loads below it.</p>
+<p lang="zh-Hans">快滚到列表末尾时，下一批内容会自动接在后面。</p>
+</article>
+<article id="pull-to-refresh">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M16 14h60v72H16zM104 14h60v72h-60z"/>
+<path d="M24 23h40v6H24zM112 51h40v6h-40z"/>
+<path fill="#d4dede" d="M24 38h44v4H24zM24 47h34v4H24zM24 66h44v4H24zM24 75h27v4H24zM112 66h44v4h-44zM112 75h34v4h-34z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M90 27v28m-6-6 6 6 6-6M143 33a9 9 0 1 1-2-8l2 3m0-7v7h-7"/>
+</svg>
+<h3>Pull to Refresh</h3>
+<p lang="en">At the top of a list, pull down and release to check for new items.</p>
+<p lang="zh-Hans">在列表顶部继续下拉，松手后刷新列表，查看有没有新内容。</p>
+</article>
+<article id="scrollspy">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M76 14h84v72H76z"/>
+<path fill="#d4dede" d="M86 20h48v4H86zM86 56h64v4H86zM86 65h64v4H86zM86 74h44v4H86z"/>
+<path d="M113 39h35v6h-35z"/>
+<g font-size="14" font-weight="700"><text x="32" y="27" fill="#91a4a5">01</text><text x="32" y="49" fill="#17695f">02</text><text x="32" y="71" fill="#91a4a5">03</text><text x="86" y="49" font-size="18">02</text></g>
+<path fill="#17695f" d="M21 35h4v18h-4z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" stroke-dasharray="3 4" d="M55 44h25"/>
+</svg>
+<h3>Scrollspy</h3>
+<p lang="en">As you scroll from section to section, the highlight moves to the matching entry in the contents list.</p>
+<p lang="zh-Hans">滚到哪一节，目录就高亮对应的条目。</p>
+</article>
+<article id="carousel">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M16 18h60v48H16z"/><path d="M104 18h60v48h-60z"/>
+<circle cx="46" cy="42" r="15"/><path fill="#fff" d="M116 56l18-29 18 29z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M83 42h14m-5-5 5 5-5 5"/>
+<g fill="#91a4a5"><circle cx="46" cy="79" r="3"/><circle cx="58" cy="79" r="3"/><circle cx="122" cy="79" r="3"/><circle cx="146" cy="79" r="3"/></g>
+<g fill="#17695f"><circle cx="34" cy="79" r="4"/><circle cx="134" cy="79" r="4"/></g>
+</svg>
+<h3>Carousel</h3>
+<p lang="en">A sequence of slides shares one space, with dots or arrows to move between them.</p>
+<p lang="zh-Hans">多张图片或多页内容共用一个展示区，可用圆点或箭头切换。</p>
+</article>
+<article id="lazy-loading">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M33 11h83v78H33z"/>
+<path fill="#d4dede" d="M41 17h67v30H41z"/>
+<circle cx="93" cy="26" r="5" fill="#fff"/>
+<path d="M41 45l20-20 16 16 10-9 21 13v2H41z"/>
+<path fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 4" d="M41 60h67v23H41z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M25 53h99M136 19v19m-6-6 6 6 6-6M127 40v4h18v-4"/>
+<g fill="#91a4a5"><circle cx="129" cy="72" r="2"/><circle cx="136" cy="72" r="2"/><circle cx="143" cy="72" r="2"/></g>
+</svg>
+<h3>Lazy Loading</h3>
+<p lang="en">An image farther down the page waits to load until it nears the screen.</p>
+<p lang="zh-Hans">页面下方的图片先留出位置，快滚到屏幕内时再加载。</p>
+</article>
+<article id="virtual-list">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M33 26h112v48H33z"/>
+<g text-anchor="end"><text x="68" y="22" fill="#91a4a5">98</text><text x="68" y="38">99</text><text x="68" y="54">100</text><text x="68" y="70">101</text><text x="68" y="86" fill="#91a4a5">102</text></g>
+<path fill="#506163" d="M79 32h50v4H79zM79 48h41v4H79zM79 64h54v4H79z"/>
+<path fill="none" stroke="#d4dede" stroke-width="3" stroke-dasharray="4 6" d="M80 18h53M80 82h46"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M35 26h-6v48h6m108-48h6v48h-6"/>
+</svg>
+<h3>Virtual List</h3>
+<p lang="en">A long list renders only the rows in or near the visible area, swapping them as you scroll.</p>
+<p lang="zh-Hans">长列表只渲染屏幕内及附近的行，滚动时再换成新位置对应的行。</p>
+</article>
+<article id="back-to-top">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M30 12h85v76H30z"/>
+<path d="M40 21h52v7H40z"/>
+<path fill="#d4dede" d="M40 37h65v4H40zM40 46h65v4H40zM40 55h36v4H40zM40 68h65v4H40zM40 77h54v4H40z"/>
+<path fill="none" stroke="#17695f" stroke-width="3" d="M104 79h16q22 0 22-22V26m-8 8 8-8 8 8m-20-16h24"/>
+</svg>
+<h3>Back to Top</h3>
+<p lang="en">A shortcut appears farther down the page and takes you straight back to the start.</p>
+<p lang="zh-Hans">向下滚动后出现快捷按钮，点一下就能回到页首。</p>
+</article>
+<article id="smooth-scroll">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M45 10h84v80H45z"/>
+<path fill="#d4dede" d="M54 19h53v4H54zM54 27h65v3H54zM54 44h65v4H54zM54 52h40v3H54zM54 70h60v4H54zM54 78h45v3H54z"/>
+<g fill="none" stroke-width="2"><path stroke="#91a4a5" stroke-dasharray="4 5" d="M40 10h94v26H40z"/><path stroke="#91a4a5" d="M40 37h94v26H40z"/><path stroke="currentColor" d="M40 64h94v26H40z"/><path stroke="#17695f" d="M25 21v58m-5-5 5 5 5-5"/></g>
+<g fill="#17695f"><circle cx="151" cy="20" r="2"/><circle cx="151" cy="26" r="2"/><circle cx="151" cy="36" r="2"/><circle cx="151" cy="50" r="2"/><circle cx="151" cy="64" r="2"/><circle cx="151" cy="74" r="2"/><circle cx="151" cy="80" r="2"/></g>
+</svg>
+<h3>Smooth Scroll</h3>
+<p lang="en">When you follow a link to another section, the page glides there instead of jumping.</p>
+<p lang="zh-Hans">点击页内链接后，页面平滑滚到目标段落，而不是瞬间跳过去。</p>
+</article>
+</div>
+</section>
+<section id="text-effects" class="chapter" aria-labelledby="heading-6">
+<h2 id="heading-6"><span lang="en">Text effects</span><span lang="zh-Hans">文字效果</span></h2>
+<div class="terms">
+<article id="kinetic-typography">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-size="29" font-weight="900" text-anchor="middle"><text x="79" y="87" fill="#d4dede">RISE</text><text x="79" y="61" fill="#91a4a5">RISE</text><text x="79" y="35">RISE</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M133 81V19m-6 6 6-6 6 6"/>
+</svg>
+<h3>Kinetic Typography</h3>
+<p lang="en">The motion of the letters adds meaning, as when the word “rise” lifts off the line.</p>
+<p lang="zh-Hans">让文字的动作传达词义，比如让“升起”两个字向上飘。</p>
+</article>
+<article id="typewriter-effect">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-family="monospace" font-size="22" font-weight="700"><text x="54" y="32">N</text><text x="54" y="58">NO</text><text x="54" y="84">NOW</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M70 15v19M83 41v19M96 67v19M125 21v58m-5-5 5 5 5-5"/>
+</svg>
+<h3>Typewriter Effect</h3>
+<p lang="en">Characters appear one at a time, often with a cursor following the latest letter.</p>
+<p lang="zh-Hans">文字像打字一样逐个出现，光标常跟在最新打出的字后面。</p>
+</article>
+<article id="text-scramble">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-family="monospace" font-size="23" font-weight="700" text-anchor="middle"><text x="90" y="32" fill="#91a4a5">7%*?</text><text x="90" y="58">FO<tspan fill="#17695f">$#</tspan></text><text x="90" y="84">FORM</text></g>
+</svg>
+<h3>Text Scramble</h3>
+<p lang="en">A jumble of changing symbols gradually settles into the intended words.</p>
+<p lang="zh-Hans">一串不断变换的杂乱字符逐渐定下来，组成原本的文字。</p>
+</article>
+<article id="gradient-text">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><linearGradient id="v6-gradient-hue"><stop stop-color="#17695f"/><stop offset=".5" stop-color="#2667be"/><stop offset="1" stop-color="#943198"/></linearGradient></defs>
+<text x="90" y="70" text-anchor="middle" font-size="56" font-weight="900" fill="url(#v6-gradient-hue)">HUE</text>
+</svg>
+<h3>Gradient Text</h3>
+<p lang="en">Color blends from one hue to another inside the letter shapes.</p>
+<p lang="zh-Hans">一种颜色在文字笔画内平滑过渡到另一种颜色。</p>
+</article>
+<article id="text-reveal">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><clipPath id="v6-reveal-edge"><path d="M10 15h89v58H10z"/></clipPath></defs>
+<g font-size="46" font-weight="900" text-anchor="middle"><text x="90" y="61" fill="#d4dede">OPEN</text><text x="90" y="61" clip-path="url(#v6-reveal-edge)">OPEN</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M99 18v51M99 79h36m-5-5 5 5-5 5"/>
+</svg>
+<h3>Text Reveal</h3>
+<p lang="en">A moving mask uncovers part of a line at a time, even slicing across individual letters.</p>
+<p lang="zh-Hans">遮罩移开时，文字一点点露出来，连单个字也能只露出一部分。</p>
+</article>
+<article id="text-marquee">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><clipPath id="v6-marquee-strip"><path d="M12 31h156v38H12z"/></clipPath></defs>
+<g clip-path="url(#v6-marquee-strip)"><g font-size="26" font-weight="900" text-anchor="middle"><text x="-2" y="59">LOOP</text><text x="90" y="59">LOOP</text><text x="182" y="59">LOOP</text></g><circle cx="44" cy="50" r="3" fill="#17695f"/><circle cx="136" cy="50" r="3" fill="#17695f"/></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M137 23H43m6-6-6 6 6 6M43 77h94m-6-6 6 6-6 6"/>
+</svg>
+<h3>Text Marquee</h3>
+<p lang="en">A moving line of text loops back in at one edge as it leaves the other.</p>
+<p lang="zh-Hans">一行文字连续滚动，从一端移出后又从另一端进入。</p>
+</article>
+<article id="count-up-animation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-size="24" font-weight="900" text-anchor="middle"><text x="22" y="59" fill="#506163">0</text><text x="77" y="59" fill="#506163">50</text><text x="144" y="59">100</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M38 50h14m-5-5 5 5-5 5M101 50h14m-5-5 5 5-5 5"/>
+</svg>
+<h3>Count-up Animation</h3>
+<p lang="en">A number climbs through intermediate values before stopping at its total.</p>
+<p lang="zh-Hans">数字从起始值逐步增加，达到目标值时停下。</p>
+</article>
+<article id="variable-font-animation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="none" stroke="currentColor"><path stroke-width="2" d="M17 62l16-40 16 40M22 50h22"/><path stroke-width="6" d="M74 62l16-40 16 40M79 50h22"/><path stroke-width="10" d="M131 62l16-40 16 40m-27-12h22"/></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M25 81h130m-5-5 5 5-5 5"/>
+</svg>
+<h3>Variable Font Animation</h3>
+<p lang="en">The same font changes smoothly along an axis such as weight or width.</p>
+<p lang="zh-Hans">同一款字体的笔画粗细或字形宽窄可以连续变化。</p>
+</article>
+<article id="text-stroke">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<text x="90" y="72" font-size="62" font-weight="900" text-anchor="middle" fill="none" stroke="currentColor" stroke-width="2">INK</text>
+</svg>
+<h3>Text Stroke</h3>
+<p lang="en">A line traces the edges of each letter, with or without a fill inside.</p>
+<p lang="zh-Hans">沿字形边缘描线，内部可以填色，也可以留空。</p>
+</article>
+<article id="glitch-effect">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<defs><clipPath id="v6-glitch-main"><path d="M10 21h160v18H10zM10 46h160v10H10zM10 61h160v18H10z"/></clipPath><clipPath id="v6-glitch-high"><path d="M10 39h160v7H10z"/></clipPath><clipPath id="v6-glitch-low"><path d="M10 56h160v5H10z"/></clipPath></defs>
+<g font-size="46" font-weight="900" text-anchor="middle"><text x="90" y="66" clip-path="url(#v6-glitch-main)">SYNC</text><g clip-path="url(#v6-glitch-high)"><text x="101" y="66" fill="#00a69a">SYNC</text><text x="97" y="66">SYNC</text></g><g clip-path="url(#v6-glitch-low)"><text x="80" y="66" fill="#cb3264">SYNC</text><text x="84" y="66">SYNC</text></g></g>
+</svg>
+<h3>Glitch Effect</h3>
+<p lang="en">Shifted strips of letters or separated colors mimic a faulty display.</p>
+<p lang="zh-Hans">让字形局部错位或颜色分离，模拟屏幕信号受干扰的样子。</p>
+</article>
+<article id="split-text">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-size="34" font-weight="900" text-anchor="middle"><text x="36" y="43">T</text><text x="72" y="63">Y</text><text x="108" y="52">P</text><text x="144" y="37">E</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M36 83V52m-4 4 4-4 4 4M72 83V72m-4 4 4-4 4 4M108 83V61m-4 4 4-4 4 4M144 83V46m-4 4 4-4 4 4"/>
+</svg>
+<h3>Split Text</h3>
+<p lang="en">Individual letters or words move independently, often starting at different times.</p>
+<p lang="zh-Hans">把一行文字拆成单字或词语，让各部分按不同的节奏运动。</p>
+</article>
+<article id="rotating-words">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-size="22" font-weight="700"><text x="21" y="57">Stay</text><text x="76" y="30" fill="#91a4a5">calm</text><text x="76" y="57" fill="#17695f">kind</text><text x="76" y="84" fill="#91a4a5">bold</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M140 68q25-18 0-36m1 9-1-9 9 1"/>
+</svg>
+<h3>Rotating Words</h3>
+<p lang="en">One word in a phrase cycles through alternatives while the rest stays put.</p>
+<p lang="zh-Hans">句子中只有一个位置轮流换词，其余文字保持不变。</p>
+</article>
+<article id="highlight-marker">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#c3e887" d="M23 49l106-5-6 20-105 3z"/>
+<text x="74" y="61" text-anchor="middle" font-size="39" font-weight="900">note</text>
+<path d="M126 61l4-12 6-6 9 9-7 7zM138 40l16-16 11 11-16 16z"/>
+<path fill="#c3e887" d="M126 61l4-12 8 10z"/>
+</svg>
+<h3>Highlight Marker</h3>
+<p lang="en">A broad stroke sweeps behind a phrase like a highlighter on paper.</p>
+<p lang="zh-Hans">一道宽色带从文字背后划过，就像用荧光笔在纸上标出重点。</p>
+</article>
+<article id="text-on-a-path">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="none" stroke="#17695f" stroke-width="2" d="M17 80Q90-4 163 80m-9-1 9 1-1-9"/>
+<g font-size="23" font-weight="900" text-anchor="middle"><text transform="translate(37 56) rotate(-40)">C</text><text transform="translate(63 40) rotate(-23)">U</text><text x="90" y="34">R</text><text transform="translate(117 40) rotate(23)">V</text><text transform="translate(143 56) rotate(40)">E</text></g>
+</svg>
+<h3>Text on a Path</h3>
+<p lang="en">Letters follow a curve, turning with the line instead of sitting on a straight baseline.</p>
+<p lang="zh-Hans">文字沿曲线排列，每个字的朝向都随曲线的走向改变。</p>
+</article>
+<article id="drop-cap">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<text x="27" y="55" font-family="Georgia, serif" font-size="51" font-weight="700">A</text>
+<path fill="#91a4a5" d="M71 21h81v4H71zM71 36h73v4H71zM71 51h81v4H71zM28 66h124v4H28zM28 81h82v4H28z"/>
+</svg>
+<h3>Drop Cap</h3>
+<p lang="en">An enlarged opening letter extends down beside the first few lines of a paragraph.</p>
+<p lang="zh-Hans">放大段落的首字，让它向下占据几行的高度，正文从旁边排起。</p>
+</article>
+<article id="truncation-line-clamp">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g font-size="18" font-weight="700"><text x="25" y="42">The last train</text><text x="25" y="66">leaves at<tspan fill="#17695f">…</tspan></text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M147 26h8v44h-8"/>
+</svg>
+<h3>Truncation / Line Clamp</h3>
+<p lang="en">Text stops at a width or line limit, often with an ellipsis to signal that more follows.</p>
+<p lang="zh-Hans">文字超出限定宽度或行数时会被截断，末尾常用省略号提示还有下文。</p>
+</article>
+</div>
+</section>
+<section id="page-layout" class="chapter" aria-labelledby="heading-7">
+<h2 id="heading-7"><span lang="en">Page layout</span><span lang="zh-Hans">页面布局</span></h2>
+<div class="terms">
+<article id="masonry-layout">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M18 62h33v29H18zM55 9h33v23H55zM92 50h33v41H92zM129 9h33v56h-33z"/>
+<path fill="#91a4a5" d="M18 9h33v49H18zM129 69h33v22h-33z"/>
+<path fill="#506163" d="M92 9h33v37H92z"/>
+<path d="M55 36h33v55H55z"/>
+<circle cx="66" cy="50" r="4" fill="#fff"/>
+<path fill="#91a4a5" d="M55 82l13-15 6 7 9-14 5 6v25H55z"/>
+</svg>
+<h3>Masonry Layout</h3>
+<p lang="en">Tiles stack within each column, so the next tile can sit directly below a short one.</p>
+<p lang="zh-Hans">瀑布流里的图片沿各自的列往下排，较矮的图片下方也能紧接着放下一张。</p>
+</article>
+<article id="split-screen">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M18 10h70v80H18z"/>
+<circle cx="53" cy="45" r="16" fill="#fff"/>
+<path fill="#91a4a5" d="M18 53q25-13 48 2l22 12v23H18z"/>
+<path fill="#506163" d="M18 76q31-23 70-29v43H18z"/>
+<path fill="#fff" d="M92 10h70v80H92z"/>
+<path d="M104 30h39v6h-39zM104 39h28v6h-28z"/>
+<path stroke="#91a4a5" stroke-width="2" d="M105 55h44m-44 6h44m-44 6h26"/>
+</svg>
+<h3>Split Screen</h3>
+<p lang="en">Two equal halves give an image and its story, or two separate choices, their own space.</p>
+<p lang="zh-Hans">页面左右对半分，可以一边放图、一边讲故事，也可以并列展示两个选项。</p>
+</article>
+<article id="asymmetric-layout">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M61 11h98v63H61z"/>
+<circle cx="123" cy="40" r="21" fill="#17695f"/>
+<path fill="#91a4a5" d="M89 74l70-42v42z"/>
+<path d="M21 43h71v8H21zM21 55h55v8H21z"/>
+<path stroke="#506163" stroke-width="2" d="M22 76h48m-48 6h48m-48 6h31"/>
+</svg>
+<h3>Asymmetric Layout</h3>
+<p lang="en">A large image on one side balances a smaller block of text set lower on the other.</p>
+<p lang="zh-Hans">一侧放大图，另一侧把小段文字放得低一些，错落的图文形成不对称的平衡。</p>
+</article>
+<article id="hero-section">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<circle cx="21" cy="12" r="3"/>
+<path stroke="#506163" stroke-width="2" d="M107 12h13m8 0h13m8 0h12"/>
+<path d="M18 21h144v52H18z"/>
+<circle cx="132" cy="43" r="14" fill="#d4dede"/>
+<path fill="#91a4a5" d="M89 73l27-29 10 10 15-18 21 23v14z"/>
+<path fill="#506163" d="M109 73l31-22 22 13v9z"/>
+<path fill="#fff" d="M29 32h57v6H29zM29 41h41v6H29z"/>
+<path fill="none" stroke="#fff" stroke-width="2" d="M30 59h19m-4-4 4 4-4 4"/>
+<path stroke="#91a4a5" stroke-width="2" d="M19 82h63m-63 6h39m38-6h65m-65 6h43"/>
+</svg>
+<h3>Hero Section</h3>
+<p lang="en">A prominent opening section pairs the page’s main message with an image or a key action.</p>
+<p lang="zh-Hans">页面开头的主视觉区突出核心信息，常配一幅主图或一个主要操作。</p>
+</article>
+<article id="sticky-navigation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M12 12h62v76H12zM106 12h62v76h-62z"/>
+<path fill="#d4dede" d="M19 31h48v25H19zM113 24h48v8h-48zM113 62h48v19h-48z"/>
+<path fill="#91a4a5" d="M19 56l16-14 8 7 10-12 14 19zM113 32l9-8h16l9 8zM137 32l7-8h11l6 8z"/>
+<path stroke="#506163" stroke-width="2" d="M20 64h46m-46 6h46m-46 6h30M114 40h46m-46 6h46m-46 6h30"/>
+<path d="M12 12h62v12H12zM106 12h62v12h-62z"/>
+<path stroke="#fff" stroke-width="2" d="M18 18h5m26 0h6m6 0h6m45 0h5m26 0h6m6 0h6"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M90 64V36m-6 6 6-6 6 6"/>
+</svg>
+<h3>Sticky Navigation</h3>
+<p lang="en">Once the navigation bar reaches the top, it stays there as the content scrolls underneath.</p>
+<p lang="zh-Hans">导航栏滚到页面顶部后停在原处，正文继续从下方滚过。</p>
+</article>
+<article id="responsive-grid">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M11 24h24v24H11zM38 24h24v24H38zM38 51h24v24H38zM118 11h24v24h-24zM145 11h24v24h-24zM118 65h24v24h-24z"/>
+<path fill="#91a4a5" d="M11 51h24v24H11zM65 51h24v24H65zM145 38h24v24h-24zM145 65h24v24h-24z"/>
+<path d="M65 24h24v24H65zM118 38h24v24h-24z"/>
+<g fill="#fff" text-anchor="middle" font-weight="700"><text x="77" y="40">3</text><text x="130" y="54">3</text></g>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M96 50h15m-5-5 5 5-5 5"/>
+</svg>
+<h3>Responsive Grid</h3>
+<p lang="en">As the screen narrows, the same items wrap into fewer columns and more rows.</p>
+<p lang="zh-Hans">屏幕变窄时，网格自动减少列数，同一组内容分成更多行显示。</p>
+</article>
+<article id="floating-action-button">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M39 10h102v80H39z"/>
+<path fill="#d4dede" d="M46 17h18v18H46zM46 65h18v18H46z"/>
+<path fill="#91a4a5" d="M46 41h18v18H46z"/>
+<path stroke="#506163" stroke-width="3" d="M73 22h32m-32 24h41m-41 24h34"/>
+<path stroke="#91a4a5" stroke-width="2" d="M73 30h59M73 54h59M73 78h48"/>
+<path fill="none" stroke="#506163" stroke-width="2" d="M27 62V38m-5 5 5-5 5 5"/>
+<circle cx="127" cy="68" r="18" stroke="#fff" stroke-width="3"/>
+<path stroke="#fff" stroke-width="3" d="M119 68h16m-8-8v16"/>
+</svg>
+<h3>Floating Action Button</h3>
+<p lang="en">A primary action such as “Add” floats over a scrolling list instead of taking up a row.</p>
+<p lang="zh-Hans">“添加”等主要操作以悬浮按钮的形式停在滚动列表上方，不占用列表的一行。</p>
+</article>
+<article id="bottom-sheet">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M35 9h110v82H35z"/>
+<path fill="#91a4a5" d="M44 17h21v20H44zM44 42h21v20H44z"/>
+<path stroke="#91a4a5" stroke-width="3" d="M74 22h45m-45 9h60"/>
+<path d="M35 91V54q0-10 10-10h90q10 0 10 10v37z"/>
+<path stroke="#91a4a5" stroke-width="3" d="M80 51h20"/>
+<g fill="#fff"><circle cx="49" cy="65" r="3"/><circle cx="49" cy="79" r="3"/></g>
+<path stroke="#fff" stroke-width="2" d="M60 65h53M60 79h38"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M157 84V49m-5 5 5-5 5 5"/>
+</svg>
+<h3>Bottom Sheet</h3>
+<p lang="en">A panel rises from the bottom edge to show details or actions over part of the page.</p>
+<p lang="zh-Hans">面板从屏幕底边向上滑出，盖住部分页面，展示详情或可用操作。</p>
+</article>
+<article id="drawer">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M26 11h128v78H26z"/>
+<path fill="#91a4a5" d="M86 20h59v14H86zM86 66h59v14H86z"/>
+<path d="M26 11h60v78H26z"/>
+<circle cx="39" cy="25" r="5" fill="#fff"/>
+<path fill="#91a4a5" d="M34 40h44v11H34z"/>
+<path stroke="#fff" stroke-width="2" d="M39 46h24m-24 13h33m-33 13h22"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M94 50h33m-5-5 5 5-5 5"/>
+</svg>
+<h3>Drawer</h3>
+<p lang="en">A panel slides in from a side edge to reveal navigation or tools.</p>
+<p lang="zh-Hans">抽屉面板从页面左侧或右侧滑入，展开导航菜单或工具。</p>
+</article>
+<article id="lightbox">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M38 25h23v23H38zM11 52h23v23H11z"/>
+<path fill="#91a4a5" d="M38 52h23v23H38z"/>
+<path d="M11 25h23v23H11z"/>
+<circle cx="18" cy="32" r="3" fill="#fff"/>
+<path fill="#91a4a5" d="M11 45l9-7 5 4 6-8 3 5v9H11z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M67 50h14m-5-5 5 5-5 5"/>
+<path fill="#506163" d="M88 9h82v82H88z"/>
+<path fill="#91a4a5" d="M94 15h32v32H94zM132 15h23v32h-23zM94 53h32v32H94zM132 53h32v32h-32z"/>
+<path d="M102 23h54v54h-54z" stroke="#fff" stroke-width="3"/>
+<circle cx="118" cy="39" r="7" fill="#fff"/>
+<path fill="#91a4a5" d="M104 69l19-15 11 9 14-18 6 11v19h-50z"/>
+<path stroke="#fff" stroke-width="2" d="M160 14l5 5m0-5-5 5"/>
+</svg>
+<h3>Lightbox</h3>
+<p lang="en">Opening a thumbnail enlarges the image over a dimmed view of the gallery.</p>
+<p lang="zh-Hans">点开缩略图，放大的图片浮在相册上方，背后的页面随之变暗。</p>
+</article>
+<article id="full-bleed">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path stroke="#91a4a5" stroke-width="2" d="M45 12h90m-90 6h90m-90 6h58M45 76h90m-90 6h90m-90 6h65"/>
+<path fill="#d4dede" d="M0 32h180v36H0z"/>
+<circle cx="110" cy="46" r="9" fill="#fff"/>
+<path fill="#91a4a5" d="M0 57l22-13 25 11 24-16 33 19 28-12 32 11 16-9v20H0z"/>
+<path d="M0 48l33 12 22-7 40 12 56-16 29 9v10H0z"/>
+</svg>
+<h3>Full-bleed</h3>
+<p lang="en">An image stretches from one page edge to the other while the text stays in a narrower column.</p>
+<p lang="zh-Hans">正文排在较窄的栏里，图片则突破栏宽，铺满页面左右两边之间的空间。</p>
+</article>
+<article id="above-the-fold">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M38 8h104v57H38z"/>
+<path stroke="#506163" stroke-width="3" d="M46 16h9m46 0h7m7 0h7m7 0h5"/>
+<path d="M45 24h90v33H45z"/>
+<path stroke="#fff" stroke-width="3" d="M53 36h33m-33 8h22"/>
+<circle cx="116" cy="41" r="10" fill="#91a4a5"/>
+<path fill="#d4dede" d="M45 73h26v18H45zM77 73h26v18H77zM109 73h26v18h-26z"/>
+<path stroke="#17695f" stroke-width="2" stroke-dasharray="5 5" d="M18 65h144"/>
+<path stroke="#506163" stroke-width="2" fill="none" d="M154 73v16m-5-5 5 5 5-5"/>
+</svg>
+<h3>Above the Fold</h3>
+<p lang="en">The first screenful is the part of a page visible before the first scroll.</p>
+<p lang="zh-Hans">首屏指页面刚打开时，不用滚动就能看到的区域。</p>
+</article>
+<article id="sidebar">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M11 15h65v70H11zM104 15h65v70h-65z"/>
+<path d="M11 15h33v70H11zM104 15h16v70h-16z"/>
+<g fill="#fff">
+<circle cx="19" cy="30" r="3"/><circle cx="112" cy="30" r="3"/>
+<path d="M16 47h6v6h-6zM109 47h6v6h-6zM19 66l4 7h-8zM112 66l4 7h-8z"/>
+</g>
+<path stroke="#fff" stroke-width="2" d="M27 30h10m-10 20h7m-7 20h10"/>
+<path fill="#d4dede" d="M49 24h22v25H49zM125 24h39v25h-39z"/>
+<path stroke="#91a4a5" stroke-width="2" d="M50 57h20m-20 6h20m-20 6h14M126 57h37m-37 6h37m-37 6h24"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M82 50h16m-5-5 5 5-5 5"/>
+</svg>
+<h3>Sidebar</h3>
+<p lang="en">A navigation column beside the content can collapse to icons and expand to show labels again.</p>
+<p lang="zh-Hans">正文旁的侧边导航栏收起时只留图标，展开后重新显示文字标签。</p>
+</article>
+<article id="dashboard">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M17 11h75v78H17zM97 51h66v38H97z"/>
+<text x="25" y="36" font-size="19" font-weight="700">348</text>
+<path stroke="#d4dede" stroke-width="2" d="M26 48h57M26 63h57M26 78h57"/>
+<path stroke="#17695f" stroke-width="3" fill="none" d="M26 72l10-8 9 4 14-17 10 7 14-15"/>
+<path d="M97 11h66v35H97z"/>
+<g fill="none" stroke-width="4">
+<circle cx="115" cy="28" r="10" stroke="#506163"/>
+<path stroke="#fff" d="M115 18a10 10 0 1 1-10 10"/>
+</g>
+<text x="132" y="33" fill="#fff" font-weight="700">75%</text>
+<path fill="#91a4a5" d="M105 70h7v11h-7zM116 62h7v19h-7zM127 67h7v14h-7zM138 60h7v21h-7z"/>
+<path d="M149 57h7v24h-7z"/>
+</svg>
+<h3>Dashboard</h3>
+<p lang="en">A grid of key figures and small charts shows totals, trends and comparisons in one view.</p>
+<p lang="zh-Hans">把关键数字和小图表排成网格，在同一屏展示总量、趋势和对比。</p>
+</article>
+<article id="timeline">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g text-anchor="end" fill="#506163"><text x="58" y="24">2022</text><text x="58" y="54">2024</text><text x="58" y="84">2026</text></g>
+<path stroke="#91a4a5" stroke-width="2" d="M73 20v60"/>
+<circle cx="73" cy="20" r="4"/><circle cx="73" cy="50" r="4"/>
+<circle cx="73" cy="80" r="5" fill="#fff" stroke="#17695f" stroke-width="3"/>
+<path stroke="currentColor" stroke-width="3" d="M88 17h39M88 47h49M88 77h32"/>
+<path stroke="#91a4a5" stroke-width="2" d="M88 24h61M88 54h57M88 84h61"/>
+</svg>
+<h3>Timeline</h3>
+<p lang="en">Dated markers along a line place events in chronological order.</p>
+<p lang="zh-Hans">时间轴把事件按先后顺序排在线上，每个节点都标出日期。</p>
+</article>
+<article id="kanban-board">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#d4dede" d="M14 28h48v62H14zM66 28h48v62H66zM118 28h48v62h-48z"/>
+<g fill="none" stroke="#506163" stroke-width="2"><circle cx="21" cy="17" r="5"/><circle cx="73" cy="17" r="5"/><path d="M120 17l4 4 7-8"/></g>
+<path fill="#506163" d="M73 12a5 5 0 0 1 0 10z"/>
+<path stroke="currentColor" stroke-width="3" d="M33 17h21m31 0h21m31 0h21"/>
+<path fill="#fff" d="M19 33h38v21H19zM19 59h38v21H19zM71 33h38v21H71zM123 33h38v21h-38z"/>
+<path stroke="#91a4a5" stroke-width="2" d="M24 40h20m-20 6h12M24 66h24m-24 6h16M76 40h24m-24 6h13M128 40h22m-22 6h14"/>
+<path d="M71 59h38v21H71z"/>
+<path stroke="#fff" stroke-width="2" d="M76 66h20m-20 6h13"/>
+<path fill="none" stroke="#17695f" stroke-width="2" stroke-dasharray="3 4" d="M123 59h38v21h-38z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M113 70h28m-5-5 5 5-5 5"/>
+</svg>
+<h3>Kanban Board</h3>
+<p lang="en">Task cards move between status columns as work goes from planned to underway to done.</p>
+<p lang="zh-Hans">看板按状态分列，任务卡片随进度从“待办”移到“进行中”，再移到“已完成”。</p>
+</article>
+</div>
+</section>
+<section id="interaction-patterns" class="chapter" aria-labelledby="heading-8">
+<h2 id="heading-8"><span lang="en">Interaction patterns</span><span lang="zh-Hans">交互模式</span></h2>
+<div class="terms">
+<article id="command-palette">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#fff" stroke="#91a4a5" stroke-width="2">
+<rect x="10" y="38" width="34" height="24" rx="4"/><rect x="48" y="38" width="22" height="24" rx="4"/>
+<rect x="96" y="15" width="73" height="70" rx="5"/>
+</g>
+<g text-anchor="middle" font-weight="700"><text x="27" y="54">Ctrl</text><text x="59" y="54">K</text></g>
+<path d="M76 50h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/>
+<rect x="100" y="41" width="65" height="19" rx="3" fill="#17695f"/>
+<g fill="none" stroke-width="2">
+<circle cx="111" cy="28" r="5" stroke="currentColor"/><path d="m115 32 4 4m7-13v12" stroke="currentColor"/>
+<path d="M107 50h10m-5-5v10m13-5h29" stroke="#fff"/>
+<path d="M107 66h5l2 2h4v7h-11zM125 71h20" stroke="#506163"/>
+</g>
+</svg>
+<h3>Command Palette</h3>
+<p lang="en">A shortcut such as Ctrl+K opens a panel for finding and running commands by name.</p>
+<p lang="zh-Hans">按下 Ctrl+K 等快捷键调出命令面板，就能按名称查找并执行命令。</p>
+</article>
+<article id="drag-and-drop">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g stroke-width="2" stroke-dasharray="4 4">
+<rect x="15" y="15" width="54" height="23" rx="4" fill="none" stroke="#91a4a5"/>
+<rect x="111" y="62" width="54" height="23" rx="4" fill="#fff" stroke="#17695f"/>
+</g>
+<path d="M42 45q0 29 30 29h29m-6-6 6 6-6 6" fill="none" stroke="#506163" stroke-width="2"/>
+<g transform="rotate(-10 90 48)">
+<rect x="63" y="36" width="54" height="24" rx="4"/>
+<path d="M72 44h4m-4 4h4m-4 4h4m7-4h24" fill="none" stroke="#fff" stroke-width="2"/>
+</g>
+<path d="m94 49 18 8-8 3-3 8z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+</svg>
+<h3>Drag and Drop</h3>
+<p lang="en">Drag an item over a drop target and release it to move it there.</p>
+<p lang="zh-Hans">拖起条目，移到目标区域后松开，就能把它放到新位置。</p>
+</article>
+<article id="autocomplete">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="16" y="35" width="42" height="30" rx="3" fill="#fff" stroke="#91a4a5" stroke-width="2"/>
+<rect x="90" y="21" width="74" height="58" rx="4" fill="#fff"/>
+<rect x="90" y="21" width="74" height="29" rx="4" fill="#d4dede"/>
+<g font-size="16" font-weight="700"><text x="26" y="55">pl</text><text x="100" y="41">pl<tspan fill="#17695f" font-weight="400">ane</tspan></text><text x="100" y="70">pl<tspan fill="#506163" font-weight="400">ant</tspan></text></g>
+<g fill="none" stroke-width="2"><path d="M42 42v16" stroke="#17695f"/><path d="M65 50h17m-5-5 5 5-5 5m79-24v7h-9m4-4-4 4 4 4" stroke="currentColor"/></g>
+</svg>
+<h3>Autocomplete</h3>
+<p lang="en">As you type, suggestions offer ways to complete the word without entering every letter.</p>
+<p lang="zh-Hans">输入前几个字母后，就可以从建议中选取完整的单词。</p>
+</article>
+<article id="debounce">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M14 30h152M14 70h152" stroke="#d4dede" stroke-width="2"/>
+<g><circle cx="22" cy="30" r="4"/><circle cx="34" cy="30" r="4"/><circle cx="46" cy="30" r="4"/><circle cx="58" cy="30" r="4"/><circle cx="70" cy="30" r="4"/><circle cx="82" cy="30" r="4"/><circle cx="94" cy="30" r="4"/><circle cx="106" cy="30" r="4"/><circle cx="118" cy="30" r="4"/></g>
+<g fill="none" stroke-width="2">
+<path d="M118 39v31" stroke="#91a4a5" stroke-dasharray="3 4"/>
+<circle cx="136" cy="50" r="10" stroke="#506163"/><path d="M136 44v6l4 3" stroke="#506163"/>
+<path d="M124 30h30v28m-5-5 5 5 5-5" stroke="#17695f"/>
+</g>
+<circle cx="154" cy="70" r="7" fill="#17695f"/>
+</svg>
+<h3>Debounce</h3>
+<p lang="en">Each keystroke restarts a timer, so the search runs once after typing pauses.</p>
+<p lang="zh-Hans">每次按键都重新计时，等输入停顿一段时间后才搜索一次。</p>
+</article>
+<article id="inline-editing">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M16 25h50M16 75h33m61-50h50m-50 50h33" stroke="#d4dede" stroke-width="5"/>
+<rect x="106" y="35" width="60" height="28" fill="#fff"/>
+<g font-size="16" font-weight="700"><text x="15" y="55">May</text><text x="110" y="55">Max</text></g>
+<g fill="none" stroke-width="2">
+<path d="m56 49 11-11 5 5-11 11-7 2zM64 41l5 5M81 50h16m-5-5 5 5-5 5" stroke="currentColor"/>
+<path d="M106 62h60m-24-21v17" stroke="#17695f"/>
+</g>
+</svg>
+<h3>Inline Editing</h3>
+<p lang="en">Selecting a name turns it into an editable field in the same spot.</p>
+<p lang="zh-Hans">点选名称后，原来的文字就变成可直接修改的输入框。</p>
+</article>
+<article id="progressive-disclosure">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M16 23h46m-46 9h31m63-9h46m-46 9h31" stroke="#d4dede" stroke-width="5"/>
+<g fill="none" stroke-width="2">
+<path d="m16 44 5 5-5 5m94-8 5 5 5-5" stroke="currentColor"/>
+<path d="M30 49h32m66 0h28" stroke="currentColor" stroke-width="4"/>
+<path d="M78 49h19m-5-5 5 5-5 5" stroke="#506163"/>
+<path d="M115 60v19h7m-7-14h7m7 0h35m-35 14h35" stroke="#91a4a5"/>
+</g>
+<circle cx="139" cy="65" r="5" fill="#17695f"/><circle cx="154" cy="79" r="5" fill="#17695f"/>
+</svg>
+<h3>Progressive Disclosure</h3>
+<p lang="en">The main options stay visible while a section expands to reveal extra settings.</p>
+<p lang="zh-Hans">常用选项始终可见，需要时再展开更多设置。</p>
+</article>
+<article id="undo-pattern">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M18 23h43M18 75h43m58-52h43m-43 52h43" stroke="#d4dede" stroke-width="8"/>
+<rect x="14" y="39" width="51" height="20" rx="3" fill="#17695f"/><path d="M23 49h27" stroke="#fff" stroke-width="3"/>
+<rect x="115" y="39" width="51" height="20" rx="3" fill="none" stroke="#91a4a5" stroke-width="2" stroke-dasharray="4 4"/>
+<g fill="none" stroke-width="2">
+<path d="M74 37h32m-5-5 5 5-5 5m35 3 9 9m0-9-9 9" stroke="#506163"/>
+<path d="M109 58q-19 28-38 0m0 9v-9l9 2" stroke="currentColor" stroke-width="3"/>
+</g>
+</svg>
+<h3>Undo Pattern</h3>
+<p lang="en">For a short time after deletion, Undo can return an item to its original position.</p>
+<p lang="zh-Hans">删除条目后，可在短时间内撤销操作，让条目回到原位。</p>
+</article>
+<article id="long-press">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<circle cx="44" cy="39" r="23" fill="none" stroke="#d4dede" stroke-width="4"/>
+<path d="M44 16a23 23 0 1 1-18 9" fill="none" stroke="#17695f" stroke-width="4"/>
+<circle cx="44" cy="39" r="12" fill="#d4dede"/>
+<path d="M38 61V39a6 6 0 0 1 12 0v13l14 4q7 2 6 10l-3 17H42L27 65q-3-6 3-8 3-1 8 4Z" fill="#fff" stroke="currentColor" stroke-width="2"/>
+<path d="M79 50h20m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/>
+<rect x="108" y="19" width="56" height="62" rx="5" fill="#fff" stroke="#d4dede" stroke-width="2"/>
+<path d="M117 33h10m-5-5v10m-5 8h9v9h-9zm0 21h10" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M135 33h19m-19 17h13m-13 17h17" stroke="#506163" stroke-width="3"/>
+</svg>
+<h3>Long Press</h3>
+<p lang="en">Holding a touch in place for a set time can reveal additional actions.</p>
+<p lang="zh-Hans">按住目标不动，达到设定时长后可调出更多操作。</p>
+</article>
+<article id="swipe-actions">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#d4dede"><circle cx="41" cy="18" r="7"/><circle cx="41" cy="82" r="7"/></g>
+<path d="M59 18h63M59 82h81" stroke="#d4dede" stroke-width="5"/>
+<rect x="23" y="32" width="134" height="36" rx="3" fill="#17695f"/>
+<path d="M23 32h92v36H23z" fill="#fff"/>
+<circle cx="35" cy="50" r="8" fill="#91a4a5"/>
+<g fill="none" stroke-width="2">
+<path d="M99 50H57m8-8-8 8 8 8" stroke="currentColor" stroke-width="3"/>
+<path d="M126 44h20m-14-4h8m-12 4 2 16h12l2-16m-10 5v6m4-6v6" stroke="#fff"/>
+</g>
+</svg>
+<h3>Swipe Actions</h3>
+<p lang="en">Sliding a row sideways uncovers actions for that item, such as Delete.</p>
+<p lang="zh-Hans">横向滑动列表项，可以露出该项的删除等操作。</p>
+</article>
+<article id="rubber-banding">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M12 21h40m18 0h40m18 0h40" stroke="currentColor" stroke-width="2"/>
+<path d="M16 32h32m26 26h32m26-26h32" stroke="#17695f" stroke-width="7"/>
+<path d="M16 46h32m-32 12h22m36 14h32m-32 12h22m36-38h32m-32 12h22" stroke="#d4dede" stroke-width="5"/>
+<g fill="none" stroke-width="2">
+<path d="M90 21v5l-6 4 12 6-12 6 6 4v6" stroke="#91a4a5"/>
+<path d="M60 32v27m-5-5 5 5 5-5m55 5V32m-5 5 5-5 5 5" stroke="currentColor"/>
+</g>
+</svg>
+<h3>Rubber Banding</h3>
+<p lang="en">Pulling past a scroll boundary opens a gap that springs shut on release.</p>
+<p lang="zh-Hans">滚动到边缘后继续拖动，会拉出一段空白，松手后内容回弹到边界。</p>
+</article>
+<article id="coyote-time">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M15 58h55v26H15z" fill="#d4dede"/><path d="M15 58h55v26" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M20 50h20m-5-5 5 5-5 5" fill="none" stroke="#91a4a5" stroke-width="2"/>
+<circle cx="55" cy="50" r="8" fill="#91a4a5"/>
+<path d="M67 50q9 0 17 6" fill="none" stroke="#506163" stroke-width="2" stroke-dasharray="3 4"/>
+<circle cx="94" cy="60" r="8"/>
+<path d="M101 49q24-41 59-25m-4-9 4 9-10 3" fill="none" stroke="#17695f" stroke-width="3"/>
+<path d="M76 76v5h36v-5" fill="none" stroke="#17695f" stroke-width="2"/>
+</svg>
+<h3>Coyote Time</h3>
+<p lang="en">A jump still works for a brief moment after the character runs off a ledge.</p>
+<p lang="zh-Hans">角色刚跑出平台边缘时，即使双脚已经悬空，仍有短暂的起跳机会。</p>
+</article>
+<article id="optimistic-ui">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M26 63 14 51C4 40 18 31 26 41 34 31 48 40 38 51Z" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M48 50h17m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M85 63 73 51C63 40 77 31 85 41 93 31 107 40 97 51Z" fill="#17695f"/>
+<path d="M105 50h10m7-25h-7v50h7" stroke="#91a4a5" stroke-width="2" stroke-dasharray="3 4" fill="none"/>
+<path d="M138 35 129 26C121 17 132 10 138 18 144 10 155 17 147 26Z" fill="#17695f"/>
+<path d="M138 85 129 76C121 67 132 60 138 68 144 60 155 67 147 76Z" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="m156 24 4 4 8-9" fill="none" stroke="#17695f" stroke-width="2"/><path d="m157 69 10 10m0-10-10 10" stroke="#506163" stroke-width="2"/>
+</svg>
+<h3>Optimistic UI</h3>
+<p lang="en">A like appears before the server replies and is reversed if the request fails.</p>
+<p lang="zh-Hans">点赞后先点亮爱心，如果服务器返回失败，爱心就恢复原状。</p>
+</article>
+<article id="perceived-latency">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M24 18v64m132-64v64" stroke="#91a4a5" stroke-width="2" stroke-dasharray="3 5"/>
+<path d="M24 29h132M24 71h132" stroke="#d4dede" stroke-width="2"/>
+<circle cx="24" cy="29" r="5"/><circle cx="24" cy="71" r="5"/>
+<g fill="#fff" stroke="#d4dede" stroke-width="3"><circle cx="57" cy="71" r="9"/><circle cx="90" cy="71" r="9"/><circle cx="123" cy="71" r="9"/></g>
+<path d="M57 62a9 9 0 0 1 9 9m24-9a9 9 0 0 1 0 18m33-18a9 9 0 1 1-9 9" stroke="#506163" stroke-width="3" fill="none"/>
+<g fill="#17695f"><circle cx="156" cy="29" r="10"/><circle cx="156" cy="71" r="10"/></g>
+<path d="m151 29 4 4 6-8m-10 46 4 4 6-8" fill="none" stroke="#fff" stroke-width="2"/>
+</svg>
+<h3>Perceived Latency</h3>
+<p lang="en">A progress cue can change how long a wait feels without changing its duration.</p>
+<p lang="zh-Hans">即使实际耗时相同，是否显示进度也可能影响人对等待时长的感受。</p>
+</article>
+<article id="skeleton-screen">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="15" y="19" width="59" height="38" rx="3" fill="#d4dede"/>
+<path d="M18 68h53M18 79h33" stroke="#d4dede" stroke-width="6"/>
+<path d="M82 50h16m-5-5 5 5-5 5" stroke="currentColor" stroke-width="2" fill="none"/>
+<rect x="106" y="19" width="59" height="38" rx="3" fill="#d4dede"/>
+<circle cx="150" cy="30" r="6" fill="#fff"/>
+<path d="m106 50 17-20 23 27h-40z" fill="#506163"/><path d="m126 57 20-17 19 12v5z" fill="#17695f"/>
+<path d="M109 68h53" stroke="currentColor" stroke-width="5"/><path d="M109 79h33" stroke="#91a4a5" stroke-width="4"/>
+</svg>
+<h3>Skeleton Screen</h3>
+<p lang="en">While content loads, pale shapes reserve the space its images and text will occupy.</p>
+<p lang="zh-Hans">加载期间，先用浅色块标出图片和文字的位置，再换成实际内容。</p>
+</article>
+<article id="inline-validation">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#fff" stroke-width="2"><rect x="15" y="25" width="56" height="32" rx="3" stroke="currentColor"/><rect x="109" y="25" width="56" height="32" rx="3" stroke="#17695f"/></g>
+<g font-size="16"><text x="25" y="47">7</text><text x="118" y="47">17</text></g>
+<circle cx="55" cy="41" r="9"/><text x="55" y="46" fill="#fff" text-anchor="middle" font-size="14" font-weight="700">!</text>
+<text x="16" y="75" fill="#506163" font-size="14">≥ 10</text>
+<path d="M81 41h18m-5-5 5 5-5 5" stroke="#506163" stroke-width="2" fill="none"/>
+<path d="m144 41 4 5 9-11" fill="none" stroke="#17695f" stroke-width="3"/>
+</svg>
+<h3>Inline Validation</h3>
+<p lang="en">A message beside a field explains the error and clears when the value meets the rule.</p>
+<p lang="zh-Hans">输入不符合要求时，提示就出现在该字段旁，改对后随即消失。</p>
+</article>
+<article id="auto-save">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M16 19h32l13 13v48H16z" fill="#fff" stroke="#91a4a5" stroke-width="2"/>
+<path d="M48 19v13h13M26 41h24M26 50h16m-16 18h8" fill="none" stroke="#91a4a5" stroke-width="2"/>
+<path d="m40 62 20-20 7 7-20 20-10 3z"/><path d="m55 47 7 7" stroke="#fff" stroke-width="2"/>
+<g fill="none" stroke-width="2"><circle cx="88" cy="38" r="10" stroke="#506163"/><path d="M88 32v6l5 2M74 58h28m-5-5 5 5-5 5" stroke="#506163"/></g>
+<path d="M123 70a14 14 0 0 1-2-28 18 18 0 0 1 35 3 13 13 0 0 1-2 25Z" fill="#17695f"/>
+<path d="m128 51 7 7 12-14" fill="none" stroke="#fff" stroke-width="3"/>
+</svg>
+<h3>Auto-save</h3>
+<p lang="en">Edits save without a separate command, and a status mark shows when the save finishes.</p>
+<p lang="zh-Hans">修改后无需手动保存，保存完成时会出现相应的状态标记。</p>
+</article>
+<article id="throttle">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M14 30h152M14 70h152" stroke="#d4dede" stroke-width="2"/>
+<g><circle cx="22" cy="30" r="4"/><circle cx="34" cy="30" r="4"/><circle cx="46" cy="30" r="4"/><circle cx="58" cy="30" r="4"/><circle cx="70" cy="30" r="4"/><circle cx="82" cy="30" r="4"/><circle cx="94" cy="30" r="4"/><circle cx="106" cy="30" r="4"/><circle cx="118" cy="30" r="4"/><circle cx="130" cy="30" r="4"/><circle cx="142" cy="30" r="4"/><circle cx="154" cy="30" r="4"/></g>
+<path d="M22 39v19m-5-5 5 5 5-5m31-14v19m-5-5 5 5 5-5m31-14v19m-5-5 5 5 5-5m31-14v19m-5-5 5 5 5-5" fill="none" stroke="#17695f" stroke-width="2"/>
+<g fill="#17695f"><circle cx="22" cy="70" r="7"/><circle cx="58" cy="70" r="7"/><circle cx="94" cy="70" r="7"/><circle cx="130" cy="70" r="7"/></g>
+</svg>
+<h3>Throttle</h3>
+<p lang="en">Even during a continuous stream of events, an action runs at most once per set interval.</p>
+<p lang="zh-Hans">即使事件连续触发，每个设定的时间间隔内也最多执行一次操作。</p>
+</article>
+<article id="onboarding-coach-marks">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#d4dede"><rect x="13" y="18" width="63" height="64" rx="4"/><rect x="104" y="18" width="63" height="64" rx="4"/></g>
+<path d="M25 34h38M25 50h38M25 66h38m53-32h38m-38 16h38m-38 16h38" stroke="#91a4a5" stroke-width="4"/>
+<g fill="#fff" stroke="#17695f" stroke-width="2"><circle cx="29" cy="34" r="12"/><circle cx="151" cy="66" r="12"/></g>
+<path d="M24 34h10m-5-5v10m117 27h10m-10-4h10m-10 8h10M82 50h16m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M39 44l14 5h10q5 0 5 5v15q0 5-5 5H45q-5 0-5-5V54l5-1zM141 56l-14-5h-10q-5 0-5-5V31q0-5 5-5h18q5 0 5 5v15l-5 1z"/>
+<g text-anchor="middle" font-size="14" font-weight="700" fill="#fff"><text x="54" y="67">1</text><text x="126" y="44">2</text></g>
+</svg>
+<h3>Onboarding / Coach Marks</h3>
+<p lang="en">A guided tour uses callouts to highlight and explain one control at a time.</p>
+<p lang="zh-Hans">操作引导依次突出显示各个控件，并用气泡逐一说明用途。</p>
+</article>
+<article id="confirmation-dialog">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="none" stroke-width="2">
+<path d="M15 39h30m-21-6h12M18 39l3 29h18l3-29m-15 7v15m6-15v15" stroke="currentColor"/>
+<path d="M51 50h16m-5-5 5 5-5 5m48 0h10V27h14m-14 23v23h14" stroke="#91a4a5"/>
+</g>
+<path d="M78 29h27q5 0 5 5v29q0 5-5 5H90l-12 9v-9q-5 0-5-5V34q0-5 5-5Z"/>
+<text x="91" y="58" fill="#fff" text-anchor="middle" font-size="26" font-weight="700">?</text>
+<g fill="none" stroke-width="3"><path d="m143 26 7 7 13-14" stroke="#17695f"/><path d="m146 66 14 14m0-14-14 14" stroke="#506163"/></g>
+</svg>
+<h3>Confirmation Dialog</h3>
+<p lang="en">A prompt pauses a deletion until you choose to proceed or cancel.</p>
+<p lang="zh-Hans">删除前先弹出询问，可以确认删除，也可以取消并保留原项。</p>
+</article>
+<article id="copy-to-clipboard">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M16 27h48M16 73h32" stroke="#d4dede" stroke-width="5"/>
+<rect x="15" y="37" width="48" height="26" rx="2" fill="#d4dede"/>
+<path d="M73 50h26m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/>
+<rect x="109" y="22" width="50" height="60" rx="5" fill="#fff" stroke="#506163" stroke-width="2"/>
+<path d="M121 31V19h7a6 6 0 0 1 12 0h7v12z"/>
+<g font-size="17" font-weight="700" text-anchor="middle"><text x="39" y="56">A7</text><text x="134" y="56">A7</text></g>
+<circle cx="154" cy="73" r="13" fill="#17695f"/><path d="m148 73 4 5 8-10" stroke="#fff" stroke-width="2" fill="none"/>
+</svg>
+<h3>Copy to Clipboard</h3>
+<p lang="en">Copy leaves the original text in place and can show a checkmark once the clipboard receives it.</p>
+<p lang="zh-Hans">复制会保留原文，文字成功写入剪贴板后可用对勾提示。</p>
+</article>
+<article id="keyboard-shortcuts">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#d4dede"><rect x="13" y="36" width="43" height="34" rx="5"/><rect x="72" y="36" width="31" height="34" rx="5"/></g>
+<g fill="#fff" stroke="#91a4a5" stroke-width="2"><rect x="13" y="31" width="43" height="34" rx="5"/><rect x="72" y="31" width="31" height="34" rx="5"/></g>
+<g text-anchor="middle" font-size="15" font-weight="700"><text x="35" y="54">Ctrl</text><text x="88" y="54">B</text></g>
+<path d="M60 49h8m-4-4v8m47-3h17m-5-5 5 5-5 5" stroke="#506163" fill="none" stroke-width="2"/>
+<text x="138" y="64" font-size="40" font-weight="900">B</text>
+</svg>
+<h3>Keyboard Shortcuts</h3>
+<p lang="en">A key combination runs a command directly, such as Ctrl+B to toggle bold.</p>
+<p lang="zh-Hans">组合键可以直接执行命令，例如按 Ctrl+B 切换粗体。</p>
+</article>
+<article id="pinch-to-zoom">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="48" y="17" width="84" height="66" rx="4" fill="#d4dede"/>
+<path d="m48 72 27-32 21 22 14-15 22 22v14H48Z" fill="#91a4a5"/>
+<circle cx="100" cy="33" r="9" fill="#fff"/>
+<rect x="70" y="34" width="40" height="32" rx="2" fill="none" stroke="#506163" stroke-width="2" stroke-dasharray="4 4"/>
+<g fill="#17695f" stroke="#fff" stroke-width="2"><circle cx="68" cy="66" r="9"/><circle cx="112" cy="34" r="9"/></g>
+<path d="M54 72 24 85m4-11-4 11 11 3m91-60 30-13m-11-3 11 3-4 11" fill="none" stroke="currentColor" stroke-width="3"/>
+</svg>
+<h3>Pinch to Zoom</h3>
+<p lang="en">Spread two fingers to enlarge content or pinch them together to shrink it.</p>
+<p lang="zh-Hans">双指分开可放大内容，捏合则缩小。</p>
+</article>
+<article id="pagination">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g stroke="#d4dede" stroke-width="2" fill="#fff"><rect x="20" y="20" width="36" height="41" rx="2"/><rect x="124" y="20" width="36" height="41" rx="2"/></g>
+<path d="M28 31h20m-20 9h20m-20 9h12m92-18h20m-20 9h20m-20 9h16" stroke="#91a4a5" stroke-width="3"/>
+<rect x="68" y="13" width="44" height="51" rx="3"/>
+<path d="M77 26h26m-26 10h26m-26 10h18" stroke="#fff" stroke-width="3"/>
+<g text-anchor="middle" font-size="14" font-weight="700"><text x="38" y="84" fill="#506163">1</text><text x="90" y="84">2</text><text x="142" y="84" fill="#506163">3</text></g>
+<path d="m66 74-5 5 5 5m48-10 5 5-5 5" fill="none" stroke="#17695f" stroke-width="2"/>
+</svg>
+<h3>Pagination</h3>
+<p lang="en">Results are split into pages you can visit by number or step through in order.</p>
+<p lang="zh-Hans">把结果拆成多页，可以按页码跳转，也可以逐页前后翻看。</p>
+</article>
+<article id="filter-and-sort">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="#17695f"><circle cx="26" cy="18" r="5"/><circle cx="26" cy="50" r="5"/><circle cx="26" cy="82" r="5"/><circle cx="132" cy="28" r="5"/><circle cx="132" cy="50" r="5"/><circle cx="132" cy="72" r="5"/></g>
+<g fill="#91a4a5"><rect x="21" y="29" width="10" height="10"/><rect x="21" y="61" width="10" height="10"/></g>
+<g font-size="14" font-weight="700"><text x="42" y="23">7</text><text x="42" y="39">4</text><text x="42" y="55">2</text><text x="42" y="71">5</text><text x="42" y="87">3</text><text x="148" y="33">2</text><text x="148" y="55">3</text><text x="148" y="77">7</text></g>
+<path d="M65 37h27L82 50v11l-7 4V50Z"/>
+<path d="M105 37v26m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/>
+</svg>
+<h3>Filter and Sort</h3>
+<p lang="en">A filter keeps matching items; sorting puts those items in a chosen order.</p>
+<p lang="zh-Hans">筛选只保留符合条件的条目，排序再按选定的规则排列这些条目。</p>
+</article>
+<article id="micro-interaction">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M18 35h21v30l-10-7-11 7z" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M48 50h15m-5-5 5 5-5 5m59 0h15m-5-5 5 5-5 5" fill="none" stroke="#91a4a5" stroke-width="2"/>
+<path d="M74 27h32v46L90 62 74 73ZM141 35h21v30l-11-7-10 7Z" fill="#17695f"/>
+<path d="M90 11v8M64 19l6 6m46-6-6 6M79 80h22m-15 6h8" fill="none" stroke="currentColor" stroke-width="2"/>
+</svg>
+<h3>Micro-interaction</h3>
+<p lang="en">When you save an item, the bookmark icon briefly grows, then settles into its filled state.</p>
+<p lang="zh-Hans">收藏时，书签图标短暂放大，再缩回原尺寸并保持实心。</p>
+</article>
+<article id="haptic-feedback">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="66" y="11" width="48" height="77" rx="8"/>
+<rect x="70" y="16" width="40" height="67" rx="5" fill="#fff"/>
+<path d="M84 20h12" stroke="currentColor" stroke-width="3"/>
+<circle cx="90" cy="48" r="13" fill="#17695f"/><path d="m84 48 4 4 8-9" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="m112 91-17-22a5 5 0 0 1 8-6l10 11 8-4q5-2 9 2l10 12" fill="#fff" stroke="currentColor" stroke-width="2"/>
+<path d="M55 35q-11 14 0 28M45 28q-17 21 0 42m80-35q11 14 0 28m10-35q17 21 0 42" fill="none" stroke="#506163" stroke-width="3"/>
+</svg>
+<h3>Haptic Feedback</h3>
+<p lang="en">A short vibration can signal that the device registered a touch.</p>
+<p lang="zh-Hans">轻触后，设备可通过短促振动提示已收到操作。</p>
+</article>
+<article id="input-buffering">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path d="M15 77h150v10H15z" fill="#d4dede"/><path d="M15 77h150" stroke="currentColor" stroke-width="2"/>
+<rect x="14" y="16" width="25" height="25" rx="4" fill="#fff" stroke="#506163" stroke-width="2"/>
+<path d="M26.5 35V22m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2"/>
+<circle cx="54" cy="28" r="8" fill="#91a4a5"/>
+<path d="M61 37q9 11 19 24" stroke="#506163" stroke-width="2" stroke-dasharray="3 4" fill="none"/>
+<g fill="none" stroke="#506163" stroke-width="2"><circle cx="90" cy="29" r="11"/><path d="M90 22v7l5 3"/></g>
+<circle cx="90" cy="69" r="8"/>
+<path d="M98 58q23-38 59-38m-7-6 7 6-7 7" fill="none" stroke="#17695f" stroke-width="3"/>
+</svg>
+<h3>Input Buffering</h3>
+<p lang="en">A jump pressed just before landing is held briefly and triggers on touchdown.</p>
+<p lang="zh-Hans">落地前稍早按下跳跃键，系统会短暂保留这次输入，角色一落地就起跳。</p>
+</article>
+</div>
+</section>
+<section id="components" class="chapter" aria-labelledby="heading-9">
+<h2 id="heading-9"><span lang="en">Components</span><span lang="zh-Hans">常用组件</span></h2>
+<div class="terms">
+<article id="modal-dialog">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#91a4a5" d="M17 10h146v80H17z"/>
+<path fill="#506163" d="M24 17h18v5H24zM24 31h29v20H24zM24 57h29v20H24z"/>
+<path stroke="#506163" stroke-width="2" d="M116 19h12m6 0h6m6 0h9M60 34h95m-95 7h88M60 60h95m-95 7h88"/>
+<rect x="44" y="20" width="92" height="60" rx="3" fill="#fff"/>
+<path d="M53 29h40v5H53z"/>
+<path stroke="currentColor" stroke-width="2" d="M121 28l6 6m0-6-6 6"/>
+<path stroke="#91a4a5" stroke-width="2" d="M54 44h69m-69 6h45"/>
+<rect x="100" y="59" width="28" height="14" rx="2"/>
+<path fill="none" stroke="#fff" stroke-width="2" d="M110 66l3 3 5-6"/>
+<path stroke="#506163" stroke-width="2" d="M77 66h13"/>
+</svg>
+<h3>Modal / Dialog</h3>
+<p lang="en">A modal dialog pauses work on the page until you respond or close the window.</p>
+<p lang="zh-Hans">模态对话框打开后，要先作出回应或关闭对话框，才能继续操作背后的页面。</p>
+</article>
+<article id="popover">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M20 63h140v24H20z"/>
+<path stroke="#91a4a5" stroke-width="3" d="M30 75h23m73 0h24"/>
+<circle cx="82" cy="75" r="2.5"/><circle cx="90" cy="75" r="2.5"/><circle cx="98" cy="75" r="2.5"/>
+<path d="M54 12h72q5 0 5 5v34q0 5-5 5H97l-7 8-7-8H54q-5 0-5-5V17q0-5 5-5z"/>
+<g fill="none" stroke="#fff" stroke-width="2">
+<path d="M60 22h8v8h-8zM77 26h39M60 42l3 3 6-7M77 42h28"/>
+</g>
+</svg>
+<h3>Popover</h3>
+<p lang="en">A small floating panel sits beside the control that opened it, with a pointer back to that control.</p>
+<p lang="zh-Hans">小浮层紧贴触发它的控件，边上的尖角指向该控件。</p>
+</article>
+<article id="toast-snackbar">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M11 16h66v68H11zM103 16h66v68h-66z"/>
+<path fill="#d4dede" d="M18 23h52v22H18zM110 23h52v22h-52z"/>
+<path stroke="#91a4a5" stroke-width="2" d="M19 53h50m-50 7h50m-50 7h30M111 53h50m-50 7h50m-50 7h30"/>
+<rect x="15" y="59" width="58" height="20" rx="3"/>
+<path fill="none" stroke="#fff" stroke-width="2" d="M21 69l3 3 6-7M37 69h28"/>
+<g fill="none" stroke="#17695f" stroke-width="2"><circle cx="90" cy="42" r="7"/><path d="M90 38v4l3 2M83 60h14m-4-4 4 4-4 4"/></g>
+</svg>
+<h3>Toast / Snackbar</h3>
+<p lang="en">A brief message appears at the screen edge, then disappears on its own.</p>
+<p lang="zh-Hans">屏幕边缘弹出一条简短提示，片刻后自动消失。</p>
+</article>
+<article id="tabs">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path fill="#fff" d="M11 31h66v49H11zM103 31h66v49h-66z"/>
+<path stroke="#91a4a5" stroke-width="3" d="M39 23h10m12 0h10m38 0h10m34 0h10"/>
+<path stroke="currentColor" stroke-width="3" d="M17 23h10m104 0h10"/>
+<path d="M11 30h22v3H11zM125 30h22v3h-22z"/>
+<path fill="#d4dede" d="M17 39h25v15H17zM46 58h25v15H46zM109 52h9v9h-9z"/>
+<path fill="#91a4a5" d="M46 39h25v15H46zM17 58h25v15H17zM109 39h9v9h-9zM109 65h9v9h-9z"/>
+<path stroke="#506163" stroke-width="2" d="M124 43h38m-38 13h32m-32 13h36"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M83 50h14m-5-5 5 5-5 5"/>
+</svg>
+<h3>Tabs</h3>
+<p lang="en">Choosing a tab changes the panel below it, and the underline moves to the active tab.</p>
+<p lang="zh-Hans">选择另一个标签页，下方的内容随之切换，下划线移到当前标签下方。</p>
+</article>
+<article id="accordion">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path stroke="#d4dede" stroke-width="2" d="M29 29h122M29 72h122"/>
+<path stroke="#506163" stroke-width="4" d="M34 17h57M34 84h47"/>
+<path d="M32 38h72v6H32z"/>
+<path stroke="#91a4a5" stroke-width="2" d="M33 53h95m-95 6h70"/>
+<path fill="none" stroke="currentColor" stroke-width="2" d="M136 14l5 5 5-5M136 81l5 5 5-5"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M136 44l5-5 5 5"/>
+</svg>
+<h3>Accordion</h3>
+<p lang="en">Expanding one heading reveals its section while the other sections stay folded.</p>
+<p lang="zh-Hans">点开一行标题就能看到对应内容，其余各项保持收起。</p>
+</article>
+<article id="dropdown-select">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="44" y="10" width="92" height="21" rx="3" fill="#fff" stroke="#506163" stroke-width="2"/>
+<path d="M44 36h92v54H44z" fill="#fff"/>
+<path d="M44 54h92v18H44z"/>
+<g font-weight="700" text-anchor="middle"><text x="59" y="25">M</text><text x="59" y="49">S</text><text x="59" y="67" fill="#fff">M</text><text x="59" y="85">L</text></g>
+<path fill="none" stroke="currentColor" stroke-width="2" d="M118 23l4-4 4 4"/>
+<path fill="none" stroke="#fff" stroke-width="2" d="M117 63l3 3 6-7"/>
+</svg>
+<h3>Dropdown / Select</h3>
+<p lang="en">Open the list to choose one value, which then appears in the field.</p>
+<p lang="zh-Hans">展开下拉列表选定一项，选择框里就会显示这个值。</p>
+</article>
+<article id="breadcrumb">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<g fill="none" stroke="#506163" stroke-width="2">
+<path d="M19 42l12-11 12 11m-21-2v13h6v-8h6v8h6V40"/>
+<path d="M77 53V34h10l4 5h12v14z"/>
+</g>
+<path d="M139 30h13l8 8v19h-21z"/>
+<path fill="none" stroke="#fff" stroke-width="2" d="M152 34v5h5m-13 6h11m-11 5h7"/>
+<path fill="none" stroke="#91a4a5" stroke-width="2" d="M57 37l6 6-6 6m59-12 6 6-6 6"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M149 64q0 11-11 11h-37q-11 0-11-11m-5 5 5-5 5 5"/>
+</svg>
+<h3>Breadcrumb</h3>
+<p lang="en">The trail ends at the current page, with links back to each level above it.</p>
+<p lang="zh-Hans">面包屑路径的末尾是当前页，前面的链接可以返回对应的上层页面。</p>
+</article>
+<article id="stepper">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path stroke="#91a4a5" stroke-width="2" d="M69 44h84"/>
+<path stroke="#17695f" stroke-width="2" d="M27 44h42"/>
+<circle cx="27" cy="44" r="12" fill="#17695f"/>
+<path fill="none" stroke="#fff" stroke-width="2" d="M21 44l4 4 8-9"/>
+<circle cx="69" cy="44" r="16"/>
+<g fill="#fff" stroke="#91a4a5" stroke-width="2"><circle cx="111" cy="44" r="11"/><circle cx="153" cy="44" r="11"/></g>
+<g text-anchor="middle" font-weight="700"><text x="69" y="48" fill="#fff">2</text><text x="111" y="48">3</text><text x="153" y="48">4</text></g>
+<path stroke="#91a4a5" stroke-width="2" d="M15 70h24m60 0h24m18 0h24"/>
+<path stroke="currentColor" stroke-width="3" d="M57 70h24"/>
+</svg>
+<h3>Stepper</h3>
+<p lang="en">A highlighted number marks the current step in a process, and checks mark completed steps.</p>
+<p lang="zh-Hans">步骤条用高亮的编号标出当前步骤，用对勾标出已经完成的步骤。</p>
+</article>
+<article id="segmented-control">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="23" y="26" width="134" height="40" rx="10" fill="#d4dede"/>
+<rect x="69" y="29" width="42" height="34" rx="7"/>
+<path stroke="#506163" stroke-width="2" d="M39 40h16M39 46h16M39 52h16"/>
+<path fill="#fff" d="M82 38h6v6h-6zM92 38h6v6h-6zM82 48h6v6h-6zM92 48h6v6h-6z"/>
+<path fill="#506163" d="M124 46h4v8h-4zM131 38h4v16h-4zM138 42h4v12h-4z"/>
+<path fill="none" stroke="#17695f" stroke-width="2" d="M47 77h43m-5-5 5 5-5 5"/>
+</svg>
+<h3>Segmented Control</h3>
+<p lang="en">A highlight slides between joined options to show which mode is selected.</p>
+<p lang="zh-Hans">几个选项连成一排，高亮块滑到选中的那一格，标出当前模式。</p>
+</article>
+<article id="chips-tags">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="27" y="21" width="68" height="25" rx="13"/>
+<g fill="#d4dede"><rect x="101" y="21" width="52" height="25" rx="13"/><rect x="31" y="53" width="51" height="25" rx="13"/><rect x="88" y="53" width="61" height="25" rx="13"/></g>
+<g text-anchor="middle" font-weight="700"><text x="68" y="38" fill="#fff">SVG</text><text x="127" y="38">PNG</text><text x="56" y="70">JPG</text><text x="110" y="70">PDF</text></g>
+<path fill="none" stroke="#fff" stroke-width="2" d="M37 33l4 4 7-8"/>
+<path stroke="#506163" stroke-width="2" d="M131 62l7 7m0-7-7 7"/>
+</svg>
+<h3>Chips / Tags</h3>
+<p lang="en">Each rounded label represents one item you can select or remove independently.</p>
+<p lang="zh-Hans">每个圆角标签代表一项内容，可以单独选中或移除。</p>
+</article>
+<article id="badge">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<rect x="56" y="33" width="64" height="44" rx="6"/>
+<path fill="none" stroke="#fff" stroke-width="2" d="M60 38l28 21 28-21M60 72l19-19m37 19L97 53"/>
+<circle cx="118" cy="30" r="15" fill="#17695f" stroke="#fff" stroke-width="3"/>
+<text x="118" y="35" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">3</text>
+</svg>
+<h3>Badge</h3>
+<p lang="en">A dot or count on an icon signals new activity, such as unread messages.</p>
+<p lang="zh-Hans">图标一角的圆点或数字提示新动态，例如有几封邮件还没读。</p>
+</article>
+<article id="empty-state">
+<svg viewBox="0 0 180 100" aria-hidden="true">
+<path stroke="#91a4a5" stroke-width="2" d="M90 9v6m-16-2 4 5m28-5-4 5"/>
+<path d="M68 38l9-14h26l9 14v10H68z" fill="#d4dede" stroke="#506163" stroke-width="2"/>
+<path d="M68 37h14l3 5h10l3-5h14v13H68z" fill="#fff" stroke="#506163" stroke-width="2"/>
+<path stroke="currentColor" stroke-width="3" d="M62 59h56"/>
+<path stroke="#91a4a5" stroke-width="2" d="M48 66h84"/>
+<rect x="65" y="74" width="50" height="16" rx="2"/>
+<path stroke="#fff" stroke-width="2" d="M72 82h8m-4-4v8m11-4h20"/>
+</svg>
+<h3>Empty State</h3>
+<p lang="en">An illustration and a short message explain why a list is empty and offer a way to add the first item.</p>
+<p lang="zh-Hans">列表为空时，用配图和简短提示说明原因，并给出添加第一项的入口。</p>
+</article>
+</div>
+</section>
+    <nav id="lessons" aria-label="DesignVerify lessons">
+      <a data-chapter="visual-style" href="../views/rules.html#rule-time-first-glance"><span lang="en">Rule: What stands out at first glance?</span> <span lang="zh-Hans">规则：第一眼能看出页面的用途吗？</span></a>
+      <a data-chapter="light-texture" href="../views/rules.html#rule-depth-figure-ground"><span lang="en">Rule: Can you read the text over a texture?</span> <span lang="zh-Hans">规则：纹理背景上的文字清晰吗？</span></a>
+      <a data-chapter="animation" href="../views/rules.html#rule-time-motion"><span lang="en">Rule: Is the change clear with reduced motion?</span> <span lang="zh-Hans">规则：减少动态效果后，变化依然清楚吗？</span></a>
+      <a data-chapter="cursor-interaction" href="../views/rules.html#rule-state-hover-content"><span lang="en">Rule: Can the pointer reach the tooltip?</span> <span lang="zh-Hans">规则：指针能移到悬浮提示上吗？</span></a>
+      <a data-chapter="scroll-effects" href="../views/rules.html#rule-state-scroll-containment"><span lang="en">Rule: Which area scrolls at the edge?</span> <span lang="zh-Hans">规则：滚动到边缘时，哪个区域会移动？</span></a>
+      <a data-chapter="text-effects" href="../views/rules.html#rule-color-contrast"><span lang="en">Rule: Does the text keep its contrast in every state?</span> <span lang="zh-Hans">规则：各种状态下的文字对比度都足够吗？</span></a>
+      <a data-chapter="page-layout" href="../views/rules.html#rule-type-user-scaling"><span lang="en">Rule: Does the layout still work with larger text?</span> <span lang="zh-Hans">规则：放大文字后，页面还能正常使用吗？</span></a>
+      <a data-chapter="interaction-patterns" href="../views/rules.html#rule-state-drag-alternative"><span lang="en">Rule: Can you finish without dragging?</span> <span lang="zh-Hans">规则：不拖动也能完成操作吗？</span></a>
+      <a data-chapter="components" href="../views/rules.html#rule-state-accessible-names"><span lang="en">Rule: Can a screen reader identify each control?</span> <span lang="zh-Hans">规则：读屏软件能识别每个控件吗？</span></a>
+    </nav>
+    <nav class="reading" aria-labelledby="tools-title">
+      <strong id="tools-title"><span lang="en">Design tools</span><span lang="zh-Hans">设计工具</span></strong>
+      <a href="style.html"><span lang="en">Explore design styles</span> <span lang="zh-Hans">探索设计风格</span></a>
+      <a href="preferences.html"><span lang="en">Write a preference brief</span> <span lang="zh-Hans">编写设计偏好说明</span></a>
+      <a href="../demos.html#tools"><span lang="en">Back to demos</span> <span lang="zh-Hans">返回演示</span></a>
+    </nav>
+  </main>
+</body>
+</html>

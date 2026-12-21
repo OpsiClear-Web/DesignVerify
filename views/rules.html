@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rules · DesignVerify</title>
+<link rel="stylesheet" href="../directories.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="site-skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">DesignVerify</a><nav class="site-links" aria-label="Main"><a href="rules.html" aria-current="page">Rules</a> <a href="examples.html">Examples</a> <a href="screens.html">Screens</a> <a href="journeys.html">Journeys</a> <a href="../demos.html">Demos</a></nav></div></header>
+<main id="main" tabindex="-1">
+<header class="intro">
+<div>
+<h1>Rules by goal</h1>
+<p>Find what someone needs to do. Open a product example to see the rule in use, how to check it and where it comes from.</p>
+</div>
+<div class="search">
+<a href="examples.html?find=rules">Quick find</a>
+<p>Search by word, source or principle in Examples. Requires JavaScript.</p>
+</div>
+</header>
+<nav class="contents" id="priorities" aria-label="Topics"><a href="#priority-safety">Safety and correctness</a><a href="#priority-access">Accessibility and legibility</a><a href="#priority-task">Task effectiveness</a><a href="#priority-clarity">Comprehension and hierarchy</a><a href="#priority-consistency">Consistency and efficiency</a><a href="#priority-expression">Aesthetic expression</a></nav>
+<p class="key">Within the stated conditions, <strong>must</strong> means required and <strong>should</strong> means recommended. Neither tells you how strong the evidence is.</p>
+<section class="priority" id="priority-safety">
+<header class="chapter"><h2>Safety and correctness</h2><a href="#priorities">All topics</a></header>
+<nav class="goals" aria-label="Safety and correctness goals">
+<a href="#goal-deliberate-commit">Apply only the change I approved, once</a>
+<a href="#goal-current-outcome">Know what actually succeeded and what to fix</a>
+<a href="#goal-value-integrity">Keep the meaning of entered and copied values</a>
+<a href="#goal-automatic-content">Avoid hazardous flashes and control interruptions</a>
+<a href="#goal-recover-edits">Recover my work without overwriting another change</a>
+<a href="#goal-correct-fields">Correct a submission without starting over</a>
+<a href="#goal-graph-integrity">Preserve the actual connections and selected objects</a>
+<a href="#goal-faithful-comparison">Compare values without mistaking gaps or estimates for facts</a>
+<a href="#goal-authorised-destination">Open the intended object only while access is valid</a>
+<a href="#goal-private-values">Control where private values appear</a>
+<a href="#goal-bulk-scope">Act on the intended set and recover partial failures</a>
+<a href="#goal-faithful-export">Receive the data I chose to share</a>
+<a href="#goal-interrupted-sync">Know what is saved when connectivity changes</a>
+<a href="#goal-session-continuity">Finish a timed task without losing work</a>
+</nav>
+<div class="goal" id="goal-deliberate-commit">
+<h3>Apply only the change I approved, once</h3>
+<ul class="requirements">
+<li id="rule-state-click-not-hover">
+<code>state-click-not-hover</code>
+<p class="rule-statement">Require deliberate activation to open or switch panes. Hover may preview but not navigate or change selection. Receiving focus must never submit, navigate, move focus elsewhere or otherwise change context. Changing a value must not do so automatically unless users were told what would happen before using the control. Never treat hover, focus, scrolling, inactivity or dismissing a prompt as agreement.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-click-not-hover" aria-label="Rail: Wait for a deliberate switch">Rail</a> <a href="examples.html#shop-state-click-not-hover" aria-label="Online shop: Let Tab pass over pickup without switching">Online shop</a> <a href="examples.html#studio-state-click-not-hover" aria-label="Audio studio: Keep the mixer open on the way to Mute">Audio studio</a></div>
+</li>
+<li id="rule-state-mode-awareness">
+<code>state-mode-awareness</code>
+<p class="rule-statement">Enter each persistent interaction mode. Keep its name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-mode-awareness" aria-label="Rail: Show when clicks add stops">Rail</a> <a href="examples.html#shop-state-mode-awareness" aria-label="Online shop: Give bulk selection a clear way out">Online shop</a> <a href="examples.html#studio-state-mode-awareness" aria-label="Audio studio: Leave fade drawing without changing the take">Audio studio</a></div>
+</li>
+<li id="rule-state-consequences">
+<code>state-consequences</code>
+<p class="rule-statement">Before a consequential action, show affected items, audience, total cost and lasting effects, including recurring charges, next billing date and how and when to cancel. Allow correction or cancellation before commit without side effects. Show optional acceptance and refusal together, equally prominent and plainly worded. Remove guilt, false urgency and repeated pressure. Let users cancel subscriptions or close accounts where they signed up, without forced surveys or a substitute pause. Explain necessary identity or loss checks. Give a redacted receipt with status and effective date. Cancel an active subscription and verify it ends as promised with no further renewal charge.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-consequences" aria-label="Rail: Price the seats before payment">Rail</a> <a href="examples.html#shop-state-consequences" aria-label="Online shop: Stop a delivery pass before renewal">Online shop</a> <a href="examples.html#studio-state-consequences" aria-label="Audio studio: Preview who can keep a copy">Audio studio</a></div>
+</li>
+<li id="rule-state-duplicate-submission">
+<code>state-duplicate-submission</code>
+<p class="rule-statement">Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-duplicate-submission" aria-label="Rail: Charge once for one booking">Rail</a> <a href="examples.html#shop-state-duplicate-submission" aria-label="Online shop: Retry payment without buying twice">Online shop</a> <a href="examples.html#studio-state-duplicate-submission" aria-label="Audio studio: Send one listening invite">Audio studio</a></div>
+</li>
+<li id="rule-state-undo-over-confirm">
+<code>state-undo-over-confirm</code>
+<p class="rule-statement">Undo reversible edits, including layout changes. Restore the exact prior state or reverse only the local edit while preserving independent writes. Check the result is valid. If editors wrote to the same or coupled fields, even if a value returned to its earlier state, stop automatic undo. Compare versions, require explicit resolution and verify it on reload. Before irreversible loss, name the target and loss separately. Commit only to that target after affirmative activation, never on display, dismissal or cancellation.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-undo-over-confirm" aria-label="Rail: Let people undo a removal">Rail</a> <a href="examples.html#shop-state-undo-over-confirm" aria-label="Online shop: Bring back both mugs in one step">Online shop</a> <a href="examples.html#studio-state-undo-over-confirm">Audio studio: Undo the clip move, not Jo’s mix</a> <a href="examples.html#studio-state-undo-over-confirm--shared-edit">Audio studio: Check the shared fader before Undo</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-current-outcome">
+<h3>Know what actually succeeded and what to fix</h3>
+<ul class="requirements">
+<li id="rule-time-interruption">
+<code>time-interruption</code>
+<p class="rule-statement">Complete overlapping requests in reverse order and deliver late responses after cancellation. Repeat, reverse or cancel input mid-transition and try it with animation off. Reflect the current state immediately, including pending work, without waiting for animation to end. Superseded or cancelled work and callbacks must not overwrite results, errors, progress or control state.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-interruption" aria-label="Rail: Keep the latest search on screen">Rail</a> <a href="examples.html#shop-time-interruption" aria-label="Online shop: Keep results tied to the latest search">Online shop</a> <a href="examples.html#studio-time-interruption" aria-label="Audio studio: Keep an old export error off the new mix">Audio studio</a></div>
+</li>
+<li id="rule-state-operational-states">
+<code>state-operational-states</code>
+<p class="rule-statement">For each object and operation, visibly distinguish working, complete, partial, stale, failed and unknown. Show which items changed, which remain and when the information was current. Separate current state from history and alternatives. Mark uncertainty until confirmation, then show the result. Show an empty result only after confirmed success with no rows.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-operational-states" aria-label="Rail: Tell zero departures from failure">Rail</a> <a href="examples.html#shop-state-operational-states" aria-label="Online shop: Separate a stock check from a stock count">Online shop</a> <a href="examples.html#studio-state-operational-states" aria-label="Audio studio: Tell finished stems from unfinished renders">Audio studio</a></div>
+</li>
+<li id="rule-state-progressive-failure">
+<code>state-progressive-failure</code>
+<p class="rule-statement">Fail one subsystem at a time. Identify affected operations, block unsafe dependent actions and verify that unrelated workflows still complete. Restore the subsystem and retry without resetting unrelated work. At a supported handoff, drop the confirmation after acceptance. Have the user recover the same case, identify who owns the next step and obtain the result without opening a second case.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-progressive-failure" aria-label="Rail: Contain a seat inventory outage">Rail</a> <a href="examples.html#shop-state-progressive-failure" aria-label="Online shop: Keep checkout moving around a failed balance check">Online shop</a> <a href="examples.html#studio-state-progressive-failure" aria-label="Audio studio: Isolate a missing reverb effect">Audio studio</a></div>
+</li>
+<li id="rule-state-empty">
+<code>state-empty</code>
+<p class="rule-statement">Explain why a pane is empty and show the next available action.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-empty" aria-label="Rail: Explain the empty timetable">Rail</a> <a href="examples.html#shop-state-empty" aria-label="Online shop: Help a guest find a missing order">Online shop</a> <a href="examples.html#studio-state-empty" aria-label="Audio studio: Explain a silent comment lane">Audio studio</a></div>
+</li>
+<li id="rule-state-error-message">
+<code>state-error-message</code>
+<p class="rule-statement">In plain language, identify the affected item and describe in text what failed, what succeeded and the next safe step. Distinguish invalid input from outages and denied access. For detected input errors, suggest known corrections unless doing so risks security or defeats the purpose. Trigger a recoverable error and ask users to correct it and retry unaided. Verify the intended result, not just a retry click.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-error-message" aria-label="Rail: Point to the row that needs fixing">Rail</a> <a href="examples.html#shop-state-error-message" aria-label="Online shop: Show how many lamps can ship">Online shop</a> <a href="examples.html#studio-state-error-message" aria-label="Audio studio: Point to a folder that accepts the mix">Audio studio</a></div>
+</li>
+<li id="rule-type-error-wrap">
+<code>type-error-wrap</code>
+<p class="rule-statement">Descriptions and error text wrap; recovery instructions are never truncated.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-error-wrap" aria-label="Rail: Keep the recovery step visible">Rail</a> <a href="examples.html#shop-type-error-wrap" aria-label="Online shop: Leave room for the delivery fix">Online shop</a> <a href="examples.html#studio-type-error-wrap" aria-label="Audio studio: Show how to move an empty selection">Audio studio</a></div>
+</li>
+<li id="rule-state-boundary-data">
+<code>state-boundary-data</code>
+<p class="rule-statement">Exercise empty, single-item and largest supported views, narrow panes and long or malformed input. Keep actions reachable and report omitted or rejected items.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-boundary-data" aria-label="Rail: Try empty and crowded lists">Rail</a> <a href="examples.html#shop-state-boundary-data" aria-label="Online shop: Account for the whole shopping list">Online shop</a> <a href="examples.html#studio-state-boundary-data" aria-label="Audio studio: Make room for the last cue">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-value-integrity">
+<h3>Keep the meaning of entered and copied values</h3>
+<ul class="requirements">
+<li id="rule-state-ime-composition">
+<code>state-ime-composition</code>
+<p class="rule-statement">With each supported input method editor (IME), compose, cycle candidates, commit and cancel. Composition keys, including Enter and Escape, must not trigger application commands or submission. Insert committed text once, discard cancelled text and verify a separate submit still works.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-ime-composition" aria-label="Rail: Let Enter finish the name">Rail</a> <a href="examples.html#shop-state-ime-composition" aria-label="Online shop: Let Enter choose the recipient’s name">Online shop</a> <a href="examples.html#studio-state-ime-composition" aria-label="Audio studio: Cancel a syllable, not the track rename">Audio studio</a></div>
+</li>
+<li id="rule-type-grapheme-integrity">
+<code>type-grapheme-integrity</code>
+<p class="rule-statement">Truncate, move the caret and select only at extended grapheme cluster boundaries. Test combining marks, flag pairs and joined emoji: Backspace and Delete each remove one whole cluster without damaging its neighbours.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-grapheme-integrity" aria-label="Rail: Erase one whole letter">Rail</a> <a href="examples.html#shop-type-grapheme-integrity" aria-label="Online shop: Erase the whole engraved letter">Online shop</a> <a href="examples.html#studio-type-grapheme-integrity" aria-label="Audio studio: Keep a lyric’s dots on their own vowel">Audio studio</a></div>
+</li>
+<li id="rule-type-local-formats">
+<code>type-local-formats</code>
+<p class="rule-statement">In each supported locale, check displayed and entered numbers, currencies, dates and times against known values. Use local separators and date order, label units consistently and specify the time zone where ambiguous.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-local-formats" aria-label="Rail: Keep the booking in one locale">Rail</a> <a href="examples.html#shop-type-local-formats" aria-label="Online shop: Confirm the amount and pickup date in Paris">Online shop</a> <a href="examples.html#studio-type-local-formats" aria-label="Audio studio: Book ninety minutes, not fifteen hours">Audio studio</a></div>
+</li>
+<li id="rule-state-input-normalization">
+<code>state-input-normalization</code>
+<p class="rule-statement">Compare typed and pasted values with those submitted and reloaded after formatting or normalisation. Test significant spaces, leading zeros, case, Unicode variants and decimal precision. Reject or obtain explicit approval before changing meaning.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-input-normalization" aria-label="Rail: Keep the whole track code">Rail</a> <a href="examples.html#shop-state-input-normalization" aria-label="Online shop: Keep every character on the door plate">Online shop</a> <a href="examples.html#studio-state-input-normalization" aria-label="Audio studio: Preserve the drummer’s fractional tempo">Audio studio</a></div>
+</li>
+<li id="rule-state-clipboard">
+<code>state-clipboard</code>
+<p class="rule-statement">Paste into plain text and compare with the source. Copy selection preserves only the selected text in logical order. Copy ID or path returns the full original even when truncated, without display-only ellipses or direction marks. Apply state-sensitive-data to every clipboard format.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-clipboard" aria-label="Rail: Copy the selection and full ID">Rail</a> <a href="examples.html#shop-state-clipboard" aria-label="Online shop: Copy the whole return reference">Online shop</a> <a href="examples.html#studio-state-clipboard" aria-label="Audio studio: Paste a path the editor can open">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-automatic-content">
+<h3>Avoid hazardous flashes and control interruptions</h3>
+<ul class="requirements">
+<li id="rule-time-flashing">
+<code>time-flashing</code>
+<p class="rule-statement">Analyse the whole rendered sequence, including video, loops and simultaneous effects. In every rolling second, require at most 3 general flashes and at most 3 red flashes, or a combined flashing area no greater than 0.006 steradians in any 10° field.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-flashing" aria-label="Rail: Count flashes in the finished video">Rail</a> <a href="examples.html#shop-time-flashing" aria-label="Online shop: Count the sale banner and film together">Online shop</a> <a href="examples.html#studio-time-flashing" aria-label="Audio studio: Keep the recording light steady">Audio studio</a></div>
+</li>
+<li id="rule-time-pause">
+<code>time-pause</code>
+<p class="rule-statement">For non-essential content starting automatically alongside other content, test pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-pause" aria-label="Rail: Let riders pause the guide">Rail</a> <a href="examples.html#shop-time-pause" aria-label="Online shop: Let the shopper hold a room view">Online shop</a> <a href="examples.html#studio-time-pause" aria-label="Audio studio: Freeze the mix notes while reading">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-recover-edits">
+<h3>Recover my work without overwriting another change</h3>
+<ul class="requirements">
+<li id="rule-state-unsaved-work">
+<code>state-unsaved-work</code>
+<p class="rule-statement">Show unsaved changes. On navigation or close, preserve safe work or offer save, explicit discard and cancel. Cancelling or a failed save must leave edits intact. Interrupt and reopen: recover safe drafts only for the same user and identify any required re-entry.</p>
+<p class="row-meta">must · Feature: editing · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-unsaved-work" aria-label="Rail: Keep the draft when saving fails">Rail</a> <a href="examples.html#shop-state-unsaved-work" aria-label="Online shop: Bring back the delivery note">Online shop</a> <a href="examples.html#studio-state-unsaved-work" aria-label="Audio studio: Keep the cue when the session goes offline">Audio studio</a></div>
+</li>
+<li id="rule-state-editing-history">
+<code>state-editing-history</code>
+<p class="rule-statement">Name the next Undo and Redo. End a typing run on a caret move, field change or different command. Undo and redo a mixed sequence: each run, paste, IME commit or layout drag is one step, leaving unrelated edits intact.</p>
+<p class="row-meta">must · Feature: editing · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-editing-history" aria-label="Rail: Undo the move, not the paste">Rail</a> <a href="examples.html#shop-state-editing-history" aria-label="Online shop: Undo just the pasted finish">Online shop</a> <a href="examples.html#studio-state-editing-history" aria-label="Audio studio: Step back through a marker rename">Audio studio</a></div>
+</li>
+<li id="rule-state-edit-conflict">
+<code>state-edit-conflict</code>
+<p class="rule-statement">Edit the same field in two sessions and save both in turn. Prevent silent overwrite, preserve both versions for comparison and let the user choose or merge them. Verify the chosen result is valid and survives reload.</p>
+<p class="row-meta">must · Feature: editing · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-edit-conflict" aria-label="Rail: Resolve both versions of a note">Rail</a> <a href="examples.html#shop-state-edit-conflict" aria-label="Online shop: Compare competing prices">Online shop</a> <a href="examples.html#studio-state-edit-conflict" aria-label="Audio studio: Merge two notes on the same take">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-correct-fields">
+<h3>Correct a submission without starting over</h3>
+<ul class="requirements">
+<li id="rule-state-forms">
+<code>state-forms</code>
+<p class="rule-statement">Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically.</p>
+<p class="row-meta">must · Feature: forms · <span class="source-kind">Study + Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-forms" aria-label="Rail: Name the field and the fix">Rail</a> <a href="examples.html#shop-state-forms" aria-label="Online shop: Explain what fits on the towel">Online shop</a> <a href="examples.html#studio-state-forms" aria-label="Audio studio: Catch a backwards recording range">Audio studio</a></div>
+</li>
+<li id="rule-state-input-preservation">
+<code>state-input-preservation</code>
+<p class="rule-statement">After a failed submission or recoverable error, keep safe input editable for retry. Identify fields that require re-entry; do not persist secrets for recovery.</p>
+<p class="row-meta">must · Feature: forms · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-input-preservation" aria-label="Rail: Keep safe choices for retry">Rail</a> <a href="examples.html#shop-state-input-preservation" aria-label="Online shop: Keep the gift note, clear the PIN">Online shop</a> <a href="examples.html#studio-state-input-preservation" aria-label="Audio studio: Keep the exact take ready for another upload">Audio studio</a></div>
+</li>
+<li id="rule-state-redundant-entry">
+<code>state-redundant-entry</code>
+<p class="rule-statement">If information entered by or provided to the user is required again in the same process, prefill it or let the user select it. Exempt only essential re-entry, information needed to secure the content or earlier data no longer valid. Neither privacy alone nor going offline is a blanket exception.</p>
+<p class="row-meta">must · Feature: forms · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-redundant-entry" aria-label="Rail: Reuse the outward stations">Rail</a> <a href="examples.html#shop-state-redundant-entry" aria-label="Online shop: Carry the delivery address into billing">Online shop</a> <a href="examples.html#studio-state-redundant-entry" aria-label="Audio studio: Reuse the release credit on the track">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-graph-integrity">
+<h3>Preserve the actual connections and selected objects</h3>
+<ul class="requirements">
+<li id="rule-shape-identity-stability">
+<code>shape-identity-stability</code>
+<p class="rule-statement">Even in read-only views, track nodes, ports and edges by stable IDs, not names or positions. With duplicate names, preserve IDs, references and endpoints on reload and through supported filtering, restoration, renaming and rearrangement. Where copying is supported, copy a connected selection twice. Use never-issued IDs, even after deletion. Remap internal references and endpoints one-to-one, apply the declared external-link policy and preserve originals and earlier copies. Where ports can change, preserve connections on reorder and require explicit resolution of deleted or incompatible endpoints; never silently retarget.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-identity-stability" aria-label="Rail: Keep the wire on P8">Rail</a> <a href="examples.html#shop-shape-identity-stability" aria-label="Online shop: Ask before replacing a roll">Online shop</a> <a href="examples.html#studio-shape-identity-stability" aria-label="Audio studio: Give each vocal double its own room">Audio studio</a></div>
+</li>
+<li id="rule-shape-groups">
+<code>shape-groups</code>
+<p class="rule-statement">Route links around group headers. Even in read-only views, show collapsed groups as centred summaries with aggregated external links preserving reachability. If moves are supported, translate the union of selected subtrees once, including hidden descendants and nested selections. Refit affected ancestor bounds to contain children; keep unrelated boxes fixed.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-groups" aria-label="Rail: Move a nested selection once">Rail</a> <a href="examples.html#shop-shape-groups" aria-label="Online shop: Move the mugs with their kit">Online shop</a> <a href="examples.html#studio-shape-groups" aria-label="Audio studio: Route the mic around the track name">Audio studio</a></div>
+</li>
+<li id="rule-shape-aggregation">
+<code>shape-aggregation</code>
+<p class="rule-statement">Show counts and inspectable membership for aggregated nodes and links. Explain omitted relationships, including internal or filtered links. Reconcile with the source in scope, even for static summaries and after each supported filter, collapse or expansion. Collapse must neither hide a real directed path nor imply one through disconnected members.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-aggregation" aria-label="Rail: Keep disconnected gates apart">Rail</a> <a href="examples.html#shop-shape-aggregation" aria-label="Online shop: Does the press supply the kit?">Online shop</a> <a href="examples.html#studio-shape-aggregation" aria-label="Audio studio: Count the layers behind one mix cable">Audio studio</a></div>
+</li>
+<li id="rule-state-single-selection">
+<code>state-single-selection</code>
+<p class="rule-statement">Project one canonical selection across tree, breadcrumbs, canvas and inspector. Distinguish unselected, partially selected and fully selected groups. Collapse and filter: compare visible selections and counts hidden by collapse or filtering with the selected IDs. Let users inspect and clear hidden selections.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-single-selection" aria-label="Rail: Account for hidden stops">Rail</a> <a href="examples.html#shop-state-single-selection" aria-label="Online shop: Account for stock picks behind folded shelves">Online shop</a> <a href="examples.html#studio-state-single-selection" aria-label="Audio studio: Clear hidden clips without losing the lead">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-faithful-comparison">
+<h3>Compare values without mistaking gaps or estimates for facts</h3>
+<ul class="requirements">
+<li id="rule-state-data-quality">
+<code>state-data-quality</code>
+<p class="rule-statement">Render zero, missing values, estimates and partial datasets together. Distinguish missing from zero, show uncertainty beside estimates and identify incomplete coverage on affected values and totals. Keep quantities with their labels and units. Reconcile values and totals with the source records in scope. Count each observation once even if shown twice.</p>
+<p class="row-meta">must · Feature: data · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-data-quality" aria-label="Rail: Count only the reporting lanes">Rail</a> <a href="examples.html#shop-state-data-quality" aria-label="Online shop: Count the mugs that stores can account for">Online shop</a> <a href="examples.html#studio-state-data-quality" aria-label="Audio studio: Size the archive without guessing away gaps">Audio studio</a></div>
+</li>
+<li id="rule-state-provenance">
+<code>state-provenance</code>
+<p class="rule-statement">Distinguish observations, participant reports, inferences and proposals. Label illustrative trials, calculations and simulations as such, not as observed outcomes. Treat synthetic participants’ answers as hypotheses to check with people. Exclude them from human counts and rates. Link claims to evidence or mark them unverified. For derived values, disclose source inputs, transformations and relevant assumptions; reproduce a result from them. Make correction and override available.</p>
+<p class="row-meta">must · Feature: data · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-provenance" aria-label="Rail: Show how the arrival was estimated">Rail</a> <a href="examples.html#shop-state-provenance" aria-label="Online shop: Show the maths behind a restock">Online shop</a> <a href="examples.html#studio-state-provenance" aria-label="Audio studio: Trace a gain suggestion to the peak">Audio studio</a></div>
+</li>
+<li id="rule-shape-data-integrity">
+<code>shape-data-integrity</code>
+<p class="rule-statement">Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; keep encoded lengths and areas proportional to magnitude and use common scales for direct comparisons.</p>
+<p class="row-meta">should · Feature: data · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-data-integrity" aria-label="Rail: Start both waits at zero">Rail</a> <a href="examples.html#shop-shape-data-integrity" aria-label="Online shop: Show the real gap in mug sales">Online shop</a> <a href="examples.html#studio-shape-data-integrity" aria-label="Audio studio: Use one time scale for both takes">Audio studio</a></div>
+</li>
+<li id="rule-color-data-encoding">
+<code>color-data-encoding</code>
+<p class="rule-statement">Use distinct hues for categories, ordered lightness for ordinal data (darker need not mean more) and a labelled reference value for diverging scales. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend.</p>
+<p class="row-meta">should · Feature: data · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-data-encoding" aria-label="Rail: Keep the chart key stable">Rail</a> <a href="examples.html#shop-color-data-encoding" aria-label="Online shop: Keep the stock key fixed when filtering">Online shop</a> <a href="examples.html#studio-color-data-encoding" aria-label="Audio studio: Keep a one-decibel boost the same length">Audio studio</a></div>
+</li>
+<li id="rule-state-sort-stability">
+<code>state-sort-stability</code>
+<p class="rule-statement">Show sort keys and directions. Use a deterministic tie-breaker. Insert, delete and update records, then refresh in a different arrival order. Records tied on unchanged keys retain their relative order, including across page boundaries.</p>
+<p class="row-meta">must · Feature: data · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-sort-stability" aria-label="Rail: Break ties across pages">Rail</a> <a href="examples.html#shop-state-sort-stability" aria-label="Online shop: Keep equal refunds in line">Online shop</a> <a href="examples.html#studio-state-sort-stability" aria-label="Audio studio: Keep cues in order at the same beat">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-authorised-destination">
+<h3>Open the intended object only while access is valid</h3>
+<ul class="requirements">
+<li id="rule-state-permissions">
+<code>state-permissions</code>
+<p class="rule-statement">Test denied and revoked access. Explain what is unavailable and why. Offer an authorised request route or safe alternative without revealing protected data or hidden objects. For optional access, say who needs what and why. Ask separately by purpose. Start use only on approval and stop it on withdrawal. Keep unrelated features available after refusal or withdrawal. Make withdrawal as easy as granting in the same interface. Before seeking EU GDPR consent, explain the right to withdraw at any time. Withdraw consent for one purpose without closing the account. Erase affected personal data without undue delay if no independent lawful ground or Article 17(3) exception applies.</p>
+<p class="row-meta">must · Feature: permissions · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-permissions" aria-label="Rail: Keep restricted lists private">Rail</a> <a href="examples.html#shop-state-permissions" aria-label="Online shop: Withdraw consent without closing the account">Online shop</a> <a href="examples.html#studio-state-permissions" aria-label="Audio studio: End source downloads when editing access ends">Audio studio</a></div>
+</li>
+<li id="rule-state-direct-links">
+<code>state-direct-links</code>
+<p class="rule-statement">Follow object references and reopen deep links in a fresh session. Recheck access and restore the target by ID with its linked workspace, view and filters. For stale, missing or denied targets, explain the failure and offer a safe way back without exposing protected details or substituting a namesake. Where delegation is supported, use the proxy’s own identity, never shared passwords. Check the grant’s limits and reopen after refusal and after revocation: no delegated access in either case.</p>
+<p class="row-meta">must · Feature: permissions · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-direct-links" aria-label="Rail: Reopen the right shuttle">Rail</a> <a href="examples.html#shop-state-direct-links" aria-label="Online shop: Open the saved list, not its namesake">Online shop</a> <a href="examples.html#studio-state-direct-links" aria-label="Audio studio: Jump to the take behind the comment">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-private-values">
+<h3>Control where private values appear</h3>
+<ul class="requirements">
+<li id="rule-state-sensitive-data">
+<code>state-sensitive-data</code>
+<p class="rule-statement">Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due.</p>
+<p class="row-meta">must · Feature: sensitive · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-sensitive-data" aria-label="Rail: Keep the name masked beyond the screen">Rail</a> <a href="examples.html#shop-state-sensitive-data" aria-label="Online shop: Keep the pickup code out of previews">Online shop</a> <a href="examples.html#studio-state-sensitive-data" aria-label="Audio studio: Keep the room PIN out of copied notes">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-bulk-scope">
+<h3>Act on the intended set and recover partial failures</h3>
+<ul class="requirements">
+<li id="rule-state-bulk-actions">
+<code>state-bulk-actions</code>
+<p class="rule-statement">Before a bulk action, show selection scope (such as this page or all matches), selected and affected counts, and whether hidden items are included. Force partial failure: account for successes, skips and failures by item, explain exceptions and let users recover without repeating successes.</p>
+<p class="row-meta">must · Feature: bulk · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-bulk-actions" aria-label="Rail: Retry just the failed slip">Rail</a> <a href="examples.html#shop-state-bulk-actions" aria-label="Online shop: Retry only the failed price change">Online shop</a> <a href="examples.html#studio-state-bulk-actions" aria-label="Audio studio: Raise clip gain just once">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-faithful-export">
+<h3>Receive the data I chose to share</h3>
+<ul class="requirements">
+<li id="rule-state-export-fidelity">
+<code>state-export-fidelity</code>
+<p class="rule-statement">State the export scope and applied filters. Reopen the file and compare full IDs, values, units, relationship types, directions and endpoints with the authorised source for that scope, including collapsed or offscreen items. Apply state-sensitive-data.</p>
+<p class="row-meta">must · Feature: sharing · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-export-fidelity" aria-label="Rail: Export the links behind the fold">Rail</a> <a href="examples.html#shop-state-export-fidelity" aria-label="Online shop: Pack the parts hidden inside a kit">Online shop</a> <a href="examples.html#studio-state-export-fidelity" aria-label="Audio studio: Carry the vocal send into the mix file">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-interrupted-sync">
+<h3>Know what is saved when connectivity changes</h3>
+<ul class="requirements">
+<li id="rule-state-offline">
+<code>state-offline</code>
+<p class="rule-statement">Disconnect with and without cached data. Distinguish offline status, cached data and its freshness, and changes pending sync. Never show queued work as synchronised before confirmation. Reconnect and check both successful sync and recovery from a failed sync.</p>
+<p class="row-meta">must · Feature: offline · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-offline" aria-label="Rail: Separate queued pins from synced pins">Rail</a> <a href="examples.html#shop-state-offline" aria-label="Online shop: Track each change to a shared wish list">Online shop</a> <a href="examples.html#studio-state-offline" aria-label="Audio studio: Keep local takes distinct from shared takes">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-session-continuity">
+<h3>Finish a timed task without losing work</h3>
+<ul class="requirements">
+<li id="rule-time-limits">
+<code>time-limits</code>
+<p class="rule-statement">Before a content time limit applies, allow switch-off or adjustment over a range at least ten times the default. Alternatively, warn before expiry and give at least 20 usable seconds for a simple extension action each time, at least 10 times. Exempt only required real-time limits with no alternative, essential limits whose extension invalidates the activity and limits over 20 hours.</p>
+<p class="row-meta">must · Feature: timeouts · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-limits" aria-label="Rail: Offer enough time up front">Rail</a> <a href="examples.html#shop-time-limits" aria-label="Online shop: Offer a longer engraving preview">Online shop</a> <a href="examples.html#studio-time-limits" aria-label="Audio studio: Give the engineer another listen">Audio studio</a></div>
+</li>
+<li id="rule-time-session-expiry">
+<code>time-session-expiry</code>
+<p class="rule-statement">Disclose inactivity limits that risk data loss. Warn before session expiry with time remaining, work at risk and how to continue. Let the session expire: after re-authentication restore safe work only to the same user and identify required re-entry.</p>
+<p class="row-meta">must · Feature: timeouts · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-session-expiry" aria-label="Rail: Warn before checkout expires">Rail</a> <a href="examples.html#shop-time-session-expiry" aria-label="Online shop: Bring back the bag, not the card details">Online shop</a> <a href="examples.html#studio-time-session-expiry" aria-label="Audio studio: Restore the right person’s release draft">Audio studio</a></div>
+</li>
+</ul>
+</div>
+</section>
+<section class="priority" id="priority-access">
+<header class="chapter"><h2>Accessibility and legibility</h2><a href="#priorities">All topics</a></header>
+<nav class="goals" aria-label="Accessibility and legibility goals">
+<a href="#goal-visible-contrast">Distinguish text, boundaries and state cues</a>
+<a href="#goal-readable-type">Read ordinary text and tell similar characters apart</a>
+<a href="#goal-distinguish-names">Identify the right item in any supported language</a>
+<a href="#goal-resilient-layout">Keep content and controls usable as text or the viewport changes</a>
+<a href="#goal-on-screen-keyboard">See what I am editing and correct it with the on-screen keyboard open</a>
+<a href="#goal-pointer-targets">Hit the intended control and cancel a slip</a>
+<a href="#goal-keyboard-focus">Reach every action and keep track of keyboard focus</a>
+<a href="#goal-accessible-structure">Understand and operate the view without relying on its appearance</a>
+<a href="#goal-safe-shortcuts">Use shortcuts without disrupting typing or host commands</a>
+<a href="#goal-overlay-focus">Inspect or dismiss a layer without losing my place</a>
+<a href="#goal-drag-free-action">Complete an action without holding a drag</a>
+<a href="#goal-simple-gestures">Work without precise paths or multiple fingers</a>
+<a href="#goal-accessible-sign-in">Sign in without a memory or transcription barrier</a>
+<a href="#goal-reduced-motion">Follow a change without needing to watch animation</a>
+<a href="#goal-graph-overview">Keep my bearings at any canvas scale</a>
+<a href="#goal-trace-links">Follow the right connection through a dense graph</a>
+<a href="#goal-reading-column">Find the next line of prose comfortably</a>
+</nav>
+<div class="goal" id="goal-visible-contrast">
+<h3>Distinguish text, boundaries and state cues</h3>
+<ul class="requirements">
+<li id="rule-color-contrast">
+<code>color-contrast</code>
+<p class="rule-statement">Check composited adjacent colours in each state, including focus. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-contrast" aria-label="Rail: Check the colours after blending">Rail</a> <a href="examples.html#shop-color-contrast">Online shop: Keep the wrapping fee in sight</a> <a href="examples.html#shop-color-contrast--rounding">Online shop: Check contrast before rounding</a> <a href="examples.html#studio-color-contrast" aria-label="Audio studio: Make the punch-in point visible">Audio studio</a></div>
+</li>
+<li id="rule-depth-figure-ground">
+<code>depth-figure-ground</code>
+<p class="rule-statement">Distinguish adjacent surface levels with a luminance step or border. Keep background detail from masking text and other foreground content, including over the busiest parts of textures and images.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#depth-figure-ground" aria-label="Rail: Keep station names clear">Rail</a> <a href="examples.html#shop-depth-figure-ground" aria-label="Online shop: Give the price a plain patch of its own">Online shop</a> <a href="examples.html#studio-depth-figure-ground" aria-label="Audio studio: Lift the cut time off the waveform">Audio studio</a></div>
+</li>
+<li id="rule-color-not-alone">
+<code>color-not-alone</code>
+<p class="rule-statement">Pair colour-coded information, actions and prompts with visible cues such as labels, symbols or stroke styles. Locally, even a strong lightness difference alone is insufficient.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-not-alone" aria-label="Rail: Label each train’s status">Rail</a> <a href="examples.html#shop-color-not-alone" aria-label="Online shop: Spell out what’s in stock">Online shop</a> <a href="examples.html#studio-color-not-alone" aria-label="Audio studio: Keep the takes distinct where they cross">Audio studio</a></div>
+</li>
+<li id="rule-color-forced-colors">
+<code>color-forced-colors</code>
+<p class="rule-statement">Enable system forced colours on supported platforms. With the user palette in effect and shadows removed, check that text, icons, control boundaries, keyboard focus, selection, errors and data cues remain distinguishable.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-forced-colors" aria-label="Rail: Keep seats distinct in forced colours">Rail</a> <a href="examples.html#shop-color-forced-colors" aria-label="Online shop: Separate the chosen day from the next keypress">Online shop</a> <a href="examples.html#studio-color-forced-colors" aria-label="Audio studio: Trace the fade without track colours">Audio studio</a></div>
+</li>
+<li id="rule-depth-effects">
+<code>depth-effects</code>
+<p class="rule-statement">When using effects such as blur, glow, shadows or particles, test them together over changing backgrounds and again with decoration disabled or unsupported. Keep labels, state and focus clear even at the worst frame. Give them a solid outline or opaque backing where needed. Keep decoration out of the input path. Check contrast, flashing and reduced motion on the full composition.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#depth-effects" aria-label="Rail: Keep the exit number clear over the map">Rail</a> <a href="examples.html#shop-depth-effects" aria-label="Online shop: Let the tap through the confetti">Online shop</a> <a href="examples.html#studio-depth-effects" aria-label="Audio studio: Mark both ends of the loop">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-readable-type">
+<h3>Read ordinary text and tell similar characters apart</h3>
+<ul class="requirements">
+<li id="rule-type-body-size">
+<code>type-body-size</code>
+<p class="rule-statement">For body text, use a local target of at least 0.2° of x-height in the profile model: size_px &gt;= 0.2 / (degrees_per_css_px * x_height). Check actual reading separately.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-body-size" aria-label="Rail: Size the x in exit">Rail</a> <a href="examples.html#studio-type-body-size" aria-label="Audio studio: Let the singer read what gets replaced">Audio studio</a></div>
+</li>
+<li id="rule-type-caps-size">
+<code>type-caps-size</code>
+<p class="rule-statement">For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-caps-size" aria-label="Rail: Can you spot the car number?">Rail</a> <a href="examples.html#studio-type-caps-size" aria-label="Audio studio: Distinguish PHONES from MASTER">Audio studio</a></div>
+</li>
+<li id="rule-type-stem-floor">
+<code>type-stem-floor</code>
+<p class="rule-statement">Check each weight at its smallest size using the case&#x27;s device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-stem-floor" aria-label="Rail: Check the sampled stems at 1×">Rail</a> <a href="examples.html#shop-type-stem-floor" aria-label="Online shop: Check the small print on a picking screen">Online shop</a> <a href="examples.html#studio-type-stem-floor" aria-label="Audio studio: Check the time ruler on the 1× laptop">Audio studio</a></div>
+</li>
+<li id="rule-type-face">
+<code>type-face</code>
+<p class="rule-statement">Compare faces on representative labels at their intended size. Try open apertures and a generous x-height; judge actual recognition, not serif classification.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-face" aria-label="Rail: Try both faces in station search">Rail</a> <a href="examples.html#shop-type-face" aria-label="Online shop: Try Clove beside Cove">Online shop</a> <a href="examples.html#studio-type-face" aria-label="Audio studio: Audition the clip names at lane size">Audio studio</a></div>
+</li>
+<li id="rule-type-glyph-distinct">
+<code>type-glyph-distinct</code>
+<p class="rule-statement">Have readers transcribe identifiers containing 1/l/I and 0/O at the smallest supported size. Compare each planned trial exactly with the source, count omissions as misses and record confusions.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-glyph-distinct" aria-label="Rail: Score every service code exactly">Rail</a> <a href="examples.html#shop-type-glyph-distinct" aria-label="Online shop: Count every pickup code">Online shop</a> <a href="examples.html#studio-type-glyph-distinct" aria-label="Audio studio: Score whole clip IDs, not letters">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-distinguish-names">
+<h3>Identify the right item in any supported language</h3>
+<ul class="requirements">
+<li id="rule-type-scripts">
+<code>type-scripts</code>
+<p class="rule-statement">Render supported scripts, fallback fonts and long translations. Preserve shaping, marks and access to the full text without clipping or collisions.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-scripts" aria-label="Rail: Leave room for marks and translations">Rail</a> <a href="examples.html#shop-type-scripts" aria-label="Online shop: Protect the marks in a delivery note">Online shop</a> <a href="examples.html#studio-type-scripts" aria-label="Audio studio: Keep the vowel marks on a sung line">Audio studio</a></div>
+</li>
+<li id="rule-type-language">
+<code>type-language</code>
+<p class="rule-statement">Check that assistive technology can determine the page&#x27;s default language and each change of language in passages and phrases, including updated content. Exempt only proper names, technical terms, words of indeterminate language and expressions adopted into the surrounding language from marking changes.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-language" aria-label="Rail: Keep language cues through updates">Rail</a> <a href="examples.html#shop-type-language" aria-label="Online shop: Identify the language of a new note">Online shop</a> <a href="examples.html#studio-type-language" aria-label="Audio studio: Mark the language of an incoming lyric">Audio studio</a></div>
+</li>
+<li id="rule-type-bidirectional">
+<code>type-bidirectional</code>
+<p class="rule-statement">Set layout and paragraph direction for the content. Isolate embedded IDs and paths; check digit order, punctuation and suffixes in mixed LTR/RTL text in both layouts.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-bidirectional" aria-label="Rail: Keep the car number in place">Rail</a> <a href="examples.html#shop-type-bidirectional" aria-label="Online shop: Keep the parcel prefix at the front">Online shop</a> <a href="examples.html#studio-type-bidirectional" aria-label="Audio studio: Keep the take folder before the filename">Audio studio</a></div>
+</li>
+<li id="rule-type-qualified-names">
+<code>type-qualified-names</code>
+<p class="rule-statement">Show the local name in primary ink and the namespace or path in secondary ink below or after it.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-qualified-names" aria-label="Rail: Find Kyoto in the station list">Rail</a> <a href="examples.html#shop-type-qualified-names" aria-label="Online shop: Find the Dune mug">Online shop</a> <a href="examples.html#studio-type-qualified-names" aria-label="Audio studio: Find Nightfall in Mira’s drafts">Audio studio</a></div>
+</li>
+<li id="rule-type-title-priority">
+<code>type-title-priority</code>
+<p class="rule-statement">In single-line titles, shorten secondary metadata before the name. Make the full title available on focus, hover and tap if truncated.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-title-priority" aria-label="Rail: Shorten the date before the destination">Rail</a> <a href="examples.html#shop-type-title-priority" aria-label="Online shop: Keep mug and bowl in view">Online shop</a> <a href="examples.html#studio-type-title-priority" aria-label="Audio studio: Keep left and right on the track strip">Audio studio</a></div>
+</li>
+<li id="rule-type-path-truncation">
+<code>type-path-truncation</code>
+<p class="rule-statement">When shortening paths or qualified IDs, elide the middle, keep the root and leaf and expose the full value. If names still collide, show the distinguishing segment.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-path-truncation" aria-label="Rail: Keep the fork in the path">Rail</a> <a href="examples.html#shop-type-path-truncation" aria-label="Online shop: Show which shelf owns the set">Online shop</a> <a href="examples.html#studio-type-path-truncation" aria-label="Audio studio: Tell two takes named 06.wav apart">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-resilient-layout">
+<h3>Keep content and controls usable as text or the viewport changes</h3>
+<ul class="requirements">
+<li id="rule-type-box-height">
+<code>type-box-height</code>
+<p class="rule-statement">Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Derivation</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-box-height" aria-label="Rail: Keep the bar above Ōmiya">Rail</a></div>
+</li>
+<li id="rule-type-line-height">
+<code>type-line-height</code>
+<p class="rule-statement">Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-line-height" aria-label="Rail: Fit line spacing to the task">Rail</a> <a href="examples.html#shop-type-line-height" aria-label="Online shop: Set a rhythm for the care guide">Online shop</a> <a href="examples.html#studio-type-line-height" aria-label="Audio studio: Give export advice room without spreading out the controls">Audio studio</a></div>
+</li>
+<li id="rule-type-user-scaling">
+<code>type-user-scaling</code>
+<p class="rule-statement">Preserve content and functionality when resizing text up to 200% without assistive technology, except captions and images of text. Separately, reflow without loss or two-axis scrolling at 320 CSS px wide for vertical scrolling or 256 CSS px high for horizontal scrolling. Exempt only parts needing two dimensions, not surrounding controls or prose.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-user-scaling" aria-label="Rail: Keep the pass within reach">Rail</a> <a href="examples.html#shop-type-user-scaling" aria-label="Online shop: Keep the bag editable at both sizes">Online shop</a> <a href="examples.html#studio-type-user-scaling" aria-label="Audio studio: Keep Solo beside a resizable timeline">Audio studio</a></div>
+</li>
+<li id="rule-type-spacing-override">
+<code>type-spacing-override</code>
+<p class="rule-statement">Test supported overrides together, not as defaults: line height 1.5, space after paragraphs 2 em, letter spacing 0.12 em and word spacing 0.16 em. Preserve content and functionality.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-spacing-override" aria-label="Rail: Stretch the notice, keep the map">Rail</a> <a href="examples.html#shop-type-spacing-override" aria-label="Online shop: Keep the damage report usable with wider spacing">Online shop</a> <a href="examples.html#studio-type-spacing-override" aria-label="Audio studio: Keep the two sharing choices distinct">Audio studio</a></div>
+</li>
+<li id="rule-type-pill-labels">
+<code>type-pill-labels</code>
+<p class="rule-statement">Keep badge and pill labels short and on one line by default; allow growth rather than clipping translated or enlarged text.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-pill-labels" aria-label="Rail: Let the seat badge grow">Rail</a> <a href="examples.html#shop-type-pill-labels" aria-label="Online shop: Let a stock badge grow in French">Online shop</a> <a href="examples.html#studio-type-pill-labels" aria-label="Audio studio: Widen the recording indicator">Audio studio</a></div>
+</li>
+<li id="rule-space-device-orientation">
+<code>space-device-orientation</code>
+<p class="rule-statement">Check access to the same information and functions in portrait and landscape, allowing different layouts. Restrict viewing or operation to one orientation only where essential.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-device-orientation" aria-label="Rail: Open tickets either way up">Rail</a> <a href="examples.html#shop-space-device-orientation" aria-label="Online shop: Let shoppers check in with the phone sideways">Online shop</a> <a href="examples.html#studio-space-device-orientation" aria-label="Audio studio: Offer the bass loop upright too">Audio studio</a></div>
+</li>
+<li id="rule-space-no-overlap">
+<code>space-no-overlap</code>
+<p class="rule-statement">After content changes and reflow, prevent collisions between peer cards, labels and controls. Exclude containment and intentional overlays. Route visible links clear of unrelated visible node interiors, including after moves where supported. At collapse use summary boundaries, not hidden descendants. An edge must not look attached to a node it passes.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-no-overlap" aria-label="Rail: Route lines around unrelated stops">Rail</a> <a href="examples.html#shop-space-no-overlap" aria-label="Online shop: Route plain orders past the gift bench">Online shop</a> <a href="examples.html#studio-space-no-overlap" aria-label="Audio studio: Stagger the punch markers when they get close">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-on-screen-keyboard">
+<h3>See what I am editing and correct it with the on-screen keyboard open</h3>
+<ul class="requirements">
+<li id="rule-space-soft-keyboard">
+<code>space-soft-keyboard</code>
+<p class="rule-statement">Where text entry supports an on-screen keyboard, including on desktop, open the real keyboard, rotate where supported, then close it. Preserve the edit throughout. Let users see the caret, read any correction message and use the correction action, scrolling to each in turn if needed without dismissing the keyboard.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-soft-keyboard" aria-label="Rail: Keep the pickup code above the keypad">Rail</a> <a href="examples.html#shop-space-soft-keyboard" aria-label="Online shop: Leave room to sign the gift note">Online shop</a> <a href="examples.html#studio-space-soft-keyboard" aria-label="Audio studio: Keep the loop correction in reach">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-pointer-targets">
+<h3>Hit the intended control and cancel a slip</h3>
+<ul class="requirements">
+<li id="rule-state-target-size">
+<code>state-target-size</code>
+<p class="rule-statement">Test the rendering for each supported input combination. Require actual hit areas of at least 24 by 24 CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require 44 by 44 CSS px locally. Honour stricter profile minima. A device label or bounding box alone is not evidence.</p>
+<p class="row-meta">must · Input: pointer · <span class="source-kind">Study + Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-target-size" aria-label="Rail: Size the hit area, not the icon">Rail</a> <a href="examples.html#shop-state-target-size">Online shop: Let the whole plus button add a mug</a> <a href="examples.html#shop-state-target-size--mixed-input">Online shop: Size the stockroom pick list for mouse and touch</a> <a href="examples.html#shop-state-target-size--inline-link">Online shop: Separate the inline link from refund actions</a> <a href="examples.html#studio-state-target-size" aria-label="Audio studio: Give each drum step its own hit square">Audio studio</a></div>
+</li>
+<li id="rule-state-target-placement">
+<code>state-target-placement</code>
+<p class="rule-statement">Place contextual actions near their object. Enlarge frequent hit areas without stealing neighbouring hits. Rely on an edge only if it stops the pointer. Separate destructive actions from edges and frequent targets. If leaving a path interrupts the action, test a shorter or wider path. Check errors as well as speed.</p>
+<p class="row-meta">should · Input: pointer · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-target-placement" aria-label="Rail: Give Edit room beside the stop">Rail</a> <a href="examples.html#shop-state-target-placement" aria-label="Online shop: Keep Add to Bag beside each favourite">Online shop</a> <a href="examples.html#studio-state-target-placement" aria-label="Audio studio: Keep Delete away from the mute row">Audio studio</a></div>
+</li>
+<li id="rule-state-pointer-cancellation">
+<code>state-pointer-cancellation</code>
+<p class="rule-statement">For each single-pointer action, press, move off target and release. No part executes on press unless release reverses its effects, completion on release allows abort beforehand or undo afterwards, or completion on press is essential.</p>
+<p class="row-meta">must · Input: pointer · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-pointer-cancellation" aria-label="Rail: Let the rider pull away">Rail</a> <a href="examples.html#shop-state-pointer-cancellation" aria-label="Online shop: Leave room to back out of payment">Online shop</a> <a href="examples.html#studio-state-pointer-cancellation" aria-label="Audio studio: End a dry preview wherever the finger lifts">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-keyboard-focus">
+<h3>Reach every action and keep track of keyboard focus</h3>
+<ul class="requirements">
+<li id="rule-state-keyboard">
+<code>state-keyboard</code>
+<p class="rule-statement">Make all functionality operable by keyboard without specific keystroke timing, except where the underlying function requires the path of movement, not just its endpoints.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-keyboard" aria-label="Rail: Let the rider set the pace">Rail</a> <a href="examples.html#shop-state-keyboard" aria-label="Online shop: Set a gift amount without dragging">Online shop</a> <a href="examples.html#studio-state-keyboard" aria-label="Audio studio: Trim to a time, not a mouse position">Audio studio</a></div>
+</li>
+<li id="rule-state-bypass-blocks">
+<code>state-bypass-blocks</code>
+<p class="rule-statement">Use the keyboard to bypass navigation and other blocks repeated across pages or views. Reach main content directly and verify that sequential navigation continues there rather than returning to the skipped block.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-bypass-blocks" aria-label="Rail: Make the skip link stick">Rail</a> <a href="examples.html#shop-state-bypass-blocks" aria-label="Online shop: Skip the aisles and track a parcel">Online shop</a> <a href="examples.html#studio-state-bypass-blocks" aria-label="Audio studio: Jump straight to the next mix">Audio studio</a></div>
+</li>
+<li id="rule-state-focus-order">
+<code>state-focus-order</code>
+<p class="rule-statement">Where sequence matters, keyboard focus order preserves meaning and operation. Users can leave every component by keyboard; explain any nonstandard exit keys.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-focus-order" aria-label="Rail: Follow the choices, then leave">Rail</a> <a href="examples.html#shop-state-focus-order" aria-label="Online shop: Choose a pickup day before a time">Online shop</a> <a href="examples.html#studio-state-focus-order" aria-label="Audio studio: Give the step editor an exit">Audio studio</a></div>
+</li>
+<li id="rule-state-focus-visible">
+<code>state-focus-visible</code>
+<p class="rule-statement">Keep keyboard focus visible and focused controls fully clear of overlays. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Recheck focused labels and essential cues under color-contrast.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-focus-visible" aria-label="Rail: Keep the focused train in view">Rail</a> <a href="examples.html#shop-state-focus-visible" aria-label="Online shop: Keep the last delivery option above the total">Online shop</a> <a href="examples.html#studio-state-focus-visible" aria-label="Audio studio: Keep keyboard focus clear of the time display">Audio studio</a></div>
+</li>
+<li id="rule-state-focus-recovery">
+<code>state-focus-recovery</code>
+<p class="rule-statement">Scroll a virtualised list: keep focus tied to the item, not a recycled row. Delete, filter out or collapse a focused object, including the last item. On change or return to the view, verify focus moves to the documented surviving neighbour, enclosing control or empty-state action. Continue keyboard navigation there.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-focus-recovery" aria-label="Rail: Follow the train, not the row">Rail</a> <a href="examples.html#shop-state-focus-recovery" aria-label="Online shop: Keep shopping after the last removal">Online shop</a> <a href="examples.html#studio-state-focus-recovery" aria-label="Audio studio: Follow the take, not its row">Audio studio</a></div>
+</li>
+<li id="rule-state-no-focus-stealing">
+<code>state-no-focus-stealing</code>
+<p class="rule-statement">Background updates do not steal focus, open popups, move the viewport or displace an active target.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-no-focus-stealing" aria-label="Rail: Keep typing through an update">Rail</a> <a href="examples.html#shop-state-no-focus-stealing" aria-label="Online shop: Keep the cursor in the gift note">Online shop</a> <a href="examples.html#studio-state-no-focus-stealing" aria-label="Audio studio: Let a new comment wait its turn">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-accessible-structure">
+<h3>Understand and operate the view without relying on its appearance</h3>
+<ul class="requirements">
+<li id="rule-state-semantic-structure">
+<code>state-semantic-structure</code>
+<p class="rule-statement">Compare the accessibility tree with the rendered structure after loading, reflow and updates. Expose heading levels, named regions, list membership and nesting, and each data cell&#x27;s row and column headers. Where sequence matters, verify a programmatic reading order that preserves meaning without relying on visual position or Tab order.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-semantic-structure" aria-label="Rail: Give each time both headers">Rail</a> <a href="examples.html#shop-state-semantic-structure" aria-label="Online shop: Hear which delivery fee is which">Online shop</a> <a href="examples.html#studio-state-semantic-structure" aria-label="Audio studio: Hear the effects under the right track">Audio studio</a></div>
+</li>
+<li id="rule-state-accessible-names">
+<code>state-accessible-names</code>
+<p class="rule-statement">Expose each control&#x27;s name, role, states and values to assistive technology. Allow it to set user-adjustable properties, states and values and receive change notifications. Also expose bounds for custom-drawn items.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-accessible-names" aria-label="Rail: Give every seat its own control">Rail</a> <a href="examples.html#shop-state-accessible-names" aria-label="Online shop: Make the mug count adjustable by ear">Online shop</a> <a href="examples.html#studio-state-accessible-names" aria-label="Audio studio: Reach one fader in the mixer">Audio studio</a></div>
+</li>
+<li id="rule-state-label-in-name">
+<code>state-label-in-name</code>
+<p class="rule-statement">Compare each control&#x27;s computed accessible name with its visible label in each locale. The name must contain the visible wording, including text in images. Where speech input is supported, use those words to target the control.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-label-in-name" aria-label="Rail: Let riders say what they see">Rail</a> <a href="examples.html#shop-state-label-in-name" aria-label="Online shop: Apply a discount in the shopper’s language">Online shop</a> <a href="examples.html#studio-state-label-in-name" aria-label="Audio studio: Make the cover’s play label speakable">Audio studio</a></div>
+</li>
+<li id="rule-shape-text-alternatives">
+<code>shape-text-alternatives</code>
+<p class="rule-statement">Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Apply the specific WCAG provisions for media, tests, sensory experiences and CAPTCHAs.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-text-alternatives" aria-label="Rail: Say where the lift is">Rail</a> <a href="examples.html#shop-shape-text-alternatives" aria-label="Online shop: Describe the fit, not just the furniture">Online shop</a> <a href="examples.html#studio-shape-text-alternatives" aria-label="Audio studio: Read out where the voices sit">Audio studio</a></div>
+</li>
+<li id="rule-state-announcements">
+<code>state-announcements</code>
+<p class="rule-statement">Expose status messages for asynchronous results, errors and progress through appropriate roles or properties so assistive technology can announce them without moving focus.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-announcements" aria-label="Rail: Announce a platform change">Rail</a> <a href="examples.html#shop-state-announcements" aria-label="Online shop: Let shoppers hear the delivery date arrive">Online shop</a> <a href="examples.html#studio-state-announcements" aria-label="Audio studio: Report a failed upload without interrupting the mix">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-safe-shortcuts">
+<h3>Use shortcuts without disrupting typing or host commands</h3>
+<ul class="requirements">
+<li id="rule-state-character-shortcuts">
+<code>state-character-shortcuts</code>
+<p class="rule-statement">Test each character-only shortcut, including single keys and sequences. Users can disable it or remap it to include a non-printable key, or it works only while its component has focus. Verify the original binding stops working when disabled, remapped or outside that focus scope.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-character-shortcuts" aria-label="Rail: Retire the old shortcut">Rail</a> <a href="examples.html#shop-state-character-shortcuts" aria-label="Online shop: Keep a gift message from opening Orders">Online shop</a> <a href="examples.html#studio-state-character-shortcuts" aria-label="Audio studio: Take recording off the bare R key">Audio studio</a></div>
+</li>
+<li id="rule-state-platform-conventions">
+<code>state-platform-conventions</code>
+<p class="rule-statement">Check shortcuts and gestures on each host, keyboard layout and supported assistive technology. Match native editing commands, including paste. Remove or rebind conflicts; preserve browser Find, print, scrolling, page zoom, link actions and history navigation.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-platform-conventions" aria-label="Rail: Leave the print shortcut alone">Rail</a> <a href="examples.html#shop-state-platform-conventions" aria-label="Online shop: Give Select All to the gift note">Online shop</a> <a href="examples.html#studio-state-platform-conventions" aria-label="Audio studio: Let browser zoom enlarge the mixer">Audio studio</a></div>
+</li>
+<li id="rule-state-accelerators">
+<code>state-accelerators</code>
+<p class="rule-statement">Show the current keyboard shortcut alongside each frequent action. Keep the visible control reachable and usable without knowing the shortcut. Check that both routes act on the same target with the same safeguards. Compare matched tasks before and after practice; more shortcut use need not mean faster or more accurate work.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-accelerators" aria-label="Rail: Make the shortcut optional">Rail</a> <a href="examples.html#shop-state-accelerators" aria-label="Online shop: Put quick saves on the product card">Online shop</a> <a href="examples.html#studio-state-accelerators" aria-label="Audio studio: Teach the marker key during playback">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-overlay-focus">
+<h3>Inspect or dismiss a layer without losing my place</h3>
+<ul class="requirements">
+<li id="rule-depth-elevation">
+<code>depth-elevation</code>
+<p class="rule-statement">Stack menus, popovers and tooltips above their owner. A modal covers prior layers, not its own overlays. Define a shadow or scrim for each overlay type.</p>
+<p class="row-meta">must · Feature: overlay · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#depth-elevation" aria-label="Rail: Keep the seat menu on top">Rail</a> <a href="examples.html#shop-depth-elevation" aria-label="Online shop: Let the gift menu open over its dialog">Online shop</a> <a href="examples.html#studio-depth-elevation" aria-label="Audio studio: Keep export help above the mixer">Audio studio</a></div>
+</li>
+<li id="rule-state-hover-content">
+<code>state-hover-content</code>
+<p class="rule-statement">Let pointers enter custom hover content. Keep hover or focus content until hover or focus leaves, dismissal or invalidation. If it covers or replaces content, allow dismissal without moving pointer or focus, except for input errors.</p>
+<p class="row-meta">must · Feature: overlay · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-hover-content" aria-label="Rail: Let the pointer reach the tip">Rail</a> <a href="examples.html#shop-state-hover-content" aria-label="Online shop: Keep the fabric card open across the edge">Online shop</a> <a href="examples.html#studio-state-hover-content" aria-label="Audio studio: Let the mixer reach the EQ readout">Audio studio</a></div>
+</li>
+<li id="rule-state-modal-focus">
+<code>state-modal-focus</code>
+<p class="rule-statement">Move focus inside the modal and make the background inert. Tab from the last stop wraps to the first; Shift+Tab from the first wraps to the last. Escape closes it. Return focus to the opener unless it is gone or the completed task calls for a logical next step.</p>
+<p class="row-meta">must · Feature: overlay · <span class="source-kind">Heuristic</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-modal-focus" aria-label="Rail: Keep Tab inside the dialog">Rail</a> <a href="examples.html#shop-state-modal-focus" aria-label="Online shop: Back out of removing a card">Online shop</a> <a href="examples.html#studio-state-modal-focus" aria-label="Audio studio: Cancel a mix export without losing your place">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-drag-free-action">
+<h3>Complete an action without holding a drag</h3>
+<ul class="requirements">
+<li id="rule-state-drag-alternative">
+<code>state-drag-alternative</code>
+<p class="rule-statement">For every drag, including move, connect and resize, let one pointer achieve the same result without dragging, even when only the endpoints matter. Keyboard support alone does not suffice. Exempt only essential dragging and unmodified user-agent interactions.</p>
+<p class="row-meta">must · Feature: drag · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-drag-alternative" aria-label="Rail: Reorder stops without dragging">Rail</a> <a href="examples.html#shop-state-drag-alternative" aria-label="Online shop: Move a favourite with two taps">Online shop</a> <a href="examples.html#studio-state-drag-alternative" aria-label="Audio studio: Move the gate ahead of the reverb">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-simple-gestures">
+<h3>Work without precise paths or multiple fingers</h3>
+<ul class="requirements">
+<li id="rule-state-gesture-alternative">
+<code>state-gesture-alternative</code>
+<p class="rule-statement">For each multipoint or path-based gesture the content interprets, such as pinch or swipe, provide the same result with one pointer and no prescribed path unless the gesture itself is essential. Check any dragging requirement separately.</p>
+<p class="row-meta">must · Feature: gestures · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-gesture-alternative" aria-label="Rail: Zoom with a single tap">Rail</a> <a href="examples.html#shop-state-gesture-alternative" aria-label="Online shop: Offer a direct view of the mug base">Online shop</a> <a href="examples.html#studio-state-gesture-alternative" aria-label="Audio studio: Zoom into the snare with a tap">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-accessible-sign-in">
+<h3>Sign in without a memory or transcription barrier</h3>
+<ul class="requirements">
+<li id="rule-state-accessible-authentication">
+<code>state-accessible-authentication</code>
+<p class="rule-statement">Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied.</p>
+<p class="row-meta">must · Feature: authentication · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-accessible-authentication" aria-label="Rail: Allow paste at the second step">Rail</a> <a href="examples.html#shop-state-accessible-authentication" aria-label="Online shop: Accept a pasted code at Checkout">Online shop</a> <a href="examples.html#studio-state-accessible-authentication" aria-label="Audio studio: Offer device approval instead of a puzzle">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-reduced-motion">
+<h3>Follow a change without needing to watch animation</h3>
+<ul class="requirements">
+<li id="rule-time-motion">
+<code>time-motion</code>
+<p class="rule-statement">Use the profile&#x27;s named durations in milliseconds and easing curves for animation. Replay the same actions with and without reduced motion and switch it on mid-transition. Suppress non-essential interaction animations under reduction, including parallax, spins and animated blur. Keep a steady cue and the same result, accessible state, focus and available actions as an instant update.</p>
+<p class="row-meta">must · Feature: motion · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-motion" aria-label="Rail: Reveal the ticket without the slide">Rail</a> <a href="examples.html#shop-time-motion" aria-label="Online shop: Open the bag without the slide">Online shop</a> <a href="examples.html#studio-time-motion" aria-label="Audio studio: Dismiss the pitch guide without a fade">Audio studio</a></div>
+</li>
+<li id="rule-time-choreography">
+<code>time-choreography</code>
+<p class="rule-statement">Name what each movement helps people notice or track. Show the action&#x27;s effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action.</p>
+<p class="row-meta">should · Feature: motion · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-choreography" aria-label="Rail: Mark the platform that changed">Rail</a> <a href="examples.html#shop-time-choreography" aria-label="Online shop: Show the saving with the new total">Online shop</a> <a href="examples.html#studio-time-choreography" aria-label="Audio studio: Close the gap on both tracks together">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-graph-overview">
+<h3>Keep my bearings at any canvas scale</h3>
+<ul class="requirements">
+<li id="rule-type-zoom-floor">
+<code>type-zoom-floor</code>
+<p class="rule-statement">Use each role&#x27;s profile size as its minimum canvas text size in CSS px. Every role needs a zoom slot at least that large. Inspect the rendered canvas at the first such slot and just below it: show detail at and above the slot, a summary below it instead of shrinking labels. Keep full detail available on selection or zoom.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-zoom-floor" aria-label="Rail: Summarise the line at a distance">Rail</a> <a href="examples.html#shop-type-zoom-floor" aria-label="Online shop: Switch from shelf counts to product names">Online shop</a> <a href="examples.html#studio-type-zoom-floor" aria-label="Audio studio: Reveal clip titles at the first usable step">Audio studio</a></div>
+</li>
+<li id="rule-type-zoom-slots">
+<code>type-zoom-slots</code>
+<p class="rule-statement">Choose canvas text sizes from fixed zoom slots with adjacent ratios of 1.2–1.3. These steps organise the scale, not the user&#x27;s ability to detect a change.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-zoom-slots" aria-label="Rail: Give map labels regular zoom steps">Rail</a> <a href="examples.html#shop-type-zoom-slots" aria-label="Online shop: Step through shelf counts">Online shop</a> <a href="examples.html#studio-type-zoom-slots" aria-label="Audio studio: Space the ruler’s zoom steps">Audio studio</a></div>
+</li>
+<li id="rule-space-aspect-ratio">
+<code>space-aspect-ratio</code>
+<p class="rule-statement">Compare layout orientations at fit-to-view. Prefer fuller use of the viewport only among layouts that preserve node shapes, meet text floors and keep labels and paths distinguishable.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-aspect-ratio" aria-label="Rail: Fit the carriage to the view">Rail</a> <a href="examples.html#shop-space-aspect-ratio" aria-label="Online shop: Run the order trail down the phone">Online shop</a> <a href="examples.html#studio-space-aspect-ratio" aria-label="Audio studio: Run the signal across the routing strip">Audio studio</a></div>
+</li>
+<li id="rule-space-mental-map">
+<code>space-mental-map</code>
+<p class="rule-statement">Compare graph coordinates across filters, expansion and incremental updates: keep unaffected nodes fixed unless resolving a collision. Also compare viewport coordinates: anchor the zoom point during zoom and the active object during filtering or expansion; if it disappears, retain a nearby surviving reference rather than resetting the view.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-mental-map" aria-label="Rail: Keep Kyoto in place">Rail</a> <a href="examples.html#shop-space-mental-map" aria-label="Online shop: Open the tea set without moving the gift box">Online shop</a> <a href="examples.html#studio-space-mental-map" aria-label="Audio studio: Zoom into the socket under the pointer">Audio studio</a></div>
+</li>
+<li id="rule-state-reversible-canvas">
+<code>state-reversible-canvas</code>
+<p class="rule-statement">Provide controls to reset the view and fit the selection. If users can edit the layout, provide snap guides. Show the minimap at the profile threshold. Compare finding an offscreen node and returning with and without the map in sparse and dense graphs.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-reversible-canvas" aria-label="Rail: Keep a way back on the map">Rail</a> <a href="examples.html#shop-state-reversible-canvas" aria-label="Online shop: Find a shelf beyond the close-up">Online shop</a> <a href="examples.html#studio-state-reversible-canvas" aria-label="Audio studio: Get back from a close-up of the gate">Audio studio</a></div>
+</li>
+<li id="rule-depth-z-order">
+<code>depth-z-order</code>
+<p class="rule-statement">Stack canvas layers back to front: grid, groups, guides, edges, nodes, nodes_active, then decorations including the minimap.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#depth-z-order" aria-label="Rail: Keep the selected stop in front">Rail</a> <a href="examples.html#shop-depth-z-order" aria-label="Online shop: Keep the moving packing step in front">Online shop</a> <a href="examples.html#studio-depth-z-order" aria-label="Audio studio: Keep a selected effect clear of the cables">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-trace-links">
+<h3>Follow the right connection through a dense graph</h3>
+<ul class="requirements">
+<li id="rule-shape-label-association">
+<code>shape-label-association</code>
+<p class="rule-statement">Trace each label unambiguously to its node, group, port or edge. Use an enclosure, leader line or linked highlight where placement is ambiguous. Inspect crossings, parallel links and repeated names after zoom, collapse and rerouting.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-label-association" aria-label="Rail: Pair each departure with its duration">Rail</a> <a href="examples.html#shop-shape-label-association" aria-label="Online shop: Put each fee on its delivery line">Online shop</a> <a href="examples.html#studio-shape-label-association" aria-label="Audio studio: Identify the right overhead mic">Audio studio</a></div>
+</li>
+<li id="rule-shape-edge-direction">
+<code>shape-edge-direction</code>
+<p class="rule-statement">Distinguish parallel edges, reciprocal links and self-loops. Mark sources and destinations, preserving both directions between collapsed groups. Ask users to count and trace individual links in each direction and identify endpoints; record conflations, reversals and misses.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-edge-direction" aria-label="Rail: Show which way trains run">Rail</a> <a href="examples.html#shop-shape-edge-direction" aria-label="Online shop: Show which way the stock moves">Online shop</a> <a href="examples.html#studio-shape-edge-direction" aria-label="Audio studio: Trace the return through folded racks">Audio studio</a></div>
+</li>
+<li id="rule-shape-hidden-continuation">
+<code>shape-hidden-continuation</code>
+<p class="rule-statement">Pan until an edge leaves the viewport. Mark its continuation and direction where applicable, identify the authorised offscreen endpoint and let users reveal it and return. Distinguish clipping from a filtered or missing link.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-hidden-continuation" aria-label="Rail: Mark the way offscreen">Rail</a> <a href="examples.html#shop-shape-hidden-continuation" aria-label="Online shop: Follow a refund beyond the screen">Online shop</a> <a href="examples.html#studio-shape-hidden-continuation" aria-label="Audio studio: Find the compressor’s hidden trigger">Audio studio</a></div>
+</li>
+<li id="rule-shape-dense-graph">
+<code>shape-dense-graph</code>
+<p class="rule-statement">At crossings, label the focused, hovered or selected route and distinguish it through to both endpoints. Dim unrelated edges only while essential cues retain contrast; use a distinct stroke otherwise.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">Study + Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-dense-graph" aria-label="Rail: Follow the selected train end to end">Rail</a> <a href="examples.html#shop-shape-dense-graph" aria-label="Online shop: Trace the towel from bin to order">Online shop</a> <a href="examples.html#studio-shape-dense-graph" aria-label="Audio studio: Pick out the slapback send">Audio studio</a></div>
+</li>
+<li id="rule-shape-anchor-inset">
+<code>shape-anchor-inset</code>
+<p class="rule-statement">Inset each end centre by at least the corner radius plus that port’s radius. Use equal centre spacing for equal radii; for unequal radii equalise edge clearances. If the straight span cannot fit the diameters, change the layout rather than overlap ports.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-anchor-inset" aria-label="Rail: Give each output room">Rail</a> <a href="examples.html#shop-shape-anchor-inset" aria-label="Online shop: Keep kit inputs off the corners">Online shop</a> <a href="examples.html#studio-shape-anchor-inset" aria-label="Audio studio: Spread the monitor outputs along the bus">Audio studio</a></div>
+</li>
+<li id="rule-shape-edge-crossings">
+<code>shape-edge-crossings</code>
+<p class="rule-statement">Compare routes for the same visible graph, preserving readable labels, direction and stable node positions. For tracing, reduce crossings on the task path before reducing the total. For finding nodes, keep names unobstructed even if more edges cross.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">Study + Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-edge-crossings" aria-label="Rail: Clear the route being traced">Rail</a> <a href="examples.html#shop-shape-edge-crossings" aria-label="Online shop: Clear the path to the padding">Online shop</a> <a href="examples.html#studio-shape-edge-crossings" aria-label="Audio studio: Is the dry guitar still in the mix?">Audio studio</a></div>
+</li>
+<li id="rule-shape-edge-continuity">
+<code>shape-edge-continuity</code>
+<p class="rule-statement">Minimise changes of direction through branches. Aim for near-right-angle crossings without adding detours: the local target is 70–90° measured as the smaller angle between the paths.</p>
+<p class="row-meta">should · Feature: graph · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-edge-continuity" aria-label="Rail: Cross without a detour">Rail</a> <a href="examples.html#shop-shape-edge-continuity" aria-label="Online shop: Keep the van belt straight through the fork">Online shop</a> <a href="examples.html#studio-shape-edge-continuity" aria-label="Audio studio: Cross the patch cables cleanly">Audio studio</a></div>
+</li>
+<li id="rule-state-nonvisual-graph">
+<code>state-nonvisual-graph</code>
+<p class="rule-statement">Provide a navigable text equivalent of the graph. With a keyboard and screen reader, find named nodes, identify relationship types and follow incoming, outgoing and undirected links to their endpoints. Compare both views with the source in scope after each supported filter, collapse and expansion.</p>
+<p class="row-meta">must · Feature: graph · <span class="source-kind">Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-nonvisual-graph" aria-label="Rail: Follow a route without the map">Rail</a> <a href="examples.html#shop-state-nonvisual-graph" aria-label="Online shop: Trace a parcel through packing">Online shop</a> <a href="examples.html#studio-state-nonvisual-graph" aria-label="Audio studio: Follow the vocal send by ear">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-reading-column">
+<h3>Find the next line of prose comfortably</h3>
+<ul class="requirements">
+<li id="rule-type-measure">
+<code>type-measure</code>
+<p class="rule-statement">For Latin prose, use a local target of 45–75 characters per line where space permits. In narrow panes or at high magnification, let lines shorten and reflow rather than shrinking type or forcing a minimum width.</p>
+<p class="row-meta">should · Feature: reading · <span class="source-kind">Study + Standard + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-measure" aria-label="Rail: Reflow the refund notice">Rail</a> <a href="examples.html#shop-type-measure" aria-label="Online shop: Let the fitting guide fold into the bag">Online shop</a> <a href="examples.html#studio-type-measure" aria-label="Audio studio: Bring the whole review note into the mixer">Audio studio</a></div>
+</li>
+</ul>
+</div>
+</section>
+<section class="priority" id="priority-task">
+<header class="chapter"><h2>Task effectiveness</h2><a href="#priorities">All topics</a></header>
+<nav class="goals" aria-label="Task effectiveness goals">
+<a href="#goal-wayfinding">Find the right workspace and return to my place</a>
+<a href="#goal-desktop-zones">Find familiar workspace regions when I switch items</a>
+<a href="#goal-discover-actions">Predict what I can do next and to which object</a>
+<a href="#goal-prompt-feedback">Tell that input registered and follow ongoing work</a>
+<a href="#goal-find-matches">Understand which items matched and reach them</a>
+<a href="#goal-refine-results">Narrow or widen results without losing context</a>
+<a href="#goal-nearby-help">Get help at the point of difficulty</a>
+</nav>
+<div class="goal" id="goal-wayfinding">
+<h3>Find the right workspace and return to my place</h3>
+<ul class="requirements">
+<li id="rule-state-task-model">
+<code>state-task-model</code>
+<p class="rule-statement">Before designing, observe current work in context with consent. Include disabled people and people excluded by the current route. Trace a recent episode from trigger to outcome. Record the progress sought, alternatives, workarounds or non-use, costs, barriers and expected versus actual results. Seek cases that contradict your explanation. Define success independently of the interface. Map navigation labels and groups to those tasks, not the storage schema. Have users find and complete them in the working product, including with a keyboard and a screen reader.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-task-model" aria-label="Rail: Put receipts under the rider’s task">Rail</a> <a href="examples.html#shop-state-task-model" aria-label="Online shop: Start a replacement from the damaged order">Online shop</a> <a href="examples.html#studio-state-task-model" aria-label="Audio studio: Group recording tools around the retake">Audio studio</a></div>
+</li>
+<li id="rule-state-navigation-shape">
+<code>state-navigation-shape</code>
+<p class="rule-statement">Give people the goal without hinting at the route. Compare shallow, intermediate and deeper labelled menus for the same destinations. To investigate wrong turns, change only the suspect label, then compare groupings with destination names held fixed.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-navigation-shape" aria-label="Rail: Give every menu the same task">Rail</a> <a href="examples.html#shop-state-navigation-shape" aria-label="Online shop: Try the same return in three account menus">Online shop</a> <a href="examples.html#studio-state-navigation-shape" aria-label="Audio studio: Find Count-in at three menu depths">Audio studio</a></div>
+</li>
+<li id="rule-state-orientation">
+<code>state-orientation</code>
+<p class="rule-statement">Mark the current location, show available destinations and provide a clear way back to the prior context. On load and after navigation, including dynamic view changes and Back, check that the page title in the browser tab describes the current topic or purpose. Across pages in a set, keep repeated navigation mechanisms in the same relative order unless the user initiates the change. Compare shared items, not pixel positions; a page may add or omit a local submenu.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-orientation" aria-label="Rail: Keep station guides familiar">Rail</a> <a href="examples.html#shop-state-orientation" aria-label="Online shop: Find the way back from a past purchase">Online shop</a> <a href="examples.html#studio-state-orientation" aria-label="Audio studio: Keep the edit in reach from the mixer">Audio studio</a></div>
+</li>
+<li id="rule-state-persistence">
+<code>state-persistence</code>
+<p class="rule-statement">Preserve non-sensitive filters, query, sort, scroll position, collapsed groups and manual layout across theme changes, refreshes and returns from detail in the same workspace. On return also restore zoom, pan, selection and keyboard focus for surviving items the user can still access.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-persistence" aria-label="Rail: Return to the same map">Rail</a> <a href="examples.html#shop-state-persistence" aria-label="Online shop: Return to the lamp beside the sofa">Online shop</a> <a href="examples.html#studio-state-persistence" aria-label="Audio studio: Resume at the splice in bar 42">Audio studio</a></div>
+</li>
+<li id="rule-state-scroll-containment">
+<code>state-scroll-containment</code>
+<p class="rule-statement">Test wheel, touch and keyboard input in nested panes and zoomable canvases, including at scroll and zoom limits. One gesture moves or zooms only its intended region. Check deliberate handoff to the parent and continued access to page scrolling and browser zoom.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-scroll-containment" aria-label="Rail: Keep one scroll in one pane">Rail</a> <a href="examples.html#shop-state-scroll-containment" aria-label="Online shop: End the swipe at the last pickup point">Online shop</a> <a href="examples.html#studio-state-scroll-containment" aria-label="Audio studio: Stop the wheel at the timeline limit">Audio studio</a></div>
+</li>
+<li id="rule-space-responsive-priority">
+<code>space-responsive-priority</code>
+<p class="rule-statement">Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-responsive-priority" aria-label="Rail: Keep Search within reach">Rail</a> <a href="examples.html#shop-space-responsive-priority" aria-label="Online shop: Keep checkout ahead of the extras">Online shop</a> <a href="examples.html#studio-space-responsive-priority" aria-label="Audio studio: Keep Stop in sight while recording">Audio studio</a></div>
+</li>
+<li id="rule-space-balance">
+<code>space-balance</code>
+<p class="rule-statement">Compare neighbouring regions with sparse and dense content. Reallocate unused space where it would relieve crowding without obscuring group boundaries.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-balance" aria-label="Rail: Give the itinerary more space">Rail</a> <a href="examples.html#shop-space-balance" aria-label="Online shop: Give the locker directions room">Online shop</a> <a href="examples.html#studio-space-balance" aria-label="Audio studio: Set the chorus apart">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-desktop-zones">
+<h3>Find familiar workspace regions when I switch items</h3>
+<ul class="requirements">
+<li id="rule-space-zones">
+<code>space-zones</code>
+<p class="rule-statement">Keep navigation, main stage, inspector and status in stable relative positions within each layout mode. Let regions move between modes for reflow rather than shrinking content or restricting zoom.</p>
+<p class="row-meta">should · Platform: desktop · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-zones" aria-label="Rail: Keep the console layout steady">Rail</a> <a href="examples.html#shop-space-zones" aria-label="Online shop: Keep the price editor in its place">Online shop</a> <a href="examples.html#studio-space-zones" aria-label="Audio studio: Keep the clip inspector beside the tracks">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-discover-actions">
+<h3>Predict what I can do next and to which object</h3>
+<ul class="requirements">
+<li id="rule-state-primary-actions">
+<code>state-primary-actions</code>
+<p class="rule-statement">Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-primary-actions" aria-label="Rail: Keep the usual recovery in reach">Rail</a> <a href="examples.html#shop-state-primary-actions" aria-label="Online shop: Keep an address fix beside tracking">Online shop</a> <a href="examples.html#studio-state-primary-actions" aria-label="Audio studio: Keep take review and recovery in reach">Audio studio</a></div>
+</li>
+<li id="rule-state-recognition">
+<code>state-recognition</code>
+<p class="rule-statement">Show valid actions and shortcuts in context rather than requiring recall of commands, gestures or hidden paths. Before a link attempt, show eligible destinations and explain incompatibilities on the canvas and in the nonvisual view. Give newcomers a goal without naming the control. Count a find only when they identify the right action or destination unaided, not just open a menu.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-recognition" aria-label="Rail: Show which stops can connect">Rail</a> <a href="examples.html#shop-state-recognition" aria-label="Online shop: Mark pickup points that fit the box">Online shop</a> <a href="examples.html#studio-state-recognition" aria-label="Audio studio: Show which send would feed back">Audio studio</a></div>
+</li>
+<li id="rule-shape-signifiers">
+<code>shape-signifiers</code>
+<p class="rule-statement">Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-signifiers" aria-label="Rail: Show where to drag">Rail</a> <a href="examples.html#shop-shape-signifiers" aria-label="Online shop: Point to the hidden measurements">Online shop</a> <a href="examples.html#studio-shape-signifiers" aria-label="Audio studio: Give the fade a handle">Audio studio</a></div>
+</li>
+<li id="rule-state-action-labels">
+<code>state-action-labels</code>
+<p class="rule-statement">Collect the words people use for the task before showing candidate labels. Name the action and object in those terms instead of using OK or Yes. With a fresh group, record what each person predicts will change and on which object before activation. Compare the prediction exactly with the actual result using the same approved outcome labels.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-action-labels" aria-label="Rail: Name what the action clears">Rail</a> <a href="examples.html#shop-state-action-labels" aria-label="Online shop: Name the remedy for a broken mug">Online shop</a> <a href="examples.html#studio-state-action-labels" aria-label="Audio studio: Separate muting a clip from muting a track">Audio studio</a></div>
+</li>
+<li id="rule-state-stable-nouns">
+<code>state-stable-nouns</code>
+<p class="rule-statement">In each locale, ask people what they call the objects and actions in a task before showing labels. Have other users predict each candidate label’s effect and target in context. Across views, use consistent terms for the same objects and actions, identify controls with the same function consistently and show which object each contextual action affects.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-stable-nouns" aria-label="Rail: Name the ticket being cancelled">Rail</a> <a href="examples.html#shop-state-stable-nouns" aria-label="Online shop: Keep the same name for favourites">Online shop</a> <a href="examples.html#studio-state-stable-nouns" aria-label="Audio studio: Name the effect that will go silent">Audio studio</a></div>
+</li>
+<li id="rule-state-consistency">
+<code>state-consistency</code>
+<p class="rule-statement">Replay the same action with the same inputs and context across components and views. Require the same outcome, including side effects. Follow an eligible task from the screen through a supported handoff (such as a counter visit) to the actual decision or delivery. Reuse only necessary, authorised details.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-consistency" aria-label="Rail: Give Save the same effects">Rail</a> <a href="examples.html#shop-state-consistency" aria-label="Online shop: Make saving a lamp mean the same thing everywhere">Online shop</a> <a href="examples.html#studio-state-consistency" aria-label="Audio studio: Put a duplicate at the same bar in either view">Audio studio</a></div>
+</li>
+<li id="rule-state-absorb-complexity">
+<code>state-absorb-complexity</code>
+<p class="rule-statement">For repeated tasks, prefill only stable, safe choices that users can inspect and change before acting. Never preselect paid extras, optional renewals or new sharing permissions. Keep a default only if it saves effort without increasing uncorrected mistakes compared with explicit choice.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-absorb-complexity" aria-label="Rail: Remember the commute, not the decision">Rail</a> <a href="examples.html#shop-state-absorb-complexity" aria-label="Online shop: Offer the usual pickup store">Online shop</a> <a href="examples.html#studio-state-absorb-complexity" aria-label="Audio studio: Carry the project format into each export">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-prompt-feedback">
+<h3>Tell that input registered and follow ongoing work</h3>
+<ul class="requirements">
+<li id="rule-time-direct-manipulation">
+<code>time-direct-manipulation</code>
+<p class="rule-statement">Apply two local budgets to drag, pan and zoom: keep rendering within one frame at the case&#x27;s refresh rate (1000 / refresh_hz ms) and measured input-to-display lag below 50 ms.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-direct-manipulation" aria-label="Rail: Keep the station under the finger">Rail</a> <a href="examples.html#shop-time-direct-manipulation" aria-label="Online shop: Keep the price handle under the pointer">Online shop</a> <a href="examples.html#studio-time-direct-manipulation" aria-label="Audio studio: Trim a take at the pointer">Audio studio</a></div>
+</li>
+<li id="rule-time-command-speed">
+<code>time-command-speed</code>
+<p class="rule-statement">Local target: routine commands succeed within 400 ms. A quick error or initial acknowledgement is not completion.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-command-speed" aria-label="Rail: Finish a routine save promptly">Rail</a> <a href="examples.html#shop-time-command-speed" aria-label="Online shop: Reprice the bag on the first tap">Online shop</a> <a href="examples.html#studio-time-command-speed" aria-label="Audio studio: Mark the beat while it plays">Audio studio</a></div>
+</li>
+<li id="rule-time-response-tiers">
+<code>time-response-tiers</code>
+<p class="rule-statement">For visible waits, use local tiers: a busy cue under 1 s if still waiting after the indicator delay, labelled progress from 1 s and background work with cancellation where safe beyond 10 s. Show percentages and estimates only when known.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-response-tiers" aria-label="Rail: Show progress after one second">Rail</a> <a href="examples.html#shop-time-response-tiers" aria-label="Online shop: Keep the catalogue open during uploads">Online shop</a> <a href="examples.html#studio-time-response-tiers" aria-label="Audio studio: Count the folders, don’t guess the finish">Audio studio</a></div>
+</li>
+<li id="rule-time-indicator-delay">
+<code>time-indicator-delay</code>
+<p class="rule-statement">Use a local delay of 100 ms before showing a busy indicator. Skip it if work has finished. Show results as soon as ready and clear the busy cue on completion. From first display, keep the indicator area stable for its declared minimum duration.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-indicator-delay">Rail: Hold the space, not the fare</a> <a href="examples.html#time-indicator-delay--quick-reply">Rail: Skip the spinner for a quick fare reply</a> <a href="examples.html#shop-time-indicator-delay" aria-label="Online shop: Show the delivery price as soon as it lands">Online shop</a> <a href="examples.html#studio-time-indicator-delay" aria-label="Audio studio: Skip the busy cue for a cached take">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-find-matches">
+<h3>Understand which items matched and reach them</h3>
+<ul class="requirements">
+<li id="rule-state-search-semantics">
+<code>state-search-semantics</code>
+<p class="rule-statement">Show the search scope, fields, matching rules (including case, accents and partial matches) and what the count represents. With active filters and collapsed groups, reconcile result IDs and totals with known authorised matches. Mark partial counts and make every match reachable.</p>
+<p class="row-meta">must · Feature: search · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-search-semantics" aria-label="Rail: Count matches inside closed groups">Rail</a> <a href="examples.html#shop-state-search-semantics" aria-label="Online shop: Find the café furniture too">Online shop</a> <a href="examples.html#studio-state-search-semantics" aria-label="Audio studio: Count clips, not mentions">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-refine-results">
+<h3>Narrow or widen results without losing context</h3>
+<ul class="requirements">
+<li id="rule-state-active-filters">
+<code>state-active-filters</code>
+<p class="rule-statement">Keep active filters and their values visible with the results, even with no matches or the filter pane closed. Remove each filter individually by keyboard and pointer; verify the remaining filters, query and sort still apply.</p>
+<p class="row-meta">must · Feature: filters · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-active-filters" aria-label="Rail: Lift just the fare limit">Rail</a> <a href="examples.html#shop-state-active-filters" aria-label="Online shop: Loosen just the price limit">Online shop</a> <a href="examples.html#studio-state-active-filters" aria-label="Audio studio: Widen the tempo range without losing the beat">Audio studio</a></div>
+</li>
+<li id="rule-state-staged-disclosure">
+<code>state-staged-disclosure</code>
+<p class="rule-statement">Show an overview and let people select, filter and revisit clearly labelled details at their own pace. Keep information most users need visible. Before acting, show what is needed to choose safely, even for rare decisions.</p>
+<p class="row-meta">should · Feature: filters · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-staged-disclosure" aria-label="Rail: Show the fee before refunding">Rail</a> <a href="examples.html#shop-state-staged-disclosure" aria-label="Online shop: Show the refund before issuing the label">Online shop</a> <a href="examples.html#studio-state-staged-disclosure" aria-label="Audio studio: Check shared links before replacing a mix">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-nearby-help">
+<h3>Get help at the point of difficulty</h3>
+<ul class="requirements">
+<li id="rule-state-contextual-help">
+<code>state-contextual-help</code>
+<p class="rule-statement">Offer a short inline example beside the action. Match the labels, controls and prerequisites in the current view. Let people skip or reopen help without losing work. Never require a tour. When teaching a skill, give people a concrete task to try and a way to check the result.</p>
+<p class="row-meta">should · Feature: help · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-contextual-help" aria-label="Rail: Answer questions beside the seats">Rail</a> <a href="examples.html#shop-state-contextual-help" aria-label="Online shop: Size the curtains at the shelf">Online shop</a> <a href="examples.html#studio-state-contextual-help" aria-label="Audio studio: Explain the echo beside the monitor switch">Audio studio</a></div>
+</li>
+<li id="rule-state-consistent-help">
+<code>state-consistent-help</code>
+<p class="rule-statement">Within a page set and layout variant, keep repeated human contact details, contact methods, self-help and automated help in the same order relative to other content unless the user initiates the change. Compare serialised order, not coordinates or the order of unrelated items.</p>
+<p class="row-meta">must · Feature: help · <span class="source-kind">Standard</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-consistent-help" aria-label="Rail: Keep help in the same order">Rail</a> <a href="examples.html#shop-state-consistent-help" aria-label="Online shop: Keep delivery help below the total">Online shop</a> <a href="examples.html#studio-state-consistent-help" aria-label="Audio studio: Give support a steady place in the sidebar">Audio studio</a></div>
+</li>
+</ul>
+</div>
+</section>
+<section class="priority" id="priority-clarity">
+<header class="chapter"><h2>Comprehension and hierarchy</h2><a href="#priorities">All topics</a></header>
+<nav class="goals" aria-label="Comprehension and hierarchy goals">
+<a href="#goal-visual-hierarchy">Recognise the task and its most important information</a>
+<a href="#goal-utility-type">Read an identifier in a task label without a jump in apparent size</a>
+<a href="#goal-utility-hierarchy">Spot the next action among repeated cards and controls</a>
+</nav>
+<div class="goal" id="goal-visual-hierarchy">
+<h3>Recognise the task and its most important information</h3>
+<ul class="requirements">
+<li id="rule-time-first-glance">
+<code>time-first-glance</code>
+<p class="rule-statement">Show each person one version of the whole default screen. Ask what it is for and where to start. Set the answer key in advance and give equivalent answers equal credit. Neither reports nor first actions show an F- or Z-shaped eye path. Fixation alone cannot show intent. Reduce competing emphasis where it helps without losing task cues or instructions.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#time-first-glance" aria-label="Rail: Score purpose and action separately">Rail</a> <a href="examples.html#shop-time-first-glance" aria-label="Online shop: Make the collection step obvious">Online shop</a> <a href="examples.html#studio-time-first-glance" aria-label="Audio studio: Make separate track files easy to spot">Audio studio</a></div>
+</li>
+<li id="rule-type-scale-step">
+<code>type-scale-step</code>
+<p class="rule-statement">Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-scale-step" aria-label="Rail: Distinguish the destination from an intermediate stop">Rail</a></div>
+</li>
+<li id="rule-type-weight-before-size">
+<code>type-weight-before-size</code>
+<p class="rule-statement">In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-weight-before-size" aria-label="Rail: Emphasize the pass without enlarging it">Rail</a> <a href="examples.html#shop-type-weight-before-size" aria-label="Online shop: Keep the balance beside its label">Online shop</a> <a href="examples.html#studio-type-weight-before-size" aria-label="Audio studio: Keep Armed on its track">Audio studio</a></div>
+</li>
+<li id="rule-type-case">
+<code>type-case</code>
+<p class="rule-statement">Reserve all-caps styling for short labels. Use mixed case for prose in scripts with case.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#studio-type-case" aria-label="Audio studio: Keep all caps for the SOLO label">Audio studio</a></div>
+</li>
+<li id="rule-type-tracking">
+<code>type-tracking</code>
+<p class="rule-statement">Default Latin tracking: +0.04 to +0.08 em on small all-caps labels, normal on body text, -0.025 to -0.015 em on display text from 20 px. Check rendered pairs for collisions.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-tracking" aria-label="Rail: Space letters by their role">Rail</a> <a href="examples.html#shop-type-tracking" aria-label="Online shop: Give the all-caps label room">Online shop</a> <a href="examples.html#studio-type-tracking" aria-label="Audio studio: Set the spacing on a release card">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-utility-type">
+<h3>Read an identifier in a task label without a jump in apparent size</h3>
+<ul class="requirements">
+<li id="rule-type-families">
+<code>type-families</code>
+<p class="rule-statement">Use a primary UI sans and a monospace family, with fallbacks for script coverage. Use supplied weights, not synthetic bold.</p>
+<p class="row-meta">must · Style: utility · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-families" aria-label="Rail: Pair a UI face with mono">Rail</a> <a href="examples.html#shop-type-families" aria-label="Online shop: Pair a recipient’s name with parcel codes">Online shop</a> <a href="examples.html#studio-type-families" aria-label="Audio studio: Keep vocal credits distinct from file details">Audio studio</a></div>
+</li>
+<li id="rule-type-mono-scale">
+<code>type-mono-scale</code>
+<p class="rule-statement">Aim for equal inline x-heights: size_mono = size_sans * x_height_sans / x_height_mono. Never go below the canvas role minimum to match. For slotted text, use the closest eligible slot to the target, not an off-slot size.</p>
+<p class="row-meta">should · Style: utility · <span class="source-kind">Study + Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-mono-scale" aria-label="Rail: Match the height of lowercase letters">Rail</a> <a href="examples.html#shop-type-mono-scale" aria-label="Online shop: Fit the coupon code into the offer">Online shop</a> <a href="examples.html#studio-type-mono-scale" aria-label="Audio studio: Bring a preset name down to text height">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-utility-hierarchy">
+<h3>Spot the next action among repeated cards and controls</h3>
+<ul class="requirements">
+<li id="rule-type-role-count">
+<code>type-role-count</code>
+<p class="rule-statement">Use 5 to 7 named type roles with distinct purposes. Reuse one role for content of equal visual priority.</p>
+<p class="row-meta">should · Style: utility · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-role-count" aria-label="Rail: Reuse roles across saved trips">Rail</a> <a href="examples.html#shop-type-role-count" aria-label="Online shop: Give every order the same reading order">Online shop</a> <a href="examples.html#studio-type-role-count" aria-label="Audio studio: Make review notes easy to scan by time">Audio studio</a></div>
+</li>
+<li id="rule-type-card-tiers">
+<code>type-card-tiers</code>
+<p class="rule-statement">Use at most 3 text tiers on dense cards: eyebrow, title and supporting detail.</p>
+<p class="row-meta">should · Style: utility · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-card-tiers" aria-label="Rail: Give the reservation one headline">Rail</a> <a href="examples.html#shop-type-card-tiers" aria-label="Online shop: Group the details of a breakfast set">Online shop</a> <a href="examples.html#studio-type-card-tiers" aria-label="Audio studio: Give the echo preset top billing">Audio studio</a></div>
+</li>
+<li id="rule-color-accent-budget">
+<code>color-accent-budget</code>
+<p class="rule-statement">Use a local budget of at most 2 distinct saturated colours per viewport region. Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions.</p>
+<p class="row-meta">should · Style: utility · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-accent-budget" aria-label="Rail: Save accents for the task">Rail</a> <a href="examples.html#shop-color-accent-budget" aria-label="Online shop: Save the brightest ink for checkout">Online shop</a> <a href="examples.html#studio-color-accent-budget" aria-label="Audio studio: Spot the armed track before recording">Audio studio</a></div>
+</li>
+</ul>
+</div>
+</section>
+<section class="priority" id="priority-consistency">
+<header class="chapter"><h2>Consistency and efficiency</h2><a href="#priorities">All topics</a></header>
+<nav class="goals" aria-label="Consistency and efficiency goals">
+<a href="#goal-spacing-and-alignment">Scan related items and compare rows</a>
+<a href="#goal-stable-themes">Recognise the same states across themes</a>
+</nav>
+<div class="goal" id="goal-spacing-and-alignment">
+<h3>Scan related items and compare rows</h3>
+<ul class="requirements">
+<li id="rule-space-grid">
+<code>space-grid</code>
+<p class="rule-statement">Use grid multiples for fixed layout dimensions and spacing tokens. At each supported effective scale the grid pitch must span whole device pixels. Let text boxes grow off-grid.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Study + Derivation + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-grid" aria-label="Rail: Land fixed gaps on whole pixels">Rail</a> <a href="examples.html#shop-space-grid">Online shop: Space the parcel trail in whole device pixels</a> <a href="examples.html#shop-space-grid--growing-label">Online shop: Let the collection label grow past the grid</a> <a href="examples.html#studio-space-grid" aria-label="Audio studio: Build the level meter from whole blocks">Audio studio</a></div>
+</li>
+<li id="rule-space-scale">
+<code>space-scale</code>
+<p class="rule-statement">Choose gaps and padding from the profile&#x27;s named spacing scale.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-scale" aria-label="Rail: Choose spacing from named steps">Rail</a> <a href="examples.html#shop-space-scale" aria-label="Online shop: Use the same spacing for both choices">Online shop</a> <a href="examples.html#studio-space-scale" aria-label="Audio studio: Set a steady gap between drum pads">Audio studio</a></div>
+</li>
+<li id="rule-space-card-height">
+<code>space-card-height</code>
+<p class="rule-statement">At default settings a card&#x27;s height is the sum of its grid-aligned rows, gaps and padding. Let rows expand for content and user overrides.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-card-height" aria-label="Rail: Let the booking card grow">Rail</a> <a href="examples.html#shop-space-card-height" aria-label="Online shop: Let a long product name carry its price along">Online shop</a> <a href="examples.html#studio-space-card-height" aria-label="Audio studio: Let the preset grow with the type">Audio studio</a></div>
+</li>
+<li id="rule-space-proximity-ratio">
+<code>space-proximity-ratio</code>
+<p class="rule-statement">Set the smallest outer gap to at least 1.5× the largest inner padding. This local ratio compares spacing tokens, not perceived group membership.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-proximity-ratio" aria-label="Rail: Give neighbouring tickets room">Rail</a> <a href="examples.html#shop-space-proximity-ratio" aria-label="Online shop: Leave a clear break between deliveries">Online shop</a> <a href="examples.html#studio-space-proximity-ratio" aria-label="Audio studio: Separate the two headphone mixes">Audio studio</a></div>
+</li>
+<li id="rule-space-common-region">
+<code>space-common-region</code>
+<p class="rule-statement">Start with spacing. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-common-region" aria-label="Rail: Keep labels close to values">Rail</a> <a href="examples.html#shop-space-common-region" aria-label="Online shop: Keep each drop-off spot with its parcel">Online shop</a> <a href="examples.html#studio-space-common-region" aria-label="Audio studio: Show which faders share a mute button">Audio studio</a></div>
+</li>
+<li id="rule-space-alignment-axes">
+<code>space-alignment-axes</code>
+<p class="rule-statement">Align corresponding fields in peer rows and columns to shared edges or baselines. Highlight a row without shifting them. Vary content widths and flag isolated offsets before and after reflow.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#space-alignment-axes" aria-label="Rail: Line up stations and fares">Rail</a> <a href="examples.html#shop-space-alignment-axes" aria-label="Online shop: Line up the cents on the receipt">Online shop</a> <a href="examples.html#studio-space-alignment-axes" aria-label="Audio studio: Give Solo a column of its own">Audio studio</a></div>
+</li>
+<li id="rule-type-flush-left">
+<code>type-flush-left</code>
+<p class="rule-statement">Align prose to logical start (left in LTR, right in RTL). Centre only short labels and align numeric columns by place value. Equal-width examples can hide a centred column.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-flush-left" aria-label="Rail: Align the receipt by its content">Rail</a> <a href="examples.html#shop-type-flush-left" aria-label="Online shop: Give a refund two steady edges">Online shop</a> <a href="examples.html#studio-type-flush-left" aria-label="Audio studio: Line up the gain changes">Audio studio</a></div>
+</li>
+<li id="rule-type-tabular-numerals">
+<code>type-tabular-numerals</code>
+<p class="rule-statement">Numbers that change or sit in columns use tabular figures.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Derivation</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-tabular-numerals" aria-label="Rail: Keep the minutes in line">Rail</a> <a href="examples.html#shop-type-tabular-numerals" aria-label="Online shop: Line up the cents">Online shop</a> <a href="examples.html#studio-type-tabular-numerals" aria-label="Audio studio: Keep the peak meter steady">Audio studio</a></div>
+</li>
+</ul>
+</div>
+<div class="goal" id="goal-stable-themes">
+<h3>Recognise the same states across themes</h3>
+<ul class="requirements">
+<li id="rule-color-tokens">
+<code>color-tokens</code>
+<p class="rule-statement">Components reference colours by semantic role, never by raw value.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-tokens" aria-label="Rail: Name the job of the colour">Rail</a> <a href="examples.html#shop-color-tokens" aria-label="Online shop: Change the sale price in one place">Online shop</a> <a href="examples.html#studio-color-tokens" aria-label="Audio studio: Give both playheads one colour setting">Audio studio</a></div>
+</li>
+<li id="rule-color-palette">
+<code>color-palette</code>
+<p class="rule-statement">Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Inspect rendered combinations for indistinguishable pairs under colour-vision-deficiency simulations.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-palette" aria-label="Rail: Keep status colours out of categories">Rail</a> <a href="examples.html#shop-color-palette" aria-label="Online shop: Compare finishes on the same background">Online shop</a> <a href="examples.html#studio-color-palette" aria-label="Audio studio: Match the EQ handles to their controls">Audio studio</a></div>
+</li>
+<li id="rule-color-light-theme">
+<code>color-light-theme</code>
+<p class="rule-statement">Match light and dark theme roles for ink, surface levels, borders and interaction states. Flag any missing counterparts.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-light-theme" aria-label="Rail: Match roles across both themes">Rail</a> <a href="examples.html#shop-color-light-theme" aria-label="Online shop: Carry the address selection into daylight">Online shop</a> <a href="examples.html#studio-color-light-theme" aria-label="Audio studio: Keep the trim handles on a dark timeline">Audio studio</a></div>
+</li>
+<li id="rule-color-polarity">
+<code>color-polarity</code>
+<p class="rule-statement">Offer a light theme. For the dark theme, use a local target of 0.7-0.9 for primary ink relative luminance.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#color-polarity" aria-label="Rail: Give riders a light option">Rail</a> <a href="examples.html#shop-color-polarity" aria-label="Online shop: Offer a paper view of the receipt">Online shop</a></div>
+</li>
+<li id="rule-state-component-states">
+<code>state-component-states</code>
+<p class="rule-statement">Define default, hover, active, focus-visible, selected, disabled, loading and error states where applicable. Make the keyboard focus target clear. Distinguish selection from focus and hover even when combined. Keep targets stable through transient changes. Show draft feedback without changing the saved item’s status.</p>
+<p class="row-meta">must · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#state-component-states" aria-label="Rail: Keep selection distinct from focus">Rail</a> <a href="examples.html#shop-state-component-states" aria-label="Online shop: Keep the chosen pickup time marked">Online shop</a> <a href="examples.html#studio-state-component-states" aria-label="Audio studio: Show when Solo is still on">Audio studio</a></div>
+</li>
+</ul>
+</div>
+</section>
+<section class="priority" id="priority-expression">
+<header class="chapter"><h2>Aesthetic expression</h2><a href="#priorities">All topics</a></header>
+<div class="goal" id="goal-visual-finish">
+<h3>Recognise a coherent family of shapes and symbols</h3>
+<ul class="requirements">
+<li id="rule-shape-identity-cue">
+<code>shape-identity-cue</code>
+<p class="rule-statement">Use one consistent identity cue per card type: an icon, a leading rail or a labelled dot. Do not rely on a shared mark to distinguish different functions.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-identity-cue" aria-label="Rail: Mark both train bookings alike">Rail</a> <a href="examples.html#shop-shape-identity-cue" aria-label="Online shop: Mark every pickup with the same storefront">Online shop</a> <a href="examples.html#studio-shape-identity-cue" aria-label="Audio studio: Distinguish recorded takes from editable notes">Audio studio</a></div>
+</li>
+<li id="rule-shape-icons">
+<code>shape-icons</code>
+<p class="rule-statement">Give unfamiliar or ambiguous icons a visible text label naming the action or object. Use a shared icon size grid and stroke weight.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-icons" aria-label="Rail: Tell luggage services apart">Rail</a> <a href="examples.html#shop-shape-icons" aria-label="Online shop: Put a name to the comparison tool">Online shop</a> <a href="examples.html#studio-shape-icons" aria-label="Audio studio: Tell a reversed clip from a repeated one">Audio studio</a></div>
+</li>
+<li id="rule-shape-radius-stroke">
+<code>shape-radius-stroke</code>
+<p class="rule-statement">Take corner radii and border widths from the profile&#x27;s named scales in CSS px, not component-specific literals. Compare rendered corners and borders with the chosen values at each display scale.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-radius-stroke" aria-label="Rail: Name the corners and outlines">Rail</a> <a href="examples.html#shop-shape-radius-stroke" aria-label="Online shop: Keep finish samples in matching frames">Online shop</a> <a href="examples.html#studio-shape-radius-stroke" aria-label="Audio studio: Make the effects rack look like a set">Audio studio</a></div>
+</li>
+<li id="rule-shape-single-divider">
+<code>shape-single-divider</code>
+<p class="rule-statement">Avoid doubled borders at shared boundaries. Name one optional cue and the benefit you expect it to provide. Repeat the same task from the same state without just that cue. Keep ornament that aids orientation, section recognition or grouping. Preserve required facts, actions, recovery paths and control, focus, state and safety cues.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#shape-single-divider" aria-label="Rail: Draw each ticket seam once">Rail</a> <a href="examples.html#shop-shape-single-divider" aria-label="Online shop: Give each charge one dividing line">Online shop</a> <a href="examples.html#studio-shape-single-divider" aria-label="Audio studio: Separate channels without boxing each one">Audio studio</a></div>
+</li>
+<li id="rule-type-optical-centre">
+<code>type-optical-centre</code>
+<p class="rule-statement">Centre single-line labels and icons on their ink. Estimate the cap centre&#x27;s offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">Derivation + Local choice</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-optical-centre" aria-label="Rail: Align the arrow with the capitals">Rail</a> <a href="examples.html#shop-type-optical-centre" aria-label="Online shop: Balance the bag icon with its label">Online shop</a> <a href="examples.html#studio-type-optical-centre" aria-label="Audio studio: Align the record light with REC">Audio studio</a></div>
+</li>
+<li id="rule-type-glyph-conventions">
+<code>type-glyph-conventions</code>
+<p class="rule-statement">Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code.</p>
+<p class="row-meta">should · Universal · <span class="source-kind">House rule</span></p>
+<div class="case-links"><span>Examples</span> <a href="examples.html#type-glyph-conventions" aria-label="Rail: Distinguish a journey from code">Rail</a> <a href="examples.html#shop-type-glyph-conventions" aria-label="Online shop: Trace a return at a glance">Online shop</a> <a href="examples.html#studio-type-glyph-conventions" aria-label="Audio studio: Separate patch code from the signal path">Audio studio</a></div>
+</li>
+</ul>
+</div>
+</section>
+<footer><a href="#priorities">Back to topics</a><a href="screens.html">Compare whole screens</a></footer>
+</main>
+</body>
+</html>

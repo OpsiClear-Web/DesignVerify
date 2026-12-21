@@ -2,7 +2,7 @@
 
 # Profile report: default
 
-This report checks all adopted rules with profile parameters, across design scopes. Strict builds reject FAIL and UNKNOWN at either level. PASS and FAIL compare **only the values named** with the stated criterion, not rendered UI or standards compliance. UNKNOWN means missing or invalid input or an unavailable check. REVIEW is outstanding work, not a pass, even when strict mode succeeds. Counts describe configured values, not observed users or screens. Follow a rule for its local measurement plan and use the [checklist](checklist.md) for rendering and interactions. [Level](rules.md) is policy, not evidence strength. **Verify** marks an unresolved source.
+This report checks all adopted rules with profile parameters, across design scopes. Strict builds reject FAIL and UNKNOWN at either level. PASS and FAIL compare **only the values named** with the stated criterion, not rendered UI or standards compliance. UNKNOWN means missing or invalid input or an unavailable check. REVIEW is outstanding work, not a pass, even when strict mode succeeds. Counts describe configured values, not observed users or screens. Follow a rule for its local measurement plan and [check method](rules.md#check-methods) for rendering and interactions. [Level](rules.md) is policy, not evidence strength. **Verify** marks an unresolved source.
 
 | Status | Rule | Level | Design scope | Basis | Detail |
 | --- | --- | --- | --- | --- | --- |

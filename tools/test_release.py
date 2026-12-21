@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import release
+from measure import TRIALS
 from test_runtime import png
 from verification.runtime import PLAYWRIGHT_VERSION
 
@@ -128,8 +129,8 @@ class ReleaseTests(unittest.TestCase):
         if repeat is not None and row["method"] == "user-test":
             proof = deepcopy(proof)
             spec = self.plan["scopes"][row["scope"]]
-            if row["rule"] in release.TRIALS:
-                series = release.TRIALS[row["rule"]]
+            if row["rule"] in TRIALS:
+                series = TRIALS[row["rule"]]
                 protocol, attempts = spec["studies"][series], proof["trials"][series]
             else:
                 protocol, attempts = spec["outcomes"][row["rule"]], proof["attempts"]
@@ -499,6 +500,24 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((finding["status"], finding["score"], finding["participant_score"]), ("PASS", 0.5, 2/3))
         self.assertEqual(report["decision"], "BLOCKED")
         self.assertIn("repeat participant_score", str(report["errors"]))
+
+    def test_catalog_requires_raw_observations_before_attestations_regardless_of_model(self):
+        rules = release.digests(release.build.catalog("default"), details=True)["rules"]
+        for rid, basis, required in (
+            ("type-glyph-distinct", "measured", "legibility trials"),
+            ("state-action-labels", "measured", "predictability trials"),
+            ("time-command-speed", "measured", "command events with outcomes"),
+            ("time-direct-manipulation", "measured", "frame and input events"),
+            ("state-undo-over-confirm", "measured", "before/after states"),
+            ("color-contrast", "measured", "browser capture only for web"),
+            ("time-first-glance", "attested", "per assigned attempt"),
+            ("shape-edge-direction", "attested", "per assigned attempt"),
+            ("state-accessible-names", "attested", "assertions against approved values"),
+            ("state-focus-visible", "attested", "reviewed attachment"),
+        ):
+            with self.subTest(rule=rid):
+                self.assertEqual(rules[rid]["basis"], basis)
+                self.assertIn(required, rules[rid]["required_evidence"])
 
     def test_trace_plans_only_cover_applicable_attested_nontrial_models(self):
         rules = release.digests(self.catalog)["rules"]

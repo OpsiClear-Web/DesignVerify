@@ -1,44 +1,66 @@
 # Review a design with DesignVerify
 
-[Home](../README.md) · [Measurements](measurements.md#measure-layouts) · [Release verification](release.md#verify-a-release) · [Authoring](authoring.md)
+[Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md)
 
-- **Explore:** [Visual guide](#use-the-visual-guide) · [Design brief](#get-a-design-brief)
+- **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically) · [Inspect a page](measurements.md#inspect-one-page) · [Design brief](#get-a-design-brief)
 - **Adapt:** [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
 - **Evaluate:** [Layout diagnostics](#read-layout-diagnostics) · [Composition](#test-a-composition-not-a-doctrine) · [Lean proofs](#what-lean-proves) · [Blind studies](#run-a-blind-study)
 
 ## Use the visual guide
 
-Open `index.html` from your local copy. HTML links below identify local pages and specific examples; GitHub displays their source. Start with a task in **Demos**: [recover two seats](../examples/rail.html), [check a payment](../examples/shop.html), [resume a mix](../examples/studio.html) or [fix a mapping](../examples/counterexample.html). Follow the lesson links to compare choices. No money or bookings change hands.
+Start at the [published introduction](https://opsiclear-web.github.io/DesignVerify/) or open `index.html` in a local copy. From the repository root, `uv run designverify guide` opens that page; `--no-open` prints its file URI. Relative HTML links in this manual identify local pages; GitHub displays their source.
 
-| In the [Visual guide](../views/examples.html) | Try this |
+**A shopper tried to pay for two mugs but got no reply. Can they check what happened without paying twice?** The practitioner advice linked here suggests things to try, not standards.
+
+**Match the decision.** As in [ThinkUI’s examples](https://thinkui.xyz/examples), reject weak matches: a receipt alone can’t show how retries work. For a real product, note the maker, source link, platform, state and what you actually tried. Link to study-only captures; check [permission and credit](https://thinkui.xyz/sources) per asset before reuse. DesignVerify’s comparisons are authored illustrations, not customer reports.
+
+| Page | Try it |
 | --- | --- |
-| **Rule index** | **Find a rule** on the home page opens the index with focus in search. Try `stockroom pick list`, or filter by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once. **Show all** resets search and filters. |
-| **Examples** | Start with **All products**. The arrows move through examples of one rule across products, then to the next rule. Compare [mixed input](../views/examples.html#shop-state-target-size--mixed-input) and [an inline link](../views/examples.html#shop-state-target-size--inline-link). Each **Do** and **Avoid** pair is one comparison. |
-| **Screens** | Check whether the [compact checkout](../views/examples.html#shop-screen-variation) preserves the primary action. Screens are grouped by product. |
-| **Journeys** | [Change the runner length](../views/examples.html#shop-journey-disclosure) and check the new total before paying. Journeys span products. Both options are viable: use the final check to decide when to switch. |
+| [Rules](../views/rules.html) | Start with [Apply only the change I approved, once](../views/rules.html#goal-deliberate-commit). In [`state-duplicate-submission`](../views/rules.md#rule-state-duplicate-submission), what distinguishes a retry from a new purchase? |
+| [Journeys](../views/journeys.html) | Apply [Taste Skill’s approach](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) to [pickup checkout](../views/examples.html#shop-journey): keep the familiar order summary but emphasise payment status over the photo. Can shoppers recognise the order and explain what’s still uncertain? |
+| [Examples](../views/examples.html) | At [first glance](../views/examples.html#time-first-glance), ask a fresh viewer what the whole screen is for and where to start, without hints. Then compare the [two payment responses](../views/examples.html#shop-state-duplicate-submission) at reading size. What does each label promise? |
+| [Screens](../views/screens.html) | Do Pay and Cancel keep their roles in the [compact checkout](../views/examples.html#shop-screen-variation)? On your page, try long labels just either side of each breakpoint. [Delay images](https://www.ui-skills.com/playbook/reserve-space-with-aspect-ratio), fonts and data. Does a target move under a finger as they arrive? |
+| [Demos](../demos.html) | In the [shop simulation](../examples/shop.html), cancel a store change. Can you see where keyboard focus lands and reopen the picker? Choose East Market. Press Enter twice on **Pay $48**, then **Retry same payment** → **Open Orders**. Check the branch and charge. Does paid mean ready? |
 
-To narrow the examples, select **Product filter** (shows **All products** or the active product). This opens **Browse** at **Filter examples by product**. Choose the product, element and example, then **Open example**. For a whole screen, choose **Open screen**. Escape cancels unconfirmed changes. From a practice task, **Back to lesson** restores the lesson and product filter.
+**Report the consequence.** Give a precise location ([Vercel’s `file:line`](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md) when available). Following [UI Skills’ Improve UI](https://github.com/ibelick/skills/blob/main/skills/improve-ui/SKILL.md), trace symptoms to their source before grouping them by cause. Rank by [what’s at risk](#decide-what-to-change), then by how many tasks are affected. If no task or requirement warrants a change, stop. Say what you couldn’t check.
 
-Product links in **Browse** switch immediately, keeping the same rule or topic where available. Compare names in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
+> **[Shop → Retry payment without buying twice → Avoid](../views/examples.html#shop-state-duplicate-submission)** (illustration). Two Enter presses, no reply, then retry: orders 482–484 cost $144 instead of $48. **Retest in a sandbox:** lose the reply after payment, restart and retry the same purchase. Expect the original receipt and one $48 charge in the payment records. **Buy again** can still start a new order.
 
-The index also searches across chapters for terms such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/principles.md) are questions; [goals](../views/decisions.md) are decisions grouped by priority. With tab storage available, a same-tab reload restores filters, a matching query and scroll position, reopening the index only if it was open. Searches with no matches aren't restored.
+To explore alternatives, use the [bilingual visual vocabulary](../examples/language.html), [preview CSS](../examples/style.html) or [write a portable text brief](../examples/preferences.html). These optional demos don’t change rules or verdicts.
 
-**Try motion.** With JavaScript on, choose **Open bag** in the [shopping bag](../views/examples.html#shop-time-motion) **Do** example. Reverse it mid-slide with **Close bag**. Try Space or Enter on the [ticket](../views/examples.html#time-motion) and [pitch guide](../views/examples.html#studio-time-motion). Does the latest action take effect immediately? Compare **Skip animation**. Reduced motion and forced colours also skip transitions. On [screens](../views/examples.html#studio-screen-restraint), **Replay cues** shows competing motion when settings allow. Direct links and stills work without JavaScript.
+### Find and compare examples
+
+- **Quick find** on Rules opens the reader's search. You can also open it from Examples. Try `stockroom pick list`, or narrow by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once. A rule ID button limits the search to that rule. **Show all** resets the search and filters.
+- **All products** lets the arrows move through actual examples of a rule before the next rule. Compare [mixed input](../views/examples.html#shop-state-target-size--mixed-input) and [an inline link](../views/examples.html#shop-state-target-size--inline-link). The product links switch directly: compare names in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
+- **Product filter** narrows the comparisons without changing which rules apply to your design. Choose a product, element and example, then **Open example**. On a screen, use **Choose screen** then **Open screen**. Escape cancels unconfirmed changes.
+- **Related links** below a comparison take you to whole screens and the journey list, or back to a saved example. No filter or dialog is needed to move between pages.
+
+Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/principles.md) describe questions and diagnostics, not more requirements. With tab storage available, a same-tab reload restores filters, a matching query and scroll position, reopening Quick find only if it was open. Searches with no matches aren't restored.
+
+**Try motion.** Consider [purpose and frequency](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) as Emil Kowalski suggests. Does the movement still help on repeated use? With JavaScript on, choose **Open bag** in the [shopping bag](../views/examples.html#shop-time-motion) **Do** example. Reverse it mid-slide with **Close bag**. Try Space or Enter on the [ticket](../views/examples.html#time-motion) and [pitch guide](../views/examples.html#studio-time-motion). Does the latest action take effect immediately? Compare focus and state with **Skip animation**. Reduced motion and forced colours also skip transitions. On [screens](../views/examples.html#studio-screen-restraint), **Replay cues** shows competing motion when settings allow. Direct links and stills work without JavaScript.
+
+For other practice, [recover two seats](../examples/rail.html), [resume a mix](../examples/studio.html) or [fix a mapping](../examples/counterexample.html). These JavaScript simulations make no real bookings or charges. Launch a task from a lesson to use **Back to lesson** with the original product filter.
 
 ### Read a rule critically
 
-Open an example and expand **Formal model and evidence**. Follow a [theorem](../views/examples.html#lean-trial_accounting_exact), [check](../views/examples.html#check-user-test), [principle](../views/examples.html#principle-predictability) or [source record](../views/examples.html#evidence-heart-goals). Examples use the default desktop profile, not your product settings.
+Expand **How to verify** in an example or read the [rule book](../views/rules.md). To look up one adopted rule without describing a product, run `uv run designverify explain color-contrast`. Add `--json` to get the same record with its ID, level, direct sources and any linked model and theorem names.
 
-- **Scope** says when to consider a rule. **Level** says whether it's required (`must`) or recommended (`should`) within scope. Neither rates the evidence.
-- **Basis** explains why. A study reports observations, a derivation follows from assumptions, a standard specifies requirements in scope and a heuristic suggests what to try. A source cited only by a check or diagnostic doesn't establish the rule.
-- **Local choice** marks an extension beyond that support. A **House rule** is local policy: the [sans and monospace pairing](../views/rules.md#rule-type-families) is a `must` for utility styling, not a scientific finding or external mandate.
-- **Measure** describes a local protocol, not a result. Keep the units, eligible population and denominator.
+| Question | How to read the answer |
+| --- | --- |
+| **Requirement** — what should hold? | `must` is required, `should` recommended within scope. Neither rates the evidence. |
+| **Rationale** — what could go wrong? | Identify the decision or failure the rule addresses. A good reason to investigate isn't a measurement. |
+| **Applicability** — when does it matter? | Check the design scope, then the rule's own conditions and exceptions. Examples use the default desktop profile, not your product settings. |
+| **Verification** — how could we tell? | Follow the [check method](../views/rules.md#check-user-test) and measurement plan. Keep units, eligible population and denominator. A plan isn't a result. |
+| **Evidence** — what supports it? | A study reports observations, a derivation follows from assumptions, a standard specifies requirements in scope and a heuristic suggests what to try. Inspect [source limits](../views/evidence.md). A source cited only by a check or [diagnostic](../views/examples.html#principle-predictability) doesn't establish the rule. |
+| **Remedy** — what change could we test? | Try the suggested tactic or an alternative. Recheck the original failure and nearby tasks under the same conditions. |
+
+**Local choice** marks an extension beyond the support. A **House rule** is local policy: the [sans and monospace pairing](../views/rules.md#rule-type-families) is a `must` for utility styling, not a scientific finding or external mandate. **Unverified** flags an unresolved source; absence of a flag isn't independent verification.
 
 For example, [Kubovy et al.](https://pubmed.ncbi.nlm.nih.gov/9520318/) studied relative distances in dot patterns. [Palmer](https://pubmed.ncbi.nlm.nih.gov/1516361/) showed how a shared region can change grouping. Neither establishes the [1.5× minimum outer gap to maximum inner padding ratio](../views/rules.md#rule-space-proximity-ratio). That's a local choice about spacing tokens. The **nearer peer share** is a separate geometric heuristic. Try the [grouping example](../views/examples.html#space-common-region), then count wrong label-to-control matches after reflow.
 
 ## Get a design brief
 
-Run commands from the repository root with [uv](https://docs.astral.sh/uv/). No build or Lean installation is needed for an ordinary brief.
+Use the [brief script](../tools/design.py) when you know the task, audience and inputs. Unlike `designverify explain`, its `--explain` option shows whether the rule is active **for this context**. Unlike `designverify check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
 
 ```sh
 uv run tools/design.py examples/editor.yaml
@@ -57,7 +79,7 @@ Use **at most one** output option:
 | `--all` | Full review protocol and adopted rules with measurement plans, grouped by applicability and decision. |
 | `--json` | Indexed report. `rules` maps IDs to `design_scope`, `applicability`, `level`, `basis`, `metric` and other rule data. See `evidence` for sources and `profile.checks` for `status`, `level` and `blocking`. |
 
-In this report `basis` means rationale. In the [release catalogue](release.md#1-inventory-the-build), that's `rule_basis`; release `basis` distinguishes measured from attested evidence.
+Here `basis` describes support for a rule, not the outcome of a test. A brief can be usable even when individual layout measurements fall short. Read the findings as well as the exit status.
 
 Combine a mode with `--profile NAME`, `--layout FILE.json` or `--verify` as needed. `--verify` requires [Lean](#what-lean-proves) and checks target minima, an optional row cap and selected [layout calculations](#read-layout-diagnostics).
 
@@ -85,8 +107,8 @@ context:
 
 - `task`: choose from the table. The first task in each row is the default. `find` also implies `search`.
 - `goal`: nonblank text for people. Prose doesn't activate rules.
-- `features`: list confirmed features once, e.g. `[editing, offline]`. Use feature names from the [decision table](../views/decisions.md), not platform, style or the derived scopes `pointer` and `professional`.
-- `style`: `utility` for house conventions (including type pairing and restrained accents), `editorial` for a reading-led treatment, or omit if undecided. Compare `--explain type-families` across these choices. [Contrast](../views/examples.html#color-contrast) still applies; [release font checks](release.md#rule-and-scenario-evidence) still require both shipped families, even for `editorial`.
+- `features`: list confirmed features once, e.g. `[editing, offline]`. Use feature names from `when` in [decisions](../graph/decisions.yaml), not platform, style or the derived scopes `pointer` and `professional`.
+- `style`: `utility` for house conventions (including type pairing and restrained accents), `editorial` for a reading-led treatment, or omit if undecided. Compare `--explain type-families` across these choices. [Contrast](../views/examples.html#color-contrast) still applies.
 - `row_limit_px`: a positive finite maximum height in CSS px for a **single interactive row that cannot grow**, not a density preference.
 
 | Product | Tasks, default first | Implied features |
@@ -98,7 +120,7 @@ context:
 
 Declare capabilities independently. The [read-only dashboard](../examples/dashboard.yaml) adds `features: [graph]` without enabling editing or dragging. Follow the supplier IDs through the collapsed groups: Cedar reaches Mill, but the two disconnected West warehouses don't create a route to Depot. Check the same relationships in a keyboard-accessible text view.
 
-**Universal** means shared across briefs, not a law of perception. **Active** rules still have their own conditions. **Conditional** means a feature or style is unconfirmed; **outside** means a known mismatch. None is a waiver. Touch-only briefs still need keyboard access; keyboard-only briefs have no pointer-size recommendation. Selection doesn't replace [release workflow evidence](release.md#workflow-evidence).
+**Universal** means shared across briefs, not a law of perception. **Active** rules still have their own conditions. **Conditional** means a feature or style is unconfirmed; **outside** means a known mismatch. None is a waiver. Touch-only briefs still need keyboard access; keyboard-only briefs have no pointer-size recommendation.
 
 For instance, compare `--explain space-soft-keyboard` on the form and editor. Where text entry supports an on-screen keyboard, including on a [convertible](https://learn.microsoft.com/en-us/windows/apps/develop/input/respond-to-the-presence-of-the-touch-keyboard), edit the last field with the real keyboard open. Can you see the caret, scroll to its message and use the correction without dismissing the keyboard? Check the edit survives opening, supported rotation and closing. This is distinct from [WCAG 2.2 AA 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html), which addresses author-created content entirely hiding a component as it receives keyboard focus.
 
@@ -128,13 +150,13 @@ A brief checks active settings. A strict build rejects FAIL and UNKNOWN across s
 
 ## Decide what to change
 
-First rule out infeasible designs. Then use the local priority order: safety and correctness → accessibility and legibility → task effectiveness → comprehension and hierarchy → consistency and efficiency → aesthetic expression. This is policy, not a solver. A remedy is one possible tactic. At release both levels require evidence wherever applicable; only a demonstrated `should` failure can receive an [approved exception](release.md#2-approve-the-plan).
+First rule out infeasible designs. Then use the local priority order: safety and correctness → accessibility and legibility → task effectiveness → comprehension and hierarchy → consistency and efficiency → aesthetic expression. This is policy, not a solver. A remedy is one possible tactic.
 
 In JSON `guidance`, `preferences` are starting choices, `undetermined` lists unranked options to try and `conflicts` explains blocked arrangements. Counterexamples illustrate mistakes, not competing rules. In [Rail](../views/examples.html#journey), editing two seats together may save time; editing individually may make it clearer which seat stays put. Compare unintended changes and time to a correct booking. Neither design may report a failed booking as confirmed.
 
 ### Can a compact row still work?
 
-Guidance and browser checks use the same minimum on **both** hit-area axes. For any pointer, take the maximum of 24 CSS px and `targets.pointer_min`. With touch, even touch alone, include 44 CSS px and `targets.touch_min` in that maximum. A 52 px pointer minimum still wins over 44 px touch. Measure hit areas, not icons.
+For either hit-area axis, take the maximum of 24 CSS px and `targets.pointer_min`. With touch, even touch alone, include 44 CSS px and `targets.touch_min` in that maximum. A 52 px pointer minimum still wins over 44 px touch. The [page diagnostic](measurements.md#inspect-one-page) uses the default profile and flags small boxes for review. Measure actual hit areas, not icons.
 
 Copy [the form](../examples/form.yaml) to `brief.yaml` and add `row_limit_px: 44` under `context`. With Lean installed, run:
 
@@ -178,7 +200,7 @@ Declare same-layer `peers` explicitly; `group` doesn't imply them. Each peer set
 
 Use anonymous IDs and synthetic actions. `layout.action_count` counts supplied operations (zero means none checked). Read `layout.action_findings` separately from item `findings`. Both commands describe failed safeguards by ID with expected and actual behaviour, remedy and retry. Retry destructive operations only on disposable data. Capture fresh records and rerun.
 
-**Use `measure.py`** to compare six [principle diagnostics](../views/principles.md), not target size. Grades describe the measure, not the screen. Each share uses its own eligible count; don't average them. Match tasks, conditions and denominators. `n/a` means insufficient observations, not zero; a dash means no standalone target.
+**Use `measure.py`** to compare [principle diagnostics](../views/principles.md), not target size. Grades describe the measure, not the screen. Each share uses its own eligible count; don't average them. Match tasks, conditions and denominators. `n/a` means insufficient observations, not zero; a dash means no standalone target.
 
 | Grade | What counts |
 | --- | --- |
@@ -229,21 +251,23 @@ Follow the result beyond the screen. For a [return](../views/examples.html#shop-
 
 [DesignVerify.lean](../DesignVerify.lean) uses Lean's standard library only. A theorem says what follows **if its assumptions hold**. It doesn't say a screen meets them. Universal design scope isn't an axiom.
 
-1. Find the [rule](../graph/rules.yaml), `level` and `metric`. Check its scope in [decisions](../graph/decisions.yaml), not a release exclusion. Trace the [source claim and limits](../graph/evidence.yaml), [shared limits](../tools/policy.py) and [profile inputs](../profiles/). Flagged sources don't support the rule.
-2. Open the [coverage matrix](../views/matrix.md) or [release catalogue](release.md#1-inventory-the-build). In `model`, `claim` is the property, `assumes` the inputs and assumptions, `via` the check route and `open` what remains to observe. Follow `proofs` to the theorem statements. `via: model` checks no product input.
-3. For [typed observations](measurements.md#check-typed-observations), agree on samples **before** collection. `uv run tools/formal.py PLAN.json OBSERVED.json` compares records with the plan, not the whole rule. Correct trial accounting doesn't show that anyone understood a design.
-4. For a release, inspect the [approved plan, observations and receipt](release.md#verify-a-release). Covering each applicable obligation with a sufficient finding doesn't prove **one design can satisfy all rules together**. A theorem link supplies no observation.
+1. Find the [rule](../views/rules.md), level and measurement plan. Check its scope in [decisions](../graph/decisions.yaml). Trace the [source claim and limits](../graph/evidence.yaml), [shared limits](../tools/policy.py) and [profile inputs](../profiles/). Flagged sources don't support the rule.
+2. **Look for a specific claim, not a proof badge.** Some rules have no mathematical model. For example, [choosing a face](../views/rules.md#rule-type-face) calls for comparing readers' errors on real labels. Counting the responses correctly wouldn't tell you which face is easier to read.
+3. Where a [rule record](../graph/rules.yaml) has a `model`, read `claim` (the property), `assumes` (inputs and assumptions), `via` (the check route) and `open` (what remains to observe). Follow `proofs` to the statements. `via: model` checks no product input. A `projection` compares reported sets of IDs; it doesn't see what was displayed.
+4. For [supported typed observations](measurements.md#check-typed-observations), agree on samples **before** collection. `uv run tools/formal.py PLAN.json OBSERVED.json` compares those records with the plan, not the whole rule. Measured studies of transcription or action predictions use a separate [trial protocol](measurements.md#trials).
 
 **Example: ordinary text.** The `visible-contrast` decision gives [`color-contrast`](../views/rules.md#rule-color-contrast) universal scope. [WCAG 1.4.3](https://www.w3.org/TR/WCAG22/#contrast-minimum) defines the AA minimum and exceptions; `{text_ratio}` supplies 4.5. For **each** normalised background luminance, opaque black or white meets 4.5:1. The choice can change. For **fixed** black across `[0.2, 1]`, the worst ratio is `(0.2 + 0.05) / 0.05 = 5`. Neither the interval proof nor bounds on alpha blending establish sRGB conversion, sampling or readability. Measure actual composited pairs and report the worst unrounded ratio by class and state.
 
 Other limits matter in practice:
 
-- **Constraints and coverage.** Compatible bounds yield a feasible value. Meeting stronger bounds implies meeting weaker ones. Exact case coverage pairs applicable obligations with sufficient findings. Every applicable `must` needs a pass; missing evidence can't be waived.
+- **Constraints.** Compatible bounds yield a feasible value. Meeting stronger bounds implies meeting weaker ones. Neither establishes that the [whole layout fits](#can-a-compact-row-still-work) or that one design satisfies all rules at once.
 - **Layout and type.** Box containment, overlap, grid relations, reflow order and line capacity depend on supplied geometry and font metrics. A centroid with nonnegative weights and positive total lies within the coordinate range; zero total gives no centre. This says nothing about perceived balance.
 - **Interaction.** Focus recovery needs stable IDs and an available fallback. Atomic handling of an effect and saved result for a durable intent key can establish at most one commit, not delivery. Fieldwise undo can't detect a change later reversed or a restored start date that invalidates an end date. [Concurrent undo](measurements.md#concurrent-undo) needs approved conflict units and write histories, not snapshots alone.
 - **Information.** Filtering preserves retained IDs and order. A directed path proves reachability; a set containing the source, excluding the target and closed under outgoing edges proves the opposite.
 
-Install [Lean](https://lean-lang.org/install/) with the [pinned toolchain](../lean-toolchain) on `PATH`. [Build commands](authoring.md#build-and-check) distinguish the standalone model from the linked checks. Strict builds, `design.py --verify`, `formal.py` and release verification check the model, linked theorems, catalogue and finite Python agreement cases for the selected profile. These cases neither prove Python correct on all inputs nor exercise the application.
+Install [Lean](https://lean-lang.org/install/) with the [pinned toolchain](../lean-toolchain) on `PATH`. [Build commands](authoring.md#build-and-check) distinguish the standalone model from the linked checks. Strict builds, `design.py --verify` and `formal.py` check the model, linked theorems, catalogue and finite Python agreement cases for the selected profile. These cases neither prove Python correct on all inputs nor exercise the application.
+
+**Optional release verification** adds [approval, coverage and evidence checks](release.md#verify-a-release). The risk inventory must include a high-risk case. Unlike routine diagnostics, this workflow requires independent repeats for all high-risk cases and any additional cases selected in the plan. Every applicable `must` needs a pass; only a demonstrated `should` failure can receive an approved exception. A coverage proof can't supply a missing observation.
 
 The [axiom audit](https://lean-lang.org/doc/reference/4.32.0/Axioms/) permits only `propext`, `Classical.choice` and `Quot.sound`, not `sorry` or design postulates. Generated checks are named for dependency auditing; they aren't new design theorems. Independently review the compiler, verifier and statements. Challenge a guarantee by changing a fact that should reverse it: a reduced-motion update must preserve focus as well as content. Omitting focus from the plan isn't a successful observation.
 
@@ -256,7 +280,7 @@ These are two different studies, not reports of human results. Keep private reco
 This pilot tests designers' decisions, not whether users can operate an interface. The [case sheet](../examples/review.html) collects nothing.
 
 1. Agree on the rubric below, group size, time limit and completion criteria before recruiting. Run `uv run tools/review.py plan STUDY --per-group 6`, replacing `STUDY` with a new private directory under an existing parent. Use a positive multiple of six per group for balanced case orders.
-2. Recruit designers unfamiliar with the cases. Enrol them in shuffled row order from private `key.csv` (`code,group,order`), one code each. Keep assignments fixed: `guide` receives the [Visual guide](../views/examples.html); `no-guide` does not. Don't reassign withdrawals.
+2. Recruit designers unfamiliar with the cases. Enrol them in shuffled row order from private `key.csv` (`code,group,order`), one code each. Keep assignments fixed: `guide` receives the [example reader](../views/examples.html); `no-guide` does not. Don't reassign withdrawals.
 3. Show or print one local case at a time in assigned order: [A](../examples/review.html#only-a), [B](../examples/review.html#only-b), [C](../examples/review.html#only-c). No hints, feedback or group labels. Match setup and time allowance including lookup. Record responses by code and case; time from presentation to submission or stopping.
 4. Give an independent human reviewer the blank, shuffled `scores.csv`, rubric, cases and responses in score-sheet order. Remove identifying details, credentials, resource references and other assignment cues. Keep the reviewer blind to group, order and timing. They score the seven fields after `failure` for completed answers. The facilitator adds attempt details separately by code and case. Keep every assigned row.
 

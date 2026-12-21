@@ -8,24 +8,24 @@
 <style>
   :root {
     color-scheme: dark;
-    --canvas: #111216; --group: #181A20; --card: #1F222A; --selected: #262B36;
-    --ink: #E6EAF0; --border: #727B8D; --focus: #A8EAFF;
-    --secondary: #B6BFCE; --action: #A3EBCB; --grid-dot: #292C34;
-    --sans: Inter, system-ui, sans-serif;
+    --canvas: #0a0d0e; --group: #121718; --card: #1a1f20; --selected: #253031;
+    --ink: #fff; --border: #798789; --focus: #d2e5e6;
+    --secondary: #afbabb; --action: #bdeddc; --grid-dot: #292f30;
+    --sans: var(--site-font);
     --body: 400 .875rem/1.43 var(--sans); --micro: 400 .75rem/1.4 var(--sans);
-    --eyebrow: 600 .75rem/1.4 var(--sans); --title: 700 1rem/1.5 var(--sans);
-    --heading: 600 1.125rem/1.33 var(--sans);
-    --unit: 4px; --sm: 8px; --pad: 12px; --gap: 24px; --target: 44px;
-    --line: 1px; --ring: 2px; --corner: 12px; --channel: clamp(6rem, 16vw, 10rem);
+    --eyebrow: 700 .75rem/1.333 var(--sans); --title: 700 1rem/1.5 var(--sans);
+    --heading: 700 1.125rem/1.33 var(--sans);
+    --unit: 4px; --sm: 8px; --pad: 12px; --gap: 24px; --target: 48px;
+    --line: 1px; --ring: 2px; --corner: 6px; --channel: clamp(6rem, 16vw, 10rem);
     --motion-quick: 180ms; --motion-enter: ease-out;
   }
   * , *::after { box-sizing: border-box }
   body {
-    margin: 0; padding: 0 var(--pad) var(--gap);
+    margin: 0; padding-bottom: var(--gap);
     background: var(--canvas) radial-gradient(var(--grid-dot) 1px, transparent 1px) center / 20px 20px;
     font: var(--body); color: var(--ink); overflow-wrap: anywhere;
   }
-  body > .demo-head, main { max-inline-size: 56rem; margin-inline: auto }
+  .mapping-links, main { width: min(56rem, 100% - 2 * var(--pad)); margin-inline: auto }
   main { display: grid; gap: var(--gap); padding-top: var(--gap) }
   main header, .bar, .exercise, button { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sm) }
   main header { justify-content: space-between; color: var(--secondary) }
@@ -49,7 +49,7 @@
   button {
     font: var(--body); color: var(--ink); background: var(--card); text-align: start;
     min-inline-size: var(--target); min-block-size: var(--target); overflow-wrap: anywhere;
-    padding: var(--sm) var(--pad); border: var(--line) solid var(--border); border-radius: var(--sm); cursor: pointer;
+    padding: var(--sm) var(--pad); border: var(--line) solid var(--border); border-radius: 2px; cursor: pointer;
   }
   button:enabled:hover { background: var(--selected); border-color: var(--action) }
   button:enabled:active { background: var(--canvas) }
@@ -69,20 +69,20 @@
     outline: var(--ring) dashed var(--action); outline-offset: calc(-1 * var(--ring));
   }
   .node .picked::after { background: var(--action); border-color: var(--action) }
-  .verb { order: 1; color: var(--action); font-weight: 600 }
+  .verb { order: 1; color: var(--action); font-weight: 700 }
   .node button:enabled .verb { text-decoration: underline; text-underline-offset: .2em }
   button:disabled:not(.picked) .verb { color: var(--secondary); font-weight: 400 }
-  code { display: block; color: var(--secondary); font: 400 .875rem/1.43 'JetBrains Mono', Consolas, monospace }
+  code { display: block; color: var(--secondary); font: 400 .875rem/1.43 var(--site-mono) }
   .bar, li { padding: var(--pad); gap: var(--pad) }
   #count { color: var(--secondary); font: var(--micro); font-variant-numeric: tabular-nums }
   #status { flex: 1 1 16rem; color: var(--secondary) }
-  #connect { background: var(--action); color: var(--canvas); border-color: var(--action); font-weight: 600 }
+  #connect { background: var(--action); color: var(--canvas); border-color: var(--action); font-weight: 700 }
   #connect:hover { background: var(--ink) }
   #connect:active { background: var(--secondary) }
   kbd { font: var(--micro); color: var(--secondary) }
   li {
     display: grid; align-items: center; grid-template-columns: 9rem auto 1fr auto;
-    border-top: var(--line) solid var(--border); min-block-size: 60px; font-weight: 600;
+    border-top: var(--line) solid var(--border); min-block-size: 60px; font-weight: 700;
   }
   .arrow { color: var(--action); font: var(--heading) }
   .connect-cue { transition: none }
@@ -110,13 +110,19 @@
   }
 </style>
 <noscript><style>.graph, section[aria-labelledby="heading"] { display: none }</style></noscript>
-<header class="demo-head">
-  <a class="skip" href="#main">Skip to main content</a>
-  <nav class="demo-nav" aria-label="Site">
-    <span class="demo-brand">DesignVerify</span>
-    <a href="../index.html">Demos</a>
-    <a href="../views/examples.html">Visual guide</a>
-  </nav>
+<link rel="stylesheet" href="../site.css">
+<a class="site-skip" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="site-bar">
+    <a class="site-brand" href="../index.html">DesignVerify</a>
+    <nav class="site-links" aria-label="Main">
+      <a href="../views/rules.html">Rules</a>
+      <a href="../views/examples.html">Examples</a>
+      <a href="../views/screens.html">Screens</a>
+      <a href="../views/journeys.html">Journeys</a>
+      <a href="../demos.html">Demos</a>
+    </nav>
+  </div>
 </header>
 <main id="main" tabindex="-1">
   <header>
@@ -161,8 +167,8 @@
     <template id="link"><li><span></span><span class="arrow" aria-hidden="true">→</span><span class="sr">to</span><span></span></li></template>
   </section>
 </main>
-<footer class="demo-head">
-  <nav class="demo-nav" aria-label="More field mapping">
+<footer class="mapping-links">
+  <nav aria-label="More field mapping">
     <a data-practice href="counterexample.html">Static example</a>
     <a data-practice href="route-b.html">Route B: table</a>
     <a data-practice href="trial-x.html#practice">Swap practice</a>

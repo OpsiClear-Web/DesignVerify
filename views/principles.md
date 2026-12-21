@@ -16,7 +16,7 @@
 - **formal**: an exact statistic under the stated definitions, not a validated proxy for every outcome.
 - **heuristic**: a proxy that depends on assumptions, even when the arithmetic is exact.
 
-**Local targets** are for standalone observations only. A dash means no target. Neither a target nor a grade establishes compliance. In release studies, each run must meet separate minima for successful attempts and participants with every attempt correct, plus the approved sample and participant precision requirements. Compare both rates across repeats within the approved absolute margin.
+**Local targets** are for standalone observations only. A dash means no target. Neither a target nor a grade establishes compliance.
 
 | Principle | Measure | Statistic | Input | Grade | Local target | Adopted rules |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ Does the system promptly and accurately show what happened?
 
 - **Measure (heuristic):** on-time share. On-time events / all logged events. A command counts only with outcome completed and elapsed time ≤ 400 ms; failed and unfinished invocations stay in the denominator. Frame ≤ 1000 / refresh_hz ms; input-to-display lag < 50 ms.
 - **Assumes:** Each event counts once. Time commands from activation to effect, failure or cutoff. Frames need display.refresh_hz. An interval requires independent events of one kind with a common on-time rate.
-- **Limits:** Budgets are local. Check each kind separately; frequent kinds dominate and frames may be correlated. Release requires all planned events, using the approved case’s refresh rate. Verify actual effects and outcomes: paint callbacks establish neither command success nor hardware refresh or input lag. Timing does not reveal frustration. If sampling it during use, compare each person’s worst and final ratings with their average. Ask separately about satisfaction afterwards and recall after a stated delay.
+- **Limits:** Budgets are local. Check each kind separately; frequent kinds dominate and frames may be correlated. Use the display’s actual refresh rate. Verify effects and outcomes: paint callbacks establish neither command success nor hardware refresh or input lag. Timing does not reveal frustration. If sampling it during use, compare each person’s worst and final ratings with their average. Ask separately about satisfaction afterwards and recall after a stated delay.
 - **Measure sources:** [`frame-period`](evidence.md#evidence-frame-period), [`touch-latency`](evidence.md#evidence-touch-latency), [`doherty-1982`](evidence.md#evidence-doherty-1982), [`next-paint`](evidence.md#evidence-next-paint), [`wilson-interval`](evidence.md#evidence-wilson-interval)
 
 ### <a id="principle-forgiveness"></a>Forgiveness
@@ -60,7 +60,7 @@ Does the system promptly and accurately show what happened?
 Can people prevent or recover from mistakes without losing other work?
 
 - **Measure (heuristic):** safeguard coverage. Actions showing exact undo, explicit conflict resolution or confirmation / all logged actions. Preserve independent edits. For irreversible loss, name target and loss separately and require affirmative activation strictly before commit to that target.
-- **Assumes:** Each logged change counts once. Concurrent cases need ordered write histories by editor and independently approved conflict units grouping coupled fields. A write still counts if later reversed.
+- **Assumes:** Each logged change counts once. Snapshots alone cannot establish concurrent undo. Record each editor’s writes in order and group coupled fields into the same conflict unit. A write still counts if later reversed.
 - **Local target:** 1.0. Local coverage target: every logged action must demonstrate its safeguard.
 - **Limits:** Undo restores values and types; arrays are units. Shared writes require comparison without automatic overwrite, explicit resolution and reload. Confirmation needs distinct literal terms. Independently verify domain validity, history completeness, actual controls and user understanding. Snapshot equality and warning studies cannot establish these.
 - **Measure sources:** [`warning-habituation`](evidence.md#evidence-warning-habituation), [`concurrent-edits`](evidence.md#evidence-concurrent-edits)
@@ -71,7 +71,7 @@ Can people read critical strings accurately?
 
 - **Measure (formal):** exact transcription share. Exact transcriptions / all planned trials. Compare the transcription (observed) to displayed text (expected), including case and spaces. A null response is a miss. Separately: people correct on every assigned trial / all assigned participants.
 - **Assumes:** One row per planned ID. More trials increase a person’s weight in the trial share and can lower their chance of an all-correct result. The interval assumes independent people with a common all-correct probability.
-- **Limits:** Name the study and use trials.legibility. Release scores both shares against separate floors. Compare the same strings, grouping and load per reader under matched conditions; changing recruitment codes alone does not change the task. Transcription is not fluency or comprehension.
+- **Limits:** Name the study and use trials.legibility. Compare the same strings, grouping and load per reader under matched conditions. Transcription is not fluency or comprehension.
 - **Measure sources:** [`wilson-interval`](evidence.md#evidence-wilson-interval), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark)
 
 ### <a id="principle-predictability"></a>Predictability
@@ -80,7 +80,7 @@ Can people anticipate the outcome of an action before taking it?
 
 - **Measure (formal):** prediction agreement. Exact predictions / all planned trials. Match prediction (expected) to outcome (observed). A null prediction is a miss. Separately: people correct on every assigned trial / all assigned participants. Check recording order, not speed: predicted_ms < acted_ms ≤ outcome_ms. For a missing prediction use the response cutoff as predicted_ms.
 - **Assumes:** One row per planned ID. More trials increase a person’s weight in the trial share and can lower their chance of an all-correct result. The interval assumes independent people with a common all-correct probability.
-- **Limits:** Name the study and use trials.predictability with common labels. Release scores both shares against separate floors. Match tasks, outcomes, grouping and load per person before comparing rounds. Check timestamps, prior exposure and label fairness. Distinguish what people wanted from what they predicted. Afterwards ask which expectations, if any, went unmet. A correctly predicted failure counts as agreement, not satisfaction.
+- **Limits:** Name the study and use trials.predictability with common labels. Match tasks, outcomes, grouping and load per person before comparing rounds. Check timestamps, prior exposure and label fairness. Distinguish what people wanted from what they predicted. Afterwards ask which expectations, if any, went unmet. A correctly predicted failure counts as agreement, not satisfaction.
 - **Measure sources:** [`wilson-interval`](evidence.md#evidence-wilson-interval), [`govuk-benchmark`](evidence.md#evidence-govuk-benchmark)
 
 ## Manual reviews
