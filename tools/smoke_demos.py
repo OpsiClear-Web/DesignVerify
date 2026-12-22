@@ -101,7 +101,10 @@ def artwork(page):
 
 
 def introduction(page, *, interactive):
+    page.goto(RULES)
+    rules = page.locator('main li[id^="rule-"]').count()
     page.goto(HOME)
+    expect(page.locator('.manifesto')).to_contain_text(f'against {rules} rules')
     navigation(page, 'DesignVerify', 'page')
     expect(page.get_by_role('heading', name='DesignVerify', exact=True, level=1)).to_be_visible()
     rebuild_link = page.get_by_role('link', name='Rebuild a design', exact=True)
