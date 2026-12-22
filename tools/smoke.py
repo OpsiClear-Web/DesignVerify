@@ -77,6 +77,23 @@ def controls_fit(page, selector):
     assert not issues, (page.url, issues)
 
 
+def _reader_controls_fit(page, *others):
+    page.evaluate("document.fonts.ready")
+    controls_fit(page, ", ".join((".masthead button", *others)))
+    # Targets can meet the size and viewport checks while covering each other or the count.
+    overlap = page.locator(".masthead :is(button, #position):visible").evaluate_all("""items => {
+        const boxes = items.map(item => item.getBoundingClientRect());
+        for (const [i, a] of boxes.entries()) {
+            for (let j = 0; j < i; j++) {
+                const b = boxes[j];
+                if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+                    return [items[i].id, items[j].id];
+            }
+        }
+    }""")
+    assert not overlap, (page.url, page.viewport_size, overlap)
+
+
 def _target_lemma(model, prefix):
     for label in ("Model conclusion:", "Assumptions:", "Computed by Python:", "Still to observe:"):
         expect(model).to_contain_text(label, use_inner_text=True)
@@ -150,6 +167,20 @@ def directories(page):
     page.set_viewport_size(viewport)
 
 
+def _reader_position(page, level, scope, number, total):
+    count = rf"\b{number}\s*(?:of|/)\s*{total}\b"
+    position = page.locator("#position")
+    expect(position).to_be_visible()
+    expect(position).to_have_text(re.compile(count), use_inner_text=True)
+    expect(page.locator("#reading-scope")).to_be_visible()
+    expect(page.locator("#reading-scope")).to_have_text(scope)
+    description = re.compile(rf"{count}.*{re.escape(scope)}")
+    for direction in ("Previous", "Next"):
+        button = page.locator("#" + direction.lower())
+        expect(button).to_have_accessible_name(f"{direction} {level}")
+        expect(button).to_have_accessible_description(description)
+
+
 def at_example(page, orders, domain, anchor, *, filtered=False):
     lesson = page.locator(".lesson:visible")
     expect(lesson).to_have_id(anchor)
@@ -160,11 +191,7 @@ def at_example(page, orders, domain, anchor, *, filtered=False):
         "data-domain", domain)
     scope = domain if filtered else ""
     ids = orders[scope]
-    expect(page.locator("#reading-scope")).to_be_visible()
-    expect(page.locator("#reading-scope")).to_have_text(PRODUCTS[scope])
-    expect(page.locator("#position .unit")).to_have_text("Example")
-    expect(page.locator("#position .number")).to_have_text(str(ids.index(anchor) + 1))
-    expect(page.locator("#position .total")).to_have_text(str(len(ids)))
+    _reader_position(page, "example", PRODUCTS[scope], ids.index(anchor) + 1, len(ids))
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (anchor, page.viewport_size)
 
 
@@ -194,8 +221,8 @@ def reading_order(page):
     assert not jumps, jumps
     page.set_viewport_size(viewport)
     site_links(page, "Examples")
-    expect(page.get_by_role("heading", level=1)).to_have_text("Example reader")
-    controls_fit(page, ".site-header a, .masthead button, .context-bar a[href], .applications a")
+    expect(page.get_by_role("heading", level=1)).to_have_accessible_name("Example reader")
+    _reader_controls_fit(page, ".site-header a", ".context-bar a[href]", ".applications a")
     # Check the index and each product against the source, not against one another.
     live = {rule["id"] for rule in load(GRAPH / "rules.yaml") if adopted(rule)}
     rules = page.locator("#rule-list code").all_text_contents()
@@ -216,7 +243,7 @@ def reading_order(page):
     anchors = {anchor for anchor, *_ in cases}
     assert len(anchors) == len(lessons) and anchors.isdisjoint(section_ids(page, ".example-origin"))
 
-    expect(page.locator("#position .total")).to_have_text(str(len(lessons)))
+    _reader_position(page, "example", PRODUCTS[""], 1, len(lessons))
     expect(page.locator(".lesson:visible")).to_have_id("ehr-type-qualified-names")
     expect(page.locator(".domains a")).to_have_text(list(DOMAINS.values()))
     page.locator(".skip").press("Enter")
@@ -481,7 +508,7 @@ def guide_entry(page, orders):
 
     # The directory is a page; only its explicit Quick find link opens a dialog.
     page.goto(GUIDE + "#shop-state-target-size--mixed-input")
-    controls_fit(page, ".site-header a, .masthead button, .context-bar a[href], .lesson:visible :is(a, summary)")
+    _reader_controls_fit(page, ".site-header a", ".context-bar a[href]", ".lesson:visible :is(a, summary)")
     page.get_by_role("link", name=re.compile("^Rules by goal")).press("Enter")
     expect(page).to_have_url((ROOT / "views/rules.html").as_uri() + "#rule-state-target-size")
     row = page.locator("#rule-state-target-size")
@@ -506,7 +533,8 @@ def guide_entry(page, orders):
     expect(page).to_have_url(GUIDE + fragment)
     expect(page.locator(fragment)).to_be_in_viewport()
     expect(page.locator(fragment)).to_contain_text("theorem " + fragment.removeprefix("#lean-"))
-    page.locator("#reference-back").press("Enter")
+    _reader_controls_fit(page)
+    page.get_by_role("button", name="Back", exact=True).press("Enter")
     at_example(page, orders, "shop", "shop-state-target-size--mixed-input")
     expect(link).to_be_focused()
     expect(link).to_be_in_viewport()
@@ -558,7 +586,6 @@ def contexts(page, orders):
     page.goto(GUIDE + "#" + rule)
     lesson = page.locator(".lesson:visible")
     at_example(page, orders, "rail", rule)
-    number = page.locator("#position .number")
 
     def same_rule(domain, *, filtered=True):
         target = _primary_anchor(domain, rule)
@@ -643,10 +670,8 @@ def contexts(page, orders):
     first = colors[0]
     expect(lesson).to_have_id(first)
     expect(lesson.locator("h2")).to_be_focused()
-    start = int(number.inner_text())
     page.locator("#next").click()
-    expect(number).to_have_text(str(start + 1))
-    expect(lesson).to_have_attribute("data-domain", "shop")
+    at_example(page, orders, "shop", colors[1], filtered=True)
     page.locator("#previous").click()
     expect(lesson).to_have_id(first)
 
@@ -714,6 +739,7 @@ def variants(page, orders):
             return top >= edge && bottom <= innerHeight;
         });
     }""")
+    _reader_controls_fit(page)
     page.locator("#ehr-color-contrast .basis summary").scroll_into_view_if_needed()
     expect(links.first).not_to_be_in_viewport()
     large.evaluate("style => style.remove()")
@@ -1209,11 +1235,8 @@ def levels(page):
         expect(current).to_have_attribute("data-domain", domain)
         expect(catalogue).to_be_hidden()
         expect(page.locator("#chooser")).to_be_hidden()
-        expect(page.locator("#position")).to_be_visible()
-        expect(page.locator("#position .unit")).to_have_text("Screen" if screen else "Journey")
-        expect(page.locator("#position .number")).to_have_text(str(items.index(anchor) + 1))
-        expect(page.locator("#position .total")).to_have_text(str(len(items)))
-        expect(page.locator("#reading-scope")).to_have_text(PRODUCTS[domain if screen else ""])
+        _reader_position(page, "screen" if screen else "journey", PRODUCTS[domain if screen else ""],
+                         items.index(anchor) + 1, len(items))
         expect(page.locator("#filter-toggle")).to_be_hidden()
         expect(page.locator("#example-link")).to_be_visible()
         if screen:
@@ -1282,6 +1305,7 @@ def levels(page):
     # An address-bar fragment change lets the browser scroll as the pager reappears.
     page.goto(GUIDE + "#shop-journey")
     active("shop", "shop-journey")
+    _reader_controls_fit(page)
     all_journeys = journey.get_by_role("link", name="All journeys")
     expect(all_journeys).to_be_in_viewport()
     assert all_journeys.evaluate("""link => link.getBoundingClientRect().top >=
@@ -1330,6 +1354,7 @@ def levels(page):
     filter_product(page, "shop", rule)
     page.locator("#screen-link").press("Enter")
     active("shop", "shop-screen-economy")
+    _reader_controls_fit(page)
     site_links(page, "Screens", "location")
     page.locator("#journey-link").click()
     at_catalogue()
@@ -1358,7 +1383,6 @@ def levels(page):
     page.keyboard.press("Enter")
     active("ehr", "ehr-journey")
     expect(previous).to_be_disabled()
-    expect(next_button).to_have_accessible_name("Next journey")
     _, target = follow_rule(journey.locator(".journey-source").first, "ehr")
     expect(page.locator("#reading-scope")).to_have_text("Medical EHR")
     print_product("ehr", target[1:])
@@ -1425,6 +1449,7 @@ def levels(page):
     switch_domain(page, "shop")
     active("shop", "shop-screen-hierarchy")
     choose_screen = page.get_by_role("button", name="Choose screen", exact=True)
+    expect(choose_screen).to_have_accessible_description(PRODUCTS["shop"])
     expect(choose_screen).to_have_attribute("aria-haspopup", "dialog")
     choose_screen.press("Enter")
     expect(picker).to_be_focused()

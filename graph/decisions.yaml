@@ -234,7 +234,7 @@
 - id: discover-actions
   priority: task
   intent: Predict what I can do next and to which object
-  remedy: Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+  remedy: Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
   rules: [state-primary-actions, state-recognition, shape-signifiers, state-action-labels,
           state-stable-nouns, state-consistency, state-absorb-complexity]
 

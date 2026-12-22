@@ -141,11 +141,11 @@ button.site-skip:is(:hover, :active, :focus-visible) { background: var(--site-pa
 /* Make room for larger type before a navigation label has to split. */
 @container (max-width: 47.5rem) {
   .site-bar { width: calc(100% - 2 * var(--site-gutter)); grid-template-columns: 1fr; padding-block: 8px; }
-  .site-links { justify-content: space-between; gap: 0; }
+  .site-links { justify-content: space-between; column-gap: .5rem; }
   .site-links a:focus-visible { outline-offset: 1px; }
 }
-@media (max-width: 360px) {
-  .site-links { letter-spacing: .02em; }
+@container (max-width: 24rem) {
+  .site-links { letter-spacing: normal; text-transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .site-header a:is(:hover, :active) { transition: color var(--site-fast) var(--site-ease); }

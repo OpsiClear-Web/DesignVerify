@@ -115,24 +115,27 @@
     position: sticky;
     top: 0;
     z-index: 2;
+    font-size: var(--compact);
     background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
   .masthead .frame {
+    container-type: inline-size;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
-    gap: var(--xs) var(--xl);
+    gap: var(--xs) var(--xxl);
     min-height: 4rem;
     padding-block: var(--sm);
   }
   h1, h3, .context-bar h2 { color: var(--ink); font-size: 1rem; line-height: 1.5; font-weight: 700; }
-  .kicker, .basis-meta, #open-index, #reference-back, #show-all, #go, .replay, .source-kind {
+  .kicker, .basis-meta, #show-all, #go, .replay, .source-kind {
     font: 700 .75rem/1.3334 var(--site-font);
     letter-spacing: .1em;
     text-transform: uppercase;
   }
-  .context-bar, summary, .steps button { font-weight: 700; }
+  .context-bar, summary { font-weight: 700; }
   .follow, .try-demo {
     display: block;
     width: fit-content;
@@ -144,39 +147,24 @@
     text-underline-offset: .2em;
   }
   .rule-id:hover, .follow:hover, .try-demo:hover { text-decoration-thickness: 2px; }
-  #open-index, #reference-back, #show-all, summary, .steps button, .close { color: var(--link); }
-  #open-index:hover, #reference-back:hover, .context-bar a[href]:hover,
+  .masthead button, #show-all, summary, .close { color: var(--link); }
+  .masthead button:enabled:hover, .context-bar a[href]:hover,
   .variants a:hover, #show-all:enabled:hover, summary:hover {
     text-decoration: underline;
     text-underline-offset: .2em;
   }
-  .steps { display: flex; align-items: center; gap: var(--xs); margin-inline-start: auto; min-height: var(--target); }
-  .steps button, .close { flex: none; border-radius: var(--radius); }
-  .steps button { gap: var(--xs); padding-inline: var(--xs); font-size: var(--compact); }
-  .steps button:enabled:hover, .close:hover { background: var(--well); color: var(--ink); }
+  .discovery, .steps { display: flex; align-items: center; gap: 0 var(--xl); }
+  #open-index, .steps button, .close { flex: none; }
+  #open-index .icon { width: 1.25em; height: 1.25em; }
+  .choose, .progress { flex-wrap: wrap; gap: 0 var(--sm); align-content: center; }
+  .choose { justify-content: start; text-align: start; }
+  .steps { column-gap: var(--lg); min-height: var(--target); }
   .steps button:disabled { color: var(--control-edge); }
-  .steps .choose {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    align-content: center;
-    flex-shrink: 1;
-    margin-inline-end: var(--sm);
-    padding-inline: var(--md);
-    border: 1px solid var(--control-edge);
-    line-height: 1.35;
-    text-align: start;
-  }
-  .choose:hover { border-color: currentColor; }
-  #reading-scope { font-weight: 400; color: var(--muted); }
-  .progress { min-width: 16ch; color: var(--secondary); text-align: center; font-size: var(--compact); line-height: 1.4; }
-  .progress #reading-scope::before { content: " · "; }
-  #position .browse { display: block; }
-  #position .kind { text-transform: lowercase; }
-  #position .number { color: var(--ink); font-weight: 700; }
+  .progress, #reading-scope { color: var(--muted); }
+  .progress { display: flex; justify-content: center; min-width: min(9ch, 100%); text-align: center; }
 
   main { container-type: inline-size; }
-  .steps[hidden], .steps button[hidden], #reference-back[hidden], .context-bar [hidden] { display: none; }
+  .masthead [hidden], .context-bar [hidden] { display: none; }
   .context-bar {
     display: grid;
     gap: var(--xxl);
@@ -223,6 +211,14 @@
   }
   [data-level="reference"] .context-bar { display: none; }
   @media screen {
+    .browsing .masthead h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
     :root:not(.browsing) .context-bar { display: flex; flex-wrap: wrap; gap: 0 var(--xl); padding-block: var(--sm); }
     :root:not(.browsing) .context-bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--lg); }
     :root:not(.browsing) .context-bar :is(h2, small),
@@ -882,7 +878,8 @@
   .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--line); }
   dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
   dialog h2 { color: var(--ink); font-size: 1.75rem; font-weight: 900; line-height: 1.143; letter-spacing: -.025em; }
-  .close { width: var(--target); margin-right: -.5rem; }
+  .close { width: var(--target); margin-right: -.5rem; border-radius: var(--radius); }
+  .close:hover { background: var(--well); color: var(--ink); }
   .index-head label[for="query"] { display: block; margin-block: var(--sm); }
   #query, select {
     width: 100%;
@@ -930,7 +927,7 @@
   #rule-list a span { font-weight: 400; }
   #rule-list a span::before { content: " → "; }
   #empty { padding-block: var(--xl); }
-  .follow:active, .try-demo:active, #open-index:active, #reference-back:active, .rule:active, .steps button:enabled:active,
+  .follow:active, .try-demo:active, .masthead button:enabled:active, .rule:active,
   .context-bar a[href]:active, #go:active, .close:active, .replay:active, #show-all:active, summary:active,
   .basis a:active, .reference a:active, .journey-rule:active, .principle:active, #rule-list a:active,
   #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active {
@@ -942,39 +939,26 @@
     :root { --section-space: 2.5rem; --lead-space: 1.5rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .context-bar a, .applications a, #open-index, #go {
+    .context-bar a, .applications a, .masthead button, #go {
       transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease);
     }
   }
-  .context-bar a[href]:hover, .applications a:hover, #open-index:hover { color: var(--site-accent); }
-  @media (max-width: 54rem) {
-    .masthead .frame { gap: var(--xs) var(--sm); min-height: 0; }
-    .progress { min-width: 10ch; }
-    .steps .icon { display: none; }
-    .steps button:not(.choose):enabled { text-decoration: underline; text-underline-offset: .2em; }
+  .context-bar a[href]:hover, .applications a:hover, .masthead button:enabled:hover { color: var(--site-accent); }
+  @container (max-width: 36rem) {
+    .discovery, .steps { flex-basis: 100%; justify-content: space-between; }
+    .choose { justify-content: end; text-align: end; }
   }
-  @media (max-width: 43rem) {
-    :root { --bar-height: calc(2 * var(--target) + var(--lg) + var(--xs) + 1px); }
-    h1 { margin-inline-end: auto; }
-    .steps { flex-basis: 100%; justify-content: space-between; }
+  @container (max-width: 16rem) {
+    .discovery, .steps { flex-wrap: wrap; }
+    .progress { order: 1; flex-basis: 100%; }
   }
   @media (max-width: 38rem) {
+    :root { --bar-height: calc(2 * var(--target) + var(--lg) + var(--xs) + 1px); }
     dialog { --edge: var(--sm); --pad: var(--lg); width: calc(100% - 1rem); }
     .index-head { padding-block: var(--sm); }
   }
   @media (max-width: 29rem) {
     .index-filters { grid-template-columns: minmax(0, 1fr); }
-  }
-  @media (max-width: 26rem) {
-    #open-index .icon, .steps:has(.choose:not([hidden])) #position .kind { display: none; }
-    .steps { gap: 0; }
-    .steps button { padding-inline: 0; font-size: .8125rem; }
-    .steps .choose { margin-inline-end: var(--xs); padding-inline: var(--xs); }
-    .progress { min-width: 9ch; font-size: .8125rem; }
-  }
-  @media (max-width: 19rem) {
-    .steps { flex-wrap: wrap; row-gap: var(--sm); }
-    .steps .choose { flex-basis: 100%; }
   }
   @media (max-height: 30rem), (max-width: 19rem) {
     :root { --sticky-height: 0px; overflow-anchor: auto; }
@@ -986,7 +970,7 @@
   }
   @media (forced-colors: active) {
     :root { --focus: Highlight; --control-edge: ButtonBorder; }
-    .domains a[aria-current], .variants a[aria-current], #journeys a { text-decoration: underline; text-underline-offset: .2em; }
+    .masthead button:enabled, .domains a[aria-current], .variants a[aria-current], #journeys a { text-decoration: underline; text-underline-offset: .2em; }
     summary, select { color: ButtonText; }
     :where(.do, .journey) .ui-action:not(.ui-focus) { outline: 1px solid ButtonText; outline-offset: -1px; }
     :where(.do, .journey) .ui-focus { outline-color: Highlight; }
@@ -994,11 +978,11 @@
   }
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }
-  :root:not(.browsing) :is(.steps, #open-index, .rule) { display: none; }
+  :root:not(.browsing) :is(.discovery, .steps, .rule) { display: none; }
   :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
-    .skip, :root .site-header, :root .context-bar, .steps, .follow, .try-demo, #open-index, #reference-back,
+    .skip, :root .site-header, :root .context-bar, .discovery, .steps, .follow, .try-demo,
     .rule, .motion-demo, .toolbar-demo, dialog[open], #chooser[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
@@ -1185,22 +1169,21 @@
 <div class="masthead">
   <div class="frame">
     <h1>Example reader</h1>
-    <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
-    <button id="reference-back" type="button" hidden>Back</button>
-    <nav class="steps" aria-label="Browse examples">
-      <button class="choose" id="filter-toggle" type="button" aria-controls="chooser" aria-haspopup="dialog">
+    <div class="discovery">
+      <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
+      <button class="choose" id="filter-toggle" type="button" aria-controls="chooser" aria-haspopup="dialog" hidden>
         <span>Choose example</span>
         <span id="reading-scope"></span>
       </button>
-      <button class="choose" id="choose-screen" type="button" aria-label="Choose screen" aria-describedby="reading-scope" aria-controls="chooser" aria-haspopup="dialog" hidden>Choose screen</button>
-      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Previous</button>
+      <button class="choose" id="choose-screen" type="button" aria-label="Choose screen" aria-describedby="reading-scope" aria-controls="chooser" aria-haspopup="dialog" hidden><span>Choose screen</span></button>
+      <button id="reference-back" type="button" hidden>Back</button>
+    </div>
+    <nav class="steps" aria-label="Browse examples">
+      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope">Previous</button>
       <span class="progress">
-        <span id="position">
-          <span class="browse">Browse <span class="kind"><span class="unit">Example</span>s</span></span>
-          <span class="number"></span> of <span class="total"></span>
-        </span>
+        <span id="position"><span class="number"></span> of <span class="total"></span></span>
       </span>
-      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope">Next<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope">Next</button>
     </nav>
   </div>
 </div>
@@ -9753,7 +9736,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-visual">Visual</a>: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-contrast">Contrast</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="shape-signifiers">shape-signifiers</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -12360,6 +12343,7 @@
 </section>
 <section class="lesson" id="ehr-state-primary-actions" data-domain="ehr" data-rule="state-primary-actions" data-element="state" aria-labelledby="ehr-state-primary-actions-title">
 <a class="rule-id" href="rules.html#rule-state-primary-actions" aria-label="Rules by goal: state-primary-actions">state-primary-actions</a> <span class="kicker">Examples · <span class="product">Medical EHR</span> · State</span>
+<nav class="variants" aria-label="Examples for this rule"><span>For this rule</span><a href="#ehr-state-primary-actions" aria-label="1. Keep Reopen beside the completed form" aria-current="page">1</a><a href="#ehr-state-primary-actions--competing-routes" aria-label="2. Separate the clinic inbox from one patient’s messages">2</a></nav>
 <h2 id="ehr-state-primary-actions-title" tabindex="-1">Keep Reopen beside the completed form</h2>
 <p>Intake staff usually open the next form. This time they marked form I-12 complete before checking page 2.</p>
 <div class="pair">
@@ -12384,16 +12368,73 @@
 </div>
 <div class="references">
 <p class="basis-meta">should · Universal</p>
-<p class="rule-statement">Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
+<p class="rule-statement">Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
 <p class="rule-goal"><strong>Goal:</strong> Predict what I can do next and to which object</p>
 <details class="basis">
 <summary>How to verify</summary>
-<p class="verification"><a href="#check-review">Review</a>: With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p class="verification"><a href="#check-review">Review</a>: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-emphasis">Emphasis</a>, <a href="#principle-hierarchy">Hierarchy</a>, <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a></p>
 <p><button class="rule" type="button" data-rule="state-primary-actions">state-primary-actions</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-alberti-composition">alberti-composition</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-menu-grouping">menu-grouping</a>, <a href="#evidence-alberti-composition">alberti-composition</a>, <a href="#evidence-nielsen-heuristics">nielsen-heuristics</a>, <a href="#evidence-w3c-content-load">w3c-content-load</a></p>
+</details>
+</div>
+<nav class="applications" aria-label="See this rule in context">
+<div class="other-products"><h3>Examples for this rule</h3>
+<a data-domain="rail" href="#state-primary-actions">Rail · Keep the usual recovery in reach</a>
+<a data-domain="shop" href="#shop-state-primary-actions">Online shop · Keep an address fix beside tracking</a>
+<a data-domain="studio" href="#studio-state-primary-actions">Audio studio · Keep take review and recovery in reach</a>
+</div>
+<h3>Whole screens</h3>
+<a href="#ehr-screen-hierarchy">Medical EHR · Fix the row that stopped a roster import</a>
+<a href="#ehr-screen-semantics">Medical EHR · Open a signed form</a>
+<a href="#ehr-screen-variation">Medical EHR · Move a request without losing its destination</a>
+</nav>
+</section>
+<section class="lesson" id="ehr-state-primary-actions--competing-routes" data-domain="ehr" data-rule="state-primary-actions" data-element="state" data-variant="competing-routes" aria-labelledby="ehr-state-primary-actions--competing-routes-title">
+<a class="rule-id" href="rules.html#rule-state-primary-actions" aria-label="Rules by goal: state-primary-actions">state-primary-actions</a> <span class="kicker">Examples · <span class="product">Medical EHR</span> · State</span>
+<nav class="variants" aria-label="Examples for this rule"><span>For this rule</span><a href="#ehr-state-primary-actions" aria-label="1. Keep Reopen beside the completed form">1</a><a href="#ehr-state-primary-actions--competing-routes" aria-label="2. Separate the clinic inbox from one patient’s messages" aria-current="page">2</a></nav>
+<h2 id="ehr-state-primary-actions--competing-routes-title" tabindex="-1">Separate the clinic inbox from one patient’s messages</h2>
+<p>Mira Bell asks which appointment time she was offered last week. Her chart is open, but the message is no longer in the clinic inbox.</p>
+<div class="pair">
+<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span><div class="sample ui">
+  <div class="ui-stack">
+    <b>West Clinic</b>
+    <div class="ui-line"><span class="ui-secondary">Clinic inbox</span><span class="ui-secondary">Clinic schedule</span></div>
+  </div>
+  <div class="ui-stack"><b>Mira Bell · D-1042</b><span>Visit summary · 12 June</span></div>
+  <div class="ui-panel ui-stack">
+    <b>This chart</b>
+    <span class="ui-secondary">Message history</span>
+    <span class="ui-secondary">Appointments</span>
+  </div>
+</div></div><figcaption>The header groups work for the whole clinic. The side panel groups Mira’s records under “This chart”, so the clerk can go straight to her message history.</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span><div class="sample ui">
+  <div class="ui-stack">
+    <b>West Clinic</b>
+    <div class="ui-line"><span class="ui-secondary">Messages</span><span class="ui-secondary">Schedule</span></div>
+  </div>
+  <div class="ui-stack"><b>Mira Bell · D-1042</b><span>Visit summary · 12 June</span></div>
+  <div class="ui-panel ui-stack">
+    <b>Shortcuts</b>
+    <span class="ui-secondary">Inbox</span>
+    <span class="ui-secondary">Appointments</span>
+  </div>
+</div></div><figcaption>Even with four links, Messages and Inbox compete. Messages opens Mira’s history. Inbox sits beside her appointments but opens the clinic queue, where the clerk won’t find the offer.</figcaption></figure>
+</div>
+<div class="references">
+<p class="basis-meta">should · Universal</p>
+<p class="rule-statement">Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
+<p class="rule-goal"><strong>Goal:</strong> Predict what I can do next and to which object</p>
+<details class="basis">
+<summary>How to verify</summary>
+<p class="verification"><a href="#check-review">Review</a>: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p class="rule-principles"><strong>Principles:</strong> <a href="#principle-emphasis">Emphasis</a>, <a href="#principle-hierarchy">Hierarchy</a>, <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a></p>
+<p><button class="rule" type="button" data-rule="state-primary-actions">state-primary-actions</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
+<p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
+<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-menu-grouping">menu-grouping</a>, <a href="#evidence-alberti-composition">alberti-composition</a>, <a href="#evidence-nielsen-heuristics">nielsen-heuristics</a>, <a href="#evidence-w3c-content-load">w3c-content-load</a></p>
 </details>
 </div>
 <nav class="applications" aria-label="See this rule in context">
@@ -12660,7 +12701,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-auto">Automated</a>: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-repetition">Repetition</a></p>
 <p><button class="rule" type="button" data-rule="state-consistency">state-consistency</button> <span class="source-kind">Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -13955,7 +13996,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a></p>
 <p><button class="rule" type="button" data-rule="state-absorb-complexity">state-absorb-complexity</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -14015,7 +14056,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-stable-nouns">state-stable-nouns</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -14203,7 +14244,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-recognition">state-recognition</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -15352,7 +15393,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="state-action-labels">state-action-labels</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -19669,7 +19710,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-visual">Visual</a>: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-contrast">Contrast</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="shape-signifiers">shape-signifiers</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -22300,21 +22341,22 @@
 </div>
 <div class="references">
 <p class="basis-meta">should · Universal</p>
-<p class="rule-statement">Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
+<p class="rule-statement">Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
 <p class="rule-goal"><strong>Goal:</strong> Predict what I can do next and to which object</p>
 <details class="basis">
 <summary>How to verify</summary>
-<p class="verification"><a href="#check-review">Review</a>: With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p class="verification"><a href="#check-review">Review</a>: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-emphasis">Emphasis</a>, <a href="#principle-hierarchy">Hierarchy</a>, <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a></p>
 <p><button class="rule" type="button" data-rule="state-primary-actions">state-primary-actions</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-alberti-composition">alberti-composition</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-menu-grouping">menu-grouping</a>, <a href="#evidence-alberti-composition">alberti-composition</a>, <a href="#evidence-nielsen-heuristics">nielsen-heuristics</a>, <a href="#evidence-w3c-content-load">w3c-content-load</a></p>
 </details>
 </div>
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-state-primary-actions">Medical EHR · Keep Reopen beside the completed form</a>
+<a data-domain="ehr" href="#ehr-state-primary-actions--competing-routes">Medical EHR · Separate the clinic inbox from one patient’s messages</a>
 <a data-domain="shop" href="#shop-state-primary-actions">Online shop · Keep an address fix beside tracking</a>
 <a data-domain="studio" href="#studio-state-primary-actions">Audio studio · Keep take review and recovery in reach</a>
 </div>
@@ -22624,7 +22666,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-auto">Automated</a>: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-repetition">Repetition</a></p>
 <p><button class="rule" type="button" data-rule="state-consistency">state-consistency</button> <span class="source-kind">Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -23988,7 +24030,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a></p>
 <p><button class="rule" type="button" data-rule="state-absorb-complexity">state-absorb-complexity</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -24053,7 +24095,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-stable-nouns">state-stable-nouns</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -24265,7 +24307,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-recognition">state-recognition</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -25573,7 +25615,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="state-action-labels">state-action-labels</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -29855,7 +29897,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-visual">Visual</a>: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-contrast">Contrast</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="shape-signifiers">shape-signifiers</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -32175,21 +32217,22 @@
 </div>
 <div class="references">
 <p class="basis-meta">should · Universal</p>
-<p class="rule-statement">Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
+<p class="rule-statement">Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
 <p class="rule-goal"><strong>Goal:</strong> Predict what I can do next and to which object</p>
 <details class="basis">
 <summary>How to verify</summary>
-<p class="verification"><a href="#check-review">Review</a>: With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p class="verification"><a href="#check-review">Review</a>: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-emphasis">Emphasis</a>, <a href="#principle-hierarchy">Hierarchy</a>, <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a></p>
 <p><button class="rule" type="button" data-rule="state-primary-actions">state-primary-actions</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-alberti-composition">alberti-composition</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-menu-grouping">menu-grouping</a>, <a href="#evidence-alberti-composition">alberti-composition</a>, <a href="#evidence-nielsen-heuristics">nielsen-heuristics</a>, <a href="#evidence-w3c-content-load">w3c-content-load</a></p>
 </details>
 </div>
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-state-primary-actions">Medical EHR · Keep Reopen beside the completed form</a>
+<a data-domain="ehr" href="#ehr-state-primary-actions--competing-routes">Medical EHR · Separate the clinic inbox from one patient’s messages</a>
 <a data-domain="rail" href="#state-primary-actions">Rail · Keep the usual recovery in reach</a>
 <a data-domain="studio" href="#studio-state-primary-actions">Audio studio · Keep take review and recovery in reach</a>
 </div>
@@ -32438,7 +32481,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-auto">Automated</a>: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-repetition">Repetition</a></p>
 <p><button class="rule" type="button" data-rule="state-consistency">state-consistency</button> <span class="source-kind">Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -33600,7 +33643,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a></p>
 <p><button class="rule" type="button" data-rule="state-absorb-complexity">state-absorb-complexity</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -33650,7 +33693,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-stable-nouns">state-stable-nouns</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -33826,7 +33869,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-recognition">state-recognition</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -34914,7 +34957,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="state-action-labels">state-action-labels</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -39172,7 +39215,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-visual">Visual</a>: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-contrast">Contrast</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="shape-signifiers">shape-signifiers</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -41523,21 +41566,22 @@
 </div>
 <div class="references">
 <p class="basis-meta">should · Universal</p>
-<p class="rule-statement">Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
+<p class="rule-statement">Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p>
 <p class="rule-goal"><strong>Goal:</strong> Predict what I can do next and to which object</p>
 <details class="basis">
 <summary>How to verify</summary>
-<p class="verification"><a href="#check-review">Review</a>: With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p class="verification"><a href="#check-review">Review</a>: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-emphasis">Emphasis</a>, <a href="#principle-hierarchy">Hierarchy</a>, <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a></p>
 <p><button class="rule" type="button" data-rule="state-primary-actions">state-primary-actions</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
-<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-alberti-composition">alberti-composition</a></p>
+<p><strong>Rule sources:</strong> <a href="#evidence-mcgrenere-2002">mcgrenere-2002</a>, <a href="#evidence-hick-hyman">hick-hyman</a>, <a href="#evidence-menu-practice">menu-practice</a>, <a href="#evidence-menu-grouping">menu-grouping</a>, <a href="#evidence-alberti-composition">alberti-composition</a>, <a href="#evidence-nielsen-heuristics">nielsen-heuristics</a>, <a href="#evidence-w3c-content-load">w3c-content-load</a></p>
 </details>
 </div>
 <nav class="applications" aria-label="See this rule in context">
 <div class="other-products"><h3>Examples for this rule</h3>
 <a data-domain="ehr" href="#ehr-state-primary-actions">Medical EHR · Keep Reopen beside the completed form</a>
+<a data-domain="ehr" href="#ehr-state-primary-actions--competing-routes">Medical EHR · Separate the clinic inbox from one patient’s messages</a>
 <a data-domain="rail" href="#state-primary-actions">Rail · Keep the usual recovery in reach</a>
 <a data-domain="shop" href="#shop-state-primary-actions">Online shop · Keep an address fix beside tracking</a>
 </div>
@@ -41784,7 +41828,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-auto">Automated</a>: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-repetition">Repetition</a></p>
 <p><button class="rule" type="button" data-rule="state-consistency">state-consistency</button> <span class="source-kind">Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -42987,7 +43031,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-forgiveness">Forgiveness</a></p>
 <p><button class="rule" type="button" data-rule="state-absorb-complexity">state-absorb-complexity</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -43041,7 +43085,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-review">Review</a>: By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-repetition">Repetition</a>, <a href="#principle-unity">Unity</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-stable-nouns">state-stable-nouns</button> <span class="source-kind">Study + Standard + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -43221,7 +43265,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-feedback">Feedback</a>, <a href="#principle-predictability">Predictability</a></p>
 <p><button class="rule" type="button" data-rule="state-recognition">state-recognition</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -44253,7 +44297,7 @@
 <details class="basis">
 <summary>How to verify</summary>
 <p class="verification"><a href="#check-user-test">User test</a>: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.</p>
-<p><strong>One way to fix it:</strong> Name the action and object in familiar words. Give newcomers the goal, not the route. Compare a labelled menu with always-visible secondary commands for unaided misses and detours. Test predictions before help appears or the action fires. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
+<p><strong>One way to fix it:</strong> Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.</p>
 <p class="rule-principles"><strong>Principles:</strong> <a href="#principle-predictability">Predictability</a>, <a href="#principle-feedback">Feedback</a></p>
 <p><button class="rule" type="button" data-rule="state-action-labels">state-action-labels</button> <span class="source-kind">Study + Heuristic + Local choice</span></p>
 <p>Local choice: a value or extension goes beyond what the sources or reasoning establish.</p>
@@ -45669,6 +45713,13 @@
 </article>
 <article class="reference">
 <span class="kicker">Study</span>
+<h2 id="evidence-menu-grouping" tabindex="-1">menu-grouping</h2>
+<p>In word menus, 36 participants found known targets fastest when visual boundaries marked large semantic groups. Visually grouping unrelated words slowed search.</p>
+<p><strong>Limits:</strong> A menu search experiment, not a size limit or evidence that grouping helps every header.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://discovery.ucl.ac.uk/id/eprint/1499240/1/DuncanBrumby_Visual%20Grouping_paper359final.pdf" rel="noreferrer">Brumby &amp; Zhuang (2015), CHI, Visual Grouping in Menu Interfaces, abstract</a></span></p>
+</article>
+<article class="reference">
+<span class="kicker">Study</span>
 <h2 id="evidence-info-scent" tabindex="-1">info-scent</h2>
 <p>Web users&#x27; navigation can be modelled using cues about a destination&#x27;s relevance to their goal.</p>
 <p><strong>Limits:</strong> Does not prescribe which path segments to show or when a user will give up.</p>
@@ -46482,9 +46533,9 @@
 <article class="reference">
 <span class="kicker">Heuristic</span>
 <h2 id="evidence-w3c-content-load" tabindex="-1">w3c-content-load</h2>
-<p>Competing text and imagery can make important content hard to find. Too little instruction can hinder the task too.</p>
-<p><strong>Limits:</strong> Supplemental cognitive accessibility guidance, not a WCAG obligation or a universal five-choice ceiling.</p>
-<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/" rel="noreferrer">W3C WAI, Avoid Too Much Content, How it Helps and More Details</a></span></p>
+<p>W3C WAI suggests five or fewer main choices per screen and removing unnecessary content. Competing text and imagery can obscure important content. Too little instruction can hinder the task too.</p>
+<p><strong>Limits:</strong> Supplemental cognitive accessibility guidance, not a WCAG requirement, a pass/fail threshold or a limit on menu length or visual elements.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/#whattodo" rel="noreferrer">W3C WAI, Avoid Too Much Content, What to Do, How it Helps and More Details</a></span></p>
 </article>
 <article class="reference">
 <span class="kicker">Heuristic</span>
@@ -49099,7 +49150,7 @@ end DesignVerify
 <li data-element="state" data-goal="pointer-targets"><p>Test the rendering for each supported input combination. Require actual hit areas of at least 24 by 24 CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require 44 by 44 CSS px locally. Honour stricter profile minima. A device label or bounding box alone is not evidence.</p><code>state-target-size</code><span class="obligation"><strong>must</strong> · Input: pointer</span><span class="source-kind">Study + Standard + Local choice</span><a href="#ehr-state-target-size">View example<span>Make the print-size label tappable</span></a></li>
 <li data-element="state" data-goal="pointer-targets"><p>For each single-pointer action, press, move off target and release. No part executes on press unless release reverses its effects, completion on release allows abort beforehand or undo afterwards, or completion on press is essential.</p><code>state-pointer-cancellation</code><span class="obligation"><strong>must</strong> · Input: pointer</span><span class="source-kind">Standard</span><a href="#ehr-state-pointer-cancellation">View example<span>Wait before logging an acknowledgement</span></a></li>
 <li data-element="state" data-goal="pointer-targets"><p>Place contextual actions near their object. Enlarge frequent hit areas without stealing neighbouring hits. Rely on an edge only if it stops the pointer. Separate destructive actions from edges and frequent targets. If leaving a path interrupts the action, test a shorter or wider path. Check errors as well as speed.</p><code>state-target-placement</code><span class="obligation"><strong>should</strong> · Input: pointer</span><span class="source-kind">Study + Heuristic + Local choice</span><a href="#ehr-state-target-placement">View example<span>Give Rotate room beside a scan</span></a></li>
-<li data-element="state" data-goal="discover-actions"><p>Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p><code>state-primary-actions</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Heuristic + Local choice</span><a href="#ehr-state-primary-actions">View example<span>Keep Reopen beside the completed form</span></a></li>
+<li data-element="state" data-goal="discover-actions"><p>Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.</p><code>state-primary-actions</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Heuristic + Local choice</span><a href="#ehr-state-primary-actions">View example<span>Keep Reopen beside the completed form</span></a></li>
 <li data-element="state" data-goal="wayfinding"><p>Give people the goal without hinting at the route. Compare shallow, intermediate and deeper labelled menus for the same destinations. To investigate wrong turns, change only the suspect label, then compare groupings with destination names held fixed.</p><code>state-navigation-shape</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Study + Standard + Heuristic + Local choice</span><a href="#ehr-state-navigation-shape">View example<span>Test the route to a free room</span></a></li>
 <li data-element="state" data-goal="safe-shortcuts"><p>Check shortcuts and gestures on each host, keyboard layout and supported assistive technology. Match native editing commands, including paste. Remove or rebind conflicts; preserve browser Find, print, scrolling, page zoom, link actions and history navigation.</p><code>state-platform-conventions</code><span class="obligation"><strong>should</strong> · Universal</span><span class="source-kind">Heuristic + Local choice</span><a href="#ehr-state-platform-conventions">View example<span>Leave Find on the intake page</span></a></li>
 <li data-element="state" data-goal="wayfinding"><p>Test wheel, touch and keyboard input in nested panes and zoomable canvases, including at scroll and zoom limits. One gesture moves or zooms only its intended region. Check deliberate handoff to the parent and continued access to page scrolling and browser zoom.</p><code>state-scroll-containment</code><span class="obligation"><strong>must</strong> · Universal</span><span class="source-kind">House rule</span><a href="#ehr-state-scroll-containment">View example<span>Page through the letter, not the referral</span></a></li>
@@ -49456,17 +49507,18 @@ end DesignVerify
     if (switched) document.documentElement.dataset.domain = domain.key;
     product.value = scope.key;
     if (scopeChanged) document.getElementById('scope').textContent = scope.name;
-    document.documentElement.dataset.level = level;
+    if (level !== current?.level) {
+      document.documentElement.dataset.level = level;
+      filterToggle.hidden = !chapter;
+      chooseScreen.hidden = level !== 'screens';
+    }
     if (!reference && (scopeChanged || level !== current?.level || (switched && level === 'screens'))) {
       const name = levelNames[level];
       const range = chapter ? scope : level === 'screens' ? domain : allProducts;
-      filterToggle.hidden = !chapter;
-      chooseScreen.hidden = level !== 'screens';
       (chapter ? filterToggle : level === 'screens' ? chooseScreen : progress).append(readingScope);
       readingScope.textContent = range.name;
       const group = range === allProducts ? 'across all products' : `in ${range.name}`;
       steps.setAttribute('aria-label', `Browse ${name.toLowerCase()} ${group}`);
-      document.querySelector('#position .unit').textContent = name.slice(0, -1);
       previous.setAttribute('aria-label', `Previous ${unit}`);
       next.setAttribute('aria-label', `Next ${unit}`);
     }

@@ -4,58 +4,52 @@
 }
 
 #art {
-  --height: clamp(250px, 55svh, min(55vw + 56px, 620px));
-  --reveal: 70%;
+  --height: clamp(245px, 52svh, 600px);
+  --point: 42%;
   --motion: paused;
-  display: grid;
-  grid-template: 100% / 100%;
-  place-items: center;
-  position: relative;
   height: var(--height);
-  overflow: clip;
-  background: radial-gradient(ellipse at 50% 38%, var(--site-paper) 20%, var(--site-tint) 82%);
+  background: var(--site-paper);
 }
+/* The grid seam and the handle share a single coordinate on the baseline. */
 .art-sheet {
   position: relative;
-  width: min(100% - 48px, var(--height) * 2.24);
-  height: min(100%, 64vw);
+  display: grid;
+  grid-template: 100% / var(--point) minmax(0, 1fr);
+  width: min(100% - 32px, var(--height) * 3.55, 1460px);
+  height: 84%;
+  margin-inline: auto;
 }
-.art-proof {
-  display: block;
+.art-silk {
   width: 100%;
   height: 100%;
   overflow: visible;
+  fill: none;
+  stroke: url(#art-thread);
+  stroke-width: 1px;
+  pointer-events: none;
 }
-.art-guides, .art-drawing { stroke-width: 1.1; }
-.art-outline { stroke-width: 2.5; }
-#dv-drawing rect { x: var(--reveal); }
-#dv-solid rect { width: var(--reveal); }
-
-/* Slide the inner plates along the cut, keeping both faces in register. */
+.art-silk:first-child { transform: scaleX(-1); }
+.art-silk path { vector-effect: non-scaling-stroke; }
+.art-fold, .art-wake { transform-origin: 0 100%; }
+.art-wake {
+  transform: scale(.93, .9) skewY(1.5deg);
+  opacity: .46;
+}
 #art.running { --motion: running; }
-.art-plates, .art-radius {
-  animation: press 4s ease-in-out -2s infinite alternate var(--motion);
-}
-.art-radius {
-  transform-origin: 272px 185px;
-  animation-name: measure;
-}
-@keyframes press {
-  from { transform: translate(-3.5px, 2.625px); }
-  to { transform: translate(3.5px, -2.625px); }
-}
-@keyframes measure {
-  from { transform: rotate(-56deg); }
-  to { transform: rotate(-20deg); }
+.art-fold { animation: unfurl 7s ease-in-out -3.5s infinite alternate var(--motion); }
+.art-silk:first-child .art-fold { animation-direction: alternate-reverse; }
+@keyframes unfurl {
+  from { transform: scaleY(.955) skewY(.8deg); }
+  to { transform: scaleY(1.03) skewY(-.6deg); }
 }
 
-/* Leave half a thumb beyond each end so its centre travels the full drawing. */
+/* A half-thumb at each end gives the native range exactly 25–65% of the sheet. */
 #art-reveal {
   position: absolute;
-  top: 0;
-  left: -22px;
-  width: calc(100% + 44px);
-  height: calc(100% - 60px); /* Clear the motion button and its bottom inset. */
+  left: calc(25% - 22px);
+  bottom: -22px;
+  width: calc(40% + 44px);
+  height: 44px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -66,75 +60,71 @@
 }
 #art-reveal::-webkit-slider-thumb { appearance: none; width: 44px; height: 44px; }
 #art-reveal::-moz-range-thumb { width: 44px; height: 44px; border: none; }
-.art-divider {
+.art-pivot, #art-motion {
   position: absolute;
-  top: max(24px, 8.75%);
-  bottom: 4.5%;
-  left: var(--reveal);
-  width: 1px;
-  transform: translateX(-50%);
-  background: var(--site-copy);
-  box-shadow: 0 0 0 1px var(--site-paper);
-  pointer-events: none;
-}
-.art-divider svg, #art-motion {
-  border: 1px solid var(--site-accent);
+  top: 100%;
   border-radius: 50%;
-  color: var(--site-copy);
+  color: var(--site-accent);
   background: var(--site-paper);
 }
-.art-divider svg {
-  position: absolute;
-  left: 50%;
+.art-pivot {
+  left: var(--point);
   transform: translate(-50%, -50%);
   width: 36px;
   height: 36px;
-  padding: 6px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
+  border: 1px solid currentColor;
+  pointer-events: none;
 }
-#art-reveal[hidden] + .art-divider svg { display: none; }
+#art-reveal[hidden] + .art-pivot { display: none; }
 #art-motion {
-  position: absolute;
-  right: max(12px, (100% - 1600px) / 2);
-  bottom: 12px;
+  right: 0;
+  transform: translateY(-50%);
   width: 44px;
   height: 44px;
-  padding: 12px;
+  padding: 5px;
+  border: 0;
   cursor: pointer;
 }
-#art-motion svg { display: block; width: 100%; fill: currentColor; }
+#art-motion svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  border: 1px solid #afbabb;
+  border-radius: 50%;
+  fill: currentColor;
+}
 #art.playing .art-play, #art:not(.playing) .art-pause { display: none; }
-#art-reveal:focus-visible + .art-divider svg, #art-motion:focus-visible {
-  outline: 3px solid var(--site-ink);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 6px var(--site-paper);
+#art-reveal:focus-visible + .art-pivot, #art-motion:focus-visible {
+  outline: 3px solid var(--site-accent);
+  outline-offset: 3px;
 }
 @media (hover: hover) and (forced-colors: none) {
-  #art-motion:hover, #art-reveal:hover + .art-divider svg {
-    background: var(--site-copy);
+  #art-motion:hover svg, #art-reveal:hover + .art-pivot {
+    background: var(--site-accent);
+    border-color: var(--site-accent);
     color: var(--site-paper);
   }
 }
-@media (max-width: 720px) {
-  .art-guides, .art-drawing { stroke-width: 1.8; }
-  .art-outline { stroke-width: 3.5; }
+@media (max-width: 600px) {
+  #art { --height: clamp(215px, 30svh, 255px); }
+  .art-silk { stroke-width: .85px; }
+  .art-wake { display: none; }
 }
 @media (forced-colors: active) {
-  #art { forced-color-adjust: none; }
-  .art-divider { background: CanvasText; box-shadow: 0 0 0 1px Canvas; }
-  #art-motion, .art-divider svg, #art-reveal:focus-visible + .art-divider svg, #art-motion:focus-visible {
-    border-color: ButtonText;
+  #art { forced-color-adjust: none; background: Canvas; }
+  .art-silk { stroke: CanvasText; }
+  #art-motion, #art-motion svg, .art-pivot {
     color: ButtonText;
+    border-color: ButtonText;
     background: ButtonFace;
-    outline-color: Highlight;
   }
+  #art-reveal:focus-visible + .art-pivot, #art-motion:focus-visible { outline-color: Highlight; }
 }
 @media print {
   #art { --height: 30vw; break-inside: avoid; print-color-adjust: exact; }
-  .art-sheet { --reveal: 70%; --motion: paused; }
-  #art-motion, #art-reveal, .art-divider svg { display: none; }
+  .art-fold { animation: none; }
+  #art-motion, #art-reveal, .art-pivot { display: none; }
 }
 
 .manifesto {
@@ -143,40 +133,53 @@
   gap: clamp(32px, 5vw, 72px);
   width: min(var(--site-width), 100% - 2 * var(--site-gutter));
   margin-inline: auto;
-  padding-block: clamp(24px, 12svh - 36px, 96px);
-  color: var(--site-copy);
-  font-size: clamp(1.125rem, 2vw, 1.5rem);
-  line-height: 1.35;
+  padding-block: clamp(2rem, 17svh - 4.5rem, 6rem);
+  color: var(--site-accent);
+  font-size: clamp(1.125rem, 1.85vw, 1.375rem);
+  line-height: 1.45;
 }
 .manifesto p { text-wrap: balance; }
 .landing-kicker {
   color: var(--site-muted);
-  font: .875rem/1.5 var(--site-mono);
+  font-size: .9375rem;
+  letter-spacing: .015em;
 }
 .manifesto h1 {
-  margin: 10px 0 0 -.045em;
-  font-size: min(7.45vw, 5.75rem);
+  margin: 8px 0 0 -.065em;
+  color: inherit;
+  font-size: min(7.45vw, 5.625rem);
+  font-weight: 400;
   letter-spacing: -.055em;
-  line-height: 1.04;
+  line-height: 1.05;
 }
 .landing-links {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px clamp(16px, 2vw, 32px);
-  margin-top: clamp(16px, 3svh, 28px);
-  font-size: clamp(.9375rem, 1.25vw, 1rem);
+  gap: 4px clamp(20px, 3vw, 40px);
+  margin-top: clamp(12px, 2svh, 20px);
+  font-size: 1rem;
 }
-.landing-links a { gap: .55em; }
-.landing-links svg { flex: none; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; }
-.landing-links a:first-child {
-  padding: 12px 1.25em;
-  border-radius: 2px;
-  background: var(--site-ink);
-  color: var(--site-paper);
-  text-decoration: none;
+.landing-links a {
+  gap: .5em;
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline 1px #8a9799;
+  text-underline-offset: .35em;
 }
-.landing-links a:first-child:is(:hover, :active) { background: var(--site-accent); }
+.landing-links a:is(:hover, :active) {
+  color: var(--site-copy);
+  text-decoration-color: currentColor;
+}
+.landing-links svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 
 @media (max-width: 47.5rem) {
   .manifesto {
@@ -185,18 +188,26 @@
     gap: 20px;
     padding-block: clamp(24px, 5svh, 48px);
   }
-  .manifesto h1 { margin-top: 6px; font-size: min(16vw, 5.75rem); }
+  .manifesto h1 { margin-top: 6px; font-size: min(16vw, 5.625rem); }
 }
 @media (max-width: 22rem) {
   .landing-links { font-size: .875rem; }
-  .landing-links a { gap: .4em; }
-  .landing-links a:first-child { padding-inline: 1em; }
 }
-@media (forced-colors: active) {
-  .landing-links a:first-child { border: 1px solid; text-decoration: underline; }
+
+@media screen and (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
+  :root { scroll-snap-type: y proximity; }
+  .landing, #chart-check, .method { scroll-snap-align: start; }
+  .landing {
+    /* Include the shared bar in the first stop, even with larger link text. */
+    --bar-height: max(72px, 2.75rem + 24px);
+    scroll-margin-top: var(--bar-height);
+    min-height: calc(100svh - var(--bar-height));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
 }
 @media print {
   .manifesto { grid-template-columns: 1fr; gap: 12px; width: 100%; padding-block: 16px; break-inside: avoid; }
   .manifesto h1 { font-size: 3rem; }
-  .landing-links a:first-child { color: var(--site-ink); background: none; padding: 0; text-decoration: underline; }
 }

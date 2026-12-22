@@ -219,6 +219,10 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Nineteen experienced web users searched encyclopaedia categories. Targets overlapped, but other items and groupings varied. The study does not isolate depth or establish an optimal menu width.
   - Source: [Larson &amp; Czerwinski (1998), CHI](https://www.microsoft.com/en-us/research/publication/web-page-design-implications-memory-structure-scent-information-retrieval/), [Methods and Results: Reaction Times and Lostness](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Larson-Czerwinski-1998-web-page-design.docx)
   - Used by: [`state-navigation-shape`](rules.md#rule-state-navigation-shape)
+- <a id="evidence-menu-grouping"></a>**`menu-grouping`** In word menus, 36 participants found known targets fastest when visual boundaries marked large semantic groups. Visually grouping unrelated words slowed search.
+  - Limits: A menu search experiment, not a size limit or evidence that grouping helps every header.
+  - Source: [Brumby &amp; Zhuang (2015), CHI, Visual Grouping in Menu Interfaces, abstract](https://discovery.ucl.ac.uk/id/eprint/1499240/1/DuncanBrumby_Visual%20Grouping_paper359final.pdf)
+  - Used by: [`state-primary-actions`](rules.md#rule-state-primary-actions)
 - <a id="evidence-info-scent"></a>**`info-scent`** Web users' navigation can be modelled using cues about a destination's relevance to their goal.
   - Limits: Does not prescribe which path segments to show or when a user will give up.
   - Source: [Card et al. (2001)](https://doi.org/10.1145/365024.365331)
@@ -727,7 +731,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-nielsen-heuristics"></a>**`nielsen-heuristics`** Ten usability heuristics: visible status, real-world vocabulary, user control, consistency with conventions, error prevention, recognition over recall, accelerators, minimal design, helpful errors, help.
   - Limits: Guides inspection; it does not show that a particular implementation works.
   - Source: [Nielsen (1994)](https://doi.org/10.1145/191666.191729); [10 Usability Heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/)
-  - Used by: [`shape-single-divider`](rules.md#rule-shape-single-divider), [`state-platform-conventions`](rules.md#rule-state-platform-conventions), [`state-consistency`](rules.md#rule-state-consistency), [`state-empty`](rules.md#rule-state-empty), [`state-stable-nouns`](rules.md#rule-state-stable-nouns), [`state-orientation`](rules.md#rule-state-orientation), [`state-recognition`](rules.md#rule-state-recognition), [`state-accelerators`](rules.md#rule-state-accelerators), [`state-no-focus-stealing`](rules.md#rule-state-no-focus-stealing), [`state-operational-states`](rules.md#rule-state-operational-states), [`state-consequences`](rules.md#rule-state-consequences), [`state-undo-over-confirm`](rules.md#rule-state-undo-over-confirm), [`state-error-message`](rules.md#rule-state-error-message), [`state-action-labels`](rules.md#rule-state-action-labels), [`state-contextual-help`](rules.md#rule-state-contextual-help)
+  - Used by: [`shape-single-divider`](rules.md#rule-shape-single-divider), [`state-primary-actions`](rules.md#rule-state-primary-actions), [`state-platform-conventions`](rules.md#rule-state-platform-conventions), [`state-consistency`](rules.md#rule-state-consistency), [`state-empty`](rules.md#rule-state-empty), [`state-stable-nouns`](rules.md#rule-state-stable-nouns), [`state-orientation`](rules.md#rule-state-orientation), [`state-recognition`](rules.md#rule-state-recognition), [`state-accelerators`](rules.md#rule-state-accelerators), [`state-no-focus-stealing`](rules.md#rule-state-no-focus-stealing), [`state-operational-states`](rules.md#rule-state-operational-states), [`state-consequences`](rules.md#rule-state-consequences), [`state-undo-over-confirm`](rules.md#rule-state-undo-over-confirm), [`state-error-message`](rules.md#rule-state-error-message), [`state-action-labels`](rules.md#rule-state-action-labels), [`state-contextual-help`](rules.md#rule-state-contextual-help)
 - <a id="evidence-tesler"></a>**`tesler`** Consider which unavoidable work the system can take on instead of repeatedly asking users to do it.
   - Limits: A design argument, not a conservation law or permission to guess consequential defaults.
   - Source: [Tesler, The Laws of Interaction Design, interview](https://web.archive.org/web/20090216232522/http://www.designingforinteraction.com/tesler.html)
@@ -760,10 +764,10 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Applied by analogy to dividers. Do not erase necessary control or state boundaries.
   - Source: [Tufte, The Visual Display of Quantitative Information](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information)
   - Used by: [`shape-single-divider`](rules.md#rule-shape-single-divider)
-- <a id="evidence-w3c-content-load"></a>**`w3c-content-load`** Competing text and imagery can make important content hard to find. Too little instruction can hinder the task too.
-  - Limits: Supplemental cognitive accessibility guidance, not a WCAG obligation or a universal five-choice ceiling.
-  - Source: [W3C WAI, Avoid Too Much Content, How it Helps and More Details](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/)
-  - Used by: [`time-first-glance`](rules.md#rule-time-first-glance)
+- <a id="evidence-w3c-content-load"></a>**`w3c-content-load`** W3C WAI suggests five or fewer main choices per screen and removing unnecessary content. Competing text and imagery can obscure important content. Too little instruction can hinder the task too.
+  - Limits: Supplemental cognitive accessibility guidance, not a WCAG requirement, a pass/fail threshold or a limit on menu length or visual elements.
+  - Source: [W3C WAI, Avoid Too Much Content, What to Do, How it Helps and More Details](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/#whattodo)
+  - Used by: [`time-first-glance`](rules.md#rule-time-first-glance), [`state-primary-actions`](rules.md#rule-state-primary-actions)
 - <a id="evidence-govuk-details"></a>**`govuk-details`** Use descriptive reveal text and do not hide information most users need in a details component.
   - Limits: Component guidance. Frequency alone cannot tell which rare consequences must be visible before a decision.
   - Source: [GOV.UK Design System, Details, When not to use this component](https://design-system.service.gov.uk/components/details/#when-not-to-use-this-component) and [Write clear link text](https://design-system.service.gov.uk/components/details/#write-clear-link-text)

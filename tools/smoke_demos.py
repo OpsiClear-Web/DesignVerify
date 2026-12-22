@@ -19,6 +19,7 @@ HOME = (ROOT / "index.html").as_uri()
 RULES = (ROOT / "views/rules.html").as_uri()
 DIRECTORY = (ROOT / "demos.html").as_uri()
 DEMOS = (ROOT / "examples").as_uri()
+PHONE = {'width': 320, 'height': 720}
 
 
 def enter(page, *selectors):
@@ -73,24 +74,33 @@ def reading(page, grey, ratio, verdict):
 
 
 def artwork(page):
-    reveal, motion = page.locator('#art-reveal'), page.locator('#art-motion')
-    expect(reveal).to_have_role('slider')
-    expect(reveal).to_have_accessible_name('Reveal the solid monogram')
+    point = page.locator('input[type="range"]#art-reveal')
+    motion = page.locator('#art-motion')
+    expect(point).to_have_role('slider')
+    expect(point).to_have_accessible_name('Move the meeting point')
     expect(motion).to_have_role('button')
-    layout(page, '#art-reveal, #art-motion', stacked=True)
-    # Reduced motion starts still. Compare the middle of the illustration,
-    # away from the handle at either end, rather than pinning a golden image.
     expect(motion).to_have_accessible_name('Play animation')
-    reveal.press('Home')
-    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% construction'))
+    fits(page)
+    a, b = point.bounding_box(), motion.bounding_box()
+    assert (a['x'] + a['width'] <= b['x'] or b['x'] + b['width'] <= a['x'] or
+            a['y'] + a['height'] <= b['y'] or b['y'] + b['height'] <= a['y']), (a, b)
+
+    # Reduced motion keeps the drawing still. Sample between the two handle
+    # positions and mask the controls so moving the slider alone cannot pass.
     centre = page.locator('#art').evaluate("""art => {
         const {x, y, width, height} = art.getBoundingClientRect();
-        return {x: x + width / 3, y: y + height / 3, width: width / 3, height: height / 3};
+        return {x: x + width * .35, y, width: width * .2, height};
     }""")
-    construction = page.screenshot(clip=centre)
-    reveal.press('End')
-    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% solid'))
-    assert page.screenshot(clip=centre) != construction, 'Revealing the solid monogram did not change the artwork'
+
+    def drawing(key, value):
+        point.press(key)
+        expect(point).to_have_value(value)
+        expect(point).to_have_attribute('aria-valuetext', f'{value}% from the left')
+        return page.screenshot(clip=centre, mask=[point, motion])
+
+    left = drawing('Home', '25')
+    right = drawing('End', '65')
+    assert left != right, 'Moving the meeting point did not reshape the drawing'
 
     page.emulate_media(reduced_motion='no-preference')
     expect(motion).to_have_accessible_name('Pause animation')
@@ -114,8 +124,12 @@ def introduction(page, *, interactive):
     if interactive:
         artwork(page)
     else:
-        expect(art.locator('svg:visible').first).to_be_visible()
-        expect(art.locator('input:visible, button:visible')).to_have_count(0)
+        desktop = page.viewport_size
+        for viewport in (PHONE, desktop):
+            page.set_viewport_size(viewport)
+            fits(page)
+            expect(art.locator('svg:visible').first).to_be_in_viewport()
+            expect(art.locator('input:visible, button:visible')).to_have_count(0)
     page.get_by_role('link', name='Check a chart', exact=True).press('Enter')
     expect(page).to_have_url(HOME + '#chart-check')
     expect(page.locator('#chart-check h2')).to_be_in_viewport()
@@ -831,14 +845,14 @@ def main():
         page.on('request', lambda r: errors.append(r.url) if not r.url.startswith(('file:', 'blob:', 'data:')) else None)
         introduction(page, interactive=True)
         desktop = page.viewport_size
-        phone = {'width': 320, 'height': 720}
-        page.set_viewport_size(phone)
+        page.set_viewport_size(PHONE)
         rebuild(page)
         tool_resets(page)
         layout(page, '.destinations a', stacked=True)
         glossary(page, interactive=True)
         page.get_by_role('link', name='DesignVerify', exact=True).press('Enter')
         expect(page).to_have_url(HOME)
+        artwork(page)
         layout(page, '#chart-check h2, #contrast', stacked=True)
         page.get_by_role('slider', name='Darken the record number').press('Home')
         reading(page, 153, 2.85, 'Below minimum')
@@ -849,7 +863,7 @@ def main():
             open_task(page, product)
             page.set_viewport_size(desktop)
             fits(page)
-            page.set_viewport_size(phone)
+            page.set_viewport_size(PHONE)
             fits(page)
             run(page)
             page.get_by_role('link', name='Demos', exact=True).press('Enter')

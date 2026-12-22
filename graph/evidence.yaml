@@ -357,6 +357,11 @@
   claim: "Participants took longer and got more lost searching the three-level hierarchy than either two-level hierarchy. Mean search time was lower with 16 than 32 top-level categories, but that difference was not statistically significant."
   scope: "Nineteen experienced web users searched encyclopaedia categories. Targets overlapped, but other items and groupings varied. The study does not isolate depth or establish an optimal menu width."
   cite: "[Larson & Czerwinski (1998), CHI](https://www.microsoft.com/en-us/research/publication/web-page-design-implications-memory-structure-scent-information-retrieval/), [Methods and Results: Reaction Times and Lostness](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Larson-Czerwinski-1998-web-page-design.docx)"
+- id: menu-grouping
+  kind: empirical
+  claim: "In word menus, 36 participants found known targets fastest when visual boundaries marked large semantic groups. Visually grouping unrelated words slowed search."
+  scope: "A menu search experiment, not a size limit or evidence that grouping helps every header."
+  cite: "[Brumby & Zhuang (2015), CHI, Visual Grouping in Menu Interfaces, abstract](https://discovery.ucl.ac.uk/id/eprint/1499240/1/DuncanBrumby_Visual%20Grouping_paper359final.pdf)"
 - id: info-scent
   kind: empirical
   claim: "Web users' navigation can be modelled using cues about a destination's relevance to their goal."
@@ -949,9 +954,9 @@
   cite: "[Tufte, The Visual Display of Quantitative Information](https://www.edwardtufte.com/book/the-visual-display-of-quantitative-information)"
 - id: w3c-content-load
   kind: heuristic
-  claim: "Competing text and imagery can make important content hard to find. Too little instruction can hinder the task too."
-  scope: "Supplemental cognitive accessibility guidance, not a WCAG obligation or a universal five-choice ceiling."
-  cite: "[W3C WAI, Avoid Too Much Content, How it Helps and More Details](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/)"
+  claim: "W3C WAI suggests five or fewer main choices per screen and removing unnecessary content. Competing text and imagery can obscure important content. Too little instruction can hinder the task too."
+  scope: "Supplemental cognitive accessibility guidance, not a WCAG requirement, a pass/fail threshold or a limit on menu length or visual elements."
+  cite: "[W3C WAI, Avoid Too Much Content, What to Do, How it Helps and More Details](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o5p03-manageable-quantity/#whattodo)"
 - id: govuk-details
   kind: heuristic
   claim: "Use descriptive reveal text and do not hide information most users need in a details component."

@@ -1312,12 +1312,12 @@
   chosen: true
   check: review
 - id: state-primary-actions
-  metric: "With labels and positions fixed, compare uniform styling with distinct cues for Save and Saved. Can people find Save and Undo unaided, including by keyboard at narrow widths? By input, task frequency and error cost, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance."
-  rule: "Choose inline actions by observed task frequency and error cost, not a fixed count. Compare the same secondary commands inline and in a labelled menu or palette on first use and after practice. Keep essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status."
+  metric: "Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance."
+  rule: "Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status."
   level: should
   elements: [state]
   principles: [emphasis, hierarchy, repetition, unity]
-  evidence: [mcgrenere-2002, hick-hyman, menu-practice, alberti-composition]
+  evidence: [mcgrenere-2002, hick-hyman, menu-practice, menu-grouping, alberti-composition, nielsen-heuristics, w3c-content-load]
   chosen: true
   check: review
 - id: state-navigation-shape

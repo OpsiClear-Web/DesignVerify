@@ -113,24 +113,27 @@
     position: sticky;
     top: 0;
     z-index: 2;
+    font-size: var(--compact);
     background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
   .masthead .frame {
+    container-type: inline-size;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
-    gap: var(--xs) var(--xl);
+    gap: var(--xs) var(--xxl);
     min-height: 4rem;
     padding-block: var(--sm);
   }
   h1, h3, .context-bar h2 { color: var(--ink); font-size: 1rem; line-height: 1.5; font-weight: 700; }
-  .kicker, .basis-meta, #open-index, #reference-back, #show-all, #go, .replay, .source-kind {
+  .kicker, .basis-meta, #show-all, #go, .replay, .source-kind {
     font: 700 .75rem/1.3334 var(--site-font);
     letter-spacing: .1em;
     text-transform: uppercase;
   }
-  .context-bar, summary, .steps button { font-weight: 700; }
+  .context-bar, summary { font-weight: 700; }
   .follow, .try-demo {
     display: block;
     width: fit-content;
@@ -142,39 +145,24 @@
     text-underline-offset: .2em;
   }
   .rule-id:hover, .follow:hover, .try-demo:hover { text-decoration-thickness: 2px; }
-  #open-index, #reference-back, #show-all, summary, .steps button, .close { color: var(--link); }
-  #open-index:hover, #reference-back:hover, .context-bar a[href]:hover,
+  .masthead button, #show-all, summary, .close { color: var(--link); }
+  .masthead button:enabled:hover, .context-bar a[href]:hover,
   .variants a:hover, #show-all:enabled:hover, summary:hover {
     text-decoration: underline;
     text-underline-offset: .2em;
   }
-  .steps { display: flex; align-items: center; gap: var(--xs); margin-inline-start: auto; min-height: var(--target); }
-  .steps button, .close { flex: none; border-radius: var(--radius); }
-  .steps button { gap: var(--xs); padding-inline: var(--xs); font-size: var(--compact); }
-  .steps button:enabled:hover, .close:hover { background: var(--well); color: var(--ink); }
+  .discovery, .steps { display: flex; align-items: center; gap: 0 var(--xl); }
+  #open-index, .steps button, .close { flex: none; }
+  #open-index .icon { width: 1.25em; height: 1.25em; }
+  .choose, .progress { flex-wrap: wrap; gap: 0 var(--sm); align-content: center; }
+  .choose { justify-content: start; text-align: start; }
+  .steps { column-gap: var(--lg); min-height: var(--target); }
   .steps button:disabled { color: var(--control-edge); }
-  .steps .choose {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    align-content: center;
-    flex-shrink: 1;
-    margin-inline-end: var(--sm);
-    padding-inline: var(--md);
-    border: 1px solid var(--control-edge);
-    line-height: 1.35;
-    text-align: start;
-  }
-  .choose:hover { border-color: currentColor; }
-  #reading-scope { font-weight: 400; color: var(--muted); }
-  .progress { min-width: 16ch; color: var(--secondary); text-align: center; font-size: var(--compact); line-height: 1.4; }
-  .progress #reading-scope::before { content: " · "; }
-  #position .browse { display: block; }
-  #position .kind { text-transform: lowercase; }
-  #position .number { color: var(--ink); font-weight: 700; }
+  .progress, #reading-scope { color: var(--muted); }
+  .progress { display: flex; justify-content: center; min-width: min(9ch, 100%); text-align: center; }
 
   main { container-type: inline-size; }
-  .steps[hidden], .steps button[hidden], #reference-back[hidden], .context-bar [hidden] { display: none; }
+  .masthead [hidden], .context-bar [hidden] { display: none; }
   .context-bar {
     display: grid;
     gap: var(--xxl);
@@ -221,6 +209,14 @@
   }
   [data-level="reference"] .context-bar { display: none; }
   @media screen {
+    .browsing .masthead h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
     :root:not(.browsing) .context-bar { display: flex; flex-wrap: wrap; gap: 0 var(--xl); padding-block: var(--sm); }
     :root:not(.browsing) .context-bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--lg); }
     :root:not(.browsing) .context-bar :is(h2, small),
@@ -880,7 +876,8 @@
   .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--line); }
   dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
   dialog h2 { color: var(--ink); font-size: 1.75rem; font-weight: 900; line-height: 1.143; letter-spacing: -.025em; }
-  .close { width: var(--target); margin-right: -.5rem; }
+  .close { width: var(--target); margin-right: -.5rem; border-radius: var(--radius); }
+  .close:hover { background: var(--well); color: var(--ink); }
   .index-head label[for="query"] { display: block; margin-block: var(--sm); }
   #query, select {
     width: 100%;
@@ -928,7 +925,7 @@
   #rule-list a span { font-weight: 400; }
   #rule-list a span::before { content: " → "; }
   #empty { padding-block: var(--xl); }
-  .follow:active, .try-demo:active, #open-index:active, #reference-back:active, .rule:active, .steps button:enabled:active,
+  .follow:active, .try-demo:active, .masthead button:enabled:active, .rule:active,
   .context-bar a[href]:active, #go:active, .close:active, .replay:active, #show-all:active, summary:active,
   .basis a:active, .reference a:active, .journey-rule:active, .principle:active, #rule-list a:active,
   #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active {
@@ -940,39 +937,26 @@
     :root { --section-space: 2.5rem; --lead-space: 1.5rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .context-bar a, .applications a, #open-index, #go {
+    .context-bar a, .applications a, .masthead button, #go {
       transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease);
     }
   }
-  .context-bar a[href]:hover, .applications a:hover, #open-index:hover { color: var(--site-accent); }
-  @media (max-width: 54rem) {
-    .masthead .frame { gap: var(--xs) var(--sm); min-height: 0; }
-    .progress { min-width: 10ch; }
-    .steps .icon { display: none; }
-    .steps button:not(.choose):enabled { text-decoration: underline; text-underline-offset: .2em; }
+  .context-bar a[href]:hover, .applications a:hover, .masthead button:enabled:hover { color: var(--site-accent); }
+  @container (max-width: 36rem) {
+    .discovery, .steps { flex-basis: 100%; justify-content: space-between; }
+    .choose { justify-content: end; text-align: end; }
   }
-  @media (max-width: 43rem) {
-    :root { --bar-height: calc(2 * var(--target) + var(--lg) + var(--xs) + 1px); }
-    h1 { margin-inline-end: auto; }
-    .steps { flex-basis: 100%; justify-content: space-between; }
+  @container (max-width: 16rem) {
+    .discovery, .steps { flex-wrap: wrap; }
+    .progress { order: 1; flex-basis: 100%; }
   }
   @media (max-width: 38rem) {
+    :root { --bar-height: calc(2 * var(--target) + var(--lg) + var(--xs) + 1px); }
     dialog { --edge: var(--sm); --pad: var(--lg); width: calc(100% - 1rem); }
     .index-head { padding-block: var(--sm); }
   }
   @media (max-width: 29rem) {
     .index-filters { grid-template-columns: minmax(0, 1fr); }
-  }
-  @media (max-width: 26rem) {
-    #open-index .icon, .steps:has(.choose:not([hidden])) #position .kind { display: none; }
-    .steps { gap: 0; }
-    .steps button { padding-inline: 0; font-size: .8125rem; }
-    .steps .choose { margin-inline-end: var(--xs); padding-inline: var(--xs); }
-    .progress { min-width: 9ch; font-size: .8125rem; }
-  }
-  @media (max-width: 19rem) {
-    .steps { flex-wrap: wrap; row-gap: var(--sm); }
-    .steps .choose { flex-basis: 100%; }
   }
   @media (max-height: 30rem), (max-width: 19rem) {
     :root { --sticky-height: 0px; overflow-anchor: auto; }
@@ -984,7 +968,7 @@
   }
   @media (forced-colors: active) {
     :root { --focus: Highlight; --control-edge: ButtonBorder; }
-    .domains a[aria-current], .variants a[aria-current], #journeys a { text-decoration: underline; text-underline-offset: .2em; }
+    .masthead button:enabled, .domains a[aria-current], .variants a[aria-current], #journeys a { text-decoration: underline; text-underline-offset: .2em; }
     summary, select { color: ButtonText; }
     :where(.do, .journey) .ui-action:not(.ui-focus) { outline: 1px solid ButtonText; outline-offset: -1px; }
     :where(.do, .journey) .ui-focus { outline-color: Highlight; }
@@ -992,11 +976,11 @@
   }
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }
-  :root:not(.browsing) :is(.steps, #open-index, .rule) { display: none; }
+  :root:not(.browsing) :is(.discovery, .steps, .rule) { display: none; }
   :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
-    .skip, :root .site-header, :root .context-bar, .steps, .follow, .try-demo, #open-index, #reference-back,
+    .skip, :root .site-header, :root .context-bar, .discovery, .steps, .follow, .try-demo,
     .rule, .motion-demo, .toolbar-demo, dialog[open], #chooser[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
@@ -1183,22 +1167,21 @@
 <div class="masthead">
   <div class="frame">
     <h1>Example reader</h1>
-    <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
-    <button id="reference-back" type="button" hidden>Back</button>
-    <nav class="steps" aria-label="Browse examples">
-      <button class="choose" id="filter-toggle" type="button" aria-controls="chooser" aria-haspopup="dialog">
+    <div class="discovery">
+      <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
+      <button class="choose" id="filter-toggle" type="button" aria-controls="chooser" aria-haspopup="dialog" hidden>
         <span>Choose example</span>
         <span id="reading-scope"></span>
       </button>
-      <button class="choose" id="choose-screen" type="button" aria-label="Choose screen" aria-describedby="reading-scope" aria-controls="chooser" aria-haspopup="dialog" hidden>Choose screen</button>
-      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Previous</button>
+      <button class="choose" id="choose-screen" type="button" aria-label="Choose screen" aria-describedby="reading-scope" aria-controls="chooser" aria-haspopup="dialog" hidden><span>Choose screen</span></button>
+      <button id="reference-back" type="button" hidden>Back</button>
+    </div>
+    <nav class="steps" aria-label="Browse examples">
+      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope">Previous</button>
       <span class="progress">
-        <span id="position">
-          <span class="browse">Browse <span class="kind"><span class="unit">Example</span>s</span></span>
-          <span class="number"></span> of <span class="total"></span>
-        </span>
+        <span id="position"><span class="number"></span> of <span class="total"></span></span>
       </span>
-      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope">Next<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope">Next</button>
     </nav>
   </div>
 </div>
@@ -1595,17 +1578,18 @@
     if (switched) document.documentElement.dataset.domain = domain.key;
     product.value = scope.key;
     if (scopeChanged) document.getElementById('scope').textContent = scope.name;
-    document.documentElement.dataset.level = level;
+    if (level !== current?.level) {
+      document.documentElement.dataset.level = level;
+      filterToggle.hidden = !chapter;
+      chooseScreen.hidden = level !== 'screens';
+    }
     if (!reference && (scopeChanged || level !== current?.level || (switched && level === 'screens'))) {
       const name = levelNames[level];
       const range = chapter ? scope : level === 'screens' ? domain : allProducts;
-      filterToggle.hidden = !chapter;
-      chooseScreen.hidden = level !== 'screens';
       (chapter ? filterToggle : level === 'screens' ? chooseScreen : progress).append(readingScope);
       readingScope.textContent = range.name;
       const group = range === allProducts ? 'across all products' : `in ${range.name}`;
       steps.setAttribute('aria-label', `Browse ${name.toLowerCase()} ${group}`);
-      document.querySelector('#position .unit').textContent = name.slice(0, -1);
       previous.setAttribute('aria-label', `Previous ${unit}`);
       next.setAttribute('aria-label', `Next ${unit}`);
     }

@@ -2,20 +2,20 @@
   'use strict';
 
   const art = document.getElementById('art');
-  const reveal = document.getElementById('art-reveal');
+  const point = document.getElementById('art-reveal');
   const motion = document.getElementById('art-motion');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function compare() {
-    const solid = reveal.valueAsNumber;
-    art.style.setProperty('--reveal', `${solid}%`);
-    reveal.setAttribute('aria-valuetext', `${solid}% solid, ${100 - solid}% construction`);
+  function reshape() {
+    const position = `${point.value}%`;
+    art.style.setProperty('--point', position);
+    point.setAttribute('aria-valuetext', `${position} from the left`);
   }
-  reveal.addEventListener('input', compare);
-  compare();
-  reveal.hidden = false;
+  point.addEventListener('input', reshape);
+  reshape();
+  point.hidden = false;
 
-  // Going offscreen suspends the proof without changing the reader's choice.
+  // Going offscreen suspends the drawing without changing the reader's choice.
   let playing;
   let visible = false;
   function syncMotion() {

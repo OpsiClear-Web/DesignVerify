@@ -222,6 +222,38 @@
       </div>
     </div>
   risk: "Complete looks like another command. The clerk has to pass the next form and dig through Change status to correct the mistake."
+  variants:
+    - key: competing-routes
+      title: "Separate the clinic inbox from one patient’s messages"
+      lead: "Mira Bell asks which appointment time she was offered last week. Her chart is open, but the message is no longer in the clinic inbox."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-stack">
+            <b>West Clinic</b>
+            <div class="ui-line"><span class="ui-secondary">Clinic inbox</span><span class="ui-secondary">Clinic schedule</span></div>
+          </div>
+          <div class="ui-stack"><b>Mira Bell · D-1042</b><span>Visit summary · 12 June</span></div>
+          <div class="ui-panel ui-stack">
+            <b>This chart</b>
+            <span class="ui-secondary">Message history</span>
+            <span class="ui-secondary">Appointments</span>
+          </div>
+        </div>
+      why: "The header groups work for the whole clinic. The side panel groups Mira’s records under “This chart”, so the clerk can go straight to her message history."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-stack">
+            <b>West Clinic</b>
+            <div class="ui-line"><span class="ui-secondary">Messages</span><span class="ui-secondary">Schedule</span></div>
+          </div>
+          <div class="ui-stack"><b>Mira Bell · D-1042</b><span>Visit summary · 12 June</span></div>
+          <div class="ui-panel ui-stack">
+            <b>Shortcuts</b>
+            <span class="ui-secondary">Inbox</span>
+            <span class="ui-secondary">Appointments</span>
+          </div>
+        </div>
+      risk: "Even with four links, Messages and Inbox compete. Messages opens Mira’s history. Inbox sits beside her appointments but opens the clinic queue, where the clerk won’t find the offer."
 
 - id: state-navigation-shape
   title: "Test the route to a free room"
