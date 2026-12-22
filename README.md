@@ -4,17 +4,28 @@ DesignVerify is a zero-trust audit for interface design. It has 189 rules, each 
 
 It is for designers, developers and coding agents working on screens where a mistake is costly: the wrong patient's chart, a second charge, a lost booking.
 
+- **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
+- **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
+
 **[See one fault proven](https://opsiclear-web.github.io/DesignVerify/)** · [Rules as text](views/rules.md) · [Sources](views/evidence.md)
 
-## Use your agent
+## Run the full audit
 
-Paste this into your coding agent:
+**With your coding agent.** Paste this into it:
 
 ```text
 Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md
 ```
 
 Designing something new? Ask your agent to load the required rules as constraints first, then audit the result. [The skill](skills/designverify/SKILL.md) covers both, including how to work alongside another design skill.
+
+**By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Google Chrome](https://www.google.com/chrome/) and a page saved as HTML:
+
+```sh
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.1.0 designverify audit page.html
+```
+
+This shows what is wrong with the page and writes a blank brief that asks what the page is for. It ends with the next command to run. So does each command after it, [until you have a verdict](docs/guide.md#verify-with-evidence).
 
 ## Zero trust, applied to design
 
@@ -28,27 +39,24 @@ The idea comes from [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/fina
 
 ## Use the command line
 
-You need [uv](https://docs.astral.sh/uv/). `check`, `audit`, `decompose` and `compose` also need [Google Chrome](https://www.google.com/chrome/).
-
-```sh
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.0.0 designverify check page.html
-```
+Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.1.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
 
 | Command | What it does |
 | --- | --- |
-| `check PAGE` | Measures a local HTML file or public HTTPS page |
-| `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to a local page: failed, unverified or verified |
+| `audit PAGE` | Starts the full audit of a local page: what is wrong with it, a blank brief and what to run next |
+| `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to that page: failed, unverified or verified |
+| `check PAGE` | Only measures a local HTML file or public HTTPS page, with the reason and sources for each finding |
 | `rules --for BRIEF.yaml` | Lists the rules [your design needs](docs/guide.md#get-a-design-brief) and asks about what the brief leaves out |
 | `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
 | `explain RULE` | Gives one rule's requirement, test, sources and remedy |
 | `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) |
 | `guide` | Opens the website locally; `guide audit` opens the audit page |
 
-In a checkout, run `uv run designverify` instead. `@v1.0.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
+`@v1.1.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
 
 ## Use the website
 
-- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** enter a web address or paste a page and see what is wrong. An address goes to [Microlink](https://microlink.io/). A pasted page isn't uploaded.
+- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** a quick check of a web address or a page. An address goes to [Microlink](https://microlink.io/). A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
 - **[Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html):** start from a symptom, such as “People tap the wrong button.”
 - **[Cases](https://opsiclear-web.github.io/DesignVerify/views/cases.html):** follow a failure in one of four products, then practise the recovery.
 
@@ -60,7 +68,9 @@ To use it offline, clone the repository and open `index.html`.
 - **REVIEW:** a person needs to judge it.
 - **UNKNOWN:** it couldn't be measured. This is never a pass.
 
-`check` looks at one static page. It measures part of a few rules; `designverify rules` shows which. It doesn't run scripts, sign in or try the task. The other rules need an agent or a person. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
+`audit` calls these failed, to review and not measured.
+
+`check` and `audit` measure one static page, and only part of a few rules; `designverify rules` shows which. They don't run scripts, sign in or try the task. The other rules need an agent or a person. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
 
 ## A worked example: which chart?
 

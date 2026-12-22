@@ -1013,6 +1013,7 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
     // ----------------------------------------------------------------- wording
     // Never let rounding put a figure on the limit that it missed.
     const percent = (share, limit) => {
+        if (share > 0 && share < .0001) return 'less than 0.01%';
         const text = digits => share > 0 && share < .1 ? +(100 * share).toPrecision(digits) :
             +(100 * share).toFixed(digits - 2);
         return `${share !== limit && text(2) === 100 * limit ? text(4) : text(2)}%`;
@@ -1198,7 +1199,6 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
             .reduce((a, b) => b.px > a.px ? b : a, {hue: 0, px: 0}).hue;
         const strays = coloured.filter(entry => !near(best)(entry)), all = sum(coloured, 'px') / total;
         const share = sum(strays, 'px') / total, marked = sum(strays, 'marked') / total, blind = unsure / (total + unsure);
-        const middle = (best + Math.max(0, ...coloured.filter(near(best)).map(entry => turn(entry.hue, best))) / 2) % 360;
         const grey = all <= L.stray_share, mixed = share > L.stray_share, vague = blind > L.stray_share || partial;
         // The unread rest of a page could still bring the share down.
         const sure = !partial || sum(strays, 'px') > L.stray_share * facts.page.h * facts.view.w;
@@ -1235,18 +1235,17 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
                 'a label, marker, line style or pattern for every series',
                 'Check that each series can be told apart without its tone.', {tones, labels});
 
-        const main = grey ? 'grey, black and white' : `one hue, about ${Math.round(middle)}°`;
-        const other = `with ${percent(grey ? all : share)} in other colours`;
+        const main = grey ? 'grey, black and white' : 'one hue', other = grey ? all : share;
         return {
             fits: total && mixed && sure ? 'no' : !total || mixed || vague ? UNKNOWN : 'yes',
             says: !total ? 'No plain area could be read.' :
                 mixed ? `${percent(share, L.stray_share)} of the painted area falls outside one range of hue.` :
-                `${vague ? 'What was read' : 'The page'} is ${main}, ${other}` +
+                `${vague ? 'What was read' : 'The page'} is ${main}${other ? `, with ${percent(other)} in other colours` : ''}` +
                 `${marked ? `, apart from ${percent(marked)} that marks errors or status` : ''}.`,
             numbers: [number('stray share', share, 'max', 'stray_share'), number('coloured share', all),
                       number('share that marks errors or status', marked), number('share that wasn’t read', blind)],
             // Near the limit, smoothed text can tip a page either way.
-            clear: (grey ? all : share) <= L.stray_share / 2,
+            clear: other <= L.stray_share / 2,
             tried: {'color-one-hue': total ? 1 : 0, 'state-quiet-disabled': idle.length, 'color-tone-series': charts.length},
             // Name every element that strays, even under the limit.
             breaks: (grey ? coloured : strays).flatMap(entry => entry.where.map(where =>

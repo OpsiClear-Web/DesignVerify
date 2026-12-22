@@ -12,6 +12,9 @@ from textwrap import wrap
 from unicodedata import category, normalize
 from urllib.parse import unquote, urljoin, urlsplit
 
+import yaml
+
+from decisions import QUESTIONS, near, scope_label
 from measure import UniqueLoader, load_yaml
 from pagecheck import HTML_LIMIT
 from verification.scopecheck import digest, identity
@@ -53,6 +56,9 @@ _MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".woff", ".
 _FILE_LIMIT, _TOTAL_LIMIT = 16 * 1024 * 1024, 64 * 1024 * 1024
 _MISSING, _REMOTE, _OUTSIDE = "missing", "remote", "outside the page's folder"
 _LINKED, _LARGE = "a link, so not followed", "too large"
+# What visitors may get where one of these is missing.
+_LOST = dict.fromkeys((".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"), "see a broken picture") | {
+    ".css": "see the page without some of its styles", ".js": "find that something doesn't work"}
 # In running text, only something shaped like a path out of the folder is worth reporting.
 _ESCAPE = re.compile(r"(?:file:/+|[a-z]:/|/+|(?:\.\./)+)(?:[\w@%+~.-]+/+)*[\w@%+~-][\w@%+~.-]*\.\w{2,5}", re.I)
 # Drop only a plain address: a browser may read a longer "value" as code.
@@ -99,7 +105,9 @@ class _Links(HTMLParser):
     def __init__(self, text):
         super().__init__()
         self.links, self.base, self.inside = [], "", None
-        self.feed(text)
+        # A tag that never ends does nothing in a browser. Thousands of them can keep an older Python busy for hours.
+        end = text.find("<", text.rfind(">") + 1)
+        self.feed(text if end < 0 else text[:end])
         self.close()
 
     def handle_starttag(self, tag, attrs):
@@ -223,7 +231,7 @@ def files(page, ours=()):
             if steps:
                 path, reason = folder.find(steps)
                 if path and not declared and os.path.normcase(path) in ours:
-                    omitted.add(f"{shown} (one of this audit's own files)")
+                    omitted.add((shown, "one of this audit's own files"))
                     left_out = None
                 elif path:
                     queue.append((path, document))
@@ -234,7 +242,7 @@ def files(page, ours=()):
             if declared and reason == _MISSING:
                 found[shown] = None
             if declared or reason == _LINKED or reason == _OUTSIDE and _ESCAPE.fullmatch(shown):
-                omitted.add(f"{shown} ({reason})")
+                omitted.add((shown, reason))
 
     while queue:
         path, document = queue.pop()
@@ -247,7 +255,7 @@ def files(page, ours=()):
             if data is None:
                 if path == page:
                     raise ValueError(f"The page is larger than {HTML_LIMIT // 1024 ** 2} MiB.")
-                omitted.add(f"{name} ({_LARGE})")
+                omitted.add((name, _LARGE))
             else:
                 left -= len(data)
                 found[name] = sha256(data).hexdigest()
@@ -274,9 +282,10 @@ def files(page, ours=()):
         for hint in dict.fromkeys(_names(text) + _css(text)):
             follow(dict.fromkeys(bases), hint, document, False)
     own = found.pop(page.name)
-    linked = sorted(found.items())
+    linked, omitted = sorted(found.items()), sorted(omitted)
     return dict(hash=digest([own, linked]), files=[page.name, *(name for name, value in linked if value)],
-                not_covered=sorted(omitted), caveats=list(dict.fromkeys(caveats)),
+                not_covered=[f"{name} ({reason})" for name, reason in omitted],
+                missing=[name for name, reason in omitted if reason == _MISSING], caveats=list(dict.fromkeys(caveats)),
                 contents={name: data for name, data in contents.items() if data is not None})
 
 
@@ -328,12 +337,15 @@ def _mapping(value, label, allowed):
 
 
 class _Records(UniqueLoader):
-    """In plain text YAML drops everything from a # that follows a space. In a record that is lost evidence."""
+    """In plain text YAML drops everything from a # that follows a space. In a record or a reason that is lost evidence."""
     _DROPPED = re.compile(r"[ \t]+#|[ \t]*\n([ \t]+)#")
 
     def construct_mapping(self, node, deep=False):
-        for key, value in node.value:
-            if key.value not in ("where", "observed", "method") or getattr(value, "style", "") is not None:
+        texts = [pair for pair in node.value if pair[0].value in ("where", "observed", "method")]
+        texts += (pair for key, value in node.value if key.value == "absent" and isinstance(value, yaml.MappingNode)
+                  for pair in value.value)
+        for key, value in texts:
+            if getattr(value, "style", "") is not None:
                 continue
             end = value.end_mark
             dropped = self._DROPPED.match(end.buffer, end.pointer)
@@ -356,6 +368,9 @@ def read(path, number, known, features):
         document = load_yaml(Path(path), _Records)
     except (OSError, UnicodeDecodeError):
         raise ValueError(f"Could not read evidence file {number}. Use an existing local UTF-8 YAML file.") from None
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{Path(path).name} {near(exc)}. Put double quotes around each text, or single quotes if it has a "
+                         "double quote or a backslash in it.") from None
     label = Path(path).name
     document = _mapping(document, label, ("version", "made_by", "checked_by", "absent", "records"))
     stamp = _mapping(document.get("version"), f"{label}: version", tuple(_CHANGED))
@@ -385,6 +400,10 @@ def read(path, number, known, features):
     return entry
 
 
+def _makers(sources):
+    return set().union(*(_people(source["made_by"]) for source in sources))
+
+
 def _doubts(source, current, makers):
     """Reasons that nothing in this file can count in the design's favour."""
     stamp = source["version"]
@@ -399,11 +418,18 @@ def _doubts(source, current, makers):
         yield f"{short(source['checked_by'])!r} is also named as the maker"
 
 
+def _outdated(source, current):
+    """Is a failure in this file about an earlier page? Changing only the brief doesn't fix a page, and nor does leaving
+    the version out."""
+    stamp = {key: source["version"][key] for key in ("page", "rules")}
+    return all(stamp.values()) and any(value != current[key] for key, value in stamp.items())
+
+
 def audit(active, questions, looks, book, wording, current, measured, sources, methods):
     """Give every active rule one status. `active`, `questions` and `looks` come from the brief, `book` holds every rule,
     `wording` is all the rulebook's prose, `measured` is the page checker's report, `sources` come from read()
     and `methods` maps rules to check IDs."""
-    makers = set().union(*(_people(source["made_by"]) for source in sources))
+    makers = _makers(sources)
     judged = [(source, list(_doubts(source, current, makers))) for source in sources]
     rules, asked = {row["id"]: row for row in book}, {row["name"]: row for row in questions}
     said, claims, copied = defaultdict(set), {}, set()
@@ -442,10 +468,7 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
     for finding in measured["findings"]:
         found[finding["rule"]].append(finding)
     for source, doubts in judged:
-        # Changing only the brief doesn't fix a page, so it doesn't make a failure an old one.
-        # Nor does leaving the version out.
-        stamp = {key: source["version"][key] for key in ("page", "rules")}
-        earlier = all(stamp.values()) and any(value != current[key] for key, value in stamp.items())
+        earlier = _outdated(source, current)
         for record in source["records"]:
             rid, result = record["rule"], record["result"]
             if not result and not _words(record["observed"]):
@@ -521,27 +544,66 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
                 measured=tally(measured), names=measured.get("names", {}), scope=measured["scope"], limit=LIMIT)
 
 
+def step(report, sources, current):
+    """Say what to do about this verdict, and whether that takes a new evidence file. None means there is nothing to run."""
+    if report["verdict"] == "verified":
+        return [LIMIT, "It doesn't mean that the design is safe or meets a standard. If the page, the brief or the rules change, "
+                "it has to be checked again."], None
+    broken = [row for row in (*report["rules"], *report["outside_failures"]) if row["status"] == "failed" and row["level"] == "must"]
+    if any(finding["status"] == "FAIL" for row in broken for finding in row["findings"]) or any(
+            record["result"] == "fail" and not record["earlier_version"] for row in broken for record in row["records"]):
+        return ["Next: fix what failed. The fixed page needs a new evidence file, filled in by someone who didn't fix it. "
+                "After the fix, run:"], True
+    # A maker's file can't count, however much more they add to it.
+    makers = _makers(sources)
+    usable = [source for source in sources if source["version"] == current and not _people(source["checked_by"]) & makers]
+    if not usable:
+        return ["Next: no evidence counts for this version of the page yet. Start a file for it:"], True
+    rules = {row["id"] for row in report["rules"] if row["level"] == "must" and row["status"] == "unverified"}
+    rules.update(row["id"] for row in broken)
+    # A yes in the brief adds rules that no file has a record for.
+    if new := len(rules.difference(record["rule"] for source in usable for record in source["records"])):
+        return [f"Next: {new} required rule{'s have' if new != 1 else ' has'} no record yet. Start another file, and fill in "
+                "only what is still open:"], True
+    questions = sum(row["absent"] is None for row in report["questions"])
+    left = [f"{count} {noun}{'s' * (count != 1)}" for count, noun in ((len(rules), "required rule"), (questions, "question")) if count]
+    stands = " What failed on an earlier version counts until someone checks it again." if broken else ""
+    return [f"Next: settle what is still open in {usable[-1]['name']} ({', '.join(left)}).{stands} Then run this again:"], False
+
+
 # What `check` has to sample before silence about a rule says anything. `looks` counts it for the rules of claimed looks.
-_SAMPLES = {"color-contrast": "text_runs", "type-user-scaling": "text_runs", "type-language": "text_runs",
-            "state-orientation": "text_runs", "state-target-size": "targets", "state-label-in-name": "targets",
-            "state-focus-order": "targets"}
+_SAMPLES = dict.fromkeys(("color-contrast", "type-user-scaling", "type-language", "state-orientation", "shape-text-alternatives",
+                          "state-semantic-structure", "state-bypass-blocks", "time-limits", "color-not-alone",
+                          "state-platform-conventions"), "text_runs")
+_SAMPLES |= dict.fromkeys(("state-target-size", "state-label-in-name", "state-focus-order", "state-accessible-names",
+                           "state-link-purpose", "state-forms"), "targets")
+
+
+def kinds(findings):
+    """Sort findings as the headline counts them. Nobody has tried the keyboard yet, so that is nothing to review."""
+    groups = {"failed": [], "to review": [], "not measured": []}
+    for row in findings:
+        if row.get("reason") or row["status"] == "UNKNOWN":
+            groups["not measured"].append(row)
+        elif row["rule"] != "state-focus-visible":
+            groups["failed" if row["status"] == "FAIL" else "to review"].append(row)
+    return groups
 
 
 def tally(measured):
     """Count the elements that failed, need review or weren't measured, as the Audit page does. A fault of the whole page counts once."""
-    found, missed = {"FAIL": set(), "REVIEW": set()}, Counter()
-    for row in measured["findings"]:
-        places = [where.partition(" [childNodes[")[0] for where in row.get("places") or [row["where"]]]
-        if reason := row.get("reason"):
-            missed[reason] += row.get("count", len(places)) if reason == "styles" else len(places)
-        # Nobody has tried the keyboard yet, so there is nothing to review.
-        elif row["status"] in found and row["rule"] != "state-focus-visible":
+    found = {}
+    for kind, rows in kinds(measured["findings"]).items():
+        found[kind] = set()
+        for row in rows:
+            # A note about the whole page says nothing about how many of its elements were missed.
+            if row.get("reason") and row["where"] == "document":
+                continue
+            places = [where.partition(" [childNodes[")[0] for where in row.get("places") or [row["where"]]]
             colours = row.get("foreground"), *row.get("background", ())
-            found[row["status"]] |= {(row["rule"], row["observed"], colours, place) for place in (["page"] if "overflow_px" in row else places)}
-    counts = measured["counts"]
-    return {"failed": len(found["FAIL"]), "to review": len(found["REVIEW"]),
-            "not measured": counts.get("text_unmeasured", 0) + counts.get("targets_unmeasured", 0) + missed["field"]
-            + (missed["styles"] or missed["target"])}
+            found[kind] |= {(row["rule"], row.get("reason") or row["observed"], row.get("scheme"), colours, place)
+                            for place in (["page"] if "overflow_px" in row else places)}
+    return {kind: len(rows) for kind, rows in found.items()}
 
 
 def _measured(rid, findings, counts):
@@ -554,37 +616,99 @@ def _measured(rid, findings, counts):
 
 
 # --------------------------------------------------------------------- output
-def template(current, active, questions, looks, methods):
-    """Write a blank evidence file. Everything that would count is left for the checker to fill in."""
-    def comment(text, indent=""):
+def _earlier(sources, current):
+    """What these files already say about each question and rule, in lines for whoever checks next.
+    Also which rules have a failure that still stands, and which are settled by a file that counts."""
+    said, failed, stands, settled, makers = defaultdict(list), set(), set(), set(), _makers(sources)
+    for source in sources:
+        outdated, counts = _outdated(source, current), not any(_doubts(source, current, makers))
+        which = "this" if source["version"] == current else "an earlier" if all(source["version"].values()) else "an unnamed"
+        who = f"On {which} version, {short(source['checked_by'], 120) or 'someone unnamed'}"
+        holds = [] if counts else ["Check that it still holds."]
+        for name, reason in source["absent"].items():
+            if _words(reason):
+                said[name] += [f"{who} wrote: {short(reason, 1000)}", *holds]
+        for record in source["records"]:
+            rid, result, observed = record["rule"], record["result"], record["observed"]
+            if not result and not _words(observed):
+                continue
+            what = {"pass": "a pass", "fail": "a failure", "": "a note without a result"}.get(result, result)
+            text = [f"{who} recorded {what} at {short(record['where']) or 'an unnamed place'}: "
+                    f"{short(observed, 1000) or 'no detail given'}", *([f"Method: {short(record['method'])}"] if record["method"] else [])]
+            if result == "fail":
+                (failed if outdated else stands).add(rid)
+                said[rid][:0] = [*text, *["Check whether it is fixed."] * outdated]
+            else:
+                said[rid] += [*text, *holds]
+                if result and counts:
+                    settled.add(rid)
+    return said, (failed - settled) | stands, settled - stands
+
+
+def template(current, active, questions, looks, methods, book, implied, unclaimed, sources):
+    """Write a blank evidence file, and count its records. Everything that would count is left for the checker to fill in.
+
+    What earlier files say is only a comment, because someone has to look at this version again."""
+    def comment(text, indent="  "):
+        text = "".join(c if c.isprintable() else " " for c in text)
         return wrap(" ".join(text.split()), 100, initial_indent=indent + "# ", subsequent_indent=indent + "#   ",
                     break_long_words=False, break_on_hyphens=False)
 
+    said, failed, answered = _earlier(sources, current)
+
+    def before(name):
+        return [line for text in said.get(name, ()) for line in comment(text)]
+
     lines = ["# Evidence for one version of one page. A blank result means not checked yet.",
+             "# Above each record are the rule, what it takes to pass and how to test it.",
              "# Record what you saw, where and how, so someone else can repeat it.",
+             "# Write inside the double quotes. If your text has a double quote or a backslash in it, put",
+             "#   single quotes around it instead.",
              "# Records are ordered by kind of harm. Start with what could do most harm on this page.",
              "# To check another recommended rule, copy a record and change its ID.",
              "version:", *(f'  {key}: "{value}"' for key, value in current.items()),
              "made_by:      # whoever made or last changed the design; separate several names with commas",
              "checked_by:   # someone else",
-             "absent:       # uncomment only what the design really doesn't have, and say how you know, each in its own words"]
+             "", *comment("The brief switched these on without asking. If one of them is wrong, record its rules as "
+                          "not-applicable and say how you know.", "")]
+    for name, line in implied.items():
+        refs = [row["id"] for row in active if row["scope"] == scope_label(name) and row["level"] == "must"]
+        lines += comment(f"{name}, by `{line}`: {QUESTIONS[name]} Its rules: {', '.join(refs)}", "")
+    lines += ["", "# For each thing that the design doesn't have, say how you know, each in its own words.",
+              "# Leave a don't know blank. Leave a yes blank too, and add it to `features` in the brief.", "absent:"]
     for row in questions:
-        lines += comment(f"{row['name']}: {row['question']}", "  ")
-    lines += ["records:       # result: pass, fail or not-applicable; where: a CSS selector or page"]
-    rules = {row["id"]: row for row in active}
+        lines += [*comment(row["question"]), *before(row["name"]), f'  {row["name"]}: ""']
+    if unclaimed:
+        lines += ["", *comment("These are looks. Leave them blank, unless the audit says that the page measures as one that "
+                               "you don't claim. Then say why not.")]
+        for name in unclaimed:
+            lines += [*before(name), f'  {name}: ""']
+    lines += ["", "records:       # result: pass, fail or not-applicable; where: a CSS selector or page"]
+    rules = {row["id"]: row for row in book}
     # A look's tests are asked for at any level: most claims rest on a `should`.
     claimed = [(look, [look["claim"], *look["rules"]]) for look in looks]
     grouped = {rid for _, refs in claimed for rid in refs}
-    groups = [([], [rid for rid, row in rules.items() if row["level"] == "must" and rid not in grouped]),
-              *(([f"Look: {look['name']}. {look['means']}", "The first record tests the claim."], refs) for look, refs in claimed)]
-    for heading, refs in groups:
-        lines += ["", *(line for text in heading for line in comment(text, "  "))] if heading else []
+    required = [row["id"] for row in active if row["level"] == "must" and row["id"] not in grouped]
+    others = [rid for rid in said if rid in rules and rid not in grouped.union(required)]
+    done = [rid for rid in (*required, *others) if rid in answered]
+    groups = [(["These failed before, so check them first."], [rid for rid in (*required, *others) if rid in failed]),
+              (["The other required rules."] if failed else [], [rid for rid in required if rid not in failed | answered]),
+              *(([f"Look: {look['name']}. {look['means']}"
+                  + (f" The brief claims it with `{look['set_by'].replace(':', ': ')}`." if look["set_by"] else ""),
+                  "The first record tests the claim."], refs) for look, refs in claimed),
+              (["Not required, but checked before."], [rid for rid in others if rid not in failed | answered]),
+              (["Already answered for this version. Skip these, unless the audit didn't count an answer or you saw something else."], done)]
+    # A look's records stay together, so one failure brings them all forward.
+    for heading, refs in sorted(groups, key=lambda group: failed.isdisjoint(group[1])):
+        lines += ["", *(line for text in heading for line in comment(text))] if heading and refs else []
         for row in map(rules.get, refs):
-            lines += ["", *comment(row["title"], "  "), *comment(row["test"], "  "), f"  - rule: {row['id']}",
-                      "    result:", '    where: ""', '    observed: ""', '    method: ""']
+            lines += ["", *comment(row["title"]), *comment(f"To pass: {row['requirement']}"), *comment(row["test"]),
+                      *before(row["id"]), f"  - rule: {row['id']}", "    result:", '    where: ""', '    observed: ""', '    method: ""']
             if methods[row["id"]] == "user-test":
                 lines.append("    people:   # a pass needs people: how many took part")
-    return "\n".join(lines) + "\n"
+    must = sum(row["level"] == "must" for row in active)
+    return "\n".join(lines) + "\n", dict(blank=len(required) + len(grouped) + len(others), required=must, checked_before=len(others),
+                                         earlier=len(said), answered=len(done))
 
 
 def short(text, limit=300):
@@ -596,11 +720,50 @@ def listed(names, limit=10):
     return ", ".join(short(name, 120) for name in names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
+def lost(missing):
+    """Name the files that aren't there, by what visitors may notice."""
+    groups = defaultdict(list)
+    for name in missing:
+        groups[_LOST.get(os.path.splitext(name)[1].lower())].append(name)
+    for harm, names in groups.items():
+        yield f"Missing beside the page: {listed(names)}." + (f" Visitors may {harm}." if harm else "")
+
+
+def switched(implied):
+    """Name what a brief switched on without being asked, and by which of its lines."""
+    lines = defaultdict(list)
+    for name, line in implied.items():
+        lines[line].append(name)
+    return "; ".join(f"{', '.join(names)} ({line})" for line, names in lines.items())
+
+
+def elements(wheres):
+    """The first of the places in each element, which can hold several pieces of text."""
+    first = {}
+    for where in wheres:
+        first.setdefault(where.partition(" [childNodes[")[0], where)
+    return list(first.values())
+
+
 def places(wheres, names, limit):
     """Name elements by what their author would look for, and count those that share a name. Return the rest as a number."""
     counted = Counter(names.get(where, where.partition(" [childNodes[")[0]) for where in wheres)
     first = list(counted.items())[:limit]
     return [name + (f" × {count}" if count > 1 else "") for name, count in first], len(wheres) - sum(count for _, count in first)
+
+
+def located(wheres, names):
+    shown, more = places(elements(wheres), names, 3)
+    return ", ".join(shown) + (f" and {more} more" if more else "")
+
+
+def seen(findings, names):
+    """One line for each thing measured, however many places share it."""
+    alike = defaultdict(list)
+    for finding in findings:
+        alike[finding["observed"], finding["expected"]] += finding.get("places") or [finding["where"]]
+    for (observed, expected), wheres in alike.items():
+        yield f"    Measured {short(observed)}; expected {expected}. At {located(wheres, names)}"
 
 
 def _tally(counts):
@@ -609,13 +772,7 @@ def _tally(counts):
 
 def _failure(row, names):
     yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
-    alike = defaultdict(list)
-    for finding in row["findings"]:
-        if finding["status"] == "FAIL":
-            alike[finding["observed"], finding["expected"]] += finding.get("places") or [finding["where"]]
-    for (observed, expected), wheres in alike.items():
-        shown, more = places(wheres, names, 3)
-        yield f"    Measured {short(observed)}; expected {expected}. At {', '.join(shown)}" + (f" and {more} more" if more else "")
+    yield from seen((finding for finding in row["findings"] if finding["status"] == "FAIL"), names)
     for record in row["records"]:
         if record["result"] == "fail":
             note = " (recorded on an earlier version)" if record["earlier_version"] else ""
@@ -634,17 +791,21 @@ def lines(report):
     yield f"Files covered: {listed(report['files'])}"
     if report["not_covered"]:
         yield f"Not covered by any evidence: {listed(report['not_covered'])}"
+    yield from lost(report["missing"])
     for source in report["sources"]:
         yield (f"Evidence: {source['name']}, made by {short(source['made_by']) or '(blank)'}, "
                f"checked by {short(source['checked_by']) or '(blank)'}")
     if not report["sources"]:
         yield "Evidence: none"
-    yield f"Measured by `check`: {_tally(measured)}"
+    yield f"Measured by `check`: {_tally(measured)}" + (". For the reasons and remedies, run:" if any(measured.values()) else "")
+    if any(measured.values()):
+        yield report["check"]
     yield f"Scope: {report['scope']}"
     if report["caveats"]:
         yield f"Visitors may see something else. The page has: {', '.join(report['caveats'])}."
     for look in report["looks"]:
         yield f"Look: {look['name']}, claim {look['status']} ({look['claim']})"
+    yield f"Switched on by the brief: {switched(report['implied'])}"
     # A look that isn't claimed leaves nothing out.
     if off := [f"{row['scope']} ({row['rules']} rule{'s' * (row['rules'] != 1)})" for row in report["outside"] if not row["scope"].startswith("Look: ")]:
         yield "Switched off by the brief: " + "; ".join(off)
@@ -704,4 +865,3 @@ def lines(report):
 
     yield ""
     yield f"Recommended rules, which don't change the verdict: {_tally(report['counts']['should'])}."
-    yield report["limit"]

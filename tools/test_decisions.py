@@ -4,7 +4,8 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-from decisions import context_from, load_decisions, load_looks, select
+import build
+from decisions import QUESTIONS, TASKS, blank_brief, context_from, implied, load_brief, load_decisions, load_looks, select
 
 
 EDITOR = dict(platform="desktop", product="node-editor", density="high", input=["mouse", "keyboard"],
@@ -203,6 +204,22 @@ class SelectionTests(unittest.TestCase):
             statuses = self.statuses(input=inputs)
             self.assertEqual((statuses["pointer"], statuses["keyboard"]), ("active", "active"))
 
+    def test_a_blank_brief_says_what_each_choice_switches_on(self):
+        _, _, _, evidence, _, rules = build.catalog("default")
+        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+        text = blank_brief(decisions, load_looks(build.GRAPH / "looks.yaml", decisions, evidence))
+        for product, tasks in TASKS.items():
+            for task in tasks:
+                with self.subTest(product=product, task=task):
+                    context = context_from({"context": EDITOR | dict(product=product, task=task)}, decisions)
+                    on = {d.get("when") for d in select(context, decisions) if d["status"] == "active"} & QUESTIONS.keys()
+                    self.assertEqual(implied(context).keys(), on)
+                    for name, line in implied(context).items():
+                        self.assertRegex(text, rf"#   {product}: .*Switches on .*\b{name}\b" if line.startswith("product")
+                                         else rf"\b{task} also switches on {name}\b")
+        self.assertRegex(text, r"density: .*\bhigh also claims the dense look\n")
+        self.assertRegex(text, r"theme: .*\bdark also claims the dark look\n")
+
     def test_graph_adds_only_graph_scope_without_changing_the_product_task(self):
         for product in ("dashboard", "reader", "form"):
             with self.subTest(product=product):
@@ -255,3 +272,22 @@ class SelectionTests(unittest.TestCase):
                     self.context(**{key: value})
         with self.assertRaisesRegex(ValueError, "task"):
             self.context(product="form", task="find")
+
+    def test_one_message_names_every_blank_field_with_its_choices_and_every_wrong_one(self):
+        half = dict(product="shop", theme="dark", density="", input=[], look="glass", features=["telepathy"], colour="blue")
+        with self.assertRaises(ValueError) as error:
+            context_from({"context": half}, self.decisions)
+        for part in ("platform (desktop or mobile), density (high or regular), audience (professional, general or beginner), "
+                     "input (one or more of mouse, touch, pen, keyboard)", "node-editor, form, reader, dashboard, got 'shop'",
+                     "unknown field 'colour'", "got 'telepathy'", "context.look: expected a list"):
+            self.assertIn(part, str(error.exception))
+        self.assertNotIn("theme", str(error.exception))
+        with self.assertRaisesRegex(ValueError, r"needs platform \(.*theme \(dark or light\), input \("):
+            context_from({"context": None}, self.decisions)
+
+    def test_a_field_left_blank_in_the_file_counts_as_left_out(self):
+        with TemporaryDirectory() as folder:
+            brief = Path(folder) / "brief.yaml"
+            brief.write_text(yaml.safe_dump({"context": EDITOR | dict.fromkeys(("style", "features", "look", "task", "goal", "row_limit_px"))}),
+                             encoding="utf-8")
+            self.assertEqual(load_brief(brief), {"context": EDITOR})

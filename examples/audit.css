@@ -26,8 +26,8 @@ main > section:not(.start) { border-top: 1px solid var(--site-line); padding-blo
 #progress:not(:empty) { margin-top: 16px; }
 
 .field { display: grid; gap: 8px; }
-.field label, .error, #detour, #unmeasured, #compare td:last-child { font-weight: 700; }
-.field :is(input, select, textarea) { width: 100%; min-width: 0; }
+.field label, .error, #detour, #unmeasured { font-weight: 700; }
+.field :is(input, textarea) { width: 100%; min-width: 0; }
 .field textarea { resize: vertical; }
 #source-html { font: 400 var(--size-small)/1.5 var(--site-mono); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
@@ -40,23 +40,24 @@ input[type="file"]::file-selector-button { margin-inline-end: 12px; }
 
 /* Findings are rows. The reading selects, the title leads to the rule. */
 #results h2 ~ p:not(:empty) { margin-top: 12px; }
-.findings > :is(h3, h4):not(.rule) { margin-top: 32px; }
-.findings > :is(h3, h4):not(.rule) + ul { margin-top: 8px; }
-.findings ul + .rule { margin-top: 12px; }
-.findings .rule a { padding-block: 8px; }
-.findings .rule + .site-note { margin-bottom: 8px; }
-.findings li {
+#results h2 ~ a { margin-top: 20px; }
+#findings h3 { margin-top: 32px; }
+#findings h3 + ul { margin-top: 8px; }
+#findings ul + h4 { margin-top: 12px; }
+#findings h4 a { padding-block: 8px; }
+#findings h4 + .site-note { margin-bottom: 8px; }
+#findings li {
   display: grid;
   grid-template-columns: 6rem minmax(0, 1fr);
   gap: 0 12px;
   padding-block: 8px;
   border-top: 1px solid var(--site-line);
 }
-.findings li.site-note { display: block; }
-.findings li:has([aria-pressed]) { cursor: pointer; }
-.findings button.reading strong { text-decoration: underline 1px; text-underline-offset: .25em; }
-.findings li:has([aria-pressed="true"]) { background: var(--site-tint); box-shadow: -8px 0 var(--site-tint), -11px 0 var(--site-bad), 8px 0 var(--site-tint); }
-.findings li > div { min-width: 0; padding-block: 4px; }
+#findings li.site-note { display: block; }
+#findings li:has([aria-pressed]) { cursor: pointer; }
+#findings button.reading strong { text-decoration: underline 1px; text-underline-offset: .25em; }
+#findings li:has([aria-pressed="true"]) { background: var(--site-tint); box-shadow: -8px 0 var(--site-tint), -11px 0 var(--site-bad), 8px 0 var(--site-tint); }
+#findings li > div { min-width: 0; padding-block: 4px; }
 .reading {
   display: flex;
   flex-direction: column;
@@ -103,32 +104,9 @@ input[type="file"]::file-selector-button { margin-inline-end: 12px; }
 .preview figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .preview figcaption > span { margin-inline-end: auto; }
 
-#copy .split p { max-width: 56ch; }
-#make-copy { margin-top: 20px; }
-#copy > .split { margin-bottom: 40px; }
-#copy-result { scroll-margin-top: 24px; }
-#compare { width: 100%; margin-block: 16px; border-collapse: collapse; }
-#compare :is(th, td) { padding: 8px 0; border-bottom: 1px solid var(--site-line); font-weight: 400; text-align: start; }
-#compare :is(th, td) + :is(th, td) { padding-inline-start: 12px; }
-#compare :is(td:nth-child(2), thead th) { white-space: nowrap; }
-#compare thead { color: var(--site-muted); font-size: var(--size-small); }
-#compare + .site-note { margin-bottom: 20px; }
-:is(#caveats, #changes ul) { padding-inline-start: 20px; list-style: disc; }
-#caveats { margin-top: 20px; }
-
-main details { border-top: 1px solid var(--site-line); }
-#changes ul { padding-bottom: 20px; max-width: 72ch; }
-#edit { display: grid; gap: 20px; padding-block: 8px 24px; }
-#edit > button { justify-self: start; }
-.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: 20px 24px; }
-#details { margin-bottom: 40px; }
-#details .split { padding-block: 16px 40px; }
-#details h3 + .site-note { margin-top: 8px; }
-#download-blueprint { margin-top: 16px; }
-#block-metrics { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; margin-top: 20px; }
-#block-metrics dt { color: var(--site-muted); }
-
-#agents-title + p { margin-top: 12px; }
+#full-audit h2 + p { margin-top: 12px; }
+/* A link in a sentence: a large target that doesn't push the lines or words apart. */
+main p > a { display: inline-block; min-width: 0; min-height: 0; padding: 10px 16px; margin: -10px -16px; }
 .command { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 28px; }
 .command h3 { order: -2; margin-inline-end: auto; }
 .command span { order: -1; }
@@ -149,7 +127,7 @@ main details { border-top: 1px solid var(--site-line); }
   .start { padding-block: 16px 40px; }
   .start > div > * + * { margin-top: 12px; }
   main > section:not(.start) { padding-block: 32px 40px; }
-  .findings li { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  #findings li { grid-template-columns: 5.5rem minmax(0, 1fr); }
 }
 /* On a phone the picture is docked below the list, so that choosing a finding doesn't leave it. */
 @media (max-width: 760px) and (min-height: 26rem) {
@@ -169,9 +147,9 @@ main details { border-top: 1px solid var(--site-line); }
   .command pre { outline: 1px solid CanvasText; }
   .choice label:has(:focus-visible) { outline-color: Highlight; }
   #audit[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
-  .findings li:has([aria-pressed="true"]) { outline: 2px solid Highlight; }
+  #findings li:has([aria-pressed="true"]) { outline: 2px solid Highlight; }
   .sheet, .swatch { forced-color-adjust: none; }
 }
 @media print {
-  #source, .preview, #copy, #details, .command button { display: none; }
+  #source, .preview, .command button { display: none; }
 }

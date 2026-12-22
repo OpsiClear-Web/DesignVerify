@@ -153,7 +153,7 @@ class RecheckTests(unittest.TestCase):
     """findings.js judges in Chrome. Python has to notice any answer that its samples don't support."""
     def setUp(self):
         run = dict(x=0, y=0, w=50, h=20, background=["#ffffff"], text_px=16, weight=400)
-        box = dict(x=0, y=0, h=20, hit=True, square=None, sentence=False)
+        box = dict(x=0, y=0, h=20, hit=True, square=None, sentence=False, picture=False)
         screen = dict(runs=[run | dict(id="faint", foreground="#777777"), run | dict(id="dot", foreground="#999999", review="symbol"),
                             run | dict(id="clear", foreground="#767676")],
                       targets=[box | dict(where="small", w=20), box | dict(where="wide", w=24, h=24)], missing=[],
@@ -329,6 +329,122 @@ DOUBTFUL = {
     "a stylesheet that another host adds": ("<style>@import 'https://example.org/a.css'</style><p style='{}'>Text</p>", "stylesheet is missing"),
 }
 
+# Faults in the markup, by the code that their finding carries.
+FAULTS = {
+    "button-name": ["<button></button>", "<button><svg aria-hidden=true><title>Close</title></svg></button>",
+        "<button><span aria-hidden=true>×</span></button>", "<button><img src=x.png alt=''></button>", "<button aria-label=' '></button>",
+        "<button aria-labelledby=gone></button>", "<button disabled></button>",
+        "<style>i::before {content:'\\f00d'}</style><button><i></i></button>", "<details open><summary></summary>Text</details>"],
+    "input-button-name": ["<input type=button>", "<input type=submit value=''>"],
+    "input-image-alt": ["<input type=image src=go.png>"],
+    "link-name": ["<a href=/x></a>", "<a href=/x><img src=x.png alt=''></a>", "<a href=/x><svg></svg></a>"],
+    "aria-command-name": ["<span role=link tabindex=0></span>", "<div role=button tabindex=0></div>",
+        "<div role=menu><div role=menuitem></div></div>"],
+    "aria-required-attr": ["<div role=checkbox tabindex=0>Milk</div>", "<div role=slider tabindex=0 aria-label=Volume></div>",
+        "<div role=switch tabindex=0>On</div>", "<div role=heading>Title</div>"],
+    "aria-hidden-focus": ["<div aria-hidden=true><a href=/x>Go</a></div>", "<button aria-hidden=true>Go</button>",
+        "<div aria-hidden=true><div tabindex=0>Go</div></div>"],
+    "aria-roles": ["<div role=buton>Go</div>", "<div role=widget>Go</div>"],
+    "aria-valid-attr": ["<p aria-lable=Go>Go</p>"],
+    "duplicate-id-aria": ["<label for=a>Name</label><input id=a><input id=a aria-label=Two>",
+        "<p id=b>One</p><p id=b>Two</p><input aria-label=x aria-describedby=b>"],
+    "label": ["<input>", "<textarea></textarea>", "Name <input type=text>", "<label><input type=checkbox></label>",
+        "<label for=other>Name</label><input id=a>", "<input type=password>"],
+    "select-name": ["<select><option>One</select>"],
+    "aria-input-field-name": ["<div role=textbox contenteditable tabindex=0></div>",
+        "<div role=listbox tabindex=0><div role=option>One</div></div>", "<div role=slider aria-valuenow=1 tabindex=0></div>"],
+    "aria-toggle-field-name": ["<div role=checkbox aria-checked=true tabindex=0></div>",
+        "<div role=radio aria-checked=true tabindex=0></div>"],
+    "placeholder-only": ["<input placeholder=Email>", "<textarea placeholder=Note></textarea>",
+        "<form role=search><input placeholder=Search></form>"],
+    "image-alt": ["<img src=x.png>", "<img src=x.png width=40 height=40>",
+        "<div role=img style='width:9px;height:9px;background:red'></div>", "<a href=/x>Home <img src=x.png></a>"],
+    "svg-img-alt": ["<svg role=img width=9 height=9><path d='M0 0h9v9z'/></svg>"],
+    "object-alt": ["<object data=x.svg width=9 height=9></object>"],
+    "video-caption": ["<video src=x.mp4></video>", "<video controls><source src=x.mp4><track kind=chapters src=c.vtt></video>"],
+    "frame-title": ["<iframe src=about:blank></iframe>", "<iframe srcdoc='<title>Map</title>Map'></iframe>"],
+    "list": ["<ul><div>One</div></ul>", "<ul><li>One<li>Two</li><a href=/x>Three</a></ul>", "<ol>Loose<li>One</ol>",
+        "<ul><li>One</li><ul><li>Two</ul></ul>"],
+    "listitem": ["<div><li>One</div>", "<section><div><li>One</div></section>"],
+    "definition-list": ["<dl><p>Loose</p><dt>A<dd>B</dl>", "<dl><p>Only words</p></dl>"],
+    "dlitem": ["<div><dt>A</dt><dd>B</dd></div>"],
+    "td-headers-attr": ["<table><tr><th id=a>A<tr><td headers=b>1</table>",
+        "<p id=c>x</p><table><tr><th id=a>A<tr><td headers='a c'>1</table>"],
+    "heading-order": ["<h1>One</h1><h3>Three</h3>", "<h2>Two</h2><h5>Five</h5>"],
+    "no-heading": ["<p>" + "word " * 120],
+    "link-text": ["<a href=/x>Click here</a>", "<p>For prices, see <a href=/x>here</a>.</p>", "<a href=/x>https://example.org/a/b</a>",
+        "<a href=/x>Read more…</a>"],
+    "broken-fragment": ["<a href=/x>Home</a><a href=#gone>Part two</a>", "<a href=/x>Home</a><a href=#gone>Skip the table</a>"],
+    "skip-link": ["<a href=#main>Skip to content</a><a href=/x>Home</a><main id=content>Text</main>",
+        "<style>.s {position:absolute;left:-999px}</style><a class=s href=#main>Zum Inhalt</a><a href=/x>Home</a>"],
+    "meta-refresh": ["<meta http-equiv=refresh content=300><p>Text</p>", "<meta http-equiv=Refresh content='30; url=/next'><p>Text</p>"],
+    "link-in-text-block": [
+        "<style>a {text-decoration:none;color:#333}</style><p style='color:#000'>Read the long guide <a href=/x>before</a> you start.</p>",
+        "<style>a {text-decoration:none;color:#333}</style><p style='color:#000'>Read the long <i style='font-style:normal'><a href=/x>guide</a></i> before you start.</p>"],
+    "accesskeys": ["<button accesskey=s>Save</button><button accesskey=S>Send</button>"],
+    "paste-preventing-inputs": ["<label>Card <input onpaste='return false'></label>",
+        "<label>Card <input onpaste='event.preventDefault();'></label>",
+        "<form onpaste='return false;'><label>Card <input></label></form>"],
+    "tabindex": ["<button tabindex=3>Go</button>"],
+}
+# A script could still add what these lack.
+ABSENT = {
+    "button-name", "input-button-name", "input-image-alt", "link-name", "aria-command-name", "aria-required-attr", "aria-hidden-focus",
+    "label", "select-name", "aria-input-field-name", "aria-toggle-field-name", "placeholder-only", "image-alt", "svg-img-alt",
+    "object-alt", "frame-title", "skip-link"
+}
+# These need a person's judgement.
+DOUBTS = {
+    "duplicate-id-aria", "video-caption", "heading-order", "no-heading", "link-text", "broken-fragment", "tabindex"
+}
+# Near misses: nothing is wrong with these, or nobody can be sure.
+FINE = [
+    "<button>Close</button>", "<button aria-label=Close></button>", "<button title=Close></button>",
+    "<button><img src=x.png alt=Close></button>", "<button><svg><title>Close</title></svg></button>",
+    "<button aria-labelledby=t></button><p id=t>Close</p>", "<label for=b>Close</label><button id=b></button>",
+    "<style>button::before {content:'Close'}</style><button></button>", "<button hidden></button>", "<div inert><button></button></div>",
+    "<div aria-hidden=true><button tabindex=-1></button></div>", "<button style='display:none'></button>",
+    "<noscript><button></button><img src=x.png></noscript>", "<button><span style='display:none'>Close</span></button>",
+    "<input type=submit>", "<input type=reset>", "<input type=button value=Go>", "<input type=hidden>", "<input type=image alt=Go src=x>",
+    "<a name=part></a>", "<a id=part></a>", "<a href=/x><span aria-label=Home></span></a>",
+    "<a href=/x aria-hidden=true tabindex=-1></a>", "<div role=checkbox aria-checked=false tabindex=0>Milk</div>",
+    "<label><input type=checkbox role=switch>On</label>", "<h2 role=heading>Title</h2>", "<div role='doc-chapter'>x</div>",
+    "<div role='none presentation'>x</div>", "<p role={{role}}>x</p>", "<div role='text button' tabindex=0>x</div>", "<p aria-labeledby=t>x</p>",
+    "<p id=b>One</p><p id=b>Two</p>", "<label>Name <input></label>", "<label for=a>Name</label><input id=a>", "<input aria-label=Name>",
+    "<input title=Name>", "<span id=s>Name</span><input aria-labelledby=s placeholder=Ana>",
+    "<label for=a><img src=x alt=Name></label><input id=a>", "<div role=combobox aria-expanded=false><input aria-label=City></div>",
+    "<img src=x alt=''>", "<img src=x alt>", "<img src=x alt=Dog>", "<img src=x role=presentation>", "<img src=x title=Dog>",
+    "<img src=x width=1 height=1>", "<figure><img src=x><figcaption>Dog</figcaption></figure>", "<svg><path d='M0 0h9'/></svg>",
+    "<svg role=img aria-label=Dog></svg>", "<svg role=img><title>Dog</title></svg>", "<object data=x>Dog</object>",
+    "<video muted autoplay loop src=x></video>", "<video><track src=c.vtt></video>", "<iframe title=Map src=about:blank></iframe>",
+    "<iframe src=about:blank style='display:none'></iframe>", "<iframe src=about:blank width=1 height=1></iframe>",
+    "<iframe src=about:blank tabindex=-1></iframe>", "<ul><li>One</li><script></script><template></template></ul>",
+    "<ul><li>One</li><div></div></ul>", "<menu><li>One</menu>", "<ul role=tablist><li role=tab>One</li></ul>",
+    "<x-list><li>One</li></x-list>", "<div role=list><li>One</li></div>", "<ul role=menu><div>Head</div><li role=menuitem>One</li></ul>",
+    "<ul><li>One</li><x-more>More</x-more></ul>", "<dl><dt>A<dd>B</dl>", "<dl><div><dt>A<dd>B</div></dl>",
+    "<ul><li>One<ul><li>Two</ul></ul>", "<ul><li>One</li><div><li>Two</li></div></ul>", "<ul><div><div><li>One</li></div></div></ul>",
+    "<table><tr><th id=a>A<tr><td headers=a>1</table>", "<h1>A</h1><h2>B</h2><h3>C</h3><h1>D</h1>", "<h3>A</h3><h4>B</h4>",
+    "<h1>A</h1><h4 hidden>B</h4><h2>C</h2>", "<p>Short page</p>", "<a href=/x>Prices</a>",
+    "<a href=/x aria-label='More about prices'>More</a>", "<a href=/x>Here come the prices</a>", "<a href=#>Top</a><a href=#top>Top</a>",
+    "<a href=#p>Part</a><h2 id=p>Part</h2>", "<a href=#old>Old</a><a name=old></a>", "<a href=#%C3%A9t%C3%A9>Summer</a><p id=été>x</p>",
+    "<a href=#/route>Route</a><a href=#!/x>Route</a>", "<base href=https://example.org/><a href=#part>Part</a>",
+    "<a href=#menu role=button>Menu</a>", "<a href=#main>Skip to content</a><a href=/x>Home</a><main id=main>Text</main>",
+    "<meta http-equiv=refresh content=90000><p>Text</p>", "<noscript><meta http-equiv=refresh content=5></noscript><p>Text</p>",
+    "<style>a {text-decoration:none;color:#333}</style><p style='color:#000'>Read the long guide <u><a href=/x>before</a></u> you start.</p>",
+    "<p>Read the long guide <a href=/x>before</a> you start.</p>", "<img src=s.gif width=0 height=10>",
+    "<a href=/x aria-describedby=d>More</a><p id=d>Prices</p>", "<a href=/x>Link</a>",
+    "<style>a {text-decoration:none;color:#333}</style><p style='color:#000'><a href=/x>A long title</a> <em>by one of our own writers</em></p>",
+    "<style>a {text-decoration:none;color:#333}</style><p style='color:#000'>Read the long guide <b><a href=/x>before</a></b> you start.</p>",
+    "<style>a {text-decoration:none;color:#333}</style><p style='color:#000'>Read the long guide <a href=/x><u>before</u></a> you start.</p>",
+    "<style>a {text-decoration:none;color:#333;border-bottom:1px solid}</style><p style='color:#000'>Read the long guide <a href=/x>before</a> you start.</p>",
+    "<style>a {text-decoration:none;color:#333}</style><nav style='color:#000'><a href=/x>Guide</a> <a href=/y>Prices</a></nav>",
+    "<style>a {text-decoration:none;color:#06c}</style><p style='color:#000'>Read the long guide <a href=/x>before</a> you start.</p>",
+    "<style>a {text-decoration:none;color:inherit}</style><p style='color:#000'>Read the long guide <a href=/x>before</a> you start.</p>",
+    "<button accesskey=s>Save</button><button accesskey=s hidden>Send</button><button accesskey=n>New</button>",
+    "<label>Card <input onpaste='track(event)'></label>", "<label>Card <input onpaste='return false' readonly></label>",
+    "<button tabindex=0>Go</button><p tabindex=-1>x</p>"
+]
+
 
 # The command line and the Audit page run one engine, so they must agree on each of these.
 PAGES = {
@@ -369,9 +485,14 @@ PAGES = {
         '<div class="bar">Next train</div><div class="photo"></div><p>Text</p>'),
     "soft cards": page("html, .card {background:#e0e0e0} .card {width:200px;margin:40px;padding:20px;box-shadow:9px 9px 16px #bebebe,-9px -9px 16px #fff}",
                        '<div class="card">One</div><div class="card">Two</div><p>🚀 <span style="opacity:.5">Text</span></p>'),
+    "pictures in controls": page("", '<p>Text</p><a href="#"><img src=a.png></a><a href="#"><img src=a.png alt="Home" width=90 height=40></a><button><img src=a.png alt="Go"></button>'
+                                 '<input type=image src=a.png alt=Go><a href="#"><img src=a.png alt="" width=16 height=16> Home</a>'),
+    "a missing stylesheet": page("", "<link rel=stylesheet href=gone.css><p>Read the <a href='#'>guide</a>.</p><button></button>", "<title>T</title>"),
     "a label off centre": page("button {width:220px;height:44px;border:0;background:#eee;font:16px/20px Arial;padding:0 0 16px}",
                                "<button>Set baseline</button>"),
     "text that may be exempt": page("", "".join(body.format("color:#bbb") for body, why in DOUBTFUL.values() if "stylesheet" not in why)),
+    # A skip link has to come first.
+    "every fault in the markup": page("", FAULTS["skip-link"][0] + "".join(body for bodies in FAULTS.values() for body in bodies)),
     "colours in other spaces": page("", "".join(f"<p style='{css[3:-1]}'>Text</p>" for css, _ in SURE.values() if "(" in css and "::" not in css)),
     "a panel that scrolls": page(".panel {height:60px;overflow:auto} button {width:14px;height:14px;padding:0}",
                                  '<div class="panel"><p>Top</p><div style="height:2000px"></div><button aria-label="Delete">x</button></div>'),
@@ -380,8 +501,6 @@ PAGES = {
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
     # The Audit page renames such fields, and drops @counter-style and says so.
     "fields named after the sampler's own calls", "a familiar marker with new words")}
-# The Audit page's copy of a page drops `autocomplete`, so it says that this isn't checked.
-ONLY_ON_THE_COMMAND_LINE = {"state-forms"}
 # The usual visitor, and one with a phone and every setting that could change an answer.
 VISITORS = (dict(viewport=dict(width=1366, height=768)),
             dict(viewport=dict(width=390, height=844), device_scale_factor=3, has_touch=True, is_mobile=True,
@@ -391,7 +510,7 @@ AUDIT = """async html => {
     const frame = document.body.appendChild(document.createElement('iframe'));
     frame.id = 'frame';
     frame.style.cssText = 'position:absolute;top:0;left:0;width:1280px;height:800px;border:0';
-    const {report} = await AuditFrame.inspect(frame, html), {below, review, missed, facts, counts} = AuditFindings.group(report);
+    const report = await AuditFrame.inspect(frame, html), {below, review, missed, facts, counts} = AuditFindings.group(report);
     return {findings: report.findings, counts: report.counts, looks: report.looks, shown: {below, review, missed, facts, counts}};
 }"""
 
@@ -434,6 +553,9 @@ class PageObservationTests(LocalPage):
     def found(self, report, rule, *statuses):
         return [row for row in report["findings"] if row["rule"] == rule and (not statuses or row["status"] in statuses)]
 
+    def purposes(self, report):
+        return [row for row in report["findings"] if row.get("audit", "").startswith("autocomplete")]
+
     def rows(self, report, rule, *statuses):
         return [row["observed"] for row in self.found(report, rule, *statuses)]
 
@@ -453,7 +575,7 @@ class PageObservationTests(LocalPage):
             <p hidden style="color:white">Hidden</p><div style="width:600px;height:1px"></div>
             """, touch=True)
         rows = report["findings"]
-        self.assertCountEqual([r["observed"] for r in rows if r["status"] == "FAIL"], ["4.48:1", "4:1"])
+        self.assertCountEqual(self.rows(report, "color-contrast", "FAIL"), ["4.48:1", "4:1"])
         self.assertEqual(report["counts"]["text_runs"], 5)
         self.assertEqual(report["counts"]["targets"], 1)
         self.assertTrue(any(r["status"] == "UNKNOWN" and "background" in r["observed"] for r in rows))
@@ -514,9 +636,9 @@ class PageObservationTests(LocalPage):
             </fieldset>
             """)
         target, = report["observations"]["targets"]
-        self.assertEqual([r["where"] for r in report["findings"] if r["rule"] == "state-forms"], [target["where"]])
+        self.assertEqual([row["where"] for row in self.purposes(report)], [target["where"]])
         explanation, = report["observations"]["text_runs"]
-        self.assertEqual([r["where"] for r in report["findings"] if r["status"] == "FAIL"], [explanation["where"]])
+        self.assertEqual([row["where"] for row in self.found(report, "color-contrast", "FAIL")], [explanation["where"]])
 
     def test_symbolic_and_possibly_inactive_controls_do_not_exempt_other_language(self):
         report = self.check("""
@@ -654,7 +776,7 @@ class PageObservationTests(LocalPage):
             <input type="password" autocomplete="private">
             <input type="tel" autocomplete="webauthn">
             """)
-        rows = [r for r in report["findings"] if r["rule"] == "state-forms"]
+        rows = self.purposes(report)
         self.assertEqual(len(rows), 6)
         self.assertEqual(len({r["where"] for r in rows}), 6)
         self.assertIn("no specific", rows[-1]["observed"])
@@ -675,7 +797,7 @@ class PageObservationTests(LocalPage):
             <input type="email" multiple><input type="tel" readonly><input type="password" disabled>
             <input type="email" hidden><input type="tel" style="opacity:0"><input type="password" inert>
             """)
-        self.assertNotIn("state-forms", [r["rule"] for r in report["findings"]])
+        self.assertEqual(self.purposes(report), [])
         self.assertIn(("UNKNOWN", "color-contrast"), [(r["status"], r["rule"]) for r in report["findings"]])
         self.assertNotIn("private", json.dumps(report))
 
@@ -693,7 +815,7 @@ class PageObservationTests(LocalPage):
         self.assertRegex(" ".join(self.rows(report, "color-contrast", "REVIEW")), "^1.61:1; a stylesheet is missing")
         unknown = [r for r in report["findings"] if r["status"] == "UNKNOWN"]
         self.assertTrue(any(r["rule"] == "state-target-size" for r in unknown))
-        self.assertTrue(any("resource" in r["observed"] for r in unknown))
+        self.assertTrue(any("stylesheet" in r["observed"] for r in unknown))
         self.assertNotIn("private", json.dumps(report))
 
     def test_text_below_the_first_screen_is_measured_or_reported(self):
@@ -715,7 +837,7 @@ class PageObservationTests(LocalPage):
     def test_a_page_that_its_reader_cannot_scroll_is_not_scrolled(self):
         report = self.check(page("html {overflow:hidden}", '<p>Top</p><div style="height:3000px"></div><p>Low</p>'))
         self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_unmeasured"]), (1, 1))
-        self.assertIn("1 text run outside the sampled screens", self.rows(report, "color-contrast", "UNKNOWN"))
+        self.assertIn("1 element outside the sampled screens", self.rows(report, "color-contrast", "UNKNOWN"))
 
     def test_a_missing_font_leaves_the_centring_of_labels_open(self):
         button = "button {width:200px;height:44px;border:0;background:#eee;font:16px/20px Late, Arial;padding:0 0 16px}"
@@ -732,7 +854,12 @@ class PageObservationTests(LocalPage):
         report = self.check(page % "background:#0008")
         self.assertEqual(report["counts"]["text_runs"], 0)
         unknown, = self.rows(report, "color-contrast", "UNKNOWN")
-        self.assertIn("3 text run", unknown)
+        self.assertIn("3 elements", unknown)
+        # Two pieces of text in one element count once, as they do in the headline.
+        report = self.check(page.replace("One", "One<br>and a half") % "background:#0008")
+        unknown, = self.rows(report, "color-contrast", "UNKNOWN")
+        self.assertIn("3 elements", unknown)
+        self.assertEqual((report["counts"]["text_unmeasured"], ledger.tally(report)["not measured"]), (4, 3))
         # Words over words hide each other. Lines that only touch don't.
         words = "<style>html {background:white} p {margin:0;font:20px/%s Arial} p + p {margin-top:%s}</style><p>One</p><p>Two</p>"
         self.assertEqual(self.check(words % ("18px", "0"))["counts"]["text_runs"], 2)
@@ -741,11 +868,10 @@ class PageObservationTests(LocalPage):
     def test_a_missing_stylesheet_leaves_target_sizes_unknown(self):
         report = self.check('<link rel="stylesheet" href="gone.css"><style>html {background:white}</style>'
                             '<a href="#" style="display:block;width:10px;height:10px"></a>'
-                            '<button style="height:44px;padding-bottom:16px">Next</button>')
-        self.assertNotIn("label_bounds", report["observations"]["targets"][-1])
+                            '<button style="height:44px;padding-bottom:16px">Next</button><a href="#" aria-label="Call"><i class="icon-phone"></i></a><p>For more than eight people,<br><a href="#">call us</a></p>')
+        self.assertEqual((report["observations"]["targets"], report["counts"]["targets"], report["counts"]["targets_unmeasured"]), ([], 0, 4))
         self.assertEqual(self.rows(report, "type-optical-centre"), [])
-        self.assertEqual(self.rows(report, "state-target-size", "REVIEW"), [])
-        self.assertEqual(len(self.rows(report, "state-target-size", "UNKNOWN")), 1)
+        self.assertEqual(self.rows(report, "state-target-size"), ["stylesheet unavailable; 4 controls not sized"])
 
     def test_enlarged_hit_areas_and_links_in_sentences_are_not_small_boxes(self):
         style = """<style>html {background:white;font:16px/20px Arial} a.box {position:relative;display:block;
@@ -756,10 +882,40 @@ class PageObservationTests(LocalPage):
         # A click on its label reaches a field too.
         self.assertEqual(small('<label style="display:block;width:60px;padding:20px"><input type="checkbox"></label>'), [])
         self.assertEqual(len(small('<p style="padding:20px"><input type="checkbox"></p>')), 1)
-        sentence, = small('<p>Read the <a href="#">long guide</a> before you start.</p>')
-        self.assertIn("sentence", sentence)
-        menu, = small('<p><a href="#">Guide</a> or prices</p>')
-        self.assertNotIn("sentence", menu)
+        # The words beside a link set the height of its line, so it may be smaller. On a line of its own, only a person can tell.
+        for exempt in ("Read the <a href='#'>long guide</a> before you start.", "<a href='#'>Guide</a> or prices", "Read the <b><a href='#'>long guide</a></b> first.",
+                       "Before your visit, please <a href='#'>read all of the long guide for people who come by train</a>."):
+            report = self.check(f'{style}<p style="width:300px">{exempt}</p>', touch=True)
+            self.assertEqual((self.rows(report, "state-target-size"), report["observations"]["targets"][0]["minimum_px"]), ([], None), exempt)
+        for unsure in ("Read the long guide before you start.<br><a href='#'>Guide</a>", "Read the long guide before you start.<br><a href='#'>Guide</a>.",
+                       "<span style='white-space:pre-line'><a href='#'>Guide</a>.\nBefore you start</span>",
+                       "<a href='#'>Guide</a><b style='float:right'>Before you start</b>", "<a href='#'>Guide</a><b style='position:absolute;clip-path:inset(50%)'>Before you start</b>"):
+            self.assertEqual(small(f"<p>{unsure}</p>"), ["1 link below the minimum, perhaps in a sentence"], unsure)
+        for between in "|", "————":
+            self.assertEqual(len(small(f'<p><a href="#">Guide</a> {between} <a href="#">Prices</a></p>')), 2, between)
+        # A link over two lines is as high as one of them.
+        self.assertRegex(small('<p style="width:120px"><a href="#">All of the long guide</a></p>')[0], "^box [0-9.]+ × 1[0-9] CSS px$")
+        self.assertEqual(small('<a href="#"><div style="height:90px">A card</div></a>'), [])
+
+    def test_a_picture_is_part_of_the_control_around_it(self):
+        def sizes(body):
+            report = self.check(page("", body))
+            return self.rows(report, "state-target-size"), report["counts"]["targets"], report["counts"]["targets_unmeasured"]
+
+        # It takes clicks above the line of text that the link itself is as high as.
+        self.assertEqual(sizes('<a href="#"><img src=a.png alt="Home" width=90 height=40></a>'), ([], 1, 0))
+        self.assertEqual(sizes('<a href="#"><svg width=32 height=32><title>Home</title></svg></a>'), ([], 1, 0))
+        (small,), measured, missed = sizes('<a href="#"><img src=a.png alt="Home" width=16 height=16></a>')
+        self.assertRegex(small, "^box 16 × 1[0-9] CSS px$")
+        self.assertEqual((measured, missed), (1, 0))
+        # Pictures aren't loaded, so the size of a control that takes its size from one isn't known.
+        for body in ('<a href="#"><img src=a.png></a>', '<a href="#"><img src=a.png alt="Home"></a>', "<button><img src=a.png alt=''></button>",
+                     '<a href="#"><img src=a.png alt=""> Home</a>', '<div style="height:2000px"></div><a href="#"><img src=a.png></a>', "<input type=image src=a.png alt=Go>"):
+            self.assertEqual(sizes(body), (["1 control around a picture that was not loaded"], 0, 1), body)
+        # Without words of its own, a control goes by those of what it holds.
+        for held in "<img src=a.png alt='Our home'>", "<svg width=9 height=9><title>Our home</title></svg>", "<b><i title='Our home'></i></b><img src=a.png>":
+            sizes(f'<a href="#">{held}</a>')
+            self.assertIn("a “Our home”", self.names.values(), held)
 
     def test_the_dark_scheme_is_measured_when_the_page_has_one(self):
         style = "<style>html {background:white;color:black} %s</style><p>Text</p>"
@@ -776,7 +932,7 @@ class PageObservationTests(LocalPage):
     def test_text_cut_off_at_the_narrow_width_is_reviewed_unless_it_scrolls(self):
         # The outer box hides whatever sticks out. A row that scrolls inside it still shows everything.
         row = page("section {overflow:hidden} div {white-space:nowrap;overflow-x:%s}", "<section><div>" + "word " * 40 + "</div></section>")
-        self.assertEqual(self.rows(self.check(row % "visible"), "type-user-scaling", "REVIEW"), ["1 text run cut off at 320 CSS px wide"])
+        self.assertEqual(self.rows(self.check(row % "visible"), "type-user-scaling", "REVIEW"), ["text in 1 element cut off at 320 CSS px wide"])
         self.assertEqual(self.rows(self.check(row % "auto"), "type-user-scaling"), [])
 
     def test_content_that_leaves_the_narrow_screen_is_reviewed_unless_it_was_away_before(self):
@@ -785,7 +941,7 @@ class PageObservationTests(LocalPage):
         for name, css in {"the page hides it": "html {overflow-x:hidden}", "a box hides it": "body {overflow:hidden} html {overflow:auto}"}.items():
             with self.subTest(name):
                 found, = self.found(self.check(page(row + css, body)), "type-user-scaling")
-                self.assertEqual((found["status"], found["observed"]), ("REVIEW", "2 items pushed out of reach at 320 CSS px wide"))
+                self.assertEqual((found["status"], found["observed"]), ("REVIEW", "2 elements pushed out of reach at 320 CSS px wide"))
         for name, css in {"a drawer that is closed at any width": "html {overflow-x:hidden} .row {position:absolute;left:1300px}",
                           "a row that scrolls": ".row {overflow-x:auto}"}.items():
             with self.subTest(name):
@@ -839,7 +995,7 @@ class PageObservationTests(LocalPage):
                         self.assertEqual(low, ["1.61:1"])
                     else:
                         self.assertEqual((low, report["counts"]["text_unmeasured"]), ([], 1))
-                        self.assertRegex(" ".join(self.rows(report, "color-contrast", "UNKNOWN")), "picture[^;]*; 1 text run not measured")
+                        self.assertRegex(" ".join(self.rows(report, "color-contrast", "UNKNOWN")), "picture.* in 2 elements")
 
     def test_only_what_shows_of_a_box_can_lie_over_text(self):
         dark = "section {height:20px;overflow:%s} b {display:block;height:90px;background:#222} p {margin:0}"
@@ -855,10 +1011,11 @@ class PageObservationTests(LocalPage):
         report = self.check(style, head="<html>")
         self.assertEqual({r["rule"] for r in report["findings"] if r["status"] == "FAIL"},
                          {"type-language", "state-orientation"})
-        # A script that wasn't run could set either one.
-        report = self.check(style + "<script>1</script>", head="<html>")
-        self.assertEqual(report["counts"]["FAIL"], 0)
-        self.assertEqual(len(self.rows(report, "type-language", "REVIEW")), 1)
+        # A script that wasn't run could set either one. A stylesheet can't.
+        for extra, status in (("<script>1</script>", "REVIEW"), ("<link rel=stylesheet href=gone.css>", "FAIL")):
+            rows = {row["rule"]: row for row in self.check(extra + style, head="<html>")["findings"]}
+            for rule in "type-language", "state-orientation":
+                self.assertEqual((rows[rule]["status"], rows[rule].get("unless")), (status, ["scripts"] if status == "REVIEW" else None))
 
     def test_an_aria_name_without_the_visible_words_is_reviewed(self):
         style = "<style>html {background:white} button {width:200px;height:48px}</style>"
@@ -928,8 +1085,7 @@ class PageObservationTests(LocalPage):
         for name, parts in SHOWN.items():
             with self.subTest(name):
                 report = self.check(page(*parts))
-                failed, = [row for row in report["findings"] if row["status"] == "FAIL"]
-                self.assertEqual((failed["rule"], failed["observed"]), ("color-contrast", "1.61:1"))
+                self.assertEqual(self.rows(report, "color-contrast", "FAIL"), ["1.61:1"])
                 self.assertEqual(report["counts"]["text_unmeasured"] + report["counts"]["text_skipped"], 0)
 
     def test_words_the_sampler_cannot_read_are_unknown(self):
@@ -967,6 +1123,41 @@ class PageObservationTests(LocalPage):
             "button#add “+”", "button.x “×”", "button", "button “Close”", "input#who “Name”", "input “Email”", "input “Send”", "a in nav.menu",
             "p.muted “Delivery is”", "b “worked”", "p.muted “out after you have paid for all of it”"])
         self.assertNotIn("private", json.dumps(self.names))
+
+    def test_each_fault_in_the_markup_has_its_code_and_a_near_miss_has_none(self):
+        source = "\n".join((ROOT / "tools" / name).read_text(encoding="utf-8") for name in ("colour.js", "pagecheck.js", "findings.js"))
+        tab = self.wait(self.wait(self.browser.new_context(offline=True, java_script_enabled=False)).new_page())
+        for code, bodies in (FAULTS | {"": FINE}).items():
+            for body in bodies:
+                with self.subTest(body):
+                    self.wait(tab.set_content('<!doctype html><html lang="en"><title>Sample</title><body>' + body))
+                    found = self.wait(tab.evaluate("() => {" + source + """
+                        return samplePage(window, {floor: 24}).markup.filter(({foreground, background}) =>
+                            !foreground || contrastOf(foreground, background) < 3).map(({code}) => code);}"""))
+                    self.assertEqual(set(found), {code} if code else set())
+
+    def test_a_fault_in_the_markup_fails_only_if_nothing_could_undo_it(self):
+        def statuses(body):
+            return {row["audit"]: row["status"] for row in self.check(page("", body))["findings"] if "audit" in row}
+
+        body = "<button></button><p role=buton>Text</p><button tabindex=3>Go</button><input type=search placeholder=Find>"
+        doubts = {"tabindex": "REVIEW", "placeholder-only": "REVIEW"}
+        self.assertEqual(statuses(body), doubts | {"button-name": "FAIL", "aria-roles": "FAIL"})
+        self.assertEqual(statuses(body + "<script>1</script>"), doubts | {"button-name": "REVIEW", "aria-roles": "FAIL"})
+        self.assertEqual(statuses("<link rel=stylesheet href=gone.css>" + body), doubts | {"button-name": "REVIEW", "aria-roles": "REVIEW"})
+        # A redirect at once is not a time limit, and it doesn't take the page away before it is measured.
+        self.assertEqual(statuses("<meta http-equiv=refresh content='0; url=/next'><p>Text</p>"), {})
+        self.assertEqual(statuses("<meta http-equiv=refresh content='1; url=/next'><p>Text</p>"), {"meta-refresh": "FAIL"})
+        # The same for every code.
+        screen = dict(runs=[], targets=[], unread=[], unseen=[], concealed=[], page=dict(language=True, title=True),
+                      markup=[dict(code=code, where="html") | (dict(foreground="#333333", background=["#000000"]) if "text-block" in code else {}) for code in FAULTS])
+        for missing, failed in (([], FAULTS.keys() - DOUBTS), (["scripts"], FAULTS.keys() - DOUBTS - ABSENT), (["shadow"], FAULTS.keys() - DOUBTS - ABSENT), (["styles"], {"meta-refresh"})):
+            with self.subTest(missing):
+                samples = dict(light=[screen | dict(missing=[["document", code] for code in missing])], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
+                report = self.wait(self.tab().evaluate("([samples, limits]) => judgePage(samples, limits)", [samples, pagecheck.limits(None)]))
+                found = {row["audit"]: (row["status"], row.get("unless")) for row in report["findings"] if "audit" in row}
+                # A finding that would have been a FAIL says what is missing that could still put it right.
+                self.assertEqual(found, {code: ("FAIL" if code in failed else "REVIEW", None if code in failed | DOUBTS else missing) for code in FAULTS})
 
     def test_a_page_without_visible_text_is_unknown_not_fine(self):
         self.assertEqual(self.rows(self.check(page("", "<div></div>")), "color-contrast"), ["no visible text samples"])
@@ -1008,14 +1199,18 @@ class PageObservationTests(LocalPage):
 
     def test_the_command_line_and_the_audit_page_give_the_same_answers(self):
         def answers(findings):
-            return sorted((row["rule"], row["status"], row["where"], row["observed"], row["expected"]) for row in findings
-                          if row["rule"] not in ONLY_ON_THE_COMMAND_LINE)
+            return sorted((row["rule"], row["status"], row["where"], row["observed"], row["expected"], row.get("audit", ""),
+                           *(row["places"] if "audit" in row and "places" in row else ())) for row in findings)
 
         tabs, named = [self.tab(**options) for options in VISITORS], set()
+        faults = self.wait(tabs[0].evaluate("AuditFindings.faults"))
         for name, html in PAGES.items():
             report = self.check(html)
             findings = report["findings"]
             named |= {row["rule"] for row in findings}
+            for row in findings:
+                if "audit" in row:
+                    self.assertEqual(faults[row["audit"]][0], row["rule"])
             for visitor, tab in enumerate(tabs):
                 with self.subTest(name, visitor=visitor):
                     audited = self.wait(tab.evaluate(AUDIT, html))
@@ -1026,8 +1221,6 @@ class PageObservationTests(LocalPage):
                     self.assertEqual(list(ledger.tally(audited).values()), [shown["counts"][key] for key in ("below", "review", "missed")])
                     self.assertEqual({row["rule"] for row in shown["below"]},
                                      {row["rule"] for row in findings if row["status"] == "FAIL"})
-                    self.assertEqual(any("Autofill" in fact for fact in shown["facts"]),
-                                     any(row["rule"] == "state-forms" for row in findings))
         # The list that `designverify rules` prints from is neither longer nor shorter than what these pages show.
         self.assertEqual(named, pagecheck.RULES)
 
@@ -1036,11 +1229,11 @@ class PageObservationTests(LocalPage):
         self.assertEqual(self.wait(tab.evaluate("AuditFrame.limits")), pagecheck.limits(None))
         rules, reasons = map(set, self.wait(tab.evaluate("[Object.keys(AuditFindings.rules), AuditFindings.reasons]")))
         # The page asks for a keyboard test instead of listing it as a finding.
-        self.assertEqual(rules, pagecheck.RULES - ONLY_ON_THE_COMMAND_LINE - {"state-focus-visible"})
+        self.assertEqual(rules, pagecheck.RULES - {"state-focus-visible"})
         engine = (ROOT / "tools/findings.js").read_text(encoding="utf-8")
         codes = set(re.findall(r"^        ([a-z]+): ", re.search(r"const reasons = \{(.*?)\};", engine, re.S)[1], re.M))
-        # The page counts the first two itself.
-        self.assertEqual(codes - reasons, {"scripts", "styles"})
+        # The page says how many scripts weren't run.
+        self.assertEqual(codes - reasons, {"scripts"})
 
     BAR = page("body {margin:0} nav {position:sticky;top:0;padding:16px;background:rgba(255,255,255,%s);backdrop-filter:blur(8px)} %s",
                "<nav>Next train 09:12</nav>" + "<p>Platform notes</p>" * 60)
@@ -1089,7 +1282,7 @@ class PageObservationTests(LocalPage):
                       text_px=draw.choice((16, 18.66, 18.6667, 23.99, 24)), weight=draw.choice((400, 699, 700))) for n in range(1500)]
         px = lambda low, high: draw.randrange(low * 64, high * 64) / 64
         targets = [dict(where=f"target {n}", x=px(0, 2), y=px(0, 2), w=px(19, 30), h=px(19, 30), hit=draw.random() < .9,
-                        square=draw.choice((None, 24)), sentence=draw.random() < .3, text_px=draw.choice((8, 13.3333, 16)),
+                        square=draw.choice((None, 24)), sentence=draw.choice((False, "maybe", "sure")), picture=draw.random() < .1, text_px=draw.choice((8, 13.3333, 16)),
                         label_bounds=dict(x=px(0, 4), y=px(0, 4), w=12.5, h=px(14, 20))) for n in range(400)]
         screen = dict(runs=[run | dict(x=0, y=0, w=10, h=10) for run in runs], targets=targets, unread=[], unseen=[], missing=[], concealed=[],
                       page=dict(language=True, title=True))

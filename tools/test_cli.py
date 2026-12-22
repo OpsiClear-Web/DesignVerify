@@ -1,6 +1,8 @@
 import importlib.util
 import json
+import os
 import re
+import shlex
 import subprocess
 import sys
 import unittest
@@ -8,9 +10,14 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
+import yaml
+
+import build
 import cli
+import decisions
 import pagecheck
 from test_pagecheck import shared_chrome
 
@@ -29,6 +36,29 @@ def _inspect(target, profile, *, touch=False, decompose=False, root=None, looks=
 def one_chrome(test):
     needs = unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
     return needs(patch("pagecheck.inspect_page", _inspect)(test))
+
+
+def share_catalogue(case):
+    """Reading the graph takes most of each command's time, and no test here edits it."""
+    catalog = build.catalog("default")
+    authored = cli.load_decisions(build.GRAPH / "decisions.yaml", catalog[-1])
+    for target, value in (("build.catalog", catalog), ("cli.load_decisions", authored)):
+        cached = patch(target, return_value=value)
+        cached.start()
+        case.addClassCleanup(cached.stop)
+
+
+def started_without_uv(test):
+    """Tests run under uv, which would show in every command that the tool prints."""
+    environment = patch.dict(os.environ)
+    environment.start()
+    test.addCleanup(environment.stop)
+    os.environ.pop("UV", None)
+
+
+def printed(text):
+    """What to type next, from the last line of a report."""
+    return shlex.split(text.splitlines()[-1])
 
 
 def setUpModule():
@@ -185,7 +215,8 @@ class CommandTests(unittest.TestCase):
                  expected="24 by 24 CSS px", next="Check the actual hit area.")
             for selector in ("button#add", "button#remove")
         ]
-        findings.append(findings[0] | dict(where="button#undo [childNodes[2]]", observed="20 by 20 CSS px"))
+        # Two pieces of text in one element are one place.
+        findings += (findings[0] | dict(where=f"button#undo [childNodes[{n}]]", observed="20 by 20 CSS px") for n in (2, 4))
         counts = dict(text_runs=0, targets=3, FAIL=0, UNKNOWN=0, REVIEW=3)
         report = dict(scope="Pointer", counts=counts, findings=findings, rules={rule["id"]: rule})
         text = "\n".join(cli._observations(report))
@@ -201,12 +232,17 @@ class CommandTests(unittest.TestCase):
     def test_check_leads_with_what_it_found_and_how_much_it_missed(self):
         failed = dict(status="FAIL", rule="color-contrast", where="p", observed="2:1")
         small = dict(status="REVIEW", rule="state-target-size", where="a", places=["a", "b"], observed="2 links in sentences below the minimum")
-        fields = dict(status="UNKNOWN", rule="color-contrast", where="input", places=["input", "select"], observed="?", reason="field")
+        fields = dict(status="UNKNOWN", rule="color-contrast", where="input", places=["input", "select", "p [childNodes[0]]", "p [childNodes[2]]"],
+                      observed="?", reason="field", scheme="light")
+        # This is about the page. No element of it was missed.
+        note = dict(status="UNKNOWN", rule="color-contrast", where="document", places=["document"], observed="?", reason="resources")
         for measured, unread, findings, headline in (
-                (0, 28, [], "No text could be measured (0 of 28)"), (0, 28, [small, fields], "No text could be measured (0 of 28), 2 to review"),
-                (0, 5, [failed], "1 failed, 5 not measured"), (3, 0, [], "Nothing failed, 180 rules not tested"),
-                (3, 0, [failed | dict(status="REVIEW"), fields | dict(where="document", reason="styles", count=0)], "Nothing failed, 1 to review, some CSS missing"),
-                (3, 10, [failed, small, fields], "1 failed, 2 to review, 12 not measured")):
+                (0, 28, [fields], "No text could be measured (0 of 28)"), (0, 28, [small, fields], "No text could be measured (0 of 28), 2 to review"),
+                (0, 5, [failed, fields], "1 failed, 3 not measured"), (3, 0, [], "Nothing failed, 180 rules not tested"),
+                (3, 0, [note], "Nothing failed, 180 rules not tested"),
+                (3, 0, [failed | dict(status="REVIEW"), note | dict(reason="styles")], "Nothing failed, 1 to review, some CSS missing"),
+                (3, 0, [fields | dict(reason="styles"), note | dict(reason="styles")], "Nothing failed, 3 not measured, some CSS missing"),
+                (3, 10, [failed, small, fields, fields | dict(scheme="dark"), note], "1 failed, 2 to review, 6 not measured")):
             with self.subTest(headline):
                 counts = dict(text_runs=measured, text_unmeasured=unread, targets=0, FAIL=0, UNKNOWN=0, REVIEW=0)
                 self.assertEqual(next(cli._observations(dict(scope="", counts=counts, findings=findings, rules_not_tested=180))), headline)
@@ -381,3 +417,217 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(cli._check_exit(dict(FAIL=1, UNKNOWN=2, REVIEW=3)), 1)
         self.assertEqual(cli._check_exit(dict(FAIL=0, UNKNOWN=2, REVIEW=3)), 2)
         self.assertEqual(cli._check_exit(dict(FAIL=0, UNKNOWN=0, REVIEW=3)), 0)
+
+
+class FirstAuditTests(unittest.TestCase):
+    """Someone has one HTML file and has never heard of a brief."""
+
+    @classmethod
+    def setUpClass(cls):
+        share_catalogue(cls)
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.addCleanup(os.chdir, os.getcwd())
+        self.folder = Path(folder.name).resolve()
+        os.chdir(self.folder)
+        started_without_uv(self)
+        self.page = self.folder / "my site" / "order form.html"
+        self.page.parent.mkdir()
+        self.page.write_text("<p>Due today</p>", encoding="utf-8")
+        self.findings = [
+            dict(status="FAIL", rule="color-contrast", where=f"p:nth-child({n})", observed=f"{n}.5:1", expected="at least 4.5:1", next="Darken the text.")
+            for n in range(5)]
+        self.findings += (
+            dict(status="REVIEW", rule="state-target-size", where="a", observed="box 18 × 18 CSS px", expected="24", next="Try it."),
+            dict(status="REVIEW", rule="state-focus-visible", where="document", observed="keyboard interaction not exercised", expected="", next=""),
+            dict(status="UNKNOWN", rule="color-contrast", where="input", observed="form field paint", expected="", next="", reason="field"))
+        self.looks = [dict(look="monochrome", says="It is grey.")]
+
+        def inspect(page, profile, *, touch=False, root=None, looks=()):
+            self.touch, counts = touch, dict(FAIL=0, REVIEW=0, UNKNOWN=0, text_runs=6, targets=1)
+            for row in self.findings:
+                counts[row["status"]] += 1
+            return dict(findings=self.findings, looks=self.looks, names={"a": "a “Order”"}, scope="Static page", counts=counts)
+
+        mocked = patch("pagecheck.inspect_page", inspect)
+        mocked.start()
+        self.addCleanup(mocked.stop)
+
+    def run_command(self, *args, expected):
+        output = StringIO()
+        with redirect_stdout(output), redirect_stderr(output):
+            code = cli.main(args)
+        self.assertEqual(code, expected, output.getvalue())
+        return output.getvalue()
+
+    def first(self, *args, expected=1):
+        return self.run_command("audit", "my site/order form.html", *args, expected=expected)
+
+    def follow(self, text, expected):
+        """Do what the last line says, and nothing else."""
+        program, *args = printed(text)
+        self.assertEqual(program, "designverify")
+        return self.run_command(*args, expected=expected)
+
+    def test_it_leads_with_the_faults_and_ends_with_one_command(self):
+        text = self.first()
+        lines = text.splitlines()
+        self.assertEqual(lines[0], "5 failed, 1 to review, 1 not measured")
+        self.assertIn("    Measured 2.5:1; expected at least 4.5:1. At p:nth-child(2)\n    and 2 more like this\n    Fix: Darken the text.\n", text)
+        self.assertIn("At a “Order”", text)
+        self.assertIn("What this couldn't measure\n  form field paint. At input\n", text)
+        self.assertNotIn("keyboard", text)
+        self.assertIn("Nothing is verified yet", text)
+        self.assertEqual(shlex.split(lines[lines.index("For the reasons, remedies and sources, run:") + 1]),
+                         ["designverify", "check", "my site/order form.html"])
+        self.assertEqual(text.count("designverify audit"), 1)
+        self.assertEqual(printed(text), ["designverify", "audit", "my site/order form.html", "--for", "brief.yaml", "--start", "evidence.yaml"])
+
+    def test_a_file_that_did_not_load_is_named(self):
+        self.findings.append(dict(status="UNKNOWN", rule="color-contrast", where="document", observed="resource blocked or unavailable",
+                                  expected="", next="", reason="resources"))
+        self.assertIn("\n  Files that didn't load, such as pictures, media or frames\n", self.first())
+        self.page.write_text('<img src="phone.png"><link rel="stylesheet" href="look/site.css"><img src="https://example.org/a.png">', encoding="utf-8")
+        text = self.first()
+        self.assertEqual(text.splitlines()[0], "5 failed, 1 to review, 1 not measured")
+        self.assertIn("What this couldn't measure\n"
+                      "  Missing beside the page: look/site.css. Visitors may see the page without some of its styles.\n"
+                      "  Missing beside the page: phone.png. Visitors may see a broken picture.\n"
+                      "  Not loaded: https://example.org/a.png (remote)\n", text)
+        self.assertNotRegex(text, "resource blocked|Files that didn't load")
+        self.assertIn("\nMissing beside the page: phone.png. Visitors may see a broken picture.\n",
+                      self.run_command("check", "my site/order form.html", expected=1))
+        # With --root, links that start with / lead there, so the page's own folder doesn't settle what is missing.
+        self.assertNotIn("Missing", self.run_command("check", "my site/order form.html", "--root", ".", expected=1))
+        # JSON from `check` never quotes the page.
+        self.assertNotIn("phone.png", self.run_command("check", "my site/order form.html", "--json", expected=1))
+
+    def test_a_brief_that_says_touch_sets_the_size_limit_from_the_start(self):
+        context = dict(platform="mobile", product="form", density="regular", audience="general", theme="light", input=["touch"])
+        for given, touch in ((context, True), (context | dict(input=["mouse"]), False), (context | dict(theme="blue"), False)):
+            Path("brief.yaml").write_text(json.dumps(dict(context=given)), encoding="utf-8")
+            text = self.first()
+            self.assertIs(self.touch, touch)
+            self.assertEqual("--touch" in text, touch)
+
+    def test_nothing_failed_is_still_unverified(self):
+        self.findings.clear()
+        text = self.first(expected=2)
+        self.assertRegex(text, r"\ANothing failed, \d+ rules not tested\n")
+        self.assertNotIn("fix", text)
+
+    def test_the_printed_commands_alone_lead_to_a_verdict(self):
+        text = self.first()
+        brief = Path("brief.yaml")
+        # Type the first choice after each colon, and say yes to one thing in each list.
+        filled = re.sub(r"^(  \w+: )( +# )([\w-]+)(?=,| or | for )", r"\1\3\2\3", brief.read_text(encoding="utf-8"), flags=re.M)
+        filled = re.sub(r"^(  product: )(.+\n +#   )([\w-]+)(?=: )", r"\1\3\2\3", filled, flags=re.M)
+        for yes in ("mouse", "search"):
+            filled = filled.replace(f"#- {yes}", f"- {yes}")
+        brief.write_text(filled, encoding="utf-8")
+        text = self.follow(text, 2)
+        self.assertIn("Someone who didn't make the design", text)
+        text = self.follow(text, 1)
+        self.assertTrue(text.startswith("Verdict: failed\n"))
+        self.page.write_text("<p>Fixed</p>", encoding="utf-8")
+        self.findings.clear()
+        text = self.follow(text, 2)
+        self.assertEqual(sorted(path.name for path in self.folder.glob("*.yaml")), ["brief.yaml", "evidence-2.yaml", "evidence.yaml"])
+        text = self.follow(text, 2)
+        self.assertTrue(text.startswith("Verdict: unverified\n"))
+        self.assertIn("settle what is still open in evidence-2.yaml", text)
+
+    def test_the_brief_asks_for_every_field_and_offers_only_answers_that_count(self):
+        self.first()
+        text = Path("brief.yaml").read_text(encoding="utf-8")
+        self.assertEqual(yaml.safe_load(text)["context"], dict.fromkeys((*decisions._CONTEXT, "input", *decisions._OPTIONAL)))
+        for question in decisions.QUESTIONS:
+            self.assertRegex(text, rf"\n(  {question}:|    #- {question} ) +# \S")
+        for choice in {*sum(map(tuple, decisions._CONTEXT.values()), ()), *decisions._STYLES, *sum(decisions.TASKS.values(), ())}:
+            self.assertRegex(text, rf"#.*\b{choice}\b")
+        self.assertRegex(text, "#- monochrome .*This page measures as monochrome")
+        every = yaml.safe_load(text.replace("#- ", "- "))["context"]
+        chosen = dict(platform="mobile", product="reader", density="regular", audience="general", theme="light")
+        given = {key: value for key, value in (every | chosen).items() if value is not None}
+        self.assertEqual(decisions.context_from({"context": given}, cli.load_decisions())["look"], every["look"])
+
+    def test_an_existing_brief_is_never_overwritten(self):
+        brief = Path("brief.yaml")
+        Path("evidence.yaml").write_text("{}", encoding="utf-8")
+        good = "context: {platform: desktop, product: form, density: regular, audience: general, theme: light, input: [mouse]}\n"
+        for text, said in ((good, "Check that it describes this page."), ("- platform: desktop\n", "The brief needs `context:` at the top"),
+                           ("context:\n  platform:\n  theme: dark\n", "The brief still needs platform (desktop or mobile)")):
+            with self.subTest(text):
+                brief.write_text(text, encoding="utf-8")
+                report = self.first()
+                self.assertEqual(brief.read_text(encoding="utf-8"), text)
+                self.assertEqual(report.count("was already here"), 1)
+                self.assertIn(said, report)
+                self.assertEqual(printed(report)[-4:], ["--for", "brief.yaml", "--start", "evidence-2.yaml"])
+
+    def test_where_no_brief_can_be_written_the_faults_still_show(self):
+        with patch("cli.os.open", side_effect=PermissionError):
+            text = self.first()
+        self.assertTrue(text.startswith("5 failed"))
+        self.assertIn("Couldn't write brief.yaml here", text)
+        self.assertEqual(printed(text), ["designverify", "audit", str(self.page)])
+        self.assertFalse(Path("brief.yaml").exists())
+
+    def test_a_brief_that_is_no_use_gives_one_line_that_says_why(self):
+        for text, said in (("", "empty"), ("notes about the page", "needs `context:`"), ("- platform: desktop", "needs `context:`"),
+                           ("context: desktop", "below `context:`"), ("context:\n  platform:desktop\n  product: form\n", "isn't valid YAML near line 3"),
+                           ("context:\n\tplatform: desktop\n", "isn't valid YAML near line 2"), ("context:\n", "still needs platform")):
+            with self.subTest(text):
+                Path("brief.yaml").write_text(text, encoding="utf-8")
+                error = self.first("--for", "brief.yaml", "--start", "evidence.yaml", expected=2)
+                self.assertRegex(error, r"\Adesignverify: .+\n\Z")
+                self.assertIn(said, error)
+                self.assertFalse(Path("evidence.yaml").exists())
+        self.assertIn("no such brief", self.first("--for", "other.yaml", expected=2))
+
+    def test_a_missing_page_is_called_missing(self):
+        for page in ("order.html", "no site/order.html"):
+            self.assertIn("There is no such file", self.run_command("audit", page, expected=2))
+        self.assertFalse(Path("brief.yaml").exists())
+
+    def test_evidence_without_a_brief_is_a_usage_error(self):
+        for option in ("--start", "--evidence"):
+            with self.subTest(option), redirect_stderr(StringIO()) as errors, self.assertRaises(SystemExit) as error:
+                cli.main(["audit", "my site/order form.html", option, "evidence.yaml"])
+            self.assertEqual(error.exception.code, 2)
+            self.assertIn("--for", errors.getvalue().splitlines()[-1])
+
+    def test_json_says_where_the_brief_is_and_gives_no_advice(self):
+        report = json.loads(self.first("--json"))
+        self.assertEqual((report["brief"], report["written"], report["verdict"]), (str(self.folder / "brief.yaml"), True, "failed"))
+        self.assertEqual(len(report["findings"]), len(self.findings))
+        self.assertFalse({"next", "names", "check"} & report.keys())
+        self.assertIs(json.loads(self.first("--json"))["written"], False)
+
+    def test_the_next_command_is_written_the_way_this_one_was_started(self):
+        repository = "https://github.com/OpsiClear-Web/DesignVerify"
+        git = dict(vcs="git", commit_id="0" * 40)
+        for origin, expected in (
+                (dict(url=repository, vcs_info=git | dict(requested_revision="v1.1.0")), ["uvx", "--from", f"git+{repository}@v1.1.0", "designverify"]),
+                (dict(url=repository, vcs_info=git), ["uvx", "--from", f"git+{repository}", "designverify"]),
+                (dict(url="file:///C:/My%20tools/DesignVerify", dir_info={}), ["uvx", "--from", "file:///C:/My%20tools/DesignVerify", "designverify"]),
+                (dict(url=build.ROOT.as_uri(), dir_info=dict(editable=True)), ["uv", "run", "--project", str(build.ROOT), "designverify"]),
+                (dict(url="https://ana:****@example.org/DesignVerify", vcs_info=git), ["designverify"]), (None, ["designverify"])):
+            installed = SimpleNamespace(read_text=lambda name: origin and json.dumps(origin))
+            with self.subTest(origin), patch("cli.distribution", return_value=installed):
+                self.assertEqual(shlex.split(cli._launcher()), ["designverify"])
+                with patch.dict(os.environ, UV="uv"):
+                    self.assertEqual(shlex.split(cli._launcher()), expected)
+                    os.chdir(build.ROOT / "tools")
+                    if expected[0] == "uv":
+                        self.assertEqual(cli._launcher(), "uv run designverify")
+                    os.chdir(self.folder)
+
+    def test_a_shell_reads_a_printed_path_as_it_was_typed(self):
+        for name in ("page.html", "order form.html", "R&D (draft); 1,2.html", "../it's.html", "@home.html", "C:\\My site\\page.html"):
+            with self.subTest(name):
+                run = subprocess.run(f'"{sys.executable}" -c "import sys; print(sys.argv[1])" {cli._quoted(name)}', shell=True,
+                                     capture_output=True, encoding="utf-8")
+                self.assertEqual(run.stdout.strip(), name, run.stderr)

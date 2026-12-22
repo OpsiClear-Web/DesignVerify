@@ -49,9 +49,9 @@ def totals():
 def most_tested_at_once():
     """The most rules that one audit on the Audit page can test: with its own engine, or with Lighthouse."""
     rules = {rule["id"] for rule in build.load(build.GRAPH / "rules.yaml")}
-    own, lighthouse = ((build.ROOT / "examples" / name).read_text(encoding="utf-8") for name in ("audit-findings.js", "audit-address.js"))
-    own = re.search(r"const rules = \{(.*?)\n  \};", own, re.S)[1]
-    return max(len(rules & set(re.findall(r"'([a-z0-9-]+)'", source))) for source in (own, lighthouse))
+    words = (build.ROOT / "examples" / "audit-findings.js").read_text(encoding="utf-8")
+    tables = (re.search(table, words, re.S)[1] for table in (r"const rules = \{(.*?)\n  \};", r"const names = (.*?)const faults"))
+    return max(len(rules & set(re.findall(r"'([a-z0-9-]+)'", table))) for table in tables)
 
 
 def wrong(text, right, most):

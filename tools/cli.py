@@ -3,10 +3,13 @@ import argparse
 from collections import Counter, defaultdict
 from difflib import get_close_matches
 import errno
+from importlib.metadata import PackageNotFoundError, distribution
+from itertools import chain, count
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import quote
@@ -15,11 +18,11 @@ import webbrowser
 import yaml
 
 import build
-from decisions import QUESTIONS, context_from, load_decisions, load_looks, owners, scope_label, select
+from decisions import (QUESTIONS, blank_brief, context_from, implied, load_brief, load_decisions, load_looks, owners, scope_label,
+                       select)
 from design import printable
 import ledger
 import lookcheck
-from measure import load_yaml
 from rulebook import describe, model_lines
 
 
@@ -28,7 +31,9 @@ RECOGNISED = ("glass", "monochrome", "dark", "soft")
 WHERE = ("Each finding names an element by its tag, its ID or first class, and how its text begins. With --json, `where` "
          "is its CSS selector instead. A text finding adds ` [childNodes[N]]` for the text node: drop that suffix to get "
          "the selector. `document` and the 320 px viewport stand for the whole page.")
-_LISTED = 20
+_LISTED, _FEW = 20, 3
+_ADDRESS = re.compile(r"[a-z][a-z0-9+.-]+:", re.I)
+SKILL = "https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md"
 
 
 class _Parser(argparse.ArgumentParser):
@@ -64,15 +69,18 @@ def _arguments(argv):
     audit = commands.add_parser(
         "audit", allow_abbrev=False, help="track evidence for every rule that applies to one local page",
         description="Give every rule that applies to a local page one status: failed, verified, not applicable or "
-                    "unverified. Nothing passes without evidence for these exact files from someone other than the maker.",
+                    "unverified. Nothing passes without evidence for these exact files from someone other than the maker. "
+                    "Start with the page alone: that measures it, writes a blank brief.yaml and says what to run next.",
         epilog="Exit 1: failed. Exit 2: unverified, or the input failed. Exit 0: every required rule has counted "
                "evidence. --start always exits 2, because a blank file verifies nothing.")
     audit.add_argument("target", metavar="PAGE.html", help="local .html/.htm path")
-    audit.add_argument("--for", dest="brief", metavar="BRIEF.yaml", required=True, help="the design's brief")
-    record = audit.add_mutually_exclusive_group()
-    record.add_argument("--start", metavar="EVIDENCE.yaml", help="write a new, blank evidence file and stop")
-    record.add_argument("--evidence", metavar="FILE.yaml", action="append", default=[],
-                        help="count this evidence file; repeat for several")
+    audit.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="the design's brief")
+    audit.add_argument("--start", metavar="EVIDENCE.yaml",
+                       help="write a new, blank evidence file and stop; the next command it prints includes any --evidence")
+    audit.add_argument("--evidence", metavar="FILE.yaml", action="append", default=[],
+                       help="count this evidence file; repeat for several")
+    # Without a brief it measures as `check` does.
+    audit.set_defaults(root=None, touch=False)
     decompose = commands.add_parser("decompose", allow_abbrev=False,
                                     help="check a page and save an editable design with blank content")
     compose = commands.add_parser("compose", allow_abbrev=False,
@@ -89,7 +97,10 @@ def _arguments(argv):
         command.add_argument("--json", action="store_true", help="write JSON including full source records")
     for command in (catalogue, audit):
         command.add_argument("--json", action="store_true", help="write JSON including each requirement and test in full")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.command == "audit" and not args.brief and (args.start or args.evidence):
+        audit.error("--start and --evidence need --for BRIEF.yaml")
+    return args
 
 
 def _guide(name, no_open):
@@ -115,7 +126,7 @@ def _file(name, suffixes, *, new=False):
 
     try:
         return local_path(Path(name), suffixes, new=new)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
         if new:
             try:
                 local_path(Path(name), suffixes)
@@ -123,6 +134,8 @@ def _file(name, suffixes, *, new=False):
                 pass
             else:
                 raise ValueError(f"That file already exists. Choose a new local {'/'.join(suffixes)} name.") from None
+        elif isinstance(exc.__context__, FileNotFoundError):
+            raise ValueError("There is no such file. Check its name and the folder you are in.") from None
         kind, place = ("a new", " in an existing folder,") if new else ("an existing", "")
         raise ValueError(f"Use {kind} local {'/'.join(suffixes)} file{place} without links, shares or devices.") from None
 
@@ -139,7 +152,7 @@ def _save(path, data):
 def _inspect(args, profile):
     from pagecheck import HTML_LIMIT, inspect_page
 
-    if args.command == "check":
+    if args.command in ("check", "audit"):
         return inspect_page(args.target, profile, touch=args.touch, root=args.root)
 
     if args.command == "decompose":
@@ -179,6 +192,18 @@ def _inspect(args, profile):
     return report
 
 
+def _unloaded(args):
+    """Name the files that a local page asks for and `check` can't load. If they can't be followed, the findings still stand."""
+    if args.root or _ADDRESS.match(args.target):
+        return []
+    try:
+        covered = ledger.files(_file(args.target, (".html", ".htm")))
+    except (OSError, ValueError):
+        return []
+    others = [name for name in covered["not_covered"] if not name.endswith(" (missing)")]
+    return [*ledger.lost(covered["missing"]), *([f"Not loaded: {ledger.listed(others)}"] if others else [])]
+
+
 def _url(rid):
     # The rule directory links to the actual examples, even when a rule
     # has no example in the reader's first product.
@@ -197,16 +222,6 @@ def _similar(term, rules, decisions):
     found += [rid for rid, d in decisions.items() if rid not in found
               and matches(rid, rules[rid]["title"], d["intent"], d["symptom"])]
     return (found or get_close_matches(term.lower(), decisions))[:5]
-
-
-def _brief(path):
-    try:
-        document = load_yaml(Path(path))
-    except (OSError, UnicodeDecodeError):
-        raise ValueError("Could not read the brief. Use an existing local UTF-8 YAML file.") from None
-    if document is None:
-        raise ValueError("The brief is empty.")
-    return document
 
 
 def _selection(brief, level, rules, checks, decisions):
@@ -238,6 +253,7 @@ def _selection(brief, level, rules, checks, decisions):
         report["questions"] = [dict(name=name, question=QUESTIONS[name], must=levels[name]["must"],
                                     should=levels[name]["should"], rules=found) for name, found in undecided.items()]
         report["outside"] = [dict(scope=scope, rules=count) for scope, count in outside.items()]
+        report["implied"] = implied(context)
         report["looks"] = context["look"]
     return report
 
@@ -262,7 +278,7 @@ def _look(name, looks, rules, checks, evidence):
 def _claimed(look, listed):
     """What one look asks of a brief, limited to the rules listed below it."""
     kept = {key: [rid for rid in look[key] if rid in listed] for key in ("rules", "watch")}
-    return {key: look[key] for key in ("id", "name", "means", "beware")} | kept | dict(
+    return {key: look[key] for key in ("id", "name", "means", "beware", "set_by")} | kept | dict(
         claim=look["claim"] if look["claim"] in listed else None)
 
 
@@ -270,21 +286,96 @@ def _unclaimed(look, says, context, rules):
     """Ask about a look that the page has and the brief doesn't claim."""
     refs = [look["claim"], *look["rules"]]
     levels = Counter(rules[rid]["level"] for rid in refs)
-    claimed = context.get("look", [])
-    claim = build.look_switch(look) if look["set_by"] else f"look: [{', '.join([*claimed, look['id']])}]"
-    return dict(name=look["id"], question=f"It measures as {look['id']}: {says[0].lower()}{says[1:]} "
-                f"{'Set' if claimed or look['set_by'] else 'Add'} `{claim}`, or say why not.",
+    claim = build.look_switch(look) if look["set_by"] else f"look: [{', '.join([*context.get('look', []), look['id']])}]"
+    return dict(name=look["id"], question=f"It measures as {look['id']}: {says[0].lower()}{says[1:]} Claim it in the brief "
+                f"with `{claim}`, or say why not at `{look['id']}` in the evidence file.",
                 must=levels["must"], should=levels["should"], rules=refs)
 
 
-def _audit(args, profile, rules, checks, decisions, looks):
+def _quoted(text):
+    """Quote an argument that a shell would misread."""
+    if os.name != "nt":
+        return shlex.quote(text)
+    if re.fullmatch(r"[\w./:+-][\w./:+@-]*", text):
+        return text
+    # Double quotes work in every shell on Windows, but PowerShell and Git Bash still read these two inside them.
+    mark = "'" if re.search("[$`]", text) else '"'
+    return mark + text + mark
+
+
+def _launcher():
+    """What was typed before `audit`, as far as uv tells the programs it starts. Otherwise the plain name."""
+    plain = "designverify"
+    if "UV" not in os.environ:
+        return plain
+    try:
+        origin = json.loads(distribution(plain).read_text("direct_url.json") or "{}")
+    except PackageNotFoundError:
+        return plain
+    if origin.get("dir_info", {}).get("editable"):
+        here = Path.cwd()
+        project = "" if build.ROOT in (here, *here.parents) else f"--project {_quoted(str(build.ROOT))} "
+        return f"uv run {project}{plain}"
+    url, git = origin.get("url", ""), origin.get("vcs_info", {})
+    # uv masks a password in an address, so that address no longer works.
+    if not url or re.match(r"https?://[^/]*@", url):
+        return plain
+    revision = f"@{git['requested_revision']}" if "requested_revision" in git else ""
+    return f"uvx --from {_quoted(f'git+{url}{revision}' if git else url)} {plain}"
+
+
+def _command(verb, page, brief="", evidence=(), start="", touch=False):
+    """A whole command, ready to copy."""
+    options = (("--for", brief), *(("--evidence", name) for name in evidence), ("--start", start))
+    given = chain([page], *(option for option in options if option[1]), ["--touch"] * touch)
+    return f"  {_launcher()} {verb} {' '.join(map(_quoted, given))}"
+
+
+def _next_evidence(brief):
+    """A free name for an evidence file, beside the brief."""
+    names = chain(["evidence.yaml"], (f"evidence-{number}.yaml" for number in count(2)))
+    return next(path for name in names if not os.path.lexists(path := str(Path(brief).with_name(name))))
+
+
+def _message(exc):
+    return ledger.short(" ".join(str(exc).split()), 1000)
+
+
+def _brief_here(decisions):
+    """The brief.yaml in this folder, what to do about it, and whether it says that people use touch."""
+    brief = Path.cwd() / "brief.yaml"
+    if not os.path.lexists(brief):
+        return brief, "", False
+    state, touch = "Check that it describes this page.", False
+    try:
+        touch = "touch" in context_from(load_brief(brief), decisions)["input"]
+    except ValueError as exc:
+        state = _message(exc)
+    return brief, f"{brief} was already here, so it wasn't changed. {state}", touch
+
+
+def _first_step(args, page, brief, state, report, decisions, looks):
+    """Write a blank brief, unless there is one, and say what to do with it."""
+    written = not state
+    if written:
+        try:
+            blank = blank_brief(decisions, looks.values(), [look["id"] for look in report["looks"]])
+            _save(_file(brief, (".yaml",), new=True), blank.encode("utf-8"))
+        except ValueError:
+            return dict(brief=None, written=False, next=["Couldn't write brief.yaml here. Go to a folder where you can create "
+                                                         "files, then run:", _command("audit", str(page))])
+        state = f"Wrote {brief}, which asks what this page is for. Fill it in."
+    fix = "If you are going to fix what failed, do it first: a changed page needs new evidence."
+    return dict(brief=str(brief), written=written, next=[
+        state, *([fix] if report["verdict"] == "failed" else []), "When that is done, run:",
+        _command("audit", args.target, brief.name, start=_next_evidence(brief.name))])
+
+
+def _audit(args, page, profile, rules, checks, decisions, looks):
     """Select as `rules --for`, measure as `check`, then let the ledger judge the evidence."""
     from pagecheck import inspect_page
 
-    if re.match(r"[a-z][a-z0-9+.-]+:", args.target, re.I):
-        raise ValueError("Evidence must be tied to exact files. Give the path of a saved HTML file, not an address.")
-    page = _file(args.target, (".html", ".htm"))
-    brief = _brief(args.brief)
+    brief = load_brief(Path(args.brief))
     selected = _selection(brief, None, rules, checks, decisions)
     active, questions = selected["rules"], selected["questions"]
     claimed = [_claimed(looks[name], {row["id"] for row in active}) for name in selected["looks"]]
@@ -294,18 +385,22 @@ def _audit(args, profile, rules, checks, decisions, looks):
     contents = covered.pop("contents")
     current = ledger.version(covered.pop("hash"), brief, book)
     methods = {rid: rule["check"] for rid, rule in rules.items()}
+    sources = [ledger.read(path, number, rules, (*QUESTIONS, *RECOGNISED)) for number, path in enumerate(args.evidence, 1)]
     if args.start:
         output = _file(args.start, (".yaml", ".yml"), new=True)
-        blank = ledger.template(current, active, questions, claimed, methods)
+        blank, records = ledger.template(current, active, questions, claimed, methods, book, selected["implied"],
+                                         [name for name in RECOGNISED if name not in selected["looks"]], sources)
         _save(output, blank.encode("utf-8"))
         return dict(verdict="unverified", version=current, evidence=str(output), files=covered["files"],
-                    not_covered=covered["not_covered"], blank=blank.count("\n  - rule: "),
-                    required=sum(row["level"] == "must" for row in active)), 2
-    sources = [ledger.read(path, number, rules, (*QUESTIONS, *RECOGNISED)) for number, path in enumerate(args.evidence, 1)]
+                    not_covered=covered["not_covered"], missing=covered["missing"], **records, next=[
+                        f"Someone who didn't make the design fills it in, or their coding agent with the skill: {SKILL}",
+                        "It counts only for these exact files. For the verdict, or to see what is still open, run:",
+                        _command("audit", args.target, args.brief, (*args.evidence, args.start))]), 2
+    touch = "touch" in brief["context"]["input"]
     with TemporaryDirectory() as folder:
         folder = Path(folder).resolve()
         ledger.copy(contents, folder)
-        measured = inspect_page(folder / page.name, profile, touch="touch" in brief["context"]["input"], looks=selected["looks"])
+        measured = inspect_page(folder / page.name, profile, touch=touch, looks=selected["looks"])
     if ledger.files(page, ours)["hash"] != current["page"]:
         raise ValueError("The page or a file it loads changed while it was being checked. Run the audit again.")
     shown = {row["look"]: row["says"] for row in measured["looks"]}
@@ -319,7 +414,12 @@ def _audit(args, profile, rules, checks, decisions, looks):
                *(decision[key] for decision in decisions for key in ("intent", "symptom", "remedy")),
                *(look[key] for look in looks.values() for key in ("means", "beware"))]
     report = ledger.audit(active, questions, claimed, book, wording, current, measured, sources, methods)
-    return report | covered | dict(version=current, outside=selected["outside"]), ledger.EXIT[report["verdict"]]
+    advice, new = ledger.step(report, sources, current)
+    if new is not None:
+        start = _next_evidence(args.brief) if new else ""
+        advice.append(_command("audit", args.target, args.brief, args.evidence, start))
+    return report | covered | dict(version=current, implied=selected["implied"], outside=selected["outside"], next=advice,
+                                   check=_command("check", args.target, touch=touch)), ledger.EXIT[report["verdict"]]
 
 
 def _report(args):
@@ -330,7 +430,7 @@ def _report(args):
     if args.command in ("look", "rules"):
         if args.command == "look":
             return _look(args.look, looks, rules, checks, evidence), 0
-        report = _selection(_brief(args.brief) if args.brief else None, args.level, rules, checks, authored)
+        report = _selection(load_brief(Path(args.brief)) if args.brief else None, args.level, rules, checks, authored)
         if args.brief:
             listed = {row["id"] for row in report["rules"]}
             report["looks"] = [_claimed(looks[name], listed) for name in report["looks"]]
@@ -342,9 +442,7 @@ def _report(args):
             similar = ", ".join(_similar(rid, rules, decisions))
             raise ValueError(f"unknown adopted rule {rid!r}. " + (f"Close matches: {similar}. " if similar else "")
                              + "List them all with: designverify rules")
-        rule = describe(rules[rid], decisions[rid], evidence, checks)
-        rule["url"] = _url(rid)
-        return rule
+        return describe(rules[rid], decisions[rid], evidence, checks) | dict(title=rules[rid]["title"], url=_url(rid))
 
     if args.command == "explain":
         return explain(args.rule), 0
@@ -353,7 +451,13 @@ def _report(args):
     if status != "PASS":
         raise ValueError(f"invalid default target settings: {detail}")
     if args.command == "audit":
-        return _audit(args, profile, rules, checks, authored, looks)
+        if _ADDRESS.match(args.target):
+            raise ValueError("Evidence must be tied to exact files. Give the path of a saved HTML file, not an address. "
+                             "To measure an address, use `check`.")
+        page = _file(args.target, (".html", ".htm"))
+        if args.brief:
+            return _audit(args, page, profile, rules, checks, authored, looks)
+        brief, state, args.touch = _brief_here(authored)
     report = _inspect(args, profile)
     # A page can contain many occurrences of one problem. Keep the observations
     # independent and attach their shared source records and remedies just once.
@@ -364,12 +468,16 @@ def _report(args):
             details[rid] = explain(rid)
     report["rules"] = details
     seen = report.pop("looks")
-    if args.command == "check":
+    if args.command in ("check", "audit"):
         from pagecheck import RULES
 
         report["looks"] = [dict(id=row["look"], name=looks[row["look"]]["name"], says=row["says"]) for row in seen]
         report["verdict"] = "failed" if report["counts"]["FAIL"] else "unverified"
         report["rules_not_tested"] = len(decisions) - len(RULES)
+        report["unloaded"] = _unloaded(args)
+    if args.command == "audit":
+        report["check"] = _command("check", args.target, touch=args.touch)
+        return report | _first_step(args, page, brief, state, report, authored, looks), ledger.EXIT[report["verdict"]]
     return report, _check_exit(report["counts"])
 
 
@@ -448,6 +556,9 @@ def _listing(report):
             yield f"  {row['name']}: {row['question']} (+{row['must']} must, {row['should']} should)"
         yield ("Add each yes to `features` in the brief, or set `style`. "
                "Record each no under `absent` in the evidence file, with how you know.")
+    if on := report.get("implied"):
+        yield ""
+        yield f"Switched on by the brief: {ledger.switched(on)}."
     if outside := report.get("outside"):
         yield ""
         yield "Outside this brief: " + "; ".join(f"{row['scope']} ({row['rules']})" for row in outside) + "."
@@ -455,17 +566,68 @@ def _listing(report):
     yield "Read one in full: designverify explain RULE"
 
 
-def _ledger(report):
-    if "evidence" not in report:
-        yield from ledger.lines(report)
-        return
-    extra = report["blank"] - report["required"]
-    yield (f"Wrote {report['evidence']} with {report['blank']} rules to check: {report['required']} required"
-           + (f" and {extra} for the looks you claim" if extra else "") + ". Nothing is verified yet.")
+def _gaps(report, rows):
+    """What wasn't measured. With their names, nobody needs to hear that some file didn't load."""
+    yield from report["unloaded"]
+    for row in rows:
+        if row.get("reason") != "resources":
+            yield f"{row['observed']}. At {ledger.located(row.get('places') or [row['where']], report.get('names', {}))}"
+        elif not report["unloaded"]:
+            yield "Files that didn't load, such as pictures, media or frames"
+
+
+def _glance(report):
+    """What is wrong with the page, in brief."""
+    names, listed = report.get("names", {}), ledger.kinds(report["findings"])
+    yield _headline(report)
+    for kind, rows in listed.items():
+        gaps = list(_gaps(report, rows)) if kind == "not measured" else []
+        if rows or gaps:
+            yield ""
+            yield "What this couldn't measure" if kind == "not measured" else kind.capitalize()
+        if kind == "not measured":
+            yield from (f"  {gap}" for gap in gaps)
+            continue
+        found = defaultdict(list)
+        for row in rows:
+            found[row["rule"]].append(row)
+        for rid, alike in found.items():
+            yield f"  {rid} [{report['rules'][rid]['level'].upper()}]: {report['rules'][rid]['title']}"
+            seen = list(ledger.seen(alike, names))
+            yield from seen[:_FEW]
+            if len(seen) > _FEW:
+                yield f"    and {len(seen) - _FEW} more like this"
+            if kind == "failed":
+                yield from (f"    Fix: {text}" for text in dict.fromkeys(row["next"] for row in alike))
+    yield ""
+    if any(listed.values()):
+        yield "For the reasons, remedies and sources, run:"
+        yield report["check"]
+        yield ""
+    yield f"Nothing is verified yet: {report['rules_not_tested']} rules weren't tested, and the others only in part."
+
+
+def _started(report):
+    before = report["checked_before"]
+    claims = report["blank"] - report["required"] - before
+    more = [f"{count} {what}" for count, what in ((claims, "for the looks you claim"), (before, "checked before")) if count]
+    yield (f"Wrote {report['evidence']} with {report['required']} required rules to check"
+           + (f", plus {' and '.join(more)}" if more else "") + ". Nothing is verified yet.")
+    if report["earlier"]:
+        yield "Above each record it shows what your earlier files say" + (
+            f". What is already answered for this version comes last ({report['answered']})." if report["answered"]
+            else ", and it starts with what failed. An earlier pass doesn't count until someone checks it again.")
     yield "To check another recommended rule, add a record for it by hand."
     yield f"Files covered: {ledger.listed(report['files'])}"
     if report["not_covered"]:
         yield f"Not covered by any evidence: {ledger.listed(report['not_covered'])}"
+    yield from ledger.lost(report["missing"])
+
+
+def _ledger(report):
+    yield from (_glance if "findings" in report else _started if "evidence" in report else ledger.lines)(report)
+    yield ""
+    yield from report["next"]
 
 
 def _headline(report):
@@ -498,9 +660,9 @@ def _observations(report):
     yield _headline(report)
     runs, targets, skipped = counts["text_runs"], counts["targets"], counts.get("text_skipped", 0)
     yield (f"Measured: {runs} of {runs + counts.get('text_unmeasured', 0)} text runs" + (f" ({skipped} more hidden or disabled)" if skipped else "")
-           + f" and {targets} of {targets + counts.get('targets_unmeasured', 0)} targets. "
-           f"Findings: {counts['FAIL']} FAIL, {counts['REVIEW']} REVIEW, {counts['UNKNOWN']} UNKNOWN.")
+           + f" and {targets} of {targets + counts.get('targets_unmeasured', 0)} targets.")
     yield f"Scope: {report['scope']}"
+    yield from report.get("unloaded", ())
     grouped = defaultdict(lambda: defaultdict(list))
     for row in report["findings"]:
         grouped[row["rule"]][row["expected"], row["next"]].append(row)
@@ -513,6 +675,7 @@ def _observations(report):
             for row in rows:
                 alike[row["status"], row["observed"]] += row.get("places") or [row["where"]]
             for (status, observed), places in alike.items():
+                places = ledger.elements(places)
                 shown, more = ledger.places(places, names, _LISTED)
                 if len(shown) == 1:
                     yield f"  {status} at {shown[0]}: {observed}"
@@ -555,16 +718,16 @@ def main(argv=None):
             return _guide(args.page, args.no_open)
         report, code = _report(args)
         if args.json:
-            # Names quote the page. JSON carries no text from it.
-            report.pop("names", None)
-            _write(json.dumps(report, allow_nan=False))
+            # Names quote the page, and advice is for people. JSON carries neither.
+            _write(json.dumps({key: value for key, value in report.items() if key not in ("names", "next", "check", "unloaded")},
+                              allow_nan=False))
         else:
             lines = {"explain": _explanation, "look": _looks, "rules": _listing,
                      "audit": _ledger}.get(args.command, _observations)(report)
             _write("\n".join(map(printable, lines)))
         return code
     except (OSError, ValueError, ArithmeticError, RecursionError, yaml.YAMLError, webbrowser.Error) as exc:
-        message = printable(ledger.short(" ".join(str(exc).split()), 1000))
+        message = printable(_message(exc))
         if args.command != "guide" and args.json:
             print(json.dumps({"error": message}))
         else:

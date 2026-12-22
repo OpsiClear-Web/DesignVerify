@@ -1,11 +1,8 @@
 """Run uv run tools/smoke_demos.py after building the guide pages."""
-import json
 import re
 import wave
 from collections import Counter
 from itertools import groupby
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 from playwright.sync_api import expect, sync_playwright
@@ -145,13 +142,8 @@ def headers(page):
 
 def design_system(page):
     """Every page takes its colours and type from site.css, and no heading outgrows the one above it."""
-    def copied():
-        audited(page)
-        enter(page, '#make-copy')
-        expect(page.locator('#copy-verdict')).to_be_focused()
-
     views = [(url, None) for url in public_pages() if url != GUIDE]
-    views += [(AUDIT, copied)] + [(GUIDE + anchor, None) for anchor in (
+    views += [(AUDIT, audited)] + [(GUIDE + anchor, None) for anchor in (
         '#ehr-color-contrast', '#ehr-screen-economy', '#ehr-journey', '#evidence-wcag-1.4.3', '?find=rules')]
     viewport, offenders, styles = page.viewport_size, {}, Counter()
     for width, height in ((1366, 768), (390, 844)):
@@ -160,7 +152,7 @@ def design_system(page):
             page.goto('about:blank')
             page.goto(url)
             if prepare:
-                prepare()
+                prepare(page)
             # Show every later state of a task at once.
             page.evaluate("""all => {
                 for (const details of document.querySelectorAll('details')) details.open = true;
@@ -320,21 +312,6 @@ def open_task(page, product):
     site_links(page, 'Cases', 'location')
 
 
-def rendered_ratio(text):
-    # Read the actual flat paint, independently of the in-page report.
-    expect(text).to_be_visible()
-    ink, paper = text.evaluate(r"""el => {
-        const rgb = color => color.match(/\d+/g).map(Number);
-        const ink = getComputedStyle(el).color;
-        for (; el; el = el.parentElement) {
-            const paper = getComputedStyle(el).backgroundColor;
-            if (paper !== 'rgba(0, 0, 0, 0)') return [rgb(ink), rgb(paper)];
-        }
-        throw Error('Missing opaque background');
-    }""")
-    return contrast(ink, paper)
-
-
 def ratio_text(foreground, background):
     return f'{contrast(foreground, background):.2f}:1'
 
@@ -425,10 +402,9 @@ def sample_findings(page):
         assert values == sorted(values), values
 
     # The headline is the sum of the rows below it. A fault of the whole page counts once.
-    below, review = (sum(int(row['count'] or 1) if row['limit'] != '0 px' else 1
-                         for row in ruled if row['section'] == section) for section in ('Failed', 'To review'))
+    below, review = (sum(int(row['count'] or 1) for row in ruled if row['section'] == section) for section in ('Failed', 'To review'))
     expect(page.locator('#findings-title')).to_have_text(f'{below} failed, {review} to review, 1 not measured')
-    shows(page, '#unmeasured', 'Not measured', '1 form field')
+    shows(page, '#unmeasured', 'Not measured', 'the text inside 1 form field')
 
     # Expected values come from the sample's CSS, not from the page's own report.
     faint = found(rows, 'Failed', ratio_text('#999999', '#ffffff'))
@@ -457,8 +433,8 @@ def sample_findings(page):
     assert all(titles.get(href) == name for href, name in rules), rules
     # Lighthouse covers more rules than this page's own engine, and more than one never run together.
     tested = page.evaluate("""Math.max(Object.keys(AuditFindings.rules).length, new Set(Object.values(
-        {...AuditAddress.failures, ...AuditAddress.reviews}).map(([rule]) => rule)).size)""")
-    shows(page, '#agents', f'at most {tested} of {total} rules')
+        {...AuditFindings.failures, ...AuditFindings.reviews}).map(([rule]) => rule)).size)""")
+    shows(page, '#full-audit', f'part of at most {tested} of {total} rules')
     return wide['value']
 
 
@@ -485,65 +461,7 @@ def marked(page, wide):
     assert marks.count()
 
 
-def corrected(page, folder, wide):
-    before = page.locator('#findings-title').inner_text()
-    enter(page, '#make-copy')
-    verdict = page.locator('#copy-verdict')
-    expect(verdict).to_have_text(re.compile('^Nothing failed'))
-    expect(verdict).to_be_focused()
-    fits(page)
-    compared = dict(page.locator('#compare tbody tr').evaluate_all(
-        "rows => rows.map(({cells: [label, ...values]}) => [label.textContent, values.map(cell => cell.textContent)])"))
-    assert compared['Failed'] == [before.split()[0], '0'], compared
-    assert compared['Overflow at 320 px'] == [wide, '0 px'], compared
-    lowest = [float(value.removesuffix(':1')) for value in compared['Lowest text contrast']]
-    assert lowest[0] < LIMITS['ui_ratio'] and lowest[1] >= LIMITS['text_ratio'], compared
-
-    path = download(page, '#download-html', folder)
-    assert path.name == 'corrected.html'
-    saved = page.context.browser.new_page(offline=True, java_script_enabled=False, viewport=PHONE)
-    saved.goto(path.as_uri())
-    expect(saved).to_have_title('Refill desk')
-    expect(saved.locator('script')).to_have_count(0)
-    expect(saved.get_by_text('Approvals are sent to the pharmacy immediately.', exact=True)).to_be_visible()
-    expect(saved.get_by_role('textbox', name='Reason', exact=True)).to_be_visible()
-    fits(saved)
-    for text in ('Refill desk', 'Queue', 'Lisinopril 20 mg', 'Approve', 'OK'):
-        assert rendered_ratio(saved.get_by_text(text, exact=True).first) >= LIMITS['text_ratio'], text
-    assert saved.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    saved.close()
-
-    # Editing retires the checked copy until it has been checked again.
-    enter(page, '#words summary')
-    fresh = 'Matinee <b>West</b> & "East"'
-    field = page.locator('#copy-fields textarea').first
-    field.fill('')
-    expect(page.locator('#download-html')).to_be_disabled()
-    enter(page, '#recheck')
-    expect(page.locator('#edit-error')).not_to_be_empty()
-    expect(field).to_be_focused()
-    field.fill(fresh)
-    fits(page)
-    enter(page, '#recheck')
-    expect(verdict).to_have_text(re.compile('^Nothing failed'))
-    expect(page.frame_locator('#copy-preview .whole iframe').get_by_text(fresh, exact=True)).to_have_count(1)
-    path = download(page, '#download-html', folder)
-
-    # The copy passes the same audit as any other page.
-    page.locator('#source-file').set_input_files(path)
-    expect(page.locator('#source-html')).to_have_value(re.compile('Matinee'))
-    assert all(row['section'] != 'Failed' for row in audit_result(page))
-
-
-def download(page, selector, folder):
-    with page.expect_download() as saved:
-        enter(page, selector)
-    path = Path(folder) / saved.value.suggested_filename
-    saved.value.save_as(path)
-    return path
-
-
-def untrusted(page, folder):
+def untrusted(page):
     rows = audited(page, UNTRUSTED)
     faint = found(rows, 'Failed', ratio_text('#aaaaaa', '#eeeeee'))
     assert '“Go”' in faint['where'], faint
@@ -557,38 +475,11 @@ def untrusted(page, folder):
         expect(document.locator('html')).not_to_have_attribute('data-executed', 'yes')
     assert not page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--origin-signal')")
 
-    # What the copy can't carry is named, and an answer someone typed stays out of it.
-    enter(page, '#make-copy')
-    shows(page, '#caveats', 'Left out', '1 image')
-    copy = download(page, '#download-html', folder).read_text(encoding='utf-8')
-    assert 'origin-signal title' in copy and 'answer' not in copy and '.invalid' not in copy, copy
-
-    # A blueprint carries the layout, never the words, links or form answers.
-    enter(page, '#details > summary')
-    fits(page)
-    path = download(page, '#download-blueprint', folder)
-    blank = path.read_text(encoding='utf-8')
-    assert 'origin-signal' not in blank and '#aaaaaa' in blank
-    assert all(item['text'] == '' for item in json.loads(blank)['content']['items']), blank
-    page.locator('#blueprint-file').set_input_files(path)
-    expect(page.locator('#results')).to_be_hidden()
-    fields = page.locator('#copy-fields textarea')
-    assert fields.count()
-    page.locator('#page-title').fill('Names')
-    for field in fields.all():
-        expect(field).to_have_value('')
-        field.fill('Continue')
-    enter(page, '#recheck')
-    expect(page.locator('#copy-verdict')).to_have_text(re.compile('^Nothing failed'))
-    path.write_text('{}', encoding='utf-8')
-    page.locator('#blueprint-file').set_input_files(path)
-    expect(page.locator('#blueprint-error')).not_to_be_empty()
-    expect(page.locator('#blueprint-error')).to_be_in_viewport()
-
     # Without its stylesheet a control has no known size. Say so instead of passing it.
     rows = audited(page, '<link rel="stylesheet" href="https://origin-signal.invalid/sheet.css">' + UNTRUSTED)
     assert not [row for row in rows if row['rule'] and 'state-target-size' in row['rule'][0]], rows
-    shows(page, '#unmeasured', 'the size of', '1 linked stylesheet')
+    shows(page, '#unmeasured', 'the size of')
+    shows(page, '#findings', '1 linked stylesheet not loaded')
     expect(page.locator('html')).not_to_have_attribute('data-executed', 'yes')
 
 
@@ -617,7 +508,7 @@ def audit(page):
     shows(page, '#findings', 'an image or gradient behind it')
     # A look that it plainly has comes last and links to that look's own audit.
     expect(page.locator('#findings h3').last).to_have_text('Looks like')
-    look = page.locator('#findings .rule a').last
+    look = page.locator('#findings h4 a').last
     expect(look).to_have_text('Monochrome')
     expect(look).to_have_attribute('href', 'views/rules.html#look-monochrome')
 
@@ -632,14 +523,12 @@ def audit(page):
     enter(page, '#audit')
     audit_result(page)
     expect(stale).to_be_empty()
-    with TemporaryDirectory() as folder:
-        corrected(page, folder, wide)
-        untrusted(page, folder)
+    untrusted(page)
 
 
-def tab_to(page, selector):
+def tab_to(page, selector, key='Tab'):
     for _ in range(60):
-        page.keyboard.press('Tab')
+        page.keyboard.press(key)
         if page.evaluate('selector => document.activeElement.matches(selector)', selector):
             expect(page.locator(':focus')).to_be_in_viewport()
             return
@@ -675,12 +564,9 @@ def audit_by_keyboard(page):
     tab_to(page, '#findings button[aria-pressed="false"]')
     page.keyboard.press('Space')
     expect(page.locator(':focus')).to_have_attribute('aria-pressed', 'true')
-    tab_to(page, '#make-copy')
+    tab_to(page, '#results a[href="#full-audit"]', 'Shift+Tab')
     page.keyboard.press('Enter')
-    expect(page.locator('#copy-verdict')).to_be_focused()
-    tab_to(page, '#download-html')
-    with page.expect_download():
-        page.keyboard.press('Enter')
+    expect(page.locator('#full-audit')).to_be_focused()
     for block in ('agent-prompt', 'agent-command'):
         tab_to(page, f'[data-copy="{block}"]')
         page.keyboard.press('Enter')
@@ -697,8 +583,8 @@ def audit_without_script(page):
     expect(prompt).to_be_visible()
     expect(prompt).to_contain_text('Audit this project with DesignVerify. Follow ')
     in_repo(prompt)
-    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.0.0 designverify check page.html')
-    shows(page, '#agents', 'Designing something new?', 'required rules')
+    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.1.0 designverify audit page.html')
+    shows(page, '#full-audit', 'covers every rule that applies to your design', 'You need uv and Google Chrome.')
     fits(page)
 
 
@@ -1068,7 +954,7 @@ def story_trust(page):
 
 
 def story_existing_page(page):
-    """S3: check a page that exists, by its HTML or its address, learn why a finding matters, then recheck a corrected copy."""
+    """S3: check a page that exists, by its HTML or its address, learn why a finding matters, then see how to audit all of it."""
     title = 'Keep text readable against its background'
     page.goto(HOME)
     follow(page, 'Audit a design', AUDIT, 'Audit', 'page', within=page.locator('.manifesto'))
@@ -1077,9 +963,8 @@ def story_existing_page(page):
     lesson_shown(page, title)
     page.go_back()
     audit_result(page)
-    page.get_by_role('button', name='Make a corrected copy', exact=True).press('Enter')
-    expect(page.locator('#copy-verdict')).to_have_text(re.compile('^Nothing failed'))
-    expect(page.get_by_role('button', name='Download HTML', exact=True)).to_be_enabled()
+    follow(page, 'Run the full audit', AUDIT + '#full-audit', 'Audit', 'page')
+    expect(page.get_by_role('heading', name='Run the full audit on your computer', exact=True)).to_be_in_viewport()
 
     # A public page needs only its address. The lesson and the way back don't cost another audit.
     public, asked = answering(page.context.browser, viewport=page.viewport_size)

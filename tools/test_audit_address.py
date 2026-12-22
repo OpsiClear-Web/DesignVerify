@@ -70,7 +70,7 @@ class ReportTests(Page):
     def setUp(self):
         super().setUp()
         self.page.goto("about:blank")
-        for name in ("tools/findings", "examples/audit-render", "examples/audit-frame", "examples/audit-findings", "examples/audit-address"):
+        for name in ("tools/findings", "examples/audit-frame", "examples/audit-findings", "examples/audit-address"):
             self.page.add_script_tag(path=ROOT / f"{name}.js")
 
     def read(self, change=None, asked=ADDRESS):
@@ -87,7 +87,7 @@ class ReportTests(Page):
         titles = {rule["id"]: rule["title"] for rule in load_yaml(ROOT / "graph/rules.yaml")
                   if rule.get("status") != "proposed"}
         tables, shown = self.page.evaluate(
-            "[{...AuditAddress.failures, ...AuditAddress.reviews}, AuditFindings.titles]")
+            "[{...AuditFindings.failures, ...AuditFindings.reviews}, AuditFindings.titles]")
         mapped = {rule for rule, *_ in tables.values()}
         self.assertLessEqual(mapped, shown.keys())
         self.assertEqual(shown, {rule: titles.get(rule) for rule in shown})
@@ -363,7 +363,6 @@ class PageTests(Page):
         self.expect("#unmeasured").to_contain_text("Not a pass")
         self.expect("#findings").to_contain_text("Text that Lighthouse couldn’t judge")
         self.expect("#detour").to_be_empty()
-        self.expect("#copy").to_be_hidden()
         picture = self.page.locator("#page-preview .whole img")
         self.assertEqual(picture.get_attribute("src"),
                          ANSWER["data"]["insights"]["lighthouse"]["fullPageScreenshot"]["screenshot"]["data"])
@@ -381,7 +380,7 @@ class PageTests(Page):
 
     def test_nothing_found_is_not_shown_as_a_pass(self):
         self.show(passed)
-        rules = {rule for rule, *_ in self.page.evaluate("Object.values({...AuditAddress.failures, ...AuditAddress.reviews})")}
+        rules = {rule for rule, *_ in self.page.evaluate("Object.values({...AuditFindings.failures, ...AuditFindings.reviews})")}
         total = sum(rule.get("status") != "proposed" for rule in load_yaml(ROOT / "graph/rules.yaml"))
         self.expect("#findings-title").to_have_text(f"Nothing failed, {total - len(rules)} rules not tested")
         self.expect("#unmeasured").to_contain_text("Not a pass")
@@ -401,7 +400,7 @@ class PageTests(Page):
         self.open()
         for reply, *parts in (
                 (fail("ERATE", 429, **soon), "5 audits for today", "resets at", "paste"),
-                (fail("ERATE", 429), "within a day", "command below"),
+                (fail("ERATE", 429), "within a day", "full audit below"),
                 (fail("ERATE", 429, **{"x-rate-limit-reset": "soon"}), "within a day"),
                 (fail("ECONCURRENCY", 429), "Wait a few seconds"),
                 (dict(status=429, body="<h1>Slow down</h1>"), "within a day"),
@@ -410,7 +409,7 @@ class PageTests(Page):
                 (fail("EBRWSRTIMEOUT", 504), "www.w3.org didn’t finish loading", "paste"),
                 (fail("EUNREACHABLE", 424), "www.w3.org didn’t answer", "paste"),
                 (fail("EPROXYNEEDED", 403), "automated visits", "paste"),
-                (fail("EFORBIDDENURL"), "only open public sites", "command below"),
+                (fail("EFORBIDDENURL"), "only open public sites", "full audit below"),
                 (fail("constructor"), "couldn’t audit"),
                 ("unreachable", "Couldn’t reach Microlink", "Paste"),
                 (dict(status=302, body="", Location="https://elsewhere.invalid/"), "Couldn’t reach Microlink"),
@@ -449,7 +448,7 @@ class PageTests(Page):
     def test_an_oversized_answer_is_given_up(self):
         self.reply = dict(body=answer(padding="x" * (16 * 1024 * 1024)))
         self.ask()
-        self.refused("too large to read here", "command below")
+        self.refused("too large to read here", "full audit below")
 
     def test_waiting_can_be_cancelled_and_a_late_answer_is_dropped(self):
         self.reply = None
@@ -504,15 +503,16 @@ class PageTests(Page):
             for audit in report["audits"].values():
                 audit.update(title=script, displayValue=script)
             links = report["audits"]["link-name"]["details"]["items"]
-            for item, words in zip(links, (script, "\u202eevil\u2066\n\x07 words", "w" * 100_000, "*[a link](https://evil.invalid)*")):
-                item["node"].update(nodeLabel=words, selector="html'],*{color:red}", snippet=script, lhId="__proto__")
+            for item, key, words in zip(links, ("__proto__", "constructor", "toString", "valueOf"), (
+                    script, "\u202eevil\u2066\n\x07 words", "w" * 100_000, "*[a link](https://evil.invalid)*")):
+                item["node"].update(nodeLabel=words, selector="html'],*{color:red}", snippet=script, lhId=key)
             report.update(userAgent="Chrome/9" + script, lighthouseVersion="13.7.0" + script, runWarnings=[script],
                           finalDisplayedUrl="https://www.w3.org/" + quote(script))
         self.show(hostile)
         self.assertIsNone(self.page.locator("html").get_attribute("data-executed"))
         # Only our own markup: links to rules, and pictures in the preview.
         self.assertEqual(self.page.locator("#findings :is(img, script, iframe), #measured *:not(strong)").count(), 0)
-        for link in self.page.locator("#results a").all():
+        for link in self.page.locator("#findings a").all():
             self.assertRegex(link.get_attribute("href"), r"^views/examples\.html#ehr-[a-z-]+$")
         named = self.page.locator("#findings li", has_text="can’t say what it’s for").locator("bdi")
         shown = named.all_inner_texts()
@@ -523,6 +523,9 @@ class PageTests(Page):
     def test_coming_back_from_a_rule_costs_nothing(self):
         self.show()
         found = self.page.locator("#findings").inner_text()
+        # A link within the page is a step in the history too.
+        self.page.locator('#results a[href="#full-audit"]').press("Enter")
+        self.page.wait_for_url("**/audit.html#full-audit")
         self.page.locator("#findings a").first.press("Enter")
         self.page.wait_for_url("**/views/examples.html*")
         self.page.go_back()
@@ -569,7 +572,7 @@ class PageTests(Page):
         self.page.locator("#sample").press("Enter")
         self.expect("#findings-title").to_be_focused()
         fields = self.page.locator("textarea, input:not([type=radio], [type=file])")
-        self.assertGreater(fields.count(), 5)
+        self.assertEqual(fields.count(), 2)
         self.assertEqual(fields.evaluate_all("fields => fields.filter(field => field.spellcheck).map(field => field.id)"), [])
 
 

@@ -1,9 +1,6 @@
-// One rendering in the CLI's isolated world or an inert preview. Keep DOM
-// references here; return only the allowlisted records at the end. `trace` lets
-// a caller in the same page see which nodes became each block. It can't cross
-// the CLI's JSON boundary, and no page text enters the returned blueprint.
-// `fields` records enabled form fields as blocks. Saved blueprints omit them.
-function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
+// One rendering in the command line's isolated world. Keep DOM references here;
+// return only the allowlisted records at the end.
+function extractBlueprint(win) {
     const {document, DOMRect, innerWidth, innerHeight, Node} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
     const screen = new DOMRect(0, 0, innerWidth, innerHeight), range = document.createRange();
@@ -83,7 +80,7 @@ function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
         return false;
     }
     function text(node, el, s, mixed, out) {
-        if (!/\S/.test(node.data)) { out.at(-1)?.parts?.push(node); return; }
+        if (!/\S/.test(node.data)) return;
         if (transparent(s.webkitTextFillColor) && s.textShadow === 'none' &&
             s.backgroundClip !== 'text' && !parseFloat(s.webkitTextStrokeWidth)) return;
         if (!validType(s)) { limit(); return; }
@@ -103,7 +100,6 @@ function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
             // Formatting does not make another content slot. A control or a
             // block breaks the run, so text on either side stays in source order.
             prev.rect = union(prev.rect, rect);
-            prev.parts.push(node);
             if (prev.type.fontSize !== s.fontSize || prev.type.fontWeight !== s.fontWeight ||
                 prev.type.color !== s.color || prev.type.fontFamily !== s.fontFamily ||
                 prev.type.backgroundColor !== s.backgroundColor) {
@@ -111,7 +107,7 @@ function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
                 paint();
             }
             prev.mixed ||= mixed;
-        } else out.push({kind: 'run', rect, type: s, mixed, el, parts: [node]});
+        } else out.push({kind: 'run', rect, type: s, mixed});
     }
     function role(el) {
         if (el.matches(actions)) return 'action';
@@ -131,7 +127,7 @@ function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
     function walk(el, out, depth, mixed) {
         if (depth > 64) { limit(); return; }
         if (el.matches('script,style,template,[hidden]')) return;
-        if (el.localName === 'br') { out.at(-1)?.parts?.push(el); return; }
+        if (el.localName === 'br') return;
         const s = getComputedStyle(el);
         if (s.display === 'none' || s.contentVisibility === 'hidden' || s.opacity === '0') return;
         const contents = s.display === 'contents', shown = contents ? s.visibility === 'visible' : visible(el);
@@ -139,11 +135,6 @@ function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
         const rect = bounds && onscreen(bounds) ? bounds : null;
         const embedded = el.matches(media);
         if (embedded || el.matches(fields)) {
-            if (keepFields && rect && validType(s) && el.matches('input,select,textarea') && !el.matches(':disabled') &&
-                !el.closest('[inert]') && exposed(el, s, rect, true)) {
-                out.push({kind: 'field', rect, type: s, surface: s, controls: true, mixed: composite(s) || mixed, el, children: null});
-                return;
-            }
             if (shown && (rect || !bounds?.width || !bounds.height)) omissions.add(embedded ? 'media' : 'fields');
             return;
         }
@@ -197,7 +188,6 @@ function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
         const box = rect || (depth ? children.reduce((r, c) => union(r, c.rect), null) : screen);
         out.push({kind: leaf ? kind || 'p' : 'group', rect: box, type, surface: rect ? s : null,
                   controls: control || nested, mixed: mixed || (leaf && children[0]?.mixed),
-                  el, parts: leaf ? children[0]?.parts : null,
                   children: leaf ? null : children});
     }
 
@@ -271,7 +261,6 @@ function extractBlueprint(win, {trace, fields: keepFields = false} = {}) {
             box = [x, y, Math.min(screen.right, r.right) - x, Math.min(screen.bottom, r.bottom) - y];
         }
         nodes.push({parent, kind, layout, style: styleIds.get(key), box});
-        trace?.(index, node.el, node.parts);
         if (children) {
             for (const child of children) emit(child, index, depth + 1);
         } else {

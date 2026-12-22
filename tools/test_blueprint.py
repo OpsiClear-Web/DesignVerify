@@ -140,30 +140,6 @@ class BlueprintTests(unittest.TestCase):
             blueprint.render(pattern, _PROFILE)
 
     @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright and Chrome for layout checks")
-    def test_form_fields_are_blocks_only_on_request_and_never_carry_their_words(self):
-        from playwright.sync_api import sync_playwright
-
-        source = Path(blueprint.__file__).with_name("blueprint.js").read_text(encoding="utf-8")
-        with sync_playwright() as api:
-            browser = api.chromium.launch(channel="chrome", chromium_sandbox=True,
-                                          args=["--host-resolver-rules=MAP * ~NOTFOUND"])
-            try:
-                page = browser.new_page(viewport={"width": 1280, "height": 800})
-                page.set_content("""<body style="background:white"><p>Refill</p>
-                    <input placeholder="private" value="private"><select><option>private</select>
-                    <textarea>private</textarea><input value="private" disabled>""")
-                saved = page.evaluate(f"({source})(window)")
-                self.assertIn("fields", saved["omissions"])
-                self.assertNotIn("field", [node["kind"] for node in saved["nodes"]])
-                asked = page.evaluate(f"({source})(window, {{fields: true}})")
-                self.assertEqual([node["kind"] for node in asked["nodes"]].count("field"), 3)
-                # The disabled field has no block, so it is still reported as left out.
-                self.assertIn("fields", asked["omissions"])
-                self.assertNotIn("private", json.dumps([saved, asked]))
-            finally:
-                browser.close()
-
-    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright and Chrome for layout checks")
     def test_centred_body_and_ticket_keep_grid_columns_until_space_runs_out(self):
         from playwright.sync_api import sync_playwright
 

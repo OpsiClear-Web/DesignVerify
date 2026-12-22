@@ -12,10 +12,26 @@ window.AuditAddress = (() => {
   const paste = 'Open the page yourself and paste its HTML.';
   const slow = host => `${host} didn’t finish loading in time. Try again, or paste the page’s HTML.`;
   const silent = host => `${host} didn’t answer. Check the address. If it opens for you, paste the page’s HTML.`;
-  const outside = host => `Microlink can only open public sites, so not ${host}. Paste the page’s HTML, or save the page and use the command below.`;
+  const outside = host => `Microlink can only open public sites, so not ${host}. Paste the page’s HTML, or save the page and run the full audit below.`;
   const invalid = 'This isn’t a web address. Use one like https://example.com/page.';
   const blocked = host => `${host} turns automated visits away. ${paste}`;
   const unusable = 'The answer wasn’t a usable report, so nothing was audited. Try again, or paste the page’s HTML.';
+
+  // Syntax only: no DNS lookup. Reject credentials, IP literals (including alternate
+  // numeric spellings), private suffixes and addresses the browser would reinterpret.
+  function publicHTTPS(value) {
+    const url = /^https:\/\/([a-z0-9.-]+)(?::([1-9]\d{0,4}))?(?:[/?#][a-z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?$/i.exec(value);
+    if (!url || url[1].length > 253 || Number(url[2]) > 65535) return false;
+    const host = url[1].toLowerCase(), labels = host.split('.');
+    if (labels.length < 2 || !/^(?:[a-z]{2,}|xn--[a-z0-9-]+)$/.test(labels.at(-1)) ||
+        /\.(?:localhost|local|localdomain|internal|lan|home|corp|intranet|arpa|onion|invalid|test|example)$/.test(host) ||
+        !labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return false;
+    try {
+      return new URL(value).hostname === host && !/[\x00-\x1f\x7f-\x9f\\]/.test(decodeURIComponent(value));
+    } catch {
+      return false;
+    }
+  }
 
   // The address exactly as it would be sent, or the reason it stays here.
   function parse(text) {
@@ -32,12 +48,12 @@ window.AuditAddress = (() => {
     if (url?.protocol !== 'https:' || /[%\s]/.test(url.host)) throw new AddressError(invalid);
     if (url.username || url.password)
       throw new AddressError('This address contains a user name or password. Take it out, so that Microlink doesn’t get it.');
-    if (!AuditCopy.publicHTTPS(`https://${url.host}/`)) throw new AddressError(outside(url.host));
+    if (!publicHTTPS(`https://${url.host}/`)) throw new AddressError(outside(url.host));
     // A site never sees what follows the #, so Microlink needn't either.
     url.hash = '';
     const address = url.href.replace(/[{}|^`]/g, encodeURIComponent);
     if (address.length > 2048) throw new AddressError(`This address is too long to send. ${paste}`);
-    if (!AuditCopy.publicHTTPS(address)) throw new AddressError(`This address contains characters that can’t be sent. ${paste}`);
+    if (!publicHTTPS(address)) throw new AddressError(`This address contains characters that can’t be sent. ${paste}`);
     return address;
   }
 
@@ -53,7 +69,7 @@ window.AuditAddress = (() => {
     if (code === 'ECONCURRENCY') return 'Microlink is still busy with another audit from your network. Wait a few seconds, then try again.';
     if (response.status === 429)
       return `Your network has used its 5 audits for today. The limit resets ${reset(response.headers.get('x-rate-limit-reset'))}. ` +
-        'Until then, paste the page’s HTML or use the command below.';
+        'Until then, paste the page’s HTML or run the full audit below.';
     if (code === 'EBRWSRTIMEOUT' || code === 'ETIMEOUT') return slow(host);
     if (code === 'EUNREACHABLE') return silent(host);
     if (code === 'EPROXYNEEDED') return blocked(host);
@@ -70,7 +86,7 @@ window.AuditAddress = (() => {
     for (let part; !(part = await reader.read()).done;) {
       if ((size += part.value.length) > LARGEST) {
         reader.cancel();
-        throw new AddressError('The report on this page is too large to read here. Paste one section of its HTML, or use the command below.');
+        throw new AddressError('The report on this page is too large to read here. Paste one section of its HTML, or run the full audit below.');
       }
       text += decoder.decode(part.value, {stream: true});
     }
@@ -105,93 +121,6 @@ window.AuditAddress = (() => {
       clearTimeout(late);
     }
   }
-
-  // The rule a failed Lighthouse audit bears on, then what to say about it in a word and a sentence.
-  // An entry with a rule alone is worded as this page words its own finding. Audits that match no rule aren't here.
-  const names = 'state-accessible-names', forms = 'state-forms', alternatives = 'shape-text-alternatives',
-        structure = 'state-semantic-structure', links = 'state-link-purpose', conventions = 'state-platform-conventions';
-  const unnamed = [names, 'No name', 'Screen readers can’t say what it’s for'];
-  const unlabelled = [forms, 'No label', 'Screen readers can’t say what it asks for'];
-  const undescribed = [alternatives, 'No text', 'No text alternative. Decoration needs an empty one.'];
-  const unread = [alternatives, 'No name', 'Screen readers can’t say what it measures'];
-  const misused = [names, 'Misused', 'One of its ARIA attributes doesn’t apply to this kind of element'];
-  const unbound = [structure, 'Loose', 'The list item isn’t in a list'];
-  const failures = {
-    'color-contrast': ['color-contrast', 'Too faint', 'Lighthouse gave no figures that add up'],
-    'target-size': ['state-target-size', 'Too small', 'Lighthouse gave no figures that add up'],
-    'meta-viewport': ['type-user-scaling', 'Blocked', 'Zooming is switched off or limited'],
-    'link-in-text-block': ['color-not-alone', 'Colour only', 'Nothing else tells the link from the text around it'],
-    'html-has-lang': ['type-language'],
-    'html-lang-valid': ['type-language', 'Invalid', 'The page’s language code isn’t a real one'],
-    'valid-lang': ['type-language', 'Invalid', 'Its language code isn’t a real one'],
-    'document-title': ['state-orientation'],
-    'button-name': unnamed,
-    'input-button-name': unnamed,
-    'input-image-alt': unnamed,
-    'link-name': unnamed,
-    'aria-command-name': unnamed,
-    'aria-treeitem-name': unnamed,
-    'aria-tooltip-name': unnamed,
-    'aria-required-attr': [names, 'No state', 'Its role needs a state or value that isn’t set'],
-    'aria-roles': [names, 'Unknown', 'Its role doesn’t exist'],
-    'aria-valid-attr': [names, 'Unknown', 'One of its ARIA attributes is misspelt or doesn’t exist'],
-    'aria-valid-attr-value': [names, 'Invalid', 'One of its ARIA attributes has a value that screen readers can’t use'],
-    'aria-allowed-attr': misused,
-    'aria-conditional-attr': misused,
-    'aria-prohibited-attr': misused,
-    'aria-hidden-focus': [names, 'Hidden', 'Something in it takes keyboard focus, but screen readers can’t name it'],
-    'aria-text': [names, 'Hidden', 'It contains a control that screen readers skip'],
-    'label': unlabelled,
-    'select-name': unlabelled,
-    'aria-input-field-name': unlabelled,
-    'aria-toggle-field-name': unlabelled,
-    'image-alt': undescribed,
-    'svg-img-alt': undescribed,
-    'object-alt': undescribed,
-    'aria-meter-name': unread,
-    'aria-progressbar-name': unread,
-    'aria-hidden-body': [structure, 'Hidden', 'The page tells screen readers to ignore all of it'],
-    'list': [structure, 'Mixed', 'The list contains more than list items'],
-    'definition-list': [structure, 'Mixed', 'Its terms and definitions are out of order, or mixed with something else'],
-    'listitem': unbound,
-    'dlitem': unbound,
-    'aria-required-children': [structure, 'Incomplete', 'Its role needs items that aren’t there'],
-    'aria-required-parent': [structure, 'Loose', 'Its role needs a group around it'],
-    'td-headers-attr': [structure, 'Broken', 'A cell names a header that isn’t in the table'],
-    'frame-title': [structure, 'No title', 'Screen readers can’t say what the embedded page is'],
-    'skip-link': ['state-bypass-blocks', 'Broken', 'The skip link leads nowhere'],
-    'accesskeys': [conventions, 'Shared', 'Another control has the same access key'],
-    'meta-refresh': ['time-limits', 'Timed', 'The page reloads or moves on by itself']
-  };
-  // The same, where a person has to say whether it is a fault.
-  const reviews = {
-    'html-xml-lang-mismatch': ['type-language', 'Differs', 'The page names two languages, in lang and xml:lang'],
-    'aria-allowed-role': [names, 'Unusual', 'Its role isn’t meant for this kind of element'],
-    'aria-deprecated-role': [names, 'Outdated', 'Its role has been withdrawn'],
-    'duplicate-id-aria': [names, 'Shared ID', 'Its label or description may belong to another element'],
-    'form-field-multiple-labels': [forms, 'Two labels', 'Screen readers may read only one of them'],
-    'autocomplete-valid': [forms, 'Invalid', 'The autofill hint isn’t a real one, or doesn’t suit the field'],
-    'image-redundant-alt': [alternatives, 'Repeated', 'The text alternative repeats the words beside it'],
-    'video-caption': [alternatives, 'No captions', 'The video has no captions track'],
-    'presentation-role-conflict': [alternatives, 'Exposed', 'It’s marked as decoration, but screen readers still find it'],
-    'landmark-one-main': [structure, 'Not marked', 'Nothing marks the main content'],
-    'heading-order': [structure, 'Skipped', 'The heading skips a level'],
-    'empty-heading': [structure, 'Empty', 'The heading has no words'],
-    'aria-dialog-name': [structure, 'No name', 'Screen readers can’t say what the dialog is for'],
-    'td-has-header': [structure, 'No header', 'Cells in a large table have no header'],
-    'th-has-data-cells': [structure, 'No cells', 'A header in the table describes no cells'],
-    'table-fake-caption': [structure, 'Not marked', 'The table uses a cell as its caption'],
-    'bypass': ['state-bypass-blocks', 'Not found', 'No heading, skip link or landmark to jump to'],
-    'tabindex': ['state-focus-order', 'Moved up', 'It takes keyboard focus before the rest of the page'],
-    'label-content-name-mismatch': ['state-label-in-name'],
-    'identical-links-same-purpose': [links, 'Same words', 'Links with the same words go to different places'],
-    'link-text': [links, 'Vague', 'The words don’t say where the link goes'],
-    'crawlable-anchors': [conventions, 'No address', 'The link can’t be copied or opened in a new tab'],
-    'paste-preventing-inputs': [conventions, 'No paste', 'The field may refuse pasted text'],
-    'geolocation-on-start': ['state-permissions', 'On opening', 'The page asks for a location as soon as it opens'],
-    'notification-on-start': ['state-permissions', 'On opening', 'The page asks to send notifications as soon as it opens'],
-    'layout-shifts': ['state-no-focus-stealing', 'Moved', 'It moved while the page loaded']
-  };
 
   // Everything below treats the report as written by the page it describes, or by whoever sent it:
   // known fields only, each with its type checked, and text without control or direction characters.
@@ -252,7 +181,7 @@ window.AuditAddress = (() => {
     const {limits} = AuditFrame;
     if (id === 'target-size') {
       const [w, h] = (/([\d.]+)px by ([\d.]+)px, should/.exec(sentence) || []).slice(1).map(Number), limit = limits.target_px;
-      return Math.min(w, h) < limit ? {w, h, limit, detail: 'Too close to another control to make up for it'} : null;
+      return Math.min(w, h) < limit ? {w, h, limit} : null;
     }
     const text = id === 'color-contrast' && /contrast of ([\d.]+) \(foreground color: (#[\da-f]{6}), background color: (#[\da-f]{6}), font size: [\d.]+pt \(([\d.]+)px\), font weight: (\w+)\)/i.exec(sentence);
     if (!text) return null;
@@ -297,7 +226,7 @@ window.AuditAddress = (() => {
       return [{where: id || `item ${loose++}`, label: label(node),
                box: box(record(nodes) && Object.hasOwn(nodes, id) ? nodes[id] : null, picture)}];
     }
-    function inspect(status, id, [rule, value, detail]) {
+    function inspect(status, id, rule) {
       const audit = lhr.audits[id], mode = audit?.scoreDisplayMode;
       if (!record(audit) || !['binary', 'informative', 'metricSavings', 'notApplicable'].includes(mode)) {
         untested.add(rule);
@@ -317,16 +246,15 @@ window.AuditAddress = (() => {
       const rest = items.filter(({measured}) => !measured);
       for (const {at, measured} of items) if (measured) findings.push({status, rule, at, ...measured});
       if (rest.length || !items.length)
-        findings.push({status: /^(?:color-contrast|target-size)$/.test(id) ? 'REVIEW' : status, rule, value, detail, at: rest.flatMap(({at}) => at)});
+        findings.push({status: /^(?:color-contrast|target-size)$/.test(id) ? 'REVIEW' : status, rule, audit: id, at: rest.flatMap(({at}) => at)});
     }
-    for (const [id, entry] of Object.entries(failures)) inspect('FAIL', id, entry);
-    for (const [id, entry] of Object.entries(reviews)) inspect('REVIEW', id, entry);
+    for (const [id, [rule]] of Object.entries(AuditFindings.failures)) inspect('FAIL', id, rule);
+    for (const [id, [rule]] of Object.entries(AuditFindings.reviews)) inspect('REVIEW', id, rule);
     if (!tested.size) throw new AddressError(unusable);
 
     const width = lhr.configSettings?.screenEmulation?.width, screen = between(width, 200, 5000) ? Math.round(width) : null;
     if (picture && screen && picture.width > screen + 1)
-      findings.push({status: 'REVIEW', rule: 'type-user-scaling', value: `${Math.round(picture.width)} px`, limit: `${screen} px`,
-                     detail: 'Wider than the screen, so people have to zoom or scroll sideways', at: []});
+      findings.push({status: 'REVIEW', rule: 'type-user-scaling', wide_px: Math.round(picture.width), screen_px: screen, at: []});
     const chrome = /Chrome\/(\d{1,4})/.exec(string(lhr.userAgent))?.[1];
     // Lighthouse says so if it found no text to judge.
     const text = lhr.audits['color-contrast']?.scoreDisplayMode === 'binary';
@@ -334,5 +262,5 @@ window.AuditAddress = (() => {
             browser: chrome ? `Chrome ${chrome}` : 'Chrome', made, final: final.href};
   }
 
-  return {AddressError, parse, ask, read, detour, failures, reviews};
+  return {AddressError, parse, ask, read, detour};
 })();

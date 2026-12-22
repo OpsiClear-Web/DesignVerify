@@ -1,8 +1,7 @@
 window.AuditFrame = (() => {
   'use strict';
 
-  // The only navigation is to this constant, empty document. The corrected copy
-  // goes through the same non-executable DOM builder as the pasted page.
+  // The only navigation is to this constant, empty document. The page is then built in it without anything that runs.
   const shell = `<!doctype html><html><head>
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'">
     <meta http-equiv="X-DNS-Prefetch-Control" content="off">
@@ -46,7 +45,7 @@ window.AuditFrame = (() => {
     } catch (error) {
       if (error instanceof PageError || signal?.aborted) throw error;
       // The browser's own message can quote the page, so give only its kind.
-      throw new PageError(`The audit failed while ${doing} (${error.name}). The fault is ours. Use the command below instead.`, true);
+      throw new PageError(`The audit failed while ${doing} (${error.name}). The fault is ours. Run the full audit below instead.`, true);
     }
   }
 
@@ -65,7 +64,7 @@ window.AuditFrame = (() => {
         clearTimeout(timer);
         frame.removeEventListener('load', loaded);
         if (doc?.URL !== 'about:srcdoc' || doc.readyState !== 'complete' || !doc.body) {
-          reject(new PageError('Your browser didn’t open the preview. An extension may be blocking it. Use the command below instead.', true));
+          reject(new PageError('Your browser didn’t open the preview. An extension may be blocking it. Run the full audit below instead.', true));
           return;
         }
         // Keep normal hit testing *inside* the document for the sampler, but
@@ -80,18 +79,17 @@ window.AuditFrame = (() => {
   }
 
   const words = text => new Set(text.trim().split(/\s+/));
-  const tags = words(`a abbr address article aside b bdi bdo big blockquote br button caption center cite code col colgroup
+  // Pictures and frames keep their place and their names, but not their source.
+  const tags = words(`a abbr address article aside b bdi bdo big blockquote br button canvas caption center cite code col colgroup
     datalist dd del details dfn dialog div dl dt em fieldset figcaption figure font footer form h1 h2 h3 h4 h5 h6 header
-    hgroup hr i input ins kbd label legend li main mark menu meter nav noscript ol optgroup option output p picture pre
-    progress q rp rt ruby s samp search section select small span strike strong sub summary sup table tbody td textarea
-    tfoot th thead time tr tt u ul var wbr`);
-  // Empty stand-ins keep the measured layout. They have no source to load.
-  const pictures = words('canvas img svg video');
+    hgroup hr i iframe img input ins kbd label legend li main mark menu meter nav noscript object ol optgroup option output p
+    picture pre progress q rp rt ruby s samp search section select small span strike strong sub summary sup table tbody td
+    textarea tfoot th thead time tr track tt u ul var video wbr`);
   const embeds = words('audio embed frame frameset iframe math object');
-  const silent = words('base link meta param source template title track');
-  const attributes = words(`align bgcolor border cellpadding cellspacing checked class color cols colspan contenteditable dir
-    disabled face for height hidden id inert lang link multiple nowrap open placeholder popover readonly required role
-    rows rowspan selected size span start tabindex text title type valign viewBox width`);
+  const silent = words('base link meta param source template title');
+  const attributes = words(`accesskey align autocomplete bgcolor border cellpadding cellspacing checked class color cols colspan
+    contenteditable dir disabled face for headers height hidden id inert kind lang link multiple muted nowrap open placeholder
+    popover readonly required role rows rowspan scope selected size span start tabindex text title type valign viewBox width`);
   const buttons = 'input:is([type=button i],[type=submit i],[type=reset i])';
   const properties = words(`all anchor-name anchor-scope animation-name appearance aspect-ratio backdrop-filter bottom
     caption-side clear clip clip-path color color-scheme contain content content-visibility counter-increment counter-reset
@@ -155,11 +153,10 @@ window.AuditFrame = (() => {
     const body = doc.createDocumentFragment(), sheets = [new win.CSSStyleSheet()], roots = new Set(), switches = [];
     const left = {stylesheets: 0, scripts: 0, embeds: 0, markup: 0, linked: false, shadow: false, fonts: false,
                   css: new Set(), unsure: false};
-    // Real destinations stay outside the preview's DOM.
-    const links = new WeakMap();
-    let nodes = 0, rules = 0, inBody = false;
+    const alternatives = [];
+    let nodes = 0, rules = 0, frames = 0, inBody = false;
     function limit() {
-      throw new PageError('This page is too large to measure here. Paste one section, or use the command below.');
+      throw new PageError('This page is too large to measure here. Paste one section, or run the full audit below.');
     }
 
     // Name what isn't copied. If it can change how text looks, nothing about the text is certain. A variable that no
@@ -266,14 +263,16 @@ window.AuditFrame = (() => {
       for (const {name, value} of node.attributes) {
         if (attributes.has(name) || /^(?:aria|data)-[\w-]+$/.test(name)) output.setAttribute(name, value);
         else if (name === 'value' && node.matches(`${buttons},li,meter,progress`)) output.setAttribute(name, value);
-        else if (name === 'name' && node.matches('input[type=radio i]')) output.setAttribute(name, value);
+        else if (name === 'name' && node.matches('a,input[type=radio i]')) output.setAttribute(name, value);
+        else if (name === 'dv-id') output.id = value;
+        else if (name === 'onpaste') output.setAttribute('dv-onpaste', value);
+        else if (name === 'alt') alternatives.push([output, value]);
         else if (name === 'style') {
           declarations(node.style);
           output.style.cssText = node.style.cssText;
         } else if (name === 'href' && node.localName === 'a') {
-          // A bare '#' in srcdoc resolves against the *host* page's URL.
-          output.setAttribute('href', 'about:srcdoc#');
-          links.set(output, value.trim());
+          // Only a link within the page keeps its destination. A bare '#' would lead to *this* page.
+          output.setAttribute('href', `about:srcdoc${local && /^\s*#/.test(value) ? value.trim() : '#'}`);
         }
       }
       if (output.localName === 'button') output.type = 'button';
@@ -305,10 +304,11 @@ window.AuditFrame = (() => {
         } else if (silent.has(tag)) {
           if (node.matches('link[rel~=stylesheet i]:not([disabled])')) left.stylesheets++;
           if (node.matches('meta[name=color-scheme i]')) scheme(node.content);
-          // It does nothing inside a frame, but says how a phone would show the page.
-          if (node.matches('meta[name=viewport i]')) {
+          // Neither does anything here, but one says how a phone would show the page and the other when it would leave.
+          const timed = node.matches('meta[http-equiv=refresh i]');
+          if ((timed || node.matches('meta[name=viewport i]')) && !node.closest('noscript')) {
             const output = doc.head.appendChild(doc.createElement('meta'));
-            output.name = 'viewport';
+            output.name = timed ? 'dv-refresh' : 'viewport';
             output.content = node.content;
           }
           if (node.matches('template[shadowrootmode]')) left.shadow = true;
@@ -321,13 +321,22 @@ window.AuditFrame = (() => {
           await copy(node, target, depth + 1);
         } else {
           inBody = true;
-          if (pictures.has(tag)) {
+          if (embeds.has(tag)) left.embeds++;
+          if (tag === 'iframe' && ++frames > 100) limit();
+          if (tag === 'svg') {
             const output = doc.createElementNS(node.namespaceURI, tag);
             copyAttributes(node, output);
+            // The drawing is left out. What could name it stays, unseen.
+            for (const part of node.querySelectorAll('*')) {
+              const text = Array.from(part.childNodes, child => child.nodeType === 3 ? child.data : '').join('');
+              if (part.matches('script,style,iframe,object,embed') || (!/\S/.test(text) && !part.matches('[aria-label],[aria-labelledby],[title]'))) continue;
+              if (++nodes > 20000) limit();
+              const named = output.appendChild(doc.createElementNS(part.namespaceURI, part.localName));
+              copyAttributes(part, named);
+              named.textContent = text;
+              named.setAttribute('fill', 'none');
+            }
             target.appendChild(output);
-          } else if (embeds.has(tag)) {
-            left.embeds++;
-            place(target);
           } else if (node.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
                      (tags.has(tag) || /^[a-z][a-z0-9]*-[a-z0-9-]*$/.test(tag))) {
             const output = doc.createElement(tag);
@@ -335,7 +344,7 @@ window.AuditFrame = (() => {
             await copy(node, output, depth + 1);
             target.appendChild(output);
           } else {
-            left.markup++;
+            if (!embeds.has(tag)) left.markup++;
             place(target);
           }
         }
@@ -352,9 +361,15 @@ window.AuditFrame = (() => {
     let tokens = 0;
     for (let at = source.indexOf('<'); at !== -1; at = source.indexOf('<', at + 1)) if (++tokens > 40000) limit();
     template.innerHTML = source.replace(/<(\/?)(html|body)(?=[\t\n\f\r />])/gi, '<$1dv-$2');
-    // A field called "children" would replace its form's own property of that name.
+    // With a base address, even #part leads to another page.
+    const local = !template.content.querySelector('base[href]');
+    // A field called "children" would replace its form's own property of that name, so hide the name until it is copied.
     for (const field of template.content.querySelectorAll('button,fieldset,img,input,object,output,select,textarea')) {
-      if (field.id in win.HTMLFormElement.prototype) field.removeAttribute('id');
+      if (field.localName === 'object' && field.id in doc) field.removeAttribute('id');
+      if (field.id in win.HTMLFormElement.prototype) {
+        field.setAttribute('dv-id', field.id);
+        field.removeAttribute('id');
+      }
       if (field.hasAttribute('name')) field.setAttribute('name', `dv-${field.getAttribute('name')}`);
     }
     sheets[0].replaceSync(steady);
@@ -362,11 +377,13 @@ window.AuditFrame = (() => {
     await work.rest();
     doc.adoptedStyleSheets = sheets;
     doc.body.appendChild(body);
+    // Chrome shows the words in place of a missing picture, but not if they come later.
+    for (const [picture, words] of alternatives) picture.setAttribute('alt', words);
     doc.title = Array.from(template.content.querySelectorAll('title')).find(node => !node.closest('svg'))?.textContent || '';
     switches.push(night => doc.documentElement.style.setProperty('--dv-scheme', night ? 'dark' : 'light'));
     themes.set(doc, night => { for (const change of switches) change(night); });
     themes.get(doc)(false);
-    return {left, links};
+    return left;
   }
 
   // A layout read flushes both viewport and container queries. No scripts,
@@ -384,36 +401,11 @@ window.AuditFrame = (() => {
     return doc.scrollingElement;
   }
 
-  const clean = text => text.replace(/\s+/g, ' ').trim();
-  const quote = text => `“${text.length > 40 ? `${text.slice(0, 39).trimEnd()}…` : text}”`;
-  const fieldText = `input:not(${buttons},[type=hidden i],[type=checkbox i],[type=radio i],[type=range i],[type=color i]),` +
-    'textarea,select';
+  // The page's own fields can hide its elements' properties, so take them from the prototype.
+  const nodesOf = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
   function find(doc, where) {
-    const [path, child] = where.split(' [childNodes[');
-    const el = doc.querySelector(path);
-    return child ? el.childNodes[parseInt(child, 10)] : el;
-  }
-  function name(node) {
-    if (node.nodeType === 3) return quote(clean(node.data));
-    const field = node.matches(fieldText);
-    const label = node.labels?.length ? node.labels[0].textContent : '';
-    const text = [field ? '' : node.value || node.textContent, node.getAttribute('aria-label'), label,
-                  node.getAttribute('placeholder')].map(part => clean(String(part || ''))).find(Boolean);
-    if (text) return quote(text);
-    if (node.matches('input[type=submit i]')) return quote('Submit');
-    if (node.matches('input[type=reset i]')) return quote('Reset');
-    return field ? 'an unlabelled field' : node.matches('a') ? 'a link without text' : 'a button without text';
-  }
-  function tag(el) {
-    const label = el.classList[0] ? ` class="${el.classList[0]}"` : el.id ? ` id="${el.id}"` : '';
-    return `<${el.localName}${label}>`;
-  }
-
-  function visible(doc, selector) {
-    return Array.from(doc.querySelectorAll(selector)).filter(el => {
-      const box = el.getBoundingClientRect();
-      return box.width > 1 && box.height > 1 && el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
-    });
+    const [path, child] = where.split(' [childNodes['), el = doc.querySelector(path);
+    return child ? nodesOf.call(el)[parseInt(child, 10)] : el;
   }
 
   // The command line's passes: every screen in each colour scheme, then the page at 320 px.
@@ -422,7 +414,7 @@ window.AuditFrame = (() => {
     for (let more = true; more;) {
       const now = found.length + 1;
       await work.start(`measuring ${theme}screen ${now} of ${Math.max(now, Math.min(total, limits.screens))}`);
-      found.push(samplePage(win, {floor: limits.target_px, purposes: false, captions: !theme}));
+      found.push(samplePage(win, {floor: limits.target_px, captions: !theme}));
       more = samplePage(win, {advance: true});
       if (!more || found.length < limits.screens) continue;
       found.at(-1).missing.push(['document', 'length']);
@@ -457,103 +449,20 @@ window.AuditFrame = (() => {
     return {...judgePage({light, dark: night, reflow}, limits), looks: pageLooks(...looks)};
   }
 
-  // Name every place a finding points to, for the list and the outlines.
-  async function observe(frame, doc, left, dark, work, node) {
-    const report = await measure(frame, doc, left, dark, work), names = new Map();
+  // Name every place that a finding points to: by its words, or else by its tag and what it is in.
+  async function label({findings}, win, work) {
     await work.start('naming what was found');
-    function place(where, label) {
-      if (!names.has(where)) names.set(where, name(node(where)));
-      return {where, label: label ?? names.get(where)};
-    }
-    for (const finding of report.findings) {
-      const {where, places = /^html./.test(where) ? [where] : []} = finding;
-      finding.at = [];
-      for (const at of places) {
-        if (work.due()) await work.rest();
-        if (at !== 'document') finding.at.push(place(at, 'overflow_px' in finding ? tag(node(at)) : finding.reason === 'media' ? '' : undefined));
-      }
-    }
-    const fields = visible(doc, 'input,select,textarea').filter(field => /^(?:email|tel|password)$/.test(field.type));
-    return {...report, left, purposes: fields.length};
-  }
-
-  // Mark what has a block in the copy, so that leaving something out can't look
-  // like fixing it.
-  async function markKept(doc, report, pattern, blocks, work, node) {
-    const parts = new Set(blocks.flatMap(block => block.parts || []));
-    const controls = blocks.filter((_, i) => ['link', 'action', 'field'].includes(pattern.nodes[i].kind)).map(({el}) => el);
-    const kept = part => parts.has(part) || controls.some(el => el.contains(part) || (part.nodeType === 1 && part.contains(el)));
-    const texts = new Set(report.observations.text_runs.map(({where}) => where));
-    for (const finding of report.findings) for (const at of finding.at) {
-      at.kept = kept(node(at.where));
-      if (finding.status === 'UNKNOWN' && at.where.endsWith(']')) texts.add(at.where);
-    }
-    let text = 0;
-    for (const where of texts) {
+    const places = ({where, places = [where]}) => places.filter(place => /^html./.test(place));
+    const wanted = [...new Set(findings.flatMap(places))], names = new Map();
+    for (let i = 0; i < wanted.length; i += 50) {
       if (work.due()) await work.rest();
-      const part = node(where);
-      if (!kept(part) && !part.parentElement.closest('a[href],button,summary,[role=button]')) text++;
+      const some = wanted.slice(i, i + 50);
+      for (const [n, name] of samplePage(win, {names: some}).entries()) names.set(some[n], name);
     }
-    const lost = selector => visible(doc, selector).filter(el => !kept(el)).length;
-    report.omitted = {
-      text,
-      controls: lost(`a[href],button,summary,[role=button],${buttons}`),
-      fields: lost(`input:not(${buttons}),select,textarea`),
-      pictures: visible(doc, 'img,svg,canvas,video').length,
-      embeds: report.left.embeds
-    };
-  }
-
-  // Pair the blank blueprint with this page's words. Only the page that pasted
-  // them sees the result; a saved blueprint stays blank.
-  function ownWords(doc, pattern, blocks, links) {
-    const plain = (text, limit) => Array.from(clean(text).replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e]|\p{Cs}/gu, ''))
-      .slice(0, limit).join('').trim();
-    const usable = text => /[\p{L}\p{N}\p{P}\p{S}]/u.test(text);
-    let unnamed = 0, unlinked = 0;
-    const radios = [];
-    function field(node, el) {
-      const label = el.labels[0];
-      const block = label ? blocks.findIndex(({parts}) => parts?.some(part => label.contains(part))) : -1;
-      const hint = plain(el.getAttribute('placeholder') || '', 256);
-      const text = [block < 0 && label?.textContent, el.getAttribute('aria-label'), hint, el.getAttribute('title')]
-        .map(part => plain(part || '', 4096)).find(usable);
-      if (block < 0 && !text) unnamed++;
-      const {type} = el, group = type === 'radio' && el.name;
-      if (group && !radios.includes(group)) radios.push(group);
-      return {node, text: text || (block < 0 ? '[Field]' : plain(label.textContent, 4096)), field: {
-        type: type.startsWith('select') ? 'select' : type === 'image' || type === 'hidden' ? 'text' : type,
-        label: block < 0 ? null : block,
-        hint: usable(hint) && hint !== text ? hint : '',
-        options: Array.from(el.options || [], option => plain(option.textContent, 256)).filter(usable).slice(0, 200),
-        group: group ? radios.indexOf(group) : null
-      }};
-    }
-    const items = pattern.content.items.map(({node, href}) => {
-      const {el, parts} = blocks[node], {kind} = pattern.nodes[node];
-      if (kind === 'field') return field(node, el);
-      const text = [parts?.map(part => part.nodeType === 3 ? part.data : ' ').join(''), el.value,
-                    el.getAttribute('aria-label'), el.textContent].map(part => plain(String(part || ''), 4096)).find(usable);
-      const item = {node, text: text || (kind === 'link' ? '[Link]' : '[Button]')};
-      if (!text) unnamed++;
-      if (href === undefined) return item;
-      item.href = '';
-      if (kind !== 'link') return item;
-      const target = links.get(el) || '';
-      if (AuditCopy.publicHTTPS(target)) return {...item, href: target};
-      const anchor = /^#./.test(target) && doc.getElementById(target.slice(1));
-      const block = anchor ? blocks.findIndex(other => anchor.contains(other.el)) : -1;
-      if (block < 1 || block === node) unlinked++;
-      return {...item, href: `#block-${block < 1 || block === node ? 0 : block}`};
+    for (const finding of findings) finding.at = places(finding).map(where => {
+      const [, tag, words] = /^(.*?)(?: (“.*))?$/.exec(names.get(where));
+      return {where, label: 'overflow_px' in finding ? tag : words || tag};
     });
-    const heading = items.find(item => pattern.nodes[item.node].kind === 'h1');
-    const lang = doc.documentElement.lang.trim();
-    const known = /^[a-z]{2,3}(?:-[a-z]{4})?(?:-(?:[a-z]{2}|\d{3}))?$/i.test(lang);
-    const title = plain(doc.title, 256);
-    return {
-      content: {title: usable(title) ? title : plain(heading?.text || 'Untitled page', 256), lang: known ? lang : 'en', items},
-      unnamed, unlinked, language: known
-    };
   }
 
   // The same page again, unmeasured, for the close-up.
@@ -563,46 +472,24 @@ window.AuditFrame = (() => {
     frame.inert = true;
   });
 
-  async function inspect(frame, source, {generated = false, ...options} = {}) {
+  async function inspect(frame, source, options = {}) {
     if (source.length > largest || (source.length > largest / 3 && new TextEncoder().encode(source).length > largest))
-      throw new PageError(generated ? 'The corrected copy is too large to measure.' : `Use HTML up to ${largest / 1024 / 1024} MiB.`);
+      throw new PageError(`Use HTML up to ${largest / 1024 / 1024} MiB.`);
     return inSteps(options, async work => {
       await work.start('opening the preview');
-      const doc = await mount(frame);
+      const doc = await mount(frame), win = doc.defaultView;
       await work.start('reading the page');
-      const {left, links} = await populate(doc, source, work);
-      // Finding an element by its address is slow on a long page, so do it once.
-      const nodes = new Map();
-      function node(where) {
-        if (!nodes.has(where)) nodes.set(where, find(doc, where));
-        return nodes.get(where);
-      }
-      const report = await observe(frame, doc, left, /color-scheme|light-dark\(/.test(source), work, node), {counts} = report;
-      if (!counts.text_runs && !counts.targets && !left.shadow &&
+      const left = await populate(doc, source, work);
+      const report = await measure(frame, doc, left, /color-scheme|light-dark\(/.test(source), work);
+      await label(report, win, work);
+      if (!report.counts.text_runs && !report.counts.targets && !left.shadow &&
           !report.findings.some(({status, at}) => status === 'UNKNOWN' && at.length))
         throw new PageError(left.scripts
           ? 'No visible text or controls found. Scripts don’t run here, so paste the page’s rendered HTML.'
           : 'No visible text or controls found. Paste the HTML of a page that shows some.');
-      let pattern = null, own = null, blueprint = null;
-      if (!generated) {
-        await work.start('reading its layout');
-        const blocks = [];
-        pattern = extractBlueprint(doc.defaultView, {fields: true, trace: (i, el, parts) => { blocks[i] = {el, parts}; }});
-        if (pattern.content.items.length) {
-          own = ownWords(doc, pattern, blocks, links);
-          await markKept(doc, report, pattern, blocks, work, node);
-        } else pattern = null;
-        await work.rest();
-        // The saved format has no form fields.
-        blueprint = extractBlueprint(doc.defaultView);
-        const codes = [left.embeds && 'media', (left.css.size || left.stylesheets) && 'unsupported paint',
-                       (left.scripts || left.markup) && 'unsupported structure'].filter(Boolean);
-        blueprint.omissions = [...new Set([...blueprint.omissions, ...codes])];
-        if (!blueprint.content.items.length) blueprint = null;
-      }
       // Nothing in the preview can take focus or a click from here on.
       frame.inert = true;
-      return {pattern, own, blueprint, report};
+      return {...report, left};
     });
   }
 

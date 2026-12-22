@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import Future, TimeoutError as FutureTimeout
 from http.client import HTTPException, HTTPSConnection
 from importlib.metadata import PackageNotFoundError, version
@@ -36,6 +36,8 @@ _LIMITS = {"stylesheet": (32, "text/css", _CSS_LIMIT), "font": (32, "font/", _FO
 _FONT_TYPES = ("application/octet-stream", "application/font-woff", "application/font-woff2",
                "application/x-font-ttf", "application/x-font-woff")
 _SUFFIXES = {"text/css": (".css",), "font/": (".woff2", ".woff", ".ttf", ".otf")}
+# Stands in for every picture. Its box keeps the size that the page gives it; for a missing one, Chrome would show the alt text instead.
+_NO_PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>'
 _HOST = "https://designverify.invalid/"
 _LOCAL = _HOST + "files/"
 _SCREENS = 40
@@ -43,7 +45,9 @@ _SECONDS = 120
 _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
 # What findings.js can report on. It observes part of each rule, never the whole.
 RULES = frozenset({"color-contrast", "state-target-size", "type-user-scaling", "type-language", "state-orientation",
-                   "state-label-in-name", "state-focus-order", "state-focus-visible", "state-forms", "type-optical-centre"})
+                   "state-label-in-name", "state-focus-order", "state-focus-visible", "state-forms", "type-optical-centre",
+                   "state-accessible-names", "shape-text-alternatives", "state-semantic-structure", "state-link-purpose",
+                   "state-bypass-blocks", "time-limits", "color-not-alone", "state-platform-conventions"})
 # Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.
 _SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js", "blueprint.js")
 # What a browser can ask a page for. Glass has to turn solid for either.
@@ -221,16 +225,20 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
     world, sent, incomplete, unstyled, used, sources = None, False, False, False, {}, [body]
 
     async def serve(route):
-        nonlocal sent
+        nonlocal sent, incomplete
         request = route.request
         if not sent and request.resource_type == "document":
             sent = True
             csp = ("sandbox allow-same-origin; default-src 'none'; base-uri 'none'; "
-                   "form-action 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:")
+                   "form-action 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src http: https:")
             await route.fulfill(body=body, content_type="text/html; charset=utf-8",
                                 headers={"Content-Security-Policy": csp, "X-DNS-Prefetch-Control": "off"})
             return
         kind = request.resource_type
+        if kind == "image":
+            incomplete = True
+            await route.fulfill(body=_NO_PICTURE, content_type="image/svg+xml", headers={"Access-Control-Allow-Origin": "*"})
+            return
         count, mime, limit = _LIMITS.get(kind, (0, "", 0))
         if request.method == "GET" and used.get(kind, 0) < count:
             used[kind] = used.get(kind, 0) + 1
@@ -252,8 +260,10 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
     # The page's own policy also stops requests, such as those to other hosts, before `serve` sees them.
     def failed(request):
         nonlocal incomplete, unstyled
-        incomplete = True
-        unstyled = unstyled or request.resource_type == "stylesheet"
+        if request.resource_type == "stylesheet":
+            unstyled = True
+        else:
+            incomplete = True
 
     await context.route("**/*", serve)
     page = await context.new_page()
@@ -373,6 +383,8 @@ def _recheck(samples, report, bounds):
             if not targets.get(target["where"], {}).get("hit"):
                 targets[target["where"]] = target
     for where, target in targets.items():
+        if target.get("picture") or "w" not in target:
+            continue
         excused = target.get("sentence") or target.get("square") or "styles" in gaps
         if min(target["w"], target["h"]) < bounds["target_px"] and not excused:
             expected.add(("state-target-size", where, None, "REVIEW"))
@@ -383,9 +395,15 @@ def _recheck(samples, report, bounds):
         expected.add(("type-language", "html", None, status))
     if not page["title"]:
         expected.add(("state-orientation", "document", None, status))
+    # Of what the markup shows, only this is a sum.
+    links = defaultdict(list)
+    for fault in samples["light"][0].get("markup", ()):
+        if fault["code"] == "link-in-text-block" and policy.contrast(fault["foreground"], *fault["background"]) < bounds["ui_ratio"]:
+            links[(fault["foreground"], *fault["background"])].append(fault["where"])
+    expected.update(("color-not-alone", places[0], None, "REVIEW" if "styles" in gaps else "FAIL") for places in links.values())
 
     given = {(row["rule"], row["where"], row.get("scheme"), row["status"]) for row in report["findings"]
-             if row["status"] == "FAIL" or row["rule"] in ("type-language", "state-orientation")
+             if row["status"] == "FAIL" and "audit" not in row or row["rule"] in ("type-language", "state-orientation")
              or "ratio" in row or "offset_px" in row or "w" in row and "count" not in row}
     shown = {(row["scheme"], row["where"]): row["ratio"] for row in report["observations"]["text_runs"]}
     named = {row["rule"] for row in report["findings"]}
@@ -423,7 +441,7 @@ async def _inspect(browser, source, bounds, *, touch=False, decompose=False, loo
     _hold_to_claims(report, faces, looks)
     scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if samples['dark'] else 'light'}, up to "
              f"{_SCREENS} screens) and at 320 × 800. Text on flat colours, control boxes ({'touch' if touch else 'pointer'}, {bounds['target_px']} "
-             "CSS px), button captions, ARIA names, autofill hints, language, title, phone viewport, overflow and looks. "
+             "CSS px), button captions, ARIA names, autofill hints, faults in the markup, language, title, phone viewport, overflow and looks. "
              "Nothing was clicked or typed. Not compliance or release approval.")
     return dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
 

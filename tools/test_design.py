@@ -605,6 +605,11 @@ class DesignCommandTests(unittest.TestCase):
                 self.context.write_text(yaml.safe_dump({"context": self.editor | fields}), encoding="utf-8")
                 self.assertIn(error, self.command("--json", status=2))
 
+    def test_a_field_left_blank_counts_as_left_out(self):
+        expected = self.command()
+        self.context.write_text(yaml.safe_dump({"context": self.editor | dict(task=None, style=None, features=None)}), encoding="utf-8")
+        self.assertEqual(self.command(), expected)
+
     def test_rejects_path_as_profile_bad_layout_unknown_rule_and_duplicate_context(self):
         layout = self.root / "layout.json"
         layout.write_text('{"items": [], "items": []}', encoding="utf-8")

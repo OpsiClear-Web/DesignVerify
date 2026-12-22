@@ -54,28 +54,40 @@ This isolates one colour pair. It doesn't test the slider, focus states or wheth
 
 ### Interpret the findings
 
-The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session. It scrolls a 1280 × 800 CSS px window through the page, up to 40 overlapping screens, and [samples](../tools/pagecheck.js) the first visible fragment of each eligible text run and the boxes of native controls and common ARIA controls. [One engine](../tools/findings.js) judges the samples here and on the [Audit page](guide.md#audit-a-page-in-your-browser), so the same page gets the same answer. The Audit page leaves out scripts, linked files and field purpose, and says so. Python then repeats each comparison exactly and stops if the two disagree. Contrast requires flat colours and an explicit opaque backing. Colours in any CSS notation are read as Chrome paints them in sRGB. If the page's HTML or CSS mentions a colour scheme, it repeats the measurement with a dark preference. A theme switched by a class, an attribute or a script isn't found: check a saved copy with that theme set.
+The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session. It scrolls a 1280 × 800 CSS px window through the page, up to 40 overlapping screens, and [samples](../tools/pagecheck.js) the first visible fragment of each eligible text run and the boxes of native controls and common ARIA controls. [One engine](../tools/findings.js) judges the samples here and on the [Audit page](guide.md#audit-a-page-in-your-browser), so the same page gets the same answer. The Audit page leaves out scripts and linked files, and says so. Python then repeats each comparison exactly and stops if the two disagree. Contrast requires flat colours and an explicit opaque backing. Colours in any CSS notation are read as Chrome paints them in sRGB. If the page's HTML or CSS mentions a colour scheme, it repeats the measurement with a dark preference. A theme switched by a class, an attribute or a script isn't found: check a saved copy with that theme set.
 
 A page gets two minutes. After that the check stops Chrome and reports an error. If the page itself is locked with `overflow: hidden`, only its first screen is measured.
 
 At 320 × 800 it checks document overflow, text cut off by a box that hides its overflow, and text or controls pushed out of reach past the side. It also checks that the page has a language, a title and a viewport setting. Without `width=device-width`, phones lay the page out about 980 px wide and shrink it. One that switches off or limits zooming is reported too.
 
+**It also reads the markup once,** for faults that need no judgement and some that do:
+
+- controls, fields, images and frames without a name, and videos without captions
+- ARIA roles and attributes that don't exist, roles without their state, and keyboard focus inside `aria-hidden`
+- lists, table headers and heading levels that don't fit together
+- links that lead nowhere, say only “here” or “more”, or differ from the words around them only by a faint colour
+- a page that reloads or moves on by itself, a shared access key, blocked pasting and `tabindex` above 0
+
+These findings carry [Lighthouse's](https://developer.chrome.com/docs/lighthouse/accessibility/scoring) id in `audit`, or one of ours: `placeholder-only`, `broken-fragment`, `no-heading`, `focus-hidden` and `autocomplete-missing`. Hidden and inert parts aren't judged. The checker stays silent where it can't be sure, so another tool can report more: inside a shadow root, for a name that only a style hides or draws, for a list with a role of its own, and for an image 1 px wide.
+
 Each screen measures up to 4,096 text runs and targets together and counts the rest. Text and controls that never come into view, for example inside a scrolling panel, are counted too. These, and a page script that wasn't run, leave an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check computed accessible names, screen-reader behaviour and keyboard interaction separately.
 
-The checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`.
+**A control's size** is its box, or that of a picture inside it if that is larger. A small link is exempt if other words share its line, because they set its height ([WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). No control is sized while a stylesheet is missing, nor one that takes its size from a picture. To have that one measured, give the picture a width and a height.
+
+The checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`. The text output of `check` also names files that a local page needs and that aren't there, such as a missing picture. The JSON doesn't.
 
 | Status | What it tells you | Next step |
 | --- | --- | --- |
-| **FAIL** | A supported observation falls below its criterion, such as flat sRGB text below the applicable contrast minimum, or a page without scripts has no title or valid language. | Inspect that pair and its classification, change the design and repeat the measurement. |
-| **REVIEW** | A possible symbol, a small target, a link in a sentence, horizontal overflow, cut or lost content, a page that phones shrink or can't zoom, an ARIA name without the visible words, text or a focus stop that nobody can see, field purpose or a keyboard question needs judgement. | Test actual hit areas, exceptions, reflow, form semantics, keyboard order and visible focus on the product. |
+| **FAIL** | A supported observation falls below its criterion, such as flat sRGB text below the applicable contrast minimum, or the markup has a fault, such as a button without a name. | Inspect that pair and its classification, change the design and repeat the measurement. |
+| **REVIEW** | A possible symbol, a small target, a small link that may be in a sentence, horizontal overflow, cut or lost content, a page that phones shrink or can't zoom, an ARIA name without the visible words, text or a focus stop that nobody can see, field purpose or a keyboard question needs judgement. | Test actual hit areas, exceptions, reflow, form semantics, keyboard order and visible focus on the product. |
 | **UNKNOWN** | The checker lacks a reliable observation, e.g. unsupported paint, missing resources, no samples or truncated coverage. | Resolve missing inputs or measure the affected state another way. Never substitute a pass. |
 
-**A FAIL is a fact about the page.** Low contrast is REVIEW instead when the text may be exempt or its real colours aren't known:
+**A FAIL is a fact about the page.** Something missing from the markup, such as a name or a title, is REVIEW instead while scripts weren't run, because a script could add it. Low contrast is REVIEW when the text may be exempt or its real colours aren't known:
 
 - A run without a letter or digit, a control's only letter or the name of an icon in an icon font. An essential symbol needs 3:1.
 - The label of a disabled field, or text in a control with `aria-disabled="true"`, which alone doesn’t stop activation.
 - Text hidden from assistive technology, which may be decoration, and text shown only without scripts.
-- Any text while a stylesheet is missing, including one on another host.
+- Any text while a stylesheet is missing, including one on another host. The same goes for faults in the markup that a style could hide, but not for a missing language or title.
 
 **Hidden text isn't judged.** The checker goes by what Chrome paints, not by styles that only claim to hide something. One REVIEW counts the text in closed menus, notes for screen readers and disabled controls. Check it in the state that shows it.
 
@@ -85,22 +97,22 @@ The checker loads same-origin stylesheets and fonts, but no pictures or video. T
 
 Check the label and whose data it requests: `type="email"` fits both your address and an invitee’s. [WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) covers listed purposes **about the user** where the technology supports identification. For “Your email”, keeping the associated label and adding [`autocomplete="email"`](https://www.w3.org/WAI/WCAG22/Techniques/html/H98) is one option. This isn't a requirement on every field or a test of autofill or [combobox suggestions](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
-**The first line counts elements,** in the words of the Audit page: how many failed, need review or weren't measured. `Findings:` counts entries, and one entry can cover several elements. Each element is named by its tag, its ID or first class and how its text begins, such as `button.x “×” × 3` for three alike.
+**The first line counts elements,** in the words of the Audit page: how many failed, need review or weren't measured. An element with two pieces of text counts once under each finding, and so does a fault of the whole page. Each element is named by its tag, its ID or first class and how its text begins, such as `button.x “×” × 3` for three alike. A control without text goes by the `alt` or label of what it holds.
 
 With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
 
 - `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null` until you know whether it is text or a symbol. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
 - `scheme` in a text run is `light` or `dark`. Dark runs appear only where the colours differ.
-- `targets`: compare both dimensions with `minimum_px`. For a smaller box, `sampled_square` gives the side of a centred square whose sampled points, at most 4 CSS px apart, all hit the control, or `null`. This credits a hit area enlarged by a pseudo-element or a label. `hit: true` means one fully onscreen box with a hit at its centre. It doesn’t establish the clickable area.
+- `targets`: compare both dimensions with `minimum_px`, which is `null` for a small link in a sentence. For a smaller box, `sampled_square` gives the side of a centred square whose sampled points, at most 4 CSS px apart, all hit the control, or `null`. This credits a hit area enlarged by a pseudo-element or a label. `hit: true` means one fully onscreen box with a hit at its centre. It doesn’t establish the clickable area.
 - Some `targets` also have `label_bounds`, `text_px` and `label_alignment`. In the light rendering, the checker samples fully onscreen buttons (including `role="button"`) hit at the centre with one simple horizontal text run. A browser `Range` measures a text fragment, **not painted ink**. The [vertical offset](#check-a-button-label) is a REVIEW prompt, not a failure. No measurement means no conclusion, for example for icons, multiple runs, transformations or unavailable resources.
 
-`counts` summarises text runs, targets and findings by status. `text_unmeasured` counts visible text runs that were found but not measured; each UNKNOWN reason gives its share. `text_skipped` counts hidden and disabled ones, and `targets_unmeasured` the controls that were never in view. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`. One that covers several elements lists them in `places`. Look up the rule ID in `rules` for sources and a remedy. `looks` lists the [looks](#read-the-looks) that the page plainly has.
+`counts` summarises text runs, targets and findings by status. `text_unmeasured` counts visible text runs that were found but not measured, `text_skipped` hidden and disabled ones, and `targets_unmeasured` the controls that weren't sized. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`, and `audit` where it isn't a measurement. One that covers several elements lists them in `places`, where text has a place of its own, and `count` is the number of elements. `unless` names what is missing and could still put a fault right: `scripts`, `styles` or `shadow` (a component's hidden contents). Look up the rule ID in `rules` for sources and a remedy. `looks` lists the [looks](#read-the-looks) that the page plainly has.
 
 `check`, `decompose` and `compose` exit **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at zero. A written file isn’t a verdict.
 
 ### Read the looks
 
-After its findings, `check` names any [look](guide.md#check-a-claimed-look) that the page plainly has, with the number that decides it: glass, monochrome, dark or soft. It doesn't guess at the other looks, because a page can be flat or dense by accident. [`audit`](guide.md#verify-with-evidence) holds any look that the brief claims to its rules: a failure counts, and anything it couldn't tell is UNKNOWN.
+After its findings, `check` names any [look](guide.md#check-a-claimed-look) that the page plainly has, with what shows it: glass, monochrome, dark or soft. It doesn't guess at the other looks, because a page can be flat or dense by accident. [`audit`](guide.md#verify-with-evidence) holds any look that the brief claims to its rules: a failure counts, and anything it couldn't tell is UNKNOWN.
 
 The [look engine](../tools/lookcheck.js) reads the page as it opens at 1280 × 800, without scrolling. It works from styles and boxes, not pixels, and repaints the page in 4 px squares. That tells it what can pass behind a see-through layer, which no screenshot shows. The areas of text, icons and shadows are estimates.
 
@@ -110,7 +122,7 @@ The [look engine](../tools/lookcheck.js) reads the page as it opens at 1280 × 8
 
 ### Adapt a reference
 
-**In the browser**, [Audit a design](guide.md#audit-a-page-in-your-browser) accepts static HTML (up to 4 MiB) or a version 1 blueprint in JSON (up to 1 MiB), both in UTF-8. It refuses a page with more than 20,000 elements and pieces of text. It measures a filtered preview without scripts, images, web fonts or linked stylesheets. A blueprint alone has nothing to measure until you fill in its words. The browser can reject links the CLI accepts, and the rebuilt layouts can differ.
+**In the browser**, [Audit a design](guide.md#audit-a-page-in-your-browser) accepts static HTML in UTF-8, up to 4 MiB. It refuses a page with more than 20,000 elements and pieces of text. It measures a filtered preview without scripts, images, web fonts or linked stylesheets.
 
 **On the command line**, use `decompose` for a public HTTPS page or a file with [supported stylesheets](#inspect-one-page). To try it locally, return `record.html` to `#999999`. Keep the same layout, but this time help someone find a library hold:
 

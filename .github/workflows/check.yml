@@ -61,17 +61,21 @@ jobs:
           git diff --exit-code --stat -- views
 
   tests:
-    name: Python tests
+    name: Python ${{ matrix.python }} tests
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"] # the oldest that pyproject.toml promises, and the newest
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - *checkout
       - *uv
       - name: Install WebKit
-        run: uv run --locked playwright install --with-deps webkit
+        run: uv run --python ${{ matrix.python }} --locked playwright install --with-deps webkit
       - name: Run the tests, skipping only those for Windows
         run: |
-          uv run --locked --with fonttools==4.61.1 python -B -m unittest discover -v -s tools 2>&1 | tee "$RUNNER_TEMP/tests.log"
+          uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest discover -v -s tools 2>&1 | tee "$RUNNER_TEMP/tests.log"
           ! grep "skipped ['\"]" "$RUNNER_TEMP/tests.log" | grep -v "'Only Windows"
 
   browser:

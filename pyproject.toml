@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "designverify"
-version = "1.0.0"
+version = "1.1.0"
 description = "Zero-trust audits for interface design: measure a page, track evidence for every rule, and see what is still unverified."
 readme = "README.md"
 license = "AGPL-3.0-only"

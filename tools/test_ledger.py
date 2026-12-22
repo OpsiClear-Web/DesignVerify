@@ -5,6 +5,8 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
+import re
+import shlex
 from tempfile import TemporaryDirectory
 from threading import current_thread, main_thread
 from time import monotonic
@@ -13,10 +15,10 @@ from unittest.mock import patch
 
 import yaml
 
-import build
 import cli
 import ledger
-from test_cli import one_chrome, setUpModule, tearDownModule  # noqa: F401
+import pagecheck
+from test_cli import one_chrome, printed, setUpModule, share_catalogue, started_without_uv, tearDownModule  # noqa: F401
 
 
 BRIEF = dict(platform="desktop", product="form", density="regular", input=["mouse", "keyboard"],
@@ -53,6 +55,11 @@ OUTSIDE = (
 )
 
 
+def flat(text):
+    """The words of a file or of its comments, without the marks and line breaks between them."""
+    return " ".join(re.sub(r"(?m)^ *#", " ", text).split())
+
+
 def spell(number):
     """Give each row its own wording: numbers alone don't distinguish two observations."""
     return "case " + "".join(chr(ord("a") + int(digit)) for digit in f"{number:03}")
@@ -61,15 +68,10 @@ def spell(number):
 class LedgerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Reading the graph takes most of each command's time, and no test here edits it.
-        catalog = build.catalog("default")
-        decisions = cli.load_decisions(build.GRAPH / "decisions.yaml", catalog[-1])
-        for target, value in (("build.catalog", catalog), ("cli.load_decisions", decisions)):
-            cached = patch(target, return_value=value)
-            cached.start()
-            cls.addClassCleanup(cached.stop)
+        share_catalogue(cls)
 
     def setUp(self):
+        started_without_uv(self)
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name).resolve()
@@ -152,6 +154,160 @@ class LedgerTests(unittest.TestCase):
                          [row["id"] for row in report["rules"] if row["level"] == "must"])
         self.assertEqual({row["evidence"] for row in report["rules"]}, {"missing"})
         self.assertEqual(report["not_counted"], [])
+
+    def test_a_blank_file_says_what_passes_and_what_the_brief_switched_on(self):
+        path = self.folder / "evidence.yaml"
+        self.audit("--start", path, expected=2)
+        text = path.read_text(encoding="utf-8")
+        rules = {row["id"]: row for row in self.report(path, expected=2)["rules"]}
+        for record in yaml.safe_load(text)["records"]:
+            rule = rules[record["rule"]]
+            self.assertIn(f"To pass: {flat(rule['requirement'])} {flat(rule['test'])} - rule: {rule['id']} result:", flat(text))
+        # The brief never mentions editing. `product: form` switched it on, so nobody is asked about it.
+        self.assertNotIn("editing", yaml.safe_load(text)["absent"])
+        self.assertRegex(flat(text), r"editing, by `product: form`: Do people type.* Its rules: [^:]*\bstate-unsaved-work\b")
+        self.assertIn("Switched on by the brief: forms, editing (product: form)\n", self.audit(expected=2))
+
+    def test_a_new_file_shows_every_earlier_answer_and_counts_none_of_them(self):
+        document, old, new = self.evidence(), self.folder / "old.yaml", self.folder / "new.yaml"
+        self.record(document, "state-orientation").update(result="fail", where="h1", observed="Reads: “Queue” # twice\nrecords: []\x1b")
+        self.record(document, "time-flashing")["result"] = "not-applicable"
+        self.record(document, "state-forms").update(result=None, observed="The date field is untried")
+        document["records"].append(dict(rule="type-line-height", result="pass", where="main", observed="Set to 1.5", method="Read the CSS"))
+        self.write(old, document)
+        self.page.write_text(PAGE + "<p>Fixed</p>", encoding="utf-8")
+        text = self.audit("--evidence", old, "--start", new, expected=2)
+        self.assertIn("required rules to check, plus 1 checked before.", text)
+        self.assertIn("An earlier pass doesn't count until someone checks it again.", text)
+        blank = yaml.safe_load(new.read_text(encoding="utf-8"))
+        self.assertEqual({value for row in blank["records"] for key, value in row.items() if key != "rule"}, {None, ""})
+        self.assertEqual({*blank["absent"].values(), blank["made_by"], blank["checked_by"]}, {None, ""})
+        self.assertEqual([blank["records"][n]["rule"] for n in (0, -1)], ["state-orientation", "type-line-height"])
+        words, holds = flat(new.read_text(encoding="utf-8")), "Check that it still holds."
+        for said in ("a failure at h1: Reads: “Queue” # twice records: [] Method: Walked through it Check whether it is fixed. - rule: state-orientation",
+                     f"a note without a result at page: The date field is untried Method: Walked through it {holds} - rule: state-forms",
+                     f"a pass at main: Set to 1.5 Method: Read the CSS {holds} - rule: type-line-height"):
+            self.assertIn(f"On an earlier version, agent-b recorded {said}", words)
+        self.assertRegex(words, rf"agent-b recorded not-applicable at page: Saw case \w+\. Method: Walked through it {holds} - rule: time-flashing")
+        self.assertIn(f"On an earlier version, agent-b wrote: {document['absent']['graph']} {holds} graph:", words)
+        report = self.report(old, new, expected=1)
+        self.assertEqual([report["counts"]["must"][key] for key in ("failed", "verified", "not applicable")], [1, 0, 0])
+
+    def test_after_a_later_yes_a_second_file_starts_with_the_new_rules(self):
+        path = self.write(self.folder / "e.yaml", self.evidence())
+        version = yaml.safe_load(path.read_text(encoding="utf-8"))["version"]
+        # The other file settled this one, so it is no longer something to check first.
+        old = self.write(self.folder / "old.yaml", dict(version=version | dict(page="older"), made_by="refill team", checked_by="ben", records=[
+            dict(rule="state-forms", result="fail", where="form", observed="No field has a label")]))
+        self.write(self.brief, dict(context=BRIEF | dict(features=["sensitive", "overlay", "drag"])))
+        text = self.audit("--evidence", old, "--evidence", path, expected=2)
+        self.assertRegex(text, r"\nNext: [2-9] required rules have no record yet\. Start another file")
+        self.assertEqual(printed(text)[-4:], ["--evidence", str(path), "--start", str(self.folder / "evidence.yaml")])
+        with redirect_stdout(StringIO()) as output:
+            cli.main(printed(text)[1:])
+        second = self.folder / "evidence.yaml"
+        document = yaml.safe_load(second.read_text(encoding="utf-8"))
+        done = {row["rule"] for row in yaml.safe_load(path.read_text(encoding="utf-8"))["records"]}
+        new = [row for row in document["records"] if row["rule"] not in done]
+        self.assertEqual(document["records"][:len(new)], new)
+        self.assertIn(f"already answered for this version comes last ({len(done)})", output.getvalue())
+        document.update(made_by="refill team", checked_by="agent-b")
+        for number, record in enumerate(new):
+            record.update(result="pass", where="dialog", observed=f"Opened {spell(number)}.", method="Tried it")
+        self.report(old, path, self.write(second, document), expected=0)
+
+    def test_a_new_brief_does_not_ask_whether_a_failure_is_fixed(self):
+        version = self.report(expected=2)["version"]
+        old = self.write(self.folder / "old.yaml", dict(version=version | dict(brief="older"), made_by="refill team", checked_by="ben", records=[
+            dict(rule="state-forms", result="fail", where="form", observed="No field has a label")]))
+        self.audit("--evidence", old, "--start", self.folder / "new.yaml", expected=2)
+        text = flat((self.folder / "new.yaml").read_text(encoding="utf-8"))
+        # The page is the same, so it can't be.
+        self.assertIn("On an earlier version, ben recorded a failure at form: No field has a label - rule: state-forms", text)
+
+    def test_where_two_checkers_disagree_the_rule_comes_first_and_only_once(self):
+        document = self.evidence()
+        good = self.write(self.folder / "good.yaml", document)
+        bad = self.write(self.folder / "bad.yaml", dict(version=document["version"], made_by="refill team", checked_by="ben", records=[
+            dict(rule="state-forms", result="fail", where="form", observed="No field has a label")]))
+        self.audit("--evidence", good, "--evidence", bad, "--start", self.folder / "new.yaml", expected=2)
+        rows = [row["rule"] for row in yaml.safe_load((self.folder / "new.yaml").read_text(encoding="utf-8"))["records"]]
+        self.assertEqual((rows[0], len(rows)), ("state-forms", len(set(rows))))
+
+    def test_a_new_file_never_says_to_skip_what_only_the_maker_checked(self):
+        path = self.write(self.folder / "e.yaml", self.evidence() | dict(checked_by="Refill team"))
+        self.assertIn("An earlier pass doesn't count", self.audit("--evidence", path, "--start", self.folder / "new.yaml", expected=2))
+        text = (self.folder / "new.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("Already answered", text)
+        self.assertIn(f"On this version, Refill team recorded a pass at page: Saw {spell(0)}. Method: Walked through it Check that it still holds.", flat(text))
+
+    def test_a_reason_goes_between_quotes_and_a_slip_names_its_line(self):
+        path = self.folder / "typed.yaml"
+        self.audit("--start", path, expected=2)
+        blank = path.read_text(encoding="utf-8").replace("\nmade_by: ", "\nmade_by: ana ").replace("\nchecked_by: ", "\nchecked_by: ben ")
+        line = blank[:blank.index("\n  graph:")].count("\n") + 2
+        typed = "Read page.html: it's one form # no diagram"
+        path.write_text(blank.replace('graph: ""', f'graph: "{typed}"'), encoding="utf-8")
+        self.assertIn(typed, [row["absent"] for row in self.report(path, expected=2)["questions"]])
+        for slip, said in ((typed, "mapping values are not allowed here"), ("One form # no diagram", "`graph` is cut off at the #"),
+                           ('"The "map" link leads elsewhere"', "expected <block end>"), (r'"Nothing in C:\maps"', "unknown escape character")):
+            with self.subTest(slip):
+                path.write_text(blank.replace('graph: ""', f"graph: {slip}"), encoding="utf-8")
+                error = self.report(path, expected=2)["error"]
+                self.assertRegex(error, rf"\Atyped\.yaml\b.* line {line}: .*{re.escape(said)}.*quotes around")
+
+    def test_a_started_file_ends_with_who_fills_it_in_and_the_verdict_command(self):
+        old, new = self.write(self.folder / "old.yaml", dict(checked_by="ana")), self.folder / "new.yaml"
+        text = self.audit("--evidence", old, "--start", new, expected=2)
+        self.assertIn("\nSomeone who didn't make the design fills it in, or their coding agent with the skill: https://", text)
+        self.assertEqual(printed(text), ["designverify", "audit", str(self.page), "--for", str(self.brief),
+                                         "--evidence", str(old), "--evidence", str(new)])
+        self.assertNotIn("next", json.loads(self.audit("--start", self.folder / "more.yaml", "--json", expected=2)))
+        # An old file that can't be read would be missing from the verdict.
+        self.assertIn("evidence file 1", self.audit("--evidence", self.folder / "lost.yaml", "--start", self.folder / "last.yaml", expected=2))
+        self.assertFalse((self.folder / "last.yaml").exists())
+
+    def test_each_verdict_ends_with_its_next_step(self):
+        document, path = self.evidence(), self.folder / "e.yaml"
+        failure = dict(version=document["version"], made_by="refill team", checked_by="ben", records=[
+            document["records"][0] | dict(result="fail", observed="Tab skips the third row")])
+        unseen = [row | dict(result=None, observed=None) for row in document["records"][:2]]
+        almost = document | dict(records=[unseen[0], *document["records"][1:]], absent=document["absent"] | dict(graph=None))
+        old = dict(document["version"], page="older")
+        start = ["--start", str(self.folder / "evidence.yaml")]
+
+        def ending(*sources, expected):
+            text = self.audit(*(part for source in sources for part in ("--evidence", source)), expected=expected)
+            self.assertNotIn("next", self.report(*sources, expected=expected))
+            return text.splitlines()[-2:]
+
+        for case, evidence, code, said, more in (
+                ("nothing yet", None, 2, "Next: no evidence counts for this version of the page yet.", start),
+                ("unfinished", almost, 2, "Next: settle what is still open in e.yaml (1 required rule, 1 question)", []),
+                ("no record", document | dict(records=document["records"][1:]), 2, "Next: 1 required rule has no record yet.", start),
+                ("an earlier version", document | dict(version=old), 2, "Next: no evidence counts", start),
+                ("the maker's own", document | dict(checked_by="refill team"), 2, "Next: no evidence counts", start),
+                ("a failure", failure, 1, "Next: fix what failed.", start)):
+            with self.subTest(case):
+                sources = [] if evidence is None else [self.write(path, evidence)]
+                step, command = ending(*sources, expected=code)
+                self.assertTrue(step.startswith(said), step)
+                self.assertEqual(shlex.split(command), ["designverify", "audit", str(self.page), "--for", str(self.brief), *(
+                    ["--evidence", str(path)] if sources else []), *more])
+        # Whether an earlier failure was fixed is still open: someone has to look again before anyone fixes more.
+        earlier = self.write(self.folder / "earlier.yaml", failure | dict(version=old))
+        almost["records"] = [*unseen, *document["records"][2:]]
+        step, command = ending(earlier, self.write(path, almost), expected=1)
+        self.assertTrue(step.startswith("Next: settle what is still open in e.yaml (2 required rules, 1 question). What failed on an earlier"), step)
+        self.assertNotIn("--start", command)
+        self.assertTrue(ending(earlier, expected=1)[0].startswith("Next: no evidence counts"))
+        (self.folder / "evidence.yaml").write_text("{}", encoding="utf-8")
+        self.assertIn("evidence-2.yaml", ending(expected=2)[1])
+        # Nothing is left to run once it is verified, only what that doesn't mean.
+        text = "\n".join(ending(self.write(path, document), expected=0))
+        self.assertIn("can't tell whether that evidence is true", text)
+        self.assertIn("doesn't mean that the design is safe", text)
+        self.assertNotIn("designverify", text)
 
     def test_only_complete_current_independent_evidence_verifies_the_page(self):
         path = self.write(self.folder / "e.yaml", self.evidence())
@@ -364,6 +520,8 @@ class LedgerTests(unittest.TestCase):
         path = self.write(self.folder / "e.yaml", self.evidence())
         report = self.report(path, expected=0)
         self.assertEqual(report["not_covered"], ["https://cdn.example.org/x.css (remote)", "late.js (missing)"])
+        self.assertIn("\nMissing beside the page: late.js. Visitors may find that something doesn't work.\n",
+                      self.audit("--evidence", path, expected=0))
         self.assertNotIn("other.html", report["files"])
         (self.folder / "late.js").write_text("", encoding="utf-8")
         self.report(path, expected=2)
@@ -568,17 +726,21 @@ class LedgerTests(unittest.TestCase):
 
     def test_silence_from_check_is_not_reported_as_a_measurement(self):
         report = self.report(expected=2)
-        self.assertEqual(self.status(report, "color-contrast")["note"], "partly measured, no fault found")
+        for rid in ("color-contrast", "shape-text-alternatives"):
+            self.assertEqual(self.status(report, rid)["note"], "partly measured, no fault found")
         for rid in ("state-target-size", "state-forms"):
             self.assertEqual(self.status(report, rid)["note"], "not measured")
+        # Nothing says how often `check` had a caption to centre, and it always leaves the keyboard to a person.
+        self.assertEqual(pagecheck.RULES - ledger._SAMPLES.keys(), {"type-optical-centre", "state-focus-visible"})
 
     def test_a_claimed_look_is_asked_for_and_reported_at_any_level(self):
         self.write(self.brief, dict(context=BRIEF | dict(theme="dark", look=["minimal"])))
         document = self.evidence()
         text = (self.folder / "blank.yaml").read_text(encoding="utf-8")
         required = text.count("- rule: ") - 2
-        self.assertIn(f"{required + 2} rules to check: {required} required and 2 for the looks you claim",
+        self.assertIn(f"{required} required rules to check, plus 2 for the looks you claim.",
                       self.audit("--start", self.folder / "more.yaml", expected=2))
+        self.assertIn("The brief claims it with `theme: dark`. The first record tests the claim.", flat(text))
         heads = [text.index("# Look: Minimal."), text.index("# Look: Dark.")]
         self.assertLess(heads[0], text.index("- rule: space-minimal-account"))
         self.assertLess(text.index("- rule: space-minimal-account"), heads[1])
@@ -600,10 +762,12 @@ class LedgerTests(unittest.TestCase):
         document, path = self.evidence(), self.folder / "e.yaml"
         self.assertEqual(self.claimed, [])
         self.assertIn("glass", document["absent"])
+        self.assertIn('\n  glass: ""\n', (self.folder / "blank.yaml").read_text(encoding="utf-8"))
         self.audit("--evidence", self.write(path, document), expected=0)
         answer = document["absent"].pop("glass")
         text = self.audit("--evidence", self.write(path, document), expected=2)
-        self.assertIn(f"\n  glass: It measures as glass: {says} Add `look: [glass]`, or say why not.\n", text)
+        self.assertIn(f"\n  glass: It measures as glass: {says} Claim it in the brief with `look: [glass]`, or say why not "
+                      "at `glass` in the evidence file.\n", text)
         # A look that has gone needs no answer, and its old answer says nothing.
         self.looks, document["absent"]["glass"] = [], answer
         self.assertNotIn("glass", self.audit("--evidence", self.write(path, document), expected=0))
@@ -617,8 +781,8 @@ class LedgerTests(unittest.TestCase):
         questions = {row["name"]: row["question"] for row in self.report(expected=2)["questions"]}
         self.assertEqual(self.claimed, ["glass"])
         self.assertNotIn("glass", questions)
-        self.assertIn("Set `look: [glass, soft]`", questions["soft"])
-        self.assertIn("Set `theme: dark`", questions["dark"])
+        self.assertIn("with `look: [glass, soft]`", questions["soft"])
+        self.assertIn("with `theme: dark`", questions["dark"])
 
     def test_a_claimed_look_says_which_of_its_rules_were_tried(self):
         self.write(self.brief, dict(context=BRIEF | dict(look=["glass"])))
@@ -698,8 +862,12 @@ class LedgerTests(unittest.TestCase):
         self.audit(expected=2)
         self.assertFalse(self.touch)
         self.write(self.brief, dict(context=BRIEF | dict(input=["mouse", "touch"])))
-        self.audit(expected=2)
+        self.findings.append(dict(status="REVIEW", rule="state-target-size", where="a", observed="box 30 × 30 CSS px", expected="44"))
+        text = self.audit(expected=2)
         self.assertTrue(self.touch)
+        # The command for the reasons has to measure what the audit measured.
+        command = text[text.index("Measured by `check`"):].splitlines()[1]
+        self.assertEqual(shlex.split(command), ["designverify", "check", str(self.page), "--touch"])
 
     def test_a_page_that_changes_during_the_audit_is_rejected(self):
         def inspect(page, profile, *, touch=False, looks=()):

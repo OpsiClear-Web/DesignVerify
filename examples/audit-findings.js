@@ -1,39 +1,138 @@
-// Put the shared engine's findings into words, one row per rule and value. tools/findings.js decides
-// what is wrong; nothing here may change that.
+// Put findings into words, one row per rule and value. tools/findings.js judges a pasted page, and
+// audit-address.js reads a Lighthouse report. Nothing here may change what they found.
 window.AuditFindings = (() => {
   'use strict';
-  // The rules this page measures. audit.html states how many.
+  // The rules that this page's own engine tests, the most serious first.
   const rules = {
     'color-contrast': 'Keep text readable against its background',
     'state-target-size': 'Make controls big enough to tap or click',
-    'type-user-scaling': 'Keep everything usable with larger text or a narrow screen',
-    'type-language': 'Tell assistive technology which language text is in',
-    'state-orientation': 'Show where people are and how to go back',
-    'state-label-in-name': 'Include the visible label in a control’s spoken name',
-    'state-focus-order': 'Move keyboard focus in an order that makes sense',
-    'type-optical-centre': 'Centre labels by their visible shape, not their box'
-  };
-  // With the rest of the rules that a Lighthouse report bears on, the most serious first.
-  const titles = {
-    ...rules,
     'state-accessible-names': 'Tell screen readers each control’s name, type and state',
     'state-forms': 'Label every field and explain errors beside it',
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
+    'type-user-scaling': 'Keep everything usable with larger text or a narrow screen',
+    'type-language': 'Tell assistive technology which language text is in',
+    'state-orientation': 'Show where people are and how to go back',
     'state-semantic-structure': 'Give screen readers real headings, lists and tables',
     'color-not-alone': 'Don’t rely on colour, shape, place or sound alone',
     'state-link-purpose': 'Say where each link goes',
     'state-bypass-blocks': 'Let keyboard users skip repeated navigation',
     'time-limits': 'Let people turn off, adjust or extend time limits',
-    'state-permissions': 'Explain denied access and let people withdraw permission',
-    'state-no-focus-stealing': 'Don’t let background updates move focus or the page',
-    'state-platform-conventions': 'Don’t override the browser’s or device’s own shortcuts'
+    'state-label-in-name': 'Include the visible label in a control’s spoken name',
+    'state-focus-order': 'Move keyboard focus in an order that makes sense',
+    'state-platform-conventions': 'Don’t override the browser’s or device’s own shortcuts',
+    'type-optical-centre': 'Centre labels by their visible shape, not their box'
   };
+  // With the two that only Lighthouse tests.
+  const titles = {
+    ...rules,
+    'state-permissions': 'Explain denied access and let people withdraw permission',
+    'state-no-focus-stealing': 'Don’t let background updates move focus or the page'
+  };
+
+  // Facts that need no number, by the id of the Lighthouse audit that finds them: the rule, a word or two, and a sentence.
+  // The engine uses the same ids. Audits that match no rule aren't here.
+  const names = 'state-accessible-names', forms = 'state-forms', alternatives = 'shape-text-alternatives',
+        structure = 'state-semantic-structure', links = 'state-link-purpose', conventions = 'state-platform-conventions';
+  const unnamed = [names, 'No name', 'Screen readers can’t say what it’s for'];
+  const unlabelled = [forms, 'No label', 'Screen readers can’t say what it asks for'];
+  const undescribed = [alternatives, 'No text', 'No text alternative. Decoration needs an empty one'];
+  const unread = [alternatives, 'No name', 'Screen readers can’t say what it measures'];
+  const misused = [names, 'Misused', 'One of its ARIA attributes doesn’t apply to this kind of element'];
+  const unbound = [structure, 'Loose', 'The list item isn’t in a list'];
+  const failures = {
+    'color-contrast': ['color-contrast', 'Too faint', 'Lighthouse gave no figures that add up'],
+    'target-size': ['state-target-size', 'Too small', 'Lighthouse gave no figures that add up'],
+    'meta-viewport': ['type-user-scaling', 'Blocked', 'Zooming is switched off or limited'],
+    'link-in-text-block': ['color-not-alone', 'Colour only', 'Nothing else tells the link from the text around it'],
+    'html-has-lang': ['type-language', 'Not set', 'No lang attribute names the language'],
+    'html-lang-valid': ['type-language', 'Invalid', 'The page’s language code isn’t a real one'],
+    'valid-lang': ['type-language', 'Invalid', 'Its language code isn’t a real one'],
+    'document-title': ['state-orientation', 'Not set', 'No title names the page'],
+    'button-name': unnamed,
+    'input-button-name': unnamed,
+    'input-image-alt': unnamed,
+    'link-name': unnamed,
+    'aria-command-name': unnamed,
+    'aria-treeitem-name': unnamed,
+    'aria-tooltip-name': unnamed,
+    'aria-required-attr': [names, 'No state', 'Its role needs a state or value that isn’t set'],
+    'aria-roles': [names, 'Unknown', 'Its role doesn’t exist'],
+    'aria-valid-attr': [names, 'Unknown', 'One of its ARIA attributes is misspelt or doesn’t exist'],
+    'aria-valid-attr-value': [names, 'Invalid', 'One of its ARIA attributes has a value that screen readers can’t use'],
+    'aria-allowed-attr': misused,
+    'aria-conditional-attr': misused,
+    'aria-prohibited-attr': misused,
+    'aria-hidden-focus': [names, 'Hidden', 'Keyboard focus lands here, but screen readers can’t name it'],
+    'aria-text': [names, 'Hidden', 'It contains a control that screen readers skip'],
+    'label': unlabelled,
+    'select-name': unlabelled,
+    'aria-input-field-name': unlabelled,
+    'aria-toggle-field-name': unlabelled,
+    'image-alt': undescribed,
+    'svg-img-alt': undescribed,
+    'object-alt': undescribed,
+    'aria-meter-name': unread,
+    'aria-progressbar-name': unread,
+    'aria-hidden-body': [structure, 'Hidden', 'The page tells screen readers to ignore all of it'],
+    'list': [structure, 'Mixed', 'The list contains more than list items'],
+    'definition-list': [structure, 'Mixed', 'Its terms and definitions are out of order, or mixed with something else'],
+    'listitem': unbound,
+    'dlitem': unbound,
+    'aria-required-children': [structure, 'Incomplete', 'Its role needs items that aren’t there'],
+    'aria-required-parent': [structure, 'Loose', 'Its role needs a group around it'],
+    'td-headers-attr': [structure, 'Broken', 'A cell names a header that isn’t in the table'],
+    'frame-title': [structure, 'No title', 'Screen readers can’t say what the embedded page is'],
+    'skip-link': ['state-bypass-blocks', 'Broken', 'The skip link leads nowhere'],
+    'accesskeys': [conventions, 'Shared', 'Another control has the same access key'],
+    'meta-refresh': ['time-limits', 'Timed', 'The page reloads or moves on by itself']
+  };
+  // The same, where a person has to say whether it is a fault.
+  const reviews = {
+    'html-xml-lang-mismatch': ['type-language', 'Differs', 'The page names two languages, in lang and xml:lang'],
+    'aria-allowed-role': [names, 'Unusual', 'Its role isn’t meant for this kind of element'],
+    'aria-deprecated-role': [names, 'Outdated', 'Its role has been withdrawn'],
+    'duplicate-id-aria': [names, 'Shared ID', 'Its label or description may belong to another element'],
+    'form-field-multiple-labels': [forms, 'Two labels', 'Screen readers may read only one of them'],
+    'autocomplete-valid': [forms, 'Invalid', 'The autofill hint isn’t a real one, or doesn’t suit the field'],
+    'image-redundant-alt': [alternatives, 'Repeated', 'The text alternative repeats the words beside it'],
+    'video-caption': [alternatives, 'No captions', 'The video has no captions track'],
+    'presentation-role-conflict': [alternatives, 'Exposed', 'It’s marked as decoration, but screen readers still find it'],
+    'landmark-one-main': [structure, 'Not marked', 'Nothing marks the main content'],
+    'heading-order': [structure, 'Skipped', 'The heading skips a level'],
+    'empty-heading': [structure, 'Empty', 'The heading has no words'],
+    'aria-dialog-name': [structure, 'No name', 'Screen readers can’t say what the dialog is for'],
+    'td-has-header': [structure, 'No header', 'Cells in a large table have no header'],
+    'th-has-data-cells': [structure, 'No cells', 'A header in the table describes no cells'],
+    'table-fake-caption': [structure, 'Not marked', 'The table uses a cell as its caption'],
+    'bypass': ['state-bypass-blocks', 'Not found', 'No heading, skip link or landmark to jump to'],
+    'tabindex': ['state-focus-order', 'Moved up', 'It takes keyboard focus before the rest of the page'],
+    'label-content-name-mismatch': ['state-label-in-name', 'Differs', 'The spoken name leaves out words on the control'],
+    'identical-links-same-purpose': [links, 'Same words', 'Links with the same words go to different places'],
+    'link-text': [links, 'Vague', 'The words don’t say where the link goes'],
+    'crawlable-anchors': [conventions, 'No address', 'The link can’t be copied or opened in a new tab'],
+    'paste-preventing-inputs': [conventions, 'No paste', 'The field blocks pasted text'],
+    'geolocation-on-start': ['state-permissions', 'On opening', 'The page asks for a location as soon as it opens'],
+    'notification-on-start': ['state-permissions', 'On opening', 'The page asks to send notifications as soon as it opens'],
+    'layout-shifts': ['state-no-focus-stealing', 'Moved', 'It moved while the page loaded']
+  };
+  const faults = {
+    ...failures, ...reviews,
+    // What Lighthouse doesn't look for.
+    'placeholder-only': [forms, 'No label', 'Only a placeholder names it, and that disappears once someone types'],
+    'autocomplete-missing': [forms, 'No hint', 'Nothing tells the browser what to fill in here'],
+    'no-heading': [structure, 'No heading', 'Nothing on the page is marked as a heading'],
+    'broken-fragment': [links, 'Broken', 'It points to a place that isn’t on the page'],
+    'focus-hidden': ['state-focus-order', 'Hidden', 'The keyboard reaches it, but nobody can see it. A skip link must appear on focus']
+  };
+
   // What wasn't measured, by the engine's code for the reason.
   const reasons = {
-    field: 'Form fields and input buttons',
+    field: 'The text inside form fields and input buttons',
     media: 'Images, icons and video',
-    target: 'Controls that are covered, cut off or split',
+    target: 'Controls that are covered or cut off',
     unseen: 'Controls outside the measured area',
+    picture: 'Controls whose picture didn’t load',
+    styles: 'The size of controls, because some CSS is missing',
     limit: 'Text on a screen too dense to measure in full. Paste one section at a time.',
     skipped: 'Text that is hidden or in disabled controls',
     generated: 'Text beside ::before, ::after or list marker content',
@@ -49,6 +148,18 @@ window.AuditFindings = (() => {
     overlap: 'Text overlapped by another painted box',
     outside: 'Text outside the measured area'
   };
+  // The same in a few words. Any reason not here is about text.
+  const brief = {
+    text: n => plural(n, 'piece of text', 'pieces of text'),
+    skipped: n => plural(n, 'hidden or disabled piece of text', 'hidden or disabled pieces of text'),
+    field: n => `the text inside ${plural(n, 'form field')}`,
+    media: n => plural(n, 'picture'),
+    target: n => plural(n, 'covered or cut-off control'),
+    unseen: n => `${plural(n, 'control')} out of view`,
+    picture: n => `${plural(n, 'control')} without ${n === 1 ? 'its picture' : 'their pictures'}`,
+    styles: n => `the size of ${plural(n, 'control')}`
+  };
+  // Facts about the whole page, without a number.
   const facts = {
     resources: 'Linked files not loaded, such as images',
     fonts: 'Web fonts not loaded, so text may wrap differently',
@@ -64,45 +175,52 @@ window.AuditFindings = (() => {
     decoration: 'Hidden from screen readers. Fine only as decoration',
     noscript: 'Shown only without scripts'
   };
+
   const px = n => `${Number(n.toFixed(2))} px`;
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   // Never round a value up to the limit it misses.
   function below(value, limit, shown, unit) {
     return value < limit && Number(shown) >= limit ? `<${limit}${unit}` : `${shown}${unit}`;
   }
-
-  const unlessScript = status => status === 'REVIEW' ? ', unless a script adds it' : '';
-  // The reading beside the list, and what it means. A reading that isn't a number has a need instead of a limit.
-  const words = {
+  // The same for faults with numbers: the reading beside the list, its limit, and what it means.
+  const numbers = {
     'color-contrast': ({ratio, limit, text_limit, foreground, background, scheme, review}) => ({
       value: below(ratio, limit, ratio.toFixed(2), ':1'), order: ratio, limit: `${limit}:1`, colours: [foreground, ...background],
       dark: scheme === 'dark',
       detail: `${foreground} on ${background.join(' + ')}${scheme === 'dark' ? ' in the dark theme' : ''}` +
-        (review === 'symbol' ? `. A symbol needs ${limit}:1, text ${text_limit}:1.` : review ? `. ${doubts[review]}.` : '')
+        (review === 'symbol' ? `. A symbol needs ${limit}:1, text ${text_limit}:1` : review ? `. ${doubts[review]}` : '')
     }),
-    'state-target-size': ({w, h, limit, count}) => ({
+    'color-not-alone': ({ratio, limit, foreground, background}) => ({
+      value: below(ratio, limit, ratio.toFixed(2), ':1'), order: ratio, limit: `${limit}:1`, colours: [foreground, ...background],
+      detail: `${foreground} beside ${background.join(' + ')}. ${failures['link-in-text-block'][2]}`
+    }),
+    'state-target-size': ({w, h, limit, count, status}) => ({
       value: below(Math.min(w, h), limit, Number(Math.min(w, h).toFixed(2)), ' px'), order: Math.min(w, h), limit: `${limit} px`,
-      detail: count ? 'In a sentence, where a link can be smaller' : ''
+      detail: count ? 'In a sentence, where a link can be smaller' : status === 'FAIL' ? 'Too close to another control to make up for it' : ''
     }),
-    'type-user-scaling': ({overflow_px, out_of_reach, phone_px, zoom_locked}) => ({
-      ...phone_px ? {value: 'Shrunk', need: 'should fit', whole: true,
-        detail: `Phones lay this page out about ${phone_px} px wide and shrink it, so 15 px text looks like ${Math.round(15 * 390 / phone_px)} px. ` +
-          'Set the viewport to width=device-width'}
-        : zoom_locked ? {value: 'Blocked', need: 'should zoom', detail: 'Zooming is switched off or limited', whole: true}
-        : overflow_px ? {value: px(overflow_px), limit: '0 px', detail: 'Sideways scrolling at 320 px wide', whole: true}
-        : out_of_reach ? {value: 'Off the side', need: 'should fit', detail: 'Can’t be reached at 320 px wide, unless something brings it back'}
-        : {value: 'Cut off', need: 'should fit', detail: 'Text wider than its box at 320 px wide'}, narrow: true
-    }),
-    'type-language': ({status}) => ({value: 'Not set', need: 'required', detail: `No lang attribute names the language${unlessScript(status)}`}),
-    'state-orientation': ({status}) => ({value: 'Not set', need: 'required', detail: `No title names the page${unlessScript(status)}`}),
-    'state-label-in-name': () => ({value: 'Differs', need: 'should match', detail: 'The spoken name leaves out words on the control'}),
-    'state-focus-order': () => ({value: 'Hidden', need: 'should show', detail: 'The keyboard reaches it, but nobody can see it. A skip link must appear on focus.'}),
+    'type-user-scaling': ({overflow_px, out_of_reach, phone_px, wide_px, screen_px}) =>
+      phone_px ? {value: 'Shrunk', detail: `Phones lay this page out about ${phone_px} px wide and shrink it, so 15 px text looks like ${
+        Math.round(15 * 390 / phone_px)} px. Set the viewport to width=device-width`}
+        : wide_px ? {value: px(wide_px), limit: px(screen_px), detail: 'Wider than the screen, so people have to zoom or scroll sideways'}
+        : overflow_px ? {value: px(overflow_px), limit: '0 px', detail: 'Sideways scrolling at 320 px wide', whole: true, narrow: true}
+        : out_of_reach ? {value: 'Off the side', detail: 'Can’t be reached at 320 px wide, unless something brings it back', narrow: true}
+        : {value: 'Cut off', detail: 'Text wider than its box at 320 px wide', narrow: true},
     'type-optical-centre': ({offset_px, tolerance_px, contained}) => contained
       ? {value: px(Math.abs(offset_px)), order: Math.abs(offset_px), limit: px(tolerance_px), detail: `The label sits too ${offset_px > 0 ? 'high' : 'low'}`}
-      : {value: 'Cut off', need: 'should fit', detail: 'The label runs outside its button'}
+      : {value: 'Cut off', detail: 'The label runs outside its button'}
   };
 
-  // The first few names. Repeated wording counts once: “Approve” × 3.
+  // Several pieces of text can share an element. Count it once, by its first words.
+  function elements(places) {
+    const first = new Map();
+    for (const place of places) {
+      const [element] = place.where.split(' [');
+      if (!first.has(element)) first.set(element, place);
+    }
+    return [...first.values()];
+  }
+
+  // The first few names. Repeated wording is named once: “Approve” × 3.
   function labels(places) {
     const counts = new Map();
     for (const {label} of places) if (label) counts.set(label, (counts.get(label) || 0) + 1);
@@ -115,100 +233,75 @@ window.AuditFindings = (() => {
     rows.get(key).places.push(...places);
   }
 
-  // Several text runs can share an element; count the elements.
-  const size = places => new Set(places.map(({where}) => where.split(' [')[0])).size;
   const severity = Object.keys(titles);
-  const finish = rows => Array.from(rows.values(), row => ({...row, count: size(row.places), labels: labels(row.places)}))
-    .sort((a, b) => severity.indexOf(a.rule) - severity.indexOf(b.rule) || (a.order ?? 0) - (b.order ?? 0));
-  // Something wrong with the whole page counts once.
-  const total = rows => rows.reduce((sum, row) => sum + (row.whole ? 1 : row.count || 1), 0);
+  // A row about the whole page has no count.
+  const finish = rows => Array.from(rows.values(), row => {
+    const found = elements(row.places);
+    return {...row, count: row.whole ? 0 : found.length, labels: labels(found)};
+  }).sort((a, b) => severity.indexOf(a.rule) - severity.indexOf(b.rule) || (a.order ?? 0) - (b.order ?? 0));
+  // Every total is the sum of the rows below it. A row about the whole page adds one.
+  const total = rows => rows.reduce((sum, {count}) => sum + (count || 1), 0);
 
-  function group({findings, observations, counts, left, purposes}) {
-    const failed = new Map(), review = new Map(), missed = new Map(), notes = new Set();
-    let overflow = 0;
+  // What was missing and could still put a fault right.
+  const causes = {scripts: 'script', styles: 'stylesheet', shadow: 'component'};
+  function collect(findings) {
+    const failed = new Map(), review = new Map();
     for (const finding of findings) {
-      const {status, rule, reason, scheme, at} = finding, night = scheme === 'dark' ? ', in the dark theme' : '';
-      if (reason in facts) notes.add(facts[reason]);
-      else if (reason in reasons) add(missed, reason + night, {reason: reasons[reason] + night, code: reason, dark: Boolean(night)}, at);
-      else if (rule in rules && !reason) {
-        const row = {rule, ...words[rule](finding)};
-        add(status === 'FAIL' ? failed : review, [rule, row.value, row.limit, row.detail].join(), row, at);
-        overflow ||= finding.overflow_px || 0;
-      }
+      const {status, rule, audit, at, unless} = finding, [, value, detail] = faults[audit] || [];
+      const row = {rule, ...value && !('ratio' in finding) ? {value, detail} : numbers[rule](finding)};
+      if (unless) row.detail += `. A ${unless.map(cause => causes[cause]).join(' or ')} may change this`;
+      if (row.detail.includes('. ')) row.detail += '.';
+      add(status === 'FAIL' ? failed : review, [rule, row.value, row.limit, row.detail].join(), row, at);
     }
+    return {below: finish(failed), review: finish(review)};
+  }
 
-    // Without all of the CSS, the engine sizes no control and leaves what it says about text to a person.
-    const {targets} = observations, unstyled = left.stylesheets > 0 || left.unsure, sizes = unstyled ? 0 : targets.length;
-    if (left.stylesheets) notes.add(`${plural(left.stylesheets, 'linked stylesheet')} not loaded${targets.length ? `, so ${plural(targets.length, 'control')} not sized` : ''}. Paste the CSS into a <style> element, or use the command below.`);
+  // What the engine found on a pasted page.
+  function group({findings, observations: {targets, text_runs}, counts, left, looks}) {
+    const missed = new Map(), notes = new Set(), unstyled = left.stylesheets > 0 || left.unsure;
+    for (const {reason, scheme, at} of findings) {
+      const night = scheme === 'dark' ? ', in the dark theme' : '';
+      if (reason in facts) notes.add(facts[reason]);
+      else if (reason in reasons && at.length) add(missed, reason + night, {reason: reasons[reason] + night, code: reason, dark: Boolean(night)}, at);
+    }
+    const {below, review} = collect(findings.filter(({rule, reason}) => rule in rules && !reason));
+
+    if (left.stylesheets) notes.add(`${plural(left.stylesheets, 'linked stylesheet')} not loaded. Paste the CSS into a <style> element, or run the full audit below.`);
     if (left.embeds) notes.add(`${plural(left.embeds, 'embedded item')} left out`);
     if (left.scripts) notes.add(`${plural(left.scripts, 'script')} not run`);
     if (left.markup) notes.add(`${plural(left.markup, 'unsupported element')} left out`);
     if (left.css.size) {
-      const names = [...left.css];
-      notes.add(`CSS left out: ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` and ${names.length - 4} more` : ''}` +
-        (left.unsure ? '. It can change how text looks, so check the page itself or use the command below.' : ''));
+      const properties = [...left.css];
+      notes.add(`CSS left out: ${properties.slice(0, 4).join(', ')}${properties.length > 4 ? ` and ${properties.length - 4} more` : ''}` +
+        (left.unsure ? '. It can change how text looks, so check the page itself or run the full audit below.' : ''));
     }
-    if (purposes) notes.add(`Autofill hints on ${plural(purposes, 'field')} not checked. Use the command below.`);
-    if (targets.length) notes.add('Keyboard focus not tested. Tab through the page and check that you can always see where you are.');
+    if (findings.some(({rule}) => rule === 'state-focus-visible'))
+      notes.add('Keyboard focus not tested. Tab through the page and check that you can always see where you are.');
 
-    const rowsBelow = finish(failed), rowsReview = finish(review), rowsMissed = finish(missed);
-
-    const missing = code => rowsMissed.reduce((sum, row) => sum + (row.code === code ? row.places.length : 0), 0);
-    const fields = missing('field'), covered = unstyled ? 0 : missing('target'), unseen = missing('unseen');
-    const skipped = [
-      counts.text_unmeasured && plural(counts.text_unmeasured, 'piece of text', 'pieces of text'),
-      fields && plural(fields, 'form field'),
-      unstyled && targets.length && `the size of ${plural(targets.length, 'control')}`,
-      covered && plural(covered, 'covered or split control'),
-      unseen && `${plural(unseen, 'control')} out of view`,
-      left.stylesheets && plural(left.stylesheets, 'linked stylesheet')
-    ].filter(Boolean);
-    const ratios = observations.text_runs.filter(run => run.criterion !== 'unclassified').map(run => run.ratio);
-    const least = targets.map(({w, h, minimum_px}) => [Math.min(w, h), minimum_px]).sort(([a], [b]) => a - b)[0];
+    const rows = finish(missed), sums = Object.fromEntries(Object.keys(brief).map(kind => [kind, 0]));
+    for (const {code, count} of rows) sums[code in brief ? code : 'text'] += count;
+    const skipped = Object.entries(sums).filter(([, n]) => n).map(([kind, n]) => brief[kind](n));
     return {
-      below: rowsBelow, review: rowsReview, missed: rowsMissed, facts: [...notes],
-      counts: {below: total(rowsBelow), review: total(rowsReview),
-               missed: counts.text_unmeasured + fields + unseen + (unstyled ? targets.length : covered), text: counts.text_runs > 0, unstyled},
-      measured: `Measured: ${plural(counts.text_runs, 'piece of text', 'pieces of text')}, ${plural(sizes - covered, 'control')} and the width at 320 px.`,
-      unmeasured: skipped.length ? `Not measured: ${skipped.join(', ')}.` : '',
-      lowest: ratios.length ? `${Math.min(...ratios).toFixed(2)}:1` : 'None measured',
-      smallest: sizes ? below(least[0], least[1], Number(least[0].toFixed(2)), ' px') : 'None measured',
-      overflow: px(overflow)
+      below, review, missed: rows, facts: [...notes], looks,
+      counts: {below: total(below), review: total(review), missed: total(rows), text: counts.text_runs > 0, tested: Object.keys(rules).length, unstyled},
+      measured: `Measured: ${brief.text(elements(text_runs).length)}, ${plural(targets.length - sums.target, 'control')} and the width at 320 px.`,
+      unmeasured: skipped.length ? `Not measured: ${skipped.join(', ')}.` : ''
     };
   }
 
-  // The same rows for a report that audit-address.js has read. Most of its findings bring their own words.
-  function lighthouse({findings, untested, cut, text}) {
-    const failed = new Map(), review = new Map();
-    for (const {status, rule, at, value, limit, detail, ...rest} of findings) {
-      const row = {rule, ...value ? {value, limit} : words[rule]({status, limit, ...rest}), ...detail && {detail}};
-      add(status === 'FAIL' ? failed : review, [rule, row.value, row.limit, row.detail].join(), row, at);
-    }
-    const [rowsBelow, rowsReview] = [failed, review].map(finish);
+  // The same for a report that audit-address.js has read. Without its picture there is nowhere to show an element.
+  function lighthouse({findings, tested, untested, cut, text}, pictured) {
+    const {below, review} = collect(findings);
+    for (const row of [...below, ...review]) row.places = pictured ? row.places.filter(({box}) => box) : [];
     return {
-      below: rowsBelow, review: rowsReview, missed: [],
+      below, review, missed: [], looks: [],
       facts: ['Text that Lighthouse couldn’t judge, such as text over a picture. It doesn’t say how much.',
               ...untested.map(rule => `Lighthouse didn’t finish checking this: ${titles[rule]}`),
               ...cut ? ['Only the first 1000 elements of each check were read.'] : []],
-      counts: {below: total(rowsBelow), review: total(rowsReview), missed: 0, text}
+      counts: {below: total(below), review: total(review), missed: 0, text, tested},
+      unmeasured: 'Not a pass. Not tested: keyboard use, other widths, a dark theme and anything that opens on a tap or click.'
     };
   }
 
-  // What the copy doesn't carry, as counts per finding and in plain words.
-  function leftOut({findings, observations, left, omitted}) {
-    const gone = findings.map(finding => ({...finding, at: finding.at.filter(({kept}) => !kept)})).filter(({at}) => at.length);
-    const unread = gone.filter(({status, at}) => status === 'UNKNOWN' && at[0].where.endsWith(']'));
-    const {counts} = group({findings: gone, observations: {text_runs: [], targets: []}, left, purposes: 0,
-                            counts: {text_runs: 0, text_unmeasured: unread.reduce((sum, {at}) => sum + at.length, 0)}});
-    const words = [
-      omitted.fields && plural(omitted.fields, 'form field'),
-      omitted.controls && plural(omitted.controls, 'link or button', 'links or buttons'),
-      omitted.text && plural(omitted.text, 'piece of text', 'pieces of text'),
-      omitted.pictures && plural(omitted.pictures, 'image or icon', 'images or icons'),
-      omitted.embeds && plural(omitted.embeds, 'embedded item')
-    ].filter(Boolean).join(', ');
-    return {counts, words};
-  }
-
-  return {rules, titles, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, leftOut, plural};
+  return {rules, titles, failures, reviews, faults, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, plural};
 })();

@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md)
 
-- **Audit:** [In your browser](#audit-a-page-in-your-browser) · [From the command line](measurements.md#inspect-one-page) · [With evidence](#verify-with-evidence) · [A claimed look](#check-a-claimed-look) · [With an agent](../skills/designverify/SKILL.md)
+- **Audit:** [In full, by hand](#verify-with-evidence) · [In full, with an agent](../skills/designverify/SKILL.md) · [A quick check in your browser](#audit-a-page-in-your-browser) · [One page from the command line](measurements.md#inspect-one-page) · [A claimed look](#check-a-claimed-look)
 - **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically)
 - **Constrain:** [Design brief](#get-a-design-brief) · [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
 - **Evaluate:** [Layout diagnostics](#read-layout-diagnostics) · [Composition](#test-a-composition-not-a-doctrine) · [Lean proofs](#what-lean-proves) · [Blind studies](#run-a-blind-study)
@@ -63,18 +63,19 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 ### Audit a page in your browser
 
-Open [Audit a design](../audit.html) or run `uv run designverify guide audit`.
+[Audit a design](../audit.html) is a quick check of a web address or a page. It tests part of a few rules and gives no verdict. [The full audit](#verify-with-evidence) runs on your computer.
 
-1. Choose what to audit:
+1. Choose what to check:
    - **Web address**, for a public page. The address goes to [Microlink](https://microlink.io/), which opens it in Chrome and returns a [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) report. You get 5 a day. Never send a private or one-time link: Microlink [keeps its logs for 15 days](https://microlink.io/privacy).
    - **Page HTML**, for a page that is private, local or behind a sign-in. Paste it with its CSS inline, open a file or try the page with faults. Linked files aren't fetched. Nothing is uploaded.
 2. Press the audit button. Equal problems share one row, with what was found, any limit and a link to the rule. Select a row to highlight the element.
-3. Read what wasn't measured as well as what failed. The page measures only a few rules. Use [the command line](measurements.md#inspect-one-page) for linked stylesheets and [an agent](../skills/designverify/SKILL.md) or a person for the rest. **Looks like** names any [looks](#check-a-claimed-look) that the page plainly has.
-4. If it helps, make a corrected copy of a page you pasted. Edit the words, compare the findings before and after, then download the page and test it with a keyboard.
+3. Read what wasn't measured as well as what failed. **Looks like** names any [looks](#check-a-claimed-look) that the page plainly has.
 
 Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`designverify audit`](#verify-with-evidence) either.
 
 To share an address, link to `audit.html?address=https://example.com/`. That fills in the box. Nothing is sent until someone presses the button.
+
+To make a corrected copy of a page, use [`decompose` and `compose`](measurements.md#adapt-a-reference) on your computer.
 
 ### Read a rule critically
 
@@ -97,15 +98,17 @@ For example, [Kubovy et al.](https://pubmed.ncbi.nlm.nih.gov/9520318/) studied r
 
 `check` measures one page. `audit` goes further: it lists every rule that applies to your [brief](#describe-your-context) and gives each one a status. A rule stays **unverified** until someone other than the maker records what they saw.
 
+By hand, expect to test about seventy rules for one page. It takes three commands, and each one ends with the next. They run from a checkout; [without one](../README.md#use-the-command-line), use the longer `uvx --from …` form.
+
 ```sh
-uv run designverify rules --for brief.yaml --level must
+uv run designverify audit refill.html
 uv run designverify audit refill.html --for brief.yaml --start evidence.yaml
 uv run designverify audit refill.html --for brief.yaml --evidence evidence.yaml
 ```
 
-1. **List the rules.** Add each yes from the open questions to the brief. A later yes to a feature, `style` or `look` keeps your evidence and adds rules: start a second file and fill in only those.
-2. **Start the evidence.** This writes a blank record, with its test, for each required rule. Records are ordered by kind of harm, so begin with what could do most harm on your page.
-3. **Get the verdict.** This measures the page and reads the evidence. Repeat `--evidence` for every file you have, old ones included.
+1. **Measure the page.** This shows what is wrong and writes a blank `brief.yaml`, with the choices or the question beside each field. Fix what you can now, because evidence counts only for the exact page it was recorded on. Then fill in the brief. A later yes to a feature, `style` or `look` keeps your evidence and adds rules: start a second file and fill in only those.
+2. **Start the evidence.** This writes a blank record for each required rule, with what it takes to pass and how to test it. Someone who didn't make the design fills it in, or their coding agent. Records are ordered by kind of harm, so begin with what could do most harm on your page. Give it your earlier files with `--evidence`, and it shows each old answer above its record, failures first. An old pass doesn't count until someone checks it again.
+3. **Get the verdict.** This measures the page and reads the evidence. Run it whenever you want to see what is still open. Repeat `--evidence` for every file you have, old ones included.
 
 Page scripts don't run. Save a script-built page as rendered, or it measures as almost empty. Leave `result` blank for an unfinished test or behaviour that isn't connected yet.
 
@@ -117,7 +120,7 @@ Page scripts don't run. Save a script-built page as rendered, or it measures as 
 
 Rules marked `should` are counted but don't change the verdict.
 
-The report also names who made and checked the page, what `check` measured, how many rules the brief switched off in each scope, each accepted `absent` answer and each observation left without a result. “Not measured” means `check` had nothing to go on for that rule.
+The report also names who made and checked the page, what `check` measured, what the brief switched on without asking, how many rules it switched off in each scope, each accepted `absent` answer and each observation left without a result. “Not measured” means `check` had nothing to go on for that rule.
 
 ### Try it on a refill desk
 
@@ -127,7 +130,7 @@ A clinic page lists refill requests. Two rows read “J. Alvarez”, and every r
 made_by: refill team
 checked_by: ana
 absent:
-  graph: The page is one list and one note field; no items are joined by lines.
+  graph: "The page is one list and one note field; no items are joined by lines."
 records:
   - rule: state-stable-nouns
     result: fail
@@ -141,7 +144,7 @@ records:
     method: "Read the whole source"
 ```
 
-Keep the `version` that `--start` wrote. The start of the result, shortened:
+Keep the `version` and the quotes that `--start` wrote. The start of the result, shortened:
 
 ```text
 Verdict: failed
@@ -207,7 +210,7 @@ It looks sparse, but three needs are missing and the photo is spare. Add the fac
 ```yaml
 - uses: actions/checkout@v4
 - uses: astral-sh/setup-uv@v6
-- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.0.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
+- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.1.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
 ```
 
 The runner needs Google Chrome. Keep the release in the address, so that new code and rules arrive only when you choose. A tag can be moved; use a full commit ID to rule that out. The version covers exact bytes, so check out the same line endings that you audited.
@@ -266,7 +269,7 @@ Combine a mode with `--profile NAME`, `--layout FILE.json` or `--verify` as need
 
 ## Describe your context
 
-Save these six required fields under the sole top-level key `context` in `brief.yaml`. Run `uv run tools/design.py brief.yaml`.
+`uv run designverify audit page.html` writes a blank `brief.yaml` that asks for all of this. To write one yourself, save these six required fields under the sole top-level key `context`. Run `uv run tools/design.py brief.yaml`.
 
 ```yaml
 context:
@@ -280,7 +283,7 @@ context:
   # look: [minimal]         # only the looks it claims
 ```
 
-`input` must be nonempty. Don't infer it from platform or viewport size. Add optional fields **inside** `context`:
+`input` must be nonempty. Don't infer it from platform or viewport size. Add optional fields **inside** `context`. One that is left blank counts as left out:
 
 - `task`: choose from the table. The first task in each row is the default. `find` also implies `search`.
 - `goal`: nonblank text for people. Prose doesn't activate rules.

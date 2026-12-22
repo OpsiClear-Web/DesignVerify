@@ -24,9 +24,7 @@ window.AuditPreview = function (figure, title) {
       if (!frame) return places.slice(0, 200).map(({box}) => box);
       const doc = frame.contentDocument, range = doc.createRange();
       return places.slice(0, 200).map(({where}) => {
-        const node = AuditFrame.find(doc, where);
-        if (node.nodeType !== 3) return node.getBoundingClientRect();
-        range.selectNodeContents(node);
+        range.selectNode(AuditFrame.find(doc, where));
         return range.getBoundingClientRect();
       });
     }
@@ -126,11 +124,11 @@ window.AuditPreview = function (figure, title) {
       status.textContent = '';
       up.hidden = down.hidden = close.sheet.hidden = true;
       close.clear();
-      const measured = await AuditFrame.inspect(whole.mount(), html, options);
+      const report = await AuditFrame.inspect(whole.mount(), html, options);
       await AuditFrame.render(close.mount(), html, options);
       [full, sharp] = [1280, 2];
       ready = true;
-      return measured;
+      return report;
     },
     // Show a picture of a page, given the page's size in CSS px. False if there is nothing fit to show.
     async paste(picture) {

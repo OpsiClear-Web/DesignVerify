@@ -230,6 +230,10 @@ class LookTests(unittest.TestCase):
                 self.assertEqual(report["fits"]["monochrome"], fits)
         row = self.look(page % (block % 56), "monochrome")["by"]["monochrome"]
         self.assertEqual([entry["where"] for entry in row["breaks"]], ["html > :nth-child(2) > :nth-child(3)"])
+        for extra, says in (("", "The page is one hue."),
+                            (block % 4, "The page is one hue, with less than 0.01% in other colours."),
+                            (block % 24, "The page is one hue, with 0.047% in other colours.")):
+            self.assertEqual(self.look(page % extra)["by"]["monochrome"]["says"], says)
         # Error colours don't decide the label, but they are named.
         row = self.look(page % f'<div role=alert>{block % 400}</div>')["by"]["monochrome"]
         self.assertIn("marks errors or status", row["says"])

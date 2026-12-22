@@ -14,7 +14,7 @@ sys.dont_write_bytecode = True
 import build
 import canvas_metrics
 import measure
-from decisions import PRIORITIES, context_from, load_decisions, scope_label, select
+from decisions import PRIORITIES, context_from, load_brief, load_decisions, scope_label, select
 from guidance import recommend
 from layout_metrics import ablation, summarize
 from policy import PROFILE_ISSUES, blocks_brief
@@ -90,7 +90,7 @@ def inspect_layout(path, target, owners, *, floors=None, certificates=None):
 def report(args):
     profile, elements, principles, evidence, checks, rules = build.catalog(args.profile)
     decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
-    document = measure.load_yaml(args.context)
+    document = load_brief(args.context)
     context = context_from(document, decisions)
     selected = select(context, decisions)
     owners = {rid: d for d in selected for rid in d["rules"]}

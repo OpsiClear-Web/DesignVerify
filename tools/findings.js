@@ -37,6 +37,8 @@ function judgePage({light, dark, reflow}, limits) {
     const add = (status, rule, where, observed, expected, next, numbers) =>
         findings.push({status, rule, where, observed, expected, next, ...numbers});
     const some = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+    // Two pieces of text in one element count once.
+    const elements = places => new Set(places.map(where => where.split(' [childNodes[')[0])).size;
 
     // Why something wasn't measured, by the code its sampler gave.
     const reasons = {
@@ -83,7 +85,7 @@ function judgePage({light, dark, reflow}, limits) {
             unseen.delete(where);
             concealed.delete(where);
         }
-        return {runs, targets, unread, unseen, missing, concealed, page: screens[0].page};
+        return {runs, targets, unread, unseen, missing, concealed, page: screens[0].page, markup: screens[0].markup || []};
     }
 
     // Never round a ratio up to a limit that it misses.
@@ -137,13 +139,13 @@ function judgePage({light, dark, reflow}, limits) {
 
     const day = merge(light), night = dark && merge(dark);
     const unstyled = day.missing.has('styles'), {target_px} = limits;
-    const size = `hit area at least ${target_px} × ${target_px} CSS px`, inline = [];
+    const size = `hit area at least ${target_px} × ${target_px} CSS px`, unloaded = [], unstyledBoxes = [], inline = [];
 
-    function judgeTarget(target) {
-        const {where, x, y, w, h, hit, square = null, label_bounds, text_px} = target;
-        const seen = {where, x, y, w, h, minimum_px: target_px, hit, sampled_square: square};
+    function judgeSize(target) {
+        const {where, x, y, w, h, hit, square = null, sentence, label_bounds, text_px} = target;
+        const seen = {where, x, y, w, h, minimum_px: sentence === 'sure' ? null : target_px, hit, sampled_square: square};
         observations.targets.push(seen);
-        if (label_bounds && !unstyled && !day.missing.has('fonts')) {
+        if (label_bounds && !day.missing.has('fonts')) {
             const {displaced, ...alignment} = align(target), {offset_px, tolerance_px, contained} = alignment;
             Object.assign(seen, {label_bounds, text_px, label_alignment: alignment});
             if (alignment.status === 'review')
@@ -156,62 +158,127 @@ function judgePage({light, dark, reflow}, limits) {
                     'Centre the line in the button and check its line height and vertical padding.',
                     {offset_px, tolerance_px, contained});
         }
-        if (Math.min(w, h) < target_px) {
-            if (target.sentence) inline.push(target);
-            else if (!square && !unstyled)
-                add('REVIEW', 'state-target-size', where, `box ${w} × ${h} CSS px`, size,
-                    'Check the actual hit region, neighbours and applicable exceptions; enlarge it if needed.',
-                    {w, h, limit: target_px});
+        if (sentence === 'sure') return;
+        if (Math.min(w, h) < target_px && !square) {
+            if (sentence) inline.push(target);
+            else add('REVIEW', 'state-target-size', where, `box ${w} × ${h} CSS px`, size,
+                'Check the actual hit region, neighbours and applicable exceptions; enlarge it if needed.',
+                {w, h, limit: target_px});
         }
+        if (!hit)
+            add('UNKNOWN', 'state-target-size', where, 'clipped or covered target', size,
+                'Inspect the usable hit region on the actual device, including overlays.', {reason: 'target'});
+    }
+
+    function judgeTarget(target) {
+        const {where} = target;
+        // Without its picture or the page's styles, a control could have any size.
+        if (target.picture) unloaded.push(where);
+        else if (unstyled) unstyledBoxes.push(where);
+        else if (target.w) judgeSize(target);
         if (target.nameIssue)
             add('REVIEW', 'state-label-in-name', where, 'visible wording missing from the ARIA name',
                 'an accessible name containing the visible label',
-                'Compare the computed name with the visible wording; prefer naming the control by its own text.');
-        if (!hit)
-            add('UNKNOWN', 'state-target-size', where, 'clipped, covered or fragmented target', size,
-                'Inspect the usable hit region on the actual device, including overlays.', {reason: 'target'});
+                'Compare the computed name with the visible wording; prefer naming the control by its own text.',
+                {audit: 'label-content-name-mismatch'});
         if (target.purposeIssue)
             add('REVIEW', 'state-forms', where,
                 target.purposeIssue === 'missing' ? 'no specific autocomplete purpose exposed'
                     : 'autocomplete purpose may not match the input type',
                 'a machine-readable purpose for listed fields about the person filling in the form',
                 'Check whose data the label requests and whether it has a single purpose. ' +
-                'If applicable, expose that purpose, for example with a matching autocomplete token.');
+                'If applicable, expose that purpose, for example with a matching autocomplete token.',
+                {audit: target.purposeIssue === 'missing' ? 'autocomplete-missing' : 'autocomplete-valid'});
+    }
+
+    // Faults in the markup, by Lighthouse's name for each: the rule, what is there, what is needed and what to do.
+    // A script could still add what is `absent`, and a stylesheet could hide it or what is `wrong`. Nothing undoes what is
+    // `fixed`, and a person has to settle a `doubt`.
+    const undoes = {absent: ['scripts', 'styles', 'shadow'], wrong: ['styles'], fixed: [], doubt: []};
+    const missing = codes => codes.filter(code => day.missing.has(code));
+    const [names, forms, pictures, structure] = ['state-accessible-names', 'state-forms', 'shape-text-alternatives', 'state-semantic-structure'];
+    const does = 'a name that says what it does', label = 'a visible label, linked to the field', text = 'a text alternative, or a mark that it is decoration';
+    const faults = {
+        'button-name': [names, 'absent', 'button without a name', does, 'Give it text or an aria-label.'],
+        'input-button-name': [names, 'absent', 'button without a name', does, 'Put the words in its value.'],
+        'input-image-alt': [names, 'absent', 'image button without a name', does, 'Put the words in its alt.'],
+        'aria-command-name': [names, 'absent', 'control without a name', does, 'Give it text or an aria-label.'],
+        'link-name': [names, 'absent', 'link without a name', 'a name that says where it goes', 'Give it text, or give its image an alt.'],
+        'aria-required-attr': [names, 'absent', 'role without its state', 'every state that the role requires', 'Set the state, such as aria-checked, and keep it up to date.'],
+        'aria-hidden-focus': [names, 'absent', 'keyboard focus inside aria-hidden', 'nothing hidden from screen readers takes focus', 'Make it inert, or stop hiding it.'],
+        'aria-roles': [names, 'wrong', 'role that does not exist', 'a role from the ARIA standard', 'Correct the role or use a native element.'],
+        'aria-valid-attr': [names, 'wrong', 'aria attribute that does not exist', 'attributes from the ARIA standard', 'Correct its spelling or remove it.'],
+        'duplicate-id-aria': [names, 'doubt', 'label or description that points to an id used twice', 'an id for one element only', 'Give each element its own id.'],
+        label: [forms, 'absent', 'field without a label', label, 'Add a label element for it.'],
+        'select-name': [forms, 'absent', 'field without a label', label, 'Add a label element for it.'],
+        'aria-input-field-name': [forms, 'absent', 'field without a label', label, 'Name it with aria-labelledby.'],
+        'aria-toggle-field-name': [forms, 'absent', 'choice without a label', label, 'Name it with its text or aria-labelledby.'],
+        'placeholder-only': [forms, 'absent', 'only a placeholder for a label, which goes when someone types', label, 'Add a label element for it.'],
+        'image-alt': [pictures, 'absent', 'image without a text alternative', text, 'Say in alt what it tells people, or set alt="" for decoration.'],
+        'svg-img-alt': [pictures, 'absent', 'image without a text alternative', text, 'Add a title element or an aria-label, or hide decoration with aria-hidden.'],
+        'object-alt': [pictures, 'absent', 'object without a text alternative', text, 'Add an aria-label.'],
+        'video-caption': [pictures, 'doubt', 'video without a captions track', 'captions for everything that is said', 'Add a track, unless the video is silent or shows its own captions.'],
+        'frame-title': [structure, 'absent', 'frame without a title', 'a title that says what is in the frame', 'Set its title.'],
+        list: [structure, 'wrong', 'list that holds more than list items', 'only list items directly inside a list', 'Move the rest into a list item or out of the list.'],
+        listitem: [structure, 'wrong', 'list item outside a list', 'every list item in a list', 'Put it in a ul or ol element.'],
+        'definition-list': [structure, 'wrong', 'description list that holds more than terms and descriptions', 'only terms and descriptions directly inside it', 'Move the rest out of the list.'],
+        dlitem: [structure, 'wrong', 'term or description outside a description list', 'every term and description in a list', 'Put it in a dl element.'],
+        'td-headers-attr': [structure, 'wrong', 'cell that names a header its table does not have', 'the ids of header cells in the same table', 'Correct the ids, or use th elements with scope.'],
+        'heading-order': [structure, 'doubt', 'heading that skips a level', 'levels that go down one at a time', 'Check that its level fits its place in the page.'],
+        'no-heading': [structure, 'doubt', 'no headings', 'headings that show how the page is organised', 'Mark up the titles of its parts as headings.'],
+        'link-text': ['state-link-purpose', 'doubt', 'link text that does not say where it goes', 'a purpose that is clear from the text, or from its sentence, list item or table headers', 'Check the words around it, or reword it.'],
+        'broken-fragment': ['state-link-purpose', 'doubt', 'link to a part of the page that does not exist', 'a target that exists', 'Correct the link or the id, unless a script handles it.'],
+        'skip-link': ['state-bypass-blocks', 'absent', 'skip link that leads nowhere', 'a target at the start of the main content', 'Give the main content the id that the link names.'],
+        'meta-refresh': ['time-limits', 'fixed', 'page that reloads or moves on by itself', 'people can switch off, adjust or extend the time', 'Remove the refresh and let people choose when.'],
+        'link-in-text-block': ['color-not-alone', 'wrong', 'told apart only by its colour', 'an underline or another cue besides colour', 'Underline the link.'],
+        accesskeys: ['state-platform-conventions', 'wrong', 'access key that another control has too', 'a key for one control only', 'Give it another key or none.'],
+        'paste-preventing-inputs': ['state-platform-conventions', 'wrong', 'field that refuses pasted text', 'pasting works', 'Remove the onpaste handler.'],
+        tabindex: ['state-focus-order', 'doubt', 'tabindex above 0', 'keyboard focus in the order of the page', 'Use 0, and put the element where it belongs in the source.']
+    };
+    function judgeMarkup() {
+        const alike = new Map();
+        for (const {code, where, unsure, foreground, background} of day.markup) {
+            const ratio = foreground && contrastOf(foreground, background);
+            if (ratio >= limits.ui_ratio) continue;
+            const key = [code, unsure, foreground, background].join();
+            if (!alike.has(key)) alike.set(key, {code, unsure, places: [], ...ratio && {ratio, limit: limits.ui_ratio, foreground, background}});
+            alike.get(key).places.push(where);
+        }
+        for (const {code, unsure, places, ...numbers} of alike.values()) {
+            const [rule, kind, seen, needed, next] = faults[code], unless = missing(undoes[kind]);
+            add(unsure || unless.length || kind === 'doubt' ? 'REVIEW' : 'FAIL', rule, places[0],
+                numbers.ratio ? `${seen}, ${shown(numbers.ratio)} against the words around it` : seen,
+                needed, next, {audit: code, ...unless.length && {unless}, ...places[0] !== 'document' && {places}, ...numbers});
+        }
     }
 
     // Say once per reason what wasn't measured, and where. In the dark scheme, say only what is new.
     function judgeGaps(shot, known) {
         const rows = new Map(), prefix = known ? 'dark scheme: ' : '', scheme = known ? 'dark' : 'light';
-        function record(code, where, runs) {
-            if (!rows.has(code)) rows.set(code, {places: [], count: 0});
-            rows.get(code).places.push(where);
-            rows.get(code).count += runs;
-        }
+        const record = (code, where) => rows.has(code) ? rows.get(code).push(where) : rows.set(code, [where]);
         for (const [code, places] of shot.missing)
-            for (const where of places) if (!known?.missing.get(code)?.has(where)) record(code, where, 0);
-        for (const [id, code] of shot.unread) if (!known?.unread.has(id)) record(code, id, 1);
+            for (const where of places) if (!known?.missing.get(code)?.has(where)) record(code, where);
+        for (const [id, code] of shot.unread) if (!known?.unread.has(id)) record(code, id);
         const skipped = ['hidden', 'disabled'].filter(code => rows.has(code)).map(code => [code, rows.get(code)]);
         for (const [code] of skipped) rows.delete(code);
-        if (!known && !shot.runs.size && !rows.size) record('empty', 'document', 0);
+        if (!known && !shot.runs.size && !rows.size) record('empty', 'document');
 
-        for (const [reason, {places, count}] of rows) {
-            const elements = places[0] === 'document' ? 0 : places.length - count;
-            add('UNKNOWN', 'color-contrast', places[0], prefix + (reason === 'outside'
-                ? `${some(count, 'text run')} outside the sampled screens`
-                : reasons[reason] + (elements ? ` in ${some(elements, 'element')}` : '') +
-                  (count ? `; ${some(count, 'text run')} not measured` : '')),
+        for (const [reason, places] of rows) {
+            const count = places[0] === 'document' ? 0 : elements(places);
+            add('UNKNOWN', 'color-contrast', places[0], prefix + (reason === 'outside' ? `${some(count, 'element')} outside the sampled screens`
+                : reasons[reason] + (count ? ` in ${some(count, 'element')}` : '')),
                 'stable visible text on a known background',
                 'Inspect the live rendering with its resources loaded; verify actual ink and background samples.',
                 {scheme, reason, count, places});
         }
         if (skipped.length) {
-            const places = skipped.flatMap(([, row]) => row.places);
+            const places = skipped.flatMap(([, places]) => places), count = elements(places);
             const words = {hidden: 'out of sight', disabled: 'in disabled controls'};
-            add('REVIEW', 'color-contrast', places[0], `${prefix}${some(places.length, 'text run')} not judged: ` +
-                skipped.map(([code, {count}]) => `${count} ${words[code]}`).join(', '),
+            add('REVIEW', 'color-contrast', places[0], `${prefix}text in ${some(count, 'element')} not judged: ` +
+                skipped.map(([code, places]) => `${elements(places)} ${words[code]}`).join(', '),
                 'everything people need to read is in sight and measured',
                 'Show each one, such as a menu, a dialog or an error message, and check it there.',
-                {scheme, reason: 'skipped', count: places.length, places});
+                {scheme, reason: 'skipped', count, places});
         }
     }
 
@@ -224,18 +291,23 @@ function judgePage({light, dark, reflow}, limits) {
     for (const target of day.targets.values()) judgeTarget(target);
     if (inline.length) {
         const least = inline.reduce((a, b) => Math.min(b.w, b.h) < Math.min(a.w, a.h) ? b : a);
-        add('REVIEW', 'state-target-size', inline[0].where, `${some(inline.length, 'link')} in sentences below the minimum`, size,
-            'Confirm that each sits in a sentence, where the inline exception applies.',
+        add('REVIEW', 'state-target-size', inline[0].where, `${some(inline.length, 'link')} below the minimum, perhaps in a sentence`, size,
+            'Check that each sits in a sentence, where a link can be smaller.',
             {w: least.w, h: least.h, limit: target_px, count: inline.length, places: inline.map(({where}) => where)});
     }
     if (day.unseen.size)
         add('UNKNOWN', 'state-target-size', [...day.unseen][0], `${some(day.unseen.size, 'control')} outside the sampled screens`, size,
             'Bring each one into view, for example by scrolling its panel, and measure it there.',
             {reason: 'unseen', count: day.unseen.size, places: [...day.unseen]});
-    if (unstyled && day.targets.size)
-        add('UNKNOWN', 'state-target-size', 'document', `stylesheet unavailable; ${some(day.targets.size, 'target')} not sized`, size,
+    if (unloaded.length)
+        add('UNKNOWN', 'state-target-size', unloaded[0], `${some(unloaded.length, 'control')} around a picture that was not loaded`, size,
+            'Open the page with its pictures and measure each one there.',
+            {reason: 'picture', count: unloaded.length, places: unloaded});
+    if (unstyledBoxes.length)
+        add('UNKNOWN', 'state-target-size', unstyledBoxes[0], `stylesheet unavailable; ${some(unstyledBoxes.length, 'control')} not sized`, size,
             'Supply the stylesheet, or --root for a built site with root-relative links, and repeat.',
-            {reason: 'styles', count: day.targets.size});
+            {reason: 'styles', count: unstyledBoxes.length, places: unstyledBoxes});
+    judgeMarkup();
     judgeGaps(day);
     if (night) judgeGaps(night, day);
 
@@ -249,7 +321,7 @@ function judgePage({light, dark, reflow}, limits) {
             {phone_px: laid_px});
     if (zoom_locked)
         add('REVIEW', 'type-user-scaling', 'document', 'the viewport setting switches off or limits zooming', 'zoom to at least 200% on every phone',
-            'Remove user-scalable=no and any maximum-scale below 2 from the viewport meta element.', {zoom_locked});
+            'Remove user-scalable=no and any maximum-scale below 2 from the viewport meta element.', {audit: 'meta-viewport'});
 
     const {overflow, wide, cut, gone} = reflow, whole = 'no loss or two-axis scrolling for ordinary content';
     if (overflow > 0)
@@ -257,29 +329,29 @@ function judgePage({light, dark, reflow}, limits) {
             'Find the overflowing item; check whether two dimensions are essential and reflow surrounding content.',
             {overflow_px: overflow, places: wide});
     if (cut.length)
-        add('REVIEW', 'type-user-scaling', cut[0], `${some(cut.length, 'text run')} cut off at 320 CSS px wide`, whole,
+        add('REVIEW', 'type-user-scaling', cut[0], `text in ${some(elements(cut), 'element')} cut off at 320 CSS px wide`, whole,
             'Wrap the text or let its box grow; check that a shortened label has another route to its full wording.',
-            {count: cut.length, places: cut});
+            {count: elements(cut), places: cut});
     // Only what was in view on the wide screen. A drawer or a slide that is out of the way there, too, isn't lost here.
     const lost = gone.filter(id => day.runs.has(id) || day.targets.get(id)?.hit ||
         day.unread.has(id) && !['outside', 'hidden', 'disabled', 'covered', 'limit'].includes(day.unread.get(id)));
     if (lost.length)
-        add('REVIEW', 'type-user-scaling', lost[0], `${some(lost.length, 'item')} pushed out of reach at 320 CSS px wide`, whole,
+        add('REVIEW', 'type-user-scaling', lost[0], `${some(elements(lost), 'element')} pushed out of reach at 320 CSS px wide`, whole,
             'Wrap or stack the row, or let its box scroll. If this is a drawer or a carousel, check that a control brings it back.',
-            {count: lost.length, places: lost, out_of_reach: true});
-    // A script could still set either one, so an unrun script leaves the question open.
-    const status = day.missing.has('scripts') ? 'REVIEW' : 'FAIL';
+            {count: elements(lost), places: lost, out_of_reach: true});
+    // A script could still set either one. A stylesheet can't.
+    const unless = missing(['scripts']), status = unless.length ? 'REVIEW' : 'FAIL', open = unless.length && {unless};
     if (!day.page.language)
         add(status, 'type-language', 'html', 'no valid default language', "a lang attribute naming the page's language",
-            'Set lang on the html element and mark passages in other languages.');
+            'Set lang on the html element and mark passages in other languages.', {audit: 'html-has-lang', ...open});
     if (!day.page.title)
         add(status, 'state-orientation', 'document', 'no page title', 'a title describing the topic or purpose',
-            'Add a title element that names this page.');
+            'Add a title element that names this page.', {audit: 'document-title', ...open});
     if (day.concealed.size) {
         const places = [...day.concealed];
         add('REVIEW', 'state-focus-order', places[0], `${some(places.length, 'focusable control')} hidden or off the page`,
             'every focus stop is visible; hidden and departed views take no focus',
-            'Tab to each. A skip link must appear on focus; make any other hidden view inert.', {count: places.length, places});
+            'Tab to each. A skip link must appear on focus; make any other hidden view inert.', {audit: 'focus-hidden', count: places.length, places});
     }
     if (day.targets.size)
         add('REVIEW', 'state-focus-visible', 'document', 'keyboard interaction not exercised', 'visible focus clear of overlays',
@@ -287,7 +359,8 @@ function judgePage({light, dark, reflow}, limits) {
 
     const skipped = [...day.unread.values()].filter(code => code === 'hidden' || code === 'disabled').length;
     const counts = {text_runs: day.runs.size, text_unmeasured: day.unread.size - skipped, text_skipped: skipped,
-                    targets: day.targets.size, targets_unmeasured: day.unseen.size, FAIL: 0, REVIEW: 0, UNKNOWN: 0};
+                    targets: observations.targets.length,
+                    targets_unmeasured: day.unseen.size + unloaded.length + unstyledBoxes.length, FAIL: 0, REVIEW: 0, UNKNOWN: 0};
     for (const finding of findings) counts[finding.status]++;
     return {counts, observations, findings};
 }

@@ -3,11 +3,10 @@
 // runs this in an isolated world, the web page on its inert preview. Load colour.js first.
 //   floor     the smallest side of a control, in CSS px: probe a square of that side around a smaller one
 //   captions  measure how button labels are centred
-//   purposes  read which kind of answer each field expects
 //   advance   only scroll to the next screen, and return whether there was one
 //   reflow    only return what a narrow viewport cuts off
 //   names     only say what the author would look for in the source to find each of these places
-function samplePage(win, {floor, captions = true, purposes = true, advance = false, reflow = false, names} = {}) {
+function samplePage(win, {floor, captions = true, advance = false, reflow = false, names} = {}) {
     const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
     const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
@@ -19,12 +18,12 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
         return Function.prototype.call.bind(get || value);
     }
     const [parentOf, nodesOf, textOf, contains] = ['parentElement', 'childNodes', 'textContent', 'contains'].map(name => own(Node, name));
-    const [childrenOf, shadowOf, tagOf, attribute, setAttribute, removeAttribute, matches, closest, boxOf, fragmentsOf, shown,
+    const [childrenOf, shadowOf, tagOf, attributeNames, attribute, setAttribute, removeAttribute, matches, closest, boxOf, fragmentsOf, shown,
            leftEdge, topEdge, scrolledLeft, scrolledTop] =
-        ['children', 'shadowRoot', 'localName', 'getAttribute', 'setAttribute', 'removeAttribute', 'matches', 'closest', 'getBoundingClientRect',
+        ['children', 'shadowRoot', 'localName', 'getAttributeNames', 'getAttribute', 'setAttribute', 'removeAttribute', 'matches', 'closest', 'getBoundingClientRect',
          'getClientRects', 'checkVisibility', 'clientLeft', 'clientTop', 'scrollLeft', 'scrollTop'].map(name => own(Element, name));
-    const [offsetParent, offsetWidth, tabIndex, styleOf] =
-        ['offsetParent', 'offsetWidth', 'tabIndex', 'style'].map(name => own(HTMLElement, name));
+    const [offsetParent, offsetWidth, tabIndex, styleOf, shownText] =
+        ['offsetParent', 'offsetWidth', 'tabIndex', 'style', 'innerText'].map(name => own(HTMLElement, name));
     const page = name => own(Document, name).bind(null, win.document);
     const [elementsFromPoint, elementFromPoint, elementById, treeWalker] =
         ['elementsFromPoint', 'elementFromPoint', 'getElementById', 'createTreeWalker'].map(page);
@@ -37,7 +36,7 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
     const controls = 'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],' +
                      '[role=switch],[role=radio],[role=tab],[role=menuitem],[role=slider]';
     const fields = 'input,textarea,select,[contenteditable]';
-    const media = 'iframe,frame,object,embed,img,video,canvas,svg,math';
+    const media = 'iframe,frame,object,embed,img,video,canvas,svg,math,input[type=image i]';
     const wordless = `head,script,style,template,datalist,audio,progress,meter,${media},${fields}`;
     const purposeTokens = {
         email: ['email', 'username'],
@@ -69,6 +68,7 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
     const positioned = s => s.position === 'absolute' || s.position === 'fixed';
     const wordy = text => /[\p{L}\p{N}]/u.test(text);
     const sides = ['Top', 'Right', 'Bottom', 'Left'];
+    const stops = el => (el instanceof HTMLElement ? tabIndex(el) : el.tabIndex) >= 0;
     const iconFont = s => /icon|symbol|font ?awesome|icomoon/i.test(s.fontFamily.split(',')[0]);
 
     // Everything Chrome finds at one point in the visible part of a box, from the top down.
@@ -259,13 +259,34 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
         })).filter(word => word.length > 1);
         return label.length > 0 && !words(name).join(' ').includes(label.join(' '));
     }
-    // WCAG 2.5.8 excepts a target in a sentence. Three words outside any control
-    // suggest one; a separator between menu links doesn't.
+    // WCAG 2.5.8 excepts a link in a sentence, where the words beside it set the height of the line. Words on one of its own
+    // lines settle that. Three elsewhere in its block only suggest it, and a separator between menu links does neither.
     function inSentence(el) {
         if (!matches(el, 'a[href],[role=link]') || getComputedStyle(el).display !== 'inline') return false;
-        let block = parentOf(el);
-        while (block && parentOf(block) && getComputedStyle(block).display === 'inline') block = parentOf(block);
-        return !!block && words(textIn(block, e => !closest(e, controls))).length >= 3;
+        const blockOf = up => {
+            while (parentOf(up) && getComputedStyle(up).display === 'inline') up = parentOf(up);
+            return up;
+        };
+        const block = blockOf(el), lines = Array.from(fragmentsOf(el), plain);
+        let beside = false;
+        const around = textIn(block, (e, node) => {
+            if (closest(e, controls) || !wordy(node.data)) return false;
+            range.selectNodeContents(node);
+            // Only a full stop may be left of the text on that line, so look for a piece wider than it is high.
+            beside ||= visible(e) && blockOf(e) === block && Array.from(range.getClientRects(), plain).some(r => r.width > r.height &&
+                lines.some(line => r.top < line.top + line.height / 2 && r.bottom > line.top + line.height / 2));
+            return true;
+        });
+        return beside ? 'sure' : words(around).length >= 3 && 'maybe';
+    }
+    // A link has a box for each of its lines, only as high as the text. What it holds, such as a picture, takes clicks too.
+    // Return the box with the longest short side.
+    function largest(el) {
+        const short = box => Math.min(box.width, box.height), larger = (a, b) => short(b) > short(a) ? b : a;
+        const best = Array.from(fragmentsOf(el), plain).reduce(larger);
+        if (short(best) >= floor) return best;
+        const held = Array.prototype.slice.call(el.querySelectorAll('*'), 0, 50);
+        return held.filter(child => visible(child) && getComputedStyle(child).pointerEvents !== 'none').map(child => plain(boxOf(child))).reduce(larger, best);
     }
     // Enlarged hit areas (padding on a pseudo-element, an associated label) aren't
     // in the box. Probe a centred square, at most 4 px between points.
@@ -322,6 +343,189 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
         }
         return {overflow, wide: [...wide], cut, gone};
     }
+    // Faults in the markup, by Lighthouse's name for each. Leave out what nobody meets: hidden, inert, or shown only without
+    // scripts. Where a name could come from anything at all, don't say that there is none.
+    function markup() {
+        const known = new Set(`alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox
+            comment complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic graphics-document
+            graphics-object graphics-symbol grid gridcell group heading image img insertion link list listbox listitem log main mark marquee math
+            menu menubar menuitem menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation progressbar radio
+            radiogroup region row rowgroup rowheader scrollbar search searchbox sectionfooter sectionheader separator slider spinbutton status
+            strong subscript suggestion superscript switch tab table tablist tabpanel term text textbox time timer toolbar tooltip tree treegrid
+            treeitem`.split(/\s+/));
+        // Browsers also accept the common misspelling "labeledby".
+        const states = new Set(`activedescendant atomic autocomplete braillelabel brailleroledescription busy checked colcount colindex colindextext
+            colspan controls current describedby description details disabled dropeffect errormessage expanded flowto grabbed haspopup hidden
+            invalid keyshortcuts label labeledby labelledby level live modal multiline multiselectable orientation owns placeholder posinset
+            pressed readonly relevant required roledescription rowcount rowindex rowindextext rowspan selected setsize sort valuemax valuemin
+            valuenow valuetext`.split(/\s+/));
+        const needs = {checkbox: 'aria-checked', combobox: 'aria-expanded', heading: 'aria-level', menuitemcheckbox: 'aria-checked',
+            menuitemradio: 'aria-checked', meter: 'aria-valuenow', radio: 'aria-checked', scrollbar: 'aria-valuenow', slider: 'aria-valuenow',
+            switch: 'aria-checked'};
+        const found = [], all = page('querySelectorAll'), blank = text => !/\S/.test(text || '');
+        const note = (code, el, more) => found.push({code, where: el ? where(el) : 'document', ...more});
+        const says = (el, ...names) => names.some(name => !blank(attribute(el, name)));
+        const tokens = (el, name) => (attribute(el, name) || '').split(/\s+/).filter(Boolean);
+        const pointed = el => tokens(el, 'aria-labelledby').some(id => elementById(id));
+        const met = once(el => visible(el) && !closest(el, '[aria-hidden=true i],[inert],noscript'));
+        const roles = el => tokens(el, 'role').map(name => name.toLowerCase());
+        const role = once(el => roles(el).find(name => known.has(name) || name.startsWith('doc-')) || '');
+        const plainly = el => role(el) === 'none' || role(el) === 'presentation';
+        const custom = el => tagOf(el).includes('-');
+        // Private characters, as icon fonts use, say nothing.
+        const drawn = (el, nothing) => ['::before', '::after'].some(name => !nothing.test(getComputedStyle(el, name).content));
+        const unsaid = /^(?:none|normal|["\s\p{Co}]*)$/u, undrawn = /^(?:none|normal|"\s*")$/;
+        function speaks(el) {
+            const walk = treeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+            for (let node = el; node;) {
+                const text = node.nodeType === Node.TEXT_NODE, silent = !text && node !== el && matches(node, '[aria-hidden=true i],script,style,template,select,textarea');
+                if (text ? !blank(node.data) : !silent && (says(node, 'aria-label', 'title', 'alt') || pointed(node) || shadowOf(node) || drawn(node, unsaid)))
+                    return true;
+                if (!silent) node = walk.nextNode();
+                else while (!(node = walk.nextSibling()) && walk.parentNode());
+            }
+            return false;
+        }
+        const labelled = el => says(el, 'aria-label', 'title') || pointed(el) || Array.from(el.labels || []).some(speaks);
+
+        for (const el of all('a[href],button,summary,input,select,textarea,[role]')) {
+            const tag = tagOf(el), type = tag === 'input' ? el.type : tag;
+            let code, content = false, unsure = false;
+            if (type === 'hidden') continue;
+            if (type === 'image') code = !says(el, 'alt') && 'input-image-alt';
+            else if (tag === 'input' && /^(?:button|submit|reset)$/.test(type))
+                code = (type === 'button' || attribute(el, 'value') !== null) && !says(el, 'value') && 'input-button-name';
+            else if (/^(?:input|select|textarea)$/.test(tag)) {
+                code = says(el, 'placeholder') ? 'placeholder-only' : tag === 'select' ? 'select-name' : 'label';
+                // The button beside a search field can stand in for its label.
+                unsure = code === 'placeholder-only' && (type === 'search' || role(el) === 'searchbox' || !!closest(el, 'search,[role=search i]'));
+            } else if (tag === 'button' || tag === 'summary') [code, content] = ['button-name', true];
+            else if (/^(?:button|menuitem|menuitemcheckbox|menuitemradio|tab|treeitem)$/.test(role(el)) || role(el) === 'link' && !matches(el, 'a[href]'))
+                [code, content] = ['aria-command-name', true];
+            else if (/^(?:checkbox|radio|switch)$/.test(role(el))) [code, content] = ['aria-toggle-field-name', true];
+            else if (/^(?:combobox|listbox|searchbox|slider|spinbutton|textbox)$/.test(role(el))) code = !el.querySelector('input,select,textarea') && 'aria-input-field-name';
+            else if (matches(el, 'a[href]')) [code, content] = ['link-name', true];
+            if (code && met(el) && !labelled(el) && !(content && speaks(el))) note(code, el, unsure && {unsure});
+        }
+        const native = 'input[type=checkbox i],input[type=radio i],input[type=range i],meter,option,select,h1,h2,h3,h4,h5,h6';
+        for (const el of all('[role]')) {
+            if (!role(el)) {
+                if (roles(el).length && roles(el).every(name => /^[a-z-]+$/.test(name)) && met(el)) note('aria-roles', el);
+            } else if (needs[role(el)] && attribute(el, needs[role(el)]) === null && !matches(el, native) && met(el)) note('aria-required-attr', el);
+        }
+        for (const el of all('*'))
+            if (attributeNames(el).some(name => name.startsWith('aria-') && !states.has(name.slice(5))) && met(el)) note('aria-valid-attr', el);
+        for (const el of all('a[href],button,input,select,textarea,summary,[tabindex],[contenteditable]'))
+            if (closest(el, '[aria-hidden=true i]') && stops(el) && !matches(el, ':disabled') && !closest(el, '[inert],noscript') && visible(el)) note('aria-hidden-focus', el);
+        const used = new Map();
+        for (const el of all('[id]')) used.set(attribute(el, 'id'), (used.get(attribute(el, 'id')) || 0) + 1);
+        for (const el of all('label[for],[aria-labelledby],[aria-describedby]'))
+            if ([attribute(el, 'for'), ...tokens(el, 'aria-labelledby'), ...tokens(el, 'aria-describedby')].some(id => used.get(id) > 1) && met(el)) note('duplicate-id-aria', el);
+
+        for (const el of all('img,object,video,svg[role],[role=img i],[role=image i]')) {
+            const tag = tagOf(el), thin = ['width', 'height'].some(side => parseFloat(attribute(el, side)) <= 1);
+            if (plainly(el) || !met(el)) continue;
+            // Without sound, there is nothing to caption.
+            if (tag === 'video') {
+                if (attribute(el, 'muted') === null && !Array.prototype.some.call(childrenOf(el), child =>
+                    matches(child, 'track:not([kind]),track[kind=captions i],track[kind=subtitles i]'))) note('video-caption', el);
+            } else if (labelled(el)) continue;
+            // A dot that counts visitors or keeps things apart isn't a picture, and a caption can speak for one.
+            else if (tag === 'img') {
+                if (attribute(el, 'alt') === null && !thin && !closest(el, 'figure')?.querySelector('figcaption')) note('image-alt', el);
+            } else if ((tag !== 'svg' || /^(?:img|image|graphics-)/.test(role(el))) && !speaks(el))
+                note(tag === 'svg' ? 'svg-img-alt' : tag === 'object' ? 'object-alt' : 'image-alt', el);
+        }
+
+        // Screen readers look through plain wrappers, so what is inside one counts as inside the list around it.
+        const wrapper = el => matches(el, 'div:not([role]),span:not([role])');
+        for (const el of all('li,dt,dd')) {
+            const item = tagOf(el) === 'li';
+            let home = parentOf(el);
+            while (home && wrapper(home)) home = parentOf(home);
+            if (home && !attribute(el, 'role') && !matches(home, item ? 'ul,ol,menu,[role=list i]' : 'dl') && !custom(home) && met(el))
+                note(item ? 'listitem' : 'dlitem', el);
+        }
+        for (const el of all('ul,ol,dl')) {
+            const fits = tagOf(el) === 'dl' ? 'dt,dd' : 'li,[role=listitem i]';
+            if ((!role(el) || role(el) === 'list') && met(el) && Array.prototype.some.call(nodesOf(el), node =>
+                node.nodeType === Node.TEXT_NODE ? !blank(node.data)
+                    : node.nodeType === Node.ELEMENT_NODE && !matches(node, fits) && !custom(node) && !(wrapper(node) && node.querySelector(fits)) &&
+                        met(node) && speaks(node)))
+                note(tagOf(el) === 'dl' ? 'definition-list' : 'list', el);
+        }
+        for (const el of all('iframe,frame')) {
+            const {width, height} = getComputedStyle(el), dot = parseFloat(width) <= 1 && parseFloat(height) <= 1;
+            if (!dot && !/^\s*-/.test(attribute(el, 'tabindex')) && !plainly(el) && met(el) && !labelled(el)) note('frame-title', el);
+        }
+        const cells = once(table => new Set(Array.from(table.querySelectorAll('td[id],th[id]'), cell => attribute(cell, 'id'))));
+        for (const el of all('td[headers],th[headers]'))
+            if (tokens(el, 'headers').some(id => id === attribute(el, 'id') || !cells(closest(el, 'table'))?.has(id)) && met(el)) note('td-headers-attr', el);
+        let last = 0;
+        for (const el of all('h1,h2,h3,h4,h5,h6,[role=heading i]')) {
+            if (role(el) && role(el) !== 'heading' || !met(el) || !speaks(el)) continue;
+            const level = +attribute(el, 'aria-level') || +/^h([1-6])$/.exec(tagOf(el))?.[1] || 2;
+            if (last && level > last + 1) note('heading-order', el);
+            last = level;
+        }
+        if (!last && body && words(shownText(body)).length >= 100) note('no-heading');
+
+        const unescaped = text => {
+            try {
+                return decodeURIComponent(text);
+            } catch {
+                return text;
+            }
+        };
+        // With a base address, even #part leads to another page.
+        const local = !page('querySelector')('base[href]'), named = new Set(Array.from(all('a[name]'), el => attribute(el, 'name')));
+        let opening = true;
+        for (const el of all('a[href]')) {
+            const to = /^(?:about:srcdoc)?#(.+)$/s.exec(attribute(el, 'href').trim())?.[1].replace(/:~:.*$/s, '');
+            opening &&= to !== undefined;
+            if (!met(el) || role(el) && role(el) !== 'link') continue;
+            const text = textIn(el, up => !closest(up, '[aria-hidden=true i]')).trim();
+            if (to && local && !/^[/!]|^top$/i.test(to) && ![to, unescaped(to)].some(id => elementById(id) || named.has(id))) {
+                // The first links on a page that only show on focus, or say so, are there to skip the menus.
+                const r = boxOf(el), away = r.right + scrollX <= 0 || r.bottom + scrollY <= 0;
+                note(opening && (/\bskip\b|\bjump to\b/i.test(text) || clipped(el) || away) ? 'skip-link' : 'broken-fragment', el);
+            }
+            if (/^(?:https?:\/\/|www\.)\S+$/i.test(text) || /^(?:(?:click |press |tap )?here|(?:read |see |view |learn )?more)$/.test(words(text).join(' '))) {
+                if (!says(el, 'aria-label', 'title', 'aria-labelledby', 'aria-describedby') && !el.querySelector('[alt]:not([alt=""]),[aria-label],[title]')) note('link-text', el);
+            }
+            // The words around a link are those that its box, or a plain wrapper of it, stands between.
+            const said = up => words(Array.prototype.map.call(nodesOf(up), node => node.nodeType === Node.TEXT_NODE ? node.data : ' ').join('')).length;
+            const wraps = [el];
+            let beside = parentOf(el);
+            while (beside && !said(beside) && getComputedStyle(beside).display === 'inline') wraps.push(beside), beside = parentOf(beside);
+            if (!beside || said(beside) < 3 || getComputedStyle(el).display !== 'inline') continue;
+            const around = getComputedStyle(beside), {color} = getComputedStyle(el), ink = hex(color), other = hex(around.color);
+            const cue = part => {
+                const s = getComputedStyle(part);
+                return s.textDecorationLine !== 'none' || painted(s) || drawn(part, undrawn) || matches(part, media) || contains(el, part) && s.color !== color ||
+                    ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'fontVariantCaps', 'textTransform', 'textShadow', 'opacity'].some(k => s[k] !== around[k]);
+            };
+            if (ink !== other && ink?.length === 7 && other?.length === 7 && ![...wraps, ...el.querySelectorAll('*')].some(cue))
+                note('link-in-text-block', el, {foreground: ink, background: [other]});
+        }
+
+        const keys = new Set();
+        for (const el of all('[accesskey]')) if (met(el)) for (const key of new Set(tokens(el, 'accesskey').map(key => key.toLowerCase()))) {
+            if (keys.has(key)) note('accesskeys', el);
+            keys.add(key);
+        }
+        for (const el of all('[tabindex]')) if (parseInt(attribute(el, 'tabindex'), 10) > 0 && met(el)) note('tabindex', el);
+        for (const el of all('input,textarea')) {
+            const guard = closest(el, '[onpaste],[dv-onpaste]'), does = guard && (attribute(guard, 'onpaste') ?? attribute(guard, 'dv-onpaste'));
+            if (!blank(does) && /^\s*(?:event\.preventDefault\(\)\s*;?)?\s*(?:return\s+false\s*;?)?\s*$/.test(does) && matches(el, ':read-write') && met(el)) note('paste-preventing-inputs', el);
+        }
+        // Up to 20 hours. A page that moves on at once is a redirect, not a time limit.
+        if (Array.from(all('meta[http-equiv=refresh i],meta[name=dv-refresh]')).some(el => {
+            const wait = parseFloat(attribute(el, 'content'));
+            return wait > 0 && wait <= 72000 && !closest(el, 'noscript');
+        })) note('meta-refresh');
+        return found;
+    }
     // Overlap screens so that a control on one edge is whole on the next. A locked
     // page can't be scrolled by its reader, so don't scroll it here.
     function nextScreen() {
@@ -343,9 +547,11 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
             return id ? `#${id}` : kind && `.${kind}`;
         };
         const tag = of => tagOf(of) + mark(of), label = matches(el, fields) && el.labels?.[0];
+        const said = of => ['aria-label', 'alt', 'placeholder', 'title'].map(name => brief(attribute(of, name))).find(Boolean);
         const words = brief(child ? textOf(nodesOf(el)[parseInt(child, 10)]) : textIn(el, up => !closest(up, wordless))) ||
             brief(matches(el, 'input[type=submit i],input[type=button i],input[type=reset i]') ? attribute(el, 'value') : label && textOf(label)) ||
-            ['aria-label', 'alt', 'placeholder', 'title'].map(name => brief(attribute(el, name))).find(Boolean);
+            said(el) || matches(el, controls) && Array.from(el.querySelectorAll('[aria-label],[alt],[title],svg title'),
+                inner => said(inner) || tagOf(inner) === 'title' && brief(textOf(inner))).find(Boolean);
         if (words) return `${tag(el)} “${words}”`;
         let up = el;
         while (up && !mark(up)) up = parentOf(up);
@@ -577,12 +783,13 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
     // behind text that looks clear of it now. For each box around such a picture: the child that holds it, and how far
     // that child reaches over its neighbours.
     const pictured = new Map();
-    for (const picture of page('querySelectorAll')('img,video')) {
+    for (const picture of page('querySelectorAll')('img,video,input[type=image i]')) {
         if (picture.naturalWidth || picture.videoWidth || !fragmentsOf(picture).length) continue;
         const style = picture.computedStyleMap?.(), [width, height] = ['width', 'height'].map(side => style?.get(side).unit);
         if (width && (height === 'px' || height && positioned(getComputedStyle(picture)))) continue;
         if (first) gap('media', picture);
         let place = null;
+        pictured.set(picture, new Map());
         for (let child = picture, el = parentOf(child); el; child = el, el = parentOf(el)) {
             if (place !== root) place = anchor(child) || place;
             const held = pictured.get(el) || pictured.set(el, new Map()).get(el);
@@ -633,7 +840,7 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
         const r = plain(boxOf(node));
         if (!first && !near(r)) continue;
         const control = matches(node, controls) && !matches(node, ':disabled') && !closest(node, '[inert]');
-        const stop = control && (node instanceof HTMLElement ? tabIndex(node) : node.tabIndex) >= 0;
+        const stop = control && stops(node);
         if (!visible(node)) {
             // Keyboard focus still reaches a control that is only transparent.
             if (stop && shown(node, {checkVisibilityCSS: true, contentVisibilityAuto: true})) concealed.push(where(node));
@@ -652,6 +859,8 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
         const added = add(node, r);
         if (!onscreen(r)) {
             if (first && control && !tiny) unseen.push(where(node));
+            // Its picture, or a stylesheet that is missing, may give it a size.
+            if (first && control && tiny) targets.push({where: where(node), picture: pictured.has(node)});
             if (tiny && added.length) gap('generated', node);
             continue;
         }
@@ -659,23 +868,25 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
         if (field || embedded) note(node, r, frame(holder(node)));
         else if (painted(style)) for (const rect of Array.from(fragmentsOf(node), plain))
             for (const part of parts(style, rect, pictureOf(node, style, rect))) note(node, part, frame(holder(node)));
-        if (field && matches(node, ':disabled')) unread.push([where(node), 'disabled']);
+        if (embedded) gap('media', node);
+        else if (field && matches(node, ':disabled')) unread.push([where(node), 'disabled']);
         else if (field) gap('field', node);
-        else if (embedded) gap('media', node);
         if (added.length || wordyMarker(node, style)) gap('generated', node);
         // Native :disabled accounts for the first legend of a disabled
         // fieldset. ARIA alone doesn't establish that a control is inoperable.
         if (!control) continue;
         if (full) { unseen.push(where(node)); continue; }
-        const hit = fragmentsOf(node).length === 1 && covers(screen, r) &&
-            contains(node, elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-        const target = {where: where(node), ...placed(r), hit};
-        if (Math.min(r.width, r.height) < floor) {
-            target.square = hit && hitSquare(node, r, floor) ? floor : null;
+        const area = largest(node);
+        const hit = covers(screen, area) && contains(node, elementFromPoint(area.x + area.width / 2, area.y + area.height / 2));
+        const target = {where: where(node), ...placed(area), hit};
+        if (Math.min(area.width, area.height) < floor) {
+            target.square = hit && hitSquare(node, area, floor) ? floor : null;
             target.sentence = inSentence(node);
+            // It may be larger once its picture is there.
+            target.picture = pictured.has(node);
         }
         if (nameIssue(node)) target.nameIssue = true;
-        if (hit && purposes) target.purposeIssue = purposeIssue(node);
+        if (hit) target.purposeIssue = purposeIssue(node);
         if (captions && hit && matches(node, 'button,[role=button]')) buttons.set(node, target);
         targets.push(target);
     }
@@ -714,7 +925,7 @@ function samplePage(win, {floor, captions = true, purposes = true, advance = fal
     for (const meta of page('querySelectorAll')('meta[name=viewport i]'))
         for (const [, key, value] of (attribute(meta, 'content') || '').toLowerCase().matchAll(/([a-z-]+)\s*=\s*([^\s,;]+)/g)) phone[key] = value;
     const zoom = phone['user-scalable'];
-    return {runs, targets, unread, unseen, missing, concealed, page: {
+    return {runs, targets, unread, unseen, missing, concealed, markup: first && captions ? markup() : [], page: {
         language: /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test((attribute(root, 'lang') || '').trim()),
         title: page('title')().trim() !== '',
         phone_px: phone.width || phone['initial-scale'] ? parseFloat(phone.width) || null : 'unset',

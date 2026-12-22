@@ -1,6 +1,6 @@
 """Judge the facts from lookcheck.js again with Python's own arithmetic."""
 from collections import defaultdict
-from math import atan2, cbrt, degrees, hypot, inf, isclose
+from math import atan2, degrees, hypot, inf, isclose
 
 from measure import contrast_floor
 import policy
@@ -102,7 +102,8 @@ def _oklab(rgb):
     def times(rows, column):
         return [x * column[0] + y * column[1] + z * column[2] for x, y, z in rows]
 
-    return times(_LAB, list(map(cbrt, times(_CONES, list(map(policy._linear, rgb))))))
+    # math.cbrt needs Python 3.11. No channel is below 0, where a power would turn complex.
+    return times(_LAB, [cone ** (1 / 3) for cone in times(_CONES, list(map(policy._linear, rgb)))])
 
 
 def _strays(facts, limits):

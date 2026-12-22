@@ -30,6 +30,7 @@ _PRODUCT_SCOPES = {
     "dashboard": ("data",),
 }
 POINTERS = ("mouse", "touch", "pen")
+_INPUTS = (*POINTERS, "keyboard")
 # What to ask when a brief leaves a feature or the style undecided.
 QUESTIONS = {
     "alerts": "Does it raise alarms, or show live values that can turn dangerous while nobody is looking?",
@@ -40,7 +41,7 @@ QUESTIONS = {
     "bulk": "Can one action change many items?",
     "data": "Does it show charts, tables or measured values?",
     "drag": "Is anything moved by dragging?",
-    "editing": "Can people create or change content?",
+    "editing": "Do people type, draw or change anything that they could lose? Filling in a form counts.",
     "filters": "Can people filter what they see?",
     "forms": "Do people fill in and submit fields?",
     "gestures": "Does anything need a pinch, a swipe, a drawn path or moving the device?",
@@ -49,7 +50,7 @@ QUESTIONS = {
     "languages": "Is it offered in more than one language?",
     "motion": "Does anything animate?",
     "offline": "Must it cope when the connection drops?",
-    "overlay": "Does it open menus, dialogs or pop-ups?",
+    "overlay": "Does it open menus, dialogs, tooltips or pop-ups of its own? A list or date picker that the browser draws doesn't count.",
     "permissions": "Does access differ between people, or can a link open a protected item?",
     "reading": "Do people read long passages?",
     "search": "Can people search?",
@@ -68,6 +69,9 @@ _CONTEXT = {
     "audience": ("professional", "general", "beginner"),
     "theme": ("dark", "light"),
 }
+_OPTIONAL = ("style", "features", "look", "task", "goal", "row_limit_px")
+_MEANS = {"node-editor": "items joined by lines", "form": "fields to fill in and send", "reader": "long text",
+          "dashboard": "charts, tables or figures"}
 _SCOPES = {
     "pointer": "Input: pointer",
     "professional": "Audience: professional",
@@ -92,14 +96,22 @@ def look_of(when):
 def _fields(label, record, allowed):
     if not isinstance(record, dict):
         raise ValueError(f"{label}: expected a mapping")
-    for key in record:
-        if key not in allowed:
-            raise ValueError(f"{label}: unknown field {key!r}")
+    if unknown := [key for key in record if key not in allowed]:
+        raise ValueError(f"{label}: unknown field {', '.join(map(repr, unknown))}")
 
 
 def _choice(label, value, choices):
     if not isinstance(value, str) or value not in choices:
         raise ValueError(f"{label}: expected one of {', '.join(choices) or '(none)'}, got {value!r}")
+
+
+def _several(label, values, allowed):
+    if not isinstance(values, list):
+        raise ValueError(f"{label}: expected a list, such as [{', '.join(allowed[:2])}]")
+    for index, value in enumerate(values):
+        _choice(label, value, allowed)
+        if value in values[:index]:
+            raise ValueError(f"{label}: duplicate {value!r}")
 
 
 def _records(path, kind):
@@ -204,44 +216,138 @@ def load_decisions(path, rules):
     return decisions
 
 
-def context_from(document, decisions):
-    """Validate explicit inputs, keeping declared features distinct from implications."""
-    if not isinstance(document, dict) or "context" not in document:
-        raise ValueError("expected a top-level context mapping, with every field indented below it")
-    if extra := [key for key in document if key != "context"]:
-        raise ValueError(f"only context belongs at the top level. Indent {' and '.join(map(repr, extra))} "
-                         "below it, beside platform")
-    context = document["context"]
-    _fields("context", context, (*_CONTEXT, "input", "style", "task", "goal", "features", "look", "row_limit_px"))
-    for key, choices in _CONTEXT.items():
-        _choice(f"context.{key}", context.get(key), choices)
-    if "style" in context:
-        _choice("context.style", context["style"], _STYLES)
-    tasks = TASKS[context["product"]]
-    task = context.get("task", tasks[0])
-    _choice(f"context.task for {context['product']}", task, tasks)
-    if "goal" in context and not nonblank(context["goal"]):
-        raise ValueError("context.goal: expected nonempty text")
-    if "row_limit_px" in context:
-        number(context["row_limit_px"], "context.row_limit_px", positive=True)
+def implied(context):
+    """The features that are on without being listed, each with the line of the brief that switched it on."""
+    lines = dict.fromkeys(_PRODUCT_SCOPES[context["product"]], f"product: {context['product']}")
+    return lines | ({"search": "task: find"} if context["task"] == "find" else {})
 
-    inputs, features, looks = context.get("input"), context.get("features", []), context.get("look", [])
-    available = sorted({d.get("when") for d in decisions}.intersection(_FEATURES)) if features else ()
+
+def _either(choices):
+    *others, last = choices
+    return f"{', '.join(others)} or {last}" if others else last
+
+
+def _asked(decisions):
+    """The features that some rule depends on, in the order of their questions."""
+    used = {d.get("when") for d in decisions}
+    return [name for name in _FEATURES if name in used]
+
+
+def blank_brief(decisions, looks, measured=()):
+    """Write a brief for someone who has read nothing else: each field blank, with its choices or its question beside it.
+    `measured` names the looks that the page has. If the brief doesn't claim them, the audit will ask why."""
+    def options(rows):
+        width = max(map(len, rows))
+        return "\n".join(f"    #- {name.ljust(width)}  # {text}" if text else f"    #- {name}" for name, text in rows.items())
+
+    def also(field):
+        set_by = {look["set_by"]: look["id"] for look in looks if look["set_by"]}
+        return "".join(f". {value} also claims the {name} look" for switch, name in set_by.items()
+                       for key, value in [switch.split(":")] if key == field)
+
+    products = "\n".join(f"                 #   {name}: {means}. Switches on {' and '.join(_PRODUCT_SCOPES[name])}"
+                         for name, means in _MEANS.items())
+    tasks = "; ".join(f"{product}: {_either(names)}" for product, names in TASKS.items())
+    claims = {look["id"]: look["means"] + (f" This page measures as {look['id']}" if look["id"] in measured else "")
+              for look in looks if not look["set_by"]}
+    return f"""\
+# What this design is and who it is for. That decides which rules apply to it.
+# After each colon, type one of the choices. In a list, delete the # in front of each one that applies.
+context:
+  platform:      # {_either(_CONTEXT["platform"])}: the one most people use
+  product:       # the nearest of these. Each one switches some features on by itself:
+{products}
+  density:       # {_either(_CONTEXT["density"])}: high shows a lot of information in one view{also("density")}
+  audience:      # {_either(_CONTEXT["audience"])}
+  theme:         # {_either(_CONTEXT["theme"])}{also("theme")}
+  style:         # utility for a dense working tool, otherwise editorial
+  input:         # everything that people use
+{options(dict.fromkeys(_INPUTS))}
+  features:      # every yes that isn't switched on already. The evidence file asks about the rest
+{options({name: QUESTIONS[name] for name in _asked(decisions)})}
+
+  # The rest can stay blank.
+  look:          # only what the design claims to be, because each claim is tested
+{options(claims)}
+  task:          # {tasks}. Blank means the first. find also switches on search
+  goal:          # what people come here to do, in your own words. It changes no rule
+  row_limit_px:  # the most height, in CSS px, for a row that can't grow
+"""
+
+
+def near(exc):
+    """Say where YAML stopped and why, without the snippet and the pointer that it draws."""
+    mark = getattr(exc, "problem_mark", None)
+    return f"isn't valid YAML{f' near line {mark.line + 1}' if mark else ''}: {getattr(exc, 'problem', exc)}"
+
+
+def load_brief(path):
+    """Read a brief. A field that is left blank counts as left out."""
+    try:
+        document = load_yaml(path)
+    except FileNotFoundError:
+        raise ValueError("There is no such brief. To get a blank one, audit the page without --for.") from None
+    except (OSError, UnicodeDecodeError):
+        raise ValueError("Could not read the brief. Save it as a local UTF-8 file, or delete it and audit the page without "
+                         "--for to get a blank one.") from None
+    except yaml.YAMLError as exc:
+        raise ValueError(f"The brief {near(exc)}. Put a space after each colon, close each bracket and keep the fields in "
+                         "line with each other.") from None
+    if document is None:
+        raise ValueError("The brief is empty. Delete it, then audit the page without --for to get a blank one.")
+    context = document.get("context") if isinstance(document, dict) else None
+    if not isinstance(context, dict):
+        return document
+    return document | dict(context={key: value for key, value in context.items() if value is not None})
+
+
+def context_from(document, decisions):
+    """Validate explicit inputs, keeping declared features distinct from implications. One error names every fault."""
+    if not isinstance(document, dict) or "context" not in document:
+        raise ValueError("The brief needs `context:` at the top, with every field indented below it.")
+    if extra := [key for key in document if key != "context"]:
+        raise ValueError(f"Only `context:` belongs at the top level of the brief. Indent {' and '.join(map(repr, extra))} below it.")
+    context, faults = document["context"] or {}, []
+    if not isinstance(context, dict):
+        raise ValueError("The brief needs fields such as `platform: desktop` below `context:`.")
+
+    def check(test, *args, **options):
+        try:
+            test(*args, **options)
+        except ValueError as exc:
+            faults.append(str(exc))
+
+    needed = {key: _either(choices) for key, choices in _CONTEXT.items()} | {"input": f"one or more of {', '.join(_INPUTS)}"}
+    blank = [key for key in needed if context.get(key) in (None, "", [])]
+    if blank:
+        faults.append(f"The brief still needs {', '.join(f'{key} ({needed[key]})' for key in blank)}")
+    check(_fields, "context", context, (*needed, *_OPTIONAL))
+    for key, choices in _CONTEXT.items():
+        if key not in blank:
+            check(_choice, f"context.{key}", context[key], choices)
+    if "style" in context:
+        check(_choice, "context.style", context["style"], _STYLES)
+    product = context.get("product")
+    tasks = TASKS.get(product, ()) if isinstance(product, str) else ()
+    task = context.get("task", next(iter(tasks), None))
+    if tasks:
+        check(_choice, f"context.task for {product}", task, tasks)
+    if "goal" in context and not nonblank(context["goal"]):
+        faults.append("context.goal: expected nonempty text")
+    if "row_limit_px" in context:
+        check(number, context["row_limit_px"], "context.row_limit_px", positive=True)
+
+    features, looks = context.get("features", []), context.get("look", [])
+    if "input" not in blank:
+        check(_several, "context.input", context["input"], _INPUTS)
+    check(_several, "context.features", features, _asked(decisions))
     switches = {look: d.get("set_by") for d in decisions if (look := look_of(d.get("when")))}
-    for name, switch in switches.items():
-        if switch and isinstance(looks, list) and name in looks:
-            raise ValueError(f"context.look: {name} follows from {switch.replace(':', ': ')}; don’t list it")
-    claimable = [name for name, switch in switches.items() if not switch]
-    for key, values, allowed in (("input", inputs, (*POINTERS, "keyboard")), ("features", features, available),
-                                 ("look", looks, claimable)):
-        if not isinstance(values, list) or (key == "input" and not values):
-            raise ValueError(f"context.{key}: expected a {'nonempty ' if key == 'input' else ''}list")
-        seen = set()
-        for value in values:
-            _choice(f"context.{key}", value, allowed)
-            if value in seen:
-                raise ValueError(f"context.{key}: duplicate {value!r}")
-            seen.add(value)
+    if set_by := [name for name, switch in switches.items() if switch and isinstance(looks, list) and name in looks]:
+        faults += (f"context.look: {name} follows from {switches[name].replace(':', ': ')}; don’t list it" for name in set_by)
+    else:
+        check(_several, "context.look", looks, [name for name, switch in switches.items() if not switch])
+    if faults:
+        raise ValueError(". ".join(faults) + ".")
     given = [name for name, switch in switches.items() if switch and context[switch.split(":")[0]] == switch.split(":")[1]]
     return dict(context, task=task, features=features, look=[*looks, *given])
 
@@ -262,9 +368,8 @@ def _scope(when, context):
         if actual == expected:
             return "active", f"The declared {field} is {actual}."
         return "outside", f"{field.capitalize()} is {actual}, not {expected}."
-    product = context["product"]
-    if when in _PRODUCT_SCOPES[product]:
-        return "active", f"Product {product} implies {when}."
+    if line := implied(context).get(when):
+        return "active", f"The brief says {line}, which switches on {when}."
     if when == "professional":
         if context["audience"] == "professional":
             return "active", "The declared audience is professional."
@@ -274,8 +379,6 @@ def _scope(when, context):
         if matched:
             return "active", "Declared pointer input: " + ", ".join(matched) + "."
         return "outside", "Only keyboard input is declared."
-    if when == "search" and context["task"] == "find":
-        return "active", "The find task implies search."
     if when in context["features"]:
         return "active", f"Feature {when} is declared."
     return "conditional", f"Feature {when} is unconfirmed; check whether it applies."
