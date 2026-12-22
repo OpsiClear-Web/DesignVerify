@@ -273,7 +273,7 @@
       <div class="ui-stack"><b>18 June at 14:00</b><span>Booked · Call completed</span></div>
       <div class="ui-box ui-stack">
         <b>Remove from queue?</b>
-        <span class="ui-action">Remove call task</span>
+        <span class="ui-secondary">Remove call task</span>
         <span class="ui-secondary">Keep call task</span>
       </div>
       <div class="ui-panel ui-stack"><span class="ui-label">After removal</span><span>Call task removed</span><b>A-72 · Still booked</b></div>
@@ -285,7 +285,7 @@
       <div class="ui-stack"><b>18 June at 14:00</b><span>Booked · Call completed</span></div>
       <div class="ui-box ui-stack">
         <b>Remove from queue?</b>
-        <span class="ui-action">Yes</span>
+        <span class="ui-secondary">Yes</span>
         <span class="ui-secondary">No</span>
       </div>
       <div class="ui-panel ui-stack"><span class="ui-label">After removal</span><span>Call task removed</span><b>A-72 · Cancelled</b></div>

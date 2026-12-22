@@ -9,7 +9,7 @@ import zlib
 import measure
 from policy import LIMITS, contrast as colour_contrast, target_minimum
 from .observations import artifact
-from .scopecheck import digest, record, require, validate_device
+from .scopecheck import digest, record, require, valid_sha256, validate_device
 
 
 PLAYWRIGHT_VERSION = "1.56.0"
@@ -145,8 +145,7 @@ def validate_delivery(entry):
     require(isinstance(resources, dict) and entry["url"] in resources, "delivery must include the document")
     for url, checksum in resources.items():
         validate_url(url)
-        require(isinstance(checksum, str) and re.fullmatch(r"[0-9a-f]{64}", checksum),
-                "expected lowercase SHA-256 for each resource")
+        require(valid_sha256(checksum), "expected lowercase SHA-256 for each resource")
 
 
 def touch_input(case):
@@ -551,7 +550,7 @@ def verify_runtime(case, scope, run, root, *, targets=None, delivery=None, certi
     record(report, scope, "build scope case_sha256 plan_sha256 capture_id url locale",
            "delivery device max_touch_points screenshot contrast elements controls focusable focus shifts"
            + (" modal" if "modal" in case["browser"] else ""))
-    require(re.fullmatch(r"[0-9a-f]{64}", report["plan_sha256"]), f"{scope}: invalid capture plan_sha256")
+    require(valid_sha256(report["plan_sha256"]), f"{scope}: invalid capture plan_sha256")
     for key, expected in (("build", run["build"]), ("scope", scope), ("capture_id", run["capture_id"]),
                           ("plan_sha256", run.get("plan_sha256")), ("case_sha256", digest(case)),
                           ("locale", case["conditions"]["language"])):

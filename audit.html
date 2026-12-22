@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.microlink.io; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audit a design · DesignVerify</title>
+  <meta name="description" content="Enter a web address or paste a page to see which text is too faint, which controls are too small and what has no name. Each finding links to its rule. A pasted page stays in your browser.">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="examples/audit.css">
+  <script defer src="tools/blueprint.js"></script>
+  <script defer src="tools/colour.js"></script>
+  <script defer src="tools/pagecheck.js"></script>
+  <script defer src="tools/findings.js"></script>
+  <script defer src="tools/lookcheck.js"></script>
+  <script defer src="examples/audit-render.js"></script>
+  <script defer src="examples/audit-frame.js"></script>
+  <script defer src="examples/audit-findings.js"></script>
+  <script defer src="examples/audit-address.js"></script>
+  <script defer src="examples/audit-preview.js"></script>
+  <script defer src="examples/audit.js"></script>
+</head>
+<body class="site">
+  <a class="site-skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="site-brand" href="index.html">DesignVerify</a>
+      <nav class="site-links" aria-label="Main">
+        <a href="audit.html" aria-current="page">Audit</a>
+        <a href="views/rules.html">Rules</a>
+        <a href="views/cases.html">Cases</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="split start" aria-labelledby="title">
+      <div>
+        <h1 id="title">Audit a design</h1>
+        <p class="site-lead">Enter a web address or paste a page. Each finding shows what was measured and the rule it breaks.</p>
+        <noscript><p><strong>The in-page audit needs JavaScript.</strong> Without it, use an agent or the command below.</p></noscript>
+      </div>
+      <form id="source" class="site-panel" novalidate hidden>
+        <fieldset class="choice">
+          <legend class="unseen">What to audit</legend>
+          <label id="address-label"><input type="radio" name="source" value="address" checked>Web address</label>
+          <label id="html-label"><input type="radio" name="source" value="html">Page HTML</label>
+        </fieldset>
+        <div class="field by-address">
+          <input id="source-address" type="url" autocapitalize="off" spellcheck="false" placeholder="https://" aria-labelledby="address-label" aria-describedby="address-note audit-error">
+          <p id="address-note" class="site-note"><strong id="address-sent">The address</strong> goes to Microlink, an outside service, which opens it in Chrome. Public pages only. Your network gets 5 a day. <span id="address-query" hidden>The part after the ? may be private, or work only once.</span></p>
+        </div>
+        <div class="field by-html">
+          <textarea id="source-html" rows="10" spellcheck="false" autocapitalize="off" aria-labelledby="html-label" aria-describedby="source-note audit-error"></textarea>
+          <p id="source-note" class="site-note">Inline your CSS. Linked files aren’t fetched. Nothing is uploaded.</p>
+        </div>
+        <div class="actions">
+          <button id="audit" class="site-action" type="submit"><span class="by-address">Audit with Microlink</span><span class="by-html">Audit this page</span></button>
+          <button id="sample" class="site-action quiet" type="button">Try a page with faults</button>
+          <button id="cancel" class="site-action quiet" type="button" hidden>Cancel</button>
+        </div>
+        <p id="progress" class="site-note" role="status"></p>
+        <p id="audit-error" class="error" role="alert"></p>
+        <div class="field file by-html">
+          <label for="source-file">Or audit a local file</label>
+          <input id="source-file" type="file" accept=".html,.htm">
+        </div>
+      </form>
+    </section>
+
+    <section id="results" class="split" aria-labelledby="findings-title" hidden>
+      <div>
+        <h2 id="findings-title" tabindex="-1"></h2>
+        <p id="detour"></p>
+        <p id="measured" class="site-note"></p>
+        <p id="unmeasured"></p>
+        <p id="stale" class="site-note" role="status"></p>
+        <div id="findings"></div>
+      </div>
+      <figure id="page-preview" class="site-panel preview"></figure>
+    </section>
+
+    <section id="copy" aria-labelledby="copy-title" hidden>
+      <div class="split">
+        <h2 id="copy-title">Make a corrected copy</h2>
+        <div>
+          <p id="copy-intro"></p>
+          <button id="make-copy" class="site-action" type="button">Make a corrected copy</button>
+          <p id="copy-error" class="error" role="alert"></p>
+        </div>
+      </div>
+      <div id="copy-result" class="split" hidden>
+        <div>
+          <h3 id="copy-verdict" tabindex="-1"></h3>
+          <table id="compare">
+            <caption class="unseen">Findings before and after</caption>
+            <thead><tr><td></td><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="site-note">This fixes what was measured here. It doesn’t verify the design.</p>
+          <button id="download-html" class="site-action" type="button">Download HTML</button>
+          <ul id="caveats" class="site-note"></ul>
+          <div id="copy-findings"></div>
+        </div>
+        <figure id="copy-preview" class="site-panel preview"></figure>
+      </div>
+      <details id="changes" hidden>
+        <summary>What the copy changed</summary>
+        <ul></ul>
+      </details>
+      <details id="words">
+        <summary>Edit the words</summary>
+        <form id="edit" autocomplete="off" novalidate>
+          <div class="fields">
+            <div class="field">
+              <label for="page-title">Page title</label>
+              <input id="page-title" dir="auto" spellcheck="false">
+            </div>
+            <div class="field">
+              <label for="page-lang">Language code</label>
+              <input id="page-lang" placeholder="en" spellcheck="false" autocapitalize="off">
+            </div>
+          </div>
+          <p class="site-note" id="link-hint">Links need a public HTTPS address or a block in the copy, such as <code>#block-0</code> for the top.</p>
+          <div id="copy-fields" class="fields"></div>
+          <button id="recheck" class="site-action quiet" type="submit">Make and check the copy</button>
+          <p id="edit-error" class="error" role="alert"></p>
+        </form>
+      </details>
+    </section>
+
+    <section id="agents" class="split" aria-labelledby="agents-title" tabindex="-1">
+      <div>
+        <h2 id="agents-title">One audit here tests at most 18 of 189 rules</h2>
+        <p class="site-lead">The rest stay unverified until an agent or a person tests them.</p>
+      </div>
+      <div>
+        <div class="command">
+          <h3 id="prompt-label">Ask your coding agent</h3>
+          <pre id="agent-prompt" tabindex="-1">Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md</pre>
+          <button class="site-action quiet" type="button" data-copy="agent-prompt" aria-describedby="prompt-label" hidden>Copy</button>
+          <span role="status"></span>
+        </div>
+        <div class="command">
+          <h3 id="command-label">Or check a file yourself</h3>
+          <pre id="agent-command" tabindex="-1">uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.0.0 designverify check page.html</pre>
+          <button class="site-action quiet" type="button" data-copy="agent-command" aria-describedby="command-label" hidden>Copy</button>
+          <span role="status"></span>
+        </div>
+        <p>Designing something new? Give your agent the required rules first, then audit the result.</p>
+      </div>
+    </section>
+
+    <details id="details" hidden>
+      <summary>Details</summary>
+      <div class="split">
+        <div>
+          <h3>Blueprint</h3>
+          <p class="site-note">The layout of the first 1280 × 800 px as JSON, without words, links or images.</p>
+          <button id="download-blueprint" class="site-action quiet" type="button" hidden>Download blueprint (.json)</button>
+          <div class="field file">
+            <label for="blueprint-file">Open a blueprint</label>
+            <input id="blueprint-file" type="file" accept=".json">
+          </div>
+          <p id="blueprint-error" class="error" role="alert"></p>
+        </div>
+        <div id="blocks" hidden>
+          <div class="field">
+            <label for="block-select">Measured block</label>
+            <select id="block-select"></select>
+          </div>
+          <dl id="block-metrics"></dl>
+        </div>
+      </div>
+    </details>
+  </main>
+</body>
+</html>

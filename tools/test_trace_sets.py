@@ -179,7 +179,3 @@ class TraceSetTests(unittest.TestCase):
         ):
             with self.subTest(kind=kind, plan=plan, observed=observed), self.assertRaises(ValueError):
                 passes(kind, plan, observed)
-
-
-if __name__ == "__main__":
-    unittest.main()

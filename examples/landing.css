@@ -1,13 +1,14 @@
-.landing {
-  color: var(--site-ink);
-  border-bottom: 1px solid var(--site-line);
+main { width: auto; }
+.landing { border-bottom: 1px solid var(--site-line); }
+.manifesto, .intro, .method, .issues {
+  width: min(var(--site-width), 100% - 2 * var(--site-gutter));
+  margin-inline: auto;
 }
 
 #art {
   --height: clamp(245px, 52svh, 600px);
   --point: 42%;
   height: var(--height);
-  background: var(--site-paper);
 }
 /* The grid seam is where both fans meet. */
 .art-sheet {
@@ -24,7 +25,6 @@
   overflow: visible;
   fill: none;
   stroke: url(#art-thread);
-  stroke-width: 1px;
   pointer-events: none;
 }
 .art-silk:first-child { transform: scaleX(-1); }
@@ -43,7 +43,6 @@
   background: none;
   cursor: pointer;
 }
-#art-toggle[hidden] { display: none; }
 /* Hold the finished drawing back while the script loads. If it never does, show it anyway. */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   #art:not(.ready) .art-silk { animation: art-fallback 0s 1s backwards; }
@@ -65,71 +64,132 @@
 
 .manifesto {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: auto minmax(0, 1fr);
   gap: clamp(32px, 5vw, 72px);
-  width: min(var(--site-width), 100% - 2 * var(--site-gutter));
-  margin-inline: auto;
   padding-block: clamp(2rem, 17svh - 4.5rem, 6rem);
-  color: var(--site-accent);
-  font-size: clamp(1.125rem, 1.85vw, 1.375rem);
-  line-height: 1.45;
 }
-.manifesto p { text-wrap: balance; }
-.landing-kicker {
-  color: var(--site-muted);
-  font-size: .9375rem;
-  letter-spacing: .015em;
-}
-.manifesto h1 {
-  margin: 8px 0 0 -.065em;
-  color: inherit;
-  font-size: min(7.45vw, 5.625rem);
-  font-weight: 400;
-  letter-spacing: -.055em;
-  line-height: 1.05;
-}
-.landing-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px clamp(20px, 3vw, 40px);
-  margin-top: clamp(12px, 2svh, 20px);
-  font-size: 1rem;
-}
-.landing-links a {
-  gap: .5em;
-  color: inherit;
-  font-weight: 400;
-  text-decoration: underline 1px #8a9799;
-  text-underline-offset: .35em;
-}
-.landing-links a:is(:hover, :active) {
-  color: var(--site-copy);
-  text-decoration-color: currentColor;
-}
-.landing-links svg {
+.manifesto h1 { margin: 8px 0 0 -.05em; font-size: var(--size-hero); }
+.landing-links { display: flex; flex-wrap: wrap; gap: 4px clamp(20px, 3vw, 40px); margin-top: 12px; }
+.landing-links a { gap: 8px; }
+.landing-links svg, .chart svg {
   flex: none;
   width: 1em;
   height: 1em;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
+  stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
-@media (max-width: 47.5rem) {
-  .manifesto {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 36rem;
-    gap: 20px;
-    padding-block: clamp(24px, 5svh, 48px);
+.intro, .method {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(32px, 6vw, 80px);
+}
+.intro { align-items: center; padding-block: clamp(32px, 6vh, 64px); }
+.intro > div p { margin-top: 20px; }
+
+/* Keep the branches in reading order, even when the charts stack. */
+.tree { padding: 0 0 0 8px; }
+.tree > li { position: relative; padding: 12px 0 0 20px; }
+.tree > li::before, .tree > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-left: 1px solid var(--site-muted);
+}
+.tree > li::before {
+  width: 14px;
+  height: calc(12px + .75rem);
+  border-bottom: 1px solid var(--site-muted);
+  border-bottom-left-radius: 5px;
+}
+.tree > li:not(:last-child)::after { bottom: 0; }
+
+#contrast { --ink: #555555; container-type: inline-size; }
+.request, .chart { background: var(--site-paper); padding: 16px; border-radius: 2px; }
+.request p, .request dl, .chart dl div, .observation, .adjust {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.request dl, .chart dl { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--site-line); }
+.request dd, .chart dd { line-height: 1.375; }
+.request div:first-child dd, .chart div:first-child dd, .chart p, .observation, .adjust label { font-weight: 700; }
+.charts > li::before { width: 20px; height: calc(28px + .65rem); }
+.chart p { display: flex; align-items: center; gap: 8px; }
+.chart dl { display: grid; gap: 4px; }
+@container (min-width: 16rem) {
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; }
+  .charts > li { display: grid; padding: 28px 0 0; }
+  .charts > li::before {
+    top: 14px;
+    left: 50%;
+    width: calc(50% + 6px);
+    height: 14px;
+    border-top: 1px solid var(--site-muted);
+    border-bottom: 0;
+    border-radius: 6px 0 0;
   }
-  .manifesto h1 { margin-top: 6px; font-size: min(16vw, 5.625rem); }
+  .charts > li:last-child::before { left: -6px; transform: scaleX(-1); }
+  .charts > li:not(:last-child)::after { left: calc(100% + 6px); height: 14px; }
+}
+#contrast dt, .ratios :is(small, code) { display: block; color: var(--site-muted); font-size: var(--size-small); }
+#sample {
+  display: inline-block;
+  color: var(--ink);
+  background: white;
+  outline: 1px solid var(--site-ink);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.observation { margin: 20px 0 12px; }
+#verdict { color: var(--site-good); }
+#verdict.below { color: var(--site-bad); }
+.ratios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: 8px; }
+.ratios dd { font-size: var(--size-large); font-weight: 900; }
+.ratios small { font-weight: 400; }
+.ratios code::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.original code { --ink: #999999; }
+.adjust { align-items: center; margin-top: 12px; gap: 0 16px; }
+.adjust label { display: flex; align-items: center; min-height: 44px; }
+#ink { flex: 1 1 8rem; min-width: 44px; min-height: 44px; cursor: pointer; }
+
+.method, .issues { border-top: 1px solid var(--site-line); }
+.method { padding-block: clamp(40px, 5vw, 64px); }
+.method figure, .method > div > p { margin-top: 16px; max-width: 56ch; }
+.method figcaption { display: flex; flex-wrap: wrap; column-gap: 28px; margin-top: 8px; }
+.source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: 24px; }
+.issues { padding-block: 32px 48px; }
+.issues div { display: flex; flex-wrap: wrap; column-gap: clamp(24px, 4vw, 56px); margin-block: 8px; }
+
+@media (max-width: 760px) {
+  .manifesto, .intro, .method, .issues { max-width: 36rem; }
+  .manifesto, .intro, .method { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .manifesto { padding-block: clamp(24px, 5svh, 48px); }
+  .intro { padding-block: 28px 40px; }
+  .method { gap: 32px; }
+  .issues div { flex-direction: column; align-items: flex-start; }
+}
+@container (max-width: 26rem) {
+  .request, .chart { padding: 12px 8px; }
+  .chart dl div { display: block; }
 }
 @media (max-width: 22rem) {
-  .landing-links { font-size: .875rem; }
+  .source .site-action { width: 100%; }
 }
-
 @media screen and (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
   /* Each stop fills the window. A stop that grows taller still scrolls freely inside. */
   :root { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
@@ -149,7 +209,13 @@
     align-content: center;
   }
 }
+@media (forced-colors: active) {
+  #sample, .ratios code::before { forced-color-adjust: none; }
+}
 @media print {
-  .manifesto { grid-template-columns: 1fr; gap: 12px; width: 100%; padding-block: 16px; break-inside: avoid; }
+  .manifesto, .intro, .method, .issues { break-inside: avoid; padding-block: 16px; }
+  .manifesto { grid-template-columns: 1fr; gap: 12px; width: 100%; }
   .manifesto h1 { font-size: 3rem; }
+  .interactive { display: none; }
+  #sample { print-color-adjust: exact; }
 }

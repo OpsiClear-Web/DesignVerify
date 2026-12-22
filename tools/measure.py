@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyyaml>=6"]
-# ///
 """Describe supplied observations against graph/principles.yaml.
 
 Inspect grouping, contrast, event timings, safeguards and study results
@@ -31,12 +27,19 @@ import yaml
 sys.dont_write_bytecode = True
 from policy import LIMITS, contrast as colour_contrast
 
+YAML_LIMIT = 1024 * 1024
 _TARGET_NOTE = ("measure.py does not check target sizes. To check supplied hit boxes, "
                 "use uv run tools/design.py CONTEXT --layout FILE.json with a pointer or touch context.")
 
 
 # ------------------------------------------------------------------- input
 class UniqueLoader(yaml.SafeLoader):
+    def compose_node(self, parent, index):
+        # Nested aliases let a few hundred bytes stand for billions of values.
+        if self.check_event(yaml.events.AliasEvent):
+            raise yaml.composer.ComposerError(None, None, "aliases are not supported", self.peek_event().start_mark)
+        return super().compose_node(parent, index)
+
     def construct_object(self, node, deep=False):
         try:
             value = super().construct_object(node, deep)
@@ -57,9 +60,14 @@ class UniqueLoader(yaml.SafeLoader):
         return mapping
 
 
-def load_yaml(path: Path):
+def load_yaml(path: Path, loader=UniqueLoader):
     with path.open(encoding="utf-8") as stream:
-        return yaml.load(stream, Loader=UniqueLoader)
+        text = stream.read(YAML_LIMIT + 1)
+    if len(text) > YAML_LIMIT:
+        raise ValueError("YAML file larger than 1 MiB")
+    source = loader(text)
+    source.name = path.name  # so that an error says which file
+    return source.get_single_data()
 
 
 def unique_object(pairs):
@@ -105,7 +113,7 @@ def exact(value):
 
 def parse_json(data: bytes):
     try:
-        return json.loads(data.decode("utf-8"), object_pairs_hook=unique_object,
+        return json.loads(data.decode("utf-8-sig"), object_pairs_hook=unique_object,
                           parse_float=json_float, parse_constant=json_float)
     except (RecursionError, OverflowError) as exc:
         raise ValueError("JSON exceeds nesting or numeric limits") from exc
@@ -187,8 +195,13 @@ def item_contrast(item):
     return composited_contrast(foreground, tuple(layers))
 
 
-def validate_layout(layout, *, inspect_item=None):
-    """Validate geometry and colours; optionally inspect each computed pair once."""
+def _rect_fields(rect, where):
+    for key in ("x", "y", "w", "h"):
+        number(rect.get(key), f"{where}.{key}", positive=key in ("w", "h"))
+
+
+def validate_layout(layout, *, inspect_item=None, inspect_label=None):
+    """Validate geometry and colours; optionally inspect each pair and declared label once."""
     if not isinstance(layout, dict):
         raise ValueError("expected a layout object")
     if layout.get("direction", "ltr") not in ("ltr", "rtl"):
@@ -201,9 +214,16 @@ def validate_layout(layout, *, inspect_item=None):
             number(view.get(key), f"viewport.{key}", positive=True)
     items = records(layout, "items", ("caps", "large", "interactive"))
     for i, item in enumerate(items):
-        for key in ("x", "y", "w", "h", "rank", "order"):
-            if key in item or key in ("x", "y", "w", "h"):
-                number(item.get(key), f"items[{i}].{key}", positive=key in ("w", "h"))
+        where = f"items[{i}]"
+        if "label_bounds" in item:
+            alignment = label_alignment(item, where=where)
+            if inspect_label is not None:
+                inspect_label(i, item, alignment)
+        else:
+            _rect_fields(item, where)
+        for key in ("rank", "order"):
+            if key in item:
+                number(item[key], f"{where}.{key}")
         floor = contrast_floor(item, i)
         ratio = item_contrast(item)
         if "group" in item and not nonblank(item["group"]):
@@ -221,8 +241,8 @@ def validate_layout(layout, *, inspect_item=None):
                 raise ValueError(f"edges[{i}] must name two distinct items")
 
 
-def inspect_items(layout, target_px):
-    """Report missing/below-minimum colours and undersized interactive rectangles.
+def inspect_items(layout, target_px, *, label_metrics=None):
+    """Report colour, target size and declared single-line label issues.
 
     Supply the applicable CSS pixel minimum, or None for no pointer input.
     Empty findings do not establish coverage, hit geometry or conformance.
@@ -230,6 +250,14 @@ def inspect_items(layout, target_px):
     if target_px is not None:
         number(target_px, "target_px", positive=True)
     findings = []
+
+    def check_label(i, item, alignment):
+        name = alignment["item"] = item.get("id") or f"items[{i}]"
+        if alignment["status"] == "review":
+            findings.append(alignment.copy() if label_metrics is not None else alignment)
+        if label_metrics is not None:
+            alignment["detail"] = f"{name!r}: {alignment['actual']}; tolerance ±{alignment['tolerance_px']} CSS px."
+            label_metrics.append(alignment)
 
     def check(i, item, floor, ratio):
         small = (target_px is not None and item.get("interactive")
@@ -250,7 +278,7 @@ def inspect_items(layout, target_px):
                                  actual=f"{item['w']} × {item['h']} CSS px",
                                  expected=f"at least {target_px} × {target_px} CSS px"))
 
-    validate_layout(layout, inspect_item=check)
+    validate_layout(layout, inspect_item=check, inspect_label=check_label)
     return findings
 
 
@@ -295,6 +323,51 @@ class Box(NamedTuple):
     def gaps(self, other):
         return (max(other.left - self.right, self.left - other.right, 0),
                 max(other.top - self.bottom, self.top - other.bottom, 0))
+
+
+def label_offsets(control, label, size):
+    """Exact signed gaps and offset; positive offset is above, as for type-optical-centre."""
+    top, bottom = label.top - control.top, control.bottom - label.bottom
+    return top, bottom, Fraction(bottom - top, 2), max(1, Fraction(size, 8))
+
+
+def _label_px(value, where):
+    if abs(value) > sys.float_info.max:
+        raise ValueError(f"{where} distance must be finite")
+    if value.denominator == 1:
+        return value.numerator
+    shown = float(value)
+    if not shown:
+        raise ValueError(f"{where} distance is too small to represent")
+    return shown
+
+
+def label_alignment(item, *, where="item"):
+    """Inspect an explicitly supplied single-line label rectangle, not inferred glyph ink."""
+    bounds = item.get("label_bounds")
+    if not isinstance(bounds, dict) or bounds.keys() != {"x", "y", "w", "h"}:
+        raise ValueError(f"{where}.label_bounds requires exactly x, y, w and h")
+    _rect_fields(item, where)
+    _rect_fields(bounds, f"{where}.label_bounds")
+    size = number(item.get("text_px", bounds["h"]), f"{where}.text_px", positive=True)
+    control, label = Box.from_item(item), Box.from_item(bounds)
+    if max(control.right, control.bottom, label.right, label.bottom) > sys.float_info.max:
+        raise ValueError(f"{where} control and label_bounds edges must be finite")
+
+    top, bottom, offset, tolerance = label_offsets(control, label, exact(size))
+    contained = control.contains(label)
+    displaced = abs(offset) > tolerance
+    status = "review" if displaced or not contained else "within"
+    offset_px, tolerance_px = _label_px(offset, where), _label_px(tolerance, where)
+    actual = f"label centre offset {offset_px:+} CSS px (positive above)"
+    if displaced:
+        actual += ", too high" if offset > 0 else ", too low"
+    if not contained:
+        actual += "; label extends outside control (check clipping)"
+    return dict(rule="type-optical-centre", grade="heuristic", status=status, contained=contained,
+                top_gap_px=_label_px(top, where), bottom_gap_px=_label_px(bottom, where),
+                offset_px=offset_px, tolerance_px=tolerance_px, actual=actual,
+                expected=f"label inside control and vertical centre offset within ±{tolerance_px} CSS px")
 
 
 def gap(a, b):
@@ -379,7 +452,7 @@ def milliseconds(row, key, where):
 _EVENT_KINDS = ("command", "frame", "input")
 
 
-def _event_series(layout, profile, kinds, expected_ids, command_misses):
+def event_series(layout, profile, command_misses, *, kinds=None, expected_ids=None):
     """Count once per event. A kind without a usable budget has a total but no hit count."""
     ids = defaultdict(set)
     frame_ms = None
@@ -422,8 +495,6 @@ def _event_series(layout, profile, kinds, expected_ids, command_misses):
         for kind, observed in ids.items():
             if observed != set(expected_ids.get(kind, ())):
                 raise ValueError(f"{kind} events do not match the approved IDs")
-        if kinds is None:
-            kinds = expected_ids.keys()
     if command_misses is not None and "command" in totals:
         late = totals["command"] - hits["command"] - failed - unfinished
         command_misses.update(late=late, failed=failed, unfinished=unfinished)
@@ -433,19 +504,14 @@ def _event_series(layout, profile, kinds, expected_ids, command_misses):
     return counts, hits, totals
 
 
-def event_counts(layout, profile, *, kinds=None, expected_ids=None, command_misses=None):
-    """Score requested kinds, optionally recording why commands missed their budget."""
-    return _event_series(layout, profile, kinds, expected_ids, command_misses)[0]
-
-
 def command_summary(misses):
     return (f"command misses: late completions {misses['late']}, failed {misses['failed']}, "
             f"unfinished {misses['unfinished']}")
 
 
-def feedback(layout, profile, *, kinds=None):
+def feedback(layout, profile):
     misses = {}
-    counts, hits, totals = _event_series(layout, profile, kinds, None, misses)
+    counts, hits, totals = event_series(layout, profile, misses)
     if not totals:
         return None, "needs logged events"
     summary = f"; {command_summary(misses)}" if misses else ""
@@ -457,8 +523,6 @@ def feedback(layout, profile, *, kinds=None):
 
     details = []
     for kind in _EVENT_KINDS:
-        if kinds is not None and kind not in kinds:
-            continue
         if kind not in totals:
             details.append(f"{kind}: n/a")
         elif kind not in hits:
@@ -475,28 +539,28 @@ def feedback(layout, profile, *, kinds=None):
 _MISSING = object()
 
 
-def _difference(a, b, source="before"):
+def _difference(a, b):
     """First mismatch only. Build its path while unwinding, not for every matching field."""
     if type(a) is type(b):
         if isinstance(a, dict):
             for key, value in a.items():
-                if diff := _difference(value, b.get(key, _MISSING), source):
+                if diff := _difference(value, b.get(key, _MISSING)):
                     diff[0].append(key)
                     return diff
             if len(a) == len(b):
                 return None
             key = next(k for k in b if k not in a)
-            return [key], _MISSING, b[key], source
+            return [key], _MISSING, b[key]
         if isinstance(a, list):
             if len(a) == len(b):
                 for index, (x, y) in enumerate(zip(a, b)):
-                    if diff := _difference(x, y, source):
+                    if diff := _difference(x, y):
                         diff[0].append(index)
                         return diff
                 return None
         elif a == b:
             return None
-    return [], a, b, source
+    return [], a, b
 
 
 def same_state(a, b):
@@ -599,9 +663,9 @@ def _wording_error(text, target, loss):
 def _undo_field(before, after, concurrent):
     """The atomic endpoint rule only. It cannot establish write independence."""
     if same_state(before, after):
-        return concurrent, "concurrent"
+        return concurrent,
     if same_state(after, concurrent):
-        return before, "before"
+        return before,
     return None
 
 
@@ -620,13 +684,13 @@ def _concurrent_difference(before, after, concurrent, restored, tree, conflicts,
         choice = _undo_field(before, after, concurrent)
         if choice is None:
             raise ValueError(f"{where} has an unresolved conflict")
-        return _difference(choice[0], restored, choice[1])
+        return _difference(choice[0], restored)
 
     if not (isinstance(before, dict) and isinstance(after, dict) and isinstance(concurrent, dict)):
         raise ValueError(f"{where} write paths must descend through common objects only")
     first = None
     if not isinstance(restored, dict):
-        first = ([], before, restored, "before and concurrent")
+        first = ([], before, restored)
         restored = {}
     for key in dict.fromkeys(chain(before, after, concurrent, restored, tree)):
         # Validate every history even when an earlier restoration already failed.
@@ -639,21 +703,15 @@ def _concurrent_difference(before, after, concurrent, restored, tree, conflicts,
     return first
 
 
-def _resolution_error(action, mode, where):
+def _resolved(action, mode, where):
+    """Both versions stayed and were shown until someone activated the approved control, then its outcome was saved."""
     if not nonblank(action["control"]) or not nonblank(action["intent"]):
         raise ValueError(f"{where} needs a resolution control and intent")
     shown, activated, committed, reloaded = (milliseconds(action, key, where) for key in _RESOLUTION_TIMES)
-    if not same_state(action["blocked"], action["concurrent"]):
-        return "undo changed the saved state before resolution"
-    if not (same_state(action["shown_local"], action["after"])
-            and same_state(action["shown_remote"], action["concurrent"])):
-        return "comparison did not show both saved versions"
-    if action["control"] != mode["control"] or action["intent"] != "activate":
-        return "no explicit activation of the approved resolution control"
-    if not shown < activated < committed < reloaded:
-        return "conflict, activation, commit and reload were not in order"
-    if not same_state(action["restored"], mode["resolved"]):
-        return "commit differed from the approved resolution"
+    return (same_state(action["blocked"], action["concurrent"]) and same_state(action["shown_local"], action["after"])
+            and same_state(action["shown_remote"], action["concurrent"])
+            and action["control"] == mode["control"] and action["intent"] == "activate"
+            and shown < activated < committed < reloaded and same_state(action["restored"], mode["resolved"]))
 
 
 def _shape(value):
@@ -673,8 +731,8 @@ def _shape(value):
     return "integer" if isinstance(value, int) else "float"
 
 
-def _undo_finding(diff, concurrent):
-    path, expected, actual, source = diff
+def _undo_finding(diff):
+    path, expected, actual = diff
     # State objects can also be keyed by arbitrary user data. Show simple field names only.
     field = ""
     for key in reversed(path):
@@ -687,19 +745,14 @@ def _undo_finding(diff, concurrent):
     want, got = _shape(expected), _shape(actual)
     if want == got:
         got = f"different {got}"
-    if concurrent:
-        remedy = "Reverse only the local edit; preserve independent remote additions, edits and deletions."
-        retry = f"Repeat both edits, undo locally once and check {field} against {source}."
+    if expected is _MISSING:
+        remedy = f"Remove {field} on undo rather than leaving a value, even null."
+    elif isinstance(expected, list):
+        remedy = f"Restore all original {field} entries in order, including removed entries."
     else:
-        if expected is _MISSING:
-            remedy = f"Remove {field} on undo rather than leaving a value, even null."
-        elif isinstance(expected, list):
-            remedy = f"Restore all original {field} entries in order, including removed entries."
-        else:
-            remedy = f"Keep the original value and type of {field} in the undo record and restore both."
-        retry = f"Repeat the operation on a copy, undo once and compare {field} with the original."
-    return dict(expected=f"{field} after undo: {want} (from {source})", actual=f"{field}: {got}",
-                remedy=remedy, retry=retry)
+        remedy = f"Keep the original value and type of {field} in the undo record and restore both."
+    return dict(expected=f"{field} after undo: {want} (from before)", actual=f"{field}: {got}", remedy=remedy,
+                retry=f"Repeat the operation on a copy, undo once and compare {field} with the original.")
 
 
 def safe_action(action, i, mode=_MISSING, *, findings=None):
@@ -723,25 +776,16 @@ def safe_action(action, i, mode=_MISSING, *, findings=None):
     if same_state(before, after):
         raise ValueError(f"{where} must show a state change")
     if kind != "confirm":
-        error = None
-        if kind == "undo":
-            diff = _difference(before, action["restored"])
-        else:
+        if kind != "undo":  # Only approved cases, which need no explanation here.
             tree, conflicts = _edit_units(mode, action)
             diff = _concurrent_difference(before, after, action["concurrent"], action["restored"],
                                           tree, conflicts, where)
-            if kind == "resolve":
-                error = _resolution_error(action, mode, where)
-            if not error and not same_state(action["restored"], action["reloaded"]):
-                error = "reload differed from the committed state"
-        if findings is None or not (diff or error):
-            return not (diff or error)
-        if diff:
-            detail = _undo_finding(diff, kind != "undo")
-        else:
-            detail = dict(expected="approved undo or explicit conflict resolution, retained after reload",
-                          actual=error, remedy="Keep both versions until explicit resolution and persist the result.",
-                          retry="Repeat both edits, undo locally and compare the committed and reloaded states.")
+            settled = kind != "resolve" or _resolved(action, mode, where)
+            return not diff and settled and same_state(action["restored"], action["reloaded"])
+        diff = _difference(before, action["restored"])
+        if findings is None or not diff:
+            return not diff
+        detail = _undo_finding(diff)
     else:
         for key in _CONFIRM_TEXT:
             if not nonblank(action[key]):
@@ -788,10 +832,10 @@ def forgiveness(layout, profile, *, modes=None):
     return _check_actions(layout, modes)
 
 
-def inspect_actions(layout, *, modes=None):
+def inspect_actions(layout):
     """Report failed supplied safeguards, not coverage or approval of the action inventory."""
     findings = []
-    _check_actions(layout, modes, findings)
+    _check_actions(layout, findings=findings)
     return findings
 
 
@@ -974,9 +1018,6 @@ def score_layout(layout, profile, *, action_findings=None):
             results[pid] = _check_actions(layout, findings=action_findings)
         else:
             results[pid] = fn(layout, profile)
-        score, _ = results[pid]
-        if score is not None and not 0 <= score <= 1:
-            raise ValueError(f"{pid}: score outside [0, 1]; check numeric inputs")
     return results
 
 

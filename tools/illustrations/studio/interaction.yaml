@@ -312,7 +312,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-row"><b>Nightfall · Exports</b><span class="ui-field">WAV ▾</span></div>
-      <div class="ui-stack"><div class="ui-panel ui-row"><b>✓ Mix 4</b><span>2 live links</span></div><div class="ui-box ui-row"><span>○ Mix 5</span><span>Private</span></div></div>
+      <div class="ui-stack"><div class="ui-panel ui-row"><b>● Mix 4</b><span>2 live links</span></div><div class="ui-box ui-row"><span>○ Mix 5</span><span>Private</span></div></div>
       <div class="ui-stack"><b>Replace Mix 4?</b><span>Both links will play the new audio immediately.</span></div>
       <div class="ui-box ui-stack"><b>Link history ▴</b><span class="ui-sub">9:14 pm · Mina shared with Jo</span><span class="ui-sub">9:18 pm · Mina shared with Kit</span></div>
       <div class="ui-grid"><span class="ui-action" style="width:100%">Save a copy</span><span class="ui-secondary">Replace Mix 4</span></div>
@@ -321,7 +321,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Nightfall · Exports</b><span class="ui-tag">WAV ▾</span></div>
-      <div class="ui-stack"><div class="ui-panel"><b>✓ Mix 4</b></div><div class="ui-field">○ Mix 5</div></div>
+      <div class="ui-stack"><div class="ui-panel"><b>● Mix 4</b></div><div class="ui-field">○ Mix 5</div></div>
       <div class="ui-box ui-stack"><b>Mix 4 · Stereo</b><span>48 kHz · 24 bit</span><span class="ui-sub">9:10 pm · Export complete</span><span>Link history ▾</span></div>
       <div class="ui-line"><span class="ui-field">Save a copy</span><span class="ui-action">Replace Mix 4</span></div>
       <div class="ui-panel ui-stack"><b>Mix 4 replaced</b><span>2 live links updated</span></div>

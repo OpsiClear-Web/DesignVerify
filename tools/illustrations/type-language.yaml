@@ -101,16 +101,16 @@
   risk: "The same nominal size gives the code only 6.4 px of lowercase height beside 8 px of prose."
 
 - id: type-title-priority
-  title: "Shorten the date before the destination"
+  title: "Shorten the weekday before the destination"
   lead: "Two saved trips leave Kyoto on the same Saturday."
   do: |-
     <div class="sample ui">
       <span class="ui-label">Saved trips</span>
-      <p class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nara</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Saturday 4 April</span></p>
-      <p class="ui-line" style="padding-inline:var(--md);flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nagoya</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Saturday 4 April</span></p>
-      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → Nara · Saturday 4 April</b></div>
+      <p class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nara</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 April · Saturday</span></p>
+      <p class="ui-line" style="padding-inline:var(--md);flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nagoya</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 April · Saturday</span></p>
+      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → Nara · 4 April · Saturday</b></div>
     </div>
-  why: "Only the date shortens when space runs out. The preview shows the full date for the highlighted trip."
+  why: "Only the weekday shortens when space runs out, never the destination or the day number. The preview shows the highlighted trip in full."
   avoid: |-
     <div class="sample ui">
       <span class="ui-label">Saved trips</span>
@@ -139,25 +139,24 @@
   risk: "Cutting off the tail hides both the gate and the file, even after selection."
 
 - id: type-grapheme-integrity
-  title: "Erase one whole letter"
-  lead: "A rider presses Backspace after the last ō in a trip name, typed as o plus a combining bar."
+  title: "Step past a whole letter"
+  lead: "A rider fixes Tōyō to Tōkyō in a trip name. The app draws its own text field, and each ō is stored as o plus a combining bar. They press → once to pass the first ō, then type k."
   do: |-
     <div class="sample ui">
       <span class="ui-label">Rename trip</span>
-      <p class="ui-field" style="font-size:1.25rem">To&#x304;ky<span style="background:#dce8ff;border-right:2px solid var(--blue)">o&#x304;</span> Bay</p>
-      <div class="ui-line" style="justify-content:center"><span aria-hidden="true">↓</span><span class="ui-key">Backspace</span><span>× 1</span></div>
-      <p class="ui-field" style="font-size:1.25rem"><span style="border-right:2px solid var(--blue)">To&#x304;ky</span> Bay</p>
+      <p class="ui-field" style="font-size:1.25rem">T<span style="border-left:2px solid var(--blue)">o&#x304;</span>yo&#x304;</p>
+      <div class="ui-line" style="justify-content:center"><span class="ui-key" role="img" aria-label="Right arrow">→</span><span class="ui-key">k</span><span aria-hidden="true">↓</span></div>
+      <p class="ui-field" style="font-size:1.25rem">To&#x304;<span style="background:#dce8ff;border-right:2px solid var(--blue)">k</span>yo&#x304;</p>
     </div>
-  why: "One press removes the base letter and its bar together, leaving both neighbours intact."
+  why: "One press passes the letter and its bar together, so the k lands after both."
   avoid: |-
     <div class="sample ui">
       <span class="ui-label">Rename trip</span>
-      <p class="ui-field" style="font-size:1.25rem">To&#x304;ky<span style="background:#dce8ff;border-right:2px solid var(--blue)">o&#x304;</span> Bay</p>
-      <div class="ui-line" style="justify-content:center"><span aria-hidden="true">↓</span><span class="ui-key">Backspace</span><span>× 1</span></div>
-      <p class="ui-field" style="font-size:1.25rem">To&#x304;ky<span style="background:#ffe4d9;border-right:2px solid var(--blue)">o</span> Bay</p>
+      <p class="ui-field" style="font-size:1.25rem">T<span style="border-left:2px solid var(--blue)">o&#x304;</span>yo&#x304;</p>
+      <div class="ui-line" style="justify-content:center"><span class="ui-key" role="img" aria-label="Right arrow">→</span><span class="ui-key">k</span><span aria-hidden="true">↓</span></div>
+      <p class="ui-field" style="font-size:1.25rem">To<span style="background:#ffe4d9;border-right:2px solid var(--blue)">k&#x304;</span>yo&#x304;</p>
     </div>
-  risk: "Removing only the bar silently changes ō to o instead of deleting the letter."
-
+  risk: "The caret stops between the o and its bar. The k goes in there and takes the bar, so the trip is called Tok̄yō."
 - id: type-pill-labels
   title: "Let the seat badge grow"
   lead: "The same reservation appears in English and in German with larger text."

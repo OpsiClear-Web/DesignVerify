@@ -1,12 +1,53 @@
 import importlib.util
 import json
+import re
+import subprocess
+import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import cli
+import pagecheck
+from test_pagecheck import shared_chrome
+
+
+def _inspect(target, profile, *, touch=False, decompose=False, root=None, looks=()):
+    """Do what inspect_page does, in the Chrome that this module's tests share."""
+    wait, browser = shared_chrome()
+    source, bounds = pagecheck._source(str(target), root), pagecheck.limits(profile["targets"], touch=touch)
+    try:
+        return wait(pagecheck._inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks))
+    finally:
+        for context in browser.contexts:
+            wait(context.close())
+
+
+def one_chrome(test):
+    needs = unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
+    return needs(patch("pagecheck.inspect_page", _inspect)(test))
+
+
+def setUpModule():
+    # Each module closes its Chrome when it ends, so don't reuse an earlier module's.
+    shared_chrome.cache_clear()
+
+
+tearDownModule = setUpModule
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_every_install_command_names_the_packaged_release(self):
+        root = Path(__file__).resolve().parents[1]
+        release = re.search(r'^version = "(.+)"$', (root / "pyproject.toml").read_text(encoding="utf-8"), re.M)[1]
+        pages = (*root.glob("*.md"), *root.glob("*.html"), *root.glob("docs/*.md"), *root.glob("skills/**/*.md"))
+        named = {page.name: re.findall(r"git\+https://github\.com/OpsiClear-Web/DesignVerify(\S*)", page.read_text(encoding="utf-8"))
+                 for page in pages}
+        self.assertTrue(named["SKILL.md"])
+        self.assertEqual({}, {name: found for name, found in named.items() if set(found) - {f"@v{release}"}})
 
 
 class CommandTests(unittest.TestCase):
@@ -15,6 +56,11 @@ class CommandTests(unittest.TestCase):
         with redirect_stdout(output), redirect_stderr(errors):
             code = cli.main(args)
         self.assertEqual(code, 2 if invalid else expected, errors.getvalue())
+        if invalid and "--json" in args:
+            self.assertEqual(errors.getvalue(), "")
+            report = json.loads(output.getvalue())
+            self.assertEqual(list(report), ["error"])
+            return report["error"]
         if invalid:
             self.assertEqual(output.getvalue(), "")
             return errors.getvalue()
@@ -25,21 +71,76 @@ class CommandTests(unittest.TestCase):
         intro = Path(__file__).resolve().parents[1] / "index.html"
         self.assertEqual(self.command("guide", "--no-open").strip(), intro.as_uri())
 
-    def test_named_guides_print_the_bundled_demo_file_uri(self):
-        examples = Path(__file__).resolve().parents[1] / "examples"
-        for name in ("language", "style", "preferences", "rebuild"):
-            with self.subTest(demo=name):
-                page = examples / f"{name}.html"
-                self.assertEqual(self.command("guide", name, "--no-open"), page.as_uri() + "\n")
+    def test_audit_guide_prints_the_bundled_page_uri(self):
+        page = Path(__file__).resolve().parents[1] / "audit.html"
+        self.assertEqual(self.command("guide", "audit", "--no-open"), page.as_uri() + "\n")
 
     def test_guide_rejects_paths_and_extra_destinations(self):
-        for args in (("../index",), ("examples/style.html",), ("language", "preferences")):
+        for args in (("../index",), ("audit.html",), ("audit", "audit")):
             with self.subTest(args=args):
                 output = StringIO()
                 with redirect_stdout(output), redirect_stderr(StringIO()), self.assertRaises(SystemExit) as error:
                     cli.main(["guide", "--no-open", *args])
                 self.assertEqual(error.exception.code, 2)
                 self.assertEqual(output.getvalue(), "")
+
+    def _brief(self, **fields):
+        context = dict(platform="mobile", product="form", density="regular", input=["touch"],
+                       audience="general", theme="light") | fields
+        brief = self._folder() / "brief.yaml"
+        brief.write_text(json.dumps(dict(context=context)), encoding="utf-8")
+        return str(brief)
+
+    def test_every_rule_is_listed_asked_about_or_reported_outside_the_brief(self):
+        total = len(json.loads(self.command("rules", "--json"))["rules"])
+        for product in ("form", "node-editor", "reader", "dashboard"):
+            with self.subTest(product=product):
+                report = json.loads(self.command("rules", "--for", self._brief(product=product), "--json"))
+                asked = sum(row["must"] + row["should"] for row in report["questions"])
+                self.assertEqual(len(report["rules"]) + asked + sum(row["rules"] for row in report["outside"]), total)
+
+    def test_an_undecided_feature_is_a_question_until_the_brief_declares_it(self):
+        text = self.command("rules", "--for", self._brief(), "--level", "must")
+        self.assertIn("sensitive: Does it collect", text)
+        self.assertIn("style: Is it", text)
+        self.assertNotIn("state-sensitive-data", text)
+        self.assertNotIn(" should  ", text)
+        text = self.command("rules", "--for", self._brief(features=["sensitive"]), "--level", "must")
+        self.assertNotIn("sensitive: Does it collect", text)
+        self.assertIn("state-sensitive-data", text)
+
+    def test_a_claimed_look_leads_the_list_with_only_the_rules_listed_below_it(self):
+        brief = self._brief(theme="dark", look=["glass"])
+        report = json.loads(self.command("rules", "--for", brief, "--level", "should", "--json"))
+        glass, dark = report["looks"]
+        self.assertEqual((glass["id"], glass["claim"], glass["rules"]), ("glass", None, ["depth-glass-solid"]))
+        self.assertEqual((dark["id"], dark["claim"]), ("dark", "color-dark-paint"))
+        listed = {row["id"] for row in report["rules"]}
+        for look in (glass, dark):
+            self.assertLessEqual({*look["rules"], *look["watch"]}, listed)
+        text = self.command("rules", "--for", brief)
+        self.assertLess(text.index("Test the claim: color-glass-backdrops"), text.index("color-glass-backdrops  "))
+        self.assertIn("Look: monochrome (", text.partition("Outside this brief")[2])
+
+    def test_a_look_says_how_to_claim_it_and_which_rule_tests_it(self):
+        text = self.command("look")
+        self.assertIn("look: [glass]", text)
+        self.assertIn("theme: dark", text)
+        report = json.loads(self.command("look", "glass", "--json"))
+        self.assertEqual((report["claim"]["id"], report["set_by"]), ("color-glass-backdrops", None))
+        self.assertIn(report["claim"]["test"], self.command("look", "glass"))
+        self.assertIn("Choose from: glass", self.command("look", "Glass", "--json", invalid=True))
+
+    def test_a_field_beside_context_is_named_with_where_it_goes(self):
+        brief = Path(self._brief())
+        brief.write_text(brief.read_text(encoding="utf-8")[:-1] + ', "look": ["glass"]}', encoding="utf-8")
+        error = self.command("rules", "--for", str(brief), invalid=True)
+        self.assertIn("Indent 'look' below it", error)
+
+    def test_invalid_or_missing_brief_lists_no_rules(self):
+        self.assertIn("context.features", self.command("rules", "--for", self._brief(features=["secret"]), "--json", invalid=True))
+        error = self.command("rules", "--for", "https://user:credential-canary@example.org/brief.yaml", invalid=True)
+        self.assertNotIn("credential-canary", error)
 
     def test_explanation_does_not_borrow_the_review_method_as_support(self):
         rule = json.loads(self.command("explain", "type-face", "--json"))
@@ -77,26 +178,65 @@ class CommandTests(unittest.TestCase):
         self.assertIn(f"Computed by Python: {model['computed']}", text)
         self.assertIn("sample_range_exact", text)
 
-    def test_repeated_findings_keep_each_location_but_share_one_route_to_examples(self):
+    def test_equal_findings_share_one_line_and_keep_each_location(self):
         rule = json.loads(self.command("explain", "state-target-size", "--json"))
         findings = [
             dict(rule=rule["id"], status="REVIEW", where=selector, observed="18 by 18 CSS px",
                  expected="24 by 24 CSS px", next="Check the actual hit area.")
             for selector in ("button#add", "button#remove")
         ]
-        counts = dict(text_runs=0, targets=2, FAIL=0, UNKNOWN=0, REVIEW=2)
+        findings.append(findings[0] | dict(where="button#undo [childNodes[2]]", observed="20 by 20 CSS px"))
+        counts = dict(text_runs=0, targets=3, FAIL=0, UNKNOWN=0, REVIEW=3)
         report = dict(scope="Pointer", counts=counts, findings=findings, rules={rule["id"]: rule})
         text = "\n".join(cli._observations(report))
-        self.assertIn("button#add", text)
-        self.assertIn("button#remove", text)
+        self.assertIn("REVIEW at 2 places: 18 by 18 CSS px\n    button#add\n    button#remove\n", text)
+        self.assertIn("REVIEW at button#undo: 20 by 20 CSS px", text)
         self.assertEqual(text.count(rule["url"]), 1)
         self.assertEqual(text.count(rule["remedy"]), 1)
+        report["names"] = {"button#add": "button.x “×”", "button#remove": "button.x “×”", "button#undo [childNodes[2]]": "button#undo “Undo”"}
+        text = "\n".join(cli._observations(report))
+        self.assertIn("REVIEW at button.x “×” × 2: 18 by 18 CSS px", text)
+        self.assertIn("REVIEW at button#undo “Undo”: 20 by 20 CSS px", text)
+
+    def test_check_leads_with_what_it_found_and_how_much_it_missed(self):
+        failed = dict(status="FAIL", rule="color-contrast", where="p", observed="2:1")
+        small = dict(status="REVIEW", rule="state-target-size", where="a", places=["a", "b"], observed="2 links in sentences below the minimum")
+        fields = dict(status="UNKNOWN", rule="color-contrast", where="input", places=["input", "select"], observed="?", reason="field")
+        for measured, unread, findings, headline in (
+                (0, 28, [], "No text could be measured (0 of 28)"), (0, 28, [small, fields], "No text could be measured (0 of 28), 2 to review"),
+                (0, 5, [failed], "1 failed, 5 not measured"), (3, 0, [], "Nothing failed, 180 rules not tested"),
+                (3, 0, [failed | dict(status="REVIEW"), fields | dict(where="document", reason="styles", count=0)], "Nothing failed, 1 to review, some CSS missing"),
+                (3, 10, [failed, small, fields], "1 failed, 2 to review, 12 not measured")):
+            with self.subTest(headline):
+                counts = dict(text_runs=measured, text_unmeasured=unread, targets=0, FAIL=0, UNKNOWN=0, REVIEW=0)
+                self.assertEqual(next(cli._observations(dict(scope="", counts=counts, findings=findings, rules_not_tested=180))), headline)
+
+    def test_check_names_the_looks_a_page_has_and_says_nothing_of_the_others(self):
+        counts = dict(text_runs=3, targets=0, FAIL=0, UNKNOWN=0, REVIEW=0)
+        report = dict(scope="Pointer", counts=counts, findings=[], rules={}, verdict="unverified",
+                      looks=[dict(id="glass", name="Glass", says="2 see-through layers hold text.")])
+        self.assertIn("\nLook\n  Glass: 2 see-through layers hold text.\n", "\n".join(cli._observations(report)))
+        self.assertNotIn("Look", "\n".join(cli._observations(report | dict(looks=[]))))
+
+    def test_a_reader_that_stops_early_ends_the_command_quietly(self):
+        script = "import sys, cli; sys.exit(cli.main(['rules', '--json']))"
+        with subprocess.Popen([sys.executable, "-B", "-c", script], cwd=Path(__file__).parent,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
+            process.stdout.close()
+            self.assertEqual(process.stderr.read(), b"")
+        self.assertEqual(process.returncode, 0)
 
     def test_unknown_rule_cannot_inject_another_result(self):
         error = self.command("explain", "missing\nPASS\x1b[0m", "--json", invalid=True)
         self.assertIn("unknown adopted rule", error)
         self.assertNotIn("\nPASS", error)
         self.assertNotIn("\x1b", error)
+
+    def test_unknown_rule_suggests_ids_from_a_word_a_symptom_or_a_typo(self):
+        for term, rule in (("contrast", "color-contrast"), ("wrong button", "state-target-size"),
+                           ("color-contrst", "color-contrast")):
+            with self.subTest(term=term):
+                self.assertIn(rule, self.command("explain", term, invalid=True))
 
     def test_rejected_page_does_not_disclose_credentials(self):
         url = "https://user:credential-canary@127.0.0.1/?token=query-canary"
@@ -162,7 +302,7 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("private-canary", errors.getvalue())
         self.assertFalse(output.exists())
 
-    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
+    @one_chrome
     def test_empty_static_capture_does_not_create_a_blueprint(self):
         folder = self._folder()
         source, pattern = folder / "source.html", folder / "pattern.json"
@@ -172,19 +312,19 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("source-canary", error)
         self.assertFalse(pattern.exists())
 
-    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
+    @one_chrome
     def test_unknown_paint_does_not_discard_usable_structure_or_look_like_success(self):
         folder = self._folder()
         source, pattern = folder / "source.html", folder / "pattern.json"
-        source.write_text('<!doctype html><p style="background:linear-gradient(red,blue)">source-canary</p>',
+        source.write_text('<!doctype html><html lang="en"><title>Page</title><p style="background:linear-gradient(red,blue)">source-canary</p>',
                           encoding="utf-8")
         text = self.command("decompose", str(source), "--out", str(pattern), expected=2)
         self.assertIn("Measurements: source page", text)
-        self.assertIn("UNKNOWN at", text)
-        self.assertNotIn("source-canary", text)
+        self.assertIn("UNKNOWN at p “source-canary”", text)
+        self.assertNotIn("source-canary", pattern.read_text(encoding="utf-8"))
         self.assertTrue(json.loads(pattern.read_text(encoding="utf-8"))["content"]["items"])
 
-    @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome")
+    @one_chrome
     def test_failing_page_yields_blank_slots_then_fresh_html_is_measured_after_repairs(self):
         folder = self._folder()
         source, pattern, output = folder / "source.html", folder / "pattern.json", folder / "fresh.html"
@@ -199,6 +339,8 @@ class CommandTests(unittest.TestCase):
         report, design = json.loads(raw), json.loads(template)
         self.assertNotIn("blueprint", report)
         self.assertIn("color-contrast", report["rules"])
+        listed = json.loads(self.command("rules", "--json"))["rules"]
+        self.assertLessEqual(report["rules"].keys(), {row["id"] for row in listed if row["check"] == "in part"})
         self.assertEqual(report["design"]["measured"], "source page")
         self.assertEqual(report["design"]["nodes"], len(design["nodes"]))
         self.assertEqual(report["design"]["styles"], len(design["styles"]))

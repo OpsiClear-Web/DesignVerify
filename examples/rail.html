@@ -4,78 +4,68 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Keep two seats together · Rail practice · DesignVerify</title>
+  <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="demos.css">
   <script defer src="demos.js"></script>
   <style>
     #seat-map {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: .625rem;
+      gap: 8px;
       text-align: center;
-      font-size: .875rem;
     }
     #seat-map button {
-      padding: .5rem .125rem;
+      padding: 8px 2px;
       min-height: 3.25rem;
-      border-radius: .8rem .8rem .35rem .35rem;
-      border-bottom-width: .3rem;
-      font-size: 1rem;
+      border: 1px solid;
+      border-bottom-width: 4px;
+      border-radius: 12px 12px 4px 4px;
+      background: var(--site-paper);
+      font-weight: 700;
+      cursor: pointer;
     }
     #seat-map button[aria-pressed="true"] {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: white;
+      background: var(--site-ink);
+      border-color: var(--site-ink);
+      color: var(--site-paper);
       text-decoration: underline;
-      text-underline-offset: .2em;
+      text-underline-offset: .25em;
     }
     #seat-map button:disabled {
-      background: var(--surface);
-      color: var(--muted);
+      color: var(--site-muted);
       border-style: dashed;
       cursor: not-allowed;
       text-decoration: line-through;
     }
-    #tickets {
-      cursor: pointer;
-      min-height: var(--target);
-      padding-block: .75rem;
-      color: var(--accent);
-      font-weight: 700;
-    }
-    .ticket {
-      padding-block: .75rem;
-      border-top: 1px dashed var(--muted);
-    }
+    .ticket { padding-block: 12px; border-top: 1px dashed var(--site-muted); }
     @media (forced-colors: active) {
       #seat-map button[aria-pressed="true"] { border-color: Highlight; }
     }
   </style>
-  <link rel="stylesheet" href="../site.css">
 </head>
-<body class="demo" data-product="rail">
+<body class="site" data-product="rail">
   <a class="site-skip" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="site-bar">
       <a class="site-brand" href="../index.html">DesignVerify</a>
       <nav class="site-links" aria-label="Main">
+        <a href="../audit.html">Audit</a>
         <a href="../views/rules.html">Rules</a>
-        <a href="../views/examples.html">Examples</a>
-        <a href="../views/screens.html">Screens</a>
-        <a href="../views/journeys.html">Journeys</a>
-        <a href="../demos.html" aria-current="location">Demos</a>
+        <a href="../views/cases.html" aria-current="location">Cases</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
       </nav>
     </div>
   </header>
   <main class="workbench" id="main" tabindex="-1">
     <div class="brief">
-      <p class="eyebrow">Ticket review · Rail practice</p>
+      <p class="site-kicker">Rail · Practice</p>
       <h1>Keep two seats together</h1>
-      <p>Your connection dropped before the request went through. Reconnect, check seats 8A and 8B, then match both tickets to your booking.</p>
-      <p class="note">The connection and payment are simulated. No PIN, real booking or charge.</p>
+      <p class="site-lead">Your connection dropped before the request went through. Reconnect, check seats 8A and 8B, then match both tickets to your booking.</p>
+      <p class="site-note">The connection and payment are simulated. No PIN, real booking or charge.</p>
     </div>
-    <section class="work" aria-labelledby="route">
+    <section class="work site-panel" aria-labelledby="route">
       <h2 id="route">Tokyo → Kyoto</h2>
-      <noscript>Enable JavaScript to practice, or follow the worked journey instead.</noscript>
+      <noscript>Enable JavaScript to practise, or follow the worked journey instead.</noscript>
       <div class="stack" id="practice" hidden>
         <p>14 May · 09:12 · Car 4</p>
         <h3 id="stage" tabindex="-1">Offline draft</h3>
@@ -83,14 +73,14 @@
         <div class="stack" id="draft">
           <div class="row">
             <strong id="selection"></strong>
-            <button class="primary" id="reconnect" aria-describedby="selection">Reconnect</button>
-            <button class="primary" id="check-seats" aria-describedby="selection" hidden>Check seats</button>
+            <button class="site-action" id="reconnect" aria-describedby="selection">Reconnect</button>
+            <button class="site-action" id="check-seats" aria-describedby="selection" hidden>Check seats</button>
           </div>
-          <p class="note" id="instructions">Choose two seats side by side. Select a marked seat again to remove it.</p>
+          <p class="site-note" id="instructions">Choose two seats side by side. Select a marked seat again to remove it.</p>
           <div id="seat-map" role="group" aria-label="Car 4 seats" aria-describedby="instructions">
-            <span>Window</span><span>Middle</span><span>Aisle</span>
+            <span class="site-note">Window</span><span class="site-note">Middle</span><span class="site-note">Aisle</span>
           </div>
-          <p class="note" id="conflict-hint">To try a conflict, check seats 9B and 9C.</p>
+          <p class="site-note" id="conflict-hint">To try a conflict, check seats 9B and 9C.</p>
         </div>
         <div id="fare" class="summary stack" hidden>
           <strong id="pair"></strong>
@@ -99,9 +89,9 @@
         <div id="review" class="stack" hidden>
           <p id="consequence"><strong>No refunds after payment.</strong> This is a practice payment only.</p>
           <div class="actions">
-            <button id="edit">Edit pair</button>
-            <button id="cancel">Cancel checkout</button>
-            <button class="primary" id="pay" aria-describedby="consequence">Pay ¥6,200</button>
+            <button class="site-action quiet" id="edit">Edit pair</button>
+            <button class="site-action quiet" id="cancel">Cancel checkout</button>
+            <button class="site-action" id="pay" aria-describedby="consequence">Pay ¥6,200</button>
           </div>
         </div>
         <div class="stack" id="confirmation" hidden>
@@ -110,19 +100,19 @@
             <div class="ticket">
               <strong id="first-seat"></strong>
               <p>Tokyo → Kyoto · 14 May · 09:12</p>
-              <p class="note">Practice ticket · Booking #41</p>
+              <p class="site-note">Practice ticket · Booking #41</p>
             </div>
             <div class="ticket">
               <strong id="second-seat"></strong>
               <p>Tokyo → Kyoto · 14 May · 09:12</p>
-              <p class="note">Practice ticket · Booking #41</p>
+              <p class="site-note">Practice ticket · Booking #41</p>
             </div>
           </details>
           <p><strong>Booking confirmed.</strong> Open both tickets and match the seats to your booking. What tells you both seats are booked, not just selected?</p>
         </div>
         <div class="actions" id="end" hidden>
-          <button id="restart">Restart practice</button>
-          <a href="../demos.html">Try another task</a>
+          <button class="site-action quiet" id="restart">Restart practice</button>
+          <a href="../views/cases.html">Try another task</a>
         </div>
       </div>
     </section>

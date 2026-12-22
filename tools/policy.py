@@ -24,6 +24,7 @@ LIMITS = {
     "command_ms": 400,
     "card_tiers": 3,
     "accent_limit": 2,
+    "dense_things": 80,
     "flash_count": 3,
     "flash_area_sr": 0.006,
     "extend_s": 20,

@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyyaml>=6"]
-# ///
 """Turn a design context into a CSS reference brief, not a compliance verdict."""
 from __future__ import annotations
 
@@ -16,6 +12,7 @@ import yaml
 
 sys.dont_write_bytecode = True
 import build
+import canvas_metrics
 import measure
 from decisions import PRIORITIES, context_from, load_decisions, scope_label, select
 from guidance import recommend
@@ -35,10 +32,14 @@ SOURCES = ("Only direct rule sources and reasoning count toward its basis, not c
            "Flagged citations need verification; no flag does not mean independently verified.")
 
 
-def inspect_layout(path, target, owners, *, certificates=None):
+def inspect_layout(path, target, owners, *, floors=None, certificates=None):
     layout = measure.parse_json(path.read_bytes())
-    findings = measure.inspect_items(layout, target)
-    metrics = summarize(layout, target, findings)
+    metrics = []
+    findings = measure.inspect_items(layout, target, label_metrics=metrics)
+    measured_labels = len(metrics)
+    metrics.extend(summarize(layout, target, findings))
+    canvas_rows, canvas_findings = canvas_metrics.inspect(layout, floors)
+    metrics.extend(canvas_rows)
     observations = [] if certificates is not None else None
     if "composition" in layout:
         import composition
@@ -46,8 +47,6 @@ def inspect_layout(path, target, owners, *, certificates=None):
         metrics.extend(composition.inspect(layout, observations))
     if "ablation" in layout:
         metrics.append(ablation(layout["ablation"], observations))
-    for finding in findings:
-        finding["remedy"] = owners[finding["rule"]]["remedy"]
     items = layout.get("items", [])
     interactive = sum(item.get("interactive", False) for item in items)
     action_findings = measure.inspect_actions(layout)
@@ -62,6 +61,16 @@ def inspect_layout(path, target, owners, *, certificates=None):
     elif items and not interactive:
         limits.append("No interactive rectangles declared; target sizes are unknown.")
     limits.append("Items: supplied cues and boxes only; not hit shapes, spacing exceptions or missing states.")
+    if measured_labels:
+        limits.append(f"Labels: {measured_labels} supplied boxes only; line bounds are not ink. "
+                      "Geometric tolerance does not establish optical centring or rule compliance.")
+    elif items:
+        limits.append("No label bounds supplied; label centring not assessed.")
+    findings.extend(canvas_findings)
+    for finding in findings:
+        finding.setdefault("remedy", owners[finding["rule"]]["remedy"])
+    if "canvas" in layout:
+        limits.append("Canvas: supplied visible text and boxes only; unmeasured entries are not passes.")
     limits.append("Actions: supplied undo or confirmation records only." if action_count else
                   "No actions supplied; undo and confirmation not assessed.")
     if "composition" in layout or "ablation" in layout:
@@ -112,7 +121,8 @@ def report(args):
     else:
         status = "blocked" if advice["conflicts"] else "guidance"
         if args.layout:
-            layout = inspect_layout(args.layout, advice["tokens"]["target_px"], owners, certificates=layout_checks)
+            layout = inspect_layout(args.layout, advice["tokens"]["target_px"], owners,
+                                    floors=advice["tokens"].get("zoom_min_px"), certificates=layout_checks)
 
     data = {
         "status": status, "notice": f"{POLICY} {NOTICE}", "scope": SCOPE, "source_limits": SOURCES,
@@ -137,9 +147,10 @@ def report(args):
         if layout_checks is not None:
             data["verification"]["layout"] = {
                 "certificates": len(layout_checks),
-                "scope": ("Checks are limited to viewport containment, eligible peer overlap, centroid offsets, "
-                          "signalled vs offered actions and ablation requirements, errors and times where supplied. "
-                          "They do not certify the full report, evidence quality, perception or compliance."),
+                "scope": ("Checks are limited to viewport containment, label containment and vertical offset arithmetic, "
+                          "eligible peer overlap, centroid offsets, signalled vs offered actions and ablation requirements, "
+                          "errors and times where supplied. They do not certify tolerance choices, the full report, "
+                          "evidence quality, perception or compliance."),
             }
     if args.json:
         data["rules"] = {}
@@ -279,7 +290,8 @@ def render(data, args):
     ctx, profile, advice = data["context"], data["profile"], data["guidance"]
     task = ctx["task"] + (" (default)" if data["task_defaulted"] else "")
     yield (f"{ctx['product']} / {task} | {ctx['platform']}, {ctx['density']} density, {ctx['audience']}, "
-           f"{'+'.join(ctx['input'])}, {ctx['theme']} | style: {ctx.get('style', 'unconfirmed')} | profile: {profile['name']}")
+           f"{'+'.join(ctx['input'])}, {ctx['theme']} | style: {ctx.get('style', 'unconfirmed')} | "
+           f"look: {', '.join(ctx['look']) or 'none claimed'} | profile: {profile['name']}")
     if "goal" in ctx:
         yield f"Goal (supplied): {ctx['goal']}"
     explained = args.explain
@@ -384,8 +396,8 @@ def main(argv=None):
                         help="check target minimum, capped row height and selected --layout calculations in Lean; "
                              "not evidence quality, perception or compliance")
     parser.add_argument("--layout", type=Path,
-                        help="inspect JSON colours, hit boxes, peers and actions; optional composition, ablation "
-                             "and experience diagnostics are not pass/fail tests")
+                        help="inspect JSON colours, hit boxes, single-line label bounds, peers and actions; "
+                             "optional composition, ablation and experience diagnostics are not pass/fail tests")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--json", action="store_true", help="full indexed report for machines")
     mode.add_argument("--all", action="store_true",

@@ -3,73 +3,47 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spot unclear connections · Field mapping · DesignVerify</title>
+<link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="demos.css">
+<link rel="stylesheet" href="../samples.css">
 <script defer src="demos.js"></script>
 <style>
-  :root {
-    --focus: var(--site-accent);
-    --ink: #e6eaf0;
-    --border: #727b8d;
-    --note: #ffca88;
-    --card: #1f222a;
-    --selected: #262b36;
-  }
-  body { margin: 0; background: var(--site-paper); color: var(--site-copy); font: 1rem/1.5 var(--site-font); overflow-wrap: anywhere }
-  main { width: min(var(--site-width), 100% - 2 * var(--site-gutter)); margin-inline: auto; padding-block: 96px }
-  h1, h2, p, figure { margin: 0 }
-  main header strong { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; color: var(--site-muted) }
-  h1 { font-size: clamp(2.5rem, 5.2vw, 4.5rem); font-weight: 900; line-height: 1.1; letter-spacing: -.025em; color: var(--site-ink); margin-block: 16px 40px; text-wrap: balance }
-  main header p { color: var(--site-muted); font-size: 1.125rem; line-height: 1.5556; max-width: 36rem }
-  h2 { font-size: 1rem; line-height: 1.5; margin-bottom: 4px }
-  article { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 48px; align-items: start }
-  svg { display: block; width: 100%; border-radius: 6px; background: #181a20; fill: var(--ink); font: 11px var(--site-font) }
-  figcaption { margin-top: 24px }
-  h2 b { color: var(--site-muted); margin-right: 8px }
-  section + section { margin-top: 32px }
-  main nav { margin: 24px 0 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px }
-  main a { display: inline-flex; align-items: center; min-height: 48px; max-width: 100%; color: var(--site-ink); font-weight: 700; text-underline-offset: 4px }
-  main a:is(:hover, :active) { color: var(--site-accent); text-decoration-thickness: 2px }
-  article a { padding-inline-end: 12px; box-sizing: border-box }
-  a:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px }
+  .opening, .faults { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px clamp(32px, 6vw, 80px) }
+  .opening > header { align-self: end }
+  .opening > figure { grid-area: 1 / 2 / 3 / 3 }
+  h1 { margin-top: 12px }
+  .faults { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 48px; margin-top: 72px }
+  .faults section { border-top: 1px solid var(--site-line); padding-top: 20px }
+  .faults :is(h2, h2 + p) { margin-block: 8px }
+  .faults a { margin-inline-end: 20px }
+  nav.actions { margin-top: 20px; column-gap: 24px }
   @media (max-width: 760px) {
-    main { padding-block: 40px 64px }
-    h1 { margin-bottom: 24px }
-    main nav { margin-bottom: 40px }
-    article { gap: 32px }
-  }
-  @media (forced-colors: active) {
-    :root { --ink: CanvasText; --border: CanvasText; --focus: LinkText; --note: CanvasText; --card: Canvas; --selected: Canvas }
+    .opening, .faults { grid-template-columns: minmax(0, 1fr) }
+    .opening > figure { grid-area: auto }
+    .faults { margin-top: 48px }
   }
 </style>
-<link rel="stylesheet" href="../site.css">
+<body class="site">
 <a class="site-skip" href="#main">Skip to main content</a>
 <header class="site-header">
   <div class="site-bar">
     <a class="site-brand" href="../index.html">DesignVerify</a>
     <nav class="site-links" aria-label="Main">
+      <a href="../audit.html">Audit</a>
       <a href="../views/rules.html">Rules</a>
-      <a href="../views/examples.html">Examples</a>
-      <a href="../views/screens.html">Screens</a>
-      <a href="../views/journeys.html">Journeys</a>
-      <a href="../demos.html" aria-current="location">Demos</a>
+      <a href="../views/cases.html" aria-current="location">Cases</a>
+      <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
     </nav>
   </div>
 </header>
 <main id="main" tabindex="-1">
-  <header>
-    <strong>Field mapping · Static example</strong>
-    <h1>Which way does the money flow?</h1>
-    <p>The diagram hides the direction. Try the fix with cards (route A) or a table (route B). Connect Orders Total to Ledger Amount, then undo just that link.</p>
-  </header>
-  <nav aria-label="Working examples">
-    <a data-practice href="route-a.html">Working route A</a>
-    <a data-practice href="route-b.html">Working route B</a>
-    <a data-practice href="trial-x.html#practice">Swap practice</a>
-    <a data-return href="../views/examples.html#shape-edge-direction">Lesson: link direction</a>
-  </nav>
-  <article>
+  <div class="opening">
+    <header>
+      <p class="site-kicker">Field mapping</p>
+      <h1>Which way does the money flow?</h1>
+    </header>
     <figure>
-      <svg viewBox="0 0 300 216" role="img" aria-labelledby="diagram" aria-describedby="details">
+      <svg class="field-map" viewBox="0 0 300 216" role="img" aria-labelledby="diagram" aria-describedby="details">
         <title id="diagram">Counterexample: two ambiguous connections between Orders and Ledger</title>
         <desc id="details">A. Orders lists ID, Money, Money. Ledger lists Reference, Money, Money. B. Lines join ID to Reference and the first pair of Money fields, with no arrows. C. Tiny dots are the only drag targets. D. Only the colours of the two linked Money rows distinguish selection from focus.</desc>
         <defs>
@@ -97,40 +71,52 @@
           <path d="M28 126L22 123V129Z M150 99L147 93H153Z M104 140L101 146H107Z M193 120L187 122L191 126Z"/>
         </g>
       </svg>
-      <figcaption>
-        <h2><b>Recovery</b> Reset would erase both links</h2>
-        <p>In this design, the only way back is to clear everything. Instead, name the edit to undo: “Remove Orders — Total to Ledger — Amount.” Keep ID connected to Reference.</p>
-        <a href="../views/examples.html#state-undo-over-confirm">Offer Undo</a>
-        <a href="../views/examples.html#state-editing-history">Name the edit</a>
-      </figcaption>
     </figure>
-    <div>
+    <div class="next">
+      <p class="site-lead">Nothing on the lines says. Four faults are marked A to D. Each has a fix and its rules below.</p>
+      <nav class="actions" aria-label="Related pages">
+        <a class="site-action" data-practice href="trial-x.html#practice">Try the corrected version</a>
+        <a data-return href="../views/examples.html#shape-edge-direction">Rule: link direction</a>
+      </nav>
+    </div>
+  </div>
+  <div class="faults">
       <section>
-        <h2><b>A</b> A type is not a field name</h2>
+        <p class="site-kicker">Fault A</p>
+        <h2>A type is not a field name</h2>
         <p>“Money” hides the difference between Total and Tax, and between Amount and Fee. Put the field name first, with its parent and type below: “Total” over “Orders · Money”.</p>
         <a href="../views/examples.html#shape-label-association">Pair labels with fields</a>
         <a href="../views/examples.html#type-qualified-names">Distinguish similar names</a>
       </section>
       <section>
-        <h2><b>B</b> A line works both ways</h2>
+        <p class="site-kicker">Fault B</p>
+        <h2>A line works both ways</h2>
         <p>Left to right is a guess. Mark the destination with an arrowhead. Keep a list navigable by keyboard and screen reader: “From Orders — Total to Ledger — Amount.”</p>
         <a href="../views/examples.html#shape-edge-direction">Show direction</a>
         <a href="../views/examples.html#state-nonvisual-graph">Describe links in text</a>
       </section>
       <section>
-        <h2><b>C</b> One slip can pick the next port</h2>
+        <p class="site-kicker">Fault C</p>
+        <h2>One slip can pick the next port</h2>
         <p>Here the dot is the entire target. Give each port at least 24 × 24 CSS px for a mouse and 44 × 44 for touch. Let people click or use the keyboard to choose a source, then a compatible input.</p>
         <a href="../views/examples.html#state-target-size">Size the target</a>
         <a href="../views/examples.html#state-drag-alternative">Avoid drag-only actions</a>
         <a href="../views/examples.html#state-keyboard">Support keyboard use</a>
       </section>
       <section>
-        <h2><b>D</b> Which field has focus?</h2>
+        <p class="site-kicker">Fault D</p>
+        <h2>Which field has focus?</h2>
         <p>The two tints have no key and may disappear together. Keep a “Selected” label on Total and draw a separate outline that follows keyboard focus.</p>
-        <a href="../views/examples.html#color-not-alone">Use more than color</a>
+        <a href="../views/examples.html#color-not-alone">Use more than colour</a>
         <a href="../views/examples.html#state-focus-visible">Show keyboard focus</a>
       </section>
-    </div>
-  </article>
+      <section>
+        <p class="site-kicker">After a slip</p>
+        <h2>Reset would erase both links</h2>
+        <p>In this design, the only way back is to clear everything. Instead, name the edit to undo: “Remove Orders — Total to Ledger — Amount.” Keep ID connected to Reference.</p>
+        <a href="../views/examples.html#state-undo-over-confirm">Offer Undo</a>
+        <a href="../views/examples.html#state-editing-history">Name the edit</a>
+      </section>
+  </div>
 </main>
 </html>

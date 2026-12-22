@@ -7,7 +7,7 @@ import build
 import layout_metrics
 import measure
 import policy
-from decisions import _CONTEXT, _STYLES, context_from, select
+from decisions import _CONTEXT, _STYLES, context_from, look_of, select
 from formal import example
 
 
@@ -30,6 +30,14 @@ _BINDINGS = {
     "type-role-count": ("should", "review", "style:utility"),
     "type-card-tiers": ("should", "review", "style:utility"),
     "color-accent-budget": ("should", "visual", "style:utility"),
+    "color-glass-backdrops": ("must", "visual", "look:glass"),
+    "color-one-hue": ("should", "auto", "look:monochrome"),
+    "color-dark-paint": ("should", "visual", "look:dark"),
+    "shape-soft-edges": ("must", "visual", "look:soft"),
+    "space-minimal-account": ("should", "review", "look:minimal"),
+    "depth-flat-claim": ("should", "auto", "look:flat"),
+    "space-column-claim": ("should", "auto", "look:grid"),
+    "space-dense-claim": ("should", "auto", "look:dense"),
 }
 
 
@@ -76,22 +84,41 @@ def _selection(rules, decisions):
     for field, names in (("platform", platforms), ("style", _STYLES)):
         for name in names:
             terms[f"{field}:{name}"] = f'(.{field} "{name}")'
-    for platform, style in product(platforms, (None, *_STYLES)):
-        context = dict(platform=platform, product="reader", density="regular", audience="general",
-                       input=["keyboard"], theme="light")
-        if style is not None:
-            context["style"] = style
-        selected = select(context_from({"context": context}, decisions), decisions)
+    base = dict(platform=platforms[0], product="reader", density="regular", audience="general",
+                input=["keyboard"], theme="light")
+
+    def rows(**changes):
+        context = context_from({"context": base | changes}, decisions)
+        selected = select(context, decisions)
         if scopes(selected) != owners:
             raise ValueError("selection changed the rule partition or selectors")
+        if any(row["status"] not in ("active", "conditional", "outside") for row in selected):
+            raise ValueError("unmodeled selection status")
+        return context, selected
+
+    for platform, style in product(platforms, (None, *_STYLES)):
+        _, selected = rows(platform=platform, **({} if style is None else {"style": style}))
         option = "none" if style is None else f'(some "{style}")'
         for row in selected:
             when = row.get("when")
-            if when is not None and ":" not in when:  # Feature and input selectors aren't modeled.
+            # Feature and input selectors aren't modeled. Looks get their own cases below.
+            if look_of(when) or when is not None and ":" not in when:
                 continue
-            if when not in terms or row["status"] not in ("active", "conditional", "outside"):
+            if when not in terms:
                 raise ValueError("unmodeled platform/style selection")
-            yield f'selectScope {terms[when]} "{platform}" {option}', "." + row["status"]
+            yield f'selectScope {terms[when]} "{platform}" {option} []', "." + row["status"]
+
+    # The loader keeps look names to lowercase letters, so they are safe as Lean literals.
+    looks = {name: row.get("set_by") for row in decisions if (name := look_of(row.get("when")))}
+    claims = [name for name, switch in looks.items() if not switch]
+    switches = [dict([switch.split(":")]) for switch in looks.values() if switch]
+    for changes in ({}, {"look": claims}, *({"look": [name]} for name in claims), *switches):
+        context, selected = rows(**changes)
+        found = {look_of(row.get("when")): row["status"] for row in selected}
+        listed = ", ".join(f'"{name}"' for name in context["look"])
+        yield (f'[{", ".join(f"Scope.look {chr(34)}{name}{chr(34)}" for name in looks)}].map '
+               f'(selectScope · "{platforms[0]}" none [{listed}])',
+               f'[{", ".join("." + found[name] for name in looks)}]')
 
 
 def _brief_policy(rules):
@@ -274,11 +301,20 @@ def cases(rules, decisions, profile):
     yield from _time_limits(rules)
 
 
-def layout_cases(layout):
-    """Optional diagnostic parity on a supplied layout, never a release input."""
-    measure.validate_layout(layout)
-    layout_metrics.summarize(layout, None, ())  # Validate peer declarations and extents.
-    return _examples(layout_observations(layout))
+def _label_cases(item, rect):
+    # Bound the original inputs before translation or cancellation. The label
+    # rectangle may be a line proxy; only the supplied geometry is replayed.
+    x, y, w, h = map(_rational, rect)
+    bounds = item["label_bounds"]
+    a, b, u, v = (_rational(bounds[key]) for key in ("x", "y", "w", "h"))
+    size = _rational(item.get("text_px", v))
+    control = measure.Box.from_rect(x, y, w, h)
+    label = measure.Box.from_rect(a, b, u, v)
+    _, _, offset, tolerance = measure.label_offsets(control, label, size)
+    yield _term("insideBox", w, h, a - x, b - y, u, v), _bool(control.contains(label))
+    centres = f"(({_rat(y)} + {_rat(h)} / 2) - ({_rat(b)} + {_rat(v)} / 2) : Rat)"
+    yield centres, _rat(offset)
+    yield f"sampleRangeOK {_rat(-tolerance)} {_rat(tolerance)} [{_rat(offset)}]", _bool(abs(offset) <= tolerance)
 
 
 def layout_observations(layout):
@@ -292,6 +328,8 @@ def layout_observations(layout):
             boxes[item["id"]] = rect
         if view:
             yield _inside(view["w"], view["h"], rect)
+        if "label_bounds" in item:
+            yield from _label_cases(item, rect)
     for peer in peers:
         for a, b in combinations(peer["items"], 2):
             yield from _peers(boxes[a], boxes[b])

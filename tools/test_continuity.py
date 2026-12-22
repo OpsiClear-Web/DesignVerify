@@ -731,7 +731,3 @@ class ContinuityTests(unittest.TestCase):
         self.assertTrue(all(r["regression"] for r in rows))
         self.assertIn("lost scope", str(self.errors))
         self.assertIn("without approved retirement", str(self.errors))
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,0 +1,76 @@
+# What a look’s name means, so that a design can be checked against the word.
+#   id        lowercase letters; a brief lists it under `look`
+#   name      heading
+#   means     how to recognise the look
+#   evidence  who describes it or its weak points (evidence.yaml)
+#   claim     the rule that tests whether a design really has the look
+#   watch     general rules that the look tends to break, worst first
+#   beware    what the tests can miss
+#   set_by    the brief value that switches the look on by itself; omit if the brief has to claim it
+# A look’s own rules sit in one or more decisions with `when: look:ID`, not here.
+
+- id: glass
+  name: Glass
+  means: "Text or controls sit on see-through layers, usually blurred, while the content behind them changes."
+  evidence: [nng-glassmorphism, apple-sufficient-contrast]
+  claim: color-glass-backdrops
+  watch: [color-contrast, depth-effects, state-focus-visible, color-forced-colors, depth-figure-ground]
+  beware: "Blur doesn’t make text readable. A plain black or white area looks the same behind it, blurred or not."
+
+- id: monochrome
+  name: Monochrome
+  means: "Everything is grey or a shade of one hue, apart from a few named exceptions."
+  evidence: [nng-visual-glossary]
+  claim: color-one-hue
+  watch: [color-not-alone, color-contrast, state-primary-actions, state-component-states, color-data-encoding]
+  beware: "A greyscale filter finds nothing wrong on a page that is already grey. Without an accent colour, solid buttons carry the emphasis, so count those."
+
+- id: dark
+  name: Dark
+  means: "Most surfaces are dark, and text is lighter than what it sits on."
+  set_by: theme:dark
+  evidence: [material-dark-theme, apple-dark-interface]
+  claim: color-dark-paint
+  watch: [color-contrast, color-polarity, color-light-theme, depth-elevation, depth-figure-ground]
+  beware: "Shadows stop marking edges. On a #121212 page even a solid black one reaches only 1.12:1."
+
+- id: soft
+  name: Soft
+  means: "Cards and controls have the colour of the page, and one light and one dark shadow raise them or press them in."
+  evidence: [css-tricks-neumorphism, soft-ui-critiques]
+  claim: shape-soft-edges
+  watch: [color-contrast, color-forced-colors, shape-signifiers, state-component-states, state-focus-visible]
+  beware: "Counting shadows proves nothing. Look for a light one and a dark one on opposite sides of a fill that matches its parent’s."
+
+- id: minimal
+  name: Minimal
+  means: "Everything the task needs, and nothing else."
+  evidence: [nng-minimalism, nureg-0700-relevance, smith-mosier-display]
+  claim: space-minimal-account
+  watch: [state-forms, color-contrast, type-stem-floor, state-more-content, space-compare-in-view, shape-icons, space-responsive-priority]
+  beware: "Empty space doesn’t prove it. In our sample, content filled 94% of a typical page called minimal and 53% of an ordinary one."
+
+- id: flat
+  name: Flat
+  means: "Nothing looks raised, sunken or shiny."
+  evidence: [nng-flat-design]
+  claim: depth-flat-claim
+  watch: [shape-signifiers, state-component-states, state-focus-visible, depth-elevation, depth-figure-ground]
+  beware: "Shine and shadow inside a picture don’t show up in the styles. If pictures draw the buttons, look at the screen."
+
+- id: grid
+  name: Grid
+  means: "Blocks start and end on one declared set of columns."
+  evidence: [swiss-modular-grid]
+  claim: space-column-claim
+  watch: [state-focus-order, state-semantic-structure, space-proximity-ratio, space-balance]
+  beware: "Don’t guess the grid from the page. The same edges can fit several grids, so ask for the declared columns first."
+
+- id: dense
+  name: Dense
+  means: "A lot of useful information in one view."
+  set_by: density:high
+  evidence: [tidwell-dense]
+  claim: space-dense-claim
+  watch: [state-target-size, space-compare-in-view, state-target-placement, color-accent-budget, time-first-glance, space-alignment-axes]
+  beware: "A full screen isn’t always a useful one. Check that people find the right item, not only that there are many."

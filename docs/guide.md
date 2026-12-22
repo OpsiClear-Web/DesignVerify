@@ -2,8 +2,9 @@
 
 [Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md)
 
-- **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically) · [Inspect a page](measurements.md#inspect-one-page) · [Design brief](#get-a-design-brief)
-- **Adapt:** [Rebuild a design](#rebuild-a-design) · [Try a style](#try-a-style-on-a-real-task) · [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
+- **Audit:** [In your browser](#audit-a-page-in-your-browser) · [From the command line](measurements.md#inspect-one-page) · [With evidence](#verify-with-evidence) · [A claimed look](#check-a-claimed-look) · [With an agent](../skills/designverify/SKILL.md)
+- **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically)
+- **Constrain:** [Design brief](#get-a-design-brief) · [Context](#describe-your-context) · [Profile](#choose-a-profile) · [Trade-offs](#decide-what-to-change)
 - **Evaluate:** [Layout diagnostics](#read-layout-diagnostics) · [Composition](#test-a-composition-not-a-doctrine) · [Lean proofs](#what-lean-proves) · [Blind studies](#run-a-blind-study)
 
 ## Use the visual guide
@@ -15,9 +16,9 @@ Start at the [published introduction](https://opsiclear-web.github.io/DesignVeri
 You left a voicemail reminder for Mira Bell’s appointment on **16 June at 10:30**. The request says **12 Feb 1988 · D-1042**. Another Mira Bell’s chart is open. How would you catch the mistake?
 
 1. **Read the number.** In the [home example](../index.html#sample), compare `#999999` and `#555555` on opaque white. With JavaScript, move **Darken the record number** across the minimum. `#777777` still falls short of **4.5:1** for ordinary text; `#767676` meets it. Compare before rounding. [Reproduce the check](measurements.md#inspect-one-page) and retest if the background changes.
-2. **Find the reason.** Choose [Read the contrast rule](../views/examples.html#ehr-color-contrast). Compare **Do** and **Avoid**. Under **How to verify**, follow **wcag-1.4.3** in **Rule sources** for size conditions and exceptions. Use **Back** to return to the comparison.
+2. **Find the reason.** Choose [Read the contrast rule](../views/examples.html#ehr-color-contrast). Compare **Do** and **Avoid**. Under **Test and sources**, follow **WCAG 2.2 SC 1.4.3 (AA)** in **Rule sources** for size conditions and exceptions. Use **Back** to return to the comparison.
 3. **Check the whole task.** Follow **Chart review**, not **Previous** or **Next**, which browse neighbouring examples. On the [screen with two charts](../views/examples.html#ehr-screen-economy), can you match both date of birth and medical record number (MRN) to the request? In the [journey](../views/examples.html#ehr-journey), look for what happens when they differ.
-4. **Try the first task in [Demos](../demos.html).** Launch [Medical EHR from the journey](../examples/ehr.html?from=ehr-journey). **Check chart** should stop at **3 Nov 1970 · D-2071** with nothing saved. **Choose another chart** → **Open chart D-1042**, then [check the match](../views/rules.md#rule-state-direct-links). Review the note, cancel and check again. [Save the contact note](../views/rules.md#rule-state-consequences). Expect one note on D-1042, none on D-2071 and no outgoing message. **Back to lesson** returns to the journey.
+4. **Practise the recovery.** In [Cases](../views/cases.html#ehr-journey), choose the [Medical EHR task](../examples/ehr.html). **Check chart** should stop at **3 Nov 1970 · D-2071** with nothing saved. **Choose another chart** → **Open chart D-1042**, then [check the match](../views/rules.md#rule-state-direct-links). Review the note, cancel and check again. [Save the contact note](../views/rules.md#rule-state-consequences). Expect one note on D-1042, none on D-2071 and no outgoing message. **See how the chart check prevents a mix-up** returns to the journey.
 
 The records are fictional and the note disappears on restart or reload. This is interface practice, not clinical advice, a prescribed workflow or proof of safety or compliance. For identification principles, see ONC’s [2025 SAFER Guide: Patient Identification](https://healthit.gov/resources/2025-safer-guide-patient-identification/).
 
@@ -33,13 +34,13 @@ A shopper tried to pay for two mugs but got no reply. Can they check what happen
 
 **Match the decision.** As in [ThinkUI’s examples](https://thinkui.xyz/examples), reject weak matches: a receipt alone can’t show how retries work. For a real product, note the maker, source link, platform, state and what you actually tried. Link to study-only captures; check [permission and credit](https://thinkui.xyz/sources) per asset before reuse. DesignVerify’s comparisons are authored illustrations, not customer reports.
 
-| Page | Try it |
+| View | Try it |
 | --- | --- |
-| [Rules](../views/rules.html) | Open [Apply only the change I approved, once](../views/rules.html#goal-deliberate-commit) and pick a rule to see its example. For [retries](../views/rules.html#rule-state-duplicate-submission), what distinguishes a retry from a new purchase? |
-| [Examples](../views/examples.html) | At [first glance](../views/examples.html#shop-time-first-glance), ask a fresh viewer what the whole screen is for and where to start, without hints. Then compare the [two payment responses](../views/examples.html#shop-state-duplicate-submission) at reading size. What does each label promise? |
-| [Screens](../views/screens.html) | Do Pay and Cancel keep their roles in the [compact checkout](../views/examples.html#shop-screen-variation)? On your page, try long labels just either side of each breakpoint. [Delay images](https://www.ui-skills.com/playbook/reserve-space-with-aspect-ratio), fonts and data. Does a target move under a finger as they arrive? |
-| [Journeys](../views/journeys.html) | Apply [Taste Skill’s approach](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) to [pickup checkout](../views/examples.html#shop-journey): keep the familiar order summary but emphasise payment status over the photo. Can shoppers recognise the order and explain what’s still uncertain? |
-| [Demos](../demos.html) | In the [shop simulation](../examples/shop.html), cancel a store change. Can you see where keyboard focus lands and reopen the picker? Choose East Market. Press Enter twice on **Pay $48**, then **Retry same payment** → **Open Orders**. Check the branch and charge. Does paid mean ready? |
+| [Rules](../views/rules.html) | Open [I pressed once and was charged twice](../views/rules.html#goal-deliberate-commit) and pick a rule to see its example. For [retries](../views/rules.html#rule-state-duplicate-submission), what distinguishes a retry from a new purchase? |
+| Examples | At [first glance](../views/examples.html#shop-time-first-glance), ask a fresh viewer what the whole screen is for and where to start, without hints. Then compare the [two payment responses](../views/examples.html#shop-state-duplicate-submission) at reading size. What does each label promise? |
+| Screens | Do Pay and Cancel keep their roles in the [compact checkout](../views/examples.html#shop-screen-variation)? On your page, try long labels just either side of each breakpoint. [Delay images](https://www.ui-skills.com/playbook/reserve-space-with-aspect-ratio), fonts and data. Does a target move under a finger as they arrive? |
+| [Cases](../views/cases.html#shop-journey) | Apply [Taste Skill’s approach](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) to [pickup checkout](../views/examples.html#shop-journey): keep the familiar order summary but emphasise payment status over the photo. Can shoppers recognise the order and explain what’s still uncertain? |
+| Practice | In the [shop simulation](../examples/shop.html), cancel a store change. Can you see where keyboard focus lands and reopen the picker? Choose East Market. Press Enter twice on **Pay $48**, then **Retry same payment** → **Open Orders**. Check the branch and charge. Does paid mean ready? |
 
 **Report the consequence.** Give a precise location ([Vercel’s `file:line`](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md) when available). Following [UI Skills’ Improve UI](https://github.com/ibelick/skills/blob/main/skills/improve-ui/SKILL.md), trace symptoms to their source before grouping them by cause. Rank by [what’s at risk](#decide-what-to-change), then by how many tasks are affected. If no task or requirement warrants a change, stop. Say what you couldn’t check.
 
@@ -47,42 +48,37 @@ A shopper tried to pay for two mugs but got no reply. Can they check what happen
 
 ### Find and compare examples
 
-Each of the 159 adopted rules has a primary example in each of the four products. These illustrate how to use the rules, not a requirement to apply all 159 to your task. Check [when the rule applies](#read-a-rule-critically).
+Every adopted rule has a primary example in at least one product, and most have one in each. These illustrate how to use the rules, not a requirement to apply every rule to your task. Check [when the rule applies](#read-a-rule-critically).
 
-- **Quick find** on Rules opens the reader's search. You can also open it from Examples. Try `stockroom pick list`, or narrow by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once. A rule ID button limits the search to that rule. **Show all** resets the search and filters.
+- **Quick find** on Rules opens the reader's search. You can also open it from any example. Try a symptom such as `wrong button`, or `stockroom pick list`, or narrow by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once. A rule ID button limits the search to that rule. **Show all** resets the search and filters.
 - **Previous** and **Next** step through the examples of the product you're reading, starting with [Medical EHR](../views/examples.html#ehr-type-qualified-names). One product can have several examples of a rule, like [mixed input](../views/examples.html#shop-state-target-size--mixed-input) and [an inline link](../views/examples.html#shop-state-target-size--inline-link).
-- **Compare the same topic** using the product links beside the article or, on narrow screens, after it. Switching product keeps the rule and moves **Previous** and **Next** to that product. Compare how names work in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
-- **Share the relevant example directly.** Send the appointments team to [the list filter](../views/examples.html#ehr-shape-icons--compact-toolbar) or the records team to [the chart comparison](../views/examples.html#ehr-screen-economy). Each product has eight screen topics and six journeys; [browse by challenge](../views/journeys.html), starting with failure and recovery.
+- **Compare the same topic** using the product tabs under the rule’s name. Switching tab keeps the rule and moves **Previous** and **Next** to that product. From the keyboard, use the arrow keys. A product with no example of the rule has no tab. Compare how names work in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
+- **Share the relevant example directly.** Send the appointments team to [the list filter](../views/examples.html#ehr-shape-icons--compact-toolbar) or the records team to [the chart comparison](../views/examples.html#ehr-screen-economy). Each product has eight screen topics and six journeys; [browse them by product](../views/cases.html).
 
 Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/principles.md) describe questions and diagnostics, not more requirements. With tab storage available, a same-tab reload restores filters, a matching query and scroll position, reopening Quick find only if it was open. Searches with no matches aren't restored.
 
 **Try motion.** With JavaScript on, expand the [appointment summary](../views/examples.html#ehr-time-motion) with **Details** and activate it again mid-transition. Does the latest action take effect immediately? Compare focus and state with **Skip animation**. Try Space or Enter on the [ticket](../views/examples.html#time-motion), [shopping bag](../views/examples.html#shop-time-motion) and [pitch guide](../views/examples.html#studio-time-motion). Consider [purpose and frequency](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) as Emil Kowalski suggests: does the movement still help on repeated use? Reduced motion and forced colours also skip transitions. On [screens](../views/examples.html#studio-screen-restraint), **Replay cues** shows competing motion when settings allow. Direct links and stills work without JavaScript.
 
-**More practice.** [Resume a mix](../examples/studio.html) or [fix a mapping](../examples/counterexample.html). These JavaScript simulations make no real bookings or charges. Launch a task from a lesson to use **Back to lesson**.
+**More practice.** [Resume a mix](../examples/studio.html) or [see four faults marked in a field mapping](../examples/counterexample.html), then [try the corrected version](../examples/trial-x.html#practice). These JavaScript simulations make no real bookings or charges. Launch a task from an example to use **Back to the example**.
 
-**Explore an effect.** In the [English–Chinese visual glossary](../examples/language.html), select an illustration to run the example or its title to link to it. Still illustrations work without JavaScript.
+### Audit a page in your browser
 
-### Rebuild a design
+Open [Audit a design](../audit.html) or run `uv run designverify guide audit`.
 
-Open **Demos → [Rebuild a design](../examples/rebuild.html)** or run `uv run designverify guide rebuild`. Choose a sample, paste static HTML or open a file you may adapt, such as the cinema ticket download below.
+1. Choose what to audit:
+   - **Web address**, for a public page. The address goes to [Microlink](https://microlink.io/), which opens it in Chrome and returns a [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) report. You get 5 a day. Never send a private or one-time link: Microlink [keeps its logs for 15 days](https://microlink.io/privacy).
+   - **Page HTML**, for a page that is private, local or behind a sign-in. Paste it with its CSS inline, open a file or try the page with faults. Linked files aren't fetched. Nothing is uploaded.
+2. Press the audit button. Equal problems share one row, with what was found, any limit and a link to the rule. Select a row to highlight the element.
+3. Read what wasn't measured as well as what failed. The page measures only a few rules. Use [the command line](measurements.md#inspect-one-page) for linked stylesheets and [an agent](../skills/designverify/SKILL.md) or a person for the rest. **Looks like** names any [looks](#check-a-claimed-look) that the page plainly has.
+4. If it helps, make a corrected copy of a page you pasted. Edit the words, compare the findings before and after, then download the page and test it with a keyboard.
 
-1. Decompose the page. Select a block to inspect its type, colours and spacing. Check what the blueprint left out.
-2. Supply a new title, text and link destinations. Rebuild, then compare the measured contrast and narrow-screen overflow with the original.
-3. Download the new HTML to test it with a keyboard, or save the blank blueprint as JSON for another design. See [browser limits and the command-line alternative](measurements.md#adapt-a-reference).
+Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`designverify audit`](#verify-with-evidence) either.
 
-### Try a style on a real task
-
-Can a late arrival find the right cinema screen in a hurry? Open [Design style](../examples/style.html) with `uv run designverify guide style`.
-
-1. Choose a task priority. Read the reason, trade-off and alternative before applying the suggestion. You can instead pick a direction yourself. Pin a copy, then try a longer film title and your own screening and arrival details.
-2. Adjust the type, palette, corners, spacing and alignment. The [preference brief](../examples/preferences.html) link in the workshop carries your direction and those five choices, not the ticket text. Record why you prefer one version.
-3. Take the scoped CSS for your own page or download the standalone HTML. From the checkout, run `uv run designverify check design-style.html` with the path to the download, **not the editor**. [Inspect the measurements](measurements.md#interpret-the-findings), then ask someone to find the screen on each version. Contrast alone can’t answer that question.
-
-The workshop proposes a design. It doesn’t set your [brief’s `style`](#describe-your-context), change verification criteria or approve a page.
+To share an address, link to `audit.html?address=https://example.com/`. That fills in the box. Nothing is sent until someone presses the button.
 
 ### Read a rule critically
 
-Expand **How to verify** in an example or read the [rule book](../views/rules.md). To look up one adopted rule without describing a product, run `uv run designverify explain color-contrast`. Add `--json` to get the same record with its ID, level, direct sources and any linked model and theorem names.
+Expand **Test and sources** in an example or read the [rule book](../views/rules.md). To look up one adopted rule without describing a product, run `uv run designverify explain color-contrast`. Add `--json` to get the same record with its ID, level, direct sources and any linked model and theorem names. If you don't know the ID, try a word such as `contrast` for close matches or run `uv run designverify rules` for the full list.
 
 | Question | How to read the answer |
 | --- | --- |
@@ -97,9 +93,149 @@ Expand **How to verify** in an example or read the [rule book](../views/rules.md
 
 For example, [Kubovy et al.](https://pubmed.ncbi.nlm.nih.gov/9520318/) studied relative distances in dot patterns. [Palmer](https://pubmed.ncbi.nlm.nih.gov/1516361/) showed how a shared region can change grouping. Neither establishes the [1.5× minimum outer gap to maximum inner padding ratio](../views/rules.md#rule-space-proximity-ratio). That's a local choice about spacing tokens. The **nearer peer share** is a separate geometric heuristic. Try the [grouping example](../views/examples.html#space-common-region), then count wrong label-to-control matches after reflow.
 
+## Verify with evidence
+
+`check` measures one page. `audit` goes further: it lists every rule that applies to your [brief](#describe-your-context) and gives each one a status. A rule stays **unverified** until someone other than the maker records what they saw.
+
+```sh
+uv run designverify rules --for brief.yaml --level must
+uv run designverify audit refill.html --for brief.yaml --start evidence.yaml
+uv run designverify audit refill.html --for brief.yaml --evidence evidence.yaml
+```
+
+1. **List the rules.** Add each yes from the open questions to the brief. A later yes to a feature, `style` or `look` keeps your evidence and adds rules: start a second file and fill in only those.
+2. **Start the evidence.** This writes a blank record, with its test, for each required rule. Records are ordered by kind of harm, so begin with what could do most harm on your page.
+3. **Get the verdict.** This measures the page and reads the evidence. Repeat `--evidence` for every file you have, old ones included.
+
+Page scripts don't run. Save a script-built page as rendered, or it measures as almost empty. Leave `result` blank for an unfinished test or behaviour that isn't connected yet.
+
+| Verdict | Exit | Meaning |
+| --- | --- | --- |
+| `failed` | 1 | `check` measured a failure for a `must`, or someone recorded one that still stands. |
+| `unverified` | 2 | A `must` has no evidence that counts, a question about the brief is still open, or a `must` outside the brief has a failure. Bad input and `--start` also exit 2. |
+| `verified` | 0 | Every `must` has evidence that counts, and every question is answered. |
+
+Rules marked `should` are counted but don't change the verdict.
+
+The report also names who made and checked the page, what `check` measured, how many rules the brief switched off in each scope, each accepted `absent` answer and each observation left without a result. “Not measured” means `check` had nothing to go on for that rule.
+
+### Try it on a refill desk
+
+A clinic page lists refill requests. Two rows read “J. Alvarez”, and every row has buttons marked **Approve** and **✕**. The team made it, so another person checks it:
+
+```yaml
+made_by: refill team
+checked_by: ana
+absent:
+  graph: The page is one list and one note field; no items are joined by lines.
+records:
+  - rule: state-stable-nouns
+    result: fail
+    where: ".row span:first-child"
+    observed: "Two rows read “J. Alvarez” with no birth date or record number."
+    method: "Compared the names in all three rows"
+  - rule: time-flashing
+    result: not-applicable
+    where: "page"
+    observed: "The file has no script, video, animated image or CSS animation, so nothing can flash."
+    method: "Read the whole source"
+```
+
+Keep the `version` that `--start` wrote. The start of the result, shortened:
+
+```text
+Verdict: failed
+...
+Failed
+  color-contrast [MUST]: Keep text readable against its background
+    Measured 3.25:1; expected at least 4.5:1. At b “Refill desk”, a “Queue”, a “Patients” and 12 more
+  ...
+  state-stable-nouns [MUST]: Keep names consistent, and tell same-named items apart
+    Recorded by ana in evidence.yaml, at .row span:first-child: Two rows read “J. Alvarez” with no birth date or record number.
+```
+
+Whoever fixes these becomes a maker. Add their name to `made_by`, and have someone else start a new file for the fixed page.
+
+**A pass or `not-applicable` doesn't count when:**
+
+- the page or a covered file, the brief (apart from `features`, `style` and `look`) or the rulebook has changed since `--start`
+- `made_by` or `checked_by` is blank or “unknown”, or the checker is named as a maker in any of the files
+- `where`, `observed` or `method` is blank
+- `observed` has nothing beyond numbers, the rule's own words and text copied from the rulebook, or what is left is the same as for another rule. Add what you saw, such as the element or its text.
+- it is a pass on a rule whose method is a user test, and `people` is missing
+- it says `not-applicable`, but `check` found something to review or couldn't measure it
+
+The same goes for `absent` answers. A finding from `check`, or a recorded pass or failure, for one of that feature's rules reopens the question.
+
+**A failure stands**, whoever records it. On the current version, no pass overrides it. After the page or the rulebook changes, it stands until someone who isn't a maker records a pass or `not-applicable` that counts. The report then lists it under “Fixed since”, so keep giving it your old files.
+
+### Check a claimed look
+
+**“Minimal” is a claim, not a label.** Test it like any other. If the design fails, change it or drop the word: the page may still be good. No look excuses a failure of a general rule.
+
+`uv run designverify look` lists the looks. `uv run designverify look minimal` prints one audit: the test of the claim, any rules only that look needs and the general rules to check first. Claim it in your brief, under `context`:
+
+```yaml
+  look: [minimal]
+```
+
+`theme: dark` and `density: high` claim dark and dense by themselves, so don't list those. `rules --for` then starts with the look's audit. Leave out `--level must`: most claims are tested by a `should`. `audit --start` writes a blank record for the claim's test and for each rule only that look needs, whatever their level, in a group headed by the look's name. The report then says whether each claim is verified, failed or unverified. A failed `should` is listed but doesn't change the verdict. Glass and soft are different: their test is a `must`, because it finds text or controls that people can't see.
+
+`audit` measures part of each claim and lists what breaks it. If your page measures as glass, monochrome, dark or soft and the brief doesn't say so, it asks. Claim the look, or say why not under `absent`. Two claims stay open: only people can say whether a page is minimal, and a grid can't be tested without its declared columns. [How looks are measured](measurements.md#read-the-looks).
+
+**Example: is this page minimal?** A clinic's appointment page has a date, a photo and **Confirm**. Someone who hasn't seen it lists what patients need there: the date, what to bring, how to change the time and whom to call.
+
+```yaml
+  - rule: space-minimal-account
+    result: fail
+    where: "main"
+    observed: "Nothing says what to bring, how to change the time or whom to call. The photo meets no listed need."
+    method: "Two people matched each element to a list written before seeing the page"
+```
+
+It looks sparse, but three needs are missing and the photo is spare. Add the facts. Then hide each element in turn and leave out any that no need misses.
+
+**Styles without an audit of their own.** General rules cover their usual faults.
+
+- **Brutalist, editorial:** their traits are common on other pages, so no test we tried tells them apart.
+- **Skeuomorphic:** a browser sees shadows and pictures, not what they imitate.
+- **Maximalist:** we found no agreed definition to test.
+- **High contrast, gradient-heavy, duotone:** a property of text, a check that one gradient needs too, and an effect on one image.
+
+### Run it in CI
+
+```yaml
+- uses: actions/checkout@v4
+- uses: astral-sh/setup-uv@v6
+- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.0.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
+```
+
+The runner needs Google Chrome. Keep the release in the address, so that new code and rules arrive only when you choose. A tag can be moved; use a full commit ID to rule that out. The version covers exact bytes, so check out the same line endings that you audited.
+
+### What you still have to trust
+
+- **The tools:** Chrome's rendering, the checker's code and Lean's.
+- **The rules:** the cited sources and the limits we chose ourselves.
+- **The brief:** that it describes the real product.
+- **The people and agents:** that they recorded what they really saw, for the version they name, and that you were given every evidence file. Names are declared, not authenticated.
+- **What isn't covered:** the audit reads only files in the page's own folder and below, up to 16 MiB each and 64 MiB together. It never opens or follows links, junctions, shares or paths outside that folder. It lists these, and remote and missing files, when the page loads them. It can't see addresses that a script hides or builds as it runs, so changing such a file doesn't expire your evidence.
+- **What `check` saw:** it measures a static page, without its scripts, at the sizes and themes in its `Scope:` line, not those in your brief. It stops partway down a very long page, and stays on the first screen of a page that can't scroll as a whole. Media queries and closed shadow roots can show Chrome something visitors don't see. The audit names scripts, `noscript`, `<base>`, redirects and similar features that can do the same, but can't tell whether they matter.
+- **The wording:** the audit catches blank and copied observations, not invented ones. Other rules may need people too, even where it doesn't ask for `people`.
+
+DesignVerify checks that evidence is complete, current and not from the maker. It can't check that it is true. For authenticated roles, pinned captures and an independent repeat, use the [release workflow](release.md#verify-a-release).
+
 ## Get a design brief
 
-Use the [brief script](../tools/design.py) when you know the task, audience and inputs. Unlike `designverify explain`, its `--explain` option shows whether the rule is active **for this context**. Unlike `designverify check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
+**For the rules alone**, save [your context](#describe-your-context) as `brief.yaml` and list what it requires:
+
+```sh
+uv run designverify rules --for brief.yaml
+uv run designverify rules --for brief.yaml --level must --json
+```
+
+The list gives each active rule's ID, level, scope and title, and says whether `check` measures any of it. It then asks about every feature the brief leaves undecided. Add each yes to `features`. Record each no under `absent` in the [evidence file](#verify-with-evidence), with how you know. JSON includes each requirement and test in full, ready to give a designer or [another design skill](../skills/designverify/SKILL.md#constrain-a-new-design) before work starts. A `must` beats a style preference; report any conflict.
+
+**For starting values and trade-offs**, use the [brief script](../tools/design.py) with the same file. Unlike `designverify explain`, its `--explain` option shows whether the rule is active **for this context**. Unlike `designverify check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
 
 ```sh
 uv run tools/design.py examples/editor.yaml
@@ -134,20 +270,23 @@ Save these six required fields under the sole top-level key `context` in `brief.
 
 ```yaml
 context:
-  platform: desktop         # desktop or mobile
+  platform: desktop         # desktop or mobile: the main one; test other widths too
   product: node-editor      # node-editor, form, reader or dashboard
   density: high             # high or regular
   input: [mouse, keyboard]  # list supported inputs once: mouse, keyboard, touch, pen
   audience: professional    # professional, general or beginner
   theme: dark               # dark or light
+  # style: utility          # for a dense working tool, otherwise editorial
+  # look: [minimal]         # only the looks it claims
 ```
 
 `input` must be nonempty. Don't infer it from platform or viewport size. Add optional fields **inside** `context`:
 
 - `task`: choose from the table. The first task in each row is the default. `find` also implies `search`.
 - `goal`: nonblank text for people. Prose doesn't activate rules.
-- `features`: list confirmed features once, e.g. `[editing, offline]`. Use feature names from `when` in [decisions](../graph/decisions.yaml), not platform, style or the derived scopes `pointer` and `professional`.
-- `style`: `utility` for house conventions (including type pairing and restrained accents), `editorial` for a reading-led treatment, or omit if undecided. Compare `--explain type-families` across these choices. [Contrast](../views/examples.html#ehr-color-contrast) still applies.
+- `features`: list confirmed features once, e.g. `[editing, offline]`. `designverify rules --for brief.yaml` names and explains the ones still undecided. Among them: amounts where a slip could do serious harm, alerts, selling, advice or replies made by a machine, and more than one language.
+- `style`: `utility` for a dense working tool, otherwise `editorial`. Omit it if undecided. Only `utility` switches rules on: house conventions such as type pairing and restrained accents. Compare `--explain type-families` across these choices. [Contrast](../views/examples.html#ehr-color-contrast) still applies.
+- `look`: the looks this design [claims](#check-a-claimed-look), e.g. `[minimal]`. Omit it if you claim none.
 - `row_limit_px`: a positive finite maximum height in CSS px for a **single interactive row that cannot grow**, not a density preference.
 
 | Product | Tasks, default first | Implied features |
@@ -165,7 +304,7 @@ For instance, compare `--explain space-soft-keyboard` on the form and editor. Wh
 
 ## Choose a profile
 
-Context describes the task. A profile supplies the design values and physical assumptions. The [default](../profiles/default.yaml) is a **desktop reference**, not mobile validation. It assumes 55 cm viewing distance and 96 CSS px per inch. For the dense editor it suggests 14 CSS px body text, 12 px inner padding and 24 px between groups. High density takes the lower spacing bounds; regular takes the upper. CSS px aren't native pt or dp. Check actual displays, fonts, distance and user scaling.
+Context describes the task. A profile supplies the design values and physical assumptions. When a requirement mentions “the profile”, read it as your project's own type, spacing and colour scales. The [default](../profiles/default.yaml) is a **desktop reference**, not mobile validation. It assumes 55 cm viewing distance and 96 CSS px per inch. For the dense editor it suggests 14 CSS px body text, 12 px inner padding and 24 px between groups. High density takes the lower spacing bounds; regular takes the upper. CSS px aren't native pt or dp. Check actual displays, fonts, distance and user scaling.
 
 Copy `profiles/default.yaml` to `profiles/product.yaml`, set `name: product` and replace the assumptions. Keep `depth.z_order` names back to front. Use `--profile product` with `design.py` and `measure.py`. For a [strict profile build](authoring.md#build-and-check), run `uv run tools/build.py product --strict`.
 
@@ -291,7 +430,7 @@ Follow the result beyond the screen. For a [return](../views/examples.html#shop-
 
 ## What Lean proves
 
-[DesignVerify.lean](../DesignVerify.lean) uses Lean's standard library only. A theorem says what follows **if its assumptions hold**. It doesn't say a screen meets them. Universal design scope isn't an axiom.
+[DesignVerify.lean](../DesignVerify.lean) uses only the libraries that come with Lean. A theorem says what follows **if its assumptions hold**. It doesn't say a screen meets them. Universal design scope isn't an axiom.
 
 1. Find the [rule](../views/rules.md), level and measurement plan. Check its scope in [decisions](../graph/decisions.yaml). Trace the [source claim and limits](../graph/evidence.yaml), [shared limits](../tools/policy.py) and [profile inputs](../profiles/). Flagged sources don't support the rule.
 2. **Look for a specific claim, not a proof badge.** Some rules have no mathematical model. For example, [choosing a face](../views/rules.md#rule-type-face) calls for comparing readers' errors on real labels. Counting the responses correctly wouldn't tell you which face is easier to read.
@@ -393,6 +532,6 @@ Lock scores before decoding. Compare counts with denominators by input and order
 
 Both designers originally received `examples/compare.yaml`. X also received the brief from `uv run tools/design.py examples/compare.yaml`; Y received requirements alone. Both have since been revised against the rules. Earlier simulations followed a narrow-layout repair to Y and preceded X's stable endpoint IDs. They establish neither first-draft parity nor human performance on the current pages.
 
-For separate practice only, open [X in practice mode](../examples/trial-x.html#practice) and use **Swap amount rows** to check that the connection follows the endpoints. [Route A](../examples/route-a.html) and [Route B](../examples/route-b.html) are guided illustrations, not comparison arms. Connect two fields and undo while the new link is highlighted. Repeat with reduced motion: only the original link should remain. Trace the cue with `uv run tools/design.py examples/editor.yaml --explain time-choreography`.
+For separate practice only, open [X in practice mode](../examples/trial-x.html#practice) and use **Swap amount rows** to check that the connection follows the endpoints. Connect two fields and undo while the new link is highlighted. Repeat with reduced motion: only the original link should remain. Trace the cue with `uv run tools/design.py examples/editor.yaml --explain time-choreography`.
 
 </details>

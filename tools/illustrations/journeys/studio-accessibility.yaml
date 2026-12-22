@@ -23,7 +23,7 @@ steps:
           <b class="ui-title">Talkback · Muted</b>
           <span class="ui-sub">Singer’s headphones</span>
           <span class="ui-secondary ui-focus">Send to Booth</span>
-          <span class="ui-sub">Live broadcast</span>
+          <span class="ui-sub" style="margin-top:var(--sm)">Live broadcast</span>
           <span class="ui-secondary">Send to Stream</span>
           <u>Cancel</u>
         </div>

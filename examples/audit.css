@@ -1,0 +1,177 @@
+html { scroll-padding-block: 8px; }
+
+/* One grid throughout: words on the left, the thing itself on the right. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: clamp(32px, 6vw, 80px);
+}
+.split > * { min-width: 0; }
+.start { padding-block: 24px 56px; }
+/* Level with the choice beside it, and still there when that panel changes height. */
+.start > div { padding-block-start: clamp(12px, 2.5vw, 28px); }
+.start > div > * + * { margin-top: 20px; }
+main > section:not(.start) { border-top: 1px solid var(--site-line); padding-block: 48px 56px; }
+
+/* Two ways to start one audit. The chosen one names the field below it. */
+.choice { display: flex; gap: 24px; margin: 0 0 16px; padding: 0; border: 0; border-bottom: 1px solid var(--site-line); }
+.choice label { position: relative; display: flex; align-items: center; min-height: var(--site-target); color: var(--site-muted); cursor: pointer; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.choice label:has(:checked) { color: var(--site-ink); font-weight: 700; border-bottom: 3px solid; margin-bottom: -1px; padding-top: 3px; }
+.choice label:has(:focus-visible) { outline: 3px solid; outline-offset: 3px; }
+#source:has([value="html"]:checked) .by-address, #source:has([value="address"]:checked) .by-html { display: none; }
+/* It keeps its focus, so it can't be disabled. */
+#audit[aria-disabled="true"] { border: 1px dashed var(--site-muted); background: none; color: var(--site-muted); cursor: default; }
+#progress:not(:empty) { margin-top: 16px; }
+
+.field { display: grid; gap: 8px; }
+.field label, .error, #detour, #unmeasured, #compare td:last-child { font-weight: 700; }
+.field :is(input, select, textarea) { width: 100%; min-width: 0; }
+.field textarea { resize: vertical; }
+#source-html { font: 400 var(--size-small)/1.5 var(--site-mono); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.file { margin-top: 20px; }
+input[type="file"] { cursor: pointer; }
+input[type="file"]::file-selector-button { margin-inline-end: 12px; }
+[aria-invalid="true"] { border-color: var(--site-bad) !important; }
+.error { color: var(--site-bad); }
+.error:not(:empty) { margin-top: 16px; padding-inline-start: 12px; border-inline-start: 3px solid; }
+
+/* Findings are rows. The reading selects, the title leads to the rule. */
+#results h2 ~ p:not(:empty) { margin-top: 12px; }
+.findings > :is(h3, h4):not(.rule) { margin-top: 32px; }
+.findings > :is(h3, h4):not(.rule) + ul { margin-top: 8px; }
+.findings ul + .rule { margin-top: 12px; }
+.findings .rule a { padding-block: 8px; }
+.findings .rule + .site-note { margin-bottom: 8px; }
+.findings li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0 12px;
+  padding-block: 8px;
+  border-top: 1px solid var(--site-line);
+}
+.findings li.site-note { display: block; }
+.findings li:has([aria-pressed]) { cursor: pointer; }
+.findings button.reading strong { text-decoration: underline 1px; text-underline-offset: .25em; }
+.findings li:has([aria-pressed="true"]) { background: var(--site-tint); box-shadow: -8px 0 var(--site-tint), -11px 0 var(--site-bad), 8px 0 var(--site-tint); }
+.findings li > div { min-width: 0; padding-block: 4px; }
+.reading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 4px 0;
+  text-align: start;
+  border: 0;
+  background: none;
+  cursor: inherit;
+}
+.reading strong + span:not(.unseen) { color: var(--site-muted); font-size: var(--size-small); }
+.swatch {
+  display: inline-block;
+  width: .875em;
+  height: .875em;
+  margin-inline-end: 6px;
+  vertical-align: -.1em;
+  border: 1px solid var(--site-muted);
+  border-radius: 50%;
+}
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.preview { display: grid; gap: 12px; }
+.sheet {
+  position: relative;
+  aspect-ratio: 1280 / 800;
+  overflow: clip;
+  border-radius: 2px;
+  background: var(--site-line);
+  outline: 1px solid var(--site-line);
+}
+.sheet.close { aspect-ratio: 3 / 1; }
+.stage { position: absolute; inset: 0 auto auto 0; width: 1280px; height: 800px; transform-origin: 0 0; overflow: clip; background: #fff; }
+.page iframe { display: block; width: 1280px; height: 800px; max-width: none; border: 0; pointer-events: none; }
+.page:has(img), .page img { display: block; width: 100%; height: 100%; }
+.marks { position: absolute; inset: 0; overflow: clip; }
+.marks span {
+  position: absolute;
+  outline: calc(2 * var(--px)) solid var(--site-bad);
+  outline-offset: calc(2 * var(--px));
+  border-radius: var(--px);
+}
+.preview figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.preview figcaption > span { margin-inline-end: auto; }
+
+#copy .split p { max-width: 56ch; }
+#make-copy { margin-top: 20px; }
+#copy > .split { margin-bottom: 40px; }
+#copy-result { scroll-margin-top: 24px; }
+#compare { width: 100%; margin-block: 16px; border-collapse: collapse; }
+#compare :is(th, td) { padding: 8px 0; border-bottom: 1px solid var(--site-line); font-weight: 400; text-align: start; }
+#compare :is(th, td) + :is(th, td) { padding-inline-start: 12px; }
+#compare :is(td:nth-child(2), thead th) { white-space: nowrap; }
+#compare thead { color: var(--site-muted); font-size: var(--size-small); }
+#compare + .site-note { margin-bottom: 20px; }
+:is(#caveats, #changes ul) { padding-inline-start: 20px; list-style: disc; }
+#caveats { margin-top: 20px; }
+
+main details { border-top: 1px solid var(--site-line); }
+#changes ul { padding-bottom: 20px; max-width: 72ch; }
+#edit { display: grid; gap: 20px; padding-block: 8px 24px; }
+#edit > button { justify-self: start; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: 20px 24px; }
+#details { margin-bottom: 40px; }
+#details .split { padding-block: 16px 40px; }
+#details h3 + .site-note { margin-top: 8px; }
+#download-blueprint { margin-top: 16px; }
+#block-metrics { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 20px; margin-top: 20px; }
+#block-metrics dt { color: var(--site-muted); }
+
+#agents-title + p { margin-top: 12px; }
+.command { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 28px; }
+.command h3 { order: -2; margin-inline-end: auto; }
+.command span { order: -1; }
+.command pre {
+  order: 1;
+  width: 100%;
+  padding: 16px;
+  border-radius: 2px;
+  background: var(--site-tint);
+  white-space: pre-wrap;
+}
+
+@media (min-width: 761px) and (min-height: 36rem) {
+  .preview { position: sticky; top: 16px; }
+}
+@media (max-width: 760px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .start { padding-block: 16px 40px; }
+  .start > div > * + * { margin-top: 12px; }
+  main > section:not(.start) { padding-block: 32px 40px; }
+  .findings li { grid-template-columns: 5.5rem minmax(0, 1fr); }
+}
+/* On a phone the picture is docked below the list, so that choosing a finding doesn't leave it. */
+@media (max-width: 760px) and (min-height: 26rem) {
+  #results { display: block; }
+  #results .preview { position: sticky; bottom: 0; margin-top: 24px; }
+  #results .sheet { max-height: 30vh; }
+  #results .whole { aspect-ratio: 2; }
+  /* The close-up is enough. The whole page keeps its size, because the outlines are measured on it. */
+  #results .preview:has(.close:not([hidden])) .whole { position: absolute; inset-inline: 0; visibility: hidden; }
+  #results .preview:has(.close:not([hidden])) :is(button, .both) { display: none; }
+  #findings :is(a, button) { scroll-margin-bottom: calc(min(50vw, 30vh) + 5rem); }
+}
+@media (max-width: 22rem) {
+  .actions button { width: 100%; }
+}
+@media (forced-colors: active) {
+  .command pre { outline: 1px solid CanvasText; }
+  .choice label:has(:focus-visible) { outline-color: Highlight; }
+  #audit[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+  .findings li:has([aria-pressed="true"]) { outline: 2px solid Highlight; }
+  .sheet, .swatch { forced-color-adjust: none; }
+}
+@media print {
+  #source, .preview, #copy, #details, .command button { display: none; }
+}

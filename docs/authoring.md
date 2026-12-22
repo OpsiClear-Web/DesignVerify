@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release)
 
-[Source map](#source-map) · [Build and check](#build-and-check) · [Rules](#change-a-rule) · [Examples](#illustrate-a-decision) · [UI review](#audit-the-interface-against-its-rules)
+[Source map](#source-map) · [Build and check](#build-and-check) · [Site design system](#site-design-system) · [Rules](#change-a-rule) · [Examples](#illustrate-a-decision) · [UI review](#audit-the-interface-against-its-rules)
 
 ## Source map
 
@@ -11,18 +11,22 @@ Edit the source, not [generated views](../views/). The published pages also open
 | To change | Edit |
 | --- | --- |
 | Requirements and scope | [Rules](../graph/rules.yaml), [decisions](../graph/decisions.yaml), [elements](../graph/elements.yaml), [principles](../graph/principles.yaml), [checks](../graph/checks.yaml) and [evidence](../graph/evidence.yaml) |
+| Looks a design can claim | [Looks](../graph/looks.yaml); see [Add a look](#add-a-look) |
 | Shared limits or product assumptions | [Policy](../tools/policy.py) or [profiles](../profiles/). Keep product values out of shared limits. |
-| Introduction and shared navigation | [Introduction](../index.html) and [site styles](../site.css). Keep the same destinations and order on every public page; mark the current page. |
-| Rules, examples, screens and journeys | [Rule descriptions](../tools/rulebook.py), [generator](../tools/build.py), [directory styles](../directories.css), [reader template](../tools/examples.html) and [illustrations](../tools/illustrations/) |
-| Demos, studies and sample inputs | [Practice directory](../demos.html) and [examples](../examples/). These are source files, not build outputs. |
-| Optional design tools | [Rebuild a design](../examples/rebuild.html), [visual glossary](../examples/language.html), [style preview](../examples/style.html) and [preference brief](../examples/preferences.html). Keep appearance choices out of the verification policy. |
-| Public commands | [Project dependencies and entry point](../pyproject.toml), [command line](../tools/cli.py) and [page diagnostic](../tools/pagecheck.py) |
+| Introduction and shared navigation | [Introduction](../index.html), its [layout](../examples/landing.css) and the [site design system](#site-design-system). Keep the same destinations and order on every page with a header; mark the current page. |
+| Audit page | [Audit a design](../audit.html), with its styles and scripts in [examples](../examples/). It finds faults; keep style advice out of it. |
+| Rules, examples and cases | [Rule descriptions](../tools/rulebook.py), [generator](../tools/build.py), [directory styles](../directories.css), [reader template](../tools/examples.html) and [illustrations](../tools/illustrations/) |
+| Practice, studies and sample inputs | [Examples](../examples/). These are source files, not build outputs. Study pages are linked only from the [guide](guide.md#run-a-blind-study), never from the site. |
+| Public commands | [Project dependencies and entry point](../pyproject.toml), [command line](../tools/cli.py) and [page checker](../tools/pagecheck.py). |
+| What the command line and the Audit page measure | [Sampler](../tools/pagecheck.js) and [engine](../tools/findings.js), shared by both. List each rule the engine reports in `RULES` in [pagecheck.py](../tools/pagecheck.py): `designverify rules` reads it to mark what `check` measures. [Looks](../tools/lookcheck.js) have their own engine. Its Python half, [lookcheck.py](../tools/lookcheck.py), lists the rules it tests and repeats its arithmetic. The [Audit page's wording](../examples/audit-findings.js) needs an entry for each rule and reason. |
+| Evidence ledger | [Ledger](../tools/ledger.py): what counts as evidence, what expires it and the verdict. Its gate follows `missing_blocks`, `must_pass` and `mandatory_pass` in [DesignVerify.lean](../DesignVerify.lean); keep them in step. |
+| Instructions for agents | [The skill](../skills/designverify/SKILL.md) for auditing or constraining another design, and [AGENTS.md](../AGENTS.md) for this repository. Link to rules; don't copy them. |
 | Source tools | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
 | Proofs and their links to observations | [Model bindings](../tools/model_checks.py), [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml) and [formal checks](../tools/formal.py) |
 
 ## Build and check
 
-Run from the repository root with [uv](https://docs.astral.sh/uv/). The scripts declare their Python dependencies. Run only trusted sources: the build consumes authored HTML and the proof checks run Lean code.
+Run from the repository root with [uv](https://docs.astral.sh/uv/). Run only trusted sources: the build consumes authored HTML and the proof checks run Lean code.
 
 ```sh
 uv run tools/build.py
@@ -30,14 +34,10 @@ uv run tools/build.py
 
 The default build validates the graph and regenerates:
 
-- **HTML:** [Rules](../views/rules.html), [Examples](../views/examples.html), [Screens](../views/screens.html) and [Journeys](../views/journeys.html).
+- **HTML:** [Rules](../views/rules.html), the [example reader](../views/examples.html) and [Cases](../views/cases.html).
 - **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md) and the [profile report](../views/profile-report.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
 
-The default build doesn't require the Lean compiler. Read the profile report even on success:
-
-- **PASS / FAIL** compare the named settings with their criterion, not a rendered screen.
-- **UNKNOWN** means missing or invalid input or an unavailable check.
-- **REVIEW** requires observation. It isn't a pass, even after a successful strict build.
+The default build doesn't require the Lean compiler. Read the [profile report](../views/profile-report.md) even on success. It explains each status.
 
 ### Check the browser pages
 
@@ -48,7 +48,7 @@ uv run tools/smoke.py
 uv run tools/smoke_demos.py
 ```
 
-The [guide checks](../tools/smoke.py) exercise navigation, search, examples and study views. The [demo checks](../tools/smoke_demos.py) exercise local tasks, recovery, lesson links and separation of guided practice from blind trials. No web server is needed. Follow with the [UI review](#audit-the-interface-against-its-rules). The public [page diagnostic](measurements.md#inspect-one-page) doesn't run site scripts or exercise these interactions.
+The [guide checks](../tools/smoke.py) exercise navigation, search, examples and study views. The [demo checks](../tools/smoke_demos.py) exercise the audit page, local tasks, recovery, lesson links and separation of guided practice from blind trials. No web server is needed. Follow with the [UI review](#audit-the-interface-against-its-rules). The public [page diagnostic](measurements.md#inspect-one-page) doesn't run site scripts or exercise these interactions.
 
 ### Check the model and catalogue
 
@@ -68,8 +68,45 @@ To check a [custom profile](guide.md#choose-a-profile), use `uv run tools/build.
 ### Run the Python tests
 
 ```sh
-uv run --with "pyyaml>=6" --with fonttools==4.61.1 python -B -m unittest discover -s tools
+uv run --with fonttools==4.61.1 python -B -m unittest discover -s tools
 ```
+
+On every push and pull request to `main`, [a workflow](../.github/workflows/check.yml) runs the proofs, strict build, Python tests and both browser scripts on Ubuntu. It also fails if a test is skipped or the committed `views/` differ from what the strict build writes.
+See the results under [Actions](https://github.com/OpsiClear-Web/DesignVerify/actions/workflows/check.yml), where proofs, Python tests and browser pages pass or fail separately. The workflow doesn't publish the site.
+
+## Site design system
+
+[site.css](../site.css) holds every colour, type style, button and link style for pages with `<body class="site">`. Page styles only add layout. Use the tokens and classes below; don't write a colour, font size or weight in a page.
+
+| Colour | Use |
+| --- | --- |
+| `--site-ink` | Headings, body text, links, icons, controls and focus rings |
+| `--site-muted` | Supporting text: leads, captions, notes and row details |
+| `--site-paper` | The page, and text on ink |
+| `--site-tint`, `--site-line` | Panels, hairlines |
+| `--site-press` | A black button on hover or press, never text |
+| `--site-good`, `--site-bad` | A result, always with a word or symbol |
+
+| Type | Weight | Use |
+| --- | --- | --- |
+| `--size-hero` | 900 | “DesignVerify” on Home, once |
+| `--size-title` | 900 | Every other h1 |
+| `--size-section` | 900 | Every h2 |
+| `--size-large` | 900, or 400 for a lead | h3, leads and the brand |
+| 1rem | 400, or 700 for strong text and links | Everything else |
+| `--size-small` | 400 | Captions, notes and code. Use `--site-mono` for code and values to copy. |
+| `--size-label` | 700, capitals | Navigation, buttons and kickers |
+
+| Component | Class |
+| --- | --- |
+| Button | `site-action`, or `site-action quiet` for a secondary one |
+| Kicker, lead, note | `site-kicker`, `site-lead`, `site-note` |
+| Navigation button without a box | `site-label` |
+| Panel, list of row links | `site-panel`, `site-rows` |
+
+A lower heading never looks larger than a higher one before it. Illustrations, simulated product screens, the Home drawing and audited pages show other products, so they keep their own looks.
+
+`design_system` in the [demo checks](../tools/smoke_demos.py) enforces this. It opens every public page at 1366 and 390 px and lists any visible text or heading outside these tables. If it fails, use an existing token before adding one.
 
 ## Change a rule
 
@@ -78,9 +115,9 @@ Start with a concrete failure. If an existing rule already covers it, improve th
 1. **State the requirement once** in [rules.yaml](../graph/rules.yaml). Use a stable `id`, a plain `title` of up to 60 characters that names the rule without adding to it, observable `rule`, `level` (`must` or `should`), `elements` (first determines placement), `principles` and `check`. Link applicable `params` and evidence. For every adopted rule specify a `metric` with the task, observations and units or denominator. Prefer wrong selections per attempt to a score for matching a convention.
 2. **Record the basis.** In [evidence.yaml](../graph/evidence.yaml), give each source one record with claim, citation and limits. `scope` is required for empirical and heuristic sources. Put open citation questions in `verify`. A flagged source doesn't count toward the basis; no flag doesn't mean independent verification. Sources for a diagnostic or check aren't automatically sources for the rule.
 3. **Separate policy from findings.** Mark local extensions and numbers `chosen: true` and state where they apply. Give inputs and formulas for derived values. Reference [shared limits](../tools/policy.py) as `{key}` in rules and `measure.formula`. For each diagnostic state `assumes` and `limits`. Use `threshold: null` when there's no standalone target; otherwise justify it in `threshold_basis`.
-4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, actionable `remedy` and `rules`. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform.
+4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, `symptom`, actionable `remedy` and `rules`. The `symptom` is what someone would say or see when the goal fails: one unique, plain sentence of up to 70 characters. It heads the goal on Rules and helps **Quick find** and `explain` match everyday words. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform. For a feature that no other decision uses, also add its question to the [command line](../tools/cli.py), so `rules --for` can ask about it.
 5. **Link only relevant mathematics.** Omit `model` if there's no specific property to establish. Otherwise state the conditional conclusion in `claim`, its premises in `assumes`, the check route in `via` and what remains to observe in `open`. Use `{key}` for shared limits. Add `computed` when Python does more than the route description explains, as in [time limits](guide.md#what-lean-proves). `via: model` has no product calculation.
-6. **Illustrate and inspect.** Add a [primary comparison](#example-pairs-and-variants) for each current product when adopting a rule. When changing one, review those comparisons and their variants together. Rebuild and follow the rule to its examples, sources and any model. Run `uv run designverify explain space-proximity-ratio` with the relevant ID. Check the requirement, rationale, applicability, verification, evidence and remedy against the source records. For task-specific advice also try `uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio`.
+6. **Illustrate and inspect.** When adopting a rule, add a [primary comparison](#example-pairs-and-variants) for each product, or for a scoped rule wherever its condition holds. When changing one, review those comparisons and their variants together. Changing a rule's level, requirement or test [expires all evidence](guide.md#verify-with-evidence) for every design it applies to, so don't reword one without a reason. Rebuild and follow the rule to its examples, sources and any model. Run `uv run designverify explain space-proximity-ratio` with the relevant ID. Check the requirement, rationale, applicability, verification, evidence and remedy against the source records. For task-specific advice also try `uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio`.
 
 ### Bind a model
 
@@ -90,15 +127,30 @@ The build derives `proofs` for the catalogue. It rejects `proofs` in rule YAML, 
 
 For consequential guarantees, include checked counterexamples alongside the passing case. Test the boundary, a nearby failure and a broken premise. For example, keep the reported displacements correct but omit a required box. Check the generated case as well as the general predicate; a missing observation mustn't disappear from both sides of the comparison.
 
+### Add a look
+
+A look, such as minimal or glass, is a claim that a design makes. Add one only if a test can settle the claim, or if it has a failure that general rules miss or misjudge. Otherwise [say why not in the guide](guide.md#check-a-claimed-look).
+
+1. **Find who defines it.** Cite a source that describes the look or its weak points in [evidence.yaml](../graph/evidence.yaml), with its limits.
+2. **Write the test of the claim** and the look's other rules, as for [any rule](#change-a-rule). Put them in decisions with `when: look:ID`. Use `should` if failing only means the name is wrong, and `must` if it hurts people whatever the name.
+3. **Try the test on pages you didn't use to set its limits,** both with the look and without. Record how many of each pass, and say who chose the pages. Mark your own limits `chosen: true`.
+4. **If it can't tell them apart, don't publish the number.** The best count for minimal passed 9 of 39 new ordinary pages and missed 8 of 22 called minimal, so the rule asks for a list of needs instead.
+5. **Add the record** to [looks.yaml](../graph/looks.yaml). `claim` names the test, `watch` lists general rules that often fail there and `beware` says what the tests can miss. Put prose in quotes: a bare ` #` cuts it short. Use `set_by` only if a required brief value already makes the claim, as `theme:dark` does.
+6. **Measure what a browser can settle** in [lookcheck.js](../tools/lookcheck.js), with a page that has the look and one that just misses it in [its tests](../tools/test_lookcheck.py). Mark the look `clear` only if a wrong guess is rare enough to put to every page's author.
+
+Few looks have passed step 3. Read the other limits as [starting points](measurements.md#how-the-look-limits-were-set).
+
+Rebuild, then read `uv run designverify look ID` and list the rules for a brief that claims it.
+
 ## Illustrate a decision
 
 Choose the smallest example that shows the failure. Use a pair for one decision, a screen for interacting rules and a journey when the consequence appears later. Screens and journeys combine adopted rules; they don't add index entries.
 
 ### Example pairs and variants
 
-Each adopted rule has a primary **Do / Avoid** pair in Medical EHR, Rail, Online shop and Audio studio. This is a standard for the published guide, not a claim that every rule applies to every design. For a scoped rule, show a task where the condition holds. For example, illustrate a desktop layout in the product’s desktop workflow, not as a requirement for its mobile screens.
+A rule for every design has a primary **Do / Avoid** pair in Medical EHR, Rail, Online shop and Audio studio. A scoped rule needs one only where its condition really holds, in at least one product: a look where it occurs, a price where something is sold. Leave a product out rather than stretch a task to fit. This is a standard for the published guide, not a claim that every rule applies to every design. For example, illustrate a desktop layout in the product’s desktop workflow, not as a requirement for its mobile screens.
 
-Keep the same product order in the reader, directories and demos. In [illustrations](../tools/illustrations/), use [ehr](../tools/illustrations/ehr/) for Medical EHR, the root for Rail, [shop](../tools/illustrations/shop/) for Online shop and [studio](../tools/illustrations/studio/) for Audio studio. Prefix lesson fragments with `ehr-`, nothing for Rail, `shop-` or `studio-` respectively. Keep existing links stable.
+Keep the same product order in the reader and Cases. In [illustrations](../tools/illustrations/), use [ehr](../tools/illustrations/ehr/) for Medical EHR, the root for Rail, [shop](../tools/illustrations/shop/) for Online shop and [studio](../tools/illustrations/studio/) for Audio studio. Prefix lesson fragments with `ehr-`, nothing for Rail, `shop-` or `studio-` respectively. Keep existing links stable.
 
 A primary record has the rule `id`, `title`, `lead`, `do`, `avoid`, `why` and `risk`. The two HTML snippets are trusted authored content, never user data. Keep task, facts and unrelated styling alike. Use fictional records for Medical EHR and illustrate interface decisions, not clinical guidance or compliance claims.
 
@@ -106,7 +158,7 @@ Give each product a real decision, not a noun swap. For example, [finding a stat
 
 Within a product, keep only the clearest pair if the others just change nouns. For another exception, failure or trade-off, append to `variants`. Use a stable lowercase hyphenated `key` instead of `id` and the same six content fields. The `--key` suffix keeps links independent of reading order. Compare the [source](../tools/illustrations/shop/interaction.yaml) and [inline-link example](../views/examples.html#shop-state-target-size--inline-link).
 
-After rebuilding, run the [guide checks](#check-the-browser-pages). They compare each product’s primary IDs with the adopted rules, not a fixed total. A variant or a link to another product cannot fill a gap. Switch products on the same rule, try a product-specific phrase and a shared rule ID in **Quick find**, and reopen saved links with and without JavaScript.
+After rebuilding, run the [guide checks](#check-the-browser-pages). They check that every product has a primary for each rule that covers every design, and that each scoped rule has one somewhere. They don’t compare a fixed total. A variant or a link to another product cannot fill a gap. Switch products on the same rule, try a product-specific phrase and a shared rule ID in **Quick find**, and reopen saved links with and without JavaScript.
 
 Read the pair **without captions** first. What happened, to which item, and what can the person do now? In the [delivery quote](../views/examples.html#shop-time-indicator-delay), track one fee over time and reconcile it with the order total. Don't present a later observation as a second charge. If several cues change together, explain the combined effect.
 
@@ -123,17 +175,17 @@ Review neighbouring **Do** examples together. Compare [Solo in the mixer](../vie
 
 Start at [D-1042](../index.html#sample). On **Darken the record number**, press Home, use the arrow keys and try End. Check the original `#999999`, the threshold and the darker `#555555` on opaque white: `#777777` is still below 4.5:1, while `#767676` meets it. Without JavaScript, compare the static measurements.
 
-Follow [Read the contrast rule](../views/examples.html#ehr-color-contrast) → **How to verify** → **wcag-1.4.3**. Return and check focus returns to that source link. Continue to [two charts](../views/examples.html#ehr-screen-economy), [the mismatch](../views/examples.html#ehr-journey) and [the demo](../examples/ehr.html?from=ehr-journey). Check that the mismatch saves nothing and that recovery adds one note to D-1042 only. Use **Back to lesson**. Check that the same lesson returns. Try a different path from the [duplicate-submission rule](../views/rules.html#rule-state-duplicate-submission) through the shop example to the missing payment reply.
+Follow [Read the contrast rule](../views/examples.html#ehr-color-contrast) → **Test and sources** → **WCAG 2.2 SC 1.4.3 (AA)**. Return and check focus returns to that source link. Continue to [two charts](../views/examples.html#ehr-screen-economy), [the mismatch](../views/examples.html#ehr-journey) and [the practice page](../examples/ehr.html?from=ehr-journey). Check that the mismatch saves nothing and that recovery adds one note to D-1042 only. Use **Back to the example**. Check that the same example returns. Try a different path from the [duplicate-submission rule](../views/rules.html#rule-state-duplicate-submission) through the shop example to the missing payment reply.
 
-Open **Screens**, **Journeys** and **Demos** directly and through the site links. Each should have its own address and useful content without opening a dialog or changing settings. Check **Examples** opens [Medical EHR](../views/examples.html#ehr-type-qualified-names) on a first visit. Use **Quick find** to search `stockroom pick list`. Switch product beside the example: the rule should stay the same, and **Next** should continue in the new product. Follow the visible product, screen and journey links and return to the saved example.
+Open **Audit**, **Rules** and **Cases** directly and through the site links. Each should have its own address and useful content without opening a dialog or changing settings. On **Audit**, try the page with faults: findings should come first, link to their rules and count what wasn't measured. Check the [example reader](../views/examples.html) opens [Medical EHR](../views/examples.html#ehr-type-qualified-names) on a first visit. Use **Quick find** to search `stockroom pick list`. Switch product beside the example: the rule should stay the same, and **Next** should continue in the new product. Follow the visible product, screen and journey links and return to the saved example.
 
 Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enlarged text, forced colours and reduced motion. Record the page, state, input, expected outcome, observation and any remaining uncertainty.
 
 | Rule | What to check |
 | --- | --- |
-| [Orientation](../views/rules.md#rule-state-orientation) | Check the tab title, current location, shared navigation order and return path after navigation and Back. Reload a direct lesson link. From a demo launched with `?from=`, return to that lesson. |
+| [Orientation](../views/rules.md#rule-state-orientation) | Check the tab title, current location, shared navigation order and return path after navigation and Back. Reload a direct lesson link. From a practice page launched with `?from=`, return to that lesson. |
 | [Action labels](../views/rules.md#rule-state-action-labels) | Before activation, ask fresh users what will change and on which item. Compare predictions with actual outcomes. A successful click alone doesn't test wording. |
-| [Primary actions](../views/rules.md#rule-state-primary-actions) (review) | Ask someone to [compare the same rule in Rail](guide.md#find-and-compare-examples), then browse the next example. Count competing main choices in each visible state (reader, search), not DOM nodes or all menus combined. Instead of two **Next** links, name the product beside or after the article and reserve **Previous** and **Next** for the sequence. Keep repeats that help people reach a destination or recover. |
+| [Primary actions](../views/rules.md#rule-state-primary-actions) (review) | Ask someone to [compare the same rule in Rail](guide.md#find-and-compare-examples), then browse the next example. Count competing main choices in each visible state (reader, search), not DOM nodes or all menus combined. Instead of two **Next** links, name the products in tabs under the rule’s title and reserve **Previous** and **Next** for the sequence. Keep repeats that help people reach a destination or recover. |
 | [Icon buttons](../views/rules.md#rule-shape-icons) | Compare the [compact toolbar](../views/examples.html#ehr-shape-icons--compact-toolbar) with [the input tests](guide.md#when-two-goals-compete). Check the accessible name before, during and after hover and keyboard focus. Test the actual control, not the still. |
 | [Focus order](../views/rules.md#rule-state-focus-order), [visibility](../views/rules.md#rule-state-focus-visible) and [recovery](../views/rules.md#rule-state-focus-recovery) | Move forward and back, open and dismiss Quick find, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
 | [Target size](../views/rules.md#rule-state-target-size) | Measure both sides of actual hit areas, including edge taps and neighbours. Apply the [input and profile floors](guide.md#can-a-compact-row-still-work), including 44 CSS px for touch and mixed input. |

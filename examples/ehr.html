@@ -4,51 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Find the right chart · Medical EHR practice · DesignVerify</title>
+  <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="demos.css">
   <script defer src="demos.js"></script>
   <style>
     .work { container-type: inline-size; }
-    #status:not(:empty) { margin-top: .75rem; }
+    #status:not(:empty) { margin-top: 12px; }
     .identity {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: .5rem 1rem;
+      gap: 8px 16px;
     }
-    .identity dt { color: var(--muted); font-size: .875rem; }
+    .identity dt { color: var(--site-muted); font-size: var(--size-small); }
     .identity dd { font-weight: 700; }
-    #chart-list { padding: 0; list-style: none; }
-    #chart-list li:not([hidden]) + li { padding-top: .75rem; border-top: 1px solid var(--edge); }
+    #chart-list li:not([hidden]) + li { padding-top: 12px; border-top: 1px solid var(--site-line); }
     #chart-list button, .workbench nav a { justify-self: start; }
     .workbench nav { gap: 0; }
     @container (max-width: 21rem) {
       .identity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .identity > div:first-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: .5rem; }
+      .identity > div:first-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; }
     }
   </style>
-  <link rel="stylesheet" href="../site.css">
 </head>
-<body class="demo" data-product="ehr">
+<body class="site" data-product="ehr">
   <a class="site-skip" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="site-bar">
       <a class="site-brand" href="../index.html">DesignVerify</a>
       <nav class="site-links" aria-label="Main">
+        <a href="../audit.html">Audit</a>
         <a href="../views/rules.html">Rules</a>
-        <a href="../views/examples.html">Examples</a>
-        <a href="../views/screens.html">Screens</a>
-        <a href="../views/journeys.html">Journeys</a>
-        <a href="../demos.html" aria-current="location">Demos</a>
+        <a href="../views/cases.html" aria-current="location">Cases</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
       </nav>
     </div>
   </header>
   <main class="workbench" id="main" tabindex="-1">
     <div class="brief">
-      <p class="eyebrow">Medical EHR · Practice</p>
+      <p class="site-kicker">Medical EHR · Practice</p>
       <h1>Find the right chart</h1>
-      <p>You left a voicemail reminder for Mira Bell. Two patients share that name. Check the date of birth and medical record number (MRN) before you record the call.</p>
-      <p class="note">These electronic health records are fictional. Nothing is sent, and the note lasts only until you restart or reload.</p>
+      <p class="site-lead">You left a voicemail reminder for Mira Bell. Two patients share that name. Check the date of birth and medical record number (MRN) before you record the call.</p>
+      <p class="site-note">These electronic health records are fictional. Nothing is sent, and the note lasts only until you restart or reload.</p>
     </div>
-    <section class="work" aria-labelledby="stage">
+    <section class="work site-panel" aria-labelledby="stage">
       <div>
         <h2 id="stage" tabindex="-1">Check the open chart</h2>
         <p id="status" class="status" role="status" aria-atomic="true"></p>
@@ -73,7 +71,7 @@
               <div><dt>Date of birth</dt><dd class="birth">3 Nov 1970</dd></div>
               <div><dt>Demo MRN</dt><dd class="mrn">D-2071</dd></div>
             </dl>
-            <button id="chart-wrong" aria-describedby="first-record" hidden>Open chart D-2071</button>
+            <button class="site-action quiet" id="chart-wrong" aria-describedby="first-record" hidden>Open chart D-2071</button>
           </li>
           <li class="stack" hidden>
             <dl class="identity" id="second-record">
@@ -81,7 +79,7 @@
               <div><dt>Date of birth</dt><dd class="birth">12 Feb 1988</dd></div>
               <div><dt>Demo MRN</dt><dd class="mrn">D-1042</dd></div>
             </dl>
-            <button id="chart-match" aria-describedby="second-record" hidden>Open chart D-1042</button>
+            <button class="site-action quiet" id="chart-match" aria-describedby="second-record" hidden>Open chart D-1042</button>
           </li>
         </ul>
       </div>
@@ -93,18 +91,18 @@
         </div>
       </noscript>
       <div class="actions" id="chart-actions" hidden>
-        <button class="primary" id="check-chart" aria-describedby="request open-chart">Check chart</button>
-        <button class="primary" id="choose-chart" hidden>Choose another chart</button>
+        <button class="site-action" id="check-chart" aria-describedby="request open-chart">Check chart</button>
+        <button class="site-action" id="choose-chart" hidden>Choose another chart</button>
       </div>
       <div class="stack" id="review" hidden>
         <div class="summary stack">
           <h3>Contact note</h3>
           <p id="preview"></p>
-          <p id="effect" class="note"></p>
+          <p id="effect" class="site-note"></p>
         </div>
         <div class="actions">
-          <button id="cancel-note">Cancel note</button>
-          <button class="primary" id="save-note" aria-describedby="open-chart preview effect">Save contact note</button>
+          <button class="site-action quiet" id="cancel-note">Cancel note</button>
+          <button class="site-action" id="save-note" aria-describedby="open-chart preview effect">Save contact note</button>
         </div>
       </div>
       <div class="stack" id="receipt" hidden>
@@ -115,14 +113,14 @@
         <h3>What stopped the error?</h3>
         <p>The name matched both charts. Checking the date of birth and record number blocked the first chart before the note could be saved there.</p>
         <div class="actions">
-          <button id="restart">Restart practice</button>
-          <a href="../demos.html">Try another task</a>
+          <button class="site-action quiet" id="restart">Restart practice</button>
+          <a href="../views/cases.html">Try another task</a>
         </div>
       </div>
     </section>
     <nav class="stack" aria-label="Related reading">
       <a data-return href="../views/examples.html#ehr-journey">See how the chart check prevents a mix-up</a>
-      <a href="../views/rules.html#rule-state-consequences">Rule: review before committing</a>
+      <a href="../views/rules.html#rule-state-record-identity">Rule: keep the person being changed in view</a>
     </nav>
   </main>
   <script>
@@ -197,8 +195,7 @@
         draft = null;
         byId('saved-to').textContent = `Contact note · ${mrn(active)}`;
         byId('saved-note').textContent = notes.get(mrn(active));
-        const unchanged = Array.from(charts).find(chart => !notes.has(mrn(chart)));
-        show('saved', 'Note saved', `${notes.size} contact note saved to ${mrn(active)}. ${mrn(unchanged)} unchanged.`);
+        show('saved', 'Note saved', `Saved to ${mrn(active)} only. The other chart is unchanged.`);
       };
       byId('restart').onclick = () => {
         notes.clear();

@@ -330,7 +330,7 @@
       <div class="ui-panel ui-stack">
         <b class="ui-bad">Upload stopped. Nothing shared. Reconnect to retry.</b>
         <span class="ui-label">Retry · selection</span><span class="ui-field">Take 3 · 16 s ▾</span>
-        <div class="ui-grid"><div class="ui-stack"><b>Start</b><span class="ui-field ui-mono">00:42</span></div><div class="ui-stack"><b>End</b><span class="ui-field ui-mono">00:58</span></div></div>
+        <div class="ui-grid" style="margin-top:var(--sm)"><div class="ui-stack"><b>Start</b><span class="ui-field ui-mono">00:42</span></div><div class="ui-stack"><b>End</b><span class="ui-field ui-mono">00:58</span></div></div>
         <b>Listening note</b><span class="ui-field">Check the last harmony.</span><span class="ui-action">Retry upload</span>
       </div>
     </div>

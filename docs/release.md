@@ -2,7 +2,19 @@
 
 [DesignVerify](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md)
 
-This is the **optional advanced workflow** for teams making a documented decision about a specific build. Routine commands — [guide and explain](guide.md#use-the-visual-guide) and [check](measurements.md#inspect-one-page) — require no approval, repeat collection or retention plan. Their output cannot exclude rules, grant exceptions, clear reviews or replace evidence about the shipped product.
+This is the **optional advanced workflow** for teams making a documented decision about a specific build. Start with an [audit](guide.md#verify-with-evidence): it needs no approval, repeat run or retention plan. A release adds what an audit can't do: approved plans, pinned captures, separate roles and an independent repeat.
+
+The two keep separate records. An audit's **verified** isn't release evidence, and its evidence files can't exclude rules, grant exceptions or replace observations of the shipped build. A release uses its own words:
+
+| Release status | Closest audit status |
+| --- | --- |
+| `PASS` | verified |
+| `FAIL` | failed |
+| `EXCEPTION`: an approved, unexpired waiver of a failed `should` | failed; an audit grants no exceptions |
+| `EXCLUDED`: an approved, unexpired exclusion | not applicable |
+| `MISSING` or `INVALID` evidence | unverified |
+
+The decision is `ACCEPTED` or `BLOCKED`. Anything failed, missing or invalid blocks it.
 
 **A release decision always requires two independent runs.** Inventory at least one high-risk case. One collector covers every case; a second covers every high-risk case plus any other scopes explicitly selected in the approved plan. Keep the accepted receipt and account for evidence disposal. Acceptance records a decision under this policy, not certification.
 
@@ -26,7 +38,7 @@ uv run tools/build.py product --strict
 
 Inspect the [profile report](../views/profile-report.md), [rules and check methods](../views/rules.md) and [source limitations](../views/evidence.md). Use `--profile product` with `measure.py` and [release.py](../tools/release.py). Strict builds and both release modes check the catalog, [linked theorems](guide.md#what-lean-proves) and finite agreement cases for this profile. Both release modes additionally check agreement on evidence sufficiency and exception policy. A missing or mismatched compiler, failed proof or disagreement stops verification.
 
-**Who can approve?** CI must protect the verifier, graph, profile, inventory, plan, approval record and previous receipt from submitters. Authenticate the `implementer`, two independent `collector`s and all `reviewer`s. Neither collector nor the implementer may review either run or approve the plan or disposals. Reviewers may repeat. The gate normalizes identities (NFKC, whitespace removal, case folding) but cannot detect aliases.
+**Who can approve?** CI must protect the verifier, graph, profile, inventory, plan, approval record and previous receipt from submitters. Authenticate the `implementer`, two independent `collector`s and all `reviewer`s. Neither collector nor the implementer may review either run or approve the plan or disposals. Reviewers may repeat. The gate normalises identities (NFKC, whitespace removal, case folding) but cannot detect aliases.
 
 **What needs independent verification?** Check the build, clock, recruitment, captures and deletion records. File pins bind exact bytes, not authorship, completeness or whether a test ran.
 
@@ -379,13 +391,13 @@ Restrict access to evidence. Keep the nonpersonal accepted receipt’s **exact b
 
 ## 5. Review the previous release
 
-Use [HEART](../views/evidence.md#evidence-heart-goals) to choose a signal for the goal, not a score for the product. In [the studio](../views/examples.html#studio-journey-onboarding), define first use as making the requested beat, not dismissing a tutorial. For adoption, count new eligible people who do it within the agreed window over all new eligible people offered the tool. For retention, follow the original adopters who had another real opportunity: how many voluntarily made another beat? Report unknown opportunities and missing follow-ups separately. Practising on request tests learning, not voluntary return. For a one-off refund, no return may be ideal.
+Use [HEART](../views/evidence.md#evidence-heart-goals) to choose a signal for the goal, not a score for the product. In [the studio](../views/examples.html#studio-journey-onboarding), for example, first use means making the requested beat, not dismissing a tutorial. Count adoption over everyone new, eligible and offered the tool, and retention over adopters who had another real opportunity. Report unknown opportunities and missing follow-ups separately.
 
-Keep this research separate from receipt fields. Investigate changes in access, task mix, reminders or compulsory use before attributing a change in engagement to design. Link concrete failures to the affected rule and case below; don't collect personal histories to fill a dashboard.
+Keep this research separate from receipt fields. Rule out changes in access, task mix, reminders or compulsory use before crediting the design. Link concrete failures to the affected rule and case below; don't collect personal histories.
 
 - **Baseline:** pin the accepted receipt’s file SHA-256 in the next plan’s `baseline`. If an older receipt lacks the required evidence, requalify the previous build under the current workflow. Don’t fill in missing fields or reset history to bypass comparison.
 - **Feedback:** review actual outcomes for the previous build. Set `feedback` to `{build, reviewer, items}`; use `items: []` only after review. Each item names a prior `scope` and `rule`, a `kind` (`error`, `abandonment`, `accessibility`, `recovery`, `false-pass`, `cost`), `action`, `reason` and `owner`. Omit personal data. `reassess` blocks until resolved; `retain` needs justification. Use `retire` only for a rule removed everywhere.
-- **Fix:** only `fix` items add `retest: {prior_artifact_sha256, procedure}` in the plan. Pin the prior finding’s `artifact_sha256` and specify how to reproduce the problem. In the primary run add `retests`: one `{scope, rule, kind, observed, proof_sha256, reviewer, reviewed_at}` per planned fix. `reviewer` must match `plan.feedback.reviewer` exactly; require `primary.captured_at <= reviewed_at <= now` in UTC. Omit the array on repeat and when there are no fixes. A mismatched retest pin blocks release; inspect `findings` for the computed `proof_sha256` and verify it against the evidence before authorizing the final primary run digest.
+- **Fix:** only `fix` items add `retest: {prior_artifact_sha256, procedure}` in the plan. Pin the prior finding’s `artifact_sha256` and specify how to reproduce the problem. In the primary run add `retests`: one `{scope, rule, kind, observed, proof_sha256, reviewer, reviewed_at}` per planned fix. `reviewer` must match `plan.feedback.reviewer` exactly; require `primary.captured_at <= reviewed_at <= now` in UTC. Omit the array on repeat and when there are no fixes. A mismatched retest pin blocks release; inspect `findings` for the computed `proof_sha256` and verify it against the evidence before authorising the final primary run digest.
 - **Freshness:** require a pass and changed proof. Reordering items, actions, events, trials or attempts, or replacing participant codes, cannot establish a fix. Item IDs, event kind and ID, and meaningful order such as paint layers matter. User-test proof binds trial responses or the verified attachment and attempt outcomes. For deterministic assertions, add a regression case and approve the changed protocol.
 - **Environment:** `environments` maps scopes to `{device_sha256, browser_version, playwright_version, resources_sha256}` (last three `null` for native). `environment_changes` lists changed fields per scope as `device`, `browser`, `playwright` or `resources`. The first three require migration and mark comparisons `environment_changed`; don’t attribute differences to the product alone. Resource changes track delivered content, not the server port, and alone do not require migration.
 - **Migration:** use `null` unless the measurement environment, policy, case, method, basis or protocol changes, a covered scenario moves scopes or a study shrinks. For a change, approve `{from_policy, to_policy, reason, reviewer, expires, retired}` with the previous and current policy hashes. List exactly the removed rule IDs in `retired` (`[]` if none), each with a `retire` decision in feedback.

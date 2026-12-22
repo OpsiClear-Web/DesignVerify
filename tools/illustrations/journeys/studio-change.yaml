@@ -15,7 +15,7 @@ steps:
         </div>
         <div class="ui-panel ui-stack">
           <div class="ui-row"><span>Loop start</span><b>00:40</b></div>
-          <span>Drag the start marker or tap below.</span>
+          <span>Drag the start marker or tap Start 2&nbsp;s later.</span>
           <span class="ui-action">Start 2&nbsp;s later</span>
         </div>
       </div>

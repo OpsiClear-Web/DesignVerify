@@ -447,7 +447,3 @@ class GovernanceTests(unittest.TestCase):
         self.approval["disposals"] = {"5" * 64: dict(self.deletion, disposed_at="2026-01-01T23:59:59Z")}
         with self.assertRaisesRegex(ValueError, "predates baseline"):
             self.decide(self.old)
-
-
-if __name__ == "__main__":
-    unittest.main()

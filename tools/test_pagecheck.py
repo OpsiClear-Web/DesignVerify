@@ -1,11 +1,34 @@
+import asyncio
+from copy import deepcopy
+from functools import lru_cache
 import importlib.util
 import json
+import os
 from pathlib import Path
+from random import Random
+import re
+import socket
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
+from threading import Event, Thread
+from time import monotonic, sleep
 import unittest
+from unittest.mock import patch
 from urllib.parse import urljoin
 
+import chrome
+import ledger
 import pagecheck
+
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGETS = {"pointer_min": 24, "touch_min": 44}
+
+
+def page(css, body, head='<title>Sample</title>'):
+    return ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width">\n' + head + "\n<style>\nhtml {background:#fff} "
+            "body {margin:16px; font:16px/24px Arial; color:#222}\n" + css + "\n</style>\n</head>\n<body>\n" + body + "\n</body>\n</html>\n")
 
 
 class LocalPage(unittest.TestCase):
@@ -50,6 +73,22 @@ class PageSourceTests(LocalPage):
         with self.assertRaises(ValueError):
             read(urljoin(home, "link.css"), "text/css", 1024)
 
+    def test_a_site_root_contains_the_page_and_every_resource(self):
+        self.page.write_text("<!doctype html>", encoding="utf-8")
+        (self.root / "private.css").write_text("p{color:red}", encoding="utf-8")
+        (self.site / "app.css").write_text("p{color:red}", encoding="utf-8")
+        home, _, read = pagecheck._source(str(self.page), str(self.site))
+        self.assertTrue(read(urljoin(home, "/app.css"), "text/css", 1024))
+        for url in ("/../private.css", "/%2e%2e/private.css", "/..%5cprivate.css", "/%2fprivate.css", "/sample.html"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                read(urljoin(home, url), "text/css", 1024)
+        other = self.root / "private"
+        other.mkdir()
+        for target, root in ((str(self.page), str(other)), ("https://site.invalid/", str(self.site))):
+            with self.subTest(root=root), self.assertRaises(ValueError) as failed:
+                pagecheck._source(target, root)
+            self.assertNotIn("private", str(failed.exception))
+
     def test_output_requires_an_unused_name_in_an_existing_local_directory(self):
         output = self.site / "private.JSON"
         self.assertEqual(pagecheck.local_path(output, (".json",), new=True), output)
@@ -70,6 +109,14 @@ class PageSourceTests(LocalPage):
         with self.assertRaises(ValueError):
             pagecheck.local_path(link / "output.html", (".html",), new=True)
 
+    def test_only_a_public_address_gets_a_connection(self):
+        for address in ("fec0::1", "fd00::1", "fe80::1", "::1", "::ffff:8.8.8.8", "10.0.0.1", "169.254.1.1", "224.0.0.1"):
+            family = socket.AF_INET6 if ":" in address else socket.AF_INET
+            answers = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443)),
+                       (family, socket.SOCK_STREAM, 6, "", (address, 443))]
+            with self.subTest(address), patch("socket.getaddrinfo", return_value=answers), self.assertRaises(ValueError):
+                pagecheck._endpoint("site.invalid")
+
     def test_cross_origin_styles_are_rejected_before_dns(self):
         read = pagecheck._remote(pagecheck._https("https://site.invalid/page"))
         for url in ("https://other.invalid/theme.css", "http://site.invalid/theme.css",
@@ -78,12 +125,317 @@ class PageSourceTests(LocalPage):
                 read(url, "text/css", 1024)
 
 
+@unittest.skipUnless(os.name == "nt", "Only Windows is slow to remove an ended Chrome")
+class TurnTests(unittest.TestCase):
+    def test_checks_wait_for_a_place_and_say_so_when_there_is_none(self):
+        name, full, done = f"designverify-test-{os.getpid()}", Event(), Event()
+
+        def check():
+            chrome.wait_for_turn(5, name)
+            if places.append(1) or len(places) == 4:
+                full.set()
+            done.wait()
+
+        places, checks = [], [Thread(target=check) for _ in range(4)]
+        for one in checks:
+            one.start()
+        self.assertTrue(full.wait(5))
+        with self.assertRaisesRegex(ValueError, "already running here"):
+            chrome.wait_for_turn(0.1, name)
+        # A check that ends in any way at all gives up its place.
+        done.set()
+        chrome.wait_for_turn(5, name)
+        for one in checks:
+            one.join()
+
+
+class RecheckTests(unittest.TestCase):
+    """findings.js judges in Chrome. Python has to notice any answer that its samples don't support."""
+    def setUp(self):
+        run = dict(x=0, y=0, w=50, h=20, background=["#ffffff"], text_px=16, weight=400)
+        box = dict(x=0, y=0, h=20, hit=True, square=None, sentence=False)
+        screen = dict(runs=[run | dict(id="faint", foreground="#777777"), run | dict(id="dot", foreground="#999999", review="symbol"),
+                            run | dict(id="clear", foreground="#767676")],
+                      targets=[box | dict(where="small", w=20), box | dict(where="wide", w=24, h=24)], missing=[],
+                      page=dict(language=False, title=True))
+        self.samples = dict(light=[screen], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
+
+        def ratio(colour):
+            return pagecheck.policy.contrast(colour, "#ffffff")
+
+        self.report = dict(
+            findings=[dict(status="FAIL", rule="color-contrast", where="faint", scheme="light", ratio=ratio("#777777")),
+                      dict(status="REVIEW", rule="color-contrast", where="dot", scheme="light", ratio=ratio("#999999")),
+                      dict(status="REVIEW", rule="state-target-size", where="small", w=20, h=20),
+                      dict(status="FAIL", rule="type-language", where="html")],
+            observations=dict(targets=[], text_runs=[dict(where=run["id"], scheme="light", ratio=ratio(run["foreground"]))
+                                                     for run in screen["runs"]]))
+
+    def recheck(self, report):
+        pagecheck._recheck(self.samples, report, pagecheck.limits(TARGETS))
+
+    def test_the_right_answer_passes(self):
+        self.recheck(self.report)
+        # Without one of its stylesheets, nothing certain can be said about the page's colours.
+        self.samples["light"][0]["missing"] = [["document", "styles"]]
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            self.recheck(self.report)
+        findings = self.report["findings"]
+        findings[0]["status"] = "REVIEW"
+        del findings[2]
+        self.recheck(self.report)
+
+    def test_any_other_answer_stops_the_report(self):
+        wrong = {
+            "a lost failure": lambda found, runs: found.pop(0),
+            "a failure made a review": lambda found, runs: found[0].update(status="REVIEW"),
+            "a review made a failure": lambda found, runs: found[1].update(status="FAIL"),
+            "a failure that isn't one": lambda found, runs: found.append(found[0] | dict(where="clear")),
+            "the wrong place": lambda found, runs: found[0].update(where="clear"),
+            "a small control passed over": lambda found, runs: found.pop(2),
+            "a missing language passed over": lambda found, runs: found.pop(3),
+            "a missing title made up": lambda found, runs: found.append(dict(status="FAIL", rule="state-orientation", where="document")),
+            "a ratio rounded up": lambda found, runs: runs[0].update(ratio=4.5),
+            "a lost sample": lambda found, runs: runs.pop(2),
+        }
+        for name, change in wrong.items():
+            with self.subTest(name):
+                report = deepcopy(self.report)
+                change(report["findings"], report["observations"]["text_runs"])
+                with self.assertRaisesRegex(ValueError, "disagree"):
+                    self.recheck(report)
+
+
+# Hidden in a way that a sampler could take for a note for screen readers. The text is there to read.
+FAINT = "color:#ccc"
+SHOWN = {
+    "clip without a position": ("", f'<p style="clip:rect(0 0 0 0);{FAINT}">private</p>'),
+    "a closed box around positioned text": ("", f'<div style="height:0;overflow:hidden"><p style="position:absolute;{FAINT}">private</p></div>'),
+    "opacity on an element without a box": ("", f'<div style="display:contents;opacity:0"><p style="{FAINT}">private</p></div>'),
+    "a field named after its parent": ("", '<output form="f" name="parentElement" style="position:absolute;width:1px;height:1px;'
+                                          f'overflow:hidden"></output><form id="f"><p style="{FAINT}">private</p></form>'),
+    "fields named after the sampler's own calls": ("", '<form name="fonts"></form><form name="title"></form><img name="body"><form>'
+                                                   + "".join(f'<input name="{name}">' for name in (
+                                                       "children", "childNodes", "closest", "getBoundingClientRect", "matches", "nodeType"))
+                                                   + f'<p style="{FAINT}">private</p></form>'),
+}
+UNREAD = {
+    "a margin around a closed box": ("p {width:1px;height:1px;overflow:clip;overflow-clip-margin:300px;white-space:nowrap}", "<p>private</p>"),
+    "a box closed in one direction": ("p {height:1px;overflow:clip visible}", "<p>private</p>"),
+    "words before an element without a size": ("p {height:0;margin:0} p::before {content:'private'}", "<p></p>"),
+    "words before an element off the page": ("p {position:absolute;left:-900px} p::before {content:'private';position:fixed;left:20px;top:90px}", "<p></p>"),
+    "a closed shadow root": ("", '<div><template shadowrootmode="closed"><p>private</p></template></div>'),
+    "words in a list marker": ("li {list-style-type:'private '}", "<ul><li></li></ul>"),
+    "a marker with its own content": ("li::marker {content:'private '}", "<ul><li></li></ul>"),
+    "a familiar marker with new words": ("@counter-style lower-roman {system:cyclic; symbols:'private'} li {list-style-type:lower-roman}",
+                                         "<ol><li></li></ol>"),
+}
+UNSEEN = {
+    "a note for screen readers": ("p {position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}", "<p>private</p>"),
+    "text off the page": ("p {position:absolute;left:-900px}", "<p>private</p>"),
+    "a closed menu": ("", "<div hidden><p>private</p></div>"),
+    "a closed answer": ("", "<details><summary></summary>private</details>"),
+    "a disabled button": ("", "<button disabled>private</button>"),
+    "a disabled field": ("", "<textarea disabled>private</textarea>"),
+}
+
+# What may change the colours behind or in front of text, with the reason given. Guessing past one could report a
+# colour that nobody sees.
+UNSURE = {
+    "opacity": ("p {opacity:.9}", "composited"),
+    "a filter": ("body {filter:grayscale(1)}", "composited"),
+    "a filter on what is behind": ("p {backdrop-filter:blur(2px)}", "composited"),
+    "a blend mode": ("p {mix-blend-mode:multiply}", "composited"),
+    "a mask": ("p {mask-image:linear-gradient(#000,#0000)}", "composited"),
+    "a clip path": ("p {clip-path:inset(0)}", "composited"),
+    "a turn": ("p {transform:rotate(1deg)}", "composited"),
+    "an animation": ("p {animation:fade 9s}", "composited"),
+    "text sent behind its own card": ("body {background:#fff;border:1px solid} p {position:relative;z-index:-1}", "covered"),
+    "an inner shadow on its own box": ("p {background:#fff;box-shadow:inset 0 0 40px #000}", "composited"),
+    "a first line of its own": ("p::first-line {color:#ccc}", "first-line"),
+    "a first letter of its own": ("p::first-letter {background:#222}", "first-letter"),
+    "a gradient": ("p {background:linear-gradient(#fff,#222)}", "non-flat"),
+    "a picture behind the text": ("p {background:url(paper.png) no-repeat 0 0 / 40px}", "non-flat"),
+    "a repeated picture": ("p {background:url(paper.png) 100% 0 / 12px}", "non-flat"),
+    "a background only behind the letters": ("p {background:#222;background-clip:text}", "non-flat"),
+    "a text shadow": ("p {text-shadow:0 0 2px #fff}", "text style"),
+    "a fill of its own": ("p {-webkit-text-fill-color:#ccc}", "text style"),
+    "an outline around letters": ("p {-webkit-text-stroke:1px #ccc}", "text style"),
+    "text past its own background": ("p {width:20px;background:#eee;white-space:nowrap}", "outside its box"),
+    "a painted box from ::before": ("p {position:relative} p::before {content:'';position:absolute;inset:0;background:#222}", "generated"),
+    "words from ::after on top": ("p::after {content:'NEW';position:absolute;left:16px}", "generated"),
+    "words from ::after over the text": ("p {position:relative} p::after {content:'NEW';position:absolute;left:0}", "generated"),
+    "words from ::before pulled back": ("p::before {content:'NEW';margin-right:-40px}", "generated"),
+    "a border picture": ("p {position:relative} p::before {content:'';position:absolute;inset:0;"
+                         "border:20px solid transparent;border-image:linear-gradient(#000,#000) 1}", "generated"),
+}
+# None of these can, so the text is measured: its colour and what is behind it.
+SURE = {
+    "a colour in oklch()": ("p {color:oklch(0.5 0 0);background:oklch(1 0 0)}", ("#636363", ["#ffffff"])),
+    "a colour in lab() that is half clear": ("p {color:lab(0 0 0 / .5)}", ("#00000080", ["#ffffff"])),
+    "a colour in color()": ("p {color:color(srgb .2 .2 .2)}", ("#333333", ["#ffffff"])),
+    "an inner shadow behind an opaque card": ("body {box-shadow:inset 0 0 40px #000} p {background:#eee}", ("#222222", ["#eeeeee"])),
+    "a thin inner edge": ("p {padding:9px;background:#eee;box-shadow:inset 0 0 0 1px #222, inset 0 0 40px #0000}", ("#222222", ["#eeeeee"])),
+    "a colour that stops at the border": ("p {padding:9px;border:2px solid;background:#eee padding-box}", ("#222222", ["#eeeeee"])),
+    "a box that has only moved": ("p {transform:translateX(9px);translate:0 9px}", ("#222222", ["#ffffff"])),
+    "text that the pointer passes through": ("body {pointer-events:none}", ("#222222", ["#ffffff"])),
+    "an icon beside the text": ("p {padding-right:20px;background:url(icon.svg) no-repeat 100% 50% / 12px}", ("#222222", ["#ffffff"])),
+    "a line from ::after under the text": ("p {position:relative;padding:9px} p::after {content:'';position:absolute;left:0;bottom:0;"
+                                           "width:100%;height:2px;background:#222}", ("#222222", ["#ffffff"])),
+    "a badge from ::after beside the text": ("p {position:relative} p::after {content:'NEW';position:absolute;right:0}", ("#222222", ["#ffffff"])),
+    "an arrow from ::after beside the text": ("p {position:relative;padding-right:30px} p::after {content:'';position:absolute;right:9px;top:8px;"
+                                             "width:8px;height:8px;border:solid;border-width:2px 2px 0 0;transform:rotate(45deg)}", ("#222222", ["#ffffff"])),
+    "a frame from ::after around the text": ("p {position:relative;padding:9px} p::after {content:'';position:absolute;inset:0;border:1px solid;"
+                                             "box-shadow:0 0 #0000}", ("#222222", ["#ffffff"])),
+    "::before that only clears a float": ("p::before, p::after {content:' ';display:table}", ("#222222", ["#ffffff"])),
+    "words from ::before in their own place": ("p::before {content:'New: ';color:#ccc}", ("#222222", ["#ffffff"])),
+    "a fixed bar over a painted box": ("p {position:fixed;top:0;left:0;right:0;background:#eee} body::after {content:none} "
+                                       "div {position:absolute;inset:0 0 auto;height:90px;background:#222}", ("#222222", ["#eeeeee"])),
+}
+# `check` never loads a photo. One without a size of its own then takes no room, but in use this text can lie on it.
+ON_A_PHOTO = {
+    "text placed by itself": "div {position:relative} p {position:absolute;top:40px}",
+    "text in the same cell": "div {display:grid} div > * {grid-area:1/1}",
+    "text across the same cells": "div {display:grid} img {grid-area:1/1/3/3} p {grid-row:2;grid-column:1/-1}",
+    "text pulled up": "p {margin-top:-40px}",
+    "text moved up": "p {position:relative;top:-40px}",
+    "text shifted up": "p {transform:translateY(-40px)}",
+    "text in a fixed bar": "p {position:fixed;top:0}",
+    "a photo behind": "div {position:relative} img {position:absolute;top:0;left:0}",
+    "a photo that pulls the text up": "img {display:block;margin-bottom:-40px}",
+    "a photo with only a height": "div {position:relative} img {width:auto;height:90px} p {position:absolute;left:0}",
+}
+# Here it can't, so the text is measured.
+BESIDE_A_PHOTO = {
+    "text below": "",
+    "text around it": "img {float:left;width:auto}",
+    "text in a cell of its own": "div {display:grid} img {grid-area:1/1} p {grid-area:2/1}",
+    "text in an area of its own": "div {display:grid;grid-template:'photo' 'words'} img {grid-area:photo} p {grid-area:words}",
+    "text on a card of its own": "div {position:relative} p {position:absolute;background:#fff}",
+    "text placed in a box of its own": "p {position:relative;height:30px} b {position:absolute;top:0;left:0}",
+    "a photo pulled up a little": "img {display:block;margin-bottom:-3px} p {padding-top:3px}",
+    "a hidden photo": "div {position:relative} img {display:none} p {position:absolute}",
+}
+# A low ratio that may still be fine, so it can't be a FAIL. No evidence could clear one.
+DOUBTFUL = {
+    "the label around a disabled field": ("<label style='{}'>Name <input disabled></label>", "label of a disabled field"),
+    "the label of a disabled field": ("<label for=a style='{}'>Name</label><input id=a disabled>", "label of a disabled field"),
+    "text that names a disabled field": ("<span id=n style='{}'>Name</span><input aria-labelledby=n disabled>", "label of a disabled field"),
+    "decoration": ("<p aria-hidden=true style='{}'>01</p>", "hidden from assistive technology"),
+    "the name of an icon": ("<span style=\"{};font-family:'Material Icons'\">delete</span>", "possible symbol"),
+    "text for people without scripts": ("<noscript><p style='{}'>Turn on scripts</p></noscript>", "without scripts"),
+    "a page without its stylesheet": ("<link rel=stylesheet href=gone.css><p style='{}'>Text</p>", "stylesheet is missing"),
+    "a stylesheet on another host": ("<link rel=stylesheet href=https://example.org/a.css><p style='{}'>Text</p>", "stylesheet is missing"),
+    "a stylesheet that another host adds": ("<style>@import 'https://example.org/a.css'</style><p style='{}'>Text</p>", "stylesheet is missing"),
+}
+
+
+# The command line and the Audit page run one engine, so they must agree on each of these.
+PAGES = {
+    "the page with faults": re.search(r"const SAMPLE = `(.*?)`;", (ROOT / "examples/audit.js").read_text(encoding="utf-8"), re.S)[1],
+    "faint text": page(".a {color:#777} .b {color:#999;font-size:24px} .c {font-size:18.66px;font-weight:700;color:#8a8a8a}",
+                       '<p class="a">Below</p><p class="b">Large</p><p class="c">Nearly large</p><p style="color:#00000080">Tint</p>'),
+    "gradients and effects": page("""
+        .a {background:linear-gradient(#fff,#ccc)} .b {background:url(paper.png)} .c {opacity:.5} .d::before {content:"New "}
+        .e {filter:blur(0)} .f {text-shadow:0 1px red} .g {transform:translateZ(0)} .h {animation:spin 1s} .i::after {content:counter(n)}
+        .j {mask-image:url(mask.svg)} .k {clip-path:path("M0 0h9v9z")}""", "".join(f'<p class="{name}">Text</p>' for name in "abcdefghijk")),
+    "glyphs": page("", '<p><b style="color:#3a3">●</b> On</p><p><b style="color:#bbb">✕</b> Off</p><p style="color:#999">Read <a href="#">this</a>.</p>'
+                       '<button style="border:0;background:#fff;color:#999;width:48px;height:48px">X</button>'),
+    "native and authored buttons": page("button {width:99px;height:40px} .own {color:#999;background:#fff;border:1px solid} .square {border-radius:0}",
+                                        '<button>Native</button><button class="own">Own</button><button class="square">Square</button>'
+                                        "<button disabled>Off</button>"),
+    "links in sentences": page("nav a {margin-right:8px}", '<nav><a href="#">Guide</a><a href="#">Prices</a></nav>'
+                               '<p>Read the <a href="#">long guide</a> before you <a href="#">start</a>.</p>'),
+    "cut-off text and a wide box": page(".cut {white-space:nowrap;overflow:hidden} .wide {min-width:900px}",
+                                        '<div class="cut">' + "word " * 30 + '</div><div class="wide">Wide</div>'),
+    "a long page": page("", '<p>Top</p><script type="text/plain"></script><div style="height:3000px"></div><p style="color:#999">Low</p>'
+                            '<div style="height:9000px"></div><p>Lost</p>'),
+    "a dark scheme": page(":root {color-scheme:light dark} .b {color:light-dark(#222,#444)} "
+                          "@media (prefers-color-scheme:dark) {html {background:#000} body {color:#333}}",
+                          '<p>Text</p><p class="b">Switch</p><button>Native</button>'),
+    "no language or title": "<!doctype html><style>html {background:#fff}</style><p>Text</p>",
+    "scripts": "<!doctype html><style>html {background:#fff}</style><p>Text</p><script>document.title = 'x'</script><p>After</p>",
+    "a page that phones shrink and can't zoom": page("", "<p>Text</p>", '<title>T</title><meta name="viewport" content="width=1024, user-scalable=no">'),
+    "nothing that can be measured": page("body {background:linear-gradient(#fff,#ccc)}", '<p>Text</p><p>More</p><input><a href="#">Go</a>'),
+    "hidden focus stops": page(".away {position:absolute;left:-900px} .note {position:absolute;width:1px;height:1px;overflow:hidden}",
+                               '<p>Text</p><div class="away"><a href="#">Menu</a></div><a class="note" href="#">Skip</a>'
+                               '<a class="note" href="#" tabindex="-1">Not a stop</a><p hidden>Hidden</p>'
+                               '<button aria-label="Close" style="width:200px;height:48px;background:#fff">Reset view</button>'),
+    "fields": page("", '<label>Name <input></label><label>Email <input type="email"></label><input type="checkbox">'
+                       "<select><option>One</option></select><textarea></textarea><input type=submit><input disabled>"),
+    "glass over a picture, and a dark scheme": page(
+        ":root {color-scheme:light dark} body {margin:0} .bar {position:sticky;top:0;background:#ffffff66;backdrop-filter:blur(8px)} "
+        ".photo {height:900px;background:url(sea.jpg)} @media (prefers-color-scheme:dark) {html {background:#000} body {color:#ddd}}",
+        '<div class="bar">Next train</div><div class="photo"></div><p>Text</p>'),
+    "soft cards": page("html, .card {background:#e0e0e0} .card {width:200px;margin:40px;padding:20px;box-shadow:9px 9px 16px #bebebe,-9px -9px 16px #fff}",
+                       '<div class="card">One</div><div class="card">Two</div><p>🚀 <span style="opacity:.5">Text</span></p>'),
+    "a label off centre": page("button {width:220px;height:44px;border:0;background:#eee;font:16px/20px Arial;padding:0 0 16px}",
+                               "<button>Set baseline</button>"),
+    "text that may be exempt": page("", "".join(body.format("color:#bbb") for body, why in DOUBTFUL.values() if "stylesheet" not in why)),
+    "colours in other spaces": page("", "".join(f"<p style='{css[3:-1]}'>Text</p>" for css, _ in SURE.values() if "(" in css and "::" not in css)),
+    "a panel that scrolls": page(".panel {height:60px;overflow:auto} button {width:14px;height:14px;padding:0}",
+                                 '<div class="panel"><p>Top</p><div style="height:2000px"></div><button aria-label="Delete">x</button></div>'),
+    "a row pushed off the side": page("main {overflow-x:hidden} .row {display:grid;grid-template-columns:repeat(3,400px)}",
+                                      '<main><div class="row"><b>Name</b><b>Dose</b><button>Approve</button></div></main>'),
+} | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
+    # The Audit page renames such fields, and drops @counter-style and says so.
+    "fields named after the sampler's own calls", "a familiar marker with new words")}
+# The Audit page's copy of a page drops `autocomplete`, so it says that this isn't checked.
+ONLY_ON_THE_COMMAND_LINE = {"state-forms"}
+# The usual visitor, and one with a phone and every setting that could change an answer.
+VISITORS = (dict(viewport=dict(width=1366, height=768)),
+            dict(viewport=dict(width=390, height=844), device_scale_factor=3, has_touch=True, is_mobile=True,
+                 color_scheme="dark", reduced_motion="reduce", contrast="more"))
+AUDIT = """async html => {
+    document.querySelector('#frame')?.remove();
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    frame.id = 'frame';
+    frame.style.cssText = 'position:absolute;top:0;left:0;width:1280px;height:800px;border:0';
+    const {report} = await AuditFrame.inspect(frame, html), {below, review, missed, facts, counts} = AuditFindings.group(report);
+    return {findings: report.findings, counts: report.counts, looks: report.looks, shown: {below, review, missed, facts, counts}};
+}"""
+
+
+@lru_cache
+def shared_chrome():
+    """One Chrome for every page here. It ends with this process at the latest."""
+    from playwright.async_api import async_playwright
+
+    unittest.addModuleCleanup(chrome.tie_children())
+    loop = asyncio.new_event_loop()
+    playwright = loop.run_until_complete(async_playwright().start())
+    browser = loop.run_until_complete(chrome.launch(playwright))
+    unittest.addModuleCleanup(lambda: (loop.run_until_complete(playwright.stop()), loop.close()))
+    return loop.run_until_complete, browser
+
+
 @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome for browser checks")
 class PageObservationTests(LocalPage):
-    def check(self, html, *, touch=False, decompose=False):
-        self.page.write_text("<!doctype html>" + html, encoding="utf-8")
-        return pagecheck.inspect_page(self.page, {"targets": {"pointer_min": 24, "touch_min": 44}},
-                                      touch=touch, decompose=decompose)
+    def setUp(self):
+        super().setUp()
+        self.wait, self.browser = shared_chrome()
+
+    def check(self, html, *, head='<html lang="en"><title>Sample</title><meta name=viewport content="width=device-width">', touch=False, decompose=False, root=None, looks=()):
+        """Do what inspect_page does, except that Chrome is already open."""
+        self.page.write_text(html if html.startswith("<!doctype") else "<!doctype html>" + head + html, encoding="utf-8")
+        kept = list(self.browser.contexts)
+        try:
+            report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page), root),
+                                                  pagecheck.limits(TARGETS, touch=touch), touch=touch, decompose=decompose,
+                                                  looks=looks))
+            # Only the names quote the page. The command line prints them, and leaves them out of its JSON.
+            self.names = report.pop("names")
+            return report
+        finally:
+            for context in self.browser.contexts:
+                if context not in kept:
+                    self.wait(context.close())
+
+    def found(self, report, rule, *statuses):
+        return [row for row in report["findings"] if row["rule"] == rule and (not statuses or row["status"] in statuses)]
+
+    def rows(self, report, rule, *statuses):
+        return [row["observed"] for row in self.found(report, rule, *statuses)]
 
     def test_visible_contrast_survives_unknown_paint_and_independent_reviews(self):
         (self.site / "type.css").write_text("""
@@ -189,14 +541,63 @@ class PageObservationTests(LocalPage):
         self.assertEqual(report["counts"]["targets"], 5)
         self.assertNotIn("private", json.dumps(report, allow_nan=False))
 
-    def test_observations_share_the_capture_limit_even_for_symbols(self):
+    def test_single_line_button_captions_are_reviewed_against_their_scrolled_target(self):
         report = self.check("""
-            <style>html {background:white} body {display:grid;grid-template-columns:repeat(20,40px)}
-            a {line-height:32px;text-align:center}</style>
-            """ + '<a href="?private">&gt;</a>' * 130)
-        observations = report["observations"]
-        self.assertEqual(len(observations["text_runs"]) + len(observations["targets"]), 256)
-        self.assertTrue(any(r["status"] == "UNKNOWN" and "limit" in r["observed"] for r in report["findings"]))
+            <style>html {background:white} body {margin:0}
+            button,[role=button] {display:flex; align-items:center; justify-content:center;
+                box-sizing:border-box; width:220px; height:44px; border:0; padding:0; font:16px/20px Arial}
+            .high {padding-bottom:16px} .low {padding-top:16px}
+            .clip {height:16px; overflow:hidden; font:28px/32px Arial}
+            .edge {height:24px; overflow:hidden} .edge span {position:relative; top:15px}</style>
+            <div style="height:780px"></div>
+            <button class="high">Set baseline A</button>
+            <div role="button" class="low"><span style="pointer-events:none">Set candidate B</span></div>
+            <button><span>Compare</span></button>
+            <div role="button" class="clip">private</div>
+            <button class="edge"><span>Issues</span></button>
+            """)
+        high, low, centred, clipped, edge = report["observations"]["targets"]
+        reviews = [r for r in report["findings"] if r["rule"] == "type-optical-centre"]
+        self.assertEqual([(r["where"], r["status"]) for r in reviews],
+                         [(t["where"], "REVIEW") for t in (high, low, clipped, edge)])
+        self.assertGreater(high["label_alignment"]["offset_px"], 5)
+        self.assertLess(low["label_alignment"]["offset_px"], -5)
+        self.assertEqual(centred["label_alignment"]["status"], "within")
+        self.assertFalse(clipped["label_alignment"]["contained"])
+        self.assertFalse(edge["label_alignment"]["contained"])
+        for target in (high, low, centred, clipped, edge):
+            box = target["label_bounds"]
+            self.assertGreater(box["y"], 770)
+            self.assertAlmostEqual(target["label_alignment"]["offset_px"],
+                                   target["y"] + target["h"] / 2 - box["y"] - box["h"] / 2)
+        self.assertNotIn("private", json.dumps(report, allow_nan=False))
+
+    def test_complex_or_ambiguous_button_contents_have_no_alignment_measurement(self):
+        report = self.check("""
+            <style>html {background:white}
+            button,[role=button] {display:flex; align-items:flex-start; width:140px; height:54px;
+                border:0; padding:0; font:16px/18px Arial}
+            .icon::before {content:"+"}</style>
+            <button>X</button><button>&#x2713;</button>
+            <button class="icon">Next</button><button><svg width="12" height="12"></svg>Next</button>
+            <div role="button"><span>Heading</span><span>Detail</span></div>
+            <button>First<br>Second</button><button>More than one line of button text</button>
+            <div style="transform:translateY(1px)"><button>Moved</button></div>
+            <button><span style="writing-mode:vertical-rl">Side</span></button>
+            <button><span style="opacity:0">Invisible</span></button>
+            """)
+        targets = report["observations"]["targets"]
+        self.assertEqual(len(targets), 10)
+        self.assertTrue(all("label_bounds" not in target for target in targets))
+        self.assertEqual(self.rows(report, "type-optical-centre"), [])
+
+    def test_past_the_limit_on_one_screen_the_rest_is_still_counted(self):
+        report = self.check(page("body {margin:0;font:5px/5px Arial} a {display:inline-block;width:20px}",
+                                 "<span>i</span> " * 5000 + '<a href="?private">x</a>' * 50))
+        counts = report["counts"]
+        self.assertEqual(counts["text_runs"] + counts["targets"], 4096)
+        self.assertEqual((counts["text_runs"] + counts["text_unmeasured"], counts["targets"] + counts["targets_unmeasured"]), (5050, 50))
+        self.assertTrue(any("too much on one screen" in row["observed"] for row in report["findings"]))
         self.assertNotIn("private", json.dumps(report))
 
     def test_decompose_captures_the_wide_render_and_keeps_source_findings(self):
@@ -288,8 +689,414 @@ class PageObservationTests(LocalPage):
             <div style="position:absolute;left:20px;top:200px;width:48px;height:48px"></div>
             <script>document.body.replaceChildren()</script>
             """)
-        self.assertEqual(report["counts"]["FAIL"], 1)
+        self.assertEqual(report["counts"]["FAIL"], 0)
+        self.assertRegex(" ".join(self.rows(report, "color-contrast", "REVIEW")), "^1.61:1; a stylesheet is missing")
         unknown = [r for r in report["findings"] if r["status"] == "UNKNOWN"]
         self.assertTrue(any(r["rule"] == "state-target-size" for r in unknown))
         self.assertTrue(any("resource" in r["observed"] for r in unknown))
         self.assertNotIn("private", json.dumps(report))
+
+    def test_text_below_the_first_screen_is_measured_or_reported(self):
+        style = "<style>html {background:white} p {margin:0;color:#999}</style>"
+        report = self.check(style + '<div style="height:3000px"></div><p>Low</p>')
+        self.assertEqual(self.rows(report, "color-contrast", "FAIL"), ["2.85:1"])
+        self.assertEqual(report["counts"]["text_unmeasured"], 0)
+        self.assertGreater(report["observations"]["text_runs"][0]["y"], 2900)
+        report = self.check(style + '<div style="height:40000px"></div><p>Low</p>')
+        self.assertEqual(report["counts"]["text_unmeasured"], 1)
+        self.assertEqual(report["counts"]["text_runs"], 0)
+        self.assertTrue(any("longer" in row for row in self.rows(report, "color-contrast", "UNKNOWN")))
+
+    def test_a_control_on_the_edge_of_a_screen_is_whole_on_the_next_or_was_on_the_last(self):
+        report = self.check(page("body {height:3000px} a {position:absolute;left:9px;width:40px;height:40px}",
+                                 "".join(f'<a href="#" style="top:{top}px">A</a>' for top in (680, 780, 2960))))
+        self.assertEqual([target["hit"] for target in report["observations"]["targets"]], [True] * 3)
+
+    def test_a_page_that_its_reader_cannot_scroll_is_not_scrolled(self):
+        report = self.check(page("html {overflow:hidden}", '<p>Top</p><div style="height:3000px"></div><p>Low</p>'))
+        self.assertEqual((report["counts"]["text_runs"], report["counts"]["text_unmeasured"]), (1, 1))
+        self.assertIn("1 text run outside the sampled screens", self.rows(report, "color-contrast", "UNKNOWN"))
+
+    def test_a_missing_font_leaves_the_centring_of_labels_open(self):
+        button = "button {width:200px;height:44px;border:0;background:#eee;font:16px/20px Late, Arial;padding:0 0 16px}"
+        late = "@font-face {font-family:Late;src:url(gone.woff2)}"
+        self.assertEqual(len(self.rows(self.check(page(button, "<button>Next</button>")), "type-optical-centre")), 1)
+        report = self.check(page(late + button, "<button>Next</button>"))
+        self.assertEqual(self.rows(report, "type-optical-centre"), [])
+        self.assertTrue(any("fonts not settled" in row for row in self.rows(report, "color-contrast", "UNKNOWN")))
+
+    def test_only_painted_overlaps_make_a_text_sample_unknown(self):
+        page = """<style>html {background:white} body {margin:0} p {margin:40px;color:#999;position:relative}
+            div {position:absolute;inset:0;pointer-events:none;%s}</style><p>One</p><p>Two</p><p>Three</p><div></div>"""
+        self.assertEqual(len(self.rows(self.check(page % ""), "color-contrast", "FAIL")), 3)
+        report = self.check(page % "background:#0008")
+        self.assertEqual(report["counts"]["text_runs"], 0)
+        unknown, = self.rows(report, "color-contrast", "UNKNOWN")
+        self.assertIn("3 text run", unknown)
+        # Words over words hide each other. Lines that only touch don't.
+        words = "<style>html {background:white} p {margin:0;font:20px/%s Arial} p + p {margin-top:%s}</style><p>One</p><p>Two</p>"
+        self.assertEqual(self.check(words % ("18px", "0"))["counts"]["text_runs"], 2)
+        self.assertEqual(self.check(words % ("18px", "-16px"))["counts"]["text_runs"], 0)
+
+    def test_a_missing_stylesheet_leaves_target_sizes_unknown(self):
+        report = self.check('<link rel="stylesheet" href="gone.css"><style>html {background:white}</style>'
+                            '<a href="#" style="display:block;width:10px;height:10px"></a>'
+                            '<button style="height:44px;padding-bottom:16px">Next</button>')
+        self.assertNotIn("label_bounds", report["observations"]["targets"][-1])
+        self.assertEqual(self.rows(report, "type-optical-centre"), [])
+        self.assertEqual(self.rows(report, "state-target-size", "REVIEW"), [])
+        self.assertEqual(len(self.rows(report, "state-target-size", "UNKNOWN")), 1)
+
+    def test_enlarged_hit_areas_and_links_in_sentences_are_not_small_boxes(self):
+        style = """<style>html {background:white;font:16px/20px Arial} a.box {position:relative;display:block;
+            width:20px;height:20px;margin:40px} .wide::before {content:"";position:absolute;inset:-14px}</style>"""
+        small = lambda html: self.rows(self.check(style + html, touch=True), "state-target-size")
+        self.assertEqual(small('<a class="box wide" href="#">A</a>'), [])
+        self.assertEqual(len(small('<a class="box" href="#">A</a>')), 1)
+        # A click on its label reaches a field too.
+        self.assertEqual(small('<label style="display:block;width:60px;padding:20px"><input type="checkbox"></label>'), [])
+        self.assertEqual(len(small('<p style="padding:20px"><input type="checkbox"></p>')), 1)
+        sentence, = small('<p>Read the <a href="#">long guide</a> before you start.</p>')
+        self.assertIn("sentence", sentence)
+        menu, = small('<p><a href="#">Guide</a> or prices</p>')
+        self.assertNotIn("sentence", menu)
+
+    def test_the_dark_scheme_is_measured_when_the_page_has_one(self):
+        style = "<style>html {background:white;color:black} %s</style><p>Text</p>"
+        dark = "@media (prefers-color-scheme:dark) {html {background:black;color:#222}}"
+        report = self.check(style % dark)
+        failed, = self.rows(report, "color-contrast", "FAIL")
+        self.assertIn("dark", failed)
+        self.assertEqual([run["scheme"] for run in report["observations"]["text_runs"]], ["light", "dark"])
+        self.assertEqual(self.check(style % "")["findings"], [])
+        # Text that looks the same in both schemes counts once.
+        same = self.check(page("p {background:#fff;color:#ccc} @media (prefers-color-scheme:dark) {html {background:#000}}", "<p>Text</p>"))
+        self.assertEqual(self.rows(same, "color-contrast", "FAIL"), ["1.61:1"])
+
+    def test_text_cut_off_at_the_narrow_width_is_reviewed_unless_it_scrolls(self):
+        # The outer box hides whatever sticks out. A row that scrolls inside it still shows everything.
+        row = page("section {overflow:hidden} div {white-space:nowrap;overflow-x:%s}", "<section><div>" + "word " * 40 + "</div></section>")
+        self.assertEqual(self.rows(self.check(row % "visible"), "type-user-scaling", "REVIEW"), ["1 text run cut off at 320 CSS px wide"])
+        self.assertEqual(self.rows(self.check(row % "auto"), "type-user-scaling"), [])
+
+    def test_content_that_leaves_the_narrow_screen_is_reviewed_unless_it_was_away_before(self):
+        row = ".row {display:grid;grid-template-columns:repeat(3,400px)}"
+        body = '<div class="row"><b>Name</b><b>Dose</b><button aria-label="Approve" style="width:48px;height:48px"></button></div>'
+        for name, css in {"the page hides it": "html {overflow-x:hidden}", "a box hides it": "body {overflow:hidden} html {overflow:auto}"}.items():
+            with self.subTest(name):
+                found, = self.found(self.check(page(row + css, body)), "type-user-scaling")
+                self.assertEqual((found["status"], found["observed"]), ("REVIEW", "2 items pushed out of reach at 320 CSS px wide"))
+        for name, css in {"a drawer that is closed at any width": "html {overflow-x:hidden} .row {position:absolute;left:1300px}",
+                          "a row that scrolls": ".row {overflow-x:auto}"}.items():
+            with self.subTest(name):
+                self.assertEqual(self.rows(self.check(page(row + css, body)), "type-user-scaling"), [])
+
+    def test_sideways_scrolling_names_what_causes_it(self):
+        for name, css, body, cause in (
+                ("a wide box", "div {width:600px}", "<p>Text</p><div><b>Wide</b></div>", ":nth-child(2)"),
+                ("a long word", "", "<p>Text</p><p>" + "a" * 90 + "</p>", ":nth-child(2)"),
+                ("a page that runs from right to left", "html {direction:rtl} div {width:600px}", "<p>Text</p><div><b>Wide</b></div>", ":nth-child(2)")):
+            with self.subTest(name):
+                found, = self.found(self.check(page(css, body)), "type-user-scaling")
+                self.assertRegex(found["observed"], "horizontal overflow")
+                self.assertEqual(found["places"], [f"html > :nth-child(2) > {cause}"])
+
+    def test_controls_that_were_never_in_view_are_counted_and_named(self):
+        report = self.check(PAGES["a panel that scrolls"])
+        self.assertEqual((report["counts"]["targets"], report["counts"]["targets_unmeasured"]), (0, 1))
+        found, = self.found(report, "state-target-size", "UNKNOWN")
+        self.assertEqual((found["observed"], found["places"]), ("1 control outside the sampled screens", ["html > :nth-child(2) > :nth-child(1) > :nth-child(3)"]))
+
+    def test_a_low_ratio_that_may_be_fine_is_reviewed_and_never_failed(self):
+        for name, (body, doubt) in DOUBTFUL.items():
+            with self.subTest(name):
+                low, clear = ([row for row in self.found(self.check(page("", body.format(f"color:{colour}"))), "color-contrast") if "ratio" in row]
+                              for colour in ("#bbb", "#222"))
+                self.assertEqual([row["status"] for row in low], ["REVIEW"])
+                self.assertRegex(low[0]["observed"], f"^1.92:1; .*{doubt}")
+                # The same text in a colour that is dark enough raises no question.
+                self.assertEqual(clear, [])
+
+    def test_text_is_measured_only_when_nothing_can_change_its_colours(self):
+        for name, (css, reason) in UNSURE.items():
+            with self.subTest(name):
+                report = self.check(page(css, "<p>Text</p>"))
+                self.assertEqual(report["counts"]["text_runs"], 0)
+                self.assertRegex(" ".join(self.rows(report, "color-contrast", "UNKNOWN")), reason)
+        for name, (css, (ink, paper)) in SURE.items():
+            with self.subTest(name):
+                run, = self.check(page(css, "<div></div><p>Text</p>"))["observations"]["text_runs"]
+                self.assertEqual((run["foreground"], run["background"][-1:]), (ink, paper))
+
+    def test_text_that_can_lie_on_a_photo_is_not_measured_without_it(self):
+        for size in "alt=''", "alt='People skiing'":
+            body = f"<div><img src=a.jpg {size}><p><b>Text</b></p></div>"
+            for name, css in (ON_A_PHOTO | BESIDE_A_PHOTO).items():
+                with self.subTest(name, size=size):
+                    report = self.check(page("body {width:600px;padding-top:60px} img {width:100%} p {margin:0} b {color:#ccc}" + css, body))
+                    low = self.rows(report, "color-contrast", "FAIL")
+                    if name in BESIDE_A_PHOTO:
+                        self.assertEqual(low, ["1.61:1"])
+                    else:
+                        self.assertEqual((low, report["counts"]["text_unmeasured"]), ([], 1))
+                        self.assertRegex(" ".join(self.rows(report, "color-contrast", "UNKNOWN")), "picture[^;]*; 1 text run not measured")
+
+    def test_only_what_shows_of_a_box_can_lie_over_text(self):
+        dark = "section {height:20px;overflow:%s} b {display:block;height:90px;background:#222} p {margin:0}"
+        body = "<section><b></b></section><p>Text</p>"
+        self.assertEqual(self.check(page(dark % "hidden", body))["counts"]["text_runs"], 1)
+        self.assertEqual(self.check(page(dark % "visible", body))["counts"]["text_runs"], 0)
+        # The box around a link on two lines covers text that the link itself doesn't touch.
+        link = page("a {background:#ccf}", "<p>One two three <a href='#'>four<br>five six</a> seven eight</p>")
+        self.assertEqual(self.check(link)["counts"]["text_runs"], 4)
+
+    def test_page_language_and_title_are_required(self):
+        style = "<style>html {background:white}</style><p>Text</p>"
+        report = self.check(style, head="<html>")
+        self.assertEqual({r["rule"] for r in report["findings"] if r["status"] == "FAIL"},
+                         {"type-language", "state-orientation"})
+        # A script that wasn't run could set either one.
+        report = self.check(style + "<script>1</script>", head="<html>")
+        self.assertEqual(report["counts"]["FAIL"], 0)
+        self.assertEqual(len(self.rows(report, "type-language", "REVIEW")), 1)
+
+    def test_an_aria_name_without_the_visible_words_is_reviewed(self):
+        style = "<style>html {background:white} button {width:200px;height:48px}</style>"
+        named = lambda html: self.rows(self.check(style + html), "state-label-in-name")
+        self.assertEqual(len(named('<button aria-label="private">Reset view</button>')), 1)
+        self.assertEqual(named('<button aria-label="Reset view now">Reset view</button>'), [])
+        self.assertEqual(named('<button aria-label="Close">X</button>'), [])
+        # A name can come from another element.
+        self.assertEqual(len(named('<b id="name">private</b><button aria-labelledby="name">Reset view</button>')), 1)
+        self.assertEqual(named('<b id="name">Reset view now</b><button aria-labelledby="name">Reset view</button>'), [])
+
+    def test_hidden_focus_stops_are_reviewed_and_inert_ones_are_not(self):
+        page = """<style>html {background:white} .away {position:absolute;left:-900px}
+            .clip {position:absolute;width:1px;height:1px;overflow:hidden}</style><p>Text</p>
+            <div class="away" %s><a href="#">private</a></div><a class="clip" href="#" %s>private</a>"""
+        report = self.check(page % ("", ""))
+        row, = self.rows(report, "state-focus-order", "REVIEW")
+        self.assertIn("2 focusable", row)
+        self.assertEqual(report["counts"]["UNKNOWN"], 0)
+        self.assertNotIn("private", json.dumps(report))
+        # Nothing takes focus now, but the text nobody can see is still counted.
+        finding, = self.check(page % ("inert", "inert"))["findings"]
+        self.assertEqual((finding["status"], finding["rule"], finding["count"]), ("REVIEW", "color-contrast", 2))
+
+    def test_a_site_root_resolves_absolute_styles(self):
+        (self.root / "app.css").write_text("html {background:white} p {color:#999}", encoding="utf-8")
+        page = '<link rel="stylesheet" href="/app.css"><p>Text</p>'
+        self.assertEqual(self.rows(self.check(page, root=self.root), "color-contrast"), ["2.85:1"])
+        self.assertGreater(self.check(page)["counts"]["UNKNOWN"], 0)
+
+    def test_no_browser_outlives_a_check(self):
+        """However it ends: with an answer, out of time on a page that never finishes its layout, or with its caller killed."""
+        temp = self.root / "temp"
+        temp.mkdir()
+
+        def running():
+            command = (["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object CommandLine"]
+                       if os.name == "nt" else ["ps", "-eo", "args="])
+            listed = subprocess.run(command, capture_output=True, text=True, errors="replace").stdout.splitlines()
+            # Chrome's own command line names its throwaway profile. An ended process is still listed, and still
+            # holds memory, until Windows has removed it.
+            return [line for line in listed if str(temp) in line]
+
+        def nothing_left():
+            deadline = monotonic() + 60
+            while (left := running() + list(temp.iterdir())) and monotonic() < deadline:
+                sleep(0.5)
+            self.assertEqual(left, [])
+
+        with patch.dict(os.environ, TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp)):
+            self.page.write_text(page("", "<p>Text</p>"), encoding="utf-8")
+            self.assertEqual(pagecheck.inspect_page(self.page, {"targets": TARGETS})["counts"]["text_runs"], 1)
+            nothing_left()
+            self.page.write_text(page("div {columns:2}", "<div>a " * 24 + "</div>" * 24), encoding="utf-8")
+            with patch("pagecheck._SECONDS", 10), self.assertRaisesRegex(ValueError, "after 10 seconds, so it was stopped"):
+                pagecheck.inspect_page(self.page, {"targets": TARGETS})
+            nothing_left()
+            script = "import pagecheck, sys; pagecheck.inspect_page(sys.argv[1], {'targets': None})"
+            with subprocess.Popen([sys.executable, "-B", "-c", script, str(self.page)], cwd=Path(__file__).parent) as caller:
+                while caller.poll() is None and not (started := running()):
+                    sleep(0.2)
+                caller.kill()
+            self.assertTrue(started, "The caller ended before it opened a browser")
+            nothing_left()
+
+    def test_text_a_page_only_pretends_to_hide_is_measured(self):
+        for name, parts in SHOWN.items():
+            with self.subTest(name):
+                report = self.check(page(*parts))
+                failed, = [row for row in report["findings"] if row["status"] == "FAIL"]
+                self.assertEqual((failed["rule"], failed["observed"]), ("color-contrast", "1.61:1"))
+                self.assertEqual(report["counts"]["text_unmeasured"] + report["counts"]["text_skipped"], 0)
+
+    def test_words_the_sampler_cannot_read_are_unknown(self):
+        for name, parts in UNREAD.items():
+            with self.subTest(name):
+                self.assertEqual(self.check(page(*parts))["counts"]["UNKNOWN"], 1)
+
+    def test_text_nobody_can_see_is_counted_and_reviewed(self):
+        for name, parts in UNSEEN.items():
+            with self.subTest(name):
+                css, body = parts
+                report = self.check(page(css, "<h1>Refunds</h1>" + body))
+                self.assertEqual((report["counts"]["text_skipped"], report["counts"]["UNKNOWN"]), (1, 0))
+                self.assertIn(("REVIEW", "color-contrast"), [(row["status"], row["rule"]) for row in report["findings"]])
+                self.assertNotIn("private", json.dumps(report))
+
+    def test_a_page_that_phones_shrink_or_lock_is_reviewed(self):
+        shrunk, locked = "no viewport setting for phones", "the viewport setting switches off or limits zooming"
+        for content, expected in (
+                (None, [shrunk]), ("", [shrunk]), ("width=1024", ["viewport set to 1024 CSS px on phones"]), ("width=device-width", []), ("initial-scale=1", []),
+                ("WIDTH = device-width; user-scalable = NO", [locked]), ("width=device-width, maximum-scale=1.5", [locked]),
+                ("user-scalable=0", [shrunk, locked]), ("width=device-width,maximum-scale=5,user-scalable=yes", [])):
+            with self.subTest(content):
+                head = '<html lang="en"><title>Sample</title>' + ("" if content is None else f'<meta name="Viewport" content="{content}">')
+                self.assertEqual(self.rows(self.check("<p>Text</p>", head=head), "type-user-scaling", "REVIEW"), expected)
+
+    def test_each_finding_names_what_to_look_for_in_the_source(self):
+        report = self.check(page("button, input, a {display:block;width:12px;height:12px;padding:0;border:0} p {color:#ccc}", '''
+            <button id="add" class="x">+</button><button class="x wide">×</button><button><script>private()</script></button><button title="Close"></button>
+            <input id="who" value="private" placeholder="Name"><label>Email <input value="private"></label><input type="submit" value="Send">
+            <nav class="menu"><ul><li><a href="#"></a></li></ul></nav><p class=" muted ">Delivery is\n <b>worked</b> out after you have paid for all of it</p>'''))
+        named = [self.names[place] for row in report["findings"] if row["rule"] in ("color-contrast", "state-target-size") and "reason" not in row
+                 for place in row.get("places") or [row["where"]]]
+        self.assertCountEqual(named, [
+            "button#add “+”", "button.x “×”", "button", "button “Close”", "input#who “Name”", "input “Email”", "input “Send”", "a in nav.menu",
+            "p.muted “Delivery is”", "b “worked”", "p.muted “out after you have paid for all of it”"])
+        self.assertNotIn("private", json.dumps(self.names))
+
+    def test_a_page_without_visible_text_is_unknown_not_fine(self):
+        self.assertEqual(self.rows(self.check(page("", "<div></div>")), "color-contrast"), ["no visible text samples"])
+
+    def test_only_a_button_that_chrome_draws_itself_has_unknown_paint(self):
+        style = "button {width:90px;height:40px} "
+        drawn = {"nothing": "", "a size and a font": "button {font:20px Arial;padding:9px;color:red}", "a shadow": "button {box-shadow:0 1px red}",
+                 "reverted colours": "button {background:revert}", "another medium": "@media print {button {background:red}}",
+                 "another state": "button:hover {background:red}"}
+        own = {"a background": "button {background:#eee}", "the same background again": "button {background:ButtonFace}",
+               "square corners": "button {border-radius:0}", "no border": "button {border:0}", "no image": "button {background-image:none}",
+               "a nested rule": "body {& button {border-radius:0}}", "a layer": "@layer base {button {border-radius:0}}",
+               "a style attribute": None}
+        for name, css in (drawn | own).items():
+            with self.subTest(name):
+                button = '<button style="border-radius:0">Go</button>' if css is None else "<button>Go</button>"
+                counts = self.check(page(style + (css or ""), button))["counts"]
+                self.assertEqual((counts["text_runs"], counts["UNKNOWN"]), (0, 1) if name in drawn else (1, 0))
+        # Only a button has a look of its own to lose.
+        self.assertEqual(self.check(page("", '<a href="#" style="appearance:button">Go</a>'))["counts"]["text_runs"], 1)
+
+    def test_the_background_of_the_page_reaches_past_the_box_that_declares_it(self):
+        low = '<div style="height:1200px"></div><p style="color:#999">Low</p>'
+        for css in ("html,body {height:100%}", "html {background:none} html,body {height:100%} body {background:#fff}"):
+            with self.subTest(css):
+                self.assertEqual([row["observed"] for row in self.check(page(css, low))["findings"]], ["2.85:1"])
+
+    def test_a_symbol_is_reviewed_at_three_to_one_and_punctuation_belongs_to_its_words(self):
+        rows = {row["foreground"]: row for row in self.check(page("", """
+            <p><b style="color:#3a3">●</b> <b style="color:#bbb">✕</b> <b style="color:#555">→</b> Ready</p>
+            <p style="color:#999">Read <a href="#">this</a>.</p>"""))["findings"] if "ratio" in row}
+        self.assertEqual({colour: (row["status"], row["limit"]) for colour, row in rows.items()},
+                         {"#33aa33": ("REVIEW", 3), "#bbbbbb": ("REVIEW", 3), "#999999": ("FAIL", 4.5)})
+
+    def tab(self, **options):
+        tab = self.wait(self.wait(self.browser.new_context(offline=True, **options)).new_page())
+        self.wait(tab.goto((ROOT / "audit.html").as_uri()))
+        return tab
+
+    def test_the_command_line_and_the_audit_page_give_the_same_answers(self):
+        def answers(findings):
+            return sorted((row["rule"], row["status"], row["where"], row["observed"], row["expected"]) for row in findings
+                          if row["rule"] not in ONLY_ON_THE_COMMAND_LINE)
+
+        tabs, named = [self.tab(**options) for options in VISITORS], set()
+        for name, html in PAGES.items():
+            report = self.check(html)
+            findings = report["findings"]
+            named |= {row["rule"] for row in findings}
+            for visitor, tab in enumerate(tabs):
+                with self.subTest(name, visitor=visitor):
+                    audited = self.wait(tab.evaluate(AUDIT, html))
+                    self.assertEqual(answers(audited["findings"]), answers(findings))
+                    self.assertEqual(audited["looks"], report["looks"])
+                    shown = audited["shown"]
+                    # Both headlines give the same numbers.
+                    self.assertEqual(list(ledger.tally(audited).values()), [shown["counts"][key] for key in ("below", "review", "missed")])
+                    self.assertEqual({row["rule"] for row in shown["below"]},
+                                     {row["rule"] for row in findings if row["status"] == "FAIL"})
+                    self.assertEqual(any("Autofill" in fact for fact in shown["facts"]),
+                                     any(row["rule"] == "state-forms" for row in findings))
+        # The list that `designverify rules` prints from is neither longer nor shorter than what these pages show.
+        self.assertEqual(named, pagecheck.RULES)
+
+    def test_the_audit_page_uses_the_same_limits_and_has_words_for_every_rule_and_reason(self):
+        tab = self.tab()
+        self.assertEqual(self.wait(tab.evaluate("AuditFrame.limits")), pagecheck.limits(None))
+        rules, reasons = map(set, self.wait(tab.evaluate("[Object.keys(AuditFindings.rules), AuditFindings.reasons]")))
+        # The page asks for a keyboard test instead of listing it as a finding.
+        self.assertEqual(rules, pagecheck.RULES - ONLY_ON_THE_COMMAND_LINE - {"state-focus-visible"})
+        engine = (ROOT / "tools/findings.js").read_text(encoding="utf-8")
+        codes = set(re.findall(r"^        ([a-z]+): ", re.search(r"const reasons = \{(.*?)\};", engine, re.S)[1], re.M))
+        # The page counts the first two itself.
+        self.assertEqual(codes - reasons, {"scripts", "styles"})
+
+    BAR = page("body {margin:0} nav {position:sticky;top:0;padding:16px;background:rgba(255,255,255,%s);backdrop-filter:blur(8px)} %s",
+               "<nav>Next train 09:12</nav>" + "<p>Platform notes</p>" * 60)
+
+    def test_an_unclaimed_look_is_named_and_a_claimed_one_is_held_to_its_rules(self):
+        faint, solid = self.BAR % (".3", ""), "@media (prefers-reduced-transparency:reduce), (prefers-contrast:more) " \
+            "{nav {background:#fff;backdrop-filter:none}}"
+        report = self.check(faint)
+        # It is flat too, but a page can be flat by accident.
+        self.assertEqual([row["look"] for row in report["looks"]], ["glass", "monochrome"])
+        self.assertFalse(any("look" in row for row in report["findings"]))
+        self.assertEqual(report["counts"]["looks"], {})
+        report = self.check(faint, looks=["glass"])
+        self.assertEqual([(row["rule"], row["status"]) for row in report["findings"] if "look" in row],
+                         [("color-glass-backdrops", "FAIL"), ("depth-glass-solid", "FAIL"), ("depth-glass-solid", "FAIL")])
+        self.assertEqual(report["counts"]["FAIL"], 3)
+        # A sound bar that turns solid on both requests leaves nothing to report, but says that it was tried.
+        report = self.check(self.BAR % (".8", solid), looks=["glass"])
+        self.assertFalse(any("look" in row for row in report["findings"]))
+        self.assertEqual(report["counts"]["looks"], {"color-glass-backdrops": 1, "depth-glass-solid": 2})
+
+    def test_a_dark_scheme_counts_as_dark_and_is_judged_in_that_scheme(self):
+        both = page(":root {color-scheme:light dark} @media (prefers-color-scheme:dark) {html {background:#121212} body {color:#ddd}}",
+                    "<p>Text</p>")
+        report = self.check(both, looks=["dark"])
+        self.assertIn("In its dark scheme", {row["look"]: row["says"] for row in report["looks"]}["dark"])
+        self.assertFalse(any("look" in row for row in report["findings"]))
+        failed, = [row for row in self.check(page("", "<p>Text</p>"), looks=["dark"])["findings"]
+                   if row["rule"] == "color-dark-paint" and row["expected"].startswith("a page")]
+        self.assertEqual(failed["status"], "FAIL")
+
+    def test_a_page_without_its_styles_has_no_look(self):
+        report = self.check('<link rel="stylesheet" href="gone.css"><p>Text</p>', looks=["flat"])
+        self.assertEqual(report["looks"], [])
+        self.assertEqual(self.rows(report, "depth-flat-claim", "UNKNOWN"), ["A stylesheet didn’t load."])
+
+    def test_the_two_calculations_agree_on_any_colours_sizes_and_limits(self):
+        draw = Random(1)
+
+        def colour(alpha):
+            return "#" + "".join(f"{draw.randrange(256):02x}" for _ in range(4 if alpha else 3))
+
+        runs = [dict(id=f"grey {n}", foreground=f"#{n:02x}{n:02x}{n:02x}", background=["#ffffff"], text_px=16, weight=400) for n in range(256)]
+        runs += [dict(id=f"run {n}", foreground=colour(draw.random() < .5),
+                      background=[colour(False), *(colour(True) for _ in range(draw.randrange(4)))],
+                      text_px=draw.choice((16, 18.66, 18.6667, 23.99, 24)), weight=draw.choice((400, 699, 700))) for n in range(1500)]
+        px = lambda low, high: draw.randrange(low * 64, high * 64) / 64
+        targets = [dict(where=f"target {n}", x=px(0, 2), y=px(0, 2), w=px(19, 30), h=px(19, 30), hit=draw.random() < .9,
+                        square=draw.choice((None, 24)), sentence=draw.random() < .3, text_px=draw.choice((8, 13.3333, 16)),
+                        label_bounds=dict(x=px(0, 4), y=px(0, 4), w=12.5, h=px(14, 20))) for n in range(400)]
+        screen = dict(runs=[run | dict(x=0, y=0, w=10, h=10) for run in runs], targets=targets, unread=[], unseen=[], missing=[], concealed=[],
+                      page=dict(language=True, title=True))
+        samples = dict(light=[screen], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
+        bounds = pagecheck.limits(TARGETS)
+        report = self.wait(self.tab().evaluate("([samples, limits]) => judgePage(samples, limits)", [samples, bounds]))
+        pagecheck._recheck(samples, report, bounds)
+        # The lightest grey that passes on white is #767676.
+        self.assertEqual([row["where"] for row in report["findings"] if row["where"].startswith("grey")],
+                         [f"grey {n}" for n in range(0x77, 256)])

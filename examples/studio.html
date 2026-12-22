@@ -4,56 +4,54 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Finish both Nightfall exports · Audio studio practice · DesignVerify</title>
+  <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="demos.css">
   <script defer src="demos.js"></script>
   <style>
-    .track { grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); padding-top: 1rem; }
-    .track h3 { margin: 0; font-size: 1rem; }
-    .track svg { display: block; width: 100%; height: 3rem; color: var(--accent); }
+    .track { border-top: 1px solid var(--site-line); padding-top: 16px; }
+    .track svg { display: block; width: 100%; height: 3rem; }
     .track path { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
     .track audio { display: block; width: 100%; min-width: 0; }
   </style>
-  <link rel="stylesheet" href="../site.css">
 </head>
-<body class="demo" data-product="studio">
+<body class="site" data-product="studio">
   <a class="site-skip" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="site-bar">
       <a class="site-brand" href="../index.html">DesignVerify</a>
       <nav class="site-links" aria-label="Main">
+        <a href="../audit.html">Audit</a>
         <a href="../views/rules.html">Rules</a>
-        <a href="../views/examples.html">Examples</a>
-        <a href="../views/screens.html">Screens</a>
-        <a href="../views/journeys.html">Journeys</a>
-        <a href="../demos.html" aria-current="location">Demos</a>
+        <a href="../views/cases.html" aria-current="location">Cases</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
       </nav>
     </div>
   </header>
   <main class="workbench" id="main" tabindex="-1">
     <div class="brief">
-      <p class="eyebrow">Audio studio · Practice</p>
+      <p class="site-kicker">Audio studio · Practice</p>
       <h1>Finish both Nightfall exports</h1>
-      <p>Export both WAVs. When Hall fails, resume only the full mix. Listen for reverb after the last note.</p>
-      <p class="note">The interruption is simulated. This tab makes two downloadable WAVs using a synth in place of a vocal.</p>
+      <p class="site-lead">Export both WAVs. When Hall fails, resume only the full mix. Listen for reverb after the last note.</p>
+      <p class="site-note">The interruption is simulated. This tab makes two downloadable WAVs using a synth in place of a vocal.</p>
     </div>
-    <section class="work" aria-labelledby="session">
+    <section class="work site-panel" aria-labelledby="session">
       <h2 id="session">Nightfall · Mix 12</h2>
       <noscript><p>Turn on JavaScript to make and play the two WAVs in this tab.</p></noscript>
       <div id="queue" class="stack" hidden>
         <p class="status" role="status" id="progress" tabindex="-1"></p>
         <div class="track stack" id="dry">
-          <div class="row"><h3>Dry vocal.wav</h3><span class="note">No effects</span></div>
+          <div class="row"><h3>Dry vocal.wav</h3><span class="site-note">No effects</span></div>
           <svg aria-hidden="true" viewBox="0 -24 384 48" preserveAspectRatio="none"><path/></svg>
         </div>
         <div class="track stack" id="full">
-          <div class="row"><h3>Full mix.wav</h3><span class="note" id="send"></span></div>
+          <div class="row"><h3>Full mix.wav</h3><span class="site-note" id="send"></span></div>
           <svg aria-hidden="true" viewBox="0 -24 384 48" preserveAspectRatio="none" hidden><path/></svg>
           <p class="error" id="fault" hidden>Hall didn’t load. No mix file was written. Reload Hall to finish only Full mix.wav.</p>
         </div>
         <div class="actions">
-          <button class="primary" id="export">Export 2 WAVs</button>
-          <button class="primary" id="reload-hall" aria-describedby="fault" hidden>Reload Hall</button>
-          <button id="restart" hidden>Restart practice</button>
+          <button class="site-action" id="export">Export 2 WAVs</button>
+          <button class="site-action" id="reload-hall" aria-describedby="fault" hidden>Reload Hall</button>
+          <button class="site-action quiet" id="restart" hidden>Restart practice</button>
         </div>
       </div>
     </section>
@@ -62,7 +60,7 @@
   <template id="preview">
     <div>
       <audio controls controlslist="nodownload" preload="metadata"></audio>
-      <div class="row"><span class="note"></span><a></a></div>
+      <div class="row"><span class="site-note"></span><a></a></div>
     </div>
   </template>
   <script>

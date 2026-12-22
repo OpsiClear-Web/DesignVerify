@@ -36,7 +36,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-row"><strong>Arc lamp</strong><span>$68</span></div>
-      <b>Delivery · Choose one</b>
+      <b style="margin-block:var(--sm) calc(-1 * var(--sm))">Delivery · Choose one</b>
       <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="Delivery to Home costs $5 by Ground and $12 by Express. Each fee sits on its own arrow." fill="var(--ink)" font-size="15" text-anchor="middle">
         <g fill="#faede6"><rect y="10" width="76" height="34" rx="7"/><rect y="74" width="76" height="34" rx="7"/><rect x="158" y="10" width="60" height="98" rx="7"/></g>
         <text x="38" y="32">Ground</text><text x="38" y="96">Express</text><text x="188" y="64">Home</text>

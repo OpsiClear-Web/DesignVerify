@@ -1,0 +1,145 @@
+- id: color-one-hue
+  title: "Keep the plug-in in the shop’s copper"
+  lead: "The shop says its design uses one colour, copper. A pay-later plug-in and a chat button arrive with colours of their own."
+  do: |-
+    <div class="sample ui" style="--ink:#3b1a0c;--muted:#6f5142">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b class="ui-title">Dune mug</b><span>$24</span></div></div>
+      <span class="ui-action" style="width:100%">Add to bag</span>
+      <div class="ui-row ui-box" style="background:#ffe6d5;border-color:#99401c;color:#7a3416"><b>PayLater</b><span>4 × $6</span></div>
+      <div class="ui-row"><span class="ui-sub">Questions?</span><span class="ui-line" style="padding:8px 14px;border-radius:22px;background:#ffe6d5;border:1px solid #99401c;color:#7a3416"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg><b>Chat</b></span></div>
+    </div>
+  why: "Both extras use the shop’s own copper, so Add to bag stays the strongest thing on the page."
+  avoid: |-
+    <div class="sample ui" style="--ink:#3b1a0c;--muted:#6f5142">
+      <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b class="ui-title">Dune mug</b><span>$24</span></div></div>
+      <span class="ui-action" style="width:100%">Add to bag</span>
+      <div class="ui-row ui-box" style="background:#5b2be0;border-color:#5b2be0;color:#fff"><b>PayLater</b><span>4 × $6</span></div>
+      <div class="ui-row"><span class="ui-sub">Questions?</span><span class="ui-line" style="padding:8px 14px;border-radius:22px;background:#116847;border:1px solid #116847;color:#fff"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg><b>Chat</b></span></div>
+    </div>
+  risk: "Violet and green sit far outside copper’s range of hues. The page is no longer one colour, and both extras compete with Add to bag."
+
+- id: state-quiet-disabled
+  title: "Show that saving the lamp still works"
+  lead: "The Oak St store has no lamps today, so collection is off. The shopper would rather save the lamp for later."
+  do: |-
+    <div class="sample ui" style="--ink:#111;--muted:#595959;--blue:#111">
+      <div class="ui-row"><b class="ui-title">Arc lamp</b><b>$68</b></div>
+      <span class="ui-action" style="width:100%">Add to bag</span>
+      <span class="ui-secondary" style="width:100%"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20 4 12C-1 6 7 1 12 7c5-6 13-1 8 5Z"/></svg>Save for later</span>
+      <div class="ui-stack"><span class="ui-secondary" style="width:100%;color:#767676;border:1px dashed #949494;background:#fff">Collect in store</span><span class="ui-sub">None at Oak St today</span></div>
+    </div>
+  why: "Saving has black text and a solid outline. Collection is grey and dashed, with the reason underneath."
+  avoid: |-
+    <div class="sample ui" style="--ink:#111;--muted:#595959;--blue:#111">
+      <div class="ui-row"><b class="ui-title">Arc lamp</b><b>$68</b></div>
+      <span class="ui-action" style="width:100%">Add to bag</span>
+      <span class="ui-secondary" style="width:100%;color:#767676;border-color:#949494;background:#fff"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20 4 12C-1 6 7 1 12 7c5-6 13-1 8 5Z"/></svg>Save for later</span>
+      <span class="ui-secondary" style="width:100%;color:#767676;border-color:#949494;background:#fff">Collect in store</span>
+    </div>
+  risk: "The two buttons share one grey, so nothing says that saving works and collection doesn’t."
+
+- id: color-barcode-polarity
+  title: "Keep the gift card scannable in the dark theme"
+  lead: "A shopper opens a $50 gift card in the dark theme and holds the phone out to the till."
+  do: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-row"><b>Gift card</b><b>$50</b></div>
+      <div class="ui-stack" style="justify-items:center;padding:10px 0;border-radius:6px;background:#fff;color:#111">
+        <svg class="ui-plot" role="img" aria-label="Black barcode on a white panel with a clear margin on both sides" viewBox="0 0 99 30" shape-rendering="crispEdges" style="max-width:297px"><path fill="#000" d="M10 0h2v30h-2zM13 0h1v30h-1zM16 0h3v30h-3zM21 0h3v30h-3zM25 0h4v30h-4zM30 0h1v30h-1zM32 0h1v30h-1zM35 0h2v30h-2zM38 0h1v30h-1zM43 0h3v30h-3zM47 0h3v30h-3zM51 0h2v30h-2zM54 0h3v30h-3zM58 0h2v30h-2zM61 0h3v30h-3zM65 0h3v30h-3zM70 0h2v30h-2zM73 0h1v30h-1zM76 0h2v30h-2zM81 0h3v30h-3zM85 0h1v30h-1zM87 0h2v30h-2z"/></svg>
+        <span class="ui-mono">6071 4823</span>
+      </div>
+      <div class="ui-row" style="padding:10px;border:1px solid #8c8c8c;border-radius:6px"><span>Till</span><b style="color:#7fd6a8">✓ Card found · $50</b></div>
+    </div>
+  why: "The page goes dark but the code keeps black bars on a white panel. ZBar, a common barcode reader, reads 60714823."
+  avoid: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-row"><b>Gift card</b><b>$50</b></div>
+      <div class="ui-stack" style="justify-items:center;padding:10px 0;border-radius:6px;background:#121212;color:#e6e6e6">
+        <svg class="ui-plot" role="img" aria-label="The same barcode with white bars on the dark page" viewBox="0 0 99 30" shape-rendering="crispEdges" style="max-width:297px"><path fill="#fff" d="M10 0h2v30h-2zM13 0h1v30h-1zM16 0h3v30h-3zM21 0h3v30h-3zM25 0h4v30h-4zM30 0h1v30h-1zM32 0h1v30h-1zM35 0h2v30h-2zM38 0h1v30h-1zM43 0h3v30h-3zM47 0h3v30h-3zM51 0h2v30h-2zM54 0h3v30h-3zM58 0h2v30h-2zM61 0h3v30h-3zM65 0h3v30h-3zM70 0h2v30h-2zM73 0h1v30h-1zM76 0h2v30h-2zM81 0h3v30h-3zM85 0h1v30h-1zM87 0h2v30h-2z"/></svg>
+        <span class="ui-mono">6071 4823</span>
+      </div>
+      <div class="ui-row" style="padding:10px;border:1px solid #8c8c8c;border-radius:6px"><span>Till</span><b style="color:#ffa99b">✗ No barcode found</b></div>
+    </div>
+  risk: "White bars on black have plenty of contrast, but the order is reversed. ZBar finds no barcode here, and a till may not either."
+
+- id: color-dark-paint
+  title: "Keep the card form as dark as the checkout"
+  lead: "It’s 23:40 and a shopper pays for a lamp in the dark theme. The card form comes from a payment company."
+  do: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-row"><b class="ui-title" style="color:inherit">Checkout</b><span>23:40</span></div>
+      <div class="ui-row"><span>Arc lamp + delivery</span><b>$74</b></div>
+      <div class="ui-stack" style="gap:8px;padding:12px;border-radius:6px;background:#1f1f1f">
+        <span>Card number</span><span class="ui-field ui-mono" style="background:#121212;border-color:#8c8c8c">4242 4242 4242 4242</span>
+        <div class="ui-grid"><div class="ui-stack"><span>Expiry</span><span class="ui-field ui-mono" style="background:#121212;border-color:#8c8c8c">08 / 29</span></div><div class="ui-stack"><span>Code</span><span class="ui-field ui-mono" style="background:#121212;border-color:#8c8c8c">•••</span></div></div>
+      </div>
+      <span class="ui-action" style="width:100%;background:#a84a22;color:#fff">Pay $74</span>
+    </div>
+  why: "The shop asked for the form’s dark version, so nothing bright appears when it loads."
+  avoid: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-row"><b class="ui-title" style="color:inherit">Checkout</b><span>23:40</span></div>
+      <div class="ui-row"><span>Arc lamp + delivery</span><b>$74</b></div>
+      <div class="ui-stack" style="gap:8px;padding:12px;border-radius:6px;background:#fff;color:#1f222a">
+        <span>Card number</span><span class="ui-field ui-mono">4242 4242 4242 4242</span>
+        <div class="ui-grid"><div class="ui-stack"><span>Expiry</span><span class="ui-field ui-mono">08 / 29</span></div><div class="ui-stack"><span>Code</span><span class="ui-field ui-mono">•••</span></div></div>
+      </div>
+      <span class="ui-action" style="width:100%;background:#a84a22;color:#fff">Pay $74</span>
+    </div>
+  risk: "The payment form loads white and covers about half of this view. At night, that’s a bright flash just as the shopper starts to type."
+
+- id: space-minimal-account
+  title: "Put delivery on the quiet product page"
+  lead: "The lamp page is meant to be minimal. A shopper with $70 to spend decides here whether to buy."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:10px"><span class="ui-label">1 · Product page</span>
+        <div class="ui-line"><svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">Arc lamp</b><b>$68</b><span>+ $6 delivery</span></div></div>
+        <span>Arrives Friday. Free returns for 30 days.</span>
+        <span class="ui-action" style="width:100%">Add to bag</span>
+      </div>
+      <div class="ui-stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px"><span class="ui-label">2 · Checkout</span><div class="ui-row"><span>Lamp $68 + delivery $6</span><b>$74</b></div></div>
+    </div>
+  why: "The page is still sparse, but it answers what the shopper needs to know: the full cost, the day it arrives and whether it can go back."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:10px"><span class="ui-label">1 · Product page</span>
+        <div class="ui-line"><svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">Arc lamp</b><b>$68</b></div></div>
+        <i>Light, and nothing more.</i>
+        <span class="ui-action" style="width:100%">Add to bag</span>
+      </div>
+      <div class="ui-stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px"><span class="ui-label">2 · Checkout</span><div class="ui-row"><span>Lamp $68 + <b class="ui-bad">delivery $6</b></span><b>$74</b></div></div>
+    </div>
+  risk: "The slogan helps no one decide, and the $6 that breaks the budget only appears at checkout. Sparse isn’t the same as minimal."
+
+- id: space-column-claim
+  title: "Line up the lookbook with its six columns"
+  lead: "The autumn lookbook is designed on a six-column grid. Three products share a row as equals."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Autumn lookbook</b><span class="ui-sub">6 columns</span></div>
+      <svg class="ui-plot" role="img" aria-label="A banner and note sit above three equally wide product cards. Every edge meets one of the six shaded columns." viewBox="0 0 288 218">
+        <path fill="#e4ecfb" d="M4 0h40v218H4ZM52 0h40v218H52ZM100 0h40v218h-40ZM148 0h40v218h-40ZM196 0h40v218h-40ZM244 0h40v218h-40Z"/>
+        <path fill="#99401c" d="M4 10h184v62H4Z"/><path fill="#fff" stroke="#99401c" d="M196.500 10.500h87v61h-87Z"/>
+        <path fill="#fff" stroke="#78818d" d="M4.500 84.500h87v123h-87ZM100.500 84.500h87v123h-87ZM196.500 84.500h87v123h-87Z"/>
+        <use href="#shop-lamp" x="14" y="92" width="68" height="68"/><use href="#shop-mug" x="110" y="92" width="68" height="68"/>
+        <rect x="206" y="92" width="68" height="68" rx="8" fill="#eee5d5"/><path d="M222 102h36v48h-36Z" fill="#fffaf0"/><path d="M222 136h36m-36 6h36" stroke="#99401c" stroke-width="3"/>
+        <g font-size="14" fill="#142035"><text x="16" y="46" fill="#fff" font-size="17" font-weight="700">Warm tones</text><text x="206" y="37" font-weight="700">Free over</text><text x="206" y="56" font-weight="700">$80</text><text x="12" y="179">Lamp</text><text x="12" y="198" font-weight="700">$68</text><text x="108" y="179">Mug</text><text x="108" y="198" font-weight="700">$24</text><text x="204" y="179">Towel</text><text x="204" y="198" font-weight="700">$16</text></g>
+      </svg>
+      <div class="ui-row"><span>Blocks on the columns</span><b>5 of 5</b></div>
+    </div>
+  why: "Every block starts and ends on a column line, so the three cards are the same width and read as equals."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Autumn lookbook</b><span class="ui-sub">6 columns</span></div>
+      <svg class="ui-plot" role="img" aria-label="The banner stops short and the mug card is wider than its neighbours. Only the outer edges meet the six shaded columns." viewBox="0 0 288 218">
+        <path fill="#e4ecfb" d="M4 0h40v218H4ZM52 0h40v218H52ZM100 0h40v218h-40ZM148 0h40v218h-40ZM196 0h40v218h-40ZM244 0h40v218h-40Z"/>
+        <path fill="#99401c" d="M4 10h166v62H4Z"/><path fill="#fff" stroke="#99401c" d="M180.500 10.500h103v61h-103Z"/>
+        <path fill="#fff" stroke="#78818d" d="M4.500 84.500h75v123h-75ZM88.500 84.500h111v123h-111ZM208.500 84.500h75v123h-75Z"/>
+        <use href="#shop-lamp" x="8" y="92" width="68" height="68"/><use href="#shop-mug" x="110" y="92" width="68" height="68"/>
+        <rect x="212" y="92" width="68" height="68" rx="8" fill="#eee5d5"/><path d="M228 102h36v48h-36Z" fill="#fffaf0"/><path d="M228 136h36m-36 6h36" stroke="#99401c" stroke-width="3"/>
+        <g font-size="14" fill="#142035"><text x="16" y="46" fill="#fff" font-size="17" font-weight="700">Warm tones</text><text x="190" y="37" font-weight="700">Free over</text><text x="190" y="56" font-weight="700">$80</text><text x="12" y="179">Lamp</text><text x="12" y="198" font-weight="700">$68</text><text x="96" y="179">Mug</text><text x="96" y="198" font-weight="700">$24</text><text x="216" y="179">Towel</text><text x="216" y="198" font-weight="700">$16</text></g>
+      </svg>
+      <div class="ui-row"><span>Blocks on the columns</span><b class="ui-bad">0 of 5</b></div>
+    </div>
+  risk: "No block both starts and ends on a column line. The mug card is nearly half as wide again as its neighbours, so it looks featured when it isn’t."

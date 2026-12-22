@@ -1,81 +1,84 @@
 # DesignVerify
 
-DesignVerify helps you turn a concern like “that label looks faint” into a check another person can repeat. Start with what someone needs to do, find the rule that applies, then change the design and repeat the check. A result can expose an error. It can’t tell you which design is best or certify the whole interface.
+DesignVerify is a zero-trust audit for interface design. It has 189 rules, each with its basis and a way to test it. Audit a design you already have, or give the rules to whoever designs the next one. It finds what is wrong. It doesn't choose the style.
 
-**[Start with the introduction](https://opsiclear-web.github.io/DesignVerify/)** · [Read the rules as text](views/rules.md) · [Look up a source](views/evidence.md)
+It is for designers, developers and coding agents working on screens where a mistake is costly: the wrong patient's chart, a second charge, a lost booking.
 
-## A worked example: which chart?
+**[See one fault proven](https://opsiclear-web.github.io/DesignVerify/)** · [Rules as text](views/rules.md) · [Sources](views/evidence.md)
 
-Two fictional patients share the name Mira Bell. You left a voicemail about an appointment. Can you read the record number **D-1042** and save the note to the right chart?
+## Use your agent
 
-```mermaid
-flowchart LR
-    Home --> Rules --> Examples --> Screens --> Journeys --> Demos
-    Examples -->|How to verify| Source
-    Source -->|Back| Examples
-    Demos -->|Back to lesson| Journeys
+Paste this into your coding agent:
+
+```text
+Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md
 ```
 
-1. [Darken the record number](https://opsiclear-web.github.io/DesignVerify/#sample) on opaque white. The [contrast rule](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-color-contrast) requires **4.5:1** for this [ordinary text](views/evidence.md#evidence-wcag-1.4.3). `#999999` gives **2.85:1**; even `#777777` at **4.48:1** falls short. Never round up. `#555555` gives **7.46:1**. [Repeat the measurement](docs/measurements.md#inspect-one-page).
-2. Follow **Read the contrast rule** to its [Medical EHR example](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-color-contrast). Compare **Do** and **Avoid**, then open **How to verify** for the test, remedy and WCAG source. Return and [compare the two charts](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-screen-economy). A readable number can still belong to the wrong person.
-3. [Follow the mismatch](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-journey), then [try the demo](https://opsiclear-web.github.io/DesignVerify/examples/ehr.html?from=ehr-journey). Check the birth date and record number. Did **D-1042** get exactly one contact note and **D-2071** none? **Back to lesson** returns to the journey.
+Designing something new? Ask your agent to load the required rules as constraints first, then audit the result. [The skill](skills/designverify/SKILL.md) covers both, including how to work alongside another design skill.
 
-This is [interface practice](docs/guide.md#medical-ehr-which-chart), not clinical advice or a compliance assessment.
+## Zero trust, applied to design
 
-## Explore the guide
+1. **Nothing passes on trust.** Not because of who made it, which design system it uses or that it passed before.
+2. **Untested is not a pass.** Every rule that applies starts as unverified.
+3. **Evidence, not opinion.** Say what was observed, where and how, so someone else can repeat it.
+4. **Evidence expires.** Change the page, the brief or the rules and it has to be checked again. Naming another feature in the brief only adds rules to check.
+5. **The maker doesn't sign it off.** Whoever made or fixed a design can't verify it.
 
-**Have a problem in mind?** In [Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html), open a goal and pick a rule to see it done right and wrong. For example, if checkout loses a payment reply, [find the retry rule](https://opsiclear-web.github.io/DesignVerify/views/rules.html#rule-state-duplicate-submission). Can the shopper tell whether one purchase incurred one charge?
-
-[Examples](https://opsiclear-web.github.io/DesignVerify/views/examples.html) starts with **Medical EHR**; switch product beside any example. Jump to [Screens](https://opsiclear-web.github.io/DesignVerify/views/screens.html) for a full page, [Journeys](https://opsiclear-web.github.io/DesignVerify/views/journeys.html) for decisions across steps or [Demos](https://opsiclear-web.github.io/DesignVerify/demos.html) to practise. Interactive tasks need JavaScript; the reading pages work without it.
-
-**Try another task.** [Review two seats in Rail](docs/guide.md#rail-are-both-seats-booked), [check a missing payment reply in Online shop](https://opsiclear-web.github.io/DesignVerify/examples/shop.html), [resume a mix in Audio studio](https://opsiclear-web.github.io/DesignVerify/examples/studio.html) or [repair a field mapping](https://opsiclear-web.github.io/DesignVerify/examples/counterexample.html).
-
-**[Rebuild a design](https://opsiclear-web.github.io/DesignVerify/examples/rebuild.html)** in your browser. Take apart a sample or your own static HTML, add new words and links, then compare the measurements before and after. No installation needed.
-
-**Want a starting design?** In [Design style](https://opsiclear-web.github.io/DesignVerify/examples/style.html), choose a task priority for a suggestion or pick a direction yourself. [Try fresh text, export CSS or HTML and check the page](docs/guide.md#try-a-style-on-a-real-task). Explore effects in the [English–Chinese visual glossary](https://opsiclear-web.github.io/DesignVerify/examples/language.html) or [write a preference brief](https://opsiclear-web.github.io/DesignVerify/examples/preferences.html). These choices don’t change the checks. You can inspect any supported page without choosing a style.
-
-For offline use, clone the repository and open `index.html`. No build or server is needed.
-
-```sh
-git clone https://github.com/OpsiClear-Web/DesignVerify.git
-cd DesignVerify
-```
+The idea comes from [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final). DesignVerify isn't a security product and doesn't claim to conform to it. See [what you still have to trust](docs/guide.md#what-you-still-have-to-trust).
 
 ## Use the command line
 
-From the checkout, use [uv](https://docs.astral.sh/uv/) with Python 3.10 or newer. These commands **don’t require Lean, approvals or repeat runs**.
+You need [uv](https://docs.astral.sh/uv/). `check`, `audit`, `decompose` and `compose` also need [Google Chrome](https://www.google.com/chrome/).
 
 ```sh
-uv run designverify guide
-uv run designverify explain color-contrast
-uv run designverify check https://example.com/
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.0.0 designverify check page.html
 ```
 
-- **`guide`** opens the local introduction. Use `guide rebuild`, `guide language`, `guide style` or `guide preferences` to open a tool directly. Add `--no-open` to print its file URI instead.
-- **`explain RULE`** gives the requirement, rationale, applicability, verification method, evidence and remedy. No project description needed.
-- **`check TARGET`** needs [Google Chrome](https://www.google.com/chrome/). It inspects a static rendering of one public HTTPS page or a local HTML file. It doesn’t run page scripts, sign in, follow links or exercise the task. [Supported inputs and limits](docs/measurements.md#inspect-one-page).
-- **`decompose TARGET --out pattern.json`** checks a reference you have permission to reuse and saves a template with blank content. **`compose pattern.json --out fresh.html`** uses your new words and links to build a script-free page, then checks that file. Neither overwrites files. [Try both with D-1042](docs/measurements.md#adapt-a-reference).
+| Command | What it does |
+| --- | --- |
+| `check PAGE` | Measures a local HTML file or public HTTPS page |
+| `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to a local page: failed, unverified or verified |
+| `rules --for BRIEF.yaml` | Lists the rules [your design needs](docs/guide.md#get-a-design-brief) and asks about what the brief leaves out |
+| `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
+| `explain RULE` | Gives one rule's requirement, test, sources and remedy |
+| `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) |
+| `guide` | Opens the website locally; `guide audit` opens the audit page |
 
-To use the same commands outside the checkout, run `uv tool install .` at the repository root. Then omit `uv run`. For the local check, save the [sample `record.html`](docs/measurements.md#inspect-one-page) or substitute your own file:
+In a checkout, run `uv run designverify` instead. `@v1.0.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
 
-```sh
-designverify guide --no-open
-designverify explain shape-icons --json
-designverify check record.html --json
-```
+## Use the website
 
-Compare `shape-icons` with the [compact toolbar](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-shape-icons--compact-toolbar). On pages with controls, `check --touch` adds the local 44 CSS px target minimum; it doesn’t test hover or keyboard help.
+- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** enter a web address or paste a page and see what is wrong. An address goes to [Microlink](https://microlink.io/). A pasted page isn't uploaded.
+- **[Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html):** start from a symptom, such as “People tap the wrong button.”
+- **[Cases](https://opsiclear-web.github.io/DesignVerify/views/cases.html):** follow a failure in one of four products, then practise the recovery.
 
-**Read findings, not just the exit code.** `check`, `decompose` and `compose` exit `1` for any measured **FAIL**, even alongside **UNKNOWN**. They exit `2` for incomplete observations without a failure, invalid input or an unavailable browser. Exit `0` means no failure or unknown in the limited sample; **REVIEW** can still require human judgement.
+To use it offline, clone the repository and open `index.html`.
 
-## Go further
+## Read the results
 
-- **Have a design, not a page?** [Generate a brief](docs/guide.md#get-a-design-brief) with `uv run tools/design.py examples/editor.yaml`. Add `--layout examples/messy.json` to [inspect supplied records](docs/measurements.md#measure-layouts), not a live screen.
-- **What does a proof cover?** Try `uv run designverify explain time-limits`. [Compare the Lean conclusion with the Python calculation](docs/guide.md#what-lean-proves) and see what still needs observation.
-- **Need a release decision?** The optional [release workflow](docs/release.md) requires a risk inventory with at least one high-risk case, independent approval and evidence for a specific build. A second collector repeats every high-risk case and any others named in the plan. Teams retain the receipt and account for evidence disposal. Ordinary diagnostics never approve a release.
-- **Changing the guide?** See [authoring and builds](docs/authoring.md), the [rule graph](graph/) and [tools](tools/).
+- **FAIL:** measured, and it falls short of the rule.
+- **REVIEW:** a person needs to judge it.
+- **UNKNOWN:** it couldn't be measured. This is never a pass.
+
+`check` looks at one static page. It measures part of a few rules; `designverify rules` shows which. It doesn't run scripts, sign in or try the task. The other rules need an agent or a person. No result certifies a design or shows that it meets a standard. [Inputs, limits and exit codes](docs/measurements.md#inspect-one-page).
+
+## A worked example: which chart?
+
+Two fictional patients are called Mira Bell. You need to save a note to record **D-1042**.
+
+1. **Measure it.** The record number is `#999999` on white, a contrast of **2.85:1**. The [contrast rule](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-color-contrast) needs **4.5:1**. `#555555` gives **7.46:1**.
+2. **Check the task.** A readable number can still belong to the wrong person. [Compare the two charts](https://opsiclear-web.github.io/DesignVerify/views/examples.html#ehr-screen-economy).
+3. **Practise the recovery.** [Save the note to the right chart](https://opsiclear-web.github.io/DesignVerify/examples/ehr.html).
+
+This is interface practice, not clinical advice.
+
+## Go deeper
+
+- [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
+- [Measurements](docs/measurements.md): page checks, layouts and observations
+- [Release verification](docs/release.md): optional approval and evidence for a specific build
+- [Change DesignVerify](docs/authoring.md): sources, builds and tests
 
 ## License
 
-DesignVerify is licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
-The demo bundles [Roboto](fonts/Roboto-OFL.txt) and [Roboto Mono](fonts/RobotoMono-OFL.txt) under the SIL Open Font License 1.1.
+[GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). The site bundles [Roboto](fonts/Roboto-OFL.txt) and [Roboto Mono](fonts/RobotoMono-OFL.txt) under the SIL Open Font License 1.1.

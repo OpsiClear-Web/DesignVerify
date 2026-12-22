@@ -102,6 +102,31 @@
       </div>
     </div>
   risk: "Import complete leaves the clerk to reconstruct which two files are missing and whether another packet would accept them."
+  variants:
+    - key: allergy-count
+      title: "Say how many allergies are out of view"
+      lead: "Jo Lake has four allergies, but the summary only has room for three. A nurse checks it before giving amoxicillin, which is a penicillin."
+      do: |-
+        <div class="sample ui">
+          <b class="ui-title">Jo Lake · Bed 4</b>
+          <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+            <b>4 allergies, 3 shown</b>
+            <div class="ui-list"><span>Aspirin</span><span>Latex</span><span>Peanuts</span></div>
+            <span class="ui-secondary">Show all 4</span>
+          </div>
+          <div class="ui-panel ui-stack"><span class="ui-label">Nurse’s check</span><span>Fourth allergy: penicillin</span><b>Amoxicillin not given</b></div>
+        </div>
+      why: "The heading gives the total and how many are shown. The nurse opens the fourth and stops in time."
+      avoid: |-
+        <div class="sample ui">
+          <b class="ui-title">Jo Lake · Bed 4</b>
+          <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+            <b>Allergies</b>
+            <div class="ui-list"><span>Aspirin</span><span>Latex</span><span>Peanuts</span></div>
+          </div>
+          <div class="ui-panel ui-stack"><span class="ui-label">Nurse’s check</span><span>No penicillin allergy listed</span><b class="ui-bad">Amoxicillin given</b></div>
+        </div>
+      risk: "Three whole rows look like the full list. Nothing says a fourth was left out, and it was the one that mattered."
 
 - id: state-gesture-alternative
   title: "Turn a sideways entrance plan upright"

@@ -43,6 +43,26 @@
       <div class="kyo-run"><time>08:40</time> <span><b>Tokyo</b><small>Hikari 506</small></span> <span class="kyo-status kyo-off" role="img" aria-label="Red dot: cancelled"></span></div>
     </div>
   risk: "The amber dot leaves riders guessing: a delay or a platform change?"
+  variants:
+    - key: name-the-button
+      title: "Name the button, not its shape or place"
+      lead: "A blind rider collects a booked ticket from a machine that reads its screen aloud."
+      do: |-
+        <div class="sample ui">
+          <b class="ui-title">Collect a booked ticket</b>
+          <span>Press Collect tickets, then enter your code.</span>
+          <div class="ui-row ui-box" style="border-color:var(--control-edge)"><span class="ui-secondary">Buy a ticket</span><span class="ui-secondary" style="width:5.5rem;height:5.5rem;border-radius:50%">Collect tickets</span></div>
+          <div class="ui-panel ui-stack"><span class="ui-label">Machine reads aloud</span><span>“Press Collect tickets, then enter your code.”</span><span>“Buy a ticket, button.”</span><span>“Collect tickets, button.”</span></div>
+        </div>
+      why: "The instruction uses the button’s own name, so the rider knows which one to press as soon as they hear it."
+      avoid: |-
+        <div class="sample ui">
+          <b class="ui-title">Collect a booked ticket</b>
+          <span>Press the round button on the right, then enter your code.</span>
+          <div class="ui-row ui-box" style="border-color:var(--control-edge)"><span class="ui-secondary">Buy a ticket</span><span class="ui-secondary" style="width:5.5rem;height:5.5rem;border-radius:50%">Collect tickets</span></div>
+          <div class="ui-panel ui-stack"><span class="ui-label">Machine reads aloud</span><span>“Press the round button on the right, then enter your code.”</span><span>“Buy a ticket, button.”</span><span>“Collect tickets, button.”</span></div>
+        </div>
+      risk: "The rider hears two names, but never which button is round or on the right."
 
 - id: space-common-region
   title: "Keep labels close to values"

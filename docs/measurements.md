@@ -2,11 +2,20 @@
 
 [DesignVerify](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release)
 
-Choose by the evidence you have. [Inspect one page](#inspect-one-page) for static observations from Chrome or [adapt a reference](#adapt-a-reference) and check the result. [Test moving targets](#test-moving-targets) in a running interface, [measure layouts](#measure-layouts) to compare supplied values, [test a composition](#test-a-composition) to investigate a design choice or [check typed observations](#check-typed-observations) against a plan. None clears a release obligation.
+Measuring is one step of an audit. A measured failure can make a rule **failed**, but no measurement here makes a rule **verified**: that takes [recorded evidence](guide.md#verify-with-evidence).
+
+| You have | Use |
+| --- | --- |
+| A page | [Inspect one page](#inspect-one-page), or [adapt a reference](#adapt-a-reference) and check the result |
+| A running interface | [Test moving targets](#test-moving-targets) |
+| Coordinates, colours, timings or task results | [Measure layouts](#measure-layouts) or [test a composition](#test-a-composition) |
+| A plan and matching records | [Check typed observations](#check-typed-observations) |
+
+`audit` runs only the page check itself. To count any other result, record what you saw in the evidence file. A [release](release.md#verify-a-release) needs its own approved evidence.
 
 ## Inspect one page
 
-Install [Google Chrome](https://www.google.com/chrome/). From the checkout use [uv](https://docs.astral.sh/uv/); it supplies Playwright. With the [installed command](../README.md#use-the-command-line), omit `uv run`. No plan, approval, repeat run, custom profile or Lean installation is needed.
+You need [Google Chrome](https://www.google.com/chrome/) and [uv](https://docs.astral.sh/uv/), which supplies Playwright. These commands run from a checkout. [Without one](../README.md#use-the-command-line), replace `uv run` with the longer `uvx --from …` form.
 
 ```sh
 uv run designverify check https://example.com/
@@ -14,11 +23,11 @@ uv run designverify check record.html --json
 uv run designverify explain color-contrast
 ```
 
-The input is **one static HTML document**, not a crawl or a tour of a running application. Use UTF-8, up to 4 MiB of HTML and at most eight stylesheets of up to 512 KiB each.
+The input is **one static HTML document**, not a crawl or a tour of a running application. Use UTF-8, up to 4 MiB of HTML and at most eight stylesheets of up to 512 KiB and 16 fonts of up to 2 MiB each.
 
-- **Remote:** use a direct public HTTPS URL on port 443. The server must return uncompressed `200` responses: `text/html` for the page and `text/css` for same-origin stylesheets. No credentials, cookies, redirects, private addresses or local servers. Don't put private information in URLs.
-- **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Use relative `.css` links in the same directory or its subdirectories, not absolute paths or parent directories. Symbolic links, junctions and network shares aren't supported.
-- **Both:** page scripts don't run. Images and web fonts aren't loaded. The checker doesn't sign in, activate controls or submit forms. For a script-rendered view, inspect a representative static export and test the running interface separately. A blocked dependency can change what renders.
+- **Remote:** use a direct public HTTPS URL on port 443. The server must return uncompressed `200` responses: `text/html` for the page, `text/css` for same-origin stylesheets and a font type for same-origin fonts. The page and its files get 15 seconds in total. No credentials, cookies, redirects, private addresses or local servers. Don't put private information in URLs.
+- **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Use relative links to stylesheets and fonts in the same directory or its subdirectories, or name the site's folder with `--root` for links that start with `/`. Symbolic links, junctions and network shares aren't supported.
+- **Both:** page scripts don't run. Images aren't loaded; stylesheets and fonts load only from the page's own site or folder. The checker doesn't sign in, activate controls or submit forms. For a script-rendered view, inspect a representative static export and test the running interface separately. A blocked dependency can change what renders.
 
 To isolate the text in the [chart review](../README.md#a-worked-example-which-chart), save this fictional record number on opaque white as `record.html`:
 
@@ -45,34 +54,63 @@ This isolates one colour pair. It doesn't test the slider, focus states or wheth
 
 ### Interpret the findings
 
-The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session in light mode. At 1280 × 800 CSS px, it [samples](../tools/pagecheck.js) the first visible fragment of each eligible text run and the boxes of native controls and common ARIA controls. Contrast requires flat colours and an explicit opaque backing. At 320 × 800 it checks document overflow only.
+The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session. It scrolls a 1280 × 800 CSS px window through the page, up to 40 overlapping screens, and [samples](../tools/pagecheck.js) the first visible fragment of each eligible text run and the boxes of native controls and common ARIA controls. [One engine](../tools/findings.js) judges the samples here and on the [Audit page](guide.md#audit-a-page-in-your-browser), so the same page gets the same answer. The Audit page leaves out scripts, linked files and field purpose, and says so. Python then repeats each comparison exactly and stops if the two disagree. Contrast requires flat colours and an explicit opaque backing. Colours in any CSS notation are read as Chrome paints them in sRGB. If the page's HTML or CSS mentions a colour scheme, it repeats the measurement with a dark preference. A theme switched by a class, an attribute or a script isn't found: check a saved copy with that theme set.
 
-Sampling stops at 5,000 DOM nodes or 256 candidate text runs and targets combined. A truncated sample or a detected page script that wasn't run leaves an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check accessible names, screen-reader behaviour and keyboard interaction separately.
+A page gets two minutes. After that the check stops Chrome and reports an error. If the page itself is locked with `overflow: hidden`, only its first screen is measured.
+
+At 320 × 800 it checks document overflow, text cut off by a box that hides its overflow, and text or controls pushed out of reach past the side. It also checks that the page has a language, a title and a viewport setting. Without `width=device-width`, phones lay the page out about 980 px wide and shrink it. One that switches off or limits zooming is reported too.
+
+Each screen measures up to 4,096 text runs and targets together and counts the rest. Text and controls that never come into view, for example inside a scrolling panel, are counted too. These, and a page script that wasn't run, leave an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check computed accessible names, screen-reader behaviour and keyboard interaction separately.
+
+The checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`.
 
 | Status | What it tells you | Next step |
 | --- | --- | --- |
-| **FAIL** | A supported observation falls below its criterion, such as flat sRGB text below the applicable contrast minimum. | Inspect that pair and its classification, change the design and repeat the measurement. |
-| **REVIEW** | A small target box, horizontal overflow, field purpose or a keyboard question needs judgement. | Test actual hit areas, exceptions, reflow, form semantics, keyboard order and visible focus on the product. |
+| **FAIL** | A supported observation falls below its criterion, such as flat sRGB text below the applicable contrast minimum, or a page without scripts has no title or valid language. | Inspect that pair and its classification, change the design and repeat the measurement. |
+| **REVIEW** | A possible symbol, a small target, a link in a sentence, horizontal overflow, cut or lost content, a page that phones shrink or can't zoom, an ARIA name without the visible words, text or a focus stop that nobody can see, field purpose or a keyboard question needs judgement. | Test actual hit areas, exceptions, reflow, form semantics, keyboard order and visible focus on the product. |
 | **UNKNOWN** | The checker lacks a reliable observation, e.g. unsupported paint, missing resources, no samples or truncated coverage. | Resolve missing inputs or measure the affected state another way. Never substitute a pass. |
 
-**Check what the control means.** An “X” might be a close icon rather than ordinary text. `aria-disabled="true"` alone doesn’t stop activation. Review ambiguous symbols and claimed inactive states before choosing a contrast criterion or exemption.
+**A FAIL is a fact about the page.** Low contrast is REVIEW instead when the text may be exempt or its real colours aren't known:
+
+- A run without a letter or digit, a control's only letter or the name of an icon in an icon font. An essential symbol needs 3:1.
+- The label of a disabled field, or text in a control with `aria-disabled="true"`, which alone doesn’t stop activation.
+- Text hidden from assistive technology, which may be decoration, and text shown only without scripts.
+- Any text while a stylesheet is missing, including one on another host.
+
+**Hidden text isn't judged.** The checker goes by what Chrome paints, not by styles that only claim to hide something. One REVIEW counts the text in closed menus, notes for screen readers and disabled controls. Check it in the state that shows it.
+
+**A button's paint is UNKNOWN only if Chrome draws the button.** Once the page sets a background, a border or a corner radius, its text is measured like any other.
 
 **[Field purpose](../views/rules.md#rule-state-forms) is REVIEW only.** For each visible, editable, single-value `email`, `tel` or `password` input that passes the target hit check, `check` flags a missing, generic, invalid or implausible browser-readable `autocomplete` purpose. `webauthn` alone names no purpose. A field in a disabled `fieldset`’s first `legend` can still be enabled. The checker doesn’t examine labels or entered values for this finding. A plausible hint isn't a pass; native field paint remains independently UNKNOWN.
 
 Check the label and whose data it requests: `type="email"` fits both your address and an invitee’s. [WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) covers listed purposes **about the user** where the technology supports identification. For “Your email”, keeping the associated label and adding [`autocomplete="email"`](https://www.w3.org/WAI/WCAG22/Techniques/html/H98) is one option. This isn't a requirement on every field or a test of autofill or [combobox suggestions](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
-With `--json`, read `scope` first. `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
+**The first line counts elements,** in the words of the Audit page: how many failed, need review or weren't measured. `Findings:` counts entries, and one entry can cover several elements. Each element is named by its tag, its ID or first class and how its text begins, such as `button.x “×” × 3` for three alike.
 
-- `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null`: review the sample, don’t infer a pass. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
-- `targets`: compare both dimensions with `minimum_px`. `hit: true` means one fully onscreen box with a hit at its centre. It doesn’t establish the clickable area.
+With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
 
-`counts` summarises text runs, targets and findings by status. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`. Look up the rule ID in `rules` for sources and a remedy.
+- `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null` until you know whether it is text or a symbol. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
+- `scheme` in a text run is `light` or `dark`. Dark runs appear only where the colours differ.
+- `targets`: compare both dimensions with `minimum_px`. For a smaller box, `sampled_square` gives the side of a centred square whose sampled points, at most 4 CSS px apart, all hit the control, or `null`. This credits a hit area enlarged by a pseudo-element or a label. `hit: true` means one fully onscreen box with a hit at its centre. It doesn’t establish the clickable area.
+- Some `targets` also have `label_bounds`, `text_px` and `label_alignment`. In the light rendering, the checker samples fully onscreen buttons (including `role="button"`) hit at the centre with one simple horizontal text run. A browser `Range` measures a text fragment, **not painted ink**. The [vertical offset](#check-a-button-label) is a REVIEW prompt, not a failure. No measurement means no conclusion, for example for icons, multiple runs, transformations or unavailable resources.
+
+`counts` summarises text runs, targets and findings by status. `text_unmeasured` counts visible text runs that were found but not measured; each UNKNOWN reason gives its share. `text_skipped` counts hidden and disabled ones, and `targets_unmeasured` the controls that were never in view. Each entry in `findings` identifies `status`, `rule`, `where`, `observed`, `expected` and `next`. One that covers several elements lists them in `places`. Look up the rule ID in `rules` for sources and a remedy. `looks` lists the [looks](#read-the-looks) that the page plainly has.
 
 `check`, `decompose` and `compose` exit **1** for any measured FAIL, including alongside UNKNOWN; **2** for UNKNOWN without FAIL or an input, file or browser error; **0** otherwise. REVIEW may remain at zero. A written file isn’t a verdict.
 
+### Read the looks
+
+After its findings, `check` names any [look](guide.md#check-a-claimed-look) that the page plainly has, with the number that decides it: glass, monochrome, dark or soft. It doesn't guess at the other looks, because a page can be flat or dense by accident. [`audit`](guide.md#verify-with-evidence) holds any look that the brief claims to its rules: a failure counts, and anything it couldn't tell is UNKNOWN.
+
+The [look engine](../tools/lookcheck.js) reads the page as it opens at 1280 × 800, without scrolling. It works from styles and boxes, not pixels, and repaints the page in 4 px squares. That tells it what can pass behind a see-through layer, which no screenshot shows. The areas of text, icons and shadows are estimates.
+
+**How well does it tell monochrome?** On 340 rulebook samples that we didn't use to build it, it agreed with a pixel count on 94%. Most misses sat close to the limit of 0.1%, where smoothed text can tip a page either way. So `audit` asks about an unclaimed monochrome look only below half that limit.
+
+**It can't see everything.** It doesn't read inside pictures, canvases or embedded pages. Blending, unusual filters and emoji leave their area unknown. Menus and dialogs count only if they are open. It stops after 10,000 elements or 19,200 px. If it read less than half of the page's area, or a stylesheet didn't load, it says nothing about the look of the whole.
+
 ### Adapt a reference
 
-**In the browser**, [Rebuild a design](guide.md#rebuild-a-design) accepts static HTML or a version 1 blueprint in JSON (UTF-8, up to 1 MiB each). It measures a filtered preview, not a live site. It doesn't run page scripts or fetch URLs, linked stylesheets, images or fonts. A blueprint alone has no source preview to measure. The browser can reject links the CLI accepts, and the rebuilt layouts can differ.
+**In the browser**, [Audit a design](guide.md#audit-a-page-in-your-browser) accepts static HTML (up to 4 MiB) or a version 1 blueprint in JSON (up to 1 MiB), both in UTF-8. It refuses a page with more than 20,000 elements and pieces of text. It measures a filtered preview without scripts, images, web fonts or linked stylesheets. A blueprint alone has nothing to measure until you fill in its words. The browser can reject links the CLI accepts, and the rebuilt layouts can differ.
 
 **On the command line**, use `decompose` for a public HTTPS page or a file with [supported stylesheets](#inspect-one-page). To try it locally, return `record.html` to `#999999`. Keep the same layout, but this time help someone find a library hold:
 
@@ -93,7 +131,7 @@ uv run designverify compose pattern.json --out pickup.html --json
 
 `compose` adapts the layout for reflow and replaces the faint ink. Compare the reported adjustments with `observations`: Chrome measures **`pickup.html`**, not a prediction from the template. Does the new ratio reach 4.5:1? Open the page at a narrow width. Can you still find B-17? After hand edits, rerun `uv run designverify check pickup.html`.
 
-For a richer local reference, use the [Design style workshop’s standalone HTML download](guide.md#try-a-style-on-a-real-task) in place of `record.html`. Both commands accept `--touch` and `--json`; the report is separate from `--out`. Use new local output names each time: existing files aren’t overwritten.
+Both commands accept `--touch` and `--json`; the report is separate from `--out`. Use new local output names each time: existing files aren’t overwritten.
 
 - **Permission and privacy.** Use only pages you may inspect and adapt. `decompose` has the same [input limits](#inspect-one-page) as `check`. It saves measured boxes, style values and inferred groups, not the original text, destinations, markup or CSS. Blank content doesn’t anonymise a distinctive layout or brand. Review before sharing.
 - **Coverage.** The template samples at most 128 nodes in the 1280 × 800 viewport. Check `omissions` for fields, media, offscreen content, unsupported paint or structure and limits. With no usable content, there’s no template. Rebuild missing parts separately.
@@ -113,14 +151,63 @@ Keep misses even when [Cumulative Layout Shift](https://web.dev/articles/cls) is
 
 The remaining commands are **source scripts**. Run them from the repository root. They read supplied records, not pages. Use `--profile NAME` to select a profile instead of [default](../profiles/default.yaml). Only `--verify` and `formal.py` here require the [pinned Lean toolchain](../lean-toolchain) via [elan](https://github.com/leanprover/elan) or `lean` on `PATH`. See [what Lean proves](guide.md#what-lean-proves).
 
-```sh
-uv run tools/design.py examples/editor.yaml --layout examples/messy.json
-uv run tools/measure.py examples/tidy.json examples/messy.json
+Start with the [worked example](guide.md#read-layout-diagnostics). Use distinct file stems. Set `direction` to `rtl` for right-to-left layouts (default `ltr`). Duplicate keys and non-finite numbers are errors.
+
+### Check a button label
+
+A large enough target can still have a caption pinned to its top edge. For a **single-line action intended to be vertically centred**, add `label_bounds` to its item. Supply exactly `x`, `y`, `w`, `h` for the uncut label rectangle. Use the same viewport origin and CSS px as the button, with `y` increasing downwards. Convert native device pixels to logical units first. Use finite numbers and positive dimensions. Omit the field for an unmeasured or inapplicable label; `interactive` alone does not declare one.
+
+Save this example as `toolbar.json` and run `uv run tools/design.py examples/editor.yaml --layout toolbar.json --json`:
+
+```json
+{
+  "viewport": {"w":800,"h":600},
+  "items": [{
+    "id":"compare", "interactive":true, "x":50,"y":100,"w":120,"h":40,
+    "text_px":16, "weight":400, "foreground":"#000000", "background":["#ffffff"],
+    "label_bounds":{"x":80,"y":103,"w":60,"h":14}
+  }]
+}
 ```
 
-Start with [tidy](../examples/tidy.json) and [messy](../examples/messy.json). Use distinct file stems. Set `direction` to `rtl` for right-to-left layouts (default `ltr`). Duplicate keys and non-finite numbers are errors.
+Read [`type-optical-centre`](../views/rules.md#rule-type-optical-centre) in `layout.metrics`. The top gap is 3 CSS px, the bottom gap 23. `offset_px = (bottom_gap_px − top_gap_px) / 2` is **+10**: positive above the centre, negative below. Change the label’s `y` to `113` and both gaps become 13.
 
-[design.py](../tools/design.py) identifies individual items, including contrast and target-size findings for the supplied context. [measure.py](../tools/measure.py) compares shares, not target sizes or an overall grade. `-` means no standalone target; `n/a` means insufficient data, **not a pass**. See the [worked example](guide.md#read-layout-diagnostics) and [principles and limits](../views/principles.md) before interpreting a difference.
+- `tolerance_px` is the larger of **1 CSS px** (a pixel of rounding allowance) and **one eighth of `text_px`** (use label height if the font size is unavailable). This local heuristic scales with the type, not empty space in a tall button. Here it is 2 CSS px, inclusive.
+- An offset beyond that band or a label extending past **any** edge gives `review` in `layout.findings`. Check for clipping even when the centres coincide. Touching an edge is allowed. Horizontal centring is not required.
+- `within` describes only the supplied geometry. Use measured ink bounds where possible, including marks and descenders. A native line box or browser text fragment is a proxy: inspect the actual rendering at each scale. A centred wrapper or a rectangle already cropped to the button can hide the problem.
+
+`--verify` replays containment, the signed midpoint difference and the range comparison on the supplied numbers. It doesn’t prove the tolerance, label ownership, absence of clipping or perceived centring. These diagnostics aren’t release evidence.
+
+### Check a canvas capture
+
+Add `canvas` to a layout to find a graph that opens without names, a lost label or a covered card. Save this example as `frame.json` and run `uv run tools/design.py examples/editor.yaml --layout frame.json --json`:
+
+```json
+{
+  "viewport": {"w":1360,"h":860},
+  "canvas": {
+    "bounds": {"x":300,"y":80,"w":767,"h":700},
+    "initial_fit": true,
+    "nodes": [{"id":"encode","x":820,"y":600,"w":160,"h":60,"rendered":"encode_png"}],
+    "minimap": {"x":900,"y":640,"w":150,"h":120},
+    "roles": [{"id":"left","expected":"A · Baseline","rendered":""}],
+    "details": [{"id":"find","expected":"Ctrl+P","rendered":"Ctrl…","required_px":45,"available_px":50}],
+    "quantities": [{"id":"calls","expected":"36","rendered":"×36"}]
+  }
+}
+```
+
+Expect three `review` entries in `layout.findings`, with `check` set to `minimap`, `roles` and `details`. Findings don’t change the exit code: read them.
+
+- **`rendered` is what the capture shows**, including any ellipsis, never the label the program meant to draw. Use `""` only for text observed to be absent. Omit the field if you didn’t measure it: the ID goes to `unknown`, not to a pass.
+- `expected` must appear whole. `×36` keeps `36`; `136`, `36k` and `36…` don’t.
+- Every series is optional. All boxes share the viewport origin. `bounds` is the visible canvas and defaults to the viewport; nodes outside it are only counted in `offscreen`.
+- `initial_fit` marks the opening view of a **nonempty** graph. `blank` is true when that view is fully measured and shows no names.
+- In a node, `summary` holds an observed replacement for the name, such as a count. Record it whenever one is drawn: it keeps a node with no name out of `missing`. Set `kind` to `group` for an expanded container, which the minimap may cover. Use `"minimap": null` if it was observed hidden.
+- To check the [zoom floor](../views/rules.md#rule-type-zoom-floor), add the profile type `role` and `slot_px`, the size the renderer would use before falling back. Expect detail from the first adequate slot and a summary below it.
+- A shortened detail is a finding if it would have fitted or the free width is unknown. If it didn’t fit, it appears only in `missing`.
+
+`--verify` doesn’t cover these comparisons.
 
 ### Raw observations
 
@@ -310,7 +397,7 @@ Both files are nonempty UTF-8 JSON objects: **rule ID → sample ID → row**. M
 | `preserve` | `{before:{key:value}, keep:[key], omit:[key]}` | `{after:{key:value}}` | Nonempty reference; keys and opaque values are nonblank strings, never secrets. Divide all keys once between keep and omit. Retain exactly the kept pairs. `time-motion`, `space-soft-keyboard` and `state-no-focus-stealing` require every key kept and `omit:[]`. |
 | `transition` | `{start:ID, end:ID, edges:[[from,event,to]], events:[ID]}` | `{steps:[[from,event,to]]}` | Supply allowed edges and a nonempty event sequence. Steps must follow it exactly, including repeats, join continuously and use only allowed edges from start to end. Encode relevant state explicitly; order isn’t duration. |
 | `edit` | `{text, boundaries:[offset], start, stop}` | `{result}` | Strings with zero-based Unicode code-point offsets. Supply independently determined, strictly increasing boundaries from 0 through text length. Delete exactly one cluster between adjacent offsets `[start,stop)` and preserve the rest. No segmentation inference. |
-| `range` | `{min, max}` except [two fixed limits](#fixed-limits) | `{values:[number]}` except those two checks | Ordered, inclusive bounds in one unit. Every sample in a nonempty series must fit; no guarantee between samples. Digit spreads and absolute deviations are nonnegative. Count samples and bounds must be whole and nonnegative. Respect the [card-tier and accent ceilings](../tools/policy.py), at most one border stroke and exactly one default pill line. |
+| `range` | `{min, max}` except [two fixed limits](#fixed-limits) | `{values:[number]}` except those two checks | Ordered, inclusive bounds in one unit. Every sample in a nonempty series must fit; no guarantee between samples. Digit spreads and absolute deviations are nonnegative. Count samples and bounds must be whole and nonnegative. Respect the [card-tier and accent ceilings and the dense-view floor](../tools/policy.py), at most one border stroke, exactly one default pill line and no drawn depth in a flat design. |
 | `scale` | `{source:[number], factor}` | `{marks:[number]}` | Nonempty source and positive factor. Match length and multiply each point exactly, including zeros. Does not measure rendered marks. |
 
 The diagnostic cannot authenticate either file. To require a typed check in a release, [approve a trace](release.md#rules-per-scope) for an eligible attested rule before collection. It supplements, never replaces, [ordinary evidence](release.md#rule-and-scenario-evidence). User-test assignments and outcome accounting belong to the [approved user-test protocol](release.md#user-tests).
@@ -393,3 +480,21 @@ In this synthetic `time-motion` example, `before` is the approved **instant end 
 ```
 
 In the separate reversal trial, press **Details** again mid-transition and deliver the stale callback. The last step is a self-loop: the summary stays closed. Change only its observed destination to `open` and rerun `uv run tools/formal.py PLAN.json OBSERVED.json` to see a failure. Also test without a completion event. Matching records don’t show whether motion played, a stale frame appeared or the control remained usable.
+
+## How the look limits were set
+
+The limits for dense, flat and grid are our own. We measured 140 pages at 1280 × 800 px in Chrome on 22 December 2026, chose the limits, then counted 61 new pages: 22 called minimal by a design gallery and 39 ordinary sites drawn at random from the 3,500 most-linked. A **thing** is a text block, image or form field in the first view.
+
+The table shows how many pages pass each test. **Only minimal was tried on new pages with that look.** For the others, the new pages show false alarms only.
+
+| Look | Test | Pages with the look | Ordinary pages | New ordinary pages |
+| --- | --- | --- | --- | --- |
+| Dense | At least 80 things | 5 of 6, picked by us | 1 of 31 | 1 of 39 |
+| Flat | No shadow, gradient, bevel or text shadow | No page was labelled flat | 2 of 31 | 11 of 39 |
+| Grid | At least 90% of side-by-side blocks on the declared columns, under 50% on two other counts | One example, Bootstrap's: 90% on 12 columns, 3% on 10, 8% on 8 | None declared a grid | Not tried |
+| Minimal | At most 20 things and two groups of hues | 23 of 29, then 14 of 22 new ones | 4 of 31 | 9 of 39 |
+
+- **Minimal has no limit.** The best count, in the table, missed 8 of 22 new pages called minimal and passed 9 of 39 ordinary ones. Empty space pointed the wrong way: text, images and fields covered 94% of a typical new minimal page and 53% of an ordinary one. So the audit asks for a list of needs instead.
+- **Dense is a starting point.** Any limit from 60 to 100 gave nearly the same split.
+- **Flat needs no tuning.** Zero follows from what the word means.
+- **These were mostly home pages,** not working tools. If your screens differ, set your own limit and say why.

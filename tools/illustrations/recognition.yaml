@@ -301,3 +301,22 @@
       </div>
     </div>
   risk: "“Working draft” doesn’t explain that a click adds Kyoto to the route or how to exit without saving."
+  variants:
+    - key: automatic-stops
+      title: "Say when automatic control stops"
+      lead: "A signaller lets the system set each train’s route. At 09:02 it loses its link and switches itself off."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-row"><b class="ui-title">Routes · Kyoto</b><span class="ui-tag">Manual</span></div>
+          <div class="ui-panel ui-stack" role="status"><b>Automatic routing stopped at 09:02</b><span>It lost its link to the signals. You set the routes now.</span></div>
+          <div class="ui-row ui-box"><span><b>Hikari 511</b> · No route set</span><span class="ui-secondary">Set route</span></div>
+          <div class="ui-stack"><span class="ui-label">09:04</span><b>Route set · Hikari 511 on time</b></div>
+        </div>
+      why: "The message says what stopped, why, and who is in control now. The signaller sets the route in time."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-row"><b class="ui-title">Routes · Kyoto</b><span class="ui-tag">Manual</span></div>
+          <div class="ui-row ui-box"><span><b>Hikari 511</b> · No route set</span><span class="ui-secondary">Set route</span></div>
+          <div class="ui-stack"><span class="ui-label">09:04</span><b class="ui-bad">Hikari 511 stopped at a red signal</b></div>
+        </div>
+      risk: "Automatic turned to Manual in the corner without a word. The signaller was still waiting for the system to act."

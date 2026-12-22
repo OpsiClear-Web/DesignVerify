@@ -118,25 +118,22 @@
   risk: "The shortened paths hide the material even after selection, so a clay bowl could land in Glass."
 
 - id: type-grapheme-integrity
-  title: "Erase the whole engraved letter"
-  lead: "A shopper uses Backspace after the ë in a gift inscription stored as e plus a combining diaeresis."
+  title: "Keep the dots when a preview is cut short"
+  lead: "A shopper checks how an engraving starts on the box lid. The shop’s preview shows three letters, and the ë in Zoë is stored as e plus a combining diaeresis."
   do: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Engraving</b><span class="ui-tag">Preview: Zoe&#x308;…</span></div>
-      <div class="ui-field" style="font-size:24px">Zo<span style="background:#f7ddc6;border-right:2px solid var(--blue)">e&#x308;</span> Park</div>
-      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
-      <div class="ui-panel" style="font-size:24px">Zo<span style="border-left:2px solid var(--blue)"> Park</span></div>
+      <span class="ui-label">Engraving</span>
+      <div class="ui-field" style="font-size:24px">Zo<span style="background:#f7ddc6">e&#x308;</span> Park</div>
+      <div class="ui-panel ui-row"><span>Box lid</span><b style="font-size:24px">Zoe&#x308;…</b></div>
     </div>
-  why: "The preview keeps both dots, and one press removes ë without touching o or the surname."
+  why: "The preview cuts after the dots, so it shows the name as it will be engraved."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Engraving</b><span class="ui-tag">Preview: Zoe…</span></div>
-      <div class="ui-field" style="font-size:24px">Zo<span style="background:#f7ddc6;border-right:2px solid var(--blue)">e&#x308;</span> Park</div>
-      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
-      <div class="ui-panel" style="font-size:24px">Zoe<span style="border-left:2px solid var(--blue)"> Park</span></div>
+      <span class="ui-label">Engraving</span>
+      <div class="ui-field" style="font-size:24px">Zo<span style="background:#f7ddc6">e&#x308;</span> Park</div>
+      <div class="ui-panel ui-row"><span>Box lid</span><b style="font-size:24px">Zoe…</b></div>
     </div>
-  risk: "The preview loses the dots, and Backspace removes just the mark, leaving an unwanted e."
-
+  risk: "The preview counts the dots as a fourth character and drops them. The shopper sees Zoe and thinks the engraving is wrong."
 - id: type-pill-labels
   title: "Let a stock badge grow in French"
   lead: "A shopper switches the lamp listing from English to French with larger badges."
@@ -298,6 +295,24 @@
       <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box" style="overflow:hidden"><div class="ui-line" style="flex-wrap:nowrap;width:max-content;gap:32px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 mugs · $48</b><span class="ui-action">Edit bag</span></div></div></div>
     </div>
   risk: "A fixed height hides Edit bag at double size. The unbreakable row can also push the button out of view as the screen narrows."
+  variants:
+    - key: price-list
+      title: "Write the price list as text, not a picture"
+      lead: "A shopper with low vision doubles the text size to compare two delivery prices."
+      do: |-
+        <div class="sample ui">
+          <span class="ui-label">Text · 200%</span>
+          <div class="ui-panel ui-stack" style="font-size:28px;line-height:1.3"><b>Delivery</b><div class="ui-row"><span>Standard</span><span>$4</span></div><div class="ui-row"><span>Express</span><span>$8</span></div></div>
+          <div class="ui-stack"><span class="ui-label">Screen reader</span><span>“Standard, $4. Express, $8.”</span></div>
+        </div>
+      why: "The prices grow with everything else, and a screen reader can read them out."
+      avoid: |-
+        <div class="sample ui">
+          <span class="ui-label">Text · 200%</span>
+          <div class="ui-panel ui-stack" style="font-size:28px;line-height:1.3"><b>Delivery</b><svg width="150" height="58" viewBox="0 0 150 58" role="img" aria-label="Picture of the price list, still at its first size: Standard $4, Express $8."><path fill="white" stroke="#c9b8a8" d="M.5.5H149.5V57.5H.5Z"/><g fill="#5b4a3d" font-size="13"><text x="10" y="23">Standard</text><text x="10" y="44">Express</text><g text-anchor="end"><text x="140" y="23">$4</text><text x="140" y="44">$8</text></g></g></svg></div>
+          <div class="ui-stack"><span class="ui-label">Screen reader</span><span>“Delivery. Image, prices.png.”</span></div>
+        </div>
+      risk: "The heading doubles, but the prices are part of a picture and stay small. A screen reader reads out only the file name."
 
 - id: type-zoom-floor
   title: "Switch from shelf counts to product names"

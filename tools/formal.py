@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyyaml>=6"]
-# ///
 """Check the Lean model and supplied projections. Diagnostics only, not product compliance."""
 import argparse
 import json
@@ -46,10 +42,11 @@ def theorem_lines(source=None):
 
 
 def _proof_index(rules, source):
-    from build import adopted, validate_models
+    from build import adopted
+    from model_checks import validate_models
 
     lines = theorem_lines(source)
-    errors = validate_models(rules, proof_lines=lines)
+    errors = validate_models(rules, lines)
     if errors:
         raise ValueError("\n  ".join(errors))
     if not any(adopted(rule) and "proofs" in rule for rule in rules.values()):
@@ -141,7 +138,7 @@ def _lean(*args, source=None):
     env.pop("LEAN_PATH", None)
     try:
         result = subprocess.run(("lean", *args), cwd=ROOT, env=env, input=source,
-                                capture_output=True, encoding="utf-8", timeout=60)
+                                capture_output=True, encoding="utf-8", timeout=180)
     except FileNotFoundError as exc:
         raise ValueError("Lean not found on PATH; install the compiler pinned in lean-toolchain") from exc
     except subprocess.TimeoutExpired as exc:

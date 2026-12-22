@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = []
-# ///
 """Plan a blind designer review or describe its manually locked scores offline."""
 import argparse
 import csv

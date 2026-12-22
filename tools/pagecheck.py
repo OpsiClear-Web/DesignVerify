@@ -1,28 +1,55 @@
 """Read one static HTML rendering. Never give Chrome a file URL or network access."""
 from __future__ import annotations
 
+import asyncio
+from collections import Counter
 from concurrent.futures import Future, TimeoutError as FutureTimeout
 from http.client import HTTPException, HTTPSConnection
 from importlib.metadata import PackageNotFoundError, version
 from ipaddress import ip_address
+import json
+from math import isclose
 import os
 from pathlib import Path, PureWindowsPath
 import re
+from shutil import rmtree
 import socket
 import ssl
 import stat
+import subprocess
+import sys
+from tempfile import mkdtemp
 from threading import Thread
 from time import monotonic
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
+import chrome
+import lookcheck
 import measure
 import policy
 
 
 HTML_LIMIT = 4 * 1024 * 1024
 _CSS_LIMIT = 512 * 1024
-_LOCAL = "https://designverify.invalid/files/"
+_FONT_LIMIT = 2 * 1024 * 1024
+_LIMITS = {"stylesheet": (32, "text/css", _CSS_LIMIT), "font": (32, "font/", _FONT_LIMIT)}
+_FONT_TYPES = ("application/octet-stream", "application/font-woff", "application/font-woff2",
+               "application/x-font-ttf", "application/x-font-woff")
+_SUFFIXES = {"text/css": (".css",), "font/": (".woff2", ".woff", ".ttf", ".otf")}
+_HOST = "https://designverify.invalid/"
+_LOCAL = _HOST + "files/"
+_SCREENS = 40
+_SECONDS = 120
 _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
+# What findings.js can report on. It observes part of each rule, never the whole.
+RULES = frozenset({"color-contrast", "state-target-size", "type-user-scaling", "type-language", "state-orientation",
+                   "state-label-in-name", "state-focus-order", "state-focus-visible", "state-forms", "type-optical-centre"})
+# Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.
+_SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js", "blueprint.js")
+# What a browser can ask a page for. Glass has to turn solid for either.
+_REQUESTS = (("less transparency", "prefers-reduced-transparency", "reduce"), ("more contrast", "prefers-contrast", "more"))
+_DISAGREE = ("Two calculations of this page's findings disagree, so none are reported. "
+             "The fault is in DesignVerify, not in the page.")
 
 
 def _https(url):
@@ -45,7 +72,7 @@ def _endpoint(host):
     for _, _, _, _, address in answers:
         ip = ip_address(address[0])
         if (not ip.is_global or ip.is_multicast or ip.is_reserved
-                or ip.version == 6 and (ip.ipv4_mapped or ip.sixtofour or ip.teredo)):
+                or ip.version == 6 and (ip.ipv4_mapped or ip.sixtofour or ip.teredo or ip.is_site_local)):
             raise ValueError("Expected a public address")
     family, _, _, _, address = min(answers, key=lambda row: row[0] != socket.AF_INET)
     return family, address
@@ -59,7 +86,7 @@ def _remote(home):
     def read(url, mime, limit):
         dest = _https(url)
         if dest.netloc != home.netloc:
-            raise ValueError("Stylesheets must be same-origin")
+            raise ValueError("Stylesheets and fonts must be same-origin")
 
         def fetch():
             nonlocal endpoint
@@ -75,9 +102,11 @@ def _remote(home):
                     path = dest.path + ("?" + dest.query if dest.query else "")
                     client.request("GET", path, headers={"Connection": "close"})
                     with client.getresponse() as response:
-                        if (response.status != 200 or response.headers.get_content_type() != mime
+                        kind = response.headers.get_content_type()
+                        known = kind == mime or mime == "font/" and (kind.startswith(mime) or kind in _FONT_TYPES)
+                        if (response.status != 200 or not known
                                 or response.getheader("Content-Encoding", "identity") != "identity"):
-                            raise ValueError("Expected a direct, uncompressed HTML or CSS response")
+                            raise ValueError("Expected a direct, uncompressed HTML, CSS or font response")
                         return response.read(limit + 1)
 
         # Socket timeouts alone do not bound DNS or a response trickled a byte at a time.
@@ -132,203 +161,358 @@ def local_path(path: Path, suffixes: tuple[str, ...], *, new=False) -> Path:
     return file
 
 
-def _local(path):
+def _local(path, root=None):
     page = local_path(path, (".htm", ".html"))
+    folder, url, base = page.parent, _LOCAL + "index.html", _LOCAL
+    if root is not None:
+        # The page's own chain has no links, so a parent of it is a plain directory.
+        folder, base = Path(os.path.abspath(root)), _HOST
+        if folder not in page.parents:
+            raise ValueError("Expected a page inside the site root")
+        url = _HOST + quote(page.relative_to(folder).as_posix())
 
     def read(url, mime, limit):
         file = page
-        if mime == "text/css":
-            if not url.startswith(_LOCAL):
-                raise ValueError("Stylesheet outside the HTML directory")
-            relative = unquote(urlsplit(url).path[len("/files/"):], errors="strict")
+        if mime != "text/html":
+            if not url.startswith(base):
+                raise ValueError("Resource outside the HTML directory")
+            relative = unquote(urlsplit(url).path[len(urlsplit(base).path):], errors="strict")
             if ("\\" in relative or ":" in relative
                     or any(not part or part.endswith((".", " ")) for part in relative.split("/"))):
-                raise ValueError("Expected a contained CSS file")
-            file = local_path(page.parent / relative, (".css",))
+                raise ValueError("Expected a contained file")
+            file = local_path(folder / relative, _SUFFIXES[mime])
         with file.open("rb") as stream:
             return stream.read(limit + 1)
 
-    return read
+    return url, read
 
 
-def _source(target):
+def _source(target, root=None):
     try:
         if target.lower().startswith("https:"):
+            if root is not None:
+                raise ValueError("A site root applies to local files")
             home = _https(target)
             url, read = home.geturl(), _remote(home)
         else:
-            url, read = _LOCAL + "index.html", _local(Path(target))
+            url, read = _local(Path(target), root)
         body = read(url, "text/html", HTML_LIMIT)
         if len(body) > HTML_LIMIT:
             raise ValueError("HTML too large")
         return url, body.decode("utf-8"), read
     except _READ_ERRORS:
-        raise ValueError("Use a readable local .html/.htm file or a direct public HTTPS HTML URL "
+        raise ValueError("Use a readable local .html/.htm file (inside any --root) or a direct public HTTPS HTML URL "
                          "(port 443, no credentials or redirects, up to 4 MiB).") from None
 
 
-def _observe(browser, source, touch, decompose):
-    url, body, read = source
-    context = browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
-                                  accept_downloads=False, has_touch=touch, color_scheme="light",
-                                  viewport={"width": 1280, "height": 800})
-    sent, incomplete, styles = False, False, 0
+def limits(targets, *, touch=False):
+    """What findings.js judges against. examples/audit-frame.js repeats these values, and a test compares them."""
+    shared = {key: policy.LIMITS[key] for key in ("text_ratio", "ui_ratio", "large_pt", "bold_pt", "bold_weight")}
+    return shared | dict(target_px=policy.target_minimum(targets, touch=touch), screens=_SCREENS)
 
-    def serve(route):
-        nonlocal sent, incomplete, styles
+
+async def _observe(browser, source, bounds, *, touch, decompose, looks):
+    """Return the samples from Chrome, what findings.js makes of them, any blueprint, the looks the page has and, for each
+    colour scheme, the facts for lookcheck.js and what it makes of them. `looks` are the ones the design claims."""
+    url, body, read = source
+    context = await browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
+                                        accept_downloads=False, has_touch=touch, color_scheme="light",
+                                        viewport={"width": 1280, "height": 800})
+    world, sent, incomplete, unstyled, used, sources = None, False, False, False, {}, [body]
+
+    async def serve(route):
+        nonlocal sent
         request = route.request
         if not sent and request.resource_type == "document":
             sent = True
             csp = ("sandbox allow-same-origin; default-src 'none'; base-uri 'none'; "
-                   "form-action 'none'; style-src 'self' 'unsafe-inline'")
-            route.fulfill(body=body, content_type="text/html; charset=utf-8",
-                          headers={"Content-Security-Policy": csp, "X-DNS-Prefetch-Control": "off"})
+                   "form-action 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:")
+            await route.fulfill(body=body, content_type="text/html; charset=utf-8",
+                                headers={"Content-Security-Policy": csp, "X-DNS-Prefetch-Control": "off"})
             return
-        if request.resource_type == "stylesheet" and request.method == "GET" and styles < 8:
-            styles += 1
+        kind = request.resource_type
+        count, mime, limit = _LIMITS.get(kind, (0, "", 0))
+        if request.method == "GET" and used.get(kind, 0) < count:
+            used[kind] = used.get(kind, 0) + 1
             try:
-                data = read(request.url, "text/css", _CSS_LIMIT)
-                css = data.decode("utf-8") if len(data) <= _CSS_LIMIT else None
+                data = read(request.url, mime, limit)
+                if len(data) > limit:
+                    data = None
+                elif kind == "stylesheet":
+                    data = data.decode("utf-8")
+                    sources.append(data)
             except _READ_ERRORS:
-                css = None
-            if css is not None:
-                route.fulfill(body=css, content_type="text/css; charset=utf-8")
+                data = None
+            if data is not None:
+                await route.fulfill(body=data, content_type="text/css; charset=utf-8" if kind == "stylesheet" else "font/woff2")
                 return
-        incomplete = True
-        route.abort()
+        failed(request)
+        await route.abort()
 
+    # The page's own policy also stops requests, such as those to other hosts, before `serve` sees them.
     def failed(request):
-        nonlocal incomplete
+        nonlocal incomplete, unstyled
         incomplete = True
+        unstyled = unstyled or request.resource_type == "stylesheet"
 
-    context.route("**/*", serve)
-    page = context.new_page()
+    await context.route("**/*", serve)
+    page = await context.new_page()
     page.on("requestfailed", failed)
-    page.goto(url, timeout=20000)
-    send = context.new_cdp_session(page).send
-    frame = send("Page.getFrameTree")["frameTree"]["frame"]["id"]
-    world = send("Page.createIsolatedWorld", {"frameId": frame})["executionContextId"]
+    send = (await context.new_cdp_session(page)).send
 
-    def evaluate(expression):
-        result = send("Runtime.evaluate", dict(expression=expression, contextId=world,
-                                               returnByValue=True, timeout=3000))
+    # No step has a time limit of its own. inspect_page stops the whole check.
+    async def evaluate(expression):
+        result = await send("Runtime.evaluate", dict(expression=expression, contextId=world, returnByValue=True))
         if "exceptionDetails" in result:
-            raise ValueError("Chrome could not read this static document.")
-        return result["result"]["value"]
+            raise ValueError("DesignVerify could not read this page, so nothing was measured. "
+                             "The fault is in DesignVerify, not in the page.")
+        return result["result"].get("value")
 
-    def sample(filename):
-        function = Path(__file__).with_name(filename).read_text(encoding="utf-8")
-        return evaluate(f"({function})(globalThis)")
+    async def sample(**options):
+        return await evaluate(f"samplePage(globalThis, {json.dumps(options)})")
 
-    snapshot = sample("pagecheck.js")
-    if decompose:
-        snapshot["blueprint"] = sample("blueprint.js")
-    page.set_viewport_size({"width": 320, "height": 800})
-    snapshot["overflow"] = evaluate("document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth")
-    snapshot["incomplete"] = incomplete
-    return snapshot
+    # Fonts start loading only once layout needs them.
+    async def settle():
+        deadline = monotonic() + 3
+        await evaluate("scrollY")
+        fonts = "Object.getOwnPropertyDescriptor(Document.prototype, 'fonts').get.call(document).status"
+        while await evaluate(fonts) != "loaded" and monotonic() < deadline:
+            await asyncio.sleep(0.05)
 
+    async def look():
+        """Read the whole page as it opens. Call it before anything scrolls."""
+        return await evaluate("sampleLook(globalThis)") | dict(unstyled=unstyled)
 
-def _report(snapshot, minimum, touch):
-    runs, targets = snapshot["runs"], snapshot["targets"]
-    findings = []
+    async def judge(facts, **options):
+        options = json.dumps(options | dict(limits=policy.LIMITS))
+        return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
-    def add(status, rule, where, observed, expected, step):
-        findings.append(dict(status=status, rule=rule, where=where, observed=observed, expected=expected, next=step))
+    async def visit():
+        nonlocal sent, world
+        sent = False
+        used.clear()
+        await page.goto(url, timeout=0)
+        frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+        world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
+        await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in _SCRIPTS))
+        await settle()
 
-    observations = dict(text_runs=[], targets=[])
+    async def screens(**options):
+        found = []
+        while True:
+            found.append(await sample(floor=bounds["target_px"], **options))
+            if not await sample(advance=True):
+                return found
+            if len(found) == _SCREENS:
+                found[-1]["missing"].append(["document", "length"])
+                return found
+            await settle()
 
-    def text_run(index, run, floor, ratio):
-        where, review = run["id"], run.get("review")
-        criterion = "large_text" if floor == policy.LIMITS["ui_ratio"] else "text"
-        observations["text_runs"].append(dict(
-            where=where, x=run["x"], y=run["y"], w=run["w"], h=run["h"],
-            foreground=run["foreground"], background=run["background"],
-            text_px=run["text_px"], weight=run["weight"], ratio=ratio,
-            criterion="unclassified" if review else criterion, minimum_ratio=None if review else floor))
-        if review == "aria-disabled":
-            add("REVIEW", "color-contrast", where, f"about {ratio:.3g}:1; aria-disabled, operability untested",
-                "the inactive-component exception requires actual inactivity",
-                "Test keyboard and pointer operation. If active, check its text and essential non-text cues.")
-        elif review == "symbol":
-            add("REVIEW", "color-contrast", where, f"about {ratio:.3g}:1; possible control symbol",
-                f"at least {floor}:1 for text of this size or {policy.LIMITS['ui_ratio']}:1 for essential non-text cues",
-                "Determine whether the glyph is language, an essential symbol or decoration. "
-                "Check essential symbols against adjacent colours.")
-        elif ratio < floor:
-            shown = round(ratio, 2)
-            actual = f"{shown:g}:1" if shown < floor else f"<{floor}:1"
-            add("FAIL", "color-contrast", where, actual, f"at least {floor}:1",
-                "Adjust the text or backing colour and remeasure this run in each state.")
-
-    measure.validate_layout({"items": runs}, inspect_item=text_run)
-    expected = f"hit area at least {minimum} × {minimum} CSS px"
-    for target in targets:
-        w, h = target["w"], target["h"]
-        observations["targets"].append(dict(where=target["where"], x=target["x"], y=target["y"],
-                                            w=w, h=h, minimum_px=minimum, hit=target["hit"]))
-        if min(w, h) < minimum:
-            add("REVIEW", "state-target-size", target["where"], f"box {w} × {h} CSS px", expected,
-                "Check the actual hit region, neighbours and applicable exceptions; enlarge it if needed.")
-        if not target["hit"]:
-            add("UNKNOWN", "state-target-size", target["where"], "clipped, covered or fragmented target", expected,
-                "Inspect the usable hit region on the actual device, including overlays.")
-        if target.get("purposeIssue"):
-            add("REVIEW", "state-forms", target["where"], target["purposeIssue"],
-                "a machine-readable purpose for listed fields about the person filling in the form",
-                "Check whose data the label requests and whether it has a single purpose. "
-                "If applicable, expose that purpose, for example with a matching autocomplete token.")
-
-    def unknown(where, reason):
-        add("UNKNOWN", "color-contrast", where, reason, "stable visible text on a known background",
-            "Inspect the live rendering with its resources loaded; verify actual ink and background samples.")
-
-    for where, reason in snapshot["missing"]:
-        unknown(where, reason)
-    if snapshot["incomplete"]:
-        unknown("document", "resource blocked or unavailable")
-    elif not runs and not snapshot["missing"]:
-        unknown("document", "no visible text samples")
-    if snapshot["overflow"] > 0:
-        add("REVIEW", "type-user-scaling", "320 × 800 viewport", f"{snapshot['overflow']} CSS px horizontal overflow",
-            "no loss or two-axis scrolling for ordinary content",
-            "Find the overflowing item; check whether two dimensions are essential and reflow surrounding content.")
-    if targets:
-        add("REVIEW", "state-focus-visible", "document", "keyboard interaction not exercised",
-            "visible focus clear of overlays", "Tab and Shift+Tab through the live page; check each stop and its contrast.")
-    counts = dict(text_runs=len(runs), targets=len(targets), FAIL=0, REVIEW=0, UNKNOWN=0)
-    for finding in findings:
-        counts[finding["status"]] += 1
-    mode = "touch" if touch else "pointer"
-    scope = (f"Static HTML + CSS, Chrome light 1280 × 800, {mode} ({minimum} CSS px minimum); "
-             "first visible flat text fragments, control boxes, email/tel/password purpose hints and "
-             "document overflow at 320 × 800. A hit means one fully on-screen box with a centre hit, "
-             "not a verified hit region. No page scripts or interaction; not compliance or release approval.")
-    return dict(scope=scope, counts=counts, observations=observations, findings=findings)
+    await visit()
+    day, night, asked = await look(), None, {}
+    blueprint = await evaluate("extractBlueprint(globalThis)") if decompose else None
+    light, dark = await screens(), None
+    await evaluate("scrollTo({top: 0, behavior: 'instant'})")
+    await page.set_viewport_size({"width": 320, "height": 800})
+    await settle()
+    reflow = await sample(reflow=True)
+    # The sampler can't see into a closed shadow root, or even tell that there is one.
+    shadow = re.search(r"\bshadowrootmode\b", body, re.I)
+    light[0]["missing"] += [["document", code] for code, lost in (
+        ("styles", unstyled), ("resources", incomplete), ("shadow", shadow)) if lost]
+    # Reload rather than switch in place: a colour transition would be sampled midway.
+    await page.set_viewport_size({"width": 1280, "height": 800})
+    for name, feature, value in _REQUESTS if "glass" in looks and day["layers"] else ():
+        solid = day
+        if any(feature in text for text in sources):
+            await send("Emulation.setEmulatedMedia", dict(features=[dict(name=feature, value=value)]))
+            await visit()
+            solid = await look()
+            await send("Emulation.setEmulatedMedia", dict(features=[]))
+        asked[name] = dict(layers=solid["layers"])
+    if any(re.search(r"color-scheme|light-dark\(", text) for text in sources):
+        await page.emulate_media(color_scheme="dark")
+        await visit()
+        night = await look()
+        dark = await screens(captions=False)
+    # A page that can turn dark is judged as dark only then.
+    faces = [(day, await judge(day, claims=[name for name in looks if name != "dark" or not night], asked=asked))]
+    if night:
+        faces.append((night, await judge(night, claims=looks)))
+    has = await evaluate(f"pageLooks({', '.join(json.dumps(judged) for _, judged in faces)})")
+    samples = dict(light=light, dark=dark, reflow=reflow)
+    report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
+    places = sorted({place for found in (report, *(judged for _, judged in faces)) for row in found["findings"]
+                     for place in row.get("places") or [row["where"]]})
+    report["names"] = dict(zip(places, await sample(names=places)))
+    return samples, report, blueprint, has, faces
 
 
-def inspect_page(target, profile, *, touch=False, decompose=False):
-    if type(decompose) is not bool:
-        raise ValueError("decompose must be a boolean")
-    minimum = policy.target_minimum(profile["targets"], touch=touch)
+def _recheck(samples, report, bounds):
+    """Judge the recorded samples again with exact arithmetic. Stop if findings.js gave any other answer."""
+    ratios, expected, measured = {}, set(), {}
+    gaps = {code for screen in samples["light"] for _, code in screen["missing"]}
+
+    def text(_, run, floor, ratio):
+        ratios[scheme, run["id"]] = ratio
+        if ratio < floor:
+            expected.add(("color-contrast", run["id"], scheme, "REVIEW" if run.get("review") or "styles" in gaps else "FAIL"))
+
+    for scheme in ("light", "dark"):
+        runs = {}
+        for screen in samples[scheme] or ():
+            for run in screen["runs"]:
+                runs.setdefault(run["id"], run)
+        pairs = {where: (run["foreground"], run["background"]) for where, run in runs.items()}
+        measure.validate_layout({"items": [run for where, run in runs.items() if pairs[where] != measured.get(where)]},
+                                inspect_item=text)
+        measured |= pairs
+    targets = {}
+    for screen in samples["light"]:
+        for target in screen["targets"]:
+            if not targets.get(target["where"], {}).get("hit"):
+                targets[target["where"]] = target
+    for where, target in targets.items():
+        excused = target.get("sentence") or target.get("square") or "styles" in gaps
+        if min(target["w"], target["h"]) < bounds["target_px"] and not excused:
+            expected.add(("state-target-size", where, None, "REVIEW"))
+        if "label_bounds" in target and not gaps & {"styles", "fonts"} and measure.label_alignment(target)["status"] == "review":
+            expected.add(("type-optical-centre", where, None, "REVIEW"))
+    page, status = samples["light"][0]["page"], "REVIEW" if "scripts" in gaps else "FAIL"
+    if not page["language"]:
+        expected.add(("type-language", "html", None, status))
+    if not page["title"]:
+        expected.add(("state-orientation", "document", None, status))
+
+    given = {(row["rule"], row["where"], row.get("scheme"), row["status"]) for row in report["findings"]
+             if row["status"] == "FAIL" or row["rule"] in ("type-language", "state-orientation")
+             or "ratio" in row or "offset_px" in row or "w" in row and "count" not in row}
+    shown = {(row["scheme"], row["where"]): row["ratio"] for row in report["observations"]["text_runs"]}
+    named = {row["rule"] for row in report["findings"]}
+    if given != expected or not named <= RULES or shown.keys() != ratios.keys() or not all(
+            isclose(ratio, ratios[key], rel_tol=1e-9) for key, ratio in shown.items()):
+        raise ValueError(_DISAGREE)
+
+
+def _hold_to_claims(report, faces, claimed):
+    """Add what breaks the rules of the looks that the design claims. In a dark scheme, add only what is new."""
+    def key(row):
+        return row["rule"], row["where"], row.get("ratio")
+
+    known, tried = set(), Counter()
+    for scheme, (_, judged) in zip(("light", "dark"), faces):
+        new = [row for row in judged["findings"] if row["look"] in claimed and key(row) not in known]
+        known.update(map(key, new))
+        for row in new:
+            if scheme == "dark":
+                row |= dict(scheme=scheme, observed=f"dark scheme: {row['observed']}")
+            report["findings"].append(row)
+            report["counts"][row["status"]] += 1
+        for row in judged["looks"]:
+            if row["claimed"]:
+                tried.update(row["tried"])
+    # Silence about a rule says something only if there was anything to try it on.
+    report["counts"]["looks"] = {rid: count for rid, count in tried.items() if count}
+
+
+async def _inspect(browser, source, bounds, *, touch=False, decompose=False, looks=()):
+    samples, report, blueprint, has, faces = await _observe(browser, source, bounds, touch=touch, decompose=decompose, looks=looks)
+    _recheck(samples, report, bounds)
+    if not all(lookcheck.agrees(*face) for face in faces):
+        raise ValueError(_DISAGREE)
+    _hold_to_claims(report, faces, looks)
+    scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if samples['dark'] else 'light'}, up to "
+             f"{_SCREENS} screens) and at 320 × 800. Text on flat colours, control boxes ({'touch' if touch else 'pointer'}, {bounds['target_px']} "
+             "CSS px), button captions, ARIA names, autofill hints, language, title, phone viewport, overflow and looks. "
+             "Nothing was clicked or typed. Not compliance or release approval.")
+    return dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
+
+
+async def _visit(target, root, bounds, touch, decompose, looks):
+    from playwright.async_api import Error, async_playwright
+
+    source = _source(target, root)
     try:
-        from playwright.sync_api import Error, sync_playwright
+        browser = await chrome.launch(await async_playwright().start())
+    except Error:
+        raise ValueError("Google Chrome didn't start, so nothing was measured. Check that it is installed and opens.") from None
+    report = await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks)
+    if os.name != "nt":
+        await browser.close()
+    return report
+
+
+def _answer(request):
+    from playwright.async_api import Error
+
+    try:
+        chrome.wait_for_turn()
+        return dict(report=asyncio.run(_visit(**request)))
+    except ValueError as error:
+        return dict(error=str(error))
+    except (Error, OSError):
+        return dict(error="Chrome stopped before it had finished, so nothing was measured. Try again. If it stops every time, "
+                          "update Chrome or check a smaller part of the page.")
+
+
+def _work():
+    """Check one page for inspect_page, in a process that takes Chrome with it when it ends."""
+    end = chrome.tie_children()
+    # Chrome keeps its throwaway profile here.
+    folder = mkdtemp(prefix="designverify-")
+    os.environ.update(TEMP=folder, TMP=folder, TMPDIR=folder)
+    request = json.loads(sys.stdin.readline())
+
+    def leave():
+        # The caller closes this once it has its answer or has waited long enough. If it is killed, the system does.
+        sys.stdin.read()
+        end()
+        rmtree(folder, ignore_errors=True)
+        os._exit(0)
+
+    Thread(target=leave).start()
+    try:
+        print(json.dumps(_answer(request)), flush=True)
+    finally:
+        # Something unexpected leaves no answer. Don't let the caller wait for one.
+        os.close(1)
+
+
+def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=()):
+    request = dict(target=os.fspath(target), root=root and os.fspath(root), touch=touch, decompose=decompose,
+                   looks=list(looks), bounds=limits(profile["targets"], touch=touch))
+    try:
         if version("playwright") != "1.56.0":
             raise ValueError("Page checks require Playwright 1.56.0.")
-    except (ImportError, PackageNotFoundError):
+    except PackageNotFoundError:
         raise ValueError("Page checks require Playwright 1.56.0 and Google Chrome.") from None
-    source = _source(os.fspath(target))
+    worker = subprocess.Popen([sys.executable, *(["-B"] if sys.dont_write_bytecode else []), __file__],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    answer = Future()
+
+    def listen():
+        with worker.stdout as lines:
+            answer.set_result(lines.readline())
+        worker.wait()
+
+    listener = Thread(target=listen, daemon=True)
+    listener.start()
     try:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel="chrome", chromium_sandbox=True,
-                                                 args=["--host-resolver-rules=MAP * ~NOTFOUND"])
-            try:
-                snapshot = _observe(browser, source, touch, decompose)
-            finally:
-                browser.close()
-    except (Error, OSError):
-        raise ValueError("Could not inspect the static page. Check Google Chrome and the page's availability.") from None
-    report = _report(snapshot, minimum, touch)
-    if decompose:
-        report["blueprint"] = snapshot["blueprint"]
-    return report
+        worker.stdin.write(json.dumps(request).encode() + b"\n")
+        worker.stdin.flush()
+        reply = json.loads(answer.result(timeout=_SECONDS) or '{"error": "The page check stopped without an answer."}')
+    except FutureTimeout:
+        raise ValueError(f"Chrome was still working on this page after {_SECONDS} seconds, so it was stopped and nothing was "
+                         "measured. If the computer is busy, close other programs and try again. If not, the page is too "
+                         "heavy: check a part of it.") from None
+    finally:
+        # This tells the worker to end Chrome. It finishes by itself, so don't hold up the answer for long.
+        worker.stdin.close()
+        listener.join(10)
+    if "error" in reply:
+        raise ValueError(reply["error"])
+    return reply["report"]
+
+
+if __name__ == "__main__":
+    _work()

@@ -237,7 +237,7 @@
           <tr><th scope="row" class="ui-sub">Of those, North</th><td class="ui-num ui-sub">5</td></tr>
         </tbody>
       </table>
-      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">18–22 packs</b><span>Includes North once. Fax not counted.</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">18–22 packs</b><span>Includes North once. Fax not counted.</span><span>Range: lowest to highest likely count</span></div>
     </div>
   why: "The eight portal requests already include North’s five. Adding only the postal range gives 18–22 packs before the fax report arrives."
   avoid: |-

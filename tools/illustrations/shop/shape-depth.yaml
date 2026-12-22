@@ -150,6 +150,32 @@
       <div class="ui-row ui-panel"><span>Change</span><b>+5 mugs</b></div>
     </div>
   risk: "Cutting off the first 15 mugs makes sales look as if they doubled."
+  variants:
+    - key: two-scales
+      title: "Put visits and sales on one scale"
+      lead: "A seller paid for four weeks of adverts. Did the extra visits bring in extra sales?"
+      do: |-
+        <div class="sample ui">
+          <b class="ui-title">Change since week 1</b>
+          <svg class="ui-plot" viewBox="0 0 280 150" role="img" aria-label="Change since week 1, on one scale from 0 to 30%. By week 4 visits are up 30% and sales are up 3%.">
+            <path stroke="var(--line)" d="M42 18H196M42 54H196M42 90H196M42 126H196"/>
+            <path d="M42 126.0 92 90.0 142 54.0 192 18.0" fill="none" stroke="var(--blue)" stroke-width="3"/><circle cx="42" cy="126.0" r="4" fill="var(--blue)"/><circle cx="92" cy="90.0" r="4" fill="var(--blue)"/><circle cx="142" cy="54.0" r="4" fill="var(--blue)"/><circle cx="192" cy="18.0" r="4" fill="var(--blue)"/><path d="M42 126.0 92 124.2 142 117.9 192 115.2" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 4"/><rect x="38" y="122.0" width="8" height="8" fill="var(--ink)"/><rect x="88" y="120.2" width="8" height="8" fill="var(--ink)"/><rect x="138" y="113.9" width="8" height="8" fill="var(--ink)"/><rect x="188" y="111.2" width="8" height="8" fill="var(--ink)"/>
+            <g fill="var(--ink)" font-size="14"><g text-anchor="end"><text x="34" y="23">30%</text><text x="34" y="131">0%</text></g><text x="24" y="147">Week 1</text><text x="172" y="147">Week 4</text><g font-weight="700"><text x="204" y="16" fill="var(--blue)">Visits</text><text x="204" y="33" fill="var(--blue)">+30%</text><text x="204" y="112">Sales</text><text x="204" y="129">+3%</text></g></g>
+          </svg>
+          <div class="ui-panel ui-stack"><span class="ui-row"><span>Visits</span><b>1,000 → 1,300</b></span><span class="ui-row"><span>Sales</span><b>$2,000 → $2,060</b></span></div>
+        </div>
+      why: "One scale shows both changes. Visits rose 30% but sales rose only 3%, so the adverts brought in far more visits than sales."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-row"><b style="color:var(--blue)">Visits</b><b>Sales</b></div>
+          <svg class="ui-plot" viewBox="0 0 280 150" role="img" aria-label="Two scales in one chart. Visits run from 1,000 to 1,300 on the left and sales from $2,000 to $2,060 on the right. The lines rise together and meet in week 4.">
+            <path stroke="var(--line)" d="M52 18H220M52 54H220M52 90H220M52 126H220"/>
+            <path d="M52 126.0 108 90.0 164 54.0 220 18.0" fill="none" stroke="var(--blue)" stroke-width="3"/><circle cx="52" cy="126.0" r="4" fill="var(--blue)"/><circle cx="108" cy="90.0" r="4" fill="var(--blue)"/><circle cx="164" cy="54.0" r="4" fill="var(--blue)"/><circle cx="220" cy="18.0" r="4" fill="var(--blue)"/><path d="M52 126.0 108 108.0 164 45.0 220 18.0" fill="none" stroke="var(--ink)" stroke-width="3" stroke-dasharray="6 4"/><rect x="48" y="122.0" width="8" height="8" fill="var(--ink)"/><rect x="104" y="104.0" width="8" height="8" fill="var(--ink)"/><rect x="160" y="41.0" width="8" height="8" fill="var(--ink)"/><rect x="216" y="14.0" width="8" height="8" fill="var(--ink)"/>
+            <g fill="var(--ink)" font-size="14"><g text-anchor="end"><text x="42" y="23">1,300</text><text x="42" y="131">1,000</text></g><text x="229" y="23">$2,060</text><text x="229" y="131">$2,000</text><text x="34" y="147">Week 1</text><text x="198" y="147">Week 4</text></g>
+          </svg>
+          <div class="ui-panel ui-stack"><span class="ui-row"><span>Visits</span><b>1,000 → 1,300</b></span><span class="ui-row"><span>Sales</span><b>$2,000 → $2,060</b></span></div>
+        </div>
+      risk: "Each line has its own scale, stretched until the two meet. Sales seem to keep up with visits, but rose only a tenth as much."
 - id: depth-z-order
   title: "Keep the moving packing step in front"
   lead: "A seller is moving Wrap next to Pack in a gift order workflow."

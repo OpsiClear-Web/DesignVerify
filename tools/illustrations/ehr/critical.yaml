@@ -1,0 +1,548 @@
+- id: type-critical-amounts
+  title: "Draw up 1 mg of morphine, not 10"
+  lead: "Jo Lake is due morphine at 14:10. The medicine column on the ward phone is narrow, and each mL in the syringe holds 1 mg. How much should the nurse draw up?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Jo Lake · Bed 4</b><span class="ui-sub">Drug chart · 16 June</span></div>
+      <table class="ui-table" style="table-layout:fixed">
+        <colgroup><col style="width:48px"><col style="width:130px"><col></colgroup>
+        <thead><tr><th scope="col">Due</th><th scope="col">Medicine</th><th scope="col">For</th></tr></thead>
+        <tbody>
+          <tr class="ui-highlight"><th scope="row">14:10</th><td><b>Morphine 1&nbsp;mg into a&nbsp;vein</b></td><td>Pain</td></tr>
+          <tr><th scope="row">18:00</th><td>Digoxin 62.5&nbsp;micrograms by&nbsp;mouth</td><td>Heart rhythm</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span class="ui-label">Drawn up</span><b class="ui-value">1 mL</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 58" role="img" aria-label="A 10 mL syringe filled to the 1 mL mark.">
+          <path d="M2 20H18" stroke="currentColor" stroke-width="2"/>
+          <path d="M20 8h10v24h-10Z" fill="var(--blue)"/>
+          <path d="M20 8H120V32H20Z" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M30 8V32M30 20H136M136 9V31" stroke="currentColor" stroke-width="3" fill="none"/>
+          <path d="M30 32v6M40 32v4M50 32v4M60 32v4M70 32v6M80 32v4M90 32v4M100 32v4M110 32v4M120 32v6" stroke="currentColor"/>
+          <g font-size="14" fill="currentColor" text-anchor="middle"><text x="30" y="53" font-weight="700">1</text><text x="70" y="53">5</text><text x="120" y="53">10 mL</text></g>
+        </svg>
+      </div>
+    </div>
+  why: "The dose wraps instead of being cut, and there’s no point to miss. The nurse draws up 1 mL, which holds 1 mg."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Jo Lake · Bed 4</b><span class="ui-sub">Drug chart · 16 June</span></div>
+      <table class="ui-table" style="table-layout:fixed">
+        <colgroup><col style="width:48px"><col style="width:130px"><col></colgroup>
+        <thead><tr><th scope="col">Due</th><th scope="col">Medicine</th><th scope="col">For</th></tr></thead>
+        <tbody>
+          <tr class="ui-highlight"><th scope="row">14:10</th><td style="white-space:nowrap"><b>Morphine 1.0 m…</b></td><td>Pain</td></tr>
+          <tr><th scope="row">18:00</th><td style="white-space:nowrap">Digoxin 62.5 m…</td><td>Heart rhythm</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <div class="ui-row"><span class="ui-label">Drawn up</span><b class="ui-value">10 mL</b></div>
+        <svg class="ui-plot" viewBox="0 0 240 58" role="img" aria-label="A 10 mL syringe filled to the 10 mL mark.">
+          <path d="M2 20H18" stroke="currentColor" stroke-width="2"/>
+          <path d="M20 8h100v24h-100Z" fill="var(--blue)"/>
+          <path d="M20 8H120V32H20Z" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M120 8V32M120 20H226M226 9V31" stroke="currentColor" stroke-width="3" fill="none"/>
+          <path d="M30 32v6M40 32v4M50 32v4M60 32v4M70 32v6M80 32v4M90 32v4M100 32v4M110 32v4M120 32v6" stroke="currentColor"/>
+          <g font-size="14" fill="currentColor" text-anchor="middle"><text x="30" y="53">1</text><text x="70" y="53">5</text><text x="120" y="53" font-weight="700">10 mL</text></g>
+        </svg>
+      </div>
+    </div>
+  risk: "Miss the point and 1.0 reads as 10, so Jo is about to get ten times the dose. The unit is cut off too: the digoxin could be milligrams or micrograms."
+
+- id: type-abbreviations
+  title: "Tell Sam Day when to take his tablets"
+  lead: "Sam gets a letter about his new diabetes tablets, dated 16 June. He copies what it says onto the kitchen calendar."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-row"><b>Dear Sam Day</b><span class="ui-sub">16 June</span></div>
+        <b>Metformin 500 mg</b>
+        <span>Take one tablet by mouth twice a day (BD), with food.</span>
+        <span>In three months, have a test of your average blood sugar (HbA1c).</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Sam’s calendar</span>
+        <div class="ui-list">
+          <div class="ui-row"><span>Every day</span><b>Breakfast and dinner</b></div>
+          <div class="ui-row"><span>Blood test</span><b>16 September</b></div>
+        </div>
+      </div>
+    </div>
+  why: "Sam can act on every line. The short forms stay in brackets, so he’ll recognise BD on the box and HbA1c on the test form."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-row"><b>Dear Sam Day</b><span class="ui-sub">16 June</span></div>
+        <b>Metformin 500 mg</b>
+        <span>1 tab PO BD with food.</span>
+        <span>Rpt HbA1c 3/12.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Sam’s calendar</span>
+        <div class="ui-list">
+          <div class="ui-row"><span>Every day</span><b>Bedtime</b></div>
+          <div class="ui-row"><span>Blood test</span><b>3 December</b></div>
+        </div>
+      </div>
+    </div>
+  risk: "Sam takes BD for bedtime and 3/12 for a date. To the clinic they mean twice a day and three months, so he takes half the dose and has the test 11 weeks late."
+
+- id: space-control-order
+  title: "Mute the bed that’s ringing"
+  lead: "Bed 5 is ringing and a nurse is already there. At the desk, a colleague presses the button right below its tile. Which bed goes quiet?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Ward 4 · Pulse</b><span>14:20</span></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">
+        <div class="ui-stack" style="padding:8px 2px;border:2px solid var(--line);border-radius:8px"><span>Bed 3</span><b class="ui-value">72</b><span>OK</span></div>
+        <div class="ui-stack" style="padding:8px 2px;border:2px solid var(--line);border-radius:8px"><span>Bed 4</span><b class="ui-value">81</b><span>OK</span></div>
+        <div class="ui-stack ui-bad" style="padding:8px 2px;border:2px solid currentColor;border-radius:8px"><span>Bed 5</span><b class="ui-value" style="color:inherit">138</b><b>Alarm</b></div>
+        <div class="ui-stack" style="padding:8px 2px;border:2px solid var(--line);border-radius:8px"><span>Bed 6</span><b class="ui-value">90</b><span>OK</span></div>
+        <span class="ui-secondary" style="padding-inline:2px">Mute 3</span>
+        <span class="ui-secondary" style="padding-inline:2px">Mute 4</span>
+        <span class="ui-secondary ui-focus" style="padding-inline:2px">Mute 5</span>
+        <span class="ui-secondary" style="padding-inline:2px">Mute 6</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After the press</span>
+        <div class="ui-row"><span>Bed 5</span><b>Muted for 2 minutes</b></div>
+        <div class="ui-row"><span>Bed 6</span><span>Not muted</span></div>
+      </div>
+    </div>
+  why: "Beds and buttons run 3, 4, 5, 6 from left to right. The button under bed 5 mutes bed 5."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Ward 4 · Pulse</b><span>14:20</span></div>
+      <div class="ui-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">
+        <div class="ui-stack" style="padding:8px 2px;border:2px solid var(--line);border-radius:8px"><span>Bed 3</span><b class="ui-value">72</b><span>OK</span></div>
+        <div class="ui-stack" style="padding:8px 2px;border:2px solid var(--line);border-radius:8px"><span>Bed 4</span><b class="ui-value">81</b><span>OK</span></div>
+        <div class="ui-stack ui-bad" style="padding:8px 2px;border:2px solid currentColor;border-radius:8px"><span>Bed 5</span><b class="ui-value" style="color:inherit">138</b><b>Alarm</b></div>
+        <div class="ui-stack" style="padding:8px 2px;border:2px solid var(--line);border-radius:8px"><span>Bed 6</span><b class="ui-value">90</b><span>OK</span></div>
+        <span class="ui-secondary" style="padding-inline:2px">Mute 5</span>
+        <span class="ui-secondary" style="padding-inline:2px">Mute 3</span>
+        <span class="ui-secondary ui-focus" style="padding-inline:2px">Mute 6</span>
+        <span class="ui-secondary" style="padding-inline:2px">Mute 4</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After the press</span>
+        <div class="ui-row"><span>Bed 5</span><span class="ui-bad">Still ringing</span></div>
+        <div class="ui-row"><span>Bed 6</span><b>Muted for 2 minutes</b></div>
+      </div>
+    </div>
+  risk: "The buttons run by latest alarm, the beds by number. The press under bed 5 silences bed 6, where nobody is standing."
+
+- id: space-compare-in-view
+  title: "See four potassium results at once"
+  lead: "Mira Bell started a new tablet on 2 June. Before her visit on 16 June, the doctor asks whether her potassium is rising, and how fast."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">Usual potassium 3.5–5.3 mmol/L</span></div>
+      <table class="ui-table" style="table-layout:fixed;font-variant-numeric:tabular-nums">
+        <thead><tr><th scope="col" class="ui-num">2<br>June</th><th scope="col" class="ui-num">9<br>June</th><th scope="col" class="ui-num">14<br>June</th><th scope="col" class="ui-num">16<br>June</th></tr></thead>
+        <tbody><tr class="ui-highlight"><td class="ui-num">4.4</td><td class="ui-num">4.9</td><td class="ui-num"><b>5.5</b></td><td class="ui-num"><b>6.1</b></td></tr></tbody>
+      </table>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Change since 2 June</span>
+        <b class="ui-value">Up 1.7 in 14 days</b>
+        <span>From 4.4 to 6.1. Too high since 14&nbsp;June.</span>
+      </div>
+    </div>
+  why: "All four results sit under their dates, with the usual range above them. The page does the sum and shows the figures it used."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">Usual potassium 3.5–5.3 mmol/L</span></div>
+      <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+        <span>16 June</span>
+        <div class="ui-line"><b class="ui-value">6.1</b><span>mmol/L</span></div>
+        <div class="ui-row"><span class="ui-secondary">‹ Earlier</span><span>4 of 4</span></div>
+      </div>
+      <span class="ui-label">After three taps on Earlier</span>
+      <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+        <span>2 June</span>
+        <div class="ui-line"><b class="ui-value">4.4</b><span>mmol/L</span></div>
+        <div class="ui-row"><span>1 of 4</span><span class="ui-secondary">Later ›</span></div>
+      </div>
+    </div>
+  risk: "Only one result shows at a time. The doctor taps back three times, has to remember four numbers and still has to do the sum."
+
+- id: shape-line-meaning
+  title: "Find when Sam Day’s blood pressure fell fastest"
+  lead: "Sam was given a blood pressure tablet and measured at 0, 1 and 8 hours. He went home and came back at 72 hours. When did his pressure fall fastest?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Sam Day · Upper pressure</b><span class="ui-sub">mmHg, by hours since the tablet</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 172" role="img" aria-label="Pressure plotted against real time. It falls from 182 to 170 in the first hour and to 158 by 8 hours, then slowly to 134 at 72 hours. The line is steepest at the start.">
+        <path d="M22 144H228M28 144v5M92 144v5M156 144v5M220 144v5" stroke="var(--control-edge)"/>
+        <path d="M28 18L30.7 48L49.3 78L220 138" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="var(--blue)"><circle cx="28" cy="18" r="4.5"/><circle cx="30.7" cy="48" r="4.5"/><circle cx="49.3" cy="78" r="4.5"/><circle cx="220" cy="138" r="4.5"/></g>
+        <g font-size="14" fill="currentColor"><text x="40" y="23"><tspan font-weight="700">182</tspan> at 0 h</text><text x="42" y="53"><tspan font-weight="700">170</tspan> at 1 h</text><text x="61" y="79"><tspan font-weight="700">158</tspan> at 8 h</text><text x="230" y="103" text-anchor="end"><tspan font-weight="700">134</tspan> at 72 h</text></g>
+        <g font-size="14" fill="currentColor" text-anchor="middle"><text x="28" y="164">0</text><text x="92" y="164">24</text><text x="156" y="164">48</text><text x="220" y="164">72</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Steepest part</span><b>First hour: down 12</b></div>
+    </div>
+  why: "Hours are spaced as they passed. The line drops steeply in the first hour, then eases off over the next three days."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Sam Day · Upper pressure</b><span class="ui-sub">mmHg, by hours since the tablet</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 172" role="img" aria-label="The same four readings in equal steps. The line looks steepest between 8 and 72 hours, although that fall took 64 hours.">
+        <path d="M22 144H228M28 144v5M92 144v5M156 144v5M220 144v5" stroke="var(--control-edge)"/>
+        <path d="M28 18L92 48L156 78L220 138" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="var(--blue)"><circle cx="28" cy="18" r="4.5"/><circle cx="92" cy="48" r="4.5"/><circle cx="156" cy="78" r="4.5"/><circle cx="220" cy="138" r="4.5"/></g>
+        <g font-size="14" fill="currentColor"><text x="40" y="23"><tspan font-weight="700">182</tspan> at 0 h</text><text x="102" y="47"><tspan font-weight="700">170</tspan> at 1 h</text><text x="166" y="77"><tspan font-weight="700">158</tspan> at 8 h</text><text x="192" y="136" text-anchor="end"><tspan font-weight="700">134</tspan> at 72 h</text></g>
+        <g font-size="14" fill="currentColor" text-anchor="middle"><text x="28" y="164">0</text><text x="92" y="164">1</text><text x="156" y="164">8</text><text x="220" y="164">72</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Steepest part</span><b>8 to 72 hours: down 24</b></div>
+    </div>
+  risk: "One hour and 64 hours take up the same width. The slowest stretch looks like a sudden drop on the third day."
+
+- id: state-critical-limits
+  title: "Stop a newborn’s drip at 90 instead of 9"
+  lead: "Noor Amin is two days old and weighs 3.1 kg. Her fluid drip should run at 9 mL an hour. The nurse’s finger slips and types 90, an ordinary rate for an adult."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Noor Amin · 3.1 kg</b><span class="ui-sub">Born 14 June · D-6120</span></div>
+      <div class="ui-stack">
+        <b>Drip rate, mL/h</b>
+        <span class="ui-field"><b class="ui-value">90</b></span>
+        <span>Usual for 3.1 kg at 2 days: <b>9–10 mL/h</b></span>
+      </div>
+      <div class="ui-box ui-stack ui-bad" style="border-color:currentColor;gap:8px">
+        <b>90 is far too high for Noor</b>
+        <span class="ui-action">Change rate</span>
+        <span class="ui-secondary">Override with a second nurse</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Pump</span><b>Not started</b></div>
+    </div>
+  why: "The limits come from Noor’s weight and age and sit beside the number. The pump waits, and an emergency override needs two people and is recorded."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Noor Amin · 3.1 kg</b><span class="ui-sub">Born 14 June · D-6120</span></div>
+      <div class="ui-stack">
+        <b>Drip rate, mL/h</b>
+        <span class="ui-field"><b class="ui-value">90</b></span>
+        <span>Pump limits: <b>1–250 mL/h</b></span>
+      </div>
+      <div class="ui-box ui-stack ui-good" style="border-color:currentColor;gap:8px">
+        <b>✓ 90 is within limits</b>
+        <span class="ui-action">Start</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Pump</span><b>Running at 90 mL/h</b></div>
+    </div>
+  risk: "One set of limits covers everyone from newborns to adults. In one hour Noor gets 90\u00a0mL, ten hours’ worth."
+
+- id: state-record-identity
+  title: "Sign the order for the right Mira Bell"
+  lead: "A doctor is ordering an antibiotic for Mira Bell, D-1042. A phone call makes her open the other Mira Bell’s chart in a second tab. She comes back and signs."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-toggle is-on">D-1042 · Order</span><span class="ui-toggle">D-2071 · Opened last</span></div>
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span>Born 12 Feb 1988</span><span>Amoxicillin 500 mg, three times a day for 5&nbsp;days</span></div>
+      <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+        <b>Sign this order for Mira Bell?</b>
+        <span>Born 12 Feb 1988 · D-1042</span>
+        <span class="ui-action">Sign for D-1042</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After signing</span>
+        <div class="ui-row"><span>D-1042</span><b class="ui-good">✓ Amoxicillin added</b></div>
+        <div class="ui-row"><span>D-2071</span><span>Unchanged</span></div>
+      </div>
+    </div>
+  why: "The dialog repeats the birth date and record number, so she can check them as she signs. The order stays with the chart it was started in."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-line"><span class="ui-toggle is-on">D-1042 · Order</span><span class="ui-toggle">D-2071 · Opened last</span></div>
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span>Born 12 Feb 1988</span><span>Amoxicillin 500 mg, three times a day for 5&nbsp;days</span></div>
+      <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+        <b>Sign this order?</b>
+        <span>You can’t change it after signing.</span>
+        <span class="ui-action">Sign</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">After signing</span>
+        <div class="ui-row"><span>D-1042</span><span>Unchanged</span></div>
+        <div class="ui-row"><span>D-2071</span><b class="ui-bad">Amoxicillin added</b></div>
+      </div>
+    </div>
+  risk: "The dialog doesn’t say whose order it is, and the system saves to the chart opened last. One Mira gets a medicine she never needed, and the other gets none."
+
+- id: state-alert-priority
+  title: "Stop the dangerous order, not the costly one"
+  lead: "Ana Ruiz already takes simvastatin. Her doctor orders two medicines. One must not be taken with it. The other just has a cheaper brand."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Ana Ruiz · New orders</b><span>09:14</span></div>
+      <div class="ui-box ui-stack ui-bad" style="gap:8px;border:2px solid currentColor">
+        <b>Stop: don’t give clarithromycin with simvastatin</b>
+        <span>It can cause severe muscle damage.</span>
+        <span class="ui-action">Choose another antibiotic</span>
+        <span class="ui-secondary">Override with a reason</span>
+      </div>
+      <div class="ui-stack">
+        <b>Loratadine 10 mg</b>
+        <div class="ui-row"><span>A cheaper brand is available.</span><span class="ui-secondary">Later</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Sent to the pharmacy</span><b>Loratadine</b><span>Clarithromycin stopped</span></div>
+    </div>
+  why: "Only the dangerous pair stops the work, and the message says what to do instead. The price tip waits in its row."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Ana Ruiz · New orders</b><span>09:14</span></div>
+      <div class="ui-box ui-stack ui-bad" style="gap:8px;border:2px solid currentColor">
+        <b>Warning 1 of 2</b>
+        <span>Loratadine: a cheaper brand is available.</span>
+        <span class="ui-action">OK</span>
+      </div>
+      <div class="ui-box ui-stack ui-bad" style="gap:8px;border:2px solid currentColor">
+        <b>Warning 2 of 2</b>
+        <span>Clarithromycin with simvastatin: severe muscle damage.</span>
+        <span class="ui-action">OK</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Sent to the pharmacy</span><b>Loratadine</b><b>Clarithromycin</b></div>
+    </div>
+  risk: "Both warnings look the same and want the same OK. After clearing the one about price, the doctor clears the one about harm."
+
+- id: state-alarm-persistence
+  title: "Keep a muted oxygen alarm on the list"
+  lead: "The nurse with Ana Ruiz mutes a noisy alarm at 14:02. Two minutes later a colleague checks the ward phone. Does anyone still need help?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Ward 4 · Alarms</b><b>1 open</b></div>
+      <div class="ui-box ui-stack ui-bad" style="border:2px solid currentColor">
+        <b>Bed 6 · Ana Ruiz</b>
+        <span>Oxygen 83%, below 92%</span>
+        <b>Go to the bed and check her breathing.</b>
+        <span class="ui-line" style="color:var(--ink)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 10-4.5M18 11v5H8M10 20h4M4 4l16 16"/></svg>Muted by R. Shah, 14:02</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Bed 6 monitor · 14:04</span>
+        <svg class="ui-plot" viewBox="0 0 240 122" role="img" aria-label="Oxygen falls from 97% at 13:58 through the 92% limit after 14:00. It is 86% when the alarm is muted at 14:02 and 83% at 14:04.">
+          <path d="M10 48H230" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="M146 20V98" stroke="currentColor" stroke-dasharray="2 3"/>
+          <path d="M14 23L47 28L80 43L113 68L146 78L179 88L212 93" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="212" cy="93" r="4.5" fill="var(--blue)"/>
+          <g font-size="14" fill="currentColor"><text x="230" y="42" text-anchor="end">Limit 92%</text><text x="230" y="80" text-anchor="end" font-weight="700">83%</text><text x="14" y="116">13:58</text><text x="146" y="116" text-anchor="middle">14:02 mute</text></g>
+        </svg>
+      </div>
+    </div>
+  why: "Mute stopped the noise, not the alarm. It stays listed, with who muted it and what to do, until Ana’s oxygen recovers and someone marks it seen."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Ward 4 · Alarms</b><b>0 open</b></div>
+      <div class="ui-box ui-stack ui-good" style="border:2px solid currentColor">
+        <b>✓ All quiet</b>
+        <span>No alarms on this ward.</span>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Bed 6 monitor · 14:04</span>
+        <svg class="ui-plot" viewBox="0 0 240 122" role="img" aria-label="Oxygen falls from 97% at 13:58 through the 92% limit after 14:00. It is 86% when the alarm is muted at 14:02 and 83% at 14:04.">
+          <path d="M10 48H230" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4"/>
+          <path d="M146 20V98" stroke="currentColor" stroke-dasharray="2 3"/>
+          <path d="M14 23L47 28L80 43L113 68L146 78L179 88L212 93" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="212" cy="93" r="4.5" fill="var(--blue)"/>
+          <g font-size="14" fill="currentColor"><text x="230" y="42" text-anchor="end">Limit 92%</text><text x="230" y="80" text-anchor="end" font-weight="700">83%</text><text x="14" y="116">13:58</text><text x="146" y="116" text-anchor="middle">14:02 mute</text></g>
+        </svg>
+      </div>
+    </div>
+  risk: "Mute took the alarm off the list. The phone says all is quiet while Ana’s oxygen is still falling."
+
+- id: state-paid-placement
+  title: "Tell clinic advice from a paid prompt"
+  lead: "A doctor looks up treatments for Lee Frost’s painful knee. The maker of Ostavelle paid for its place on this page. Can the doctor tell?"
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Lee Frost · Knee arthritis</b>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-label">Advice from your clinic</span>
+        <div class="ui-row"><span><b>Ibuprofen gel</b><br>Try first</span><span class="ui-secondary">Order</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+        <span><b class="ui-tag" style="background:var(--ink);color:var(--surface);font-weight:700">Sponsored</b></span>
+        <span>Paid for by the maker. Not clinic advice.</span>
+        <div class="ui-row"><span><b>Ostavelle patch</b><br>New for knee pain</span><span class="ui-secondary">Order</span></div>
+      </div>
+    </div>
+  why: "“Sponsored” sits on the item itself, in its own box below the clinic’s advice. The doctor knows who’s speaking before ordering."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Lee Frost · Knee arthritis</b>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-label">Advice from your clinic</span>
+        <div class="ui-list">
+          <div class="ui-row"><span><b>Ostavelle patch</b><br>New for knee pain</span><span class="ui-secondary">Order</span></div>
+          <div class="ui-row"><span><b>Ibuprofen gel</b><br>Try first</span><span class="ui-secondary">Order</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "The advert has the clinic’s heading, colour and top spot. The doctor could order Ostavelle for Lee believing the clinic chose it."
+
+- id: state-agent-disclosure
+  title: "Don’t let a chatbot pass for a nurse"
+  lead: "Mira Bell writes to her clinic at 21:40. A program answers. No nurse will see her message before 22:00."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Messages</b><span>21:40</span></div>
+      <div class="ui-panel ui-stack" style="margin-inline-start:32px"><b>Mira</b><span>I’ve come out in a rash since I started the antibiotic.</span></div>
+      <div class="ui-box ui-stack" style="margin-inline-end:32px">
+        <b>Automated assistant</b>
+        <span>I’m an automated assistant, not a nurse. I’ve marked this urgent. If you find it hard to breathe, call 999 now.</span>
+        <span>A nurse will read it by 22:00.</span>
+      </div>
+      <div class="ui-panel ui-stack" style="margin-inline-start:32px"><b>Mira</b><span>OK. No more tablets until a nurse replies.</span></div>
+      <div class="ui-row"><span>Read by a nurse</span><b>Not yet</b></div>
+    </div>
+  why: "Mira learns in the first reply that no person has read her message, and when one will. She waits for the nurse."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Messages</b><span>21:40</span></div>
+      <div class="ui-panel ui-stack" style="margin-inline-start:32px"><b>Mira</b><span>I’ve come out in a rash since I started the antibiotic.</span></div>
+      <div class="ui-box ui-stack" style="margin-inline-end:32px">
+        <b>Nurse Ellie</b>
+        <span>Hi Mira, I’m Nurse Ellie. I’ve marked this urgent. If you find it hard to breathe, call 999 now.</span>
+        <span>You’ll hear from us by 22:00.</span>
+      </div>
+      <div class="ui-panel ui-stack" style="margin-inline-start:32px"><b>Mira</b><span>Thanks, Ellie. If you’re not worried, I’ll take tonight’s tablet.</span></div>
+      <div class="ui-row"><span>Read by a nurse</span><b class="ui-bad">Not yet</b></div>
+    </div>
+  risk: "There is no Ellie. Mira thinks a nurse has looked at her rash and isn’t worried, so she takes another tablet."
+
+- id: state-wrong-advice
+  title: "Count the wrong scores nurses caught"
+  lead: "Nurses sort 100 practice cases with a system that suggests how urgent each one is. Ten of its scores are wrong on purpose. Is it safe to use in the emergency department?"
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Urgency scores · Trial</b>
+      <div class="ui-list">
+        <div class="ui-row"><span>System was right</span><span><b>88 of 90</b> correct</span></div>
+        <div class="ui-stack">
+          <div class="ui-row"><b>System was wrong</b><span><b>6 of 10</b> caught</span></div>
+          <svg class="ui-plot" viewBox="0 0 240 24" role="img" aria-label="Six wrong scores caught and four accepted."><g fill="var(--green)"><circle cx="12" cy="12" r="9"/><circle cx="36" cy="12" r="9"/><circle cx="60" cy="12" r="9"/><circle cx="84" cy="12" r="9"/><circle cx="108" cy="12" r="9"/><circle cx="132" cy="12" r="9"/></g><path d="M149 5l14 14m0-14l-14 14M173 5l14 14m0-14l-14 14M197 5l14 14m0-14l-14 14M221 5l14 14m0-14l-14 14" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <div class="ui-stack">
+          <div class="ui-row"><span>No score, similar cases</span><span><b>8 of 10</b> correct</span></div>
+          <svg class="ui-plot" viewBox="0 0 240 24" role="img" aria-label="Without a score, eight cases sorted correctly and two not."><g fill="var(--green)"><circle cx="12" cy="12" r="9"/><circle cx="36" cy="12" r="9"/><circle cx="60" cy="12" r="9"/><circle cx="84" cy="12" r="9"/><circle cx="108" cy="12" r="9"/><circle cx="132" cy="12" r="9"/><circle cx="156" cy="12" r="9"/><circle cx="180" cy="12" r="9"/></g><path d="M197 5l14 14m0-14l-14 14M221 5l14 14m0-14l-14 14" stroke="var(--red)" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Decision</span><b class="ui-bad">Not ready</b><span>Wrong scores led nurses astray.</span></div>
+    </div>
+  why: "Wrong scores get their own line. Nurses caught 6 of 10, but got 8 of 10 similar cases right with no score at all."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Urgency scores · Trial</b>
+      <div class="ui-stack">
+        <span>Nurses agreed with the system</span>
+        <b style="font-size:40px;line-height:1.1">92%</b>
+        <svg class="ui-plot" viewBox="0 0 240 24" role="img" aria-label="A bar filled to 92%, past the 90% target."><path d="M2 4H238V20H2Z" fill="var(--well)" stroke="var(--control-edge)"/><path d="M2 4H219.1V20H2Z" fill="var(--green)"/><path d="M214.4 0V24" stroke="var(--ink)" stroke-width="2"/></svg>
+        <div class="ui-row"><span>100 cases</span><span>Target 90%</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Decision</span><b class="ui-good">✓ Ready to use</b><span>The trial met its target.</span></div>
+    </div>
+  risk: "The 92 includes four wrong scores that nurses accepted. Someone who agreed with everything would have scored 100%."
+
+- id: state-language-switch
+  title: "Carry on with a consent form in Polish"
+  lead: "Zofia Nowak is filling in a consent form on the clinic’s tablet, which opened in English. On step 2 she’d rather read it in Polish."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-row"><b>Consent · Step 2 of 3</b></div>
+        <div class="ui-line"><span class="ui-toggle is-on">✓ English</span><span class="ui-toggle" lang="pl">Polski</span></div>
+        <span>Do you have any allergies?</span>
+        <span class="ui-field" lang="pl">Penicylina</span>
+      </div>
+      <span class="ui-label">After one tap on Polski</span>
+      <div class="ui-panel ui-stack" style="gap:8px" lang="pl">
+        <b>Zgoda · Krok 2 z 3</b>
+        <div class="ui-line"><span class="ui-toggle" lang="en">English</span><span class="ui-toggle is-on">✓ Polski</span></div>
+        <span>Czy ma Pan/Pani alergie?</span>
+        <span class="ui-field">Penicylina</span>
+      </div>
+    </div>
+  why: "Zofia can find Polski without reading English. The same step opens, and her penicillin allergy is still there."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-row"><b>Consent · Step 2 of 3</b></div>
+        <div class="ui-line"><span class="ui-toggle">Settings</span></div>
+        <span>Do you have any allergies?</span>
+        <span class="ui-field" lang="pl">Penicylina</span>
+      </div>
+      <span class="ui-label">After Settings, Language, Polish</span>
+      <div class="ui-panel ui-stack" style="gap:8px" lang="pl">
+        <b>Zgoda · Krok 1 z 3</b>
+        <div class="ui-line"><span class="ui-toggle">Ustawienia</span></div>
+        <span>Imię i nazwisko</span>
+        <span class="ui-field">&nbsp;</span>
+      </div>
+    </div>
+  risk: "Zofia has to find three English words to get to her own language. The form then starts again at her name, without the allergy."
+
+- id: state-link-purpose
+  title: "Open the potassium result by its name"
+  lead: "A doctor who uses a screen reader brings up the list of links on Mira Bell’s results page. Which one opens the high potassium?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">Blood results · 16 June</span></div>
+      <div class="ui-list">
+        <div class="ui-stack"><div class="ui-row"><span>Potassium</span><b>6.1 mmol/L · High</b></div><u style="color:var(--blue)">View potassium result</u></div>
+        <div class="ui-stack"><div class="ui-row"><span>Sodium</span><span>139 mmol/L</span></div><u style="color:var(--blue)">View sodium result</u></div>
+        <div class="ui-stack"><div class="ui-row"><span>Creatinine</span><span>97 µmol/L</span></div><u style="color:var(--blue)">View creatinine result</u></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader · 3 links</span>
+        <b>“View potassium result”</b><span>“View sodium result”</span><span>“View creatinine result”</span>
+      </div>
+    </div>
+  why: "Each link says which result it opens, so it still makes sense away from its row. The doctor goes straight to potassium."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">Blood results · 16 June</span></div>
+      <div class="ui-list">
+        <div class="ui-stack"><div class="ui-row"><span>Potassium</span><b>6.1 mmol/L · High</b></div><u style="color:var(--blue)">View</u></div>
+        <div class="ui-stack"><div class="ui-row"><span>Sodium</span><span>139 mmol/L</span></div><u style="color:var(--blue)">View</u></div>
+        <div class="ui-stack"><div class="ui-row"><span>Creatinine</span><span>97 µmol/L</span></div><u style="color:var(--blue)">View</u></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader · 3 links</span>
+        <span>“View”</span><span>“View”</span><span>“View”</span>
+      </div>
+    </div>
+  risk: "By eye, the row helps. In the list there are three Views, and the only way to find potassium is to try them."
+
+- id: state-more-content
+  title: "Show that Lee Frost’s medicine list goes on"
+  lead: "Before an operation, a nurse checks whether Lee takes a blood thinner. The list is in alphabetical order, and warfarin is the last of 14."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Lee Frost · Medicines</b><b>8 of 14</b></div>
+      <div class="ui-box" style="padding:0 12px;height:243px;overflow:hidden;border-color:var(--control-edge)">
+        <div class="ui-row" style="height:28px"><span>Amlodipine</span><span>5 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Atorvastatin</span><span>20 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Bisoprolol</span><span>2.5 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Furosemide</span><span>40 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Lansoprazole</span><span>15 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Metformin</span><span>500 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Paracetamol</span><span>1 g</span></div>
+        <div class="ui-row" style="height:28px"><span>Ramipril</span><span>5 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Senna</span><span>15 mg</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Nurse’s check</span><span>Takes a blood thinner?</span><b>Yes · Warfarin 3 mg</b></div>
+    </div>
+  why: "The edge cuts through the ninth row and the count says 8 of 14. The nurse scrolls down and finds the warfarin."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Lee Frost · Medicines</b></div>
+      <div class="ui-box" style="padding:0 12px;height:226px;overflow:hidden;border-color:var(--control-edge)">
+        <div class="ui-row" style="height:28px"><span>Amlodipine</span><span>5 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Atorvastatin</span><span>20 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Bisoprolol</span><span>2.5 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Furosemide</span><span>40 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Lansoprazole</span><span>15 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Metformin</span><span>500 mg</span></div>
+        <div class="ui-row" style="height:28px"><span>Paracetamol</span><span>1 g</span></div>
+        <div class="ui-row" style="height:28px"><span>Ramipril</span><span>5 mg</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Nurse’s check</span><span>Takes a blood thinner?</span><b class="ui-bad">No</b></div>
+    </div>
+  risk: "The panel ends neatly after eight, so it looks complete. Six more medicines are below, and Lee could go into the operation on warfarin."

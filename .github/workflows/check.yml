@@ -1,0 +1,89 @@
+# Runs the checks in docs/authoring.md. GitHub Pages publishes main separately; nothing here deploys.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # also stops when any command in a pipe fails
+
+jobs:
+  proofs:
+    name: Proofs and generated pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: latest-known # the newest uv whose checksum this action carries
+          require-checksums: true
+          python-version: "3.14"
+          enable-cache: true
+          cache-suffix: ${{ github.job }}
+      # Only the compiler is cached. The proofs are checked from scratch every time.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan/toolchains
+          key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}
+      - name: Install Lean
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan-x86_64-unknown-linux-gnu.tar.gz" | sha256sum --check
+          tar -xzf elan-x86_64-unknown-linux-gnu.tar.gz
+          ./elan-init -y --no-modify-path --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the proofs
+        run: lake build
+      - name: Strict build
+        run: |
+          rm -r views # so a page that is no longer generated shows up below
+          uv run tools/build.py --strict
+      - name: Committed views match the sources
+        run: |
+          git add --intent-to-add views
+          git diff --exit-code --stat -- views
+
+  tests:
+    name: Python tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *uv
+      - name: Install WebKit
+        run: uv run --locked playwright install --with-deps webkit
+      - name: Run the tests, allowing no skips
+        run: |
+          uv run --locked --with fonttools==4.61.1 python -B -m unittest discover -s tools 2>&1 | tee "$RUNNER_TEMP/tests.log"
+          ! grep "skipped=" "$RUNNER_TEMP/tests.log"
+
+  browser:
+    name: Pages in Chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - *checkout
+      - *uv
+      - run: google-chrome --version
+      - name: Guide checks
+        run: uv run tools/smoke.py
+      - name: Demo checks
+        if: ${{ !cancelled() }}
+        run: uv run tools/smoke_demos.py

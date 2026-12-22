@@ -20,12 +20,12 @@
 
 | Principle | Measure | Statistic | Input | Grade | Local target | Adopted rules |
 | --- | --- | --- | --- | --- | --- | --- |
-| [Proximity](principles.md#principle-proximity) | nearer peer share | proportion | layout | heuristic | — | 6 |
-| [Contrast](principles.md#principle-contrast) | contrast ratio coverage | proportion | layout | grounded | 1.0 | 13 |
-| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 39 |
-| [Forgiveness](principles.md#principle-forgiveness) | safeguard coverage | proportion | actions | heuristic | 1.0 | 50 |
-| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 33 |
-| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 38 |
+| [Proximity](principles.md#principle-proximity) | nearer peer share | proportion | layout | heuristic | — | 7 |
+| [Contrast](principles.md#principle-contrast) | contrast ratio coverage | proportion | layout | grounded | 1.0 | 19 |
+| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 50 |
+| [Forgiveness](principles.md#principle-forgiveness) | safeguard coverage | proportion | actions | heuristic | 1.0 | 57 |
+| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 43 |
+| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 48 |
 
 ### <a id="principle-proximity"></a>Proximity
 
@@ -91,43 +91,43 @@ Record what happened and where. These prompts have no grade or pass mark.
 
 Do peers line up on the axis people use to scan or compare them?
 
-**Review prompt** (6 adopted rules): Name the peer rows or columns and the edge, centre, decimal point or text baseline each should share. Mark offsets before and after labels wrap. Try amounts of unequal width so centring cannot pass for right alignment. A shared coordinate with an unrelated item does not count.
+**Review prompt** (8 adopted rules): Name the peer rows or columns and the edge, centre, decimal point or text baseline each should share. Mark offsets before and after labels wrap. Try amounts of unequal width so centring cannot pass for right alignment. A shared coordinate with an unrelated item does not count.
 
 ### <a id="principle-hierarchy"></a>Hierarchy
 
 Can people tell what matters first and where to find the next level of detail?
 
-**Review prompt** (22 adopted rules): Name the task, equally valid starts and facts needed before acting. Show each person one whole default page for the first impression. Ask where they are, what it is for and where to start. Can they identify the target and consequences with optional detail closed? Separately at wide and narrow widths, try finding a deferred command and its supporting information by keyboard, pausing and returning. Record misses, delays and unreachable steps.
+**Review prompt** (25 adopted rules): Name the task, equally valid starts and facts needed before acting. Show each person one whole default page for the first impression. Ask where they are, what it is for and where to start. Can they identify the target and consequences with optional detail closed? Separately at wide and narrow widths, try finding a deferred command and its supporting information by keyboard, pausing and returning. Record misses, delays and unreachable steps.
 
 ### <a id="principle-emphasis"></a>Emphasis
 
 Does the cue needed right now stand out from plausible distractions?
 
-**Review prompt** (9 adopted rules): Ask people to find the selected item among peers. Record first selections, misses and search time. Look for rivals in shape, repeated colour, area, artwork, heavy type and motion. Vary one cue in fresh full views, holding task, facts and positions fixed. Does it clarify a role or distract from an equally valid choice? Try each alternative as target. Palette size alone does not establish what stands out.
+**Review prompt** (10 adopted rules): Ask people to find the selected item among peers. Record first selections, misses and search time. Look for rivals in shape, repeated colour, area, artwork, heavy type and motion. Vary one cue in fresh full views, holding task, facts and positions fixed. Does it clarify a role or distract from an equally valid choice? Try each alternative as target. Palette size alone does not establish what stands out.
 
 ### <a id="principle-proportion"></a>Proportion
 
 Are text, controls and their hit areas sized for their different uses?
 
-**Review prompt** (12 adopted rules): At intended viewing distances and text scales, have people read a passage and record lost lines or clipped words. Separately inspect the actual hit regions and gaps, then activate adjacent controls with each supported pointer and record wrong hits. A glyph is not its hit area; a bounding box cannot establish shape, overlap or an exception.
+**Review prompt** (13 adopted rules): At intended viewing distances and text scales, have people read a passage and record lost lines or clipped words. Separately inspect the actual hit regions and gaps, then activate adjacent controls with each supported pointer and record wrong hits. A glyph is not its hit area; a bounding box cannot establish shape, overlap or an exception.
 
 ### <a id="principle-balance"></a>Balance
 
 Is space allocated where the work needs it?
 
-**Review prompt** (4 adopted rules): Give one region long names and its neighbour short ones. Compare equal and unequal widths at the same total width. Record clipping, hidden controls, avoidable scrolling and wrong group assignments. If the symmetric split crowds long names, try widening their region. If taking space from a gap makes controls look unrelated or joins separate groups, restore the gap.
+**Review prompt** (5 adopted rules): Give one region long names and its neighbour short ones. Compare equal and unequal widths at the same total width. Record clipping, hidden controls, avoidable scrolling and wrong group assignments. If the symmetric split crowds long names, try widening their region. If taking space from a gap makes controls look unrelated or joins separate groups, restore the gap.
 
 ### <a id="principle-repetition"></a>Repetition
 
 Does the same role look and behave consistently, and do familiar cues keep their meaning?
 
-**Review prompt** (19 adopted rules): Group uses across screens by role and state. Compare labels, type, cues and available inputs. Then group by appearance and flag conflicting uses, such as a status that looks editable. Replay the same command with equivalent inputs and flag unexplained differences in outcome or side effects.
+**Review prompt** (20 adopted rules): Group uses across screens by role and state. Compare labels, type, cues and available inputs. Then group by appearance and flag conflicting uses, such as a status that looks editable. Replay the same command with equivalent inputs and flag unexplained differences in outcome or side effects.
 
 ### <a id="principle-rhythm"></a>Rhythm
 
 Do repeated intervals make patterns and their breaks easy to follow?
 
-**Review prompt** (10 adopted rules): Mark the repeated units and intended section breaks in a list or sequence. Compare the gaps between peers and at breaks before and after content expands. Ask people to locate the next unit and the next section; record skips and mistaken boundaries rather than penalising necessary variation.
+**Review prompt** (11 adopted rules): Mark the repeated units and intended section breaks in a list or sequence. Compare the gaps between peers and at breaks before and after content expands. Ask people to locate the next unit and the next section; record skips and mistaken boundaries rather than penalising necessary variation.
 
 ### <a id="principle-movement"></a>Movement
 
@@ -139,4 +139,4 @@ Can people follow the intended path without losing their place?
 
 Do whole screens feel like parts of one system and agree about each object's state?
 
-**Review prompt** (18 adopted rules): Compare representative screens from one workflow. Trace how layout, spacing, type and colour group and rank content. Count unexplained variations per comparable region; note differences justified by task, platform or access needs. Select and edit the same object in two views, checking its ID, label, styling, actions and selection. Keep drafts distinct from saved values and verify that commits in either view appear in the other.
+**Review prompt** (22 adopted rules): Compare representative screens from one workflow. Trace how layout, spacing, type and colour group and rank content. Count unexplained variations per comparable region; note differences justified by task, platform or access needs. Select and edit the same object in two views, checking its ID, label, styling, actions and selection. Keep drafts distinct from saved values and verify that commits in either view appear in the other.

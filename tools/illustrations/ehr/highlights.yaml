@@ -65,17 +65,17 @@
     <div class="sample ui">
       <strong class="ui-title">Interpreters · 18 June</strong>
       <div class="ui-stack" style="gap:8px">
-        <div class="ui-stack ui-box" style="padding:6px 10px;gap:22px;border-color:var(--control-edge)">
+        <div class="ui-stack ui-box" style="padding:6px 10px;border-color:var(--control-edge)">
           <b>09:00 · Room 4</b>
           <div class="ui-row"><span>Jo Vale</span><span class="ui-secondary">Change</span></div>
         </div>
-        <div class="ui-stack ui-box" style="padding:6px 10px;gap:22px;border-color:var(--control-edge)">
+        <div class="ui-stack ui-box" style="padding:6px 10px;border-color:var(--control-edge)">
           <b>11:00 · Room 2</b>
           <div class="ui-row"><span>Tara Ng</span><span class="ui-secondary">Change</span></div>
         </div>
       </div>
     </div>
-  why: "The first outline puts Jo Vale and Change inside the 09:00 booking, even though the next time is just as close."
+  why: "Each time sits closer to its own interpreter than to the next booking. The outline confirms that the first Change belongs to 09:00."
   avoid: |-
     <div class="sample ui">
       <strong class="ui-title">Interpreters · 18 June</strong>

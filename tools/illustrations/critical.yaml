@@ -1,0 +1,564 @@
+- id: type-critical-amounts
+  title: "Write the work-zone limit as 5, not 5.0"
+  lead: "Crews are working beside track 4B at the depot. A driver reads the speed board through heavy rain. How fast may the train go?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Track 4B</b><span class="ui-tag">Crews on track</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack">
+          <span>Up close</span>
+          <svg class="ui-plot" viewBox="0 0 130 84" role="img" aria-label="Yellow speed board: 5 km/h.">
+            <rect x="2" y="2" width="126" height="80" rx="8" fill="#ffd54a" stroke="#142035" stroke-width="3"/>
+            <g fill="#142035" font-weight="700" text-anchor="middle"><text x="65" y="46" font-size="40">5</text><text x="65" y="70" font-size="18">km/h</text></g>
+          </svg>
+        </div>
+        <div class="ui-stack">
+          <span>Through the rain</span>
+          <svg class="ui-plot" viewBox="0 0 130 84" role="img" aria-label="The same board in rain. It still reads 5 km/h.">
+            <rect x="2" y="2" width="126" height="80" rx="8" fill="#d8bc5c" stroke="#142035" stroke-width="3"/>
+            <g fill="#142035" font-weight="700" text-anchor="middle"><text x="65" y="46" font-size="40">5</text><text x="65" y="70" font-size="18">km/h</text></g>
+            <path d="M22 8l-8 22M34 34l-7 20M24 58l-6 17M66 5l-2 6M108 8l-8 22M121 26l-8 22M119 56l-6 17" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+          </svg>
+        </div>
+      </div>
+      <div class="ui-panel ui-row"><span>The driver reads</span><b class="ui-value">5 km/h</b></div>
+    </div>
+  why: "There is no decimal point to miss, so the board says 5 in any weather."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Track 4B</b><span class="ui-tag">Crews on track</span></div>
+      <div class="ui-grid">
+        <div class="ui-stack">
+          <span>Up close</span>
+          <svg class="ui-plot" viewBox="0 0 130 84" role="img" aria-label="Yellow speed board: 5.0 km/h.">
+            <rect x="2" y="2" width="126" height="80" rx="8" fill="#ffd54a" stroke="#142035" stroke-width="3"/>
+            <g fill="#142035" font-weight="700" text-anchor="middle"><text x="65" y="46" font-size="40">5.0</text><text x="65" y="70" font-size="18">km/h</text></g>
+          </svg>
+        </div>
+        <div class="ui-stack">
+          <span>Through the rain</span>
+          <svg class="ui-plot" viewBox="0 0 130 84" role="img" aria-label="The same board in rain. The point is washed out, so it reads 50 km/h.">
+            <rect x="2" y="2" width="126" height="80" rx="8" fill="#d8bc5c" stroke="#142035" stroke-width="3"/>
+            <g fill="#142035" font-weight="700" text-anchor="middle"><text x="65" y="46" font-size="40">5<tspan fill="#cdb052">.</tspan>0</text><text x="65" y="70" font-size="18">km/h</text></g>
+            <path d="M22 8l-8 22M34 34l-7 20M24 58l-6 17M66 5l-2 6M108 8l-8 22M121 26l-8 22M119 56l-6 17" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+          </svg>
+        </div>
+      </div>
+      <div class="ui-panel ui-row"><span>The driver reads</span><b class="ui-value ui-bad">50 km/h</b></div>
+    </div>
+  risk: "The rain hides the point, and 5.0 reads as 50. That is ten times the safe speed, right beside the crew."
+
+- id: state-critical-limits
+  title: "Question a speed the line can’t allow"
+  lead: "Crews are on the track between Kyoto and Uji. A controller means to limit trains to 20 km/h but types 200."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Kyoto → Uji</b><span class="ui-tag">Crews on track</span></div>
+      <div class="ui-stack">
+        <span>Speed limit for today</span>
+        <div class="ui-field ui-row" style="border:2px solid var(--red)"><b class="ui-value">200</b><span>km/h</span></div>
+        <b class="ui-bad">Too high. This line allows up to 110&nbsp;km/h.</b>
+        <span>The last limit for crews here was 20&nbsp;km/h.</span>
+      </div>
+      <span class="ui-action">Send to drivers</span>
+      <div class="ui-panel ui-stack"><span class="ui-label">Drivers have been told</span><b class="ui-title">Nothing yet</b></div>
+    </div>
+  why: "The field knows this line’s limit, so 200 goes no further. The last limit shows the controller what they meant to type."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Kyoto → Uji</b><span class="ui-tag">Crews on track</span></div>
+      <div class="ui-stack">
+        <span>Speed limit for today</span>
+        <div class="ui-field ui-row"><b class="ui-value">200</b><span>km/h</span></div>
+        <b class="ui-good">✓ Sent</b>
+      </div>
+      <span class="ui-action">Send to drivers</span>
+      <div class="ui-panel ui-stack"><span class="ui-label">Drivers have been told</span><b class="ui-title ui-bad">200 km/h</b></div>
+    </div>
+  risk: "The field takes any number. One extra zero turns a crawl past the crew into 200 km/h, and the form calls it sent."
+
+- id: state-record-identity
+  title: "Name the passenger beside Save"
+  lead: "An agent starts a ramp request for Hana Mori, opens Ken Ito’s booking to answer a call, then returns to the request and saves it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Bookings open</span>
+        <div class="ui-row"><span>#41 · Hana Mori</span><span>09:02</span></div>
+        <div class="ui-row"><span>#58 · Ken Ito</span><span>09:04, last</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="gap:8px">
+        <b class="ui-title">Ramp at Kyoto</b>
+        <span>14 May · 11:27 · Car 4</span>
+        <div style="border-left:4px solid var(--blue);padding-left:10px">For <b>Hana Mori</b><br>Booking <b>#41</b></div>
+        <span class="ui-action">Save ramp for Hana Mori</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Ramp added to</span><b class="ui-title">#41 · Hana Mori</b></div>
+    </div>
+  why: "The name and booking number stay beside Save, and the request still goes to the booking it was started from."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">Bookings open</span>
+        <div class="ui-row"><span>#41 · Hana Mori</span><span>09:02</span></div>
+        <div class="ui-row"><span>#58 · Ken Ito</span><span>09:04, last</span></div>
+      </div>
+      <div class="ui-box ui-stack" style="gap:8px">
+        <b class="ui-title">Ramp at Kyoto</b>
+        <span>14 May · 11:27 · Car 4</span>
+        <span class="ui-action">Save ramp</span>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Ramp added to</span><b class="ui-title ui-bad">#58 · Ken Ito</b></div>
+    </div>
+  risk: "The request goes to the booking opened last, and the form never says whose it is. Hana Mori reaches Kyoto with no ramp."
+
+- id: state-alert-priority
+  title: "Let only the blocked door interrupt"
+  lead: "It’s 09:11 in the control room. Two timetable updates arrive, then a door on the 09:12 to Kyoto jams on someone’s bag."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="padding:12px;gap:8px;border-radius:8px;background:var(--red);color:white">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5m0 3v.1"/></svg><b>Act now · Alarm sounding</b></div>
+        <b class="ui-title" style="color:inherit">Door obstructed</b>
+        <span>Nozomi 15 · Car 4 · leaves 09:12</span>
+        <span class="ui-secondary" style="justify-self:start;color:var(--red)">Hold the train</span>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span class="ui-label">Timetable · Silent</span><span>2 waiting</span></div>
+        <span>Hikari 639 now leaves at 09:16</span>
+        <span>Hikari 511 now leaves at 10:05</span>
+      </div>
+      <span class="ui-secondary" style="justify-self:start">Read later</span>
+    </div>
+  why: "The door has a look and a sound that nothing else shares. The updates wait in a list, because a minute’s delay in reading them harms no one."
+  avoid: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-stack" style="padding:12px;border-radius:8px;background:var(--red);color:white">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5m0 3v.1"/></svg><b>Alert · Alarm sounding</b></div>
+        <span>Hikari 639 now leaves at 09:16</span>
+        <span class="ui-secondary" style="justify-self:start;color:var(--red)">Open</span>
+      </div>
+      <div class="ui-stack" style="padding:12px;border-radius:8px;background:var(--red);color:white">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5m0 3v.1"/></svg><b>Alert · Alarm sounding</b></div>
+        <span>Hikari 511 now leaves at 10:05</span>
+        <span class="ui-secondary" style="justify-self:start;color:var(--red)">Open</span>
+      </div>
+      <div class="ui-stack" style="padding:12px;border-radius:8px;background:var(--red);color:white">
+        <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5m0 3v.1"/></svg><b>Alert · Alarm sounding</b></div>
+        <span>Door obstructed, Nozomi 15, Car 4</span>
+        <span class="ui-secondary" style="justify-self:start;color:var(--red)">Open</span>
+      </div>
+    </div>
+  risk: "Two alarms about the timetable teach the controller that alarms can wait. The third looks and sounds the same, and the train leaves in a minute."
+
+- id: state-alarm-persistence
+  title: "Keep a platform change that was reversed"
+  lead: "At 14:02 the loudspeaker sends a rider to platform 9 for the Nara train. They walk there and open the ticket at 14:08. Stay or go back?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara · 14:20</span></div>
+      <div class="ui-row"><span>Platform</span><b class="ui-value">4</b></div>
+      <div class="ui-panel ui-stack" style="gap:8px;border-left:4px solid var(--blue)">
+        <b>Changed twice. Not seen yet.</b>
+        <div class="ui-row"><span class="ui-mono">14:02</span><span>Platform 4 → 9</span></div>
+        <div class="ui-row"><span class="ui-mono">14:06</span><b>Back to platform 4</b></div>
+        <span class="ui-secondary" style="justify-self:start">Mark as seen</span>
+      </div>
+      <div class="ui-stack"><span class="ui-label">The rider, now at platform 9</span><b>Goes back to platform 4</b></div>
+    </div>
+  why: "Both changes stay on the ticket with their times until the rider has seen them. The call for platform 9 is out of date, so they go back to 4."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara · 14:20</span></div>
+      <div class="ui-row"><span>Platform</span><b class="ui-value">4</b></div>
+      <div class="ui-stack"><span class="ui-label">The rider, now at platform 9</span><b class="ui-bad">Is the ticket wrong, or the call?</b></div>
+    </div>
+  risk: "The ticket says 4 and the loudspeaker said 9. Nothing shows which came last, so the rider may wait at 9 for a train that leaves from 4."
+
+- id: state-total-price
+  title: "Put the booking fee in the first price"
+  lead: "A rider has ¥1,250 left on a travel card and needs to get from Kyoto to Nara. Which train can they afford?"
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Kyoto → Nara</b>
+      <div class="ui-list">
+        <div class="ui-row"><div class="ui-stack"><b>10:24 Express</b><span>with ¥80 booking fee</span></div><b class="ui-title">¥1,280</b></div>
+        <div class="ui-row"><div class="ui-stack"><b>10:32 Rapid</b><span>with ¥80 booking fee</span></div><b class="ui-title">¥800</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Payment · 10:32 Rapid</span>
+        <div class="ui-row"><span>Total</span><b>¥800</b></div>
+        <div class="ui-row"><span>Travel card</span><span>¥1,250</span></div>
+        <b class="ui-good">✓ Paid, ¥450 left</b>
+      </div>
+    </div>
+  why: "Each price already includes the fee that everyone must pay. The rider sees at once that the Express costs too much and takes the Rapid."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Kyoto → Nara</b>
+      <div class="ui-list">
+        <div class="ui-row"><b>10:24 Express</b><b class="ui-title">¥1,200</b></div>
+        <div class="ui-row"><b>10:32 Rapid</b><b class="ui-title">¥720</b></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Payment · 10:24 Express</span>
+        <div class="ui-row"><span>Fare</span><span>¥1,200</span></div>
+        <div class="ui-row"><span>Booking fee</span><span>¥80</span></div>
+        <div class="ui-row"><span>Total</span><b>¥1,280</b></div>
+        <div class="ui-row"><span>Travel card</span><span>¥1,250</span></div>
+        <b class="ui-bad">Declined, ¥30 short</b>
+      </div>
+    </div>
+  risk: "The list says ¥1,200, which the card can cover. The fee appears only at payment, after the rider has chosen."
+
+- id: state-paid-placement
+  title: "Mark the hotel that paid to be first"
+  lead: "A rider arrives at Kyoto Station with two heavy suitcases and taps the first hotel in the list."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Hotels near Kyoto Station</b><span>Closest first</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><div class="ui-stack"><span class="ui-tag">Advert</span><b>Hotel Takao</b><span>24 min walk</span></div><b>¥9,800</b></div>
+        <div class="ui-row"><div class="ui-stack"><b>Hachijo Rooms</b><span>2 min walk</span></div><b>¥9,400</b></div>
+        <div class="ui-row"><div class="ui-stack"><b>Kamogawa Inn</b><span>6 min walk</span></div><b>¥8,900</b></div>
+      </div>
+    </div>
+  why: "“Advert” explains why a hotel 24 minutes away comes first. The closest one is the next row down."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Hotels near Kyoto Station</b><span>Closest first</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><div class="ui-stack"><b>Hotel Takao</b><span>24 min walk</span></div><b>¥9,800</b></div>
+        <div class="ui-row"><div class="ui-stack"><b>Hachijo Rooms</b><span>2 min walk</span></div><b>¥9,400</b></div>
+        <div class="ui-row"><div class="ui-stack"><b>Kamogawa Inn</b><span>6 min walk</span></div><b>¥8,900</b></div>
+      </div>
+    </div>
+  risk: "Hotel Takao bought the top row, but under “Closest first” it passes as the closest. The rider drags two suitcases for 24 minutes."
+
+- id: state-seller-identity
+  title: "Name the ticket seller on the error page"
+  lead: "A rider buys a Hikari 511 ticket from a reseller. The card is charged, but no ticket arrives. Who can put it right?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Payment</b><span>Hikari 511</span></div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px">
+        <b class="ui-bad">We couldn’t issue your ticket</b>
+        <span>Your card was charged ¥14,000.</span>
+      </div>
+      <div class="ui-stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="ui-stack"><b>Sold by Maple Fare Ltd</b><span>A ticket reseller, not the railway</span><span>12 Kaede Street, Kyoto</span></div>
+        <span class="ui-secondary" style="justify-self:start">Call our staff, 08:00–22:00</span>
+      </div>
+    </div>
+  why: "The page says who took the money, where they are and how to reach a person, just when the rider needs to know."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Payment</b><span>Hikari 511</span></div>
+      <div class="ui-stack" style="border-left:3px solid var(--red);padding-left:10px">
+        <b class="ui-bad">We couldn’t issue your ticket</b>
+        <span>Your card was charged ¥14,000.</span>
+      </div>
+      <div class="ui-stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="ui-line" style="color:var(--blue)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Tickets for Hoshi Railway</b></div>
+        <div class="ui-panel ui-stack"><b>Chat with Eki, our robot</b><span>“Sorry, I can only help with timetables.”</span></div>
+      </div>
+    </div>
+  risk: "The railway’s name sends the rider to a company that never took the money. The real seller is not named, and the robot can’t help."
+
+- id: state-agent-disclosure
+  title: "Say when a person joins the delay chat"
+  lead: "The 09:12 to Kyoto is running late. A wheelchair user must be sure that someone at Kyoto knows about the ramp."
+  do: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-panel ui-stack" style="margin-right:24px"><b>Automated assistant</b><span>The 09:12 will reach Kyoto at 12:07, 40&nbsp;minutes late.</span></div>
+      <div class="ui-box ui-stack" style="margin-left:24px"><b>You</b><span>Does Kyoto know I need a ramp?</span></div>
+      <div class="ui-line" style="justify-content:center;border-block:1px solid var(--line);padding-block:8px;text-align:center"><b>Sam, a member of staff, has joined</b></div>
+      <div class="ui-panel ui-stack" style="margin-right:24px"><b>Sam · Staff</b><span>I’ve just phoned them. The ramp will be at Car 4.</span></div>
+    </div>
+  why: "The first reply says it is automated, and the chat says when Sam takes over. The rider knows that a person made the call."
+  avoid: |-
+    <div class="sample ui" style="gap:8px">
+      <div class="ui-panel ui-stack" style="margin-right:24px"><b>Travel help</b><span>The 09:12 will reach Kyoto at 12:07, 40&nbsp;minutes late.</span></div>
+      <div class="ui-box ui-stack" style="margin-left:24px"><b>You</b><span>Does Kyoto know I need a ramp?</span></div>
+      <div class="ui-panel ui-stack" style="margin-right:24px"><b>Travel help</b><span>I’ve just phoned them. The ramp will be at Car 4.</span></div>
+    </div>
+  risk: "Both replies come from “Travel help”. The rider can’t tell whether someone really phoned or a machine only says so."
+
+- id: state-wrong-advice
+  title: "Count the bad predictions controllers catch"
+  lead: "A new tool tells controllers whether to hold the Nara train for late passengers. In a trial, 10 of its 40 predictions are wrong on purpose."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Hold the Nara train?</b><span>Right decisions by controllers</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Tool was right</span><b>29 of 30</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 12" aria-hidden="true"><path fill="#d4dbe8" d="M0 0h280v12H0z"/><path fill="#234ecc" d="M0 0h270.7v12H0z"/></svg>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Tool was wrong</span><b class="ui-bad">3 of 10</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 12" aria-hidden="true"><path fill="#d4dbe8" d="M0 0h280v12H0z"/><path fill="#b02e22" d="M0 0h84v12H0z"/></svg>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>No tool, similar cases</span><b>7 of 10</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 12" aria-hidden="true"><path fill="#d4dbe8" d="M0 0h280v12H0z"/><path fill="#4e5c70" d="M0 0h196v12H0z"/></svg>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Result</span><b>Not ready: wrong advice misleads people</b></div>
+    </div>
+  why: "When the tool is wrong, controllers get 3 of 10 right. Without it they get 7 of 10. The separate rows show that they trust it too much."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Hold the Nara train?</b><span>Right decisions by controllers</span></div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>All cases with the tool</span><b>32 of 40</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 12" aria-hidden="true"><path fill="#d4dbe8" d="M0 0h280v12H0z"/><path fill="#234ecc" d="M0 0h224v12H0z"/></svg>
+      </div>
+      <div class="ui-row"><span>Score</span><b>80%</b></div>
+      <div class="ui-row"><span>Pass mark</span><b>75%</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Result</span><b class="ui-good">✓ Ready for the control room</b></div>
+    </div>
+  risk: "The tool is right in 30 of 40 cases, so someone who accepts everything scores 75% and passes. The single score hides seven missed mistakes."
+
+- id: state-language-switch
+  title: "Offer “English” on the payment screen too"
+  lead: "A ticket machine in Kyoto starts in Japanese. A visitor who reads English gets as far as “カードを入れてください” (Insert your card) and is stuck."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">First screen</span>
+        <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+          <div class="ui-line"><span class="ui-toggle is-on" lang="ja">日本語</span><span class="ui-toggle" lang="en">English</span></div>
+          <div class="ui-row"><b lang="ja">京都 → 奈良</b><b>¥720</b></div>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Payment screen</span>
+        <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+          <div class="ui-line"><span class="ui-toggle is-on" lang="ja">日本語</span><span class="ui-toggle ui-focus" lang="en">English</span></div>
+          <div class="ui-row"><b lang="ja">カードを入れてください</b><b>¥720</b></div>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After pressing English</span><b>Insert your card</b><span>Kyoto → Nara · ¥720</span></div>
+    </div>
+  why: "Every screen offers “English” in English. The visitor switches at the payment screen and keeps the ticket they chose."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <span class="ui-label">First screen</span>
+        <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+          <div class="ui-line">
+            <span class="ui-toggle is-on"><svg width="36" height="24" viewBox="0 0 36 24" role="img" aria-label="Flag of Japan"><path fill="#fff" d="M0 0h36v24H0z"/><circle cx="18" cy="12" r="7" fill="#bc002d"/></svg></span>
+            <span class="ui-toggle"><svg width="36" height="24" viewBox="0 0 36 24" role="img" aria-label="Flag of the United Kingdom"><path fill="#012169" d="M0 0h36v24H0z"/><path d="M0 0l36 24M36 0 0 24" stroke="#fff" stroke-width="5"/><path d="M0 0l36 24M36 0 0 24" stroke="#c8102e" stroke-width="2"/><path d="M18 0v24M0 12h36" stroke="#fff" stroke-width="8"/><path d="M18 0v24M0 12h36" stroke="#c8102e" stroke-width="4"/></svg></span>
+          </div>
+          <div class="ui-row"><b lang="ja">京都 → 奈良</b><b>¥720</b></div>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Payment screen</span>
+        <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
+          <div class="ui-row"><b lang="ja">カードを入れてください</b><b>¥720</b></div>
+        </div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">To read this in English</span><b class="ui-bad">Cancel and start again</b></div>
+    </div>
+  risk: "Two flags on the first screen are the only switch, and neither names a language. At the payment screen there is no way to change."
+
+- id: state-link-purpose
+  title: "Name the train in each link to its stops"
+  lead: "A rider using a screen reader brings up a list of the links on the Tokyo board. They want to know where the 09:12 stops."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Tokyo → Kyoto</b>
+      <div class="ui-list">
+        <div class="ui-row"><b>Hikari 507</b><u style="color:var(--blue)">Stops for the 09:03</u></div>
+        <div class="ui-row"><b>Nozomi 15</b><u style="color:var(--blue)">Stops for the 09:12</u></div>
+        <div class="ui-row"><b>Hikari 509</b><u style="color:var(--blue)">Stops for the 09:33</u></div>
+      </div>
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Screen reader · Links</span>
+        <span>“Stops for the 09:03”</span>
+        <b>“Stops for the 09:12”</b>
+        <span>“Stops for the 09:33”</span>
+      </div>
+    </div>
+  why: "Each link says what it opens and for which train, so the rider can pick the 09:12 from the list alone."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Tokyo → Kyoto</b>
+      <div class="ui-list">
+        <div class="ui-row"><b>Hikari 507 · 09:03</b><u style="color:var(--blue)">Details</u></div>
+        <div class="ui-row"><b>Nozomi 15 · 09:12</b><u style="color:var(--blue)">Details</u></div>
+        <div class="ui-row"><b>Hikari 509 · 09:33</b><u style="color:var(--blue)">Details</u></div>
+      </div>
+      <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
+        <span class="ui-label">Screen reader · Links</span>
+        <span>“Details”</span>
+        <span>“Details”</span>
+        <span>“Details”</span>
+      </div>
+    </div>
+  risk: "The list says “Details” three times. The rider must open each one, or go back and read the whole board, to find the 09:12."
+
+- id: shape-line-meaning
+  title: "Leave a gap for the week nobody counted"
+  lead: "A planner wants to know how many staff Uji needs in festival week, week 4. This year the gate counter was off that week."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Passengers at Uji</b><span>Thousands a week, weeks 1 to 7</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 146" role="img" aria-label="Weeks 1 to 3: 3.8, 4.1 and 4.0 thousand. Week 4: no count, and the line breaks. Weeks 5 to 7: 5.0, 4.8 and 4.9 thousand." font-size="14">
+        <path d="M28 84H276M28 48H276M28 12H276" stroke="#c9d3e6"/><path d="M28 120H276" stroke="var(--muted)"/>
+        <path d="M130 8h44v112h-44z" fill="#eff3f9" stroke="#64748b" stroke-dasharray="4 3"/>
+        <g fill="var(--ink)" font-weight="600" text-anchor="middle"><text x="152" y="72">No</text><text x="152" y="90">count</text></g>
+        <path d="M44 51.6 80 46.2 116 48M188 30 224 33.6 260 31.8" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <g fill="var(--blue)"><circle cx="44" cy="51.6" r="4.5"/><circle cx="80" cy="46.2" r="4.5"/><circle cx="116" cy="48" r="4.5"/><circle cx="188" cy="30" r="4.5"/><circle cx="224" cy="33.6" r="4.5"/><circle cx="260" cy="31.8" r="4.5"/></g>
+        <g fill="var(--muted)"><text x="6" y="125">0</text><text x="6" y="89">2</text><text x="6" y="53">4</text><text x="6" y="17">6</text></g>
+        <g fill="var(--muted)" text-anchor="middle"><text x="44" y="140">1</text><text x="80" y="140">2</text><text x="116" y="140">3</text><text x="152" y="140">4</text><text x="188" y="140">5</text><text x="224" y="140">6</text><text x="260" y="140">7</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Festival week</span><b>Not known. Ask the station.</b></div>
+    </div>
+  why: "The line stops where the counting stopped. The planner sees that festival week is missing and asks before setting the staff."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack"><b class="ui-title">Passengers at Uji</b><span>Thousands a week, weeks 1 to 7</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 146" role="img" aria-label="The same six counts, but one straight line runs from week 3 to week 5 and passes 4.5 thousand at week 4." font-size="14">
+        <path d="M28 84H276M28 48H276M28 12H276" stroke="#c9d3e6"/><path d="M28 120H276" stroke="var(--muted)"/>
+        <path d="M44 51.6 80 46.2 116 48 188 30 224 33.6 260 31.8" fill="none" stroke="var(--blue)" stroke-width="3"/>
+        <g fill="var(--blue)"><circle cx="44" cy="51.6" r="4.5"/><circle cx="80" cy="46.2" r="4.5"/><circle cx="116" cy="48" r="4.5"/><circle cx="188" cy="30" r="4.5"/><circle cx="224" cy="33.6" r="4.5"/><circle cx="260" cy="31.8" r="4.5"/></g>
+        <g fill="var(--muted)"><text x="6" y="125">0</text><text x="6" y="89">2</text><text x="6" y="53">4</text><text x="6" y="17">6</text></g>
+        <g fill="var(--muted)" text-anchor="middle"><text x="44" y="140">1</text><text x="80" y="140">2</text><text x="116" y="140">3</text><text x="152" y="140">4</text><text x="188" y="140">5</text><text x="224" y="140">6</text><text x="260" y="140">7</text></g>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">Festival week</span><b class="ui-bad">About 4,500. An ordinary week.</b></div>
+    </div>
+  risk: "The straight line across week 4 reads as about 4,500 passengers. Nobody counted them, so a festival crowd could go unseen."
+
+- id: space-compare-in-view
+  title: "Keep Arrives and Departs above the times"
+  lead: "A friend is meeting the 09:12 from Tokyo and has scrolled down the timetable to Kyoto. When does it arrive?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nozomi 15</b><span>Tokyo 09:12</span></div>
+      <div class="ui-box" style="padding:0 8px;border-color:var(--control-edge)">
+        <table class="ui-table">
+          <thead><tr><th scope="col">Stop</th><th scope="col" class="ui-num">Arrives</th><th scope="col" class="ui-num">Departs</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Nagoya</th><td class="ui-num">10:49</td><td class="ui-num">10:51</td></tr>
+            <tr class="ui-highlight"><th scope="row"><b>Kyoto</b></th><td class="ui-num"><b>11:27</b></td><td class="ui-num"><b>11:29</b></td></tr>
+            <tr><th scope="row">Shin-Osaka</th><td class="ui-num">11:42</td><td class="ui-num">11:44</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Be on the platform by</span><b class="ui-value">11:27</b></div>
+    </div>
+  why: "The headings stay in place while the stops scroll beneath them, so 11:27 is plainly the arrival."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nozomi 15</b><span>Tokyo 09:12</span></div>
+      <div class="ui-box" style="padding:0 8px;border-color:var(--control-edge)">
+        <table class="ui-table">
+          <tbody>
+            <tr><th scope="row">Nagoya</th><td class="ui-num">10:49</td><td class="ui-num">10:51</td></tr>
+            <tr class="ui-highlight"><th scope="row"><b>Kyoto</b></th><td class="ui-num"><b>11:27</b></td><td class="ui-num"><b>11:29</b></td></tr>
+            <tr><th scope="row">Shin-Osaka</th><td class="ui-num">11:42</td><td class="ui-num">11:44</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Be on the platform by</span><b class="ui-value ui-bad">11:27 or 11:29?</b></div>
+    </div>
+  risk: "The headings have scrolled away, leaving two bare times. A friend who picks 11:29 arrives as the train pulls out."
+
+- id: state-more-content
+  title: "Let the platform column show at the edge"
+  lead: "At Tokyo Station, a rider looks for the platform of the 09:12. The table is wider than their phone."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Departures</b><span class="ui-secondary">Platform →</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 122" role="img" aria-label="Columns for time, train and operator. A fourth column, Platform, is cut by the right edge." font-size="14" fill="var(--ink)" style="border-block:1px solid var(--line)">
+        <path d="M0 32H280M0 62H280M0 92H280" stroke="#d4d7db"/><path d="M0 62.5h280v29H0z" fill="#e5ecff"/>
+        <g fill="var(--muted)" font-weight="600"><text x="4" y="21">Time</text><text x="54" y="21">Train</text><text x="140" y="21">Operator</text><text x="230" y="21">Platform</text></g>
+        <text x="4" y="52">09:03</text><text x="54" y="52">Hikari 507</text><text x="140" y="52">JR Central</text><text x="230" y="52">Platform 17</text>
+        <g font-weight="700"><text x="4" y="82">09:12</text><text x="54" y="82">Nozomi 15</text><text x="140" y="82">JR Central</text><text x="230" y="82">Platform 14</text></g>
+        <text x="4" y="112">09:33</text><text x="54" y="112">Hikari 509</text><text x="140" y="112">JR Central</text><text x="230" y="112">Platform 16</text>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">What the rider does</span><b>Swipes and finds platform 14</b></div>
+    </div>
+  why: "The cut-off column and the arrow both say that the table goes on to the right, and what is there."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row" style="min-height:var(--target)"><b class="ui-title">Departures</b></div>
+      <svg class="ui-plot" viewBox="0 0 280 122" role="img" aria-label="Columns for time, train and operator fill the width exactly. Nothing shows that a Platform column follows." font-size="14" fill="var(--ink)" style="border-block:1px solid var(--line)">
+        <path d="M0 32H280M0 62H280M0 92H280" stroke="#d4d7db"/><path d="M0 62.5h280v29H0z" fill="#e5ecff"/>
+        <g fill="var(--muted)" font-weight="600"><text x="4" y="21">Time</text><text x="86" y="21">Train</text><text x="200" y="21">Operator</text></g>
+        <text x="4" y="52">09:03</text><text x="86" y="52">Hikari 507</text><text x="200" y="52">JR Central</text>
+        <g font-weight="700"><text x="4" y="82">09:12</text><text x="86" y="82">Nozomi 15</text><text x="200" y="82">JR Central</text></g>
+        <text x="4" y="112">09:33</text><text x="86" y="112">Hikari 509</text><text x="200" y="112">JR Central</text>
+      </svg>
+      <div class="ui-panel ui-stack"><span class="ui-label">What the rider does</span><b class="ui-bad">Waits for a platform to be announced</b></div>
+    </div>
+  risk: "Three columns fill the phone exactly, so the table looks complete. The platform is one swipe away, but nothing says so."
+
+- id: space-control-order
+  title: "Put the left door button on the left"
+  lead: "A train stops at Kyoto with platform 11 on its left. The conductor watches the crowd and presses the left-hand button without looking down."
+  do: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 0 280 140" role="img" aria-label="Train seen from above, heading up. Platform 11 is on its left, the other track on its right. The doors stand open on the platform side." font-size="14">
+        <path fill="#dfe5ee" d="M0 0h108v140H0z"/><path d="M106 0v140" stroke="#e0a800" stroke-width="4"/>
+        <path d="M206 0v140M244 0v140" stroke="#64748b" stroke-width="3"/><path d="M198 14h54M198 38h54M198 62h54M198 86h54M198 110h54M198 134h54" stroke="#a9b3c2" stroke-width="4"/>
+        <path fill="#234ecc" d="M114 140V28q0-22 28-22t28 22v112z"/><path fill="#fff" d="M124 30q2-13 18-13t18 13z"/>
+        <path fill="none" stroke="#fff" stroke-width="3" d="M142 112V62m-9 11 9-11 9 11"/>
+        <g fill="var(--green)"><path d="M108 48h9v26h-9zM108 98h9v26h-9z"/></g>
+        <path d="M100 61H74m8-7-8 7 8 7M100 111H74m8-7-8 7 8 7" fill="none" stroke="var(--green)" stroke-width="3"/>
+        <g fill="var(--ink)" font-weight="600"><text x="8" y="22">Platform 11</text><text x="8" y="92" fill="var(--green)">Doors open</text></g>
+      </svg>
+      <div class="ui-grid"><span class="ui-toggle is-on">Left doors</span><span class="ui-toggle">Right doors</span></div>
+      <div class="ui-row"><span>Left-hand button pressed</span><b class="ui-good">Platform side</b></div>
+    </div>
+  why: "The buttons sit the same way round as the two sides of the train, so the left-hand one opens onto the platform."
+  avoid: |-
+    <div class="sample ui">
+      <svg class="ui-plot" viewBox="0 0 280 140" role="img" aria-label="The same train at platform 11. The doors stand open on the right, over the other track." font-size="14">
+        <path fill="#dfe5ee" d="M0 0h108v140H0z"/><path d="M106 0v140" stroke="#e0a800" stroke-width="4"/>
+        <path d="M206 0v140M244 0v140" stroke="#64748b" stroke-width="3"/><path d="M198 14h54M198 38h54M198 62h54M198 86h54M198 110h54M198 134h54" stroke="#a9b3c2" stroke-width="4"/>
+        <path fill="#234ecc" d="M114 140V28q0-22 28-22t28 22v112z"/><path fill="#fff" d="M124 30q2-13 18-13t18 13z"/>
+        <path fill="none" stroke="#fff" stroke-width="3" d="M142 112V62m-9 11 9-11 9 11"/>
+        <g fill="var(--red)"><path d="M167 48h9v26h-9zM167 98h9v26h-9z"/></g>
+        <path d="M180 61h24m-8-7 8 7-8 7M180 111h24m-8-7 8 7-8 7" fill="none" stroke="var(--red)" stroke-width="3"/>
+        <path fill="#fff" d="M186 78h92v20h-92z"/>
+        <g fill="var(--ink)" font-weight="600"><text x="8" y="22">Platform 11</text><text x="194" y="93" fill="var(--red)">Doors open</text></g>
+      </svg>
+      <div class="ui-grid"><span class="ui-toggle is-on">Right doors</span><span class="ui-toggle">Left doors</span></div>
+      <div class="ui-row"><span>Left-hand button pressed</span><b class="ui-bad">Track side</b></div>
+    </div>
+  risk: "The buttons are the other way round from the train. The left-hand one opens the right doors, over the other track."
+
+- id: type-abbreviations
+  title: "Spell out which trains the ticket covers"
+  lead: "A visitor at Kyoto has a ¥580 ticket to Osaka. It’s 08:58 and the board uses short codes. May they take the 09:00?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px;border-left:4px solid var(--blue)">
+        <div class="ui-row"><b class="ui-title">Kyoto → Osaka</b><b>¥580</b></div>
+        <span>Valid on West Japan Railway (JR&nbsp;West).</span>
+        <span>Not valid on limited express trains (LTD&nbsp;EXP). They need an extra ticket.</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Board · 08:58</span>
+        <div class="ui-row"><b>09:00</b><span class="ui-mono">JR WEST LTD EXP</span></div>
+        <div class="ui-row"><b>09:05</b><span class="ui-mono">JR WEST RAPID</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">The visitor boards</span><b class="ui-good">09:05, ticket accepted</b></div>
+    </div>
+  why: "The ticket gives each full name with its code, so the visitor can read the board and wait for the 09:05."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px;border-left:4px solid var(--blue)">
+        <div class="ui-row"><b class="ui-title">Kyoto → Osaka</b><b>¥580</b></div>
+        <span>JR West only. Excl. LTD EXP.</span>
+      </div>
+      <div class="ui-stack">
+        <span class="ui-label">Board · 08:58</span>
+        <div class="ui-row"><b>09:00</b><span class="ui-mono">JR WEST LTD EXP</span></div>
+        <div class="ui-row"><b>09:05</b><span class="ui-mono">JR WEST RAPID</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">The visitor boards</span><b class="ui-bad">09:00, extra ticket needed</b></div>
+    </div>
+  risk: "The visitor spots JR West on both the ticket and the first train, and gets on. “Excl. LTD EXP” was the part that mattered."

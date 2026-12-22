@@ -250,8 +250,8 @@ def _measured(rule, layout, case, profile, studies=None, arm=None, certificates=
 
     command_misses = {} if rule == "time-command-speed" else None
     if rule in TIMING:
-        counts = measure.event_counts(layout, {"display": device}, kinds=TIMING[rule], expected_ids=expected["events"],
-                                      command_misses=command_misses)
+        counts, _, _ = measure.event_series(layout, {"display": device}, command_misses, kinds=TIMING[rule],
+                                            expected_ids=expected["events"])
         if counts is None:
             raise ValueError(f"{rule} needs all required event kinds and a refresh rate for frames")
         hits, samples = counts

@@ -71,6 +71,7 @@ class TraceStepsTests(unittest.TestCase):
             ("color-accent-budget", 0, LIMITS["accent_limit"]),
             ("type-pill-labels", 1, 1),
             ("shape-single-divider", 0, 1),
+            ("depth-flat-claim", 0, 0),
         ):
             plan = {"card": dict(min=minimum, max=maximum)}
             with self.subTest(rule=rule):
@@ -84,6 +85,15 @@ class TraceStepsTests(unittest.TestCase):
                         check(rule, "range", plan, {"card": dict(values=[value])}, None)
         with self.assertRaisesRegex(ValueError, "bounds"):
             check("type-pill-labels", "range", {"pill": dict(min=0, max=1)}, {"pill": dict(values=[0])}, [])
+
+    def test_a_dense_screen_cannot_lower_its_own_floor(self):
+        floor = LIMITS["dense_things"]
+        plan = {"worklist": dict(min=floor, max=400)}
+        self.assertTrue(check("space-dense-claim", "range", plan, {"worklist": dict(values=[floor])}, []))
+        self.assertFalse(check("space-dense-claim", "range", plan, {"worklist": dict(values=[floor - 1])}, []))
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            check("space-dense-claim", "range", {"worklist": dict(min=floor - 1, max=400)},
+                  {"worklist": dict(values=[floor])}, [])
 
     def test_narrow_reflow_counts_characters_but_tracking_is_signed_and_fractional(self):
         plan = {"narrow": dict(min=10, max=40)}

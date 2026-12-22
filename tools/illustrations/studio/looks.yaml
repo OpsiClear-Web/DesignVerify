@@ -1,0 +1,253 @@
+- id: color-glass-backdrops
+  title: "Try the player over a black cover and a white one"
+  lead: "The mini player is a glass bar over whatever cover is showing. Can you read the song title on every album?"
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Mini player · Glass</b>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Ink · all-black cover</b><b>19.3:1</b></div>
+        <div style="padding:34px 8px 8px;background:#000;border:1px solid #000;border-radius:8px"><div class="ui-row" style="padding:8px 12px;border-radius:8px;background:#12101fcc;backdrop-filter:blur(8px);color:#fff"><span class="ui-line"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M4 3h4v14H4Zm8 0h4v14h-4Z"/></svg><b>Low Tide</b></span><span>2:48</span></div></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Salt · all-white cover</b><b>10.2:1</b></div>
+        <div style="padding:34px 8px 8px;background:#fff;border:1px solid #78818d;border-radius:8px"><div class="ui-row" style="padding:8px 12px;border-radius:8px;background:#12101fcc;backdrop-filter:blur(8px);color:#fff"><span class="ui-line"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M4 3h4v14H4Zm8 0h4v14h-4Z"/></svg><b>First Snow</b></span><span>3:15</span></div></div>
+      </div>
+    </div>
+  why: "The bar is 80% near-black. White text keeps at least 10.18:1 over black and over white, so every cover in between is safe too."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Mini player · Glass</b>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Ink · all-black cover</b><b>12.6:1</b></div>
+        <div style="padding:34px 8px 8px;background:#000;border:1px solid #000;border-radius:8px"><div class="ui-row" style="padding:8px 12px;border-radius:8px;background:#ffffff33;backdrop-filter:blur(8px);color:#fff"><span class="ui-line"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M4 3h4v14H4Zm8 0h4v14h-4Z"/></svg><b>Low Tide</b></span><span>2:48</span></div></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Salt · all-white cover</b><b class="ui-bad">1:1</b></div>
+        <div style="padding:34px 8px 8px;background:#fff;border:1px solid #78818d;border-radius:8px"><div class="ui-row" style="padding:8px 12px;border-radius:8px;background:#ffffff33;backdrop-filter:blur(8px);color:#fff"><span class="ui-line"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M4 3h4v14H4Zm8 0h4v14h-4Z"/></svg><b>First Snow</b></span><span>3:15</span></div></div>
+      </div>
+    </div>
+  risk: "The bar is 20% white. The title reads well on the dark album, then vanishes on the white one. Checking Ink alone would have missed it."
+
+- id: depth-glass-solid
+  title: "Stop the cover showing through when asked"
+  lead: "Busy backgrounds make text hard for this listener to read, so they turned on Reduce transparency."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-stack"><b>Reduce transparency</b><span class="ui-sub">System setting</span></span><span class="ui-toggle is-on">On</span></div>
+      <div style="position:relative;overflow:hidden;border-radius:10px;height:176px">
+        <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 80 48" preserveAspectRatio="xMidYMid slice" style="display:block"><use href="#studio-cover" y="-16" width="80" height="80"/></svg>
+        <div class="ui-stack" style="position:absolute;right:8px;bottom:8px;left:8px;gap:8px;padding:12px;border-radius:8px;background:#15122b;color:#fff">
+          <div class="ui-row"><b style="font-size:1.125rem">Nightfall</b><span>1:12 / 3:42</span></div>
+          <div style="height:4px;background:#ffffff66"><div style="width:32%;height:4px;background:#fff"></div></div>
+          <div class="ui-row"><span>Next: Low Tide</span><b>Pause</b></div>
+        </div>
+      </div>
+    </div>
+  why: "The bar keeps its navy and white but turns solid. The cover stays in the picture above, not behind the words."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-stack"><b>Reduce transparency</b><span class="ui-sub">System setting</span></span><span class="ui-toggle is-on">On</span></div>
+      <div style="position:relative;overflow:hidden;border-radius:10px;height:176px">
+        <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 80 48" preserveAspectRatio="xMidYMid slice" style="display:block"><use href="#studio-cover" y="-16" width="80" height="80"/></svg>
+        <div class="ui-stack" style="position:absolute;right:8px;bottom:8px;left:8px;gap:8px;padding:12px;border-radius:8px;background:#15122b80;color:#fff">
+          <div class="ui-row"><b style="font-size:1.125rem">Nightfall</b><span>1:12 / 3:42</span></div>
+          <div style="height:4px;background:#ffffff66"><div style="width:32%;height:4px;background:#fff"></div></div>
+          <div class="ui-row"><span>Next: Low Tide</span><b>Pause</b></div>
+        </div>
+      </div>
+    </div>
+  risk: "The setting is on, but the hills and lights still run behind the title and the time. The listener asked for this to stop and nothing changed."
+
+- id: depth-dark-edges
+  title: "Lift the track menu off the dark mixer"
+  lead: "You open the menu on Guitar to delete that track. Bass, Drums and Keys sit right behind it."
+  do: |-
+    <div class="sample ui" style="overflow:hidden;background:#17161f;color:#eceaf4">
+      <div class="ui-row"><b>Mixer</b><span>Guitar menu open</span></div>
+      <div style="position:relative">
+        <div class="ui-row" style="height:36px;padding:0 10px;"><span>Vocals</span><span>−2 dB</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Guitar</span><span>⋮</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Bass</span><span>−6 dB</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Drums</span><span>−8 dB</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Keys</span><span>−9 dB</span></div>
+        <div class="ui-grid" style="position:absolute;top:73px;right:0;grid-template-columns:auto;gap:0;width:144px;margin-top:-1px;background:#302d3f;border:1px solid #8a84a6;border-radius:6px;box-shadow:0 8px 24px #00000080"><span style="height:36px;align-content:center;padding:0 14px">Duplicate</span><span style="height:36px;align-content:center;padding:0 14px">Freeze</span><span style="height:36px;align-content:center;padding:0 14px">Delete</span></div>
+      </div>
+    </div>
+  why: "The menu has a lighter fill and a 5.07:1 border, so its three commands read as one panel opened from Guitar."
+  avoid: |-
+    <div class="sample ui" style="overflow:hidden;background:#17161f;color:#eceaf4">
+      <div class="ui-row"><b>Mixer</b><span>Guitar menu open</span></div>
+      <div style="position:relative">
+        <div class="ui-row" style="height:36px;padding:0 10px;"><span>Vocals</span><span>−2 dB</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Guitar</span><span>⋮</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Bass</span><span>−6 dB</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Drums</span><span>−8 dB</span></div>
+        <div class="ui-row" style="height:36px;padding:0 10px;border-top:1px solid #2e2c3b;"><span>Keys</span><span>−9 dB</span></div>
+        <div class="ui-grid" style="position:absolute;top:73px;right:0;grid-template-columns:auto;gap:0;width:144px;background:#17161f;border-radius:6px;box-shadow:0 8px 24px #00000080"><span style="height:36px;align-content:center;padding:0 14px">Duplicate</span><span style="height:36px;align-content:center;padding:0 14px">Freeze</span><span style="height:36px;align-content:center;padding:0 14px">Delete</span></div>
+      </div>
+    </div>
+  risk: "The menu matches the mixer, and its black shadow reaches only 1.09:1. Delete seems to belong to the Keys row, not to Guitar."
+
+- id: shape-soft-edges
+  title: "Give the soft faders an edge you can see"
+  lead: "A singer wants the click track off and more vocals. The mixer draws its switches and faders with soft shadows."
+  do: |-
+    <div class="sample ui" style="gap:22px;background:#e0e0e0">
+      <b class="ui-title">Headphone mix</b>
+      <div class="ui-stack" style="gap:12px">
+        <div class="ui-row"><b>Vocals</b><span role="img" aria-label="Vocals switch, on" style="position:relative;width:52px;height:28px;border-radius:14px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid #5f5f5f;"><span style="position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid #5f5f5f;"></span></span></div>
+        <div class="ui-line" style="flex-wrap:nowrap;gap:12px"><span role="img" aria-label="Vocals fader at −6 dB" style="position:relative;flex:1;height:14px;border-radius:7px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid #5f5f5f;"><span style="position:absolute;top:-8px;left:58%;width:20px;height:28px;border-radius:6px;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid #5f5f5f;"></span></span><span class="ui-mono" style="min-width:4.2em;text-align:right;color:#142035">−6 dB</span></div>
+      </div>
+      <div class="ui-stack" style="gap:12px">
+        <div class="ui-row"><b>Click</b><span role="img" aria-label="Click switch, off" style="position:relative;width:52px;height:28px;border-radius:14px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid #5f5f5f;"><span style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid #5f5f5f;"></span></span></div>
+        <div class="ui-line" style="flex-wrap:nowrap;gap:12px"><span role="img" aria-label="Click fader at −12 dB" style="position:relative;flex:1;height:14px;border-radius:7px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid #5f5f5f;"><span style="position:absolute;top:-8px;left:36%;width:20px;height:28px;border-radius:6px;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid #5f5f5f;"></span></span><span class="ui-mono" style="min-width:4.2em;text-align:right;color:#142035">−12 dB</span></div>
+      </div>
+    </div>
+  why: "The soft shadows stay. A thin grey line at 4.84:1 now shows each slot and handle, so you can see that Click is off and grab the vocal fader."
+  avoid: |-
+    <div class="sample ui" style="gap:22px;background:#e0e0e0">
+      <b class="ui-title">Headphone mix</b>
+      <div class="ui-stack" style="gap:12px">
+        <div class="ui-row"><b>Vocals</b><span role="img" aria-label="Vocals switch, on" style="position:relative;width:52px;height:28px;border-radius:14px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid transparent;"><span style="position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid transparent;"></span></span></div>
+        <div class="ui-line" style="flex-wrap:nowrap;gap:12px"><span role="img" aria-label="Vocals fader at −6 dB" style="position:relative;flex:1;height:14px;border-radius:7px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid transparent;"><span style="position:absolute;top:-8px;left:58%;width:20px;height:28px;border-radius:6px;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid transparent;"></span></span><span class="ui-mono" style="min-width:4.2em;text-align:right;color:#142035">−6 dB</span></div>
+      </div>
+      <div class="ui-stack" style="gap:12px">
+        <div class="ui-row"><b>Click</b><span role="img" aria-label="Click switch, off" style="position:relative;width:52px;height:28px;border-radius:14px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid transparent;"><span style="position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid transparent;"></span></span></div>
+        <div class="ui-line" style="flex-wrap:nowrap;gap:12px"><span role="img" aria-label="Click fader at −12 dB" style="position:relative;flex:1;height:14px;border-radius:7px;box-shadow:inset 3px 3px 6px #bebebe,inset -3px -3px 6px #fff;border:1px solid transparent;"><span style="position:absolute;top:-8px;left:36%;width:20px;height:28px;border-radius:6px;background:#e0e0e0;box-shadow:3px 3px 6px #bebebe,-3px -3px 6px #fff;border:1px solid transparent;"></span></span><span class="ui-mono" style="min-width:4.2em;text-align:right;color:#142035">−12 dB</span></div>
+      </div>
+    </div>
+  risk: "Shadows are the only edges, and they reach just 1.41:1 and 1.32:1. It’s hard to see where a fader’s handle is or which way a switch points."
+
+- id: color-tone-series
+  title: "Name each curve on the all-purple chart"
+  lead: "The song sounds muddy around 250 Hz. Which track should you turn down there?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Tone by track</b><span class="ui-tag">Muddy at 250 Hz</span></div>
+      <svg class="ui-plot" role="img" aria-label="Four labelled curves with different line styles. Guitar is highest at 250 hertz." viewBox="0 0 280 172">
+        <path d="M8 150h264" stroke="#777184"/><path d="M100 30v120" stroke="#777184" stroke-dasharray="3 4"/><g font-size="14" text-anchor="middle" fill="#4e5c70"><text x="30" y="167">60</text><text x="100" y="167" font-weight="700" fill="#142035">250 Hz</text><text x="170" y="167">1k</text><text x="240" y="167">4k</text></g>
+        <g fill="none" stroke="#3c2480" stroke-width="3" stroke-linecap="round"><path d="M8 62C18 44 40 44 52 66S90 130 130 136S220 140 272 140" stroke-dasharray="9 5"/><path d="M8 128C50 126 66 26 100 26S140 96 172 110S230 124 272 126"/><path d="M8 142C80 140 130 58 168 56S214 96 272 108" stroke-dasharray="1 6"/><path d="M8 134C90 134 180 120 206 78S246 50 272 62" stroke-dasharray="12 5 2 5"/></g>
+        <g font-size="15" font-weight="700" fill="#3c2480"><text x="12" y="38">Bass</text><text x="100" y="18" text-anchor="middle">Guitar</text><text x="172" y="48" text-anchor="middle">Keys</text><text x="272" y="46" text-anchor="end">Vocals</text></g>
+      </svg>
+    </div>
+  why: "The peak at 250 Hz has Guitar written on it. Line styles keep the curves apart where they cross."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Tone by track</b><span class="ui-tag">Muddy at 250 Hz</span></div>
+      <svg class="ui-plot" role="img" aria-label="The same four curves in four purples, without labels. A colour key sits below." viewBox="0 0 280 172">
+        <path d="M8 150h264" stroke="#777184"/><path d="M100 30v120" stroke="#777184" stroke-dasharray="3 4"/><g font-size="14" text-anchor="middle" fill="#4e5c70"><text x="30" y="167">60</text><text x="100" y="167" font-weight="700" fill="#142035">250 Hz</text><text x="170" y="167">1k</text><text x="240" y="167">4k</text></g>
+        <g fill="none" stroke-width="3" stroke-linecap="round"><path d="M8 62C18 44 40 44 52 66S90 130 130 136S220 140 272 140" stroke="#5a36ab"/><path d="M8 128C50 126 66 26 100 26S140 96 172 110S230 124 272 126" stroke="#9678d3"/><path d="M8 142C80 140 130 58 168 56S214 96 272 108" stroke="#c3b1ea"/><path d="M8 134C90 134 180 120 206 78S246 50 272 62" stroke="#2b1560"/></g>
+      </svg>
+      <div class="ui-row ui-sub"><span class="ui-rec" style="color:#2b1560;gap:6px"><span style="color:var(--muted);font-weight:400">Vocals</span></span><span class="ui-rec" style="color:#5a36ab;gap:6px"><span style="color:var(--muted);font-weight:400">Bass</span></span><span class="ui-rec" style="color:#9678d3;gap:6px"><span style="color:var(--muted);font-weight:400">Guitar</span></span><span class="ui-rec" style="color:#c3b1ea;gap:6px"><span style="color:var(--muted);font-weight:400">Keys</span></span></div>
+    </div>
+  risk: "You have to match one purple out of four to the key. Neighbouring shades differ by 2.32:1 at most, so it’s easy to turn down Bass or Keys instead."
+
+- id: depth-flat-claim
+  title: "Take the gloss off Record"
+  lead: "The transport bar is flat: a filled button is running, an outlined one isn’t. Is this take being recorded?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nightfall</b><span class="ui-mono">01:12</span></div>
+      <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/><path d="M90 0v56" stroke="#142035" stroke-width="3"/></svg>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <span class="ui-secondary" style="flex-direction:column;border-color:#777184;color:#142035"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M4 4h12v12H4Z"/></svg>Stop</span>
+        <span class="ui-action" style="width:100%;flex-direction:column;display:inline-flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M5 3l12 7-12 7Z"/></svg>Play</span>
+        <span class="ui-secondary" style="flex-direction:column;border-color:#777184;color:#142035"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="currentColor"/></svg>Record</span>
+      </div>
+      <div class="ui-row"><span>Playing, not recording</span><span>0 raised</span></div>
+    </div>
+  why: "Only Play is filled. Record is a plain outline like Stop, so you can see that it’s off."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nightfall</b><span class="ui-mono">01:12</span></div>
+      <svg class="ui-plot" aria-hidden="true" viewBox="0 0 280 56"><use href="#studio-wave"/><path d="M90 0v56" stroke="#142035" stroke-width="3"/></svg>
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <span class="ui-secondary" style="flex-direction:column;border-color:#777184;color:#142035"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M4 4h12v12H4Z"/></svg>Stop</span>
+        <span class="ui-action" style="width:100%;flex-direction:column;display:inline-flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path fill="currentColor" d="M5 3l12 7-12 7Z"/></svg>Play</span>
+        <span class="ui-secondary" style="flex-direction:column;border-color:#8a1f16;color:#fff;background:linear-gradient(#e8786c,#a3261b 55%,#8a1f16);box-shadow:0 4px 8px #0006,inset 0 1px 0 #ffd2cc"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="currentColor"/></svg>Record</span>
+      </div>
+      <div class="ui-row"><span>Playing, not recording</span><span class="ui-bad">1 raised</span></div>
+    </div>
+  risk: "Glossy red Record is the only button with a gradient and a shadow. The bar is no longer flat, and Record looks as if it’s running when it isn’t."
+
+- id: space-dense-claim
+  title: "Show all eight tracks in the dense mixer"
+  lead: "The mixer promises everything at a glance on a laptop. A warning says one track is too loud. Which one?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Mixer</b><b class="ui-bad">A track is too loud</b></div>
+      <svg class="ui-plot" role="img" aria-label="Eight narrow mixer strips with ten items each. Strip 8, Room, is red at plus 1 decibel." viewBox="0 0 288 180">
+        <path d="M36 0v180M72 0v180M108 0v180M144 0v180M180 0v180M216 0v180M252 0v180" stroke="#c9c4d6"/>
+          <g transform="translate(0)">
+          <g id="studio-strip">
+            <path d="M3.500 22.500h13v15h-13ZM19.500 22.500h13v15h-13ZM3.500 42.500h13v15h-13Z" fill="#fff" stroke="#777184"/>
+            <circle cx="10" cy="71" r="7" fill="#fff" stroke="#777184"/><circle cx="26" cy="71" r="7" fill="#fff" stroke="#777184"/><path d="M10 71V65M26 71l-4-5" stroke="#142035" stroke-width="2"/>
+            <path d="M11 88v68" stroke="#777184" stroke-width="3"/><path d="M23 88h8v68h-8Z" fill="#e0daee"/>
+            <g font-size="12" text-anchor="middle" fill="#142035"><text x="10" y="34">M</text><text x="26" y="34">S</text><text x="10" y="54">R</text></g>
+          </g>
+          <path d="M4 108h14v8H4Z" fill="#5a36ab"/><path d="M23 102h8v54h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Vox</text><text x="26" y="54">1</text><text x="18" y="173" >−2</text></g>
+          </g>
+          <g transform="translate(36)">
+          <use href="#studio-strip"/>
+          <path d="M4 118h14v8H4Z" fill="#5a36ab"/><path d="M23 114h8v42h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Gtr</text><text x="26" y="54">2</text><text x="18" y="173" >−6</text></g>
+          </g>
+          <g transform="translate(72)">
+          <use href="#studio-strip"/>
+          <path d="M4 118h14v8H4Z" fill="#5a36ab"/><path d="M23 115h8v41h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Bass</text><text x="26" y="54">3</text><text x="18" y="173" >−6</text></g>
+          </g>
+          <g transform="translate(108)">
+          <use href="#studio-strip"/>
+          <path d="M4 123h14v8H4Z" fill="#5a36ab"/><path d="M23 119h8v37h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Kick</text><text x="26" y="54">4</text><text x="18" y="173" >−8</text></g>
+          </g>
+          <g transform="translate(144)">
+          <use href="#studio-strip"/>
+          <path d="M4 126h14v8H4Z" fill="#5a36ab"/><path d="M23 122h8v34h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Snr</text><text x="26" y="54">5</text><text x="18" y="173" >−9</text></g>
+          </g>
+          <g transform="translate(180)">
+          <use href="#studio-strip"/>
+          <path d="M4 126h14v8H4Z" fill="#5a36ab"/><path d="M23 123h8v33h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Keys</text><text x="26" y="54">6</text><text x="18" y="173" >−9</text></g>
+          </g>
+          <g transform="translate(216)">
+          <use href="#studio-strip"/>
+          <path d="M4 138h14v8H4Z" fill="#5a36ab"/><path d="M23 136h8v20h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Pad</text><text x="26" y="54">7</text><text x="18" y="173" >−14</text></g>
+          </g>
+          <g transform="translate(252)">
+          <use href="#studio-strip"/>
+          <path d="M4 100h14v8H4Z" fill="#5a36ab"/><path d="M23 88h8v68h-8Z" fill="#b02e22"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Room</text><text x="26" y="54">8</text><text x="18" y="173" font-weight="700" fill="#b02e22">+1</text></g>
+          </g>
+      </svg>
+      <div class="ui-row"><span>Tracks 1–8 of 8</span><b>Strips: 80 things</b></div>
+    </div>
+  why: "Eight strips with ten controls and readings each put 80 things in the first view, before you count the heading. Room shows red."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Mixer</b><b class="ui-bad">A track is too loud</b></div>
+      <svg class="ui-plot" role="img" aria-label="Three wide mixer strips with ten items each. None is red. Five more tracks are off screen." viewBox="0 0 288 180">
+        <path d="M96 0v180M192 0v180" stroke="#c9c4d6"/>
+          <g transform="translate(30)">
+          <use href="#studio-strip"/>
+          <path d="M4 108h14v8H4Z" fill="#5a36ab"/><path d="M23 102h8v54h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Vox</text><text x="26" y="54">1</text><text x="18" y="173" >−2</text></g>
+          </g>
+          <g transform="translate(126)">
+          <use href="#studio-strip"/>
+          <path d="M4 118h14v8H4Z" fill="#5a36ab"/><path d="M23 114h8v42h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Gtr</text><text x="26" y="54">2</text><text x="18" y="173" >−6</text></g>
+          </g>
+          <g transform="translate(222)">
+          <use href="#studio-strip"/>
+          <path d="M4 118h14v8H4Z" fill="#5a36ab"/><path d="M23 115h8v41h-8Z" fill="#5a36ab"/>
+          <g font-size="12" text-anchor="middle" fill="#142035"><text x="18" y="14" font-weight="700">Bass</text><text x="26" y="54">3</text><text x="18" y="173" >−6</text></g>
+          </g>
+      </svg>
+      <div class="ui-row"><span>Tracks 1–3 of 8 <b aria-hidden="true">›</b></span><b>Strips: 30 things</b></div>
+    </div>
+  risk: "The same ten items per track, spread out, leave 30 in view. The loud track is one of the five you have to scroll to."

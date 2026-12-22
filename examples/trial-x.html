@@ -30,8 +30,8 @@ button {
   font:inherit; font-weight:600; background:var(--selected); color:inherit;
   border:1px solid var(--edge); border-radius:6px;
 }
-button:hover:not(:disabled) { background:#343C4B; border-color:var(--muted) }
-button:active:not(:disabled) { background:var(--canvas) }
+:where(button):hover:not(:disabled) { background:#343C4B; border-color:var(--muted) }
+:where(button):active:not(:disabled) { background:var(--canvas) }
 button:disabled { color:var(--muted); border:1px dashed var(--edge); background:transparent; cursor:default }
 :focus-visible { outline:2px solid var(--focus); outline-offset:3px }
 .toolbar, .title, .views, .node-head, .guide, .panel-title, .field, .type, .state, .kind, #message {
@@ -82,13 +82,16 @@ kbd { padding:0 4px; font:400 .75rem/1.5 "Segoe UI", system-ui, sans-serif; colo
 .destination .field button:hover:not(:disabled) { background:#AFF5E1; border-color:#AFF5E1 }
 .destination .field button:active:not(:disabled) { background:#6EC9B3 }
 body:has(> .practice-shell) { grid-template-rows:auto auto 1fr auto }
-#practice-footer { padding-inline:clamp(12px, 3vw, 24px) }
-.practice-shell .exercise {
-  display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin:12px clamp(12px, 3vw, 24px);
-  background:var(--group); border-inline-start:3px solid var(--accent); padding:12px;
-}
-.practice-shell strong { color:var(--accent) }
+#practice-footer { display:flex; flex-wrap:wrap; gap:0 24px; padding:12px clamp(12px, 3vw, 24px) }
+.site { color-scheme:light }
+.practice-shell .exercise { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; padding:12px clamp(12px, 3vw, 24px) 24px }
 .practice-shell p { flex:1 1 24rem }
+/* The editor is taller than a phone. Keep the next instruction in sight of it. */
+@media (max-width:50rem) and (min-height:32rem) {
+  :root:has(.practice-shell) { scroll-padding-block-end:8rem }
+  #practice-footer { padding-block-end:8rem }
+  #practice-progress { position:fixed; inset:auto 0 0; z-index:1; padding:12px; background:var(--site-paper); border-top:1px solid var(--site-line) }
+}
 #reorder { display:flex; margin:12px 12px 12px auto; max-width:calc(100% - 24px) }
 .pin { position:absolute; width:14px; height:14px; top:50%; right:-8px; transform:translateY(-50%); border-radius:50%; border:2px solid var(--muted); background:var(--card); pointer-events:none }
 .destination .pin { left:-8px; right:auto }
@@ -164,35 +167,31 @@ dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px }
 </head>
 <body>
 <template data-practice-nav>
-  <div class="practice-shell">
-    <link rel="stylesheet" href="demos.css">
+  <div class="practice-shell site">
     <link rel="stylesheet" href="../site.css">
     <button class="site-skip">Skip to main content</button>
     <header class="site-header">
       <div class="site-bar">
         <a class="site-brand" href="../index.html">DesignVerify</a>
         <nav class="site-links" aria-label="Main">
+          <a href="../audit.html">Audit</a>
           <a href="../views/rules.html">Rules</a>
-          <a href="../views/examples.html">Examples</a>
-          <a href="../views/screens.html">Screens</a>
-          <a href="../views/journeys.html">Journeys</a>
-          <a href="../demos.html" aria-current="location">Demos</a>
+          <a href="../views/cases.html" aria-current="location">Cases</a>
+          <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
         </nav>
       </div>
     </header>
     <div class="exercise">
       <strong>Swap practice</strong>
       <p id="practice-progress" class="status" role="status" aria-atomic="true" data-step="start">Connect Orders Total to Ledger Sales / Amount, not Returns / Amount. Swap the amount rows, then undo just your link. Keep ID connected to Reference.</p>
-      <button id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
+      <button class="site-action quiet" id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
     </div>
   </div>
   <button id="reorder" aria-describedby="practice-progress">Swap amount rows</button>
-  <footer class="mapping-links" id="practice-footer">
-    <nav aria-label="More field mapping">
-      <a data-practice href="counterexample.html">Static example</a>
-      <a data-practice href="route-a.html">Route A: cards</a>
-      <a data-practice href="route-b.html">Route B: table</a>
-      <a data-return href="../views/examples.html#shape-identity-stability">Lesson: stable connections</a>
+  <footer class="site">
+    <nav id="practice-footer" aria-label="More field mapping">
+      <a data-practice href="counterexample.html">See the four faults</a>
+      <a data-return href="../views/examples.html#shape-identity-stability">Rule: stable connections</a>
     </nav>
   </footer>
 </template>
@@ -484,7 +483,7 @@ function syncPractice(event) {
     main.removeAttribute('tabindex');
     main.removeAttribute('aria-describedby');
     document.querySelector('.practice-shell').remove();
-    byId('practice-footer').remove();
+    document.querySelector('footer').remove();
     byId('reorder').remove();
     practice = null;
   }

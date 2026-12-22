@@ -218,7 +218,7 @@
           <tr><th scope="row">Vocals</th><td class="ui-num">32</td><td>2 of 3 takes scanned</td></tr>
         </tbody>
       </table>
-      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">82–92 MB</b><span>Excludes Guitar and one vocal take.</span><strong>100 MB free · Fit unknown</strong></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">82–92 MB</b><span>Excludes Guitar and one vocal take.</span><span>Range: smallest to largest likely size</span><strong>100 MB free · Fit unknown</strong></div>
     </div>
   why: "Keys contributes no audio, while the missing drive and unscanned take could still push the archive over 100 MB."
   avoid: |-

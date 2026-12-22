@@ -148,7 +148,3 @@ class ScenarioTests(unittest.TestCase):
         self.submit(dict(proof, sha256=self.pin(proof["attachment"], b"")))
         with self.assertRaisesRegex(ValueError, "empty"):
             self.verify()
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -163,25 +163,24 @@
   risk: "Both choices look identical until selected. A clerk scanning for June could file the referral under the wrong office."
 
 - id: type-grapheme-integrity
-  title: "Remove an accented letter in one edit"
-  lead: "A clerk corrects the recipient in a draft letter. The highlighted é is stored as e followed by a combining acute accent."
+  title: "Replace the whole accented letter"
+  lead: "A clerk changes the recipient from André to Andrea in the product’s own letter editor. The é is stored as e plus a combining accent. The clerk selects é and types ea."
   do: |-
     <div class="sample ui">
-      <span class="ui-label">Recipient</span>
+      <div class="ui-row"><span class="ui-label">Recipient</span><span class="ui-sub">Selected: é</span></div>
       <div class="ui-field" style="font-size:22px">Andr<span style="background:var(--tag);border-right:2px solid var(--blue)">e&#x301;</span> Vale</div>
-      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
-      <div class="ui-panel" style="font-size:22px">Andr<span style="border-left:2px solid var(--blue)"> Vale</span></div>
+      <div class="ui-line"><span class="ui-key">e</span><span class="ui-key">a</span><span>↓</span></div>
+      <div class="ui-panel" style="font-size:22px">Andrea<span style="border-left:2px solid var(--blue)"> Vale</span></div>
     </div>
-  why: "One press removes both parts of é. The caret lands just after r, leaving the space and surname intact."
+  why: "The selection covers the letter and its accent, so typing replaces both."
   avoid: |-
     <div class="sample ui">
-      <span class="ui-label">Recipient</span>
+      <div class="ui-row"><span class="ui-label">Recipient</span><span class="ui-sub">Selected: e</span></div>
       <div class="ui-field" style="font-size:22px">Andr<span style="background:var(--tag);border-right:2px solid var(--blue)">e&#x301;</span> Vale</div>
-      <div class="ui-line"><span class="ui-key">Backspace</span><span>↓</span></div>
-      <div class="ui-panel" style="font-size:22px">Andre<span style="border-left:2px solid var(--blue)"> Vale</span></div>
+      <div class="ui-line"><span class="ui-key">e</span><span class="ui-key">a</span><span>↓</span></div>
+      <div class="ui-panel" style="font-size:22px">Andrea&#x301;<span style="border-left:2px solid var(--blue)"> Vale</span></div>
     </div>
-  risk: "Only the accent disappears. If the clerk types the replacement now, the extra e stays in the recipient’s name."
-
+  risk: "Only the e was selected. Its accent stays behind and lands on the a, so the letter is addressed to Andreá, a name on no record."
 - id: type-pill-labels
   title: "Fit the pending status on a release request"
   lead: "A records clerk switches a request to German and enlarges the status text. The release is still pending."

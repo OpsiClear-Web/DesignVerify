@@ -1,12 +1,7 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyyaml>=6", "playwright==1.56.0"]
-# ///
 """Capture one approved browser case in a new Chromium session, without editing the page."""
 import argparse
 import base64
 import json
-import re
 import sys
 from collections import Counter
 from datetime import datetime, timezone
@@ -21,7 +16,7 @@ from playwright.sync_api import Error, sync_playwright
 sys.dont_write_bytecode = True
 from measure import nonblank, parse_json
 from verification import runtime
-from verification.scopecheck import inventory_cases, require, utc_time
+from verification.scopecheck import inventory_cases, require, utc_time, valid_sha256
 
 
 def probe(send, targets, url, modal):
@@ -288,7 +283,7 @@ def capture(args):
     hashes = inventory_cases(inventory)
     require(utc_time(inventory["built_at"]) <= datetime.now(timezone.utc), "inventory build is in the future")
     require(nonblank(args.capture_id), "need a nonblank --capture-id")
-    require(re.fullmatch("[0-9a-f]{64}", args.plan_sha256), "need a lowercase SHA-256 for --plan-sha256")
+    require(valid_sha256(args.plan_sha256), "need a lowercase SHA-256 for --plan-sha256")
     require(args.scope in hashes, f"unknown scope {args.scope}")
     case = inventory["cases"][args.scope]
     require(case["browser"] is not None, "scope has no browser recipe")

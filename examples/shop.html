@@ -4,40 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pay once for two mugs · Online shop practice · DesignVerify</title>
+  <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="demos.css">
   <script defer src="demos.js"></script>
   <style>
-    .mugs { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .mugs { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
     .mugs svg { max-width: 100%; height: auto; }
-    .branch { border-bottom: 1px solid var(--line); padding-bottom: .75rem; }
+    .branch { border-bottom: 1px solid var(--site-line); padding-bottom: 12px; }
     .branch strong, .mugs strong, #store { display: block; }
-    #total { font-size: 1.25rem; }
+    #total { font-size: var(--size-large); font-weight: 900; }
   </style>
-  <link rel="stylesheet" href="../site.css">
 </head>
-<body class="demo" data-product="shop">
+<body class="site" data-product="shop">
   <a class="site-skip" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="site-bar">
       <a class="site-brand" href="../index.html">DesignVerify</a>
       <nav class="site-links" aria-label="Main">
+        <a href="../audit.html">Audit</a>
         <a href="../views/rules.html">Rules</a>
-        <a href="../views/examples.html">Examples</a>
-        <a href="../views/screens.html">Screens</a>
-        <a href="../views/journeys.html">Journeys</a>
-        <a href="../demos.html" aria-current="location">Demos</a>
+        <a href="../views/cases.html" aria-current="location">Cases</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
       </nav>
     </div>
   </header>
   <main class="workbench" id="main" tabindex="-1">
     <div class="brief">
-      <p class="eyebrow">Online shop · Practice</p>
+      <p class="site-kicker">Online shop · Practice</p>
       <h1>Pay once for two mugs</h1>
-      <p>Change pickup to <strong>East Market, 20 Oak Street</strong>. If the payment reply goes missing, recover it and check Orders for a single charge.</p>
-      <p class="note">No real orders or charges. You can even press Enter twice on Pay.</p>
+      <p class="site-lead">Change pickup to <strong>East Market, 20 Oak Street</strong>. If the payment reply goes missing, recover it and check Orders for a single charge.</p>
+      <p class="site-note">No real orders or charges. You can even press Enter twice on Pay.</p>
     </div>
     <noscript>Turn on JavaScript to try the checkout, or follow the worked journey.</noscript>
-    <section class="work" id="checkout" aria-labelledby="stage" hidden>
+    <section class="work site-panel" id="checkout" aria-labelledby="stage" hidden>
       <h2 id="stage" tabindex="-1"></h2>
       <div class="stack">
         <div class="mugs" data-at="review choose pending paid receipt">
@@ -65,28 +64,28 @@
             <use href="#mug" transform="translate(38 -6) scale(.9)"/>
             <use href="#mug" transform="translate(-5 10)"/>
           </svg>
-          <div><strong id="item"></strong><span class="note" id="price"></span></div>
+          <div><strong id="item"></strong><span class="site-note" id="price"></span></div>
         </div>
         <div id="branches" class="stack" data-at="choose"></div>
         <div class="summary stack" data-at="review pending paid receipt">
           <div class="row"><strong>Free pickup</strong><span id="availability"></span></div>
           <div class="row">
             <div><strong id="store"></strong><span id="address"></span></div>
-            <button id="change-store" data-at="review">Change store</button>
+            <button class="site-action quiet" id="change-store" data-at="review">Change store</button>
           </div>
         </div>
         <div class="row" data-at="review"><strong>Total</strong><strong id="total"></strong></div>
         <div class="row" data-at="receipt"><strong>Paid</strong><strong id="charges"></strong></div>
         <p class="status" role="status" id="outcome"></p>
         <div class="row" data-at="review">
-          <button id="cancel">Cancel checkout</button>
-          <button class="primary" id="pay" aria-describedby="store address"></button>
+          <button class="site-action quiet" id="cancel">Cancel checkout</button>
+          <button class="site-action" id="pay" aria-describedby="store address"></button>
         </div>
         <div class="actions" data-at="choose pending paid receipt cancelled">
-          <button id="cancel-change" data-at="choose">Cancel store change</button>
-          <button class="primary" id="retry" data-at="pending" aria-describedby="outcome">Retry same payment</button>
-          <button class="primary" id="orders" data-at="paid">Open Orders</button>
-          <button id="restart" data-at="receipt cancelled">Restart practice</button>
+          <button class="site-action quiet" id="cancel-change" data-at="choose">Cancel store change</button>
+          <button class="site-action" id="retry" data-at="pending" aria-describedby="outcome">Retry same payment</button>
+          <button class="site-action" id="orders" data-at="paid">Open Orders</button>
+          <button class="site-action quiet" id="restart" data-at="receipt cancelled">Restart practice</button>
         </div>
       </div>
     </section>
@@ -150,6 +149,7 @@
       branch.append(details);
       if (store.stock >= quantity) {
         const use = document.createElement('button');
+        use.className = 'site-action quiet';
         use.id = `use-${store.id}`;
         use.textContent = `Use ${store.name}`;
         use.setAttribute('aria-describedby', details.id);
@@ -157,7 +157,7 @@
         branch.append(use);
       } else {
         const shortage = document.createElement('span');
-        shortage.className = 'note';
+        shortage.className = 'site-note';
         shortage.textContent = 'Not enough for this order';
         branch.append(shortage);
       }

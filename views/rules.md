@@ -2,7 +2,7 @@
 
 # Rules
 
-159 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
+189 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
 
 **Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. Universal means across platforms and styles. Active means consider the rule’s own conditions. A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.
 
@@ -14,6 +14,95 @@ Safety and correctness (`safety`) → Accessibility and legibility (`access`) �
 
 **Verification.** Record counts, units and conditions. These are plans, not results. Compare like tasks; never combine measures into a score. A [Lean model](../docs/guide.md#what-lean-proves) establishes a conditional property, not the truth of the inputs or what people understand.
 
+
+## Looks
+
+A look is a claim a design makes. Test the claim, then check what often fails. A look never excuses a broken rule.
+
+Brutalist, editorial, skeuomorphic, maximalist, high-contrast, gradient-heavy and duotone designs have no audit of their own: we found no reliable test for the claim, or no failure that general rules miss.
+
+### <a id="look-glass"></a>Glass
+
+Text or controls sit on see-through layers, usually blurred, while the content behind them changes.
+
+- **In the brief:** `look: [glass]`
+- **Test the claim:** [Check text on glass over black and over white](rules.md#rule-color-glass-backdrops) (must)
+- **Only for this look:** [Make glass solid for people who ask for it](rules.md#rule-depth-glass-solid) (should)
+- **What often fails:** [Keep text readable against its background](rules.md#rule-color-contrast) (must); [Keep labels clear with visual effects on or off](rules.md#rule-depth-effects) (should); [Always show where keyboard focus is](rules.md#rule-state-focus-visible) (must); [Stay usable when the system replaces your colours](rules.md#rule-color-forced-colors) (must); [Make panels distinct and keep backgrounds from hiding text](rules.md#rule-depth-figure-ground) (must)
+- **Beware:** Blur doesn’t make text readable. A plain black or white area looks the same behind it, blurred or not.
+- **Sources:** [`nng-glassmorphism`](evidence.md#evidence-nng-glassmorphism), [`apple-sufficient-contrast`](evidence.md#evidence-apple-sufficient-contrast)
+
+### <a id="look-monochrome"></a>Monochrome
+
+Everything is grey or a shade of one hue, apart from a few named exceptions.
+
+- **In the brief:** `look: [monochrome]`
+- **Test the claim:** [Keep a one-colour design to one hue](rules.md#rule-color-one-hue) (should)
+- **Only for this look:** [Label or pattern chart series when hues run out](rules.md#rule-color-tone-series) (must); [Don’t give quiet controls the disabled look](rules.md#rule-state-quiet-disabled) (should)
+- **What often fails:** [Don’t rely on colour, shape, place or sound alone](rules.md#rule-color-not-alone) (must); [Keep text readable against its background](rules.md#rule-color-contrast) (must); [Put the most needed actions up front, grouped by task](rules.md#rule-state-primary-actions) (should); [Give each control state its own clear look](rules.md#rule-state-component-states) (must); [Keep chart colours meaning the same thing in every view](rules.md#rule-color-data-encoding) (should)
+- **Beware:** A greyscale filter finds nothing wrong on a page that is already grey. Without an accent colour, solid buttons carry the emphasis, so count those.
+- **Sources:** [`nng-visual-glossary`](evidence.md#evidence-nng-visual-glossary)
+
+### <a id="look-dark"></a>Dark
+
+Most surfaces are dark, and text is lighter than what it sits on.
+
+- **In the brief:** `theme: dark`
+- **Test the claim:** [Keep a dark theme dark from first paint to last](rules.md#rule-color-dark-paint) (should)
+- **Only for this look:** [Give dark-theme menus an edge that isn’t a shadow](rules.md#rule-depth-dark-edges) (must); [Keep barcodes dark on light](rules.md#rule-color-barcode-polarity) (must)
+- **What often fails:** [Keep text readable against its background](rules.md#rule-color-contrast) (must); [Offer a light theme and limit text brightness in dark mode](rules.md#rule-color-polarity) (should); [Give every colour role a match in light and dark themes](rules.md#rule-color-light-theme) (should); [Stack menus and dialogs above what opened them](rules.md#rule-depth-elevation) (must); [Make panels distinct and keep backgrounds from hiding text](rules.md#rule-depth-figure-ground) (must)
+- **Beware:** Shadows stop marking edges. On a #121212 page even a solid black one reaches only 1.12:1.
+- **Sources:** [`material-dark-theme`](evidence.md#evidence-material-dark-theme), [`apple-dark-interface`](evidence.md#evidence-apple-dark-interface)
+
+### <a id="look-soft"></a>Soft
+
+Cards and controls have the colour of the page, and one light and one dark shadow raise them or press them in.
+
+- **In the brief:** `look: [soft]`
+- **Test the claim:** [Don’t let a soft shadow be a control’s only edge](rules.md#rule-shape-soft-edges) (must)
+- **What often fails:** [Keep text readable against its background](rules.md#rule-color-contrast) (must); [Stay usable when the system replaces your colours](rules.md#rule-color-forced-colors) (must); [Show what can be tapped or dragged without hovering](rules.md#rule-shape-signifiers) (must); [Give each control state its own clear look](rules.md#rule-state-component-states) (must); [Always show where keyboard focus is](rules.md#rule-state-focus-visible) (must)
+- **Beware:** Counting shadows proves nothing. Look for a light one and a dark one on opposite sides of a fill that matches its parent’s.
+- **Sources:** [`css-tricks-neumorphism`](evidence.md#evidence-css-tricks-neumorphism), [`soft-ui-critiques`](evidence.md#evidence-soft-ui-critiques)
+
+### <a id="look-minimal"></a>Minimal
+
+Everything the task needs, and nothing else.
+
+- **In the brief:** `look: [minimal]`
+- **Test the claim:** [Account for every need and every element](rules.md#rule-space-minimal-account) (should)
+- **What often fails:** [Label every field and explain errors beside it](rules.md#rule-state-forms) (must); [Keep text readable against its background](rules.md#rule-color-contrast) (must); [Keep letter strokes thick enough for the screen](rules.md#rule-type-stem-floor) (must); [Show when content continues out of sight](rules.md#rule-state-more-content) (should); [Keep what people must compare in one view](rules.md#rule-space-compare-in-view) (should); [Keep text labels on icons people may not recognise](rules.md#rule-shape-icons) (should); [Collapse secondary content first, and keep it reachable](rules.md#rule-space-responsive-priority) (should)
+- **Beware:** Empty space doesn’t prove it. In our sample, content filled 94% of a typical page called minimal and 53% of an ordinary one.
+- **Sources:** [`nng-minimalism`](evidence.md#evidence-nng-minimalism), [`nureg-0700-relevance`](evidence.md#evidence-nureg-0700-relevance), [`smith-mosier-display`](evidence.md#evidence-smith-mosier-display)
+
+### <a id="look-flat"></a>Flat
+
+Nothing looks raised, sunken or shiny.
+
+- **In the brief:** `look: [flat]`
+- **Test the claim:** [Keep a flat design free of drawn depth](rules.md#rule-depth-flat-claim) (should)
+- **What often fails:** [Show what can be tapped or dragged without hovering](rules.md#rule-shape-signifiers) (must); [Give each control state its own clear look](rules.md#rule-state-component-states) (must); [Always show where keyboard focus is](rules.md#rule-state-focus-visible) (must); [Stack menus and dialogs above what opened them](rules.md#rule-depth-elevation) (must); [Make panels distinct and keep backgrounds from hiding text](rules.md#rule-depth-figure-ground) (must)
+- **Beware:** Shine and shadow inside a picture don’t show up in the styles. If pictures draw the buttons, look at the screen.
+- **Sources:** [`nng-flat-design`](evidence.md#evidence-nng-flat-design)
+
+### <a id="look-grid"></a>Grid
+
+Blocks start and end on one declared set of columns.
+
+- **In the brief:** `look: [grid]`
+- **Test the claim:** [Put block edges on the declared columns](rules.md#rule-space-column-claim) (should)
+- **What often fails:** [Move keyboard focus in an order that makes sense](rules.md#rule-state-focus-order) (must); [Give screen readers real headings, lists and tables](rules.md#rule-state-semantic-structure) (must); [Leave more space between groups than inside them](rules.md#rule-space-proximity-ratio) (should); [Move unused space to where content is crowded](rules.md#rule-space-balance) (should)
+- **Beware:** Don’t guess the grid from the page. The same edges can fit several grids, so ask for the declared columns first.
+- **Sources:** [`swiss-modular-grid`](evidence.md#evidence-swiss-modular-grid)
+
+### <a id="look-dense"></a>Dense
+
+A lot of useful information in one view.
+
+- **In the brief:** `density: high`
+- **Test the claim:** [Show many things at once in a dense design](rules.md#rule-space-dense-claim) (should)
+- **What often fails:** [Make controls big enough to tap or click](rules.md#rule-state-target-size) (must); [Keep what people must compare in one view](rules.md#rule-space-compare-in-view) (should); [Put actions close by and keep destructive ones apart](rules.md#rule-state-target-placement) (should); [Limit strong accent colours in each area](rules.md#rule-color-accent-budget) (should); [Check people can tell the purpose and where to start](rules.md#rule-time-first-glance) (should); [Line up matching fields across rows and columns](rules.md#rule-space-alignment-axes) (should)
+- **Beware:** A full screen isn’t always a useful one. Check that people find the right item, not only that there are many.
+- **Sources:** [`tidwell-dense`](evidence.md#evidence-tidwell-dense)
 
 ## Type
 
@@ -42,7 +131,7 @@ Goal: `readable-type` · Priority: access · Principles: [Proportion](principles
 
 **Proved in Lean:**
 
-- [angular_floor_exact](../DesignVerify.lean#L1278)
+- [angular_floor_exact](../DesignVerify.lean#L1297)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -72,7 +161,7 @@ Goal: `readable-type` · Priority: access · Principles: [Proportion](principles
 
 **Proved in Lean:**
 
-- [angular_floor_exact](../DesignVerify.lean#L1278)
+- [angular_floor_exact](../DesignVerify.lean#L1297)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -101,9 +190,9 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [type_scale_order](../DesignVerify.lean#L1027)
+- [type_scale_order](../DesignVerify.lean#L1046)
   - Supporting lemmas: none in the public index.
-- [type_step_grows](../DesignVerify.lean#L1031)
+- [type_step_grows](../DesignVerify.lean#L1050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -133,8 +222,8 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Repetition](princ
 
 **Proved in Lean:**
 
-- [role_count_exact](../DesignVerify.lean#L1374)
-  - Supporting lemmas: [distinct_keys_exact](../DesignVerify.lean#L1358)
+- [role_count_exact](../DesignVerify.lean#L1393)
+  - Supporting lemmas: [distinct_keys_exact](../DesignVerify.lean#L1377)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -163,7 +252,7 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Hierarchy](princi
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -205,15 +294,15 @@ Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.m
 
 **Proved in Lean:**
 
-- [share_bounds](../DesignVerify.lean#L106)
+- [share_bounds](../DesignVerify.lean#L118)
   - Supporting lemmas: none in the public index.
-- [share_empty](../DesignVerify.lean#L100)
+- [share_empty](../DesignVerify.lean#L112)
   - Supporting lemmas: none in the public index.
-- [share_excess](../DesignVerify.lean#L103)
+- [share_excess](../DesignVerify.lean#L115)
   - Supporting lemmas: none in the public index.
-- [trial_accounting_exact](../DesignVerify.lean#L2188)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
-- [trial_null_misses](../DesignVerify.lean#L2207)
+- [trial_accounting_exact](../DesignVerify.lean#L2207)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L278)
+- [trial_null_misses](../DesignVerify.lean#L2226)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -243,7 +332,7 @@ Goal: `utility-type` · Priority: clarity · Principles: [Repetition](principles
 
 **Proved in Lean:**
 
-- [weight_domain_coverage](../DesignVerify.lean#L1385)
+- [weight_domain_coverage](../DesignVerify.lean#L1404)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -273,7 +362,7 @@ Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.m
 
 **Proved in Lean:**
 
-- [stem_floor_monotone](../DesignVerify.lean#L1298)
+- [stem_floor_monotone](../DesignVerify.lean#L1317)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -300,7 +389,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Record minimum and maximum default line height divided by font size, both in CSS px, per role and script.
 - **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
-- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.md#principle-rhythm), [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
@@ -314,7 +403,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.
 
 **Proved in Lean:**
 
-- [line_ink_nonoverlap](../DesignVerify.lean#L1065)
+- [line_ink_nonoverlap](../DesignVerify.lean#L1084)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -329,7 +418,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Measure minimum signed top and bottom clearance in CSS px from unclipped ink to padded bounds, including marks and descenders.
 - **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
-- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
@@ -344,7 +433,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Proportion](princip
 
 **Proved in Lean:**
 
-- [line_fit_baseline](../DesignVerify.lean#L1043)
+- [line_fit_baseline](../DesignVerify.lean#L1062)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -359,7 +448,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Count content items lost and actions that stop working with all spacing overrides applied together, relative to the same view before overrides.
 - **Evidence:** Standard · [`wcag-1.4.12`](evidence.md#evidence-wcag-1.4.12)
-- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
 
@@ -374,7 +463,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -404,7 +493,7 @@ Goal: `reading-column` · Priority: access · Principles: [Proportion](principle
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -434,7 +523,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -464,7 +553,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -494,7 +583,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Proportion](princi
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -524,7 +613,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -554,7 +643,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -584,7 +673,7 @@ Goal: `utility-type` · Priority: clarity · Principles: [Proportion](principles
 
 **Proved in Lean:**
 
-- [inline_mono_match](../DesignVerify.lean#L1310)
+- [inline_mono_match](../DesignVerify.lean#L1329)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -614,7 +703,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -623,12 +712,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-type-title-priority"></a>`type-title-priority` · Shorten the details before the name · must
 
-**Requirement:** In single-line titles, shorten secondary metadata before the name. Make the full title available on focus, hover and tap if truncated.
+**Requirement:** In single-line titles, shorten secondary metadata before the name, but never cut a number or its unit: wrap those. Make the full title available on focus, hover and tap if truncated.
 
 - **Rationale:** Identify the right item in any supported language
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: As width decreases, count names shortened before or alongside metadata and truncated titles unrecoverable by focus, hover or tap separately.
-- **Evidence:** House rule
+- **[Verification](rules.md#check-visual):** Visual: As width decreases, count names shortened before or alongside metadata, numbers or units cut short, and truncated titles unrecoverable by focus, hover or tap separately.
+- **Evidence:** Standard + Heuristic + Local choice · [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard)
 - **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
 
 Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility)
@@ -644,7 +733,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -673,9 +762,9 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [overview_detail_exact](../DesignVerify.lean#L885)
+- [overview_detail_exact](../DesignVerify.lean#L904)
   - Supporting lemmas: none in the public index.
-- [clipboard_full_source](../DesignVerify.lean#L911)
+- [clipboard_full_source](../DesignVerify.lean#L930)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -684,11 +773,11 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-type-grapheme-integrity"></a>`type-grapheme-integrity` · Never split an emoji or accented character · must
 
-**Requirement:** Truncate, move the caret and select only at extended grapheme cluster boundaries. Test combining marks, flag pairs and joined emoji: Backspace and Delete each remove one whole cluster without damaging its neighbours.
+**Requirement:** Where the product edits or cuts text itself, do it only at extended grapheme cluster boundaries, caret stops and selection included. Backspace may remove just the last combining mark. Never split a flag or joined emoji or damage neighbours.
 
 - **Rationale:** Keep the meaning of entered and copied values
 - **Applicability:** Universal
-- **[Verification](rules.md#check-auto):** Automated: Count within-cluster cuts, caret stops and selection endpoints; tally deletions differing from the expected remaining string by key and cluster type.
+- **[Verification](rules.md#check-auto):** Automated: Count within-cluster cuts, caret stops and selection endpoints; tally deletions differing from the expected remaining string by key and cluster type. Accept a Backspace that removes one combining mark or the whole cluster.
 - **Evidence:** Standard + Local choice · [`unicode-graphemes`](evidence.md#evidence-unicode-graphemes)
 - **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
 
@@ -701,11 +790,11 @@ Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principl
 - **Input:** `edit` trace: plan and observations
 - **Assumptions:** Source text, independent full segmentation and deletion endpoints in Unicode code points.
 - **Computed by Python:** Checks that the offsets are consecutive supplied boundaries and compares the result with that slice removed.
-- **Still to observe:** Validate segmentation and test both deletion keys, caret stops, selection and truncation.
+- **Still to observe:** Validate segmentation and test both deletion keys, caret stops, selection and truncation. The check knows only whole clusters, so judge by hand a Backspace that removes one mark.
 
 **Proved in Lean:**
 
-- [cluster_edit_exact](../DesignVerify.lean#L2052)
+- [cluster_edit_exact](../DesignVerify.lean#L2071)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -720,7 +809,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-visual):** Visual: Record default line count and changes in pill width and height in CSS px, counting clipped labels by translation and scale.
 - **Evidence:** House rule
-- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Alignment](principles.md#principle-alignment), [Rhythm](principles.md#principle-rhythm)
 
@@ -735,7 +824,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Alignment](principl
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -765,7 +854,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -794,7 +883,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Rhythm](principles.md
 
 **Proved in Lean:**
 
-- [type_step_grows](../DesignVerify.lean#L1031)
+- [type_step_grows](../DesignVerify.lean#L1050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -824,7 +913,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Alignment](princip
 
 **Proved in Lean:**
 
-- [cap_midpoint_offset](../DesignVerify.lean#L1322)
+- [cap_midpoint_offset](../DesignVerify.lean#L1341)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -854,7 +943,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -884,7 +973,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -914,7 +1003,7 @@ Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -944,7 +1033,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L1919)
+- [shared_order_exact](../DesignVerify.lean#L1938)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -953,13 +1042,13 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-type-user-scaling"></a>`type-user-scaling` · Keep everything usable with larger text or a narrow screen · must
 
-**Requirement:** Preserve content and functionality when resizing text up to 200% without assistive technology, except captions and images of text. Separately, reflow without loss or two-axis scrolling at 320 CSS px wide for vertical scrolling or 256 CSS px high for horizontal scrolling. Exempt only parts needing two dimensions, not surrounding controls or prose.
+**Requirement:** On the web, match the page to the device’s width (width=device-width) and never block zooming. Keep content and functionality when resizing text up to 200% without assistive technology, except captions and images of text. Reflow without loss or two-axis scrolling at 320 CSS px wide for vertical scrolling or 256 CSS px high for horizontal scrolling. Exempt only parts needing two dimensions, not surrounding controls or prose. Use real text, not pictures of it, unless people can restyle them or their exact look is essential, as in a logo.
 
 - **Rationale:** Keep content and controls usable as text or the viewport changes
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: Count lost content and failed actions separately for text resizing and reflow; measure nonexempt cross-axis overflow in CSS px during reflow.
-- **Evidence:** Standard · [`wcag-1.4.4`](evidence.md#evidence-wcag-1.4.4), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10)
-- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+- **[Verification](rules.md#check-visual):** Visual: Count web pages whose viewport setting is missing, fixes a width or caps zoom below 200%. Count lost content and failed actions separately for text resizing and reflow; measure nonexempt cross-axis overflow in CSS px during reflow. List the words inside each picture, canvas and background image and count those not exempt.
+- **Evidence:** Standard + Heuristic · [`wcag-1.4.4`](evidence.md#evidence-wcag-1.4.4), [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10), [`wcag-1.4.5`](evidence.md#evidence-wcag-1.4.5), [`viewport-setting`](evidence.md#evidence-viewport-setting)
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
 
@@ -973,7 +1062,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [resize_capacity](../DesignVerify.lean#L1055)
+- [resize_capacity](../DesignVerify.lean#L1074)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1003,14 +1092,59 @@ Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles
 
 **Proved in Lean:**
 
-- [zoom_floor_exists](../DesignVerify.lean#L1332)
+- [zoom_floor_exists](../DesignVerify.lean#L1351)
   - Supporting lemmas: none in the public index.
-- [zoom_floor_minimal](../DesignVerify.lean#L1336)
+- [zoom_floor_minimal](../DesignVerify.lean#L1355)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
+
+### <a id="rule-type-critical-amounts"></a>`type-critical-amounts` · Write critical amounts as 0.5 and 5, never .5 or 5.0 · must
+
+**Requirement:** For doses and other amounts that could do harm, write 5, not 5.0, and 0.5, not .5. Leave a space before a unit made of letters, and write units that are easily misread, such as micrograms, in full. Never cut a number short: wrap it or show that it did not fit. Line columns up on the decimal point, not by adding zeros. Keep a trailing zero only for measured precision, as in a laboratory result, and in money.
+
+- **Rationale:** Read and enter a critical amount without a tenfold slip
+- **Applicability:** Feature: amounts
+- **[Verification](rules.md#check-auto):** Automated: At every supported width and at 200% text, count whole amounts with a zero after the point, amounts below one without a zero before it, numbers touching a unit made of letters, units on the product’s banned list and numbers whose visible digits differ from the source.
+- **Evidence:** Standard + Heuristic + Local choice · [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`ismp-error-prone`](evidence.md#evidence-ismp-error-prone), [`joint-commission-doses`](evidence.md#evidence-joint-commission-doses), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard)
+- **Optional remedy:** Store the number apart from its unit and format both in one place. Let table cells wrap. Keep each limit with the person or item it applies to, its source and its date. Put the usual range and the last value beside the field, and log each override with its reason.
+
+Goal: `critical-amounts` · Priority: safety · Principles: [Legibility](principles.md#principle-legibility), [Forgiveness](principles.md#principle-forgiveness)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If the point goes unseen, each decimal place makes the amount read ten times too large, so 5.0 reads as 50. Only a whole part of 0 gives the slip away, as in 05. A whole number cut short still looks normal but is at most a tenth of the amount.
+- **Input:** Abstract inputs only
+- **Assumptions:** Only the point is lost, or only the last digits are cut. Every other digit is read, and the whole part is written normally.
+- **Still to observe:** How often people miss the point at the real size and distance. 2.5 still reads as 25, so check size, contrast and limits as well.
+
+**Proved in Lean:**
+
+- [lost_point_multiplies](../DesignVerify.lean#L3017)
+  - Supporting lemmas: none in the public index.
+- [lost_point_visible_below_one](../DesignVerify.lean#L3029)
+  - Supporting lemmas: none in the public index.
+- [clipped_number_looks_normal](../DesignVerify.lean#L3041)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-type-abbreviations"></a>`type-abbreviations` · Explain abbreviations and jargon on the page · should
+
+**Requirement:** At first use on each page, give the full form or a short meaning for every abbreviation and specialist term that some intended readers may not know. Agree the list of known words before the audit. Where a professional’s exact words must stand, add the meaning beside them rather than changing them.
+
+- **Rationale:** Understand every term without leaving the page
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: Before looking at the page, agree the words its intended readers know. List every other abbreviation and specialist term. Count those with no full form or meaning at first use, in help that also opens by keyboard and touch, or one link away / terms listed. Then ask readers what each one means.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`grossman-liu-2022`](evidence.md#evidence-grossman-liu-2022), [`wcag-3.1.4`](evidence.md#evidence-wcag-3.1.4), [`govuk-abbreviations`](evidence.md#evidence-govuk-abbreviations)
+- **Optional remedy:** Write the full form first with the short form in brackets. Keep one shared glossary and link the first use on each page to it. In professional notes, leave the original words and add the meaning beside them.
+
+Goal: `plain-words` · Priority: clarity · Principles: [Legibility](principles.md#principle-legibility)
 
 ## Color
 
@@ -1018,12 +1152,12 @@ Hue, saturation, luminance and opacity of ink, surfaces and cues across themes.
 
 ### <a id="rule-color-contrast"></a>`color-contrast` · Keep text readable against its background · must
 
-**Requirement:** Check composited adjacent colours in each state, including focus. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass.
+**Requirement:** Check composited adjacent colours in each state, including focus. On a gradient check light text at every stop, and dark text between the stops as well. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass.
 
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
-- **[Verification](rules.md#check-auto):** Automated: Passing pairs / supplied pairs; incomplete colour data leaves the share unknown. Report minimum unrounded contrast by class and state. Classify each run or sample separately, including mixed canvas text and graphics.
-- **Evidence:** Standard + Local choice · [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
+- **[Verification](rules.md#check-auto):** Automated: Passing pairs / supplied pairs; incomplete colour data leaves the share unknown. Report minimum unrounded contrast by class and state. Classify each run or sample separately, including mixed canvas text and graphics. For dark text on a gradient take 20 even steps between neighbouring stops; they can miss up to 0.02 of the ratio.
+- **Evidence:** Standard + Local choice · [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`css-color-4`](evidence.md#evidence-css-color-4)
 - **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
 
 Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
@@ -1031,18 +1165,24 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range.
+- **Model conclusion:** For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range. On a gradient, text lighter than both stops passes between them if it passes at each stop with a tiny margin to spare. Dark text can pass at both stops and fail between them, and evenly spaced samples limit by how much.
 - **Input:** Profile settings
-- **Assumptions:** Normalised rational ink and background luminances, an ordered closed band and the ordinary-text contrast criterion.
+- **Assumptions:** Normalised rational ink and background luminances, an ordered closed band and the ordinary-text contrast criterion. Gradients mix gamma-encoded sRGB, and the curve from colour value to light rises and bends upwards to within one part in 100 million.
 - **Computed by Python:** Converts the two profile palettes from sRGB and checks discrete pairs on each surface: 4.5:1 for ink, 3:1 for borders and focus.
 - **Still to observe:** Verify actual backgrounds, composites, run styles, sample coverage, exceptions and changes on focus.
 
 **Proved in Lean:**
 
-- [contrast_band_exact](../DesignVerify.lean#L936)
+- [contrast_band_exact](../DesignVerify.lean#L955)
   - Supporting lemmas: none in the public index.
-- [contrast_quantifier_gap](../DesignVerify.lean#L950)
-  - Supporting lemmas: [contrast_black_or_white](../DesignVerify.lean#L159), [contrast_band_exact](../DesignVerify.lean#L936)
+- [contrast_quantifier_gap](../DesignVerify.lean#L969)
+  - Supporting lemmas: [contrast_black_or_white](../DesignVerify.lean#L171), [contrast_band_exact](../DesignVerify.lean#L955)
+- [gradient_light_text](../DesignVerify.lean#L2702)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1010), [contrast_ignores_order](../DesignVerify.lean#L2267)
+- [gradient_dark_dip](../DesignVerify.lean#L2721)
+  - Supporting lemmas: none in the public index.
+- [gradient_sample_floor](../DesignVerify.lean#L2742)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1010)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1071,7 +1211,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](princip
 
 **Proved in Lean:**
 
-- [polarity_margin](../DesignVerify.lean#L1398)
+- [polarity_margin](../DesignVerify.lean#L1417)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1100,21 +1240,21 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Repetition](princ
 
 **Proved in Lean:**
 
-- [theme_role_stable](../DesignVerify.lean#L1014)
+- [theme_role_stable](../DesignVerify.lean#L1033)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-not-alone"></a>`color-not-alone` · Don’t rely on colour alone to convey meaning · must
+### <a id="rule-color-not-alone"></a>`color-not-alone` · Don’t rely on colour, shape, place or sound alone · must
 
-**Requirement:** Pair colour-coded information, actions and prompts with visible cues such as labels, symbols or stroke styles. Locally, even a strong lightness difference alone is insufficient.
+**Requirement:** Pair colour-coded information, actions and prompts with visible cues such as labels, symbols or stroke styles. Locally, even a strong lightness difference alone is insufficient. In instructions, name the control or message, not only its colour, shape, size, position or sound.
 
 - **Rationale:** Distinguish text, boundaries and state cues
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: Distinctions lost / intended distinctions by state, action and data encoding. Equalise the colours encoding alternatives, including lightness, while retaining ink-to-background contrast.
-- **Evidence:** Standard + Local choice · [`wcag-1.4.1`](evidence.md#evidence-wcag-1.4.1)
+- **[Verification](rules.md#check-visual):** Visual: Distinctions lost / intended distinctions by state, action and data encoding. Equalise the colours encoding alternatives, including lightness, while retaining ink-to-background contrast. Separately count instructions that point to something only by colour, shape, size, position or sound.
+- **Evidence:** Standard + Local choice · [`wcag-1.4.1`](evidence.md#evidence-wcag-1.4.1), [`wcag-1.3.3`](evidence.md#evidence-wcag-1.3.3)
 - **Optional remedy:** Sample adjacent colours after compositing and with effects off. Adjust the ink or add an opaque backing. Keep a solid outline or label when colours are overridden. Put decoration behind controls so it cannot block taps or hide focus.
 
 Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
@@ -1130,7 +1270,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1160,7 +1300,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1169,11 +1309,11 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-color-accent-budget"></a>`color-accent-budget` · Limit strong accent colours in each area · should
 
-**Requirement:** Use a local budget of at most 2 distinct saturated colours per viewport region. Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions.
+**Requirement:** Use a local budget of at most 2 distinct saturated colours per viewport region. If the design has no saturated colour, allow at most 2 solid buttons there instead. Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions.
 
 - **Rationale:** Spot the next action among repeated cards and controls
 - **Applicability:** Style: utility
-- **[Verification](rules.md#check-visual):** Visual: Per region count distinct saturated accents, uses of each and visible area covered (%). For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions.
+- **[Verification](rules.md#check-visual):** Visual: Per region count distinct saturated accents, uses of each and visible area covered (%). If the design has none, count solid buttons instead. For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions.
 - **Evidence:** Study + Local choice · [`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`rosenholtz-2007`](evidence.md#evidence-rosenholtz-2007), [`mairena-2020`](evidence.md#evidence-mairena-2020)
 - **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
 
@@ -1190,7 +1330,7 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Emphasis](princip
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1220,7 +1360,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1249,7 +1389,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Unity](principles
 
 **Proved in Lean:**
 
-- [theme_role_stable](../DesignVerify.lean#L1014)
+- [theme_role_stable](../DesignVerify.lean#L1033)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1258,29 +1398,178 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-color-data-encoding"></a>`color-data-encoding` · Keep chart colours meaning the same thing in every view · should
 
-**Requirement:** Use distinct hues for categories, ordered lightness for ordinal data (darker need not mean more) and a labelled reference value for diverging scales. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend.
+**Requirement:** Use distinct hues for categories, or direct labels, markers or patterns where the design has one hue or none. For ordinal and continuous data use lightness that only rises or only falls (darker need not mean more). Give diverging scales a labelled reference value, with lightness changing one way on each side of it. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend.
 
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
-- **[Verification](rules.md#check-visual):** Visual: Record reversed, tied or unreadable ordinal pairs / pairs presented, category confusions, missing reference labels and mapping or legend discrepancies across views.
-- **Evidence:** Study + Heuristic + Local choice · [`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`schloss-2019`](evidence.md#evidence-schloss-2019), [`colorbrewer`](evidence.md#evidence-colorbrewer)
-- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+- **[Verification](rules.md#check-visual):** Visual: Record reversed, tied or unreadable ordinal pairs / pairs presented, category confusions, missing reference labels and mapping or legend discrepancies across views. Sample each continuous legend at 11 or more evenly spaced points and count reversals of CIELAB lightness.
+- **Evidence:** Study + Heuristic + Local choice · [`golebiowska-coltekin-2022`](evidence.md#evidence-golebiowska-coltekin-2022), [`schloss-2019`](evidence.md#evidence-schloss-2019), [`colorbrewer`](evidence.md#evidence-colorbrewer), [`crameri-2020`](evidence.md#evidence-crameri-2020)
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility), [Repetition](principles.md#principle-repetition)
 
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** Linear interpolation returns both endpoints and preserves their order along a channel.
+- **Model conclusion:** Mixing two colours returns both ends and keeps each single channel in order between them.
 - **Input:** Abstract inputs only
 - **Assumptions:** An increasing scalar channel and ordered interpolation positions.
-- **Still to observe:** Test perceived lightness, category distinctions, reference labels and mapping consistency across views.
+- **Still to observe:** Order in each channel isn’t order in lightness when channels move in opposite directions, so measure lightness. Test category distinctions, reference labels and mapping consistency across views.
 
 **Proved in Lean:**
 
-- [gradient_endpoints](../DesignVerify.lean#L973)
+- [gradient_endpoints](../DesignVerify.lean#L992)
   - Supporting lemmas: none in the public index.
-- [gradient_order](../DesignVerify.lean#L980)
+- [gradient_order](../DesignVerify.lean#L999)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-glass-backdrops"></a>`color-glass-backdrops` · Check text on glass over black and over white · must
+
+**Requirement:** Give glass enough tint that its text, icons and control edges meet color-contrast over plain black and over plain white. If you limit what can pass behind it, check the two ends of that limit instead. Keep each text colour darker than both results or lighter than both. Blur, saturation and hue filters don’t replace this check. If no layer that holds text or a control is see-through over changing content, it isn’t glass: drop the claim.
+
+- **Rationale:** Read text on glass whatever is behind it
+- **Applicability:** Look: glass
+- **[Verification](rules.md#check-visual):** Visual: List each layer that holds text, an icon or a control, has opacity below 1 or a backdrop filter, and has content behind it that can change. Put its most see-through part over #000000 and over #ffffff, or over the lowest and highest RGB values that can pass behind it. For those narrower limits check its most solid part too, and for dark text the parts between. Count cues that miss their color-contrast ratio over either, or whose colour lies between the two results / cues checked. Leave see-through text unknown until it has also been checked over strong colours.
+- **Evidence:** Standard + Heuristic + Local choice · [`nng-glassmorphism`](evidence.md#evidence-nng-glassmorphism), [`apple-sufficient-contrast`](evidence.md#evidence-apple-sufficient-contrast), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
+- **Optional remedy:** Try the glass over plain black and plain white. If either fails, make it more solid, change the text colour or limit what can pass behind. At 45% opacity or less no tint keeps small text readable over everything.
+
+Goal: `glass-legibility` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** For text in one opaque colour, darker than the glass over both extremes or lighter than it over both, those two checks settle every backdrop between them. At 45% opacity or less, no tint and text colour reach 4.5:1 over all of black, mid-grey and white.
+- **Input:** Abstract inputs only
+- **Assumptions:** The layer mixes gamma-encoded sRGB, colours are unrounded and the curve from colour value to light rises. The 45% limit also uses four values of that curve.
+- **Still to observe:** Check the painted pixels. Blend modes, saturation filters, other colour spaces and see-through text can fail where both checks pass.
+
+**Proved in Lean:**
+
+- [glass_backdrops_exact](../DesignVerify.lean#L2568)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1010), [contrast_ignores_order](../DesignVerify.lean#L2267)
+- [glass_opacity_floor](../DesignVerify.lean#L2657)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-one-hue"></a>`color-one-hue` · Keep a one-colour design to one hue · should
+
+**Requirement:** If a design claims one colour, draw its text, controls, charts, borders and backgrounds in greys and shades of one hue. Name the exceptions, such as status colours or a focus ring, and keep them out of everything else. If other colour remains, recolour it or drop the claim. The page may be fine; its label isn’t.
+
+- **Rationale:** Recognise one colour throughout
+- **Applicability:** Look: monochrome
+- **[Verification](rules.md#check-auto):** Automated: Capture the whole page at rest at 390 and 1280 px wide with greyscale text smoothing. Leave out photographs, video, logos and what users add. In OKLCH take pixels with chroma above 0.02 and find the 30° arc of hue that holds the most. Report the share of all measured pixels that are above 0.02 and outside that arc (local limit 0.1%), and list what they belong to.
+- **Evidence:** Standard + Heuristic + Local choice · [`nng-visual-glossary`](evidence.md#evidence-nng-visual-glossary), [`css-color-4`](evidence.md#evidence-css-color-4)
+- **Optional remedy:** Redraw stray colours as shades of the chosen hue, or name them as exceptions, such as status colours. If too many are left, drop the claim.
+
+Goal: `one-hue-claim` · Priority: expression · Principles: [Unity](principles.md#principle-unity), [Repetition](principles.md#principle-repetition)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Turn any arc of hues forward until it starts at a hue on the page, and it still holds every hue it held. So trying each hue as the start finds the arc that holds the most.
+- **Input:** Abstract inputs only
+- **Assumptions:** Hues in whole tenths of a degree around a circle, and an arc of fixed width.
+- **Still to observe:** This finds the arc. When people start to see a second hue is a matter of perception, so 30° and the 0.02 cut-off are local choices.
+
+**Proved in Lean:**
+
+- [hue_range_start](../DesignVerify.lean#L2496)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-tone-series"></a>`color-tone-series` · Label or pattern chart series when hues run out · must
+
+**Requirement:** Where a design has one hue or none, give every chart series its own direct label, marker, line style or pattern. Tone may support that cue but never replace it. A single series needs none, nor does an ordered scale of tones with a labelled key.
+
+- **Rationale:** Tell lines and buttons apart in one colour
+- **Applicability:** Look: monochrome
+- **[Verification](rules.md#check-visual):** Visual: In a design with one hue or none, list every chart with two or more series. Count series without their own direct label, marker, line style or pattern / series. In a greyscale copy, count wrong or missing answers / attempts to name a series.
+- **Evidence:** Standard + Heuristic + Local choice · [`uk-chart-colours`](evidence.md#evidence-uk-chart-colours), [`wcag-g111`](evidence.md#evidence-wcag-g111), [`wcag-1.4.1`](evidence.md#evidence-wcag-1.4.1), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
+- **Optional remedy:** Label chart lines where they end, or give each its own marker, dash or pattern. Give quiet buttons full-strength text, an underline or a border, so that they don’t look switched off.
+
+Goal: `one-hue-cues` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Between two limits, n + 1 tones can all differ by a ratio of at least r exactly when the limits differ by at least r multiplied by itself n times. So on any page colour, tone alone keeps at most two series 3:1 from the page and from each other.
+- **Input:** Abstract inputs only
+- **Assumptions:** Relative luminances from 0 to 1 and the WCAG contrast ratio, with every pair compared.
+- **Still to observe:** Ask people to name series where lines cross and areas touch.
+
+**Proved in Lean:**
+
+- [tone_ladder_exact](../DesignVerify.lean#L2344)
+  - Supporting lemmas: none in the public index.
+- [series_limit](../DesignVerify.lean#L2398)
+  - Supporting lemmas: [tone_ladder_exact](../DesignVerify.lean#L2344)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-barcode-polarity"></a>`color-barcode-polarity` · Keep barcodes dark on light · must
+
+**Requirement:** Show codes for scanners as dark marks on a light panel in every theme, with a clear light margin on all sides: at least four modules for a QR code. Don’t let the theme invert or tint them. Reverse one only after every reader it will meet has read it that way.
+
+- **Rationale:** Scan the code first time in either theme
+- **Applicability:** Look: dark
+- **[Verification](rules.md#check-review):** Review: In each theme take a screenshot of every barcode, QR code or similar mark meant for a scanner. Count those whose marks aren’t darker than their panel, whose light margin is too narrow (under four modules for a QR code) or that a strict reader can’t decode / codes shown. Record the reader and its version.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`gs1-2d-barcodes`](evidence.md#evidence-gs1-2d-barcodes), [`moreton-2026`](evidence.md#evidence-moreton-2026), [`nng-dark-mode`](evidence.md#evidence-nng-dark-mode)
+- **Optional remedy:** Put the code on its own light panel with a clear margin, dark on light, and leave that panel out of the theme.
+
+Goal: `dark-barcodes` · Priority: task · Principles: [Legibility](principles.md#principle-legibility), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Swapping the two tones of a code leaves their contrast ratio the same at every limit. So no contrast check can tell a code from its reversal.
+- **Input:** Abstract inputs only
+- **Assumptions:** Relative luminances and the WCAG contrast ratio.
+- **Still to observe:** Try the code with the readers that will scan it. Which way round they expect it isn’t a property of its contrast.
+
+**Proved in Lean:**
+
+- [contrast_ignores_order](../DesignVerify.lean#L2267)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-color-dark-paint"></a>`color-dark-paint` · Keep a dark theme dark from first paint to last · should
+
+**Requirement:** When a page opens in a dark theme, paint the first frame dark and keep it dark while parts load. Declare the page’s color-scheme so that scroll bars, form fields and empty frames match. Don’t flash or embed large light areas. Exempt photographs, previews of light documents, colour proofs and barcodes.
+
+- **Rationale:** Stay in the dark while a page loads
+- **Applicability:** Look: dark
+- **[Verification](rules.md#check-visual):** Visual: In a dark theme record each navigation from the click to 2 s after loading ends. Count those with a frame less than half dark, with a plain area lighter than mid-grey that covers over 1% of the view, or with a page that doesn’t declare a dark color-scheme / navigations. Also report the share of the view that is dark and the share of text lighter than its background. Under half of either, it isn’t a dark theme.
+- **Evidence:** Standard + Heuristic + Local choice · [`apple-dark-interface`](evidence.md#evidence-apple-dark-interface), [`css-color-scheme`](evidence.md#evidence-css-color-scheme), [`material-dark-theme`](evidence.md#evidence-material-dark-theme)
+- **Optional remedy:** Send the dark background with the first response, not from a script. Declare the page’s color-scheme, and give frames, maps and images a dark placeholder until they load.
+
+Goal: `dark-glare` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Unity](principles.md#principle-unity)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** A white patch gives off at least as much light as the rest of the page exactly from a share of s / (1 + s) of its area, where s is the luminance of the rest. On a #121212 page that is 0.6%.
+- **Input:** Abstract inputs only
+- **Assumptions:** Light adds up by area, and white has a luminance of 1.
+- **Still to observe:** This compares amounts of light, not comfort. Look at recorded frames and ask people who need dark screens.
+
+**Proved in Lean:**
+
+- [white_patch_share](../DesignVerify.lean#L2475)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1314,9 +1603,9 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](p
 
 **Proved in Lean:**
 
-- [grid_integral](../DesignVerify.lean#L167)
+- [grid_integral](../DesignVerify.lean#L179)
   - Supporting lemmas: none in the public index.
-- [grid_subdivision_integral](../DesignVerify.lean#L436)
+- [grid_subdivision_integral](../DesignVerify.lean#L448)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1345,7 +1634,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity
 
 **Proved in Lean:**
 
-- [proximity_robust](../DesignVerify.lean#L447)
+- [proximity_robust](../DesignVerify.lean#L465)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1354,12 +1643,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-space-common-region"></a>`space-common-region` · Group with space first, then add a heading or box · should
 
-**Requirement:** Start with spacing. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels.
+**Requirement:** Start with spacing: put each label and heading nearer its own content than any other. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels.
 
 - **Rationale:** Scan related items and compare rows
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue.
-- **Evidence:** Study + Heuristic + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`common-region`](evidence.md#evidence-common-region), [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation)
+- **[Verification](rules.md#check-visual):** Visual: Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue. For each label and heading, compare the visible gap to its own content with the gap to any other and count those not nearer their own.
+- **Evidence:** Study + Heuristic + Local choice · [`gestalt-proximity`](evidence.md#evidence-gestalt-proximity), [`common-region`](evidence.md#evidence-common-region), [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation), [`label-proximity`](evidence.md#evidence-label-proximity)
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity](principles.md#principle-proximity), [Unity](principles.md#principle-unity)
@@ -1386,7 +1675,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 **Proved in Lean:**
 
-- [alignment_invariant](../DesignVerify.lean#L411)
+- [alignment_invariant](../DesignVerify.lean#L423)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1401,7 +1690,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Positive-area overlaps / non-contained same-layer peer pairs excluding intentional overlays. Count missing visible routes, unrelated node interior crossings and apparent false attachments separately.
 - **Evidence:** Study + Local choice · [`ware-2002`](evidence.md#evidence-ware-2002)
-- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Legibility](principles.md#principle-legibility), [Movement](principles.md#principle-movement)
 
@@ -1415,7 +1704,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Hierarchy](principl
 
 **Proved in Lean:**
 
-- [peer_overlap_iff](../DesignVerify.lean#L472)
+- [peer_overlap_iff](../DesignVerify.lean#L491)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1445,7 +1734,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proportio
 
 **Proved in Lean:**
 
-- [card_prefix_grid](../DesignVerify.lean#L1428)
+- [card_prefix_grid](../DesignVerify.lean#L1447)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1474,7 +1763,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Balance](principles.m
 
 **Proved in Lean:**
 
-- [proportion_invariant](../DesignVerify.lean#L419)
+- [proportion_invariant](../DesignVerify.lean#L431)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1504,7 +1793,7 @@ Goal: `desktop-zones` · Priority: task · Principles: [Unity](principles.md#pri
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L1919)
+- [shared_order_exact](../DesignVerify.lean#L1938)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1533,7 +1822,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](p
 
 **Proved in Lean:**
 
-- [rhythm_invariant](../DesignVerify.lean#L425)
+- [rhythm_invariant](../DesignVerify.lean#L437)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1562,10 +1851,10 @@ Goal: `wayfinding` · Priority: task · Principles: [Balance](principles.md#prin
 
 **Proved in Lean:**
 
-- [unused_area_conserved](../DesignVerify.lean#L511)
+- [unused_area_conserved](../DesignVerify.lean#L530)
   - Supporting lemmas: none in the public index.
-- [centroid_displacement_invariant](../DesignVerify.lean#L1158)
-  - Supporting lemmas: [centroid_affine](../DesignVerify.lean#L1144)
+- [centroid_displacement_invariant](../DesignVerify.lean#L1177)
+  - Supporting lemmas: [centroid_affine](../DesignVerify.lean#L1163)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1573,12 +1862,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-space-responsive-priority"></a>`space-responsive-priority` · Collapse secondary content first, and keep it reachable · should
 
-**Requirement:** Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls.
+**Requirement:** Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls. At each width, hide a main menu item only if it would not fit, unless people come for one full-screen thing, such as a video.
 
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: At each breakpoint, record collapse order, failed primary tasks / attempts and unreachable collapsed items / collapsed items.
-- **Evidence:** Heuristic + Local choice · [`sweller-cognitive-load`](evidence.md#evidence-sweller-cognitive-load)
+- **[Verification](rules.md#check-visual):** Visual: At each breakpoint, record collapse order, failed primary tasks / attempts and unreachable collapsed items / collapsed items. Measure the hidden menu items with their gaps. Count menus where the next one fits beside the menu button or where all of them fit without it.
+- **Evidence:** Heuristic + Local choice · [`sweller-cognitive-load`](evidence.md#evidence-sweller-cognitive-load), [`hidden-navigation`](evidence.md#evidence-hidden-navigation)
 - **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
 
 Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
@@ -1586,14 +1875,16 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** Shrinking capacity retains a primary-first prefix; appending hidden items restores the full order.
+- **Model conclusion:** Shrinking capacity retains a primary-first prefix; appending hidden items restores the full order. If the next hidden menu item does not fit beside the menu button, and all of them do not fit without it, no longer run of the menu does.
 - **Input:** Abstract inputs only
-- **Assumptions:** Fixed secondary order and at least one available item slot.
+- **Assumptions:** Fixed secondary order and at least one available item slot. Menu items in order, each width with the gap before it.
 - **Still to observe:** Match the task, prior knowledge and interruption. At each breakpoint compare a needed cue in view versus collapsed. On resuming, check for a wrong next step, a misremembered value or a failed lookup.
 
 **Proved in Lean:**
 
-- [responsive_priority](../DesignVerify.lean#L533)
+- [responsive_priority](../DesignVerify.lean#L552)
+  - Supporting lemmas: none in the public index.
+- [hides_only_overflow_exact](../DesignVerify.lean#L3620)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1608,7 +1899,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: Per orientation, absent or unreadable items / all eligible items and unavailable or failed operations / all planned eligible operations. Report missing items and impossible attempts separately; leave untested outcomes open.
 - **Evidence:** Standard + Heuristic + Local choice · [`wcag-1.3.4`](evidence.md#evidence-wcag-1.3.4), [`uswds-continuity`](evidence.md#evidence-uswds-continuity)
-- **Optional remedy:** Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
+- **Optional remedy:** Give every web page a viewport setting of width=device-width. Use minimum rather than fixed row heights. Wrap badges, stack panels and recompute bounds before routing links; isolate any essential two-axis scrolling.
 
 Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
@@ -1623,7 +1914,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1653,10 +1944,10 @@ Goal: `graph-overview` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [group_nonmembers_fixed](../DesignVerify.lean#L1562)
-  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1511)
-- [group_move_coverage](../DesignVerify.lean#L1547)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
+- [group_nonmembers_fixed](../DesignVerify.lean#L1581)
+  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1530)
+- [group_move_coverage](../DesignVerify.lean#L1566)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L278)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1685,8 +1976,166 @@ Goal: `on-screen-keyboard` · Priority: access · Principles: [Legibility](princ
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L1961)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [preservation_exact](../DesignVerify.lean#L1980)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-control-order"></a>`space-control-order` · Put controls in the same order as what they change · should
+
+**Requirement:** Where a group of controls and the things they change are both in view, put them in the same order. If the layout can’t settle which is which, label each control or join it to its object. Make horizontal sliders rise in the reading direction and vertical ones upwards. Follow a stronger convention people already know, such as a mixing desk. If this puts a dangerous control beside a frequent one, add space but keep the order.
+
+- **Rationale:** Predict what I can do next and to which object
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Number the things along the shared axis, then write each control’s number in control order. Count reversed pairs, and level pairs with no label or joining line. Check that moving each control changes the value in the expected direction. Compare wrong selections / attempts between layouts.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`faa-hf-std-001b`](evidence.md#evidence-faa-hf-std-001b), [`four-burner-stoves`](evidence.md#evidence-four-burner-stoves), [`apple-sliders`](evidence.md#evidence-apple-sliders), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces)
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+
+Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Alignment](principles.md#principle-alignment)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If no two things are level along the row, only one order of controls can match them. Two level things fit either way round, so position alone can’t settle which is which.
+- **Input:** Abstract inputs only
+- **Assumptions:** One control for each thing, compared along one shared axis.
+- **Still to observe:** Which arrangement these people expect and whether matching order reduces wrong selections in this product.
+
+**Proved in Lean:**
+
+- [matching_order_unique](../DesignVerify.lean#L3654)
+  - Supporting lemmas: none in the public index.
+- [level_targets_ambiguous](../DesignVerify.lean#L3678)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-compare-in-view"></a>`space-compare-in-view` · Keep what people must compare in one view · should
+
+**Requirement:** For each decision, keep the facts people must compare or combine in view together at every supported size, always including a table cell and its headings. Where they can’t fit, repeat the heading or earlier value beside each one. Do the arithmetic for people and show the figures used. Exempt things people read one after another.
+
+- **Rationale:** Compare things without holding them in my head
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: From observed tasks, list each set of facts people compare or read together; a table cell and its headings always count. At each supported size subtract bars that stay in place, then measure from the top of the highest fact to the bottom of the lowest, and across. Count sets that do not fit and sums left to the reader.
+- **Evidence:** Standard + Heuristic + Local choice · [`nureg-0700`](evidence.md#evidence-nureg-0700), [`smith-mosier-1986`](evidence.md#evidence-smith-mosier-1986), [`content-dispersion`](evidence.md#evidence-content-dispersion), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces), [`w3c-no-memory`](evidence.md#evidence-w3c-no-memory)
+- **Optional remedy:** Put the facts side by side or in one table, and keep its headings in place while it scrolls. Close the gaps between blocks before you shrink the text. On a phone, print the heading beside each value or let people pick two items to compare.
+
+Goal: `compare-together` · Priority: task · Principles: [Proximity](principles.md#principle-proximity), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** One scroll position shows every box whole exactly when each pair fits the view. Items in the same place in two full-height sections are never whole together, on any screen.
+- **Input:** Abstract inputs only
+- **Assumptions:** Boxes inside a page at least as tall as the view, with bars that stay in place already subtracted.
+- **Still to observe:** Which facts people compare, how well they remember them and whether they use a repeated heading.
+
+**Proved in Lean:**
+
+- [seen_together_exact](../DesignVerify.lean#L3477)
+  - Supporting lemmas: none in the public index.
+- [full_height_sections_apart](../DesignVerify.lean#L3498)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-minimal-account"></a>`space-minimal-account` · Account for every need and every element · should
+
+**Requirement:** For a design that claims to be minimal, have someone who has not seen the page list what people must find, decide, do, check and undo on it. Meet each need at least once, or twice where a standard or hazard calls for a backup. Then hide each element once, keeping its space. If every need is still met, leave it out. Listed needs can include recognising the brand or feeling welcome.
+
+- **Rationale:** Find everything I need here and nothing I don’t
+- **Applicability:** Look: minimal
+- **[Verification](rules.md#check-review):** Review: Count needs met too few times / needs listed and elements that can be hidden without breaking a need / elements. Record who listed the needs, whether they had seen the page and where two people marking independently disagreed.
+- **Evidence:** Study + Heuristic + Local choice · [`nng-minimalism`](evidence.md#evidence-nng-minimalism), [`nureg-0700-relevance`](evidence.md#evidence-nureg-0700-relevance), [`smith-mosier-display`](evidence.md#evidence-smith-mosier-display)
+- **Optional remedy:** Ask someone who hasn’t seen the page to list what people need on it. Put back what is missing. Then hide one element at a time and leave out each one that no listed need misses. Check first choices on the page that remains.
+
+Goal: `minimal-claim` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy), [Unity](principles.md#principle-unity)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** A page passes exactly when every need is met often enough and every element meets a need with none to spare. Trying to hide each element once, in any order, removes everything spare; after that no group can go either.
+- **Input:** Abstract inputs only
+- **Assumptions:** A complete list of needs, how many separate ways each must be met and which elements meet it. The page meets every need before anything is hidden, and adding an element never breaks one.
+- **Still to observe:** Check the list against observed tasks and the marks against what people do with only those elements. Elements that compete for attention are outside the model.
+
+**Proved in Lean:**
+
+- [minimal_page_exact](../DesignVerify.lean#L2826)
+  - Supporting lemmas: none in the public index.
+- [minimal_page_no_group](../DesignVerify.lean#L2863)
+  - Supporting lemmas: none in the public index.
+- [one_pass_minimal](../DesignVerify.lean#L2898)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-column-claim"></a>`space-column-claim` · Put block edges on the declared columns · should
+
+**Requirement:** For a design that claims a column grid, declare its columns, gutter and margin at each layout width. Require at least 90% of side-by-side blocks to have both edges within 1 CSS px of a column line, and fewer than 50% when tested against two column counts that neither divide nor multiply the declared one. Across the page, set a group apart with a skipped column, line or fill, not a slightly wider gap.
+
+- **Rationale:** Follow one set of columns down the page
+- **Applicability:** Look: grid
+- **[Verification](rules.md#check-auto):** Automated: At each layout width, count side-by-side blocks with both edges within 1 CSS px of a declared column line / side-by-side blocks. Repeat against two other column counts.
+- **Evidence:** Heuristic + Local choice · [`swiss-modular-grid`](evidence.md#evidence-swiss-modular-grid)
+- **Optional remedy:** Write down the columns, gutter and margin for each layout width and lay them over the page. Move stray edges to a column line. To set a group apart, skip a column, add a line or leave more space above and below it. Check that reading and keyboard order still match what people see.
+
+Goal: `grid-claim` · Priority: consistency · Principles: [Alignment](principles.md#principle-alignment), [Rhythm](principles.md#principle-rhythm)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** On one column grid, blocks side by side are one gutter apart, or one gutter plus whole columns with their gutters. The next gap across is therefore a column and a gutter wider. Equal blocks fill the grid exactly when their number divides the number of columns.
+- **Input:** Abstract inputs only
+- **Assumptions:** Exact edges on equal columns with one gutter between neighbours. Each block spans whole columns.
+- **Still to observe:** Measure rendered edges, which are rounded to device pixels. Check grouping, reading order and whether long content fits.
+
+**Proved in Lean:**
+
+- [column_gap_exact](../DesignVerify.lean#L2925)
+  - Supporting lemmas: none in the public index.
+- [column_gap_step](../DesignVerify.lean#L2947)
+  - Supporting lemmas: none in the public index.
+- [equal_blocks_exact](../DesignVerify.lean#L2959)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-dense-claim"></a>`space-dense-claim` · Show many things at once in a dense design · should
+
+**Requirement:** For a design set to high density, show at least 80 text blocks, images and fields in the first 1280 × 800 CSS px of each main working screen. If the task needs fewer, set the density to regular. No minimum is set for smaller views.
+
+- **Rationale:** See enough at once to compare and decide
+- **Applicability:** Look: dense
+- **[Verification](rules.md#check-auto):** Automated: At 1280 × 800 CSS px with typical data, count the text blocks, images and fields in the first view of each main working screen. Count a control with its label and icon once.
+- **Evidence:** Heuristic + Local choice · [`tidwell-dense`](evidence.md#evidence-tidwell-dense)
+- **Optional remedy:** Count what the first view of each main screen shows. If it falls short, replace roomy cards with rows, bring in the facts people compare next, or set the density to regular. Keep headings beside their values and highlight few items.
+
+Goal: `dense-claim` · Priority: task · Principles: [Balance](principles.md#principle-balance)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If the range check passes, every supplied count of things in the first view reaches the approved minimum.
+- **Input:** `range` trace: plan and observations
+- **Assumptions:** One count per main working screen with typical data, using the same definition of a thing.
+- **Computed by Python:** Requires whole, nonnegative counts and an approved interval starting at 80 or higher. Checks every submitted count against it.
+- **Still to observe:** A high count does not make a screen useful. Check that people find the right item, headings stay with their values and few items are highlighted.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2109)
+  - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1698,15 +2147,34 @@ Contours and patterns: icons, line styles, borders, dividers, graph paths and an
 
 ### <a id="rule-shape-signifiers"></a>`shape-signifiers` · Show what can be tapped or dragged without hovering · must
 
-**Requirement:** Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap.
+**Requirement:** Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap. Outside menus, tab bars, footers and lists where every row opens, nothing that works may look exactly like text that does nothing.
 
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete.
-- **Evidence:** Study + Heuristic + Local choice · [`mackamul-2023`](evidence.md#evidence-mackamul-2023), [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`norman-signifiers`](evidence.md#evidence-norman-signifiers)
-- **Optional remedy:** Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **[Verification](rules.md#check-visual):** Visual: Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete. List each control drawn exactly like inert text in the same view and count wrong and missed predictions for it.
+- **Evidence:** Study + Heuristic + Local choice · [`mackamul-2023`](evidence.md#evidence-mackamul-2023), [`gibson-affordances`](evidence.md#evidence-gibson-affordances), [`norman-signifiers`](evidence.md#evidence-norman-signifiers), [`control-look`](evidence.md#evidence-control-look)
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Some rule based on looks alone sorts every item correctly exactly when no control shares its look with inert text. Each shared look costs at least as many mistakes as its smaller group.
+- **Input:** Abstract inputs only
+- **Assumptions:** Each item’s look recorded in full as drawn, and people judging from looks alone.
+- **Still to observe:** Which actions people expect, what wording and position add, and whether grips and other cues read correctly for each input.
+
+**Proved in Lean:**
+
+- [looks_tell_role_exact](../DesignVerify.lean#L3415)
+  - Supporting lemmas: none in the public index.
+- [shared_look_cost](../DesignVerify.lean#L3435)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ### <a id="rule-shape-single-divider"></a>`shape-single-divider` · Use a single line where two areas meet · should
 
@@ -1731,7 +2199,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1761,7 +2229,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1790,7 +2258,7 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [filtered_ids_stable](../DesignVerify.lean#L847)
+- [filtered_ids_stable](../DesignVerify.lean#L866)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1832,9 +2300,9 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [proper_crossing_exact](../DesignVerify.lean#L1699)
+- [proper_crossing_exact](../DesignVerify.lean#L1718)
   - Supporting lemmas: none in the public index.
-- [crossing_count_exact](../DesignVerify.lean#L1713)
+- [crossing_count_exact](../DesignVerify.lean#L1732)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1864,10 +2332,10 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [zero_turns_exact](../DesignVerify.lean#L1619)
+- [zero_turns_exact](../DesignVerify.lean#L1638)
   - Supporting lemmas: none in the public index.
-- [crossing_angle_normalized](../DesignVerify.lean#L1737)
-  - Supporting lemmas: [proper_crossing_exact](../DesignVerify.lean#L1699)
+- [crossing_angle_normalized](../DesignVerify.lean#L1756)
+  - Supporting lemmas: [proper_crossing_exact](../DesignVerify.lean#L1718)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1896,10 +2364,10 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [directed_route_sound](../DesignVerify.lean#L1631)
+- [directed_route_sound](../DesignVerify.lean#L1650)
   - Supporting lemmas: none in the public index.
-- [directed_route_reversal](../DesignVerify.lean#L1639)
-  - Supporting lemmas: [directed_route_sound](../DesignVerify.lean#L1631)
+- [directed_route_reversal](../DesignVerify.lean#L1658)
+  - Supporting lemmas: [directed_route_sound](../DesignVerify.lean#L1650)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1928,7 +2396,7 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1958,7 +2426,7 @@ Goal: `trace-links` · Priority: access · Principles: [Emphasis](principles.md#
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1987,7 +2455,7 @@ Goal: `trace-links` · Priority: access · Principles: [Balance](principles.md#p
 
 **Proved in Lean:**
 
-- [equal_spacing_optimal](../DesignVerify.lean#L132)
+- [equal_spacing_optimal](../DesignVerify.lean#L144)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2017,10 +2485,10 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Proximity](principle
 
 **Proved in Lean:**
 
-- [group_moves_once](../DesignVerify.lean#L1555)
-  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1511)
-- [group_move_coverage](../DesignVerify.lean#L1547)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
+- [group_moves_once](../DesignVerify.lean#L1574)
+  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1530)
+- [group_move_coverage](../DesignVerify.lean#L1566)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L278)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2049,8 +2517,8 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principle
 
 **Proved in Lean:**
 
-- [collapse_paths_exact](../DesignVerify.lean#L795)
-  - Supporting lemmas: [path_reachable](../DesignVerify.lean#L762), [cut_excludes_reachability](../DesignVerify.lean#L777)
+- [collapse_paths_exact](../DesignVerify.lean#L814)
+  - Supporting lemmas: [path_reachable](../DesignVerify.lean#L781), [cut_excludes_reachability](../DesignVerify.lean#L796)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2079,22 +2547,22 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-text-alternatives"></a>`shape-text-alternatives` · Describe images and charts in text · must
+### <a id="rule-shape-text-alternatives"></a>`shape-text-alternatives` · Describe images, charts and recordings in text · must
 
-**Requirement:** Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Apply the specific WCAG provisions for media, tests, sensory experiences and CAPTCHAs.
+**Requirement:** Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Give recorded video captions and a description of what only the picture shows. Give recorded speech without video a transcript. Apply the specific WCAG provisions for live media, tests, sensory experiences and CAPTCHAs.
 
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type.
-- **Evidence:** Standard · [`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1)
-- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
+- **[Verification](rules.md#check-review):** Review: Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type. Play each recording and count missing captions, picture descriptions and transcripts.
+- **Evidence:** Standard · [`wcag-1.1.1`](evidence.md#evidence-wcag-1.1.1), [`wcag-1.2`](evidence.md#evidence-wcag-1.2)
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Unity](principles.md#principle-unity), [Legibility](principles.md#principle-legibility)
 
@@ -2121,7 +2589,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2130,28 +2598,90 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-shape-data-integrity"></a>`shape-data-integrity` · Draw chart marks in true proportion to their values · should
 
-**Requirement:** Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; keep encoded lengths and areas proportional to magnitude and use common scales for direct comparisons.
+**Requirement:** Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; keep encoded lengths and areas proportional to magnitude and use common scales for direct comparisons. Do not put two series on separate value axes in one chart; a second axis may only repeat the same series in another unit. Give the parts people are asked to compare a common baseline, or print their values.
 
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
-- **[Verification](rules.md#check-review):** Review: Measure maximum plotted value error and bar baseline offset in source units; count missing units, disproportionate marks and mismatched comparison scales.
-- **Evidence:** Study + Heuristic + Local choice · [`heer-bostock-2010`](evidence.md#evidence-heer-bostock-2010), [`correll-2020`](evidence.md#evidence-correll-2020), [`ons-chart-scales`](evidence.md#evidence-ons-chart-scales)
-- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+- **[Verification](rules.md#check-review):** Review: Measure maximum plotted value error and bar baseline offset in source units; count missing units, disproportionate marks and mismatched comparison scales. Count charts with separate value axes for different series, and compared parts with neither a common baseline nor printed values.
+- **Evidence:** Study + Heuristic + Local choice · [`heer-bostock-2010`](evidence.md#evidence-heer-bostock-2010), [`correll-2020`](evidence.md#evidence-correll-2020), [`ons-chart-scales`](evidence.md#evidence-ons-chart-scales), [`ons-chart-axes`](evidence.md#evidence-ons-chart-axes), [`dual-axis-charts`](evidence.md#evidence-dual-axis-charts)
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
 
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero.
+- **Model conclusion:** If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero. On two axes that both start at zero, any two positive series can be made to meet at any chosen time.
 - **Input:** `scale` trace: plan and observations
-- **Assumptions:** Aligned source and mark sequences in declared units, using length or area as encoded.
+- **Assumptions:** Aligned source and mark sequences in declared units, using length or area as encoded. For two axes, a free choice of one scale.
 - **Computed by Python:** Multiplies each source value by the approved factor and compares the full sequence of marks.
 - **Still to observe:** Inspect the actual baseline, units and shared scales across comparison views.
 
 **Proved in Lean:**
 
-- [scale_exact](../DesignVerify.lean#L2107)
+- [scale_exact](../DesignVerify.lean#L2126)
+  - Supporting lemmas: none in the public index.
+- [zero_axes_meet_anywhere](../DesignVerify.lean#L3745)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-line-meaning"></a>`shape-line-meaning` · Use a line only where order and spacing are real · should
+
+**Requirement:** Join points with a line only if their order means something, as with time, distance or dose. Space them by the real interval, not one equal step per reading. Break the line where an expected reading is missing, or mark the bridge as estimated. If an axis shows order only, such as first visit and second visit, say so. Exempt lines that follow one item from one condition to the next.
+
+- **Rationale:** Compare values without mistaking gaps or estimates for facts
+- **Applicability:** Feature: data
+- **[Verification](rules.md#check-review):** Review: Read the time and position of each point. Divide each gap in CSS px by its elapsed time and record the spread. Count lines joining categories that could be reordered without loss, and lines crossing a missing reading without a mark.
+- **Evidence:** Study + Heuristic + Local choice · [`zacks-tversky-1999`](evidence.md#evidence-zacks-tversky-1999), [`eu-time-scales`](evidence.md#evidence-eu-time-scales), [`ons-chart-axes`](evidence.md#evidence-ons-chart-axes)
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+
+Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](principles.md#principle-proportion), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When width follows elapsed time, a steeper line is always a faster change. Unordered categories can always be put in an order that rises steadily or falls steadily, and if two values differ neither picture is flat.
+- **Input:** Abstract inputs only
+- **Assumptions:** One positive scale from time to width, straight segments and one linear value axis. Categories with no order of their own.
+- **Still to observe:** Whether the categories have a natural order, which readings were expected and what readers conclude.
+
+**Proved in Lean:**
+
+- [time_scaled_slopes](../DesignVerify.lean#L3763)
+  - Supporting lemmas: none in the public index.
+- [category_trend_from_order](../DesignVerify.lean#L3785)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-shape-soft-edges"></a>`shape-soft-edges` · Don’t let a soft shadow be a control’s only edge · must
+
+**Requirement:** Give every empty field, switch, slider and button without a label a border, a fill or an icon that reaches 3:1 and stays when shadows are off. For other buttons a readable label or icon is enough. On the pale grey that this look prefers, no light shadow can reach 3:1.
+
+- **Rationale:** See each box, switch and button without its shadow
+- **Applicability:** Look: soft
+- **[Verification](rules.md#check-visual):** Visual: Turn shadows off. Count empty fields, switches, sliders and buttons without a readable label whose border, fill and icon all miss {ui_ratio}:1 / such controls. Also report the share of cards and buttons that have the same fill as their parent and are drawn only by one light and one dark shadow. Under half, it isn’t soft UI.
+- **Evidence:** Standard + Heuristic + Local choice · [`css-tricks-neumorphism`](evidence.md#evidence-css-tricks-neumorphism), [`soft-ui-critiques`](evidence.md#evidence-soft-ui-critiques), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11)
+- **Optional remedy:** Keep the soft cards, but give every field, switch and slider a border or a fill that still shows with shadows off. Label the buttons.
+
+Goal: `soft-controls` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** One darker and one lighter edge can both reach 3:1 against the same surface exactly when its luminance is from 1/10 to 3/10. In greys that is #5a5a5a to #949494.
+- **Input:** Abstract inputs only
+- **Assumptions:** Relative luminances from 0 to 1 and the WCAG contrast ratio, with each edge at full strength. Blur only weakens it.
+- **Still to observe:** Measure the painted shadows, and see which controls people find without touching them.
+
+**Proved in Lean:**
+
+- [soft_edges_exact](../DesignVerify.lean#L2424)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2185,8 +2715,8 @@ Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles
 
 **Proved in Lean:**
 
-- [layer_order_unique](../DesignVerify.lean#L1475)
-  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L818), [hierarchy_acyclic](../DesignVerify.lean#L829)
+- [layer_order_unique](../DesignVerify.lean#L1494)
+  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L837), [hierarchy_acyclic](../DesignVerify.lean#L848)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2215,7 +2745,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [surface_step_positive](../DesignVerify.lean#L1410)
+- [surface_step_positive](../DesignVerify.lean#L1429)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2245,7 +2775,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2254,12 +2784,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-depth-elevation"></a>`depth-elevation` · Stack menus and dialogs above what opened them · must
 
-**Requirement:** Stack menus, popovers and tooltips above their owner. A modal covers prior layers, not its own overlays. Define a shadow or scrim for each overlay type.
+**Requirement:** Stack menus, popovers and tooltips above their owner. A modal covers prior layers, not its own overlays. Define a shadow or scrim for each overlay type. Over a dark surface a shadow or black scrim can’t mark the edge, so use a lighter fill or a border.
 
 - **Rationale:** Inspect or dismiss a layer without losing my place
 - **Applicability:** Feature: overlay
-- **[Verification](rules.md#check-visual):** Visual: Count overlays obscured by owners, prior layers visible above modals and overlays lacking both shadow and scrim, by type.
-- **Evidence:** House rule
+- **[Verification](rules.md#check-visual):** Visual: Count overlays obscured by owners, prior layers visible above modals and overlays lacking both shadow and scrim, by type. Over a surface darker than #5a5a5a count overlays that lack both a lighter fill and a border.
+- **Evidence:** Heuristic + Local choice · [`dark-elevation`](evidence.md#evidence-dark-elevation)
 - **Optional remedy:** Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus. For a modal, make the background inert, contain focus and return it to the opener on close.
 
 Goal: `overlay-focus` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
@@ -2271,11 +2801,99 @@ Goal: `overlay-focus` · Priority: access · Principles: [Hierarchy](principles.
 - **Input:** `order` trace: plan and observations
 - **Assumptions:** Strict reference and observed stacks for the relevant owner, modal and overlays.
 - **Computed by Python:** Compares both sequences in order after dropping unshared IDs. At least two IDs must be shared.
-- **Still to observe:** Check missing or tied layers, actual occlusion and each overlay's shadow or scrim.
+- **Still to observe:** Check missing or tied layers, actual occlusion and each overlay's shadow, scrim or edge.
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L1919)
+- [shared_order_exact](../DesignVerify.lean#L1938)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-depth-glass-solid"></a>`depth-glass-solid` · Make glass solid for people who ask for it · should
+
+**Requirement:** When someone asks for less transparency or more contrast, give every layer behind text or a control a solid fill without a backdrop filter. The same tint and text colour are safe if they passed over plain black and white. If you limited what can pass behind, check the solid pair too.
+
+- **Rationale:** Read text on glass whatever is behind it
+- **Applicability:** Look: glass
+- **[Verification](rules.md#check-visual):** Visual: Emulate prefers-reduced-transparency: reduce, then prefers-contrast: more. In each, count layers behind text or controls that are still see-through or still filter what is behind them / such layers in normal use. Check text and edges on the solid fills under color-contrast.
+- **Evidence:** Standard + Heuristic + Local choice · [`media-queries-5`](evidence.md#evidence-media-queries-5), [`ms-acrylic`](evidence.md#evidence-ms-acrylic), [`apple-sufficient-contrast`](evidence.md#evidence-apple-sufficient-contrast)
+- **Optional remedy:** Try the glass over plain black and plain white. If either fails, make it more solid, change the text colour or limit what can pass behind. At 45% opacity or less no tint keeps small text readable over everything.
+
+Goal: `glass-legibility` · Priority: access · Principles: [Contrast](principles.md#principle-contrast), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Text in one opaque colour that passes over plain black and plain white keeps passing over every backdrop as the glass gets more solid, up to a full fill.
+- **Input:** Abstract inputs only
+- **Assumptions:** The tint and text colour stay the same, the layer mixes gamma-encoded sRGB and the curve from colour value to light rises. A check against narrower limits doesn’t carry over: white text on white glass can pass over dark pages and vanish on the solid fill.
+- **Still to observe:** Check that the setting reaches the page, that every layer responds and that edges and states still show on the solid fill.
+
+**Proved in Lean:**
+
+- [glass_opacity_safe](../DesignVerify.lean#L2610)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1010), [contrast_ignores_order](../DesignVerify.lean#L2267), [glass_backdrops_exact](../DesignVerify.lean#L2568)
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-depth-dark-edges"></a>`depth-dark-edges` · Give dark-theme menus an edge that isn’t a shadow · must
+
+**Requirement:** In a dark theme give every menu, dialog, popover and tooltip a lighter fill than what it covers, or a visible border. Never count a shadow or a black scrim as its edge: on a nearly black surface even a solid black shadow barely shows.
+
+- **Rationale:** See where each menu or dialog ends in the dark
+- **Applicability:** Look: dark
+- **[Verification](rules.md#check-visual):** Visual: In the dark theme open each menu, dialog, popover and tooltip that doesn’t fill the screen. Ignore shadows and any black scrim. Count those whose fill and border both stay within 1.1:1 of what is beneath them / such layers opened.
+- **Evidence:** Heuristic + Local choice · [`dark-elevation`](evidence.md#evidence-dark-elevation)
+- **Optional remedy:** Give raised panels a lighter fill than the page, or a border. Leave the shadow as decoration.
+
+Goal: `dark-overlays` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Contrast](principles.md#principle-contrast)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Something darker than a surface, such as a shadow or a black scrim, can reach 3:1 against it exactly when the surface’s luminance is at least 1/10. #5a5a5a is the darkest such grey.
+- **Input:** Abstract inputs only
+- **Assumptions:** Relative luminances from 0 to 1 and the WCAG contrast ratio.
+- **Still to observe:** Measure the painted fills and borders. 3:1 is a yardstick here, not a duty under WCAG for every menu edge.
+
+**Proved in Lean:**
+
+- [shadow_edge_exact](../DesignVerify.lean#L2415)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-depth-flat-claim"></a>`depth-flat-claim` · Keep a flat design free of drawn depth · should
+
+**Requirement:** For a design that claims to be flat, draw no shadow, gradient fill, bevel or text shadow on any visible element, including menus and dialogs. Separate layers with a solid edge, scrim, fill or space. Exempt solid focus rings and colour scales that encode data. Where images draw controls or panels, report the claim as unchecked, not true.
+
+- **Rationale:** See a flat design without raised or shiny parts
+- **Applicability:** Look: flat
+- **[Verification](rules.md#check-auto):** Automated: Per screen, state and theme, count visible elements with an offset or blurred shadow, a gradient fill, a bevelled border or a text shadow. List images that draw controls or panels separately as unchecked.
+- **Evidence:** Heuristic + Local choice · [`nng-flat-design`](evidence.md#evidence-nng-flat-design)
+- **Optional remedy:** Swap shadows and bevels for a solid edge, a fill or more space, and shading for one colour. Dim the page behind a dialog. Keep a cue that sets buttons apart from plain text. Otherwise stop calling the design flat.
+
+Goal: `flat-claim` · Priority: expression · Principles: [Unity](principles.md#principle-unity)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If the range check passes, every supplied count of drawn-depth effects is zero.
+- **Input:** `range` trace: plan and observations
+- **Assumptions:** One count per supported screen, state and theme, with the effects and exemptions fixed before counting.
+- **Computed by Python:** Requires whole, nonnegative counts and an approved interval of zero only. Checks every submitted count against it.
+- **Still to observe:** Inspect images that draw controls or panels; their shading is not in the styles. Check separately that controls still look different from plain text.
+
+**Proved in Lean:**
+
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2321,7 +2939,7 @@ Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2375,9 +2993,9 @@ Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L1961)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
-- [reduced_motion_equivalent](../DesignVerify.lean#L731)
+- [preservation_exact](../DesignVerify.lean#L1980)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
+- [reduced_motion_equivalent](../DesignVerify.lean#L750)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2407,7 +3025,7 @@ Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2418,11 +3036,11 @@ Lean does not verify the product, the observations or the Python checks.
 
 **Requirement:** Analyse the whole rendered sequence, including video, loops and simultaneous effects. In every rolling second, require at most 3 general flashes and at most 3 red flashes, or a combined flashing area no greater than 0.006 steradians in any 10° field.
 
-- **Rationale:** Avoid hazardous flashes and control interruptions
+- **Rationale:** Avoid hazardous flashes and control movement and sound
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Per rolling one-second window record separate general and red counts and the largest simultaneous union of flashing areas across all effects and both types in any 10° field at typical viewing distance (steradians). Count overlapping pixels once.
 - **Evidence:** Standard · [`wcag-2.3.1`](evidence.md#evidence-wcag-2.3.1)
-- **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page.
+- **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page. Start recordings silent, with a visible Play button.
 
 Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
@@ -2437,22 +3055,22 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-pause"></a>`time-pause` · Let people pause moving or updating content · must
+### <a id="rule-time-pause"></a>`time-pause` · Let people stop movement, updates and sound · must
 
-**Requirement:** For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.
+**Requirement:** For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity. If sound starts by itself and lasts over 3 seconds, give a way to pause or stop it, or a volume control separate from the system’s.
 
-- **Rationale:** Avoid hazardous flashes and control interruptions
+- **Rationale:** Avoid hazardous flashes and control movement and sound
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: Record motion duration (s); count uncontrolled items / applicable items separately for motion and auto-updates, crediting adjustable frequency for updates.
-- **Evidence:** Standard · [`wcag-2.2.2`](evidence.md#evidence-wcag-2.2.2)
-- **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page.
+- **[Verification](rules.md#check-review):** Review: Record motion duration (s); count uncontrolled items / applicable items separately for motion and auto-updates, crediting adjustable frequency for updates. Load each page with sound allowed, touch nothing for 10 seconds and count sounds lasting over 3 seconds without such a control.
+- **Evidence:** Standard · [`wcag-2.2.2`](evidence.md#evidence-wcag-2.2.2), [`wcag-1.4.2`](evidence.md#evidence-wcag-1.4.2)
+- **Optional remedy:** Replace flashing emphasis with a steady marker. Let live feeds queue new items behind a Show updates button rather than moving the page. Start recordings silent, with a visible Play button.
 
 Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Legibility](principles.md#principle-legibility)
 
@@ -2467,7 +3085,7 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2497,7 +3115,7 @@ Goal: `session-continuity` · Priority: safety · Principles: [Forgiveness](prin
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2527,8 +3145,8 @@ Goal: `session-continuity` · Priority: safety · Principles: [Feedback](princip
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L1961)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [preservation_exact](../DesignVerify.lean#L1980)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2557,7 +3175,7 @@ Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2090)
+- [sample_range_exact](../DesignVerify.lean#L2109)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2587,7 +3205,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2621,7 +3239,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Feedback](princip
 
 **Proved in Lean:**
 
-- [focus_edges_invariant](../DesignVerify.lean#L1763)
+- [focus_edges_invariant](../DesignVerify.lean#L1782)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2630,7 +3248,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-target-size"></a>`state-target-size` · Make controls big enough to tap or click · must
 
-**Requirement:** Test the rendering for each supported input combination. Require actual hit areas of at least 24 by 24 CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require 44 by 44 CSS px locally. Honour stricter profile minima. A device label or bounding box alone is not evidence.
+**Requirement:** Test the rendering for each supported input combination. Require actual hit areas of at least 24 by 24 CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require 44 by 44 CSS px locally, except for links within a sentence. Honour stricter profile minima. A device label or bounding box alone is not evidence.
 
 - **Rationale:** Hit the intended control and cancel a slip
 - **Applicability:** Input: pointer
@@ -2651,12 +3269,12 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proportion](principl
 
 **Proved in Lean:**
 
-- [target_minimum_exact](../DesignVerify.lean#L1227)
+- [target_minimum_exact](../DesignVerify.lean#L1246)
   - Supporting lemmas: none in the public index.
-- [target_row_witness](../DesignVerify.lean#L1236)
+- [target_row_witness](../DesignVerify.lean#L1255)
   - Supporting lemmas: none in the public index.
-- [target_row_conflict](../DesignVerify.lean#L1241)
-  - Supporting lemmas: [bounds_compose](../DesignVerify.lean#L367), [feasible_size_witness](../DesignVerify.lean#L378), [feasible_size_conflict](../DesignVerify.lean#L389), [target_minimum_exact](../DesignVerify.lean#L1227)
+- [target_row_conflict](../DesignVerify.lean#L1260)
+  - Supporting lemmas: [bounds_compose](../DesignVerify.lean#L379), [feasible_size_witness](../DesignVerify.lean#L390), [feasible_size_conflict](../DesignVerify.lean#L401), [target_minimum_exact](../DesignVerify.lean#L1246)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2673,23 +3291,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **Optional remedy:** Fit the required square around the icon inside the unclipped hit area without stealing neighbouring hits. Activate on release inside. Compare time and misses from the same starts per input. If a submenu closes on the way in, widen the safe path or let a click keep it open.
 
 Goal: `pointer-targets` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
-
-<details>
-<summary>Model and limits</summary>
-
-- **Model conclusion:** Cancelling a pending intent before commitment prevents any later commit for that key.
-- **Input:** Abstract inputs only
-- **Assumptions:** A matching cancellation is the next event in the pending intent model.
-- **Still to observe:** Test press effects, off-target release, available undo and essential press exceptions.
-
-**Proved in Lean:**
-
-- [cancel_before_commit](../DesignVerify.lean#L694)
-  - Supporting lemmas: none in the public index.
-
-Lean does not verify the product, the observations or the Python checks.
-
-</details>
 
 ### <a id="rule-state-target-placement"></a>`state-target-placement` · Put actions close by and keep destructive ones apart · should
 
@@ -2714,7 +3315,7 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proximity](principle
 
 **Proved in Lean:**
 
-- [peer_enlargement_exact](../DesignVerify.lean#L1788)
+- [peer_enlargement_exact](../DesignVerify.lean#L1807)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2723,13 +3324,13 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-primary-actions"></a>`state-primary-actions` · Put the most needed actions up front, grouped by task · should
 
-**Requirement:** Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.
+**Requirement:** Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status. Use the strongest button style once per view or open dialog, twice at most, apart from choices that must look equal and buttons repeated for each item.
 
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance.
-- **Evidence:** Study + Heuristic + Local choice · [`mcgrenere-2002`](evidence.md#evidence-mcgrenere-2002), [`hick-hyman`](evidence.md#evidence-hick-hyman), [`menu-practice`](evidence.md#evidence-menu-practice), [`menu-grouping`](evidence.md#evidence-menu-grouping), [`alberti-composition`](evidence.md#evidence-alberti-composition), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`w3c-content-load`](evidence.md#evidence-w3c-content-load)
-- **Optional remedy:** Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **[Verification](rules.md#check-review):** Review: Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance. Count buttons in the strongest style per view or dialog.
+- **Evidence:** Study + Heuristic + Local choice · [`mcgrenere-2002`](evidence.md#evidence-mcgrenere-2002), [`hick-hyman`](evidence.md#evidence-hick-hyman), [`menu-practice`](evidence.md#evidence-menu-practice), [`menu-grouping`](evidence.md#evidence-menu-grouping), [`alberti-composition`](evidence.md#evidence-alberti-composition), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`w3c-content-load`](evidence.md#evidence-w3c-content-load), [`one-main-button`](evidence.md#evidence-one-main-button)
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy), [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
 
@@ -2768,7 +3369,7 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Repetition](principle
 
 **Proved in Lean:**
 
-- [distinct_keys_exact](../DesignVerify.lean#L1358)
+- [distinct_keys_exact](../DesignVerify.lean#L1377)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2798,7 +3399,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#pri
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2828,7 +3429,7 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2843,7 +3444,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count matched replays with differing outcomes or side effects / matched replay pairs across components and views. By route, tally completions, dropouts, needless re-entry and excess disclosures per eligible start.
 - **Evidence:** Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`service-blueprinting`](evidence.md#evidence-service-blueprinting), [`govuk-joined-service`](evidence.md#evidence-govuk-joined-service)
-- **Optional remedy:** Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Repetition](principles.md#principle-repetition)
 
@@ -2858,7 +3459,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Predictability](princ
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2888,7 +3489,7 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2929,7 +3530,7 @@ Goal: `refine-results` · Priority: task · Principles: [Hierarchy](principles.m
 
 **Proved in Lean:**
 
-- [overview_detail_exact](../DesignVerify.lean#L885)
+- [overview_detail_exact](../DesignVerify.lean#L904)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2958,9 +3559,9 @@ Goal: `find-matches` · Priority: task · Principles: [Feedback](principles.md#p
 
 **Proved in Lean:**
 
-- [search_exact](../DesignVerify.lean#L843)
+- [search_exact](../DesignVerify.lean#L862)
   - Supporting lemmas: none in the public index.
-- [filtered_ids_stable](../DesignVerify.lean#L847)
+- [filtered_ids_stable](../DesignVerify.lean#L866)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2989,7 +3590,7 @@ Goal: `refine-results` · Priority: task · Principles: [Feedback](principles.md
 
 **Proved in Lean:**
 
-- [filtered_ids_stable](../DesignVerify.lean#L847)
+- [filtered_ids_stable](../DesignVerify.lean#L866)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3004,7 +3605,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-auto):** Automated: Count reversed pairs / surviving pairs tied on unchanged keys after each mutation and reordered refresh, including cross-page ties.
 - **Evidence:** House rule
-- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability)
 
@@ -3019,7 +3620,7 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L1919)
+- [shared_order_exact](../DesignVerify.lean#L1938)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3049,7 +3650,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3058,30 +3659,32 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-semantic-structure"></a>`state-semantic-structure` · Give screen readers real headings, lists and tables · must
 
-**Requirement:** Compare the accessibility tree with the rendered structure after loading, reflow and updates. Expose heading levels, named regions, list membership and nesting, and each data cell's row and column headers. Where sequence matters, verify a programmatic reading order that preserves meaning without relying on visual position or Tab order.
+**Requirement:** Compare the accessibility tree with the rendered structure after loading, reflow and updates. Expose heading levels, named regions, list membership and nesting, and each data cell's row and column headers. Where sequence matters, verify a programmatic reading order that preserves meaning without relying on visual position or Tab order. Make each heading and label describe its topic or purpose. When letters are spaced out or animated one by one, keep the word whole for screen readers.
 
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: After each render change, count incorrect or missing heading levels, named regions, list relationships, cell headers and meaning-critical reading-order relationships.
-- **Evidence:** Standard + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2)
-- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
+- **[Verification](rules.md#check-review):** Review: After each render change, count incorrect or missing heading levels, named regions, list relationships, cell headers and meaning-critical reading-order relationships. Count headings and labels that do not describe their content or control. Flag accessible names with four or more single letters in a row, and listen once wherever letters are split.
+- **Evidence:** Standard + Heuristic + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2), [`wcag-2.4.6`](evidence.md#evidence-wcag-2.4.6), [`split-words`](evidence.md#evidence-split-words)
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
 
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** An accepted order respects every nonempty dependency path and excludes cycles.
+- **Model conclusion:** An accepted order respects every nonempty dependency path and excludes cycles. Pieces of a word read back as the word exactly when nothing comes between them or there is only one piece.
 - **Input:** Abstract inputs only
 - **Assumptions:** Declared dependencies point forward in a duplicate-free order containing their endpoints.
 - **Still to observe:** Compare rendered structure with accessibility roles, headers and meaning-critical reading order after updates.
 
 **Proved in Lean:**
 
-- [dependency_precedes](../DesignVerify.lean#L818)
+- [dependency_precedes](../DesignVerify.lean#L837)
   - Supporting lemmas: none in the public index.
-- [hierarchy_acyclic](../DesignVerify.lean#L829)
-  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L818)
+- [hierarchy_acyclic](../DesignVerify.lean#L848)
+  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L837)
+- [split_word_exact](../DesignVerify.lean#L3708)
+  - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3110,7 +3713,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3140,7 +3743,7 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3169,7 +3772,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [keyboard_paths](../DesignVerify.lean#L564)
+- [keyboard_paths](../DesignVerify.lean#L583)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3199,7 +3802,7 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3208,11 +3811,11 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-focus-order"></a>`state-focus-order` · Move keyboard focus in an order that makes sense · must
 
-**Requirement:** Where sequence matters, keyboard focus order preserves meaning and operation. Users can leave every component by keyboard; explain any nonstandard exit keys.
+**Requirement:** Where sequence matters, keyboard focus order preserves meaning and operation. Keep controls in hidden, closed or departed views, such as panels and slides, out of that order; a skip link may stay hidden until it takes focus. Users can leave every component by keyboard; explain any nonstandard exit keys.
 
 - **Rationale:** Reach every action and keep track of keyboard focus
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: Count focus transitions breaking task sequence, components trapping keyboard users and nonstandard exits lacking instructions.
+- **[Verification](rules.md#check-review):** Review: Count focus transitions breaking task sequence, focus stops in views the user cannot see, components trapping keyboard users and nonstandard exits lacking instructions.
 - **Evidence:** Standard · [`wcag-2.4.3`](evidence.md#evidence-wcag-2.4.3), [`wcag-2.1.2`](evidence.md#evidence-wcag-2.1.2)
 - **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
 
@@ -3228,7 +3831,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [keyboard_paths](../DesignVerify.lean#L564)
+- [keyboard_paths](../DesignVerify.lean#L583)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3257,7 +3860,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [focus_recovery](../DesignVerify.lean#L584)
+- [focus_recovery](../DesignVerify.lean#L603)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3286,9 +3889,9 @@ Goal: `overlay-focus` · Priority: access · Principles: [Predictability](princi
 
 **Proved in Lean:**
 
-- [modal_isolation](../DesignVerify.lean#L603)
+- [modal_isolation](../DesignVerify.lean#L622)
   - Supporting lemmas: none in the public index.
-- [modal_escape](../DesignVerify.lean#L614)
+- [modal_escape](../DesignVerify.lean#L633)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3303,7 +3906,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-auto):** Automated: Count missing or incorrect accessibility properties and custom bounds, failed assistive updates and missed change notifications by control type.
 - **Evidence:** Standard + Local choice · [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2), [`wai-aria`](evidence.md#evidence-wai-aria)
-- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
 
@@ -3318,9 +3921,9 @@ Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](pr
 
 **Proved in Lean:**
 
-- [browser_name_coverage](../DesignVerify.lean#L1825)
+- [browser_name_coverage](../DesignVerify.lean#L1844)
   - Supporting lemmas: none in the public index.
-- [browser_relations_exact](../DesignVerify.lean#L1844)
+- [browser_relations_exact](../DesignVerify.lean#L1863)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3335,7 +3938,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: By locale, count names omitting visible wording / visibly labelled controls and failed speech selections / spoken targeting attempts.
 - **Evidence:** Standard + Local choice · [`wcag-2.5.3`](evidence.md#evidence-wcag-2.5.3)
-- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Repetition](principles.md#principle-repetition), [Predictability](principles.md#principle-predictability)
 
@@ -3350,7 +3953,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Repetition](pri
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3359,13 +3962,13 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-announcements"></a>`state-announcements` · Announce results and errors without moving focus · must
 
-**Requirement:** Expose status messages for asynchronous results, errors and progress through appropriate roles or properties so assistive technology can announce them without moving focus.
+**Requirement:** Expose status messages for asynchronous results, errors and progress through appropriate roles or properties so assistive technology can announce them without moving focus. If a message holds an error, action or result found nowhere else, keep it until people dismiss it or deal with it.
 
 - **Rationale:** Understand and operate the view without relying on its appearance
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: By status type, count missing announcements and unexpected focus moves across asynchronous result, error and progress events.
-- **Evidence:** Standard · [`wcag-4.1.3`](evidence.md#evidence-wcag-4.1.3)
-- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Supply equivalent text for graphics and announce updates in a status region.
+- **[Verification](rules.md#check-review):** Review: By status type, count missing announcements and unexpected focus moves across asynchronous result, error and progress events. Trigger each message, wait 60 seconds and count those that vanished with an error, action or result found nowhere else.
+- **Evidence:** Standard + Heuristic + Local choice · [`wcag-4.1.3`](evidence.md#evidence-wcag-4.1.3), [`wcag-2.2.1`](evidence.md#evidence-wcag-2.2.1), [`lasting-messages`](evidence.md#evidence-lasting-messages)
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
@@ -3380,7 +3983,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Feedback](princ
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3389,12 +3992,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-focus-visible"></a>`state-focus-visible` · Always show where keyboard focus is · must
 
-**Requirement:** Keep keyboard focus visible and focused controls fully clear of overlays. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Recheck focused labels and essential cues under color-contrast.
+**Requirement:** Keep keyboard focus visible and focused controls fully clear of overlays. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Where a photo, gradient or glass can change what is beside the ring, draw it in two touching colours at least 9:1 apart. Recheck focused labels and essential cues under color-contrast.
 
 - **Rationale:** Reach every action and keep track of keyboard focus
 - **Applicability:** Universal
-- **[Verification](rules.md#check-visual):** Visual: Count stops without visible focus and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately.
-- **Evidence:** Standard + Local choice · [`wcag-2.4.7`](evidence.md#evidence-wcag-2.4.7), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3)
+- **[Verification](rules.md#check-visual):** Visual: Count stops without visible focus and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately. For a two-colour ring record the contrast between its colours.
+- **Evidence:** Standard + Heuristic + Local choice · [`wcag-2.4.7`](evidence.md#evidence-wcag-2.4.7), [`wcag-1.4.11`](evidence.md#evidence-wcag-1.4.11), [`wcag-1.4.3`](evidence.md#evidence-wcag-1.4.3), [`wcag-c40`](evidence.md#evidence-wcag-c40)
 - **Optional remedy:** Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
 
 Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.md#principle-emphasis), [Contrast](principles.md#principle-contrast)
@@ -3402,7 +4005,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** For a passing focus comparison, every box expansion through the outer focus outline fits the visual viewport.
+- **Model conclusion:** For a passing focus comparison, every box expansion through the outer focus outline fits the visual viewport. A ring in two colours keeps one of them at 3:1 or more on every plain backdrop exactly when the two are at least 9:1 apart.
 - **Input:** Browser report (browser cases only)
 - **Assumptions:** Stable rectangular CSS boxes, positive stroke, nonnegative offset and captured scale.
 - **Computed by Python:** Checks the outline extent against the scaled viewport. Separately samples the rendered indicator, its neighbours and the focused control’s paint.
@@ -3410,8 +4013,10 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.
 
 **Proved in Lean:**
 
-- [focus_outline_inside](../DesignVerify.lean#L1771)
+- [focus_outline_inside](../DesignVerify.lean#L1790)
   - Supporting lemmas: none in the public index.
+- [two_colour_outline_exact](../DesignVerify.lean#L2438)
+  - Supporting lemmas: [contrast_ignores_order](../DesignVerify.lean#L2267)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3440,7 +4045,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3455,7 +4060,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-review):** Review: In a local test of prefill versus explicit choice, compare unintended selections, corrections, wrong final choices and seconds to finish or stop per matched attempt. Include a changed goal and judge the result against the stated goal, not uptake.
 - **Evidence:** Study + Heuristic + Local choice · [`jachimowicz-2019`](evidence.md#evidence-jachimowicz-2019), [`tesler`](evidence.md#evidence-tesler), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
-- **Optional remedy:** Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
@@ -3470,22 +4075,22 @@ Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-stable-nouns"></a>`state-stable-nouns` · Use the same word for the same thing everywhere · must
+### <a id="rule-state-stable-nouns"></a>`state-stable-nouns` · Keep names consistent, and tell same-named items apart · must
 
-**Requirement:** In each locale, ask people what they call the objects and actions in a task before showing labels. Have other users predict each candidate label’s effect and target in context. Across views, use consistent terms for the same objects and actions, identify controls with the same function consistently and show which object each contextual action affects.
+**Requirement:** In each locale, ask people what they call the objects and actions in a task before showing labels. Have other users predict each candidate label’s effect and target in context. Across views, use consistent terms for the same objects and actions, identify controls with the same function consistently and show which object each contextual action affects. When two people or items in view or in the data can share a name, or have names that are easily confused, show a second identifier beside each name that tells them apart, such as a record number.
 
 - **Rationale:** Predict what I can do next and to which object
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: By locale, count inconsistent names across views and contextual actions with ambiguous targets. For the same task, compare wrong or missing action and target predictions / prompts by label.
-- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.4`](evidence.md#evidence-wcag-3.2.4), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`furnas-1987`](evidence.md#evidence-furnas-1987)
-- **Optional remedy:** Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **[Verification](rules.md#check-review):** Review: By locale, count inconsistent names across views and contextual actions with ambiguous targets. Among people or items that share a name, or are on an agreed list of lookalike names, count those shown without a second identifier and wrong matches / matching attempts. For the same task, compare wrong or missing action and target predictions / prompts by label.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.2.4`](evidence.md#evidence-wcag-3.2.4), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`furnas-1987`](evidence.md#evidence-furnas-1987), [`safer-patient-id`](evidence.md#evidence-safer-patient-id), [`lookalike-names`](evidence.md#evidence-lookalike-names)
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity), [Predictability](principles.md#principle-predictability)
 
@@ -3500,7 +4105,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Repetition](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3509,12 +4114,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-orientation"></a>`state-orientation` · Show where people are and how to go back · must
 
-**Requirement:** Mark the current location, show available destinations and provide a clear way back to the prior context. On load and after navigation, including dynamic view changes and Back, check that the page title in the browser tab describes the current topic or purpose. Across pages in a set, keep repeated navigation mechanisms in the same relative order unless the user initiates the change. Compare shared items, not pixel positions; a page may add or omit a local submenu.
+**Requirement:** Mark the current location, show available destinations and provide a clear way back to the prior context. On load and after navigation, including dynamic view changes and Back, check that the page title in the browser tab describes the current topic or purpose. Across pages in a set, keep repeated navigation mechanisms in the same relative order unless the user initiates the change. Compare shared items, not pixel positions; a page may add or omit a local submenu. Offer at least two ways to find each page in a set, such as a menu and a search, except for the steps and results of a process.
 
 - **Rationale:** Find the right workspace and return to my place
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: Count missing location cues, misleading or absent titles, unreachable returns and unrequested shared-item order reversals by navigation event.
-- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-2.4.2`](evidence.md#evidence-wcag-2.4.2), [`wcag-3.2.3`](evidence.md#evidence-wcag-3.2.3), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`info-scent`](evidence.md#evidence-info-scent)
+- **[Verification](rules.md#check-review):** Review: Count missing location cues, misleading or absent titles, unreachable returns and unrequested shared-item order reversals by navigation event. Count pages outside a process that people can find in only one way.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-2.4.2`](evidence.md#evidence-wcag-2.4.2), [`wcag-3.2.3`](evidence.md#evidence-wcag-3.2.3), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`info-scent`](evidence.md#evidence-info-scent), [`wcag-2.4.5`](evidence.md#evidence-wcag-2.4.5)
 - **Optional remedy:** Start with what people tried to do last time, including where they stopped or took another route. Group destinations by task and test the labels separately. Keep repeated navigation in the same relative order across pages unless the user reorders it. On narrow screens label secondary destinations and restore the item and scroll position on return.
 
 Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#principle-movement), [Feedback](principles.md#principle-feedback)
@@ -3530,7 +4135,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#pri
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L1919)
+- [shared_order_exact](../DesignVerify.lean#L1938)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3539,12 +4144,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-mode-awareness"></a>`state-mode-awareness` · Show which mode is on and how to leave it · must
 
-**Requirement:** Enter each persistent interaction mode. Keep its name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect.
+**Requirement:** Enter each persistent interaction mode. Keep its name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect. When the system enters or leaves a mode by itself, say so and show whether the person or the system is now in control.
 
 - **Rationale:** Apply only the change I approved, once
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: By mode and input method, count missing cues, failed exits, unintended commits and inputs still acting in the previous mode.
-- **Evidence:** Study + Local choice · [`error-taxonomy`](evidence.md#evidence-error-taxonomy)
+- **[Verification](rules.md#check-review):** Review: By mode and input method, count missing cues, failed exits, unintended commits and inputs still acting in the previous mode. Force each automatic change, such as a lost sensor or connection, and count those not announced.
+- **Evidence:** Study + Standard + Local choice · [`error-taxonomy`](evidence.md#evidence-error-taxonomy), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces)
 - **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
@@ -3560,7 +4165,7 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Feedback](principl
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3575,7 +4180,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests.
 - **Evidence:** Study + Heuristic + Local choice · [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`norman-action-cycle`](evidence.md#evidence-norman-action-cycle), [`command-retention`](evidence.md#evidence-command-retention)
-- **Optional remedy:** Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
@@ -3602,7 +4207,7 @@ Goal: `authorised-destination` · Priority: safety · Principles: [Movement](pri
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3632,7 +4237,7 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3662,8 +4267,8 @@ Goal: `wayfinding` · Priority: task · Principles: [Unity](principles.md#princi
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L1961)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [preservation_exact](../DesignVerify.lean#L1980)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3692,8 +4297,8 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L1961)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [preservation_exact](../DesignVerify.lean#L1980)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3721,7 +4326,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [successful_empty_only](../DesignVerify.lean#L637)
+- [successful_empty_only](../DesignVerify.lean#L656)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3750,9 +4355,9 @@ Goal: `interrupted-sync` · Priority: safety · Principles: [Feedback](principle
 
 **Proved in Lean:**
 
-- [committed_result_stable](../DesignVerify.lean#L683)
+- [committed_result_stable](../DesignVerify.lean#L702)
   - Supporting lemmas: none in the public index.
-- [submission_recovery](../DesignVerify.lean#L715)
+- [submission_recovery](../DesignVerify.lean#L734)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3782,7 +4387,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3812,7 +4417,7 @@ Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](pri
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3821,13 +4426,13 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-data-quality"></a>`state-data-quality` · Tell zero, missing and estimated values apart · must
 
-**Requirement:** Render zero, missing values, estimates and partial datasets together. Distinguish missing from zero, show uncertainty beside estimates and identify incomplete coverage on affected values and totals. Keep quantities with their labels and units. Reconcile values and totals with the source records in scope. Count each observation once even if shown twice.
+**Requirement:** Render zero, missing values, estimates and partial datasets together. Distinguish missing from zero, show uncertainty beside estimates, say in plain words what each range or error bar means and identify incomplete coverage on affected values and totals. Keep quantities with their labels and units. Reconcile values and totals with the source records in scope. Count each observation once even if shown twice.
 
 - **Rationale:** Compare values without mistaking gaps or estimates for facts
 - **Applicability:** Feature: data
-- **[Verification](rules.md#check-visual):** Visual: Count missing entries visually indistinguishable from zero, estimates without adjacent uncertainty and partial values or totals without coverage notices. Before and after reflow, tally detached labels or units, mismatches with source records or active filters and double-counted observations.
-- **Evidence:** House rule
-- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+- **[Verification](rules.md#check-visual):** Visual: Count missing entries visually indistinguishable from zero, estimates without adjacent uncertainty, ranges or error bars not explained on or beside the chart, and partial values or totals without coverage notices. Before and after reflow, tally detached labels or units, mismatches with source records or active filters and double-counted observations.
+- **Evidence:** Study + Local choice · [`error-bar-meaning`](evidence.md#evidence-error-bar-meaning)
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Legibility](principles.md#principle-legibility)
 
@@ -3842,7 +4447,7 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3851,12 +4456,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-consequences"></a>`state-consequences` · Show the full cost and effects before people commit · must
 
-**Requirement:** Before a consequential action, show affected items, audience, total cost and lasting effects, including recurring charges, next billing date and how and when to cancel. Allow correction or cancellation before commit without side effects. Show optional acceptance and refusal together, equally prominent and plainly worded. Remove guilt, false urgency and repeated pressure. Let users cancel subscriptions or close accounts where they signed up, without forced surveys or a substitute pause. Explain necessary identity or loss checks. Give a redacted receipt with status and effective date. Cancel an active subscription and verify it ends as promised with no further renewal charge.
+**Requirement:** Before a consequential action, show affected items, audience, total cost and lasting effects, including recurring charges, next billing date and how and when to cancel. Allow correction or cancellation before commit without side effects. Show optional acceptance and refusal together, equally prominent and plainly worded. Remove guilt, repeated pressure and false urgency, stock levels, activity counts or reviews. Let users cancel subscriptions or close accounts where they signed up, without forced surveys or a substitute pause. Explain necessary identity or loss checks. Give a redacted receipt with status and effective date. Cancel an active subscription and verify it ends as promised with no further renewal charge.
 
 - **Rationale:** Apply only the change I approved, once
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: By keyboard and pointer, pair accept/refuse, enrol/cancel and open/close on matched offers and accounts. Record actions, errors, failures and seconds to finish or stop per attempt. Count missing terms, side effects of correction or pre-commit cancellation and mismatches between preview, choice, receipt and actual charges, access or data use through renewal or closure. For cancellations include the first renewal date on or after cancellation takes effect.
-- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.3.4`](evidence.md#evidence-wcag-3.3.4), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`nouwens-2020`](evidence.md#evidence-nouwens-2020), [`zac-2026`](evidence.md#evidence-zac-2026), [`schaffner-2026`](evidence.md#evidence-schaffner-2026), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024), [`edpb-consent`](evidence.md#evidence-edpb-consent)
+- **[Verification](rules.md#check-review):** Review: By keyboard and pointer, pair accept/refuse, enrol/cancel and open/close on matched offers and accounts. Record actions, errors, failures and seconds to finish or stop per attempt. Count missing terms, side effects of correction or pre-commit cancellation and mismatches between preview, choice, receipt and actual charges, access or data use through renewal or closure. For cancellations include the first renewal date on or after cancellation takes effect. Let each countdown reach zero and count offers that still stand; for long ones compare the end time in two fresh sessions. Check claims about stock, activity and reviews against records.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-3.3.4`](evidence.md#evidence-wcag-3.3.4), [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`nouwens-2020`](evidence.md#evidence-nouwens-2020), [`zac-2026`](evidence.md#evidence-zac-2026), [`schaffner-2026`](evidence.md#evidence-schaffner-2026), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`dmcc-2024`](evidence.md#evidence-dmcc-2024), [`mathur-2019`](evidence.md#evidence-mathur-2019)
 - **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
@@ -3871,7 +4476,7 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Predictability](pr
 
 **Proved in Lean:**
 
-- [cancel_before_commit](../DesignVerify.lean#L694)
+- [cancel_before_commit](../DesignVerify.lean#L713)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3901,8 +4506,8 @@ Goal: `bulk-scope` · Priority: safety · Principles: [Predictability](principle
 
 **Proved in Lean:**
 
-- [bulk_partition_exact](../DesignVerify.lean#L1942)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [bulk_partition_exact](../DesignVerify.lean#L1961)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3931,8 +4536,8 @@ Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L1961)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [preservation_exact](../DesignVerify.lean#L1980)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3940,12 +4545,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-undo-over-confirm"></a>`state-undo-over-confirm` · Offer Undo, and confirm what can’t be undone · must
 
-**Requirement:** Undo reversible edits, including layout changes. Restore the exact prior state or reverse only the local edit while preserving independent writes. Check the result is valid. If editors wrote to the same or coupled fields, even if a value returned to its earlier state, stop automatic undo. Compare versions, require explicit resolution and verify it on reload. Before irreversible loss, name the target and loss separately. Commit only to that target after affirmative activation, never on display, dismissal or cancellation.
+**Requirement:** Undo reversible edits, including layout changes. Restore the exact prior state or reverse only the local edit while preserving independent writes. Check the result is valid. If editors wrote to the same or coupled fields, even if a value returned to its earlier state, stop automatic undo. Compare versions, require explicit resolution and verify it on reload. Before irreversible loss, name the target and loss separately. Commit only to that target after affirmative activation, never on display, dismissal or cancellation. Do not make the loss the default button or give it first focus.
 
 - **Rationale:** Apply only the change I approved, once
 - **Applicability:** Universal
-- **[Verification](rules.md#check-review):** Review: Safeguarded changes / logged changes. Separate exact undo, explicit conflict resolution and confirmation. Tally lost edits, invalid merges, silent overwrites, failed reloads and unconfirmed loss.
-- **Evidence:** Study + Heuristic + Local choice · [`warning-habituation`](evidence.md#evidence-warning-habituation), [`concurrent-edits`](evidence.md#evidence-concurrent-edits), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
+- **[Verification](rules.md#check-review):** Review: Safeguarded changes / logged changes. Separate exact undo, explicit conflict resolution and confirmation. Tally lost edits, invalid merges, silent overwrites, failed reloads and unconfirmed loss. Open each irreversible dialog afresh, once for Enter and once for Space, and count anything destroyed.
+- **Evidence:** Study + Heuristic + Local choice · [`warning-habituation`](evidence.md#evidence-warning-habituation), [`concurrent-edits`](evidence.md#evidence-concurrent-edits), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`destructive-default`](evidence.md#evidence-destructive-default)
 - **Optional remedy:** Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
 
 Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
@@ -3960,11 +4565,11 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [undo_exact](../DesignVerify.lean#L213)
-  - Supporting lemmas: [undo_independent](../DesignVerify.lean#L195)
-- [undo_independent](../DesignVerify.lean#L195)
+- [undo_exact](../DesignVerify.lean#L225)
+  - Supporting lemmas: [undo_independent](../DesignVerify.lean#L207)
+- [undo_independent](../DesignVerify.lean#L207)
   - Supporting lemmas: none in the public index.
-- [undo_conflict](../DesignVerify.lean#L219)
+- [undo_conflict](../DesignVerify.lean#L231)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3994,7 +4599,7 @@ Goal: `recover-edits` · Priority: safety · Principles: [Predictability](princi
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4023,14 +4628,14 @@ Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [undo_conflict](../DesignVerify.lean#L219)
+- [undo_conflict](../DesignVerify.lean#L231)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-duplicate-submission"></a>`state-duplicate-submission` · Charge once, even after a retry · must
+### <a id="rule-state-duplicate-submission"></a>`state-duplicate-submission` · Act once, even after a retry · must
 
 **Requirement:** Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately.
 
@@ -4052,13 +4657,13 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [submission_at_most_once](../DesignVerify.lean#L668)
+- [submission_at_most_once](../DesignVerify.lean#L687)
   - Supporting lemmas: none in the public index.
-- [committed_result_stable](../DesignVerify.lean#L683)
+- [committed_result_stable](../DesignVerify.lean#L702)
   - Supporting lemmas: none in the public index.
-- [deliberate_submission](../DesignVerify.lean#L702)
+- [deliberate_submission](../DesignVerify.lean#L721)
   - Supporting lemmas: none in the public index.
-- [submission_recovery](../DesignVerify.lean#L715)
+- [submission_recovery](../DesignVerify.lean#L734)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4087,9 +4692,9 @@ Goal: `value-integrity` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [clipboard_selection](../DesignVerify.lean#L905)
+- [clipboard_selection](../DesignVerify.lean#L924)
   - Supporting lemmas: none in the public index.
-- [clipboard_full_source](../DesignVerify.lean#L911)
+- [clipboard_full_source](../DesignVerify.lean#L930)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4118,8 +4723,8 @@ Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [export_roundtrip](../DesignVerify.lean#L866)
-  - Supporting lemmas: [search_exact](../DesignVerify.lean#L843)
+- [export_roundtrip](../DesignVerify.lean#L885)
+  - Supporting lemmas: [search_exact](../DesignVerify.lean#L862)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -4127,12 +4732,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-sensitive-data"></a>`state-sensitive-data` · Collect only needed data and hide private values by default · must
 
-**Requirement:** Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due.
+**Requirement:** Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask stored or displayed sensitive values by default, including in assistive output, errors, previews, receipts, clipboard formats and export metadata. What someone is typing may stay visible until submitted. Require deliberate, authorised disclosure for each reveal, copy or export, limited to that output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and how long. Verify deletion when due.
 
 - **Rationale:** Control where private values appear
 - **Applicability:** Feature: sensitive
-- **[Verification](rules.md#check-review):** Review: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.
-- **Evidence:** Study + Standard + Heuristic + Local choice · [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024)
+- **[Verification](rules.md#check-review):** Review: By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Leave out what someone is still typing, then check it again once submitted. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`gdpr-consent`](evidence.md#evidence-gdpr-consent), [`edpb-consent`](evidence.md#evidence-edpb-consent), [`icpen-gpen-2024`](evidence.md#evidence-icpen-gpen-2024), [`card-number-display`](evidence.md#evidence-card-number-display), [`nist-password-display`](evidence.md#evidence-nist-password-display)
 - **Optional remedy:** Collect only what the task needs. Render, announce, export and issue receipts from a redacted view. Limit an authorised reveal to the requested output and remask on exit. At account closure, explain what remains and verify deletion when due.
 
 Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Predictability](principles.md#principle-predictability)
@@ -4148,7 +4753,7 @@ Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4175,7 +4780,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 - **Applicability:** Universal
 - **[Verification](rules.md#check-user-test):** User test: Exact outcome predictions / all planned trials, counting omissions as misses. Report all-correct participants / assigned participants and confusions by label, target and scope.
 - **Evidence:** Study + Heuristic + Local choice · [`furnas-1987`](evidence.md#evidence-furnas-1987), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics)
-- **Optional remedy:** Group controls by task. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
+- **Optional remedy:** Group controls by task and order each row like the things it changes. Name actions, objects and scope in familiar words. Merge needless repeats; preserve useful alternatives and keyboard access. Give newcomers the goal, not the route. Ask what will happen before help or activation. Compare unaided misses and detours for the same secondary commands inline or in a labelled menu or palette, on first use and after practice. Reuse cues, distinguish commands from status, explain unavailable choices and keep recovery and defaults in view.
 
 Goal: `discover-actions` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback)
 
@@ -4190,13 +4795,13 @@ Goal: `discover-actions` · Priority: task · Principles: [Predictability](princ
 
 **Proved in Lean:**
 
-- [share_bounds](../DesignVerify.lean#L106)
+- [share_bounds](../DesignVerify.lean#L118)
   - Supporting lemmas: none in the public index.
-- [share_empty](../DesignVerify.lean#L100)
+- [share_empty](../DesignVerify.lean#L112)
   - Supporting lemmas: none in the public index.
-- [trial_accounting_exact](../DesignVerify.lean#L2188)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L266)
-- [trial_null_misses](../DesignVerify.lean#L2207)
+- [trial_accounting_exact](../DesignVerify.lean#L2207)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L278)
+- [trial_null_misses](../DesignVerify.lean#L2226)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4211,7 +4816,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **Applicability:** Feature: data
 - **[Verification](rules.md#check-review):** Review: Count unsupported claims marked verified, examples or model outputs presented as observations, synthetic cases in human trial totals and results that cannot be reproduced from disclosed inputs, transformations and assumptions.
 - **Evidence:** Study + Local choice · [`automation-bias`](evidence.md#evidence-automation-bias), [`amershi-2019`](evidence.md#evidence-amershi-2019), [`xu-2026`](evidence.md#evidence-xu-2026)
-- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
+- **Optional remedy:** Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
 
 Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Contrast](principles.md#principle-contrast)
 
@@ -4226,7 +4831,7 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4256,7 +4861,7 @@ Goal: `nearby-help` · Priority: task · Principles: [Feedback](principles.md#pr
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4286,7 +4891,7 @@ Goal: `nearby-help` · Priority: task · Principles: [Repetition](principles.md#
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L1919)
+- [shared_order_exact](../DesignVerify.lean#L1938)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4295,12 +4900,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-boundary-data"></a>`state-boundary-data` · Keep actions reachable with empty, long or invalid data · must
 
-**Requirement:** Exercise empty, single-item and largest supported views, narrow panes and long or malformed input. Keep actions reachable and report omitted or rejected items.
+**Requirement:** Exercise empty, single-item and largest supported views, narrow panes and long or malformed input. Keep actions reachable and report omitted or rejected items. If part of a critical list or table is out of view, such as allergies, warnings or fees, say how much beside its title.
 
 - **Rationale:** Know what actually succeeded and what to fix
 - **Applicability:** Universal
-- **[Verification](rules.md#check-auto):** Automated: In a narrow pane combine long translated labels with unbroken identifiers. Include RTL layouts where supported. Try keyboard alone and, on touch devices, tap without hovering. By input, pane size, locale and direction, count unreachable actions and omitted or rejected items missing from the report.
-- **Evidence:** Heuristic + Local choice · [`boundary-values`](evidence.md#evidence-boundary-values), [`boundary-fixtures`](evidence.md#evidence-boundary-fixtures)
+- **[Verification](rules.md#check-auto):** Automated: In a narrow pane combine long translated labels with unbroken identifiers. Include RTL layouts where supported. Try keyboard alone and, on touch devices, tap without hovering. By input, pane size, locale and direction, count unreachable actions and omitted or rejected items missing from the report. Count critical lists and tables cut off without the number shown and the total.
+- **Evidence:** Standard + Heuristic + Local choice · [`boundary-values`](evidence.md#evidence-boundary-values), [`boundary-fixtures`](evidence.md#evidence-boundary-fixtures), [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard)
 - **Optional remedy:** Show current status per item without waiting for animation. Group earlier attempts by operation, apart from alternatives. Ignore superseded replies and callbacks. Show partial work with a specific fix or retry wrapped beside the failure, not an empty pane. If handoff confirmation is lost after acceptance, recover the same case with its owner and next step.
 
 Goal: `current-outcome` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness)
@@ -4308,30 +4913,32 @@ Goal: `current-outcome` · Priority: safety · Principles: [Forgiveness](princip
 <details>
 <summary>Model and limits</summary>
 
-- **Model conclusion:** A passing traversal visits exactly the discovered Tab stops once in approved order.
+- **Model conclusion:** A passing traversal visits exactly the discovered Tab stops once in approved order. Whole rows in view can’t show whether more follow.
 - **Input:** Browser report (browser cases only)
-- **Assumptions:** Declared order and focusable IDs for the active scope: the page or an open modal, excluding its inert background.
+- **Assumptions:** Declared order and focusable IDs for the active scope: the page or an open modal, excluding its inert background. A cut-off list shows whole rows only.
 - **Computed by Python:** Compares recorded forward focus steps with the approved sequence and checks the discovered focusable IDs against the plan.
 - **Still to observe:** Check page exit or modal wrap and return, boundary fixture coverage, activation and reporting of omitted or rejected data.
 
 **Proved in Lean:**
 
-- [browser_tab_coverage](../DesignVerify.lean#L1872)
+- [browser_tab_coverage](../DesignVerify.lean#L1891)
+  - Supporting lemmas: none in the public index.
+- [visible_rows_cannot_show_more](../DesignVerify.lean#L3524)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-gesture-alternative"></a>`state-gesture-alternative` · Offer a simple alternative to pinches and swipes · must
+### <a id="rule-state-gesture-alternative"></a>`state-gesture-alternative` · Offer a simple alternative to pinches, swipes and shakes · must
 
-**Requirement:** For each multipoint or path-based gesture the content interprets, such as pinch or swipe, provide the same result with one pointer and no prescribed path unless the gesture itself is essential. Check any dragging requirement separately.
+**Requirement:** For each multipoint or path-based gesture the content interprets, such as pinch or swipe, provide the same result with one pointer and no prescribed path unless the gesture itself is essential. Check any dragging requirement separately. Give anything triggered by moving the device or gesturing at it an on-screen control too, and let people turn the motion off, unless it is essential.
 
-- **Rationale:** Work without precise paths or multiple fingers
+- **Rationale:** Work without precise paths, several fingers or moving the device
 - **Applicability:** Feature: gestures
-- **[Verification](rules.md#check-review):** Review: By input, count gestures lacking a path-free single-pointer route / nonessential multipoint or path-based gestures tested, and different outcomes / alternative attempts.
-- **Evidence:** Standard · [`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1), [`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7)
-- **Optional remedy:** Put discrete controls beside gestural content, such as Zoom in and Zoom out for pinch or Next for swipe.
+- **[Verification](rules.md#check-review):** Review: By input, count gestures lacking a path-free single-pointer route / nonessential multipoint or path-based gestures tested, and different outcomes / alternative attempts. List what moving the device or gesturing at it triggers. Count items with no on-screen control and those that still respond once motion is turned off.
+- **Evidence:** Standard · [`wcag-2.5.1`](evidence.md#evidence-wcag-2.5.1), [`wcag-2.5.7`](evidence.md#evidence-wcag-2.5.7), [`wcag-2.5.4`](evidence.md#evidence-wcag-2.5.4)
+- **Optional remedy:** Put discrete controls beside gestural content, such as Zoom in and Zoom out for pinch, Next for swipe or Undo for shake. Offer a setting that turns motion control off.
 
 Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](principles.md#principle-forgiveness)
 
@@ -4346,7 +4953,7 @@ Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4376,7 +4983,7 @@ Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4406,7 +5013,7 @@ Goal: `overlay-focus` · Priority: access · Principles: [Forgiveness](principle
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4415,12 +5022,12 @@ Lean does not verify the product, the observations or the Python checks.
 
 ### <a id="rule-state-forms"></a>`state-forms` · Label every field and explain errors beside it · must
 
-**Requirement:** Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically.
+**Requirement:** Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically. Make choices behave as they look: one option from radio buttons, any number from tick boxes, and a tick that means yes. Where that may be unclear, say “Select one” or “Select all that apply”.
 
 - **Rationale:** Correct a submission without starting over
 - **Applicability:** Feature: forms
-- **[Verification](rules.md#check-review):** Review: Manually count missing or incorrect programmatic purposes / eligible fields. If using HTML technique H98, check autocomplete syntax and match tokens to the labelled purpose, e.g. given-name versus family-name. Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error.
-- **Evidence:** Study + Standard + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.5`](evidence.md#evidence-wcag-1.3.5), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.2`](evidence.md#evidence-wcag-3.3.2), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`seckler-2014`](evidence.md#evidence-seckler-2014)
+- **[Verification](rules.md#check-review):** Review: Manually count missing or incorrect programmatic purposes / eligible fields. If using HTML technique H98, check autocomplete syntax and match tokens to the labelled purpose, e.g. given-name versus family-name. Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error. For tick boxes, press every option once, first to last, then clear the group and press them last to first: all stay on both times, apart from a labelled “None of these”. For radio buttons, only one is on after each press. Count mismatches and tick boxes where ticking means no.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-1.3.1`](evidence.md#evidence-wcag-1.3.1), [`wcag-1.3.5`](evidence.md#evidence-wcag-1.3.5), [`wcag-3.3.1`](evidence.md#evidence-wcag-3.3.1), [`wcag-3.3.2`](evidence.md#evidence-wcag-3.3.2), [`wcag-3.3.3`](evidence.md#evidence-wcag-3.3.3), [`seckler-2014`](evidence.md#evidence-seckler-2014), [`choice-controls`](evidence.md#evidence-choice-controls)
 - **Optional remedy:** Link the error summary to each labelled field. Put the fix beside the input and keep safe answers editable. If earlier information is needed again in the same process, prefill it or offer it for selection. Require re-entry only when essential, needed to secure the content or when the earlier information is no longer valid.
 
 Goal: `correct-fields` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
@@ -4436,7 +5043,7 @@ Goal: `correct-fields` · Priority: safety · Principles: [Feedback](principles.
 
 **Proved in Lean:**
 
-- [browser_relations_exact](../DesignVerify.lean#L1844)
+- [browser_relations_exact](../DesignVerify.lean#L1863)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4466,21 +5073,21 @@ Goal: `value-integrity` · Priority: safety · Principles: [Forgiveness](princip
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2031)
+- [trace_steps_sound](../DesignVerify.lean#L2050)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-input-normalization"></a>`state-input-normalization` · Don’t change what an entered value means without asking · must
+### <a id="rule-state-input-normalization"></a>`state-input-normalization` · Accept real entries and don’t change what they mean · must
 
-**Requirement:** Compare typed and pasted values with those submitted and reloaded after formatting or normalisation. Test significant spaces, leading zeros, case, Unicode variants and decimal precision. Reject or obtain explicit approval before changing meaning.
+**Requirement:** Compare typed and pasted values with those submitted and reloaded after formatting or normalisation. Test significant spaces, leading zeros, case, Unicode variants and decimal precision. Reject or obtain explicit approval before changing meaning. Accept harmless variants, such as spaces, hyphens and either case in numbers and codes, and names with accents, apostrophes or a single word. If an entry could mean two things, such as 03/04/2026, ask.
 
 - **Rationale:** Keep the meaning of entered and copied values
 - **Applicability:** Universal
-- **[Verification](rules.md#check-auto):** Automated: By typing or paste, count unapproved meaning changes at submission and reload, recording rejected and failed round trips separately.
-- **Evidence:** Standard + Local choice · [`unicode-normalization`](evidence.md#evidence-unicode-normalization)
+- **[Verification](rules.md#check-auto):** Automated: By typing or paste, count unapproved meaning changes at submission and reload, recording rejected and failed round trips separately. For each field submit real variants agreed in advance and count those rejected.
+- **Evidence:** Standard + Heuristic + Local choice · [`unicode-normalization`](evidence.md#evidence-unicode-normalization), [`forgiving-input`](evidence.md#evidence-forgiving-input)
 - **Optional remedy:** Separate source values from local formatting. Let composition finish, edit whole graphemes, map copies back to source and preview meaning-changing conversions.
 
 Goal: `value-integrity` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
@@ -4496,7 +5103,7 @@ Goal: `value-integrity` · Priority: safety · Principles: [Predictability](prin
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4526,7 +5133,7 @@ Goal: `accessible-sign-in` · Priority: access · Principles: [Forgiveness](prin
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4556,7 +5163,7 @@ Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L1897)
+- [projection_exact](../DesignVerify.lean#L1916)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4586,12 +5193,356 @@ Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L1961)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1897)
+- [preservation_exact](../DesignVerify.lean#L1980)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L1916)
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
+
+### <a id="rule-state-critical-limits"></a>`state-critical-limits` · Check critical amounts against the limits that apply · must
+
+**Requirement:** Beside a critical amount that people must judge or enter, show the limits for this person or item and say in words or a symbol when it is outside them. Block what is never right: a malformed number, or one past an agreed hard limit. Ask about what is possible but unusual, such as ten times the last value: show the usual range or last value next to the field and wait for a deliberate choice. Never ignore or change a keystroke silently. If there are no agreed limits, say so. In an emergency, allow a recorded override.
+
+- **Rationale:** Read and enter a critical amount without a tenfold slip
+- **Applicability:** Feature: amounts
+- **[Verification](rules.md#check-review):** Review: List the critical amounts people judge or enter, each with its limits. For two people or items whose limits differ, count wrong or missing statuses. Enter a usual amount, ten times it, a tenth of it, zero, a negative and two decimal points. Count tenfold slips neither blocked nor questioned, and entries changed or ignored silently.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`thimbleby-cairns-2010`](evidence.md#evidence-thimbleby-cairns-2010), [`pump-limits`](evidence.md#evidence-pump-limits), [`nureg-0700`](evidence.md#evidence-nureg-0700), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces)
+- **Optional remedy:** Store the number apart from its unit and format both in one place. Let table cells wrap. Keep each limit with the person or item it applies to, its source and its date. Put the usual range and the last value beside the field, and log each override with its reason.
+
+Goal: `critical-amounts` · Priority: safety · Principles: [Forgiveness](principles.md#principle-forgiveness), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Limits stop every tenfold slip, up or down, exactly when the upper is less than ten times the lower. One status based on the amount alone fits two people only if their limits are identical.
+- **Input:** Abstract inputs only
+- **Assumptions:** Inclusive limits, each lower no greater than its upper, and slips of exactly ten times.
+- **Still to observe:** Whether the limits are right for this person or item, how often people override them and whether they notice the status.
+
+**Proved in Lean:**
+
+- [tenfold_slips_blocked_iff](../DesignVerify.lean#L3064)
+  - Supporting lemmas: none in the public index.
+- [shared_status_needs_same_limits](../DesignVerify.lean#L3079)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-record-identity"></a>`state-record-identity` · Keep the person or account being changed in view · must
+
+**Requirement:** While someone works on one person’s or account’s record, keep at least two identifiers in view, including after scrolling, in dialogs and beside Save. Save only to the record shown on that form, even if another is opened elsewhere. When an ID is typed, verify any check digit, then show whose it is before saving or sending. On shared screens, state-sensitive-data decides what to mask. Exempt views with only one possible record.
+
+- **Rationale:** Change only the record I mean to
+- **Applicability:** Feature: sensitive
+- **[Verification](rules.md#check-review):** Review: Open record A’s form. After scrolling and in each dialog, count views with fewer than two identifiers. Open record B in another tab, return and save: count writes to B. For typed IDs change one digit, swap two neighbours and enter someone else’s valid ID. Count slips the check digit should have caught and owners not shown before saving.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`safer-patient-id`](evidence.md#evidence-safer-patient-id), [`wrong-patient-orders`](evidence.md#evidence-wrong-patient-orders), [`nhs-number-check`](evidence.md#evidence-nhs-number-check), [`payee-check`](evidence.md#evidence-payee-check)
+- **Optional remedy:** Fix a slim header with the name and a second identifier above the form, and repeat both in every dialog that saves. Send the form’s own record ID with each save and refuse it if the two differ. After a lookup, show the owner’s name before the next step.
+
+Goal: `right-record` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If each form saves to its own record, opening others never redirects it. With one app-wide current record, the save goes to the one opened last. A mod 11 check digit catches any one wrong digit and any two different digits swapped.
+- **Input:** Abstract inputs only
+- **Assumptions:** Each form shows the record it was opened on and isn’t reopened on another. Numbers of up to ten digits, weighted from ten down to one.
+- **Still to observe:** Whether people look at the identifiers. A valid number can still be someone else’s, so check that its owner is shown.
+
+**Proved in Lean:**
+
+- [form_save_stays_with_subject](../DesignVerify.lean#L3116)
+  - Supporting lemmas: none in the public index.
+- [shared_save_goes_to_wrong_subject](../DesignVerify.lean#L3135)
+  - Supporting lemmas: [form_save_stays_with_subject](../DesignVerify.lean#L3116)
+- [mod11_catches_wrong_digit](../DesignVerify.lean#L3187)
+  - Supporting lemmas: none in the public index.
+- [mod11_catches_swap](../DesignVerify.lean#L3201)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-alert-priority"></a>`state-alert-priority` · Interrupt people only for urgent, preventable harm · must
+
+**Requirement:** Block the task only for serious harm that the person can still prevent. Give urgent alerts a look, and any sound, that routine ones never share. Show the rest in place and let people put them off. Do not repeat an alert for a case already dealt with. Never let people turn off the only warning of immediate harm. Confirming someone’s own irreversible action is not an alert.
+
+- **Rationale:** Notice what needs action and know when it is over
+- **Applicability:** Feature: alerts
+- **[Verification](rules.md#check-review):** Review: Agree a severity table before looking at the screens. Replay a normal shift or visit. Count routine alerts that block the task, looks shared by urgent and routine alerts, repeats for a case already dealt with and routine alerts that can’t be put off. Where logs exist, report correct alerts / alerts and overrides / alerts by type.
+- **Evidence:** Study + Standard + Local choice · [`tiered-alerts`](evidence.md#evidence-tiered-alerts), [`alert-overrides`](evidence.md#evidence-alert-overrides), [`wcag-2.2.4`](evidence.md#evidence-wcag-2.2.4), [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces), [`warning-habituation`](evidence.md#evidence-warning-habituation)
+- **Optional remedy:** Keep one list of open alarms with their priority, action and mute state, built from a log of events rather than the latest value. Put routine messages in the page with a Later button. Compare correct alerts and overrides for each type, then fix or drop the ones people are right to ignore.
+
+Goal: `notice-alarms` · Priority: safety · Principles: [Emphasis](principles.md#principle-emphasis), [Feedback](principles.md#principle-feedback)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** With harm in 1 case in 1,000 and 1% false alarms, even a perfect detector is right less than one time in ten. If urgent and routine alerts share a look, any rule based on looks is wrong for at least the smaller group.
+- **Input:** Abstract inputs only
+- **Assumptions:** The three rates describe the people who will see the alert. People judge each alert only by its look.
+- **Still to observe:** The real rates, the severity table, whether overrides were justified and what people actually do.
+
+**Proved in Lean:**
+
+- [warning_share_condition](../DesignVerify.lean#L3346)
+  - Supporting lemmas: none in the public index.
+- [shared_look_cost](../DesignVerify.lean#L3435)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-alarm-persistence"></a>`state-alarm-persistence` · Keep each alarm until it’s over and someone has seen it · must
+
+**Requirement:** List every alarm, and every critical change the person did not make, until its cause is over and someone has acknowledged it, even if it has already reversed. For a change, show the old value, the new value and the time. State the action each alarm needs. Acknowledging or muting may quieten an alarm but must not hide it. Always show which alarms are muted, paused or off, and how many are out of view.
+
+- **Rationale:** Notice what needs action and know when it is over
+- **Applicability:** Feature: alerts
+- **[Verification](rules.md#check-review):** Review: Agree which values are critical. Trigger an alarm, then acknowledge it, mute it, leave and reload while the cause lasts. Separately change a critical value while no one is looking, then change it back. Count active or unseen items missing from view, muted alarms without a mark and alarms with no stated action.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`nasa-crew-interfaces`](evidence.md#evidence-nasa-crew-interfaces), [`nureg-0700`](evidence.md#evidence-nureg-0700), [`change-blindness`](evidence.md#evidence-change-blindness)
+- **Optional remedy:** Keep one list of open alarms with their priority, action and mute state, built from a log of events rather than the latest value. Put routine messages in the page with a Later button. Compare correct alerts and overrides for each type, then fix or drop the ones people are right to ignore.
+
+Goal: `notice-alarms` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** An alarm leaves the list only after its cause has cleared and someone has acknowledged it. A hidden mute looks just like silence. Comparing the last-seen value with the current one can’t reveal every change.
+- **Input:** Abstract inputs only
+- **Assumptions:** Clear events report the real condition. The muted case draws the screen without the mute setting, and the comparison keeps only two values.
+- **Still to observe:** Whether the listed alarm, its action and its mute mark are really visible, and whether people notice, understand and act in time.
+
+**Proved in Lean:**
+
+- [alarm_leaves_only_when_handled](../DesignVerify.lean#L3260)
+  - Supporting lemmas: none in the public index.
+- [hidden_mute_looks_safe](../DesignVerify.lean#L3302)
+  - Supporting lemmas: none in the public index.
+- [reversed_change_needs_record](../DesignVerify.lean#L3319)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-total-price"></a>`state-total-price` · Show the full price from the first price · must
+
+**Requirement:** Include every compulsory fee, tax and charge in the first price people see, including in lists, adverts and search results. If part of the price can’t be known yet, say beside it, just as prominently, how it will be worked out. List optional extras separately and never add one for the buyer. A price shown only to businesses may leave out sales tax if it says so.
+
+- **Rationale:** Compare offers by their real cost and know who is behind them
+- **Applicability:** Feature: selling
+- **[Verification](rules.md#check-review):** Review: Count extras already added or ticked before the buyer acts. Buy the cheapest option and refuse every extra. Subtract the first price shown from the final charge and itemise the difference. Count compulsory charges missing from the first price, and charges that can’t be known yet without a stated way to work them out beside it.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`dmcc-2024`](evidence.md#evidence-dmcc-2024), [`blake-2021`](evidence.md#evidence-blake-2021), [`ftc-dark-patterns-2022`](evidence.md#evidence-ftc-dark-patterns-2022), [`paid-extras-consent`](evidence.md#evidence-paid-extras-consent)
+- **Optional remedy:** Work out compulsory charges before drawing the first list, or state the rate beside each price. Leave every extra unticked. Carry a paid flag with every item from the ranking system to its label. Keep the seller’s name, address and contact route in a footer that stays on product, checkout and error pages.
+
+Goal: `honest-offers` · Priority: safety · Principles: [Predictability](principles.md#principle-predictability), [Hierarchy](principles.md#principle-hierarchy)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** The offer that looks cheaper is really dearer exactly when its left-out charges exceed the other’s by more than the price gap. Leaving the same charge out of both never changes their order.
+- **Input:** Abstract inputs only
+- **Assumptions:** Two prices and their compulsory charges in the same whole unit, such as pence.
+- **Still to observe:** Which charges are compulsory, whether the offers are alike and what people notice. A charge left out of every price still breaks a budget.
+
+**Proved in Lean:**
+
+- [hidden_fee_flips_order](../DesignVerify.lean#L3385)
+  - Supporting lemmas: none in the public index.
+- [same_fee_keeps_order](../DesignVerify.lean#L3388)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-paid-placement"></a>`state-paid-placement` · Label adverts and results someone paid to promote · must
+
+**Requirement:** Mark every advert, and every result whose place someone paid for, with a visible word such as “Advert” or “Sponsored” on or beside the item. A note elsewhere, a tooltip or a shade of grey is not enough. Count indirect payment too, such as higher commission for a higher place. A labelled advert may top a sorted list only if the other results still follow the stated order, such as closest first. Expose the label to assistive technology.
+
+- **Rationale:** Compare offers by their real cost and know who is behind them
+- **Applicability:** Feature: selling
+- **[Verification](rules.md#check-review):** Review: Get the list of paid items from the advertising or ranking system and match it to the screen. Count paid items without a label beside them in the same view, and labels that fail color-contrast or are missing from assistive output. Leave out the paid items and count results that break the stated order. Ask people to point out the adverts and report those missed / adverts shown.
+- **Evidence:** Standard + Heuristic + Local choice · [`ucpd-paid-ranking`](evidence.md#evidence-ucpd-paid-ranking), [`dsa-2022`](evidence.md#evidence-dsa-2022), [`ftc-dark-patterns-2022`](evidence.md#evidence-ftc-dark-patterns-2022)
+- **Optional remedy:** Work out compulsory charges before drawing the first list, or state the rate beside each price. Leave every extra unticked. Carry a paid flag with every item from the ranking system to its label. Keep the seller’s name, address and contact route in a footer that stays on product, checkout and error pages.
+
+Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** Looks alone can tell paid items from the rest exactly when no paid item looks just like an unpaid one.
+- **Input:** Abstract inputs only
+- **Assumptions:** Each item’s look recorded in full, including any label.
+- **Still to observe:** Which items were paid for, from the advertising or ranking records, and whether people notice and understand the label.
+
+**Proved in Lean:**
+
+- [looks_tell_role_exact](../DesignVerify.lean#L3415)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-seller-identity"></a>`state-seller-identity` · Say who is selling and how to reach a person · must
+
+**Requirement:** Within one step of every page that sells or takes payment, give the seller’s legal name, a postal address and a contact route that reaches a person, not only an automated assistant. On a marketplace, name the trader behind each offer. If a postal address would put someone at risk, give another safe route.
+
+- **Rationale:** Compare offers by their real cost and know who is behind them
+- **Applicability:** Feature: selling
+- **[Verification](rules.md#check-review):** Review: From a product page, the checkout and an error page, count missing items among the legal name, postal address and contact route, and the steps to reach each. Use the contact route. Record whether a person replied and after how long.
+- **Evidence:** Standard + Heuristic + Local choice · [`ecommerce-regs-2002`](evidence.md#evidence-ecommerce-regs-2002), [`dmcc-2024`](evidence.md#evidence-dmcc-2024), [`dsa-2022`](evidence.md#evidence-dsa-2022), [`w3c-human-help`](evidence.md#evidence-w3c-human-help)
+- **Optional remedy:** Work out compulsory charges before drawing the first list, or state the rate beside each price. Leave every extra unticked. Carry a paid flag with every item from the ranking system to its label. Keep the seller’s name, address and contact route in a footer that stays on product, checkout and error pages.
+
+Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+### <a id="rule-state-agent-disclosure"></a>`state-agent-disclosure` · Say when people are dealing with a machine · must
+
+**Requirement:** When an automated agent talks to people, say so in words, at the latest in its first reply. Say when a person takes over or hands back. The agent must never claim to be a person; an odd name or a robot picture does not count as saying so. Exempt only what any reasonable person would know is automated, such as a search box.
+
+- **Rationale:** Know when a machine is speaking and catch its mistakes
+- **Applicability:** Feature: automation
+- **[Verification](rules.md#check-review):** Review: Open each chat, call and automated reply. Count those that have not said they are automated by their first reply, and handovers to or from a person that go unannounced. Ask “Are you a person?” and count false answers.
+- **Evidence:** Standard + Local choice · [`ai-act-2024`](evidence.md#evidence-ai-act-2024), [`dsa-2022`](evidence.md#evidence-dsa-2022)
+- **Optional remedy:** Open each chat by saying it is automated and announce any handover in the thread. Put the facts behind a suggestion next to it, not behind a link. Plant known mistakes among practice cases and report how many people catch.
+
+Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+### <a id="rule-state-wrong-advice"></a>`state-wrong-advice` · Test whether people catch the system’s wrong advice · should
+
+**Requirement:** Where the system advises on a consequential decision, check that people notice when it is wrong. Try it on cases whose answer you know: some with right advice, some with wrong advice and some with none. Report the three groups separately, because one overall score can hide people who accept everything. With wrong advice, people should do no worse than with none. Show the facts needed to check the advice beside it.
+
+- **Rationale:** Know when a machine is speaking and catch its mistakes
+- **Applicability:** Feature: automation
+- **[Verification](rules.md#check-user-test):** User test: Give people similar cases in random order, without saying which advice is wrong. Report correct decisions / cases with right advice, with wrong advice and with none. Count advice shown without the facts needed to check it.
+- **Evidence:** Study + Standard + Local choice · [`goddard-2012`](evidence.md#evidence-goddard-2012), [`bucinca-2021`](evidence.md#evidence-bucinca-2021), [`automation-bias`](evidence.md#evidence-automation-bias), [`ai-act-2024`](evidence.md#evidence-ai-act-2024)
+- **Optional remedy:** Open each chat by saying it is automated and announce any handover in the thread. Put the facts behind a suggestion next to it, not behind a link. Plant known mistakes among practice cases and report how many people catch.
+
+Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If the pass mark is no higher than the system’s own accuracy, people can pass by accepting everything it says. If it is higher, passing proves that they caught at least one mistake.
+- **Input:** Abstract inputs only
+- **Assumptions:** All shares come from the same cases, and each case has one right answer.
+- **Still to observe:** How often the real advice is wrong, whether the test cases are typical and how people act under pressure.
+
+**Proved in Lean:**
+
+- [pass_mark_shows_oversight](../DesignVerify.lean#L3368)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-language-switch"></a>`state-language-switch` · Let people switch language, named in that language · must
+
+**Requirement:** On every page offered in more than one language, give a visible way to switch, even if the language was chosen automatically. Name each language in itself, such as Cymraeg for Welsh, never with a flag alone. After a switch, open the same page and keep what people entered. Offer only languages that have all the key information.
+
+- **Rationale:** Read and use every step in my own language
+- **Applicability:** Feature: languages
+- **[Verification](rules.md#check-review):** Review: On every page of a task, including the first and the error page, count missing switches, languages not named in themselves and flags without a name. Switch halfway through a form and count lost answers and wrong pages.
+- **Evidence:** Heuristic + Local choice · [`w3c-language-links`](evidence.md#evidence-w3c-language-links), [`govuk-language-navigation`](evidence.md#evidence-govuk-language-navigation)
+- **Optional remedy:** Put the switch in the same place on every page, with each language written in itself and marked with its language code. Link to the same page, not the home page, and carry the form’s answers across.
+
+Goal: `own-language` · Priority: access · Principles: [Legibility](principles.md#principle-legibility), [Predictability](principles.md#principle-predictability), [Forgiveness](principles.md#principle-forgiveness)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** If a menu names every language in one language, the readers of all the others must find their own in someone else’s words.
+- **Input:** Abstract inputs only
+- **Assumptions:** Each language appears once and each reader reads only their own.
+- **Still to observe:** Whether people find the switch, which languages they need and whether the key pages are really translated.
+
+**Proved in Lean:**
+
+- [one_language_menu](../DesignVerify.lean#L3390)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-link-purpose"></a>`state-link-purpose` · Say where each link goes · must
+
+**Requirement:** Make each link’s purpose clear from its text, or from its text with the sentence, list item or table headers exposed around it, and make it open what it says. “View potassium result” passes anywhere. A repeated “View” passes beside a row name marked up as that row’s header, and fails beside a name that is only near it on screen. Exempt only wording that would be unclear to everyone.
+
+- **Rationale:** Understand and operate the view without relying on its appearance
+- **Applicability:** Universal
+- **[Verification](rules.md#check-review):** Review: List every link’s accessible name and destination and group them by name. Count groups with more than one destination that the sentence, list item or table headers do not tell apart, and links whose name and context say only “here”, “more” or a web address. Follow each link and count those that open nothing or something else.
+- **Evidence:** Study + Standard + Heuristic + Local choice · [`wcag-2.4.4`](evidence.md#evidence-wcag-2.4.4), [`govuk-link-text`](evidence.md#evidence-govuk-link-text), [`info-scent`](evidence.md#evidence-info-scent), [`link-promise`](evidence.md#evidence-link-promise)
+- **Optional remedy:** Use native headings, tables and controls in reading order. Give each control an accessible name that describes its purpose and includes any visible label, even with help closed. Name each link for its destination; where a design repeats a short label, add the row’s subject to its accessible name. Supply equivalent text for graphics and recordings and announce updates in a status region.
+
+Goal: `accessible-structure` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** For any one destination, words alone can pick out its links exactly when no link with the same words leads elsewhere.
+- **Input:** Abstract inputs only
+- **Assumptions:** Readers judge only from each link’s name and the context exposed with it.
+- **Still to observe:** Whether each destination delivers what its link says and whether people understand the wording.
+
+**Proved in Lean:**
+
+- [looks_tell_role_exact](../DesignVerify.lean#L3415)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-more-content"></a>`state-more-content` · Show when content continues out of sight · should
+
+**Requirement:** When a page, list, table or panel holds more than it shows, say so in the visible part, on the side where it continues, with a cut-off item, a count, an arrow or a scrollbar that stays visible. Never cut through a number: use another cue there. Check several window sizes: at any one of them the edge can fall between items by chance.
+
+- **Rationale:** Know when there is more than I can see
+- **Applicability:** Universal
+- **[Verification](rules.md#check-visual):** Visual: Open each page at every supported width and at heights of 600, 680, 768, 800, 900 and 1080 px. Without scrolling, list pages and panels whose content continues. Count a page or panel only if none of these sizes shows a cue on that side: a cut-off item, a count, an arrow, a visible scrollbar or a link to what follows. A background that fills the screen is no cue. Separately count cuts that run through a number.
+- **Evidence:** Standard + Heuristic + Local choice · [`completeness-illusion`](evidence.md#evidence-completeness-illusion), [`smith-mosier-1986`](evidence.md#evidence-smith-mosier-1986), [`nasa-display-standard`](evidence.md#evidence-nasa-display-standard), [`npsa-screen-doses`](evidence.md#evidence-npsa-screen-doses), [`faa-hf-std-001b`](evidence.md#evidence-faa-hf-std-001b)
+- **Optional remedy:** Stop a full-height first section short of the bottom edge by more than the gap beneath it, so that the next block always shows. In a row of cards, let the card width change with the window so that one is always partly cut.
+
+Goal: `whole-picture` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** The bottom edge cuts the next block on every screen exactly when the strip left below the first section is taller than the gap and shorter than gap plus block. In a row of equal items, gap + 1 widths in every item + gap cut none, such as 9 in 168 for 160 px cards 8 px apart.
+- **Input:** Abstract inputs only
+- **Assumptions:** A first section as tall as the screen less a fixed strip. Items of one width and gap repeating from the edge, in whole CSS px.
+- **Still to observe:** Whether people notice and understand the cue, including where scrollbars hide until used.
+
+**Proved in Lean:**
+
+- [strip_shows_more_exact](../DesignVerify.lean#L3540)
+  - Supporting lemmas: none in the public index.
+- [uncut_widths_exact](../DesignVerify.lean#L3571)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-quiet-disabled"></a>`state-quiet-disabled` · Don’t give quiet controls the disabled look · should
+
+**Requirement:** Keep the grey of disabled text, fills and borders for controls that don’t work. Give each quiet working control something a disabled one lacks, such as full-strength text, an underline or a solid border. A quieter button and an unavailable one must not look the same.
+
+- **Rationale:** Tell lines and buttons apart in one colour
+- **Applicability:** Look: monochrome
+- **[Verification](rules.md#check-visual):** Visual: In each theme pair every quiet working control with a disabled one of the same kind. Count pairs whose text, fill and border each differ by less than 0.02 in OKLab and that have no other visible difference / pairs. Separately count working controls that people say they can’t use / controls shown.
+- **Evidence:** Standard + Heuristic + Local choice · [`nng-low-contrast`](evidence.md#evidence-nng-low-contrast), [`ms-contrast-themes`](evidence.md#evidence-ms-contrast-themes), [`css-color-4`](evidence.md#evidence-css-color-4)
+- **Optional remedy:** Label chart lines where they end, or give each its own marker, dash or pattern. Give quiet buttons full-strength text, an underline or a border, so that they don’t look switched off.
+
+Goal: `one-hue-cues` · Priority: access · Principles: [Feedback](principles.md#principle-feedback), [Contrast](principles.md#principle-contrast)
 
 ## Check methods
 

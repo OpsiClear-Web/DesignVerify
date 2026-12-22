@@ -1,7 +1,3 @@
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["pyyaml>=6", "fonttools==4.61.1"]
-# ///
 """Exercise the gate with an isolated, synthetic catalog and temporary evidence."""
 import json
 import unittest
@@ -1267,7 +1263,3 @@ class ReleaseTests(unittest.TestCase):
         self.args.baseline = None
         with self.assertRaisesRegex(ValueError, "baseline"):
             self.decide()
-
-
-if __name__ == "__main__":
-    unittest.main()

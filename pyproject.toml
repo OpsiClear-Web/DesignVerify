@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "designverify"
-version = "0.1.0"
-description = "Explore interface design rules, compose static pages and inspect them in Chrome."
+version = "1.0.0"
+description = "Zero-trust audits for interface design: measure a page, track evidence for every rule, and see what is still unverified."
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.10"
-dependencies = ["PyYAML>=6", "playwright==1.56.0"]
+dependencies = ["PyYAML==6.0.5", "playwright==1.56.0"]
 
 [project.scripts]
 designverify = "designverify:main"
@@ -22,13 +22,11 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 designverify = [
-    "index.html", "demos.html", "*.css", "views/*.html", "views/*.css", "views/*.js",
+    "index.html", "audit.html", "*.css", "views/*.html",
     "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
-    "examples/language/*.js", "examples/language/*.css",
-    "README.md", "LICENSE", "docs/*.md", "views/*.md",
     "graph/*.yaml", "profiles/default.yaml", "DesignVerify.lean",
-    "tools/*.py", "tools/pagecheck.js", "tools/blueprint.js", "tools/verification/*.py",
+    "tools/*.py", "tools/*.js", "tools/verification/*.py",
 ]
 
 [tool.setuptools.exclude-package-data]

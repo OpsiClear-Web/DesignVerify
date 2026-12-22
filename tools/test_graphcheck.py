@@ -430,7 +430,3 @@ class GraphTests(unittest.TestCase):
             self.replay(graph, (step, after, dict(routes={})))
         with self.assertRaisesRegex(ValueError, "unexpected node"):
             self.replay(graph, (step, graph, dict(routes=dict(ab=tangent))))
-
-
-if __name__ == "__main__":
-    unittest.main()

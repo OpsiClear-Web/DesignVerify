@@ -9,7 +9,7 @@
   function updateLinks(root) {
     for (const link of root.querySelectorAll('a[data-return]')) {
       link.setAttribute('href', `../views/examples.html#${from}`);
-      link.textContent = 'Back to lesson';
+      link.textContent = 'Back to the example';
     }
     for (const link of root.querySelectorAll('a[data-practice]')) {
       const [page, fragment] = link.getAttribute('href').split('#');

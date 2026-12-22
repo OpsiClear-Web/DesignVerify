@@ -98,7 +98,7 @@
         <div><strong>Linen towels</strong><div class="ui-sub">Parcel 1 · Tue 9 Jun</div></div>
       </div>
       <div class="ui-line">
-        <svg aria-hidden="true" width="46" height="46" viewBox="0 0 60 60"><rect width="60" height="60" rx="8" fill="#f8eee1"/><ellipse cx="32" cy="50" rx="16" ry="3" fill="#d9c3a2"/><path fill="#396862" d="M23 9H37L36 19C36 24 49 24 48 36Q46 50 30 50T12 36C11 24 24 24 19Z"/><path fill="#83a393" d="M23 9H30V50Q14 50 12 36C11 24 24 24 24 19Z"/><path stroke="#ffe3b2" stroke-width="3" d="M13 32H47M13 38H47"/></svg>
+        <svg aria-hidden="true" width="46" height="46" viewBox="0 0 60 60"><rect width="60" height="60" rx="8" fill="#f8eee1"/><ellipse cx="32" cy="50" rx="16" ry="3" fill="#d9c3a2"/><path fill="#396862" d="M23 9H37L36 19C36 24 49 24 48 36Q46 50 30 50T12 36C11 24 24 24 24 19Z"/><path fill="#83a393" d="M23 9H30V50Q14 50 12 36C11 24 24 24 24 19Z"/><path stroke="#ffe3b2" stroke-width="3" d="M13 32H47M13 38H47"/></svg>
         <div><strong>Bud vase</strong><div class="ui-sub">Parcel 2 · Wed 10 Jun</div></div>
       </div>
       <div class="ui-panel ui-stack" style="gap:12px">

@@ -56,6 +56,24 @@ class DesignCommandTests(unittest.TestCase):
             self.assertEqual(finding["remedy"], owner["remedy"])
         self.assertNotEqual(findings["color-contrast"]["remedy"], findings["state-target-size"]["remedy"])
 
+    def test_high_caption_is_reviewed_even_when_target_and_contrast_are_adequate(self):
+        layout = self.root / "toolbar.json"
+        button = dict(id="compare", x=50, y=100, w=120, h=40, interactive=True, text_px=16,
+                      foreground="#000000", background=["#ffffff"],
+                      label_bounds=dict(x=80, y=103, w=60, h=14))
+        layout.write_text(json.dumps({"items": [button]}), encoding="utf-8")
+        report = json.loads(self.command("--layout", layout, "--json"))["layout"]
+        issue, = report["findings"]
+        self.assertEqual((issue["rule"], issue["item"], issue["status"]), ("type-optical-centre", "compare", "review"))
+        self.assertEqual((issue["offset_px"], issue["top_gap_px"], issue["bottom_gap_px"]), (10, 3, 23))
+        self.assertIn("compare [review type-optical-centre]", self.command("--layout", layout))
+        button["label_bounds"]["y"] = 113
+        layout.write_text(json.dumps({"items": [button]}), encoding="utf-8")
+        report = json.loads(self.command("--layout", layout, "--json"))["layout"]
+        self.assertEqual(report["findings"], [])
+        row, = (m for m in report["metrics"] if m["rule"] == "type-optical-centre")
+        self.assertEqual((row["grade"], row["offset_px"], row["status"]), ("heuristic", 0, "within"))
+
     def test_layout_separates_failed_operations_and_gives_specific_retries(self):
         layout = build.ROOT / "examples" / "messy.json"
         report = json.loads(self.command("--layout", layout, "--json"))["layout"]
@@ -208,6 +226,8 @@ class DesignCommandTests(unittest.TestCase):
             ("type-role-count", "style:utility", "outside"),
             ("type-card-tiers", "style:utility", "outside"),
             ("color-accent-budget", "style:utility", "outside"),
+            ("color-dark-paint", "look:dark", "active"),
+            ("color-glass-backdrops", "look:glass", "outside"),
         ):
             with self.subTest(rule=rid):
                 rule = data["rules"][rid]
@@ -222,7 +242,7 @@ class DesignCommandTests(unittest.TestCase):
         keyboard = owners[data["rules"]["space-soft-keyboard"]["decision"]]
         self.assertEqual(text.count(keyboard["remedy"]), 1)
         brief = self.command()
-        self.assertIn("style: editorial", brief)
+        self.assertIn("style: editorial | look: dark", brief)
         self.assertIn("soft keyboard", brief)
         self.assertIn("must (required)", brief)
         self.assertIn("should (recommended)", brief)
@@ -593,7 +613,3 @@ class DesignCommandTests(unittest.TestCase):
                 self.assertIn("Input error", self.command(*flags, status=2))
         self.context.write_text("context: {}\ncontext: {}", encoding="utf-8")
         self.assertIn("duplicate", self.command(status=2))
-
-
-if __name__ == "__main__":
-    unittest.main()

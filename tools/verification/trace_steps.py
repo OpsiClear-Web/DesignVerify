@@ -7,13 +7,16 @@ from .scopecheck import record, require
 
 
 # Only fixed count limits constrain the approved interval. Prose line length
-# depends on the available space, unlike a default one-line pill.
+# depends on the available space, unlike a default one-line pill. A flat design
+# allows no drawn depth; a dense one sets a floor, not a ceiling.
 COUNT_BOUNDS = {
     "type-card-tiers": (0, LIMITS["card_tiers"]),
     "type-measure": (0, None),
     "type-pill-labels": (1, 1),
     "color-accent-budget": (0, LIMITS["accent_limit"]),
     "shape-single-divider": (0, 1),
+    "depth-flat-claim": (0, 0),
+    "space-dense-claim": (LIMITS["dense_things"], None),
 }
 UNSIGNED_RANGES = {"type-tabular-numerals", "shape-radius-stroke"}
 

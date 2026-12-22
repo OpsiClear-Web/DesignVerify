@@ -87,6 +87,25 @@
       <div class="ui-box ui-stack"><span>After typing ‘stairs’</span><b>Note: Meet up</b></div>
     </div>
   risk: "Moving focus announces a button instead of explaining the lost hold. The remaining keystrokes no longer reach the note."
+  variants:
+    - key: undo-stays
+      title: "Keep the message until someone deals with it"
+      lead: "A clerk cancels the wrong visit. The phone rings before they notice, and the call takes two minutes."
+      do: |-
+        <div class="sample ui">
+          <b class="ui-title">Visits · 18 June</b>
+          <div class="ui-stack"><span class="ui-label">10:02</span><div class="ui-panel ui-stack"><b>Mira Bell’s 14:30 visit cancelled</b><div class="ui-line"><span class="ui-secondary">Undo</span><span class="ui-secondary">Dismiss</span></div></div></div>
+          <div class="ui-stack"><span class="ui-label">10:04 · After the call</span><div class="ui-panel ui-stack"><b>Mira Bell’s 14:30 visit cancelled</b><div class="ui-line"><span class="ui-secondary">Undo</span><span class="ui-secondary">Dismiss</span></div></div></div>
+          <div class="ui-box ui-stack"><span>After Undo</span><b>14:30 · Mira Bell · Booked</b></div>
+        </div>
+      why: "The message is still there after the call, so the clerk can put the visit back."
+      avoid: |-
+        <div class="sample ui">
+          <b class="ui-title">Visits · 18 June</b>
+          <div class="ui-stack"><span class="ui-label">10:02</span><div class="ui-panel ui-stack"><b>Mira Bell’s 14:30 visit cancelled</b><div class="ui-line"><span class="ui-secondary">Undo</span></div></div></div>
+          <div class="ui-stack"><span class="ui-label">10:04 · After the call</span><div class="ui-box ui-stack"><b class="ui-bad">14:30 · Open</b><span>No message and no Undo</span></div></div>
+        </div>
+      risk: "The message went after five seconds. It was the only place to undo the change or see whose visit had gone."
 
 - id: state-focus-visible
   title: "Find the focus ring on a white file list"
@@ -187,6 +206,32 @@
       <div class="ui-panel ui-stack"><span>After either route</span><b>R-26 · Assigned to you</b><span>R-27 · Unassigned</span></div>
     </div>
   risk: "Accept sounds like a decision about the referral. Start review sounds like opening it. Neither predicts that the clerk becomes its owner."
+  variants:
+    - key: lookalike-medicines
+      title: "Say what each lookalike medicine is for"
+      lead: "A doctor types “hydr” to order hydralazine for Jo Lake’s high blood pressure. Two medicines come up."
+      do: |-
+        <div class="sample ui">
+          <b class="ui-title">New order · Jo Lake</b>
+          <div class="ui-stack"><b>Medicine</b><span class="ui-field ui-focus">hydr<span style="border-left:2px solid currentColor"></span></span></div>
+          <div class="ui-box ui-list">
+            <div class="ui-row"><div class="ui-stack"><b>Hydralazine 25 mg</b><span>For high blood pressure</span></div><span class="ui-secondary">Choose</span></div>
+            <div class="ui-row"><div class="ui-stack"><b>Hydroxyzine 25 mg</b><span>For itching</span></div><span class="ui-secondary">Choose</span></div>
+          </div>
+          <div class="ui-panel ui-stack"><span class="ui-label">Ordered</span><b>Hydralazine 25 mg</b><span>For high blood pressure</span></div>
+        </div>
+      why: "The use beside each name tells the two apart, in the list and again in the order."
+      avoid: |-
+        <div class="sample ui">
+          <b class="ui-title">New order · Jo Lake</b>
+          <div class="ui-stack"><b>Medicine</b><span class="ui-field ui-focus">hydr<span style="border-left:2px solid currentColor"></span></span></div>
+          <div class="ui-box ui-list">
+            <div class="ui-row"><div class="ui-stack"><b>Hydralazine 25 mg</b></div><span class="ui-secondary">Choose</span></div>
+            <div class="ui-row"><div class="ui-stack"><b>Hydroxyzine 25 mg</b></div><span class="ui-secondary">Choose</span></div>
+          </div>
+          <div class="ui-panel ui-stack"><span class="ui-label">Ordered</span><b class="ui-bad">Hydroxyzine 25 mg</b></div>
+        </div>
+      risk: "Both names start with “hydr” and end with “zine”, and the strength is the same. The doctor picks the one for itching and nothing shows the slip."
 
 - id: state-orientation
   title: "Return to the same page of incoming mail"

@@ -281,3 +281,29 @@
       </div>
     </div>
   risk: "Filtering shrinks the scale to ±1 dB, so the same vocal boost suddenly looks twice as large."
+  variants:
+    - key: spectrogram-lightness
+      title: "Make louder always look lighter"
+      lead: "An engineer wants to soften the loudest moment of a cymbal hit. When is it?"
+      do: |-
+        <div class="sample ui">
+          <div class="ui-row"><b class="ui-title">Cymbal hit</b><span class="ui-sub">Spectrogram</span></div>
+          <svg class="ui-plot" viewBox="0 0 280 118" role="img" aria-label="The lightest block is at 3 seconds, the loudest moment. The blocks at 6 seconds are a middle purple.">
+            <path fill="#42257d" d="M40 0h30v24h-30ZM70 0h30v24h-30ZM130 0h30v24h-30ZM160 0h30v24h-30ZM220 0h30v24h-30ZM250 0h30v24h-30ZM40 24h30v24h-30ZM160 24h30v24h-30ZM250 24h30v24h-30ZM40 48h30v24h-30ZM250 48h30v24h-30ZM40 72h30v24h-30ZM160 72h30v24h-30ZM250 72h30v24h-30Z"/><path fill="#7447b5" d="M100 0h30v24h-30ZM190 0h30v24h-30ZM70 24h30v24h-30ZM130 24h30v24h-30ZM220 24h30v24h-30ZM70 48h30v24h-30ZM160 48h30v24h-30ZM220 48h30v24h-30ZM70 72h30v24h-30ZM130 72h30v24h-30ZM220 72h30v24h-30Z"/><path fill="#a97fd6" d="M190 24h30v24h-30ZM190 48h30v24h-30ZM190 72h30v24h-30Z"/><path fill="#d9c2f0" d="M100 24h30v24h-30ZM130 48h30v24h-30ZM100 72h30v24h-30Z"/><path fill="#fdfaff" d="M100 48h30v24h-30Z"/>
+            <g fill="var(--ink)" font-size="15"><text x="0" y="17">High</text><text x="0" y="89">Low</text><g text-anchor="middle"><text x="115" y="114">3 s</text><text x="205" y="114">6 s</text></g></g>
+          </svg>
+          <div class="ui-line" style="flex-wrap:nowrap"><span>−60&nbsp;dB</span><div style="flex:1;height:16px;border:1px solid var(--control-edge);background:linear-gradient(to right,#1b1035,#42257d,#7447b5,#a97fd6,#d9c2f0,#fdfaff)"></div><span>0&nbsp;dB</span></div>
+          <div class="ui-panel ui-row"><span>Engineer’s answer</span><b>3 s</b></div>
+        </div>
+      why: "Each step up in level is lighter than the last. The loudest block, at 3 s, is also the lightest."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-row"><b class="ui-title">Cymbal hit</b><span class="ui-sub">Spectrogram</span></div>
+          <svg class="ui-plot" viewBox="0 0 280 118" role="img" aria-label="The loudest block, at 3 seconds, is dark red. The middling blocks at 6 seconds are bright yellow.">
+            <path fill="#0066ff" d="M40 0h30v24h-30ZM70 0h30v24h-30ZM130 0h30v24h-30ZM160 0h30v24h-30ZM220 0h30v24h-30ZM250 0h30v24h-30ZM40 24h30v24h-30ZM160 24h30v24h-30ZM250 24h30v24h-30ZM40 48h30v24h-30ZM250 48h30v24h-30ZM40 72h30v24h-30ZM160 72h30v24h-30ZM250 72h30v24h-30Z"/><path fill="#00d9c0" d="M100 0h30v24h-30ZM190 0h30v24h-30ZM70 24h30v24h-30ZM130 24h30v24h-30ZM220 24h30v24h-30ZM70 48h30v24h-30ZM160 48h30v24h-30ZM220 48h30v24h-30ZM70 72h30v24h-30ZM130 72h30v24h-30ZM220 72h30v24h-30Z"/><path fill="#ffee00" d="M190 24h30v24h-30ZM190 48h30v24h-30ZM190 72h30v24h-30Z"/><path fill="#ff5a00" d="M100 24h30v24h-30ZM130 48h30v24h-30ZM100 72h30v24h-30Z"/><path fill="#7a0000" d="M100 48h30v24h-30Z"/>
+            <g fill="var(--ink)" font-size="15"><text x="0" y="17">High</text><text x="0" y="89">Low</text><g text-anchor="middle"><text x="115" y="114">3 s</text><text x="205" y="114">6 s</text></g></g>
+          </svg>
+          <div class="ui-line" style="flex-wrap:nowrap"><span>−60&nbsp;dB</span><div style="flex:1;height:16px;border:1px solid var(--control-edge);background:linear-gradient(to right,#00006b,#0066ff,#00d9c0,#ffee00,#ff5a00,#7a0000)"></div><span>0&nbsp;dB</span></div>
+          <div class="ui-panel ui-row"><span>Engineer’s answer</span><b class="ui-bad">6 s</b></div>
+        </div>
+      risk: "Yellow marks a middling level but looks brightest, so the eye goes to 6 s. The loudest block, at 3 s, is dark red."

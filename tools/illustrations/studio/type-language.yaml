@@ -79,12 +79,12 @@
     <div class="sample ui">
       <div class="ui-row"><b>Room mics</b><span class="ui-tag">Stereo pair</span></div>
       <div class="ui-stack" style="gap:var(--sm)">
-        <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Room left</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Concert hall · Take 7</span></div>
-        <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Room right</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Concert hall · Take 7</span></div>
+        <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Room left</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Take 7 · Concert hall</span></div>
+        <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Room right</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Take 7 · Concert hall</span></div>
       </div>
-      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Room right · Concert hall · Take 7</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Room right · Take 7 · Concert hall</b></div>
     </div>
-  why: "The strip keeps the microphone side visible, and the full title reveals the venue and take."
+  why: "The strip keeps the microphone side and take number visible. If space runs out, only the venue shortens, and the full title reveals it."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Room mics</b><span class="ui-tag">Stereo pair</span></div>

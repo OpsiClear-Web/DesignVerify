@@ -251,7 +251,7 @@
           <tr><th scope="row">Park</th><td class="ui-num">6</td><td>Shelf only</td></tr>
         </tbody>
       </table>
-      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">14–18 mugs</b><span>Excludes Oak and Park’s store room</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Partial estimate</span><b class="ui-value">14–18 mugs</b><span>Excludes Oak and Park’s store room</span><span>Range: lowest to highest likely count</span></div>
     </div>
   why: "Hill is empty, Oak is unknown, and the subtotal carries both Quay’s range and the gaps in coverage."
   avoid: |-
@@ -311,6 +311,24 @@
       <div class="ui-stack"><span class="ui-label">Billing check · 2 June</span><b class="ui-bad">Pass active · $5 charged on 1 June</b></div>
     </div>
   risk: "Decline is less prominent than Add pass. Even for someone who meant to subscribe, Cancel subscription only pauses the pass until the day it bills again."
+  variants:
+    - key: countdown
+      title: "Count down only to a real end"
+      lead: "A shopper likes a lamp on offer, but wants to measure the shelf before buying."
+      do: |-
+        <div class="sample ui">
+          <b class="ui-title">Arc lamp</b>
+          <div class="ui-stack"><span class="ui-label">Saturday 13 June</span><div class="ui-box ui-line" style="flex-wrap:nowrap"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">$54</b><span>Offer ends Sunday 14 June. Then $68.</span></div></div></div>
+          <div class="ui-stack"><span class="ui-label">Opened again on Monday</span><div class="ui-box ui-line" style="flex-wrap:nowrap"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">$68</b><span>Offer ended on Sunday</span></div></div></div>
+        </div>
+      why: "The offer ends when it says. The shopper knows there is a day to measure the shelf."
+      avoid: |-
+        <div class="sample ui">
+          <b class="ui-title">Arc lamp</b>
+          <div class="ui-stack"><span class="ui-label">Saturday 13 June</span><div class="ui-box ui-line" style="flex-wrap:nowrap"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">$54</b><span class="ui-bad">Hurry! Offer ends in 09:59</span></div></div></div>
+          <div class="ui-stack"><span class="ui-label">Opened again on Monday</span><div class="ui-box ui-line" style="flex-wrap:nowrap"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><div class="ui-stack"><b class="ui-title">$54</b><span class="ui-bad">Hurry! Offer ends in 09:59</span></div></div></div>
+        </div>
+      risk: "The clock starts again at every visit. The deadline was made up to stop the shopper measuring first."
 
 - id: state-bulk-actions
   title: "Retry only the failed price change"

@@ -241,6 +241,44 @@
       </div>
     </div>
   risk: "Typing erases the only label, and “Invalid entry” leaves the rider guessing whether the format or the day is wrong."
+  variants:
+    - key: tick-boxes
+      title: "Let tick boxes take more than one answer"
+      lead: "A wheelchair user books help for their train. They need a ramp and someone to carry a bag."
+      do: |-
+        <div class="sample ui">
+          <b class="ui-title">Help at Kyoto station</b>
+          <div class="ui-stack" style="gap:var(--sm)">
+            <b>What do you need? Select all that apply.</b>
+            <span class="ui-label">Ramp ticked first</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Ticked"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l4 4 7-8"/></svg>Ramp onto the train</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Not ticked"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>Someone to carry a bag</span>
+          </div>
+          <div class="ui-stack" style="gap:var(--sm)">
+            <span class="ui-label">Then the bag</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Ticked"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l4 4 7-8"/></svg>Ramp onto the train</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Ticked"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l4 4 7-8"/></svg>Someone to carry a bag</span>
+          </div>
+          <div class="ui-panel ui-stack"><span>Booked</span><b>Ramp and bag help</b></div>
+        </div>
+      why: "Both ticks stay, as tick boxes promise, and the words above say so before anyone taps."
+      avoid: |-
+        <div class="sample ui">
+          <b class="ui-title">Help at Kyoto station</b>
+          <div class="ui-stack" style="gap:var(--sm)">
+            <b>What do you need?</b>
+            <span class="ui-label">Ramp ticked first</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Ticked"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l4 4 7-8"/></svg>Ramp onto the train</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Not ticked"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>Someone to carry a bag</span>
+          </div>
+          <div class="ui-stack" style="gap:var(--sm)">
+            <span class="ui-label">Then the bag</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Not ticked"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>Ramp onto the train</span>
+            <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Ticked"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 12l4 4 7-8"/></svg>Someone to carry a bag</span>
+          </div>
+          <div class="ui-panel ui-stack"><span>Booked</span><b class="ui-bad">Bag help only</b></div>
+        </div>
+      risk: "Ticking the bag quietly clears the ramp. If only one answer were allowed, these should be radio buttons. The rider needs both."
 
 - id: state-ime-composition
   title: "Let Enter finish the name"

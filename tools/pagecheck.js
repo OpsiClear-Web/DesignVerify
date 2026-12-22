@@ -1,166 +1,723 @@
-// Use the measured window's DOM, including its realm's input constructor.
-// Return geometry and paint, never text, form values, URLs, IDs or class names.
-function samplePage(win) {
-    const {document, DOMRect, innerWidth, innerHeight, Node, NodeFilter, HTMLInputElement} = win;
+// Measure one screen of a page. Return geometry, paint and codes for what couldn't be read, never text,
+// form values, URLs, IDs or class names, unless asked for `names`. findings.js joins the screens and judges them. The command line
+// runs this in an isolated world, the web page on its inert preview. Load colour.js first.
+//   floor     the smallest side of a control, in CSS px: probe a square of that side around a smaller one
+//   captions  measure how button labels are centred
+//   purposes  read which kind of answer each field expects
+//   advance   only scroll to the next screen, and return whether there was one
+//   reflow    only return what a narrow viewport cuts off
+//   names     only say what the author would look for in the source to find each of these places
+function samplePage(win, {floor, captions = true, purposes = true, advance = false, reflow = false, names} = {}) {
+    const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
+    const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
-    const runs = [], targets = [], missing = [], reasons = new Set();
-    const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    const range = document.createRange(), boxes = [], samples = [], generated = new WeakSet();
-    const labelParts = new WeakMap();
+
+    // A field named "children" replaces that property of its form, and a form named "body" that of the
+    // document. Take whatever a page could replace from the prototype.
+    function own(type, name) {
+        const {get, value} = Object.getOwnPropertyDescriptor(type.prototype, name);
+        return Function.prototype.call.bind(get || value);
+    }
+    const [parentOf, nodesOf, textOf, contains] = ['parentElement', 'childNodes', 'textContent', 'contains'].map(name => own(Node, name));
+    const [childrenOf, shadowOf, tagOf, attribute, setAttribute, removeAttribute, matches, closest, boxOf, fragmentsOf, shown,
+           leftEdge, topEdge, scrolledLeft, scrolledTop] =
+        ['children', 'shadowRoot', 'localName', 'getAttribute', 'setAttribute', 'removeAttribute', 'matches', 'closest', 'getBoundingClientRect',
+         'getClientRects', 'checkVisibility', 'clientLeft', 'clientTop', 'scrollLeft', 'scrollTop'].map(name => own(Element, name));
+    const [offsetParent, offsetWidth, tabIndex, styleOf] =
+        ['offsetParent', 'offsetWidth', 'tabIndex', 'style'].map(name => own(HTMLElement, name));
+    const page = name => own(Document, name).bind(null, win.document);
+    const [elementsFromPoint, elementFromPoint, elementById, treeWalker] =
+        ['elementsFromPoint', 'elementFromPoint', 'getElementById', 'createTreeWalker'].map(page);
+    const [root, body, fonts] = ['documentElement', 'body', 'fonts'].map(name => page(name)());
+    const scroller = page('scrollingElement')() || root;
+
+    const runs = [], targets = [], missing = [], unread = [], unseen = [], concealed = [];
+    const range = page('createRange')(), boxes = [], samples = [], generated = new WeakSet();
+    const labelParts = new WeakMap(), buttons = new WeakMap();
     const controls = 'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],' +
                      '[role=switch],[role=radio],[role=tab],[role=menuitem],[role=slider]';
     const fields = 'input,textarea,select,[contenteditable]';
     const media = 'iframe,frame,object,embed,img,video,canvas,svg,math';
-    const purposes = {
+    const wordless = `head,script,style,template,datalist,audio,progress,meter,${media},${fields}`;
+    const purposeTokens = {
         email: ['email', 'username'],
         tel: ['tel', 'tel-country-code', 'tel-national', 'tel-area-code', 'tel-local',
               'tel-local-prefix', 'tel-local-suffix', 'tel-extension'],
         password: ['current-password', 'new-password', 'one-time-code']
     };
-    const visible = el => el.checkVisibility({checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true});
+    // Work each element out once, and nothing for a missing one.
+    function once(read) {
+        const known = new WeakMap();
+        return el => {
+            if (el && !known.has(el)) known.set(el, read(el));
+            return el && known.get(el);
+        };
+    }
+    // Plain numbers: each text is compared with every painted box, and reading a DOMRect is slow.
+    const plain = ({x, y, width, height}) => ({x, y, width, height, left: x, top: y, right: x + width, bottom: y + height});
+    const shrink = ({x, y, width, height}, by) => plain({x: x + by, y: y + by, width: width - 2 * by, height: height - 2 * by});
     const intersects = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    function common(a, b) {
+        const x = Math.max(a.left, b.left), y = Math.max(a.top, b.top);
+        return plain({x, y, width: Math.min(a.right, b.right) - x, height: Math.min(a.bottom, b.bottom) - y});
+    }
     const covers = (a, b) => a.left <= b.left && a.right >= b.right && a.top <= b.top && a.bottom >= b.bottom;
-    const screen = new DOMRect(0, 0, innerWidth, innerHeight);
+    const screen = plain({x: 0, y: 0, width: innerWidth, height: innerHeight});
     const onscreen = r => r.width > 0 && r.height > 0 && intersects(r, screen);
-    const centre = r => document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    const placed = r => ({x: r.x + scrollX, y: r.y + scrollY, w: r.width, h: r.height});
+    const {colour} = colourReader(), clear = css => colour(css)?.[3] === 0;
+    const positioned = s => s.position === 'absolute' || s.position === 'fixed';
+    const wordy = text => /[\p{L}\p{N}]/u.test(text);
+    const sides = ['Top', 'Right', 'Bottom', 'Left'];
+    const iconFont = s => /icon|symbol|font ?awesome|icomoon/i.test(s.fontFamily.split(',')[0]);
 
-    function where(el) {
-        const path = [];
-        for (; el.parentElement; el = el.parentElement) {
-            const n = Array.prototype.indexOf.call(el.parentElement.children, el) + 1;
-            path.push(`:nth-child(${n})`);
+    // Everything Chrome finds at one point in the visible part of a box, from the top down.
+    function stackAt(rect, share = .5) {
+        const left = Math.max(rect.left, 0), right = Math.min(rect.right, innerWidth);
+        const top = Math.max(rect.top, 0), bottom = Math.min(rect.bottom, innerHeight);
+        return elementsFromPoint(left + (right - left) * share, (top + bottom) / 2);
+    }
+    // The same for a piece of text. Chrome doesn't find what the pointer passes through, so stop that for a moment.
+    function stackOver(el, rect) {
+        const before = new Map();
+        for (let up = el; up && getComputedStyle(up).pointerEvents === 'none'; up = parentOf(up)) {
+            before.set(up, attribute(up, 'style'));
+            styleOf(up).setProperty('pointer-events', 'auto', 'important');
         }
-        return ['html', ...path.reverse()].join(' > ');
+        const stack = stackAt(rect);
+        for (const [up, style] of before) {
+            if (style === null) removeAttribute(up, 'style');
+            else setAttribute(up, 'style', style);
+        }
+        return stack;
     }
-    function unknown(reason, el) {
-        if (!reasons.has(reason)) missing.push([el ? where(el) : 'document', reason]);
-        reasons.add(reason);
+
+    // Opacity doesn't reach through `display: contents`, but checkVisibility() says it does.
+    const faded = once(el => {
+        const s = getComputedStyle(el);
+        return s.opacity === '0' && s.display !== 'contents' || faded(parentOf(el));
+    });
+    function visible(el) {
+        const options = {checkVisibilityCSS: true, contentVisibilityAuto: true};
+        return shown(el, {...options, checkOpacity: true}) || shown(el, options) && !faded(el);
     }
+
+    // What clips a box is the box it is placed in, which isn't always its parent.
+    const holder = once(el => positioned(getComputedStyle(el)) && el instanceof HTMLElement ? offsetParent(el) : parentOf(el));
+    // The part of the page in which the contents of a box can show. The page itself hides nothing that can be scrolled to.
+    const everywhere = plain({x: -1e6, y: -1e6, width: 2e6, height: 2e6});
+    const frame = once(el => {
+        if (el === root || el === body) return everywhere;
+        const s = getComputedStyle(el), outer = frame(holder(el)) || everywhere;
+        if (s.display === 'inline') return outer;
+        const [x, y] = [s.overflowX, s.overflowY].map(flow => /hidden|auto|scroll/.test(flow) ? boxOf(el) : everywhere);
+        return common(outer, plain({x: x.x, y: y.y, width: x.width, height: y.height}));
+    });
+    // Clipped to nothing until focused, as a skip link or a note for screen readers is. `clip` works only on
+    // positioned boxes, and `overflow: clip` can leave a margin.
+    const clipped = once(el => {
+        const s = getComputedStyle(el), r = boxOf(el);
+        const closed = (side, flow) => side <= 1 && (flow === 'hidden' || flow === 'clip' && s.overflowClipMargin === '0px');
+        return s.display !== 'inline' && (closed(r.width, s.overflowX) || closed(r.height, s.overflowY)) ||
+            /^inset\((?:50|100)%\)$/.test(s.clipPath) || positioned(s) && /^rect\((?:[01]px,? ?){4}\)$/.test(s.clip) ||
+            clipped(holder(el));
+    });
+    // Believe that only if Chrome finds nothing of it on the screen either.
+    function hidden(el, rect) {
+        return clipped(el) && !(onscreen(rect) &&
+            [.5, .1, .3, .7, .9].some(share => stackAt(rect, share).some(hit => contains(el, hit))));
+    }
+    // The shadows that can be seen, and how far each reaches from the edge it belongs to.
+    function shadows(s) {
+        if (s.boxShadow === 'none') return [];
+        return s.boxShadow.split(/,(?![^(]*\))/).filter(shadow => !clear(shadow.replace(/ -?[\d.]+px.*/, '').trim())).map(shadow => {
+            const [x, y, blur, spread] = shadow.match(/-?[\d.]+(?=px)/g).map(Number);
+            return {inner: shadow.includes('inset'), reach: Math.max(Math.abs(x), Math.abs(y)) + blur + spread};
+        });
+    }
+    const edge = (s, side) => clear(s[`border${side}Color`]) ? 0 : parseFloat(s[`border${side}Width`]);
+    const painted = s => solid(s) || s.backgroundImage !== 'none' || sides.some(side => edge(s, side));
+    // Paint that covers the whole box, unlike a plain frame or a picture that takes only a part of it.
+    function solid(s) {
+        return !clear(s.backgroundColor) || shadows(s).length > 0 || s.borderImageSource !== 'none' ||
+            s.filter !== 'none' || s.backdropFilter !== 'none' || (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0);
+    }
+    function parts(s, box, picture) {
+        if (solid(s)) return [box];
+        const {x, y, width, height, right, bottom} = box, [top, end, low, start] = sides.map(side => edge(s, side));
+        return [picture, top && plain({x, y, width, height: top}), end && plain({x: right - end, y, width: end, height}),
+                low && plain({x, y: bottom - low, width, height: low}), start && plain({x, y, width: start, height})].filter(Boolean);
+    }
+
+    // Every rule that can apply, with the selectors of nested rules written out in full.
+    function* rules(list, parent = ':root') {
+        for (const rule of list) {
+            if (rule.disabled || rule.media && !win.matchMedia(rule.media.mediaText).matches) continue;
+            const selector = rule.selectorText?.replaceAll('&', `:is(${parent})`) ?? parent;
+            yield {rule, selector};
+            let inner = [];
+            try {
+                inner = rule.cssRules || rule.styleSheet?.cssRules || [];
+            } catch {
+                // A stylesheet that failed to load doesn't let anyone read its rules.
+            }
+            yield* rules(inner, selector);
+        }
+    }
+    let styled, counters;
+    function readRules() {
+        const drawn = /^(?:background-(?:color|image|position|size|clip|origin|attachment)|border-(?!collapse|spacing))/;
+        const draws = style => Array.prototype.some.call(style, name => drawn.test(name) && style.getPropertyValue(name) !== 'revert');
+        const selectors = [];
+        counters = new Set();
+        for (const {rule, selector} of rules([...page('styleSheets')(), ...page('adoptedStyleSheets')()])) {
+            if (rule.style && draws(rule.style)) selectors.push(selector);
+            if (rule.constructor.name === 'CSSCounterStyleRule') counters.add(rule.name);
+        }
+        const list = `:is(${selectors.join()})`;
+        styled = button => draws(button.style) || matches(button, list);
+    }
+    // Chrome draws a button itself until the page sets its background, border or corners, even to the values
+    // they already had. Its computed `appearance` stays `auto` either way, so look for a rule that sets one.
+    function native(el, s) {
+        if (el.localName !== 'button' || s.appearance === 'none') return false;
+        if (!styled) readRules();
+        return !styled(el);
+    }
+    const still = s => s.transform === 'none' && s.translate === 'none' && !transformed(s);
+    // Moving something changes none of its colours. Turning, stretching or animating it can.
+    const transformed = s => !/^(?:none|matrix\(1, 0, 0, 1, .*)$/.test(s.transform) || s.scale !== 'none' || s.rotate !== 'none' ||
+        s.zoom !== '1' || s.animationName !== 'none';
+    // What ::before and ::after add. Plain words in the normal flow take a place of their own. Anything painted or moved
+    // can lie behind or over other text, so say where it is: a box, or null if that isn't certain.
+    function extras(el) {
+        const found = [];
+        for (const name of ['::before', '::after']) {
+            const s = getComputedStyle(el, name);
+            if (s.content === 'none' || s.content === 'normal' || s.display === 'none') continue;
+            // One without words or paint only enlarges a hit area or clears a float.
+            const words = !/^"\s*"$/.test(s.content), paint = painted(s);
+            if (!words && !paint) continue;
+            const loose = paint || s.position !== 'static' || !still(s) || s.textShadow !== 'none' ||
+                sides.some(side => parseFloat(s[`margin${side}`]) < 0);
+            const place = loose ? placeOf(el, s) : null;
+            found.push({ink: !paint, loose, rects: place && (paint && still(s) ? parts(s, place, s.backgroundImage !== 'none' && place) : [place])});
+        }
+        return found;
+    }
+    // Only for one placed absolutely in a box that Chrome can name and that isn't stretched itself.
+    function placeOf(el, s) {
+        const [a, b, c, d, e, f] = s.transform === 'none' ? [1, 0, 0, 1, 0, 0] : (/^matrix\((.*)\)$/.exec(s.transform)?.[1] || '').split(', ').map(Number);
+        if (s.position !== 'absolute' || f === undefined || s.translate !== 'none' || s.scale !== 'none' || s.rotate !== 'none' ||
+            s.zoom !== '1' || s.animationName !== 'none' || shadows(s).length || s.filter !== 'none' || !(el instanceof HTMLElement)) return null;
+        const base = getComputedStyle(el).position === 'static' ? offsetParent(el) : el;
+        if (!base) return null;
+        const its = getComputedStyle(base), box = boxOf(base), px = name => parseFloat(s[name]) || 0;
+        if (its.position === 'static' || its.display === 'inline' || Math.abs(box.width - offsetWidth(base)) > 1 ||
+            scrolledLeft(base) || scrolledTop(base)) return null;
+        const own = s.boxSizing === 'border-box' ? [] : ['padding', 'border'];
+        const edges = (...pair) => own.flatMap(kind => pair.map(side => px(`${kind}${side}${kind === 'border' ? 'Width' : ''}`))).reduce((sum, n) => sum + n, 0);
+        const x = box.x + leftEdge(base) + px('left') + px('marginLeft'), y = box.y + topEdge(base) + px('top') + px('marginTop');
+        const width = px('width') + edges('Left', 'Right'), height = px('height') + edges('Top', 'Bottom');
+        // The box around its four corners, wherever a transform takes them.
+        const [ox, oy] = s.transformOrigin.split(' ').map(parseFloat);
+        const corners = [[0, 0], [width, 0], [0, height], [width, height]].map(([u, v]) =>
+            [a * (u - ox) + c * (v - oy) + e + ox, b * (u - ox) + d * (v - oy) + f + oy]);
+        const [us, vs] = [0, 1].map(axis => corners.map(corner => corner[axis]));
+        return plain({x: x + Math.min(...us), y: y + Math.min(...vs), width: Math.max(...us) - Math.min(...us), height: Math.max(...vs) - Math.min(...vs)});
+    }
+    // A list marker can hold words, which aren't in any text node. Plain bullets can't, and plain numbers
+    // look like the text beside them unless they have a colour of their own.
+    function wordyMarker(el, s) {
+        if (!s.display.includes('list-item')) return false;
+        const type = s.listStyleType, {content, color} = getComputedStyle(el, '::marker');
+        if (content === 'none' || content === '""') return false;
+        if (content !== 'normal') return true;
+        if (/^(?:none|disc|circle|square|disclosure-(?:open|closed))$/.test(type)) return false;
+        if (color !== s.color || !/^(?:decimal(?:-leading-zero)?|(?:lower|upper)-(?:alpha|latin|roman))$/.test(type)) return true;
+        if (!styled) readRules();
+        return counters.has(type);
+    }
+
+    const words = text => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+    function textIn(el, accept) {
+        const walk = treeWalker(el, NodeFilter.SHOW_TEXT), found = [];
+        for (let seen = 0, node; seen < 100 && (node = walk.nextNode()); seen++)
+            if (accept(parentOf(node), node)) found.push(node.data);
+        return found.join(' ');
+    }
+    // Compare wording inside the page; report only whether it matched. One-letter
+    // tokens are more likely key hints or icons than words.
+    function nameIssue(el) {
+        const ids = (attribute(el, 'aria-labelledby') || '').split(/\s+/).filter(Boolean);
+        const parts = ids.map(id => elementById(id)).filter(Boolean);
+        const name = parts.length ? parts.map(textOf).join(' ') : attribute(el, 'aria-label') || '';
+        if (!name.trim()) return false;
+        const label = words(textIn(el, (e, node) => {
+            range.selectNodeContents(node);
+            return visible(e) && !hidden(e, range.getBoundingClientRect());
+        })).filter(word => word.length > 1);
+        return label.length > 0 && !words(name).join(' ').includes(label.join(' '));
+    }
+    // WCAG 2.5.8 excepts a target in a sentence. Three words outside any control
+    // suggest one; a separator between menu links doesn't.
+    function inSentence(el) {
+        if (!matches(el, 'a[href],[role=link]') || getComputedStyle(el).display !== 'inline') return false;
+        let block = parentOf(el);
+        while (block && parentOf(block) && getComputedStyle(block).display === 'inline') block = parentOf(block);
+        return !!block && words(textIn(block, e => !closest(e, controls))).length >= 3;
+    }
+    // Enlarged hit areas (padding on a pseudo-element, an associated label) aren't
+    // in the box. Probe a centred square, at most 4 px between points.
+    function hitSquare(el, r, side) {
+        const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+        const steps = Math.ceil((side - 1) / 4), at = i => -side / 2 + .5 + i * (side - 1) / steps;
+        for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
+            const top = elementFromPoint(cx + at(i), cy + at(j));
+            if (!top || !(contains(el, top) || closest(top, 'label')?.control === el)) return false;
+        }
+        return true;
+    }
+
+    const order = list => new Map(Array.from(list, (node, i) => [node, i]));
+    const places = once(el => order(childrenOf(el))), nodes = once(el => order(nodesOf(el)));
+    const where = once(el => parentOf(el) ? `${where(parentOf(el))} > :nth-child(${places(parentOf(el)).get(el) + 1})` : 'html');
+    const textId = (el, node) => `${where(el)} [childNodes[${nodes(el).get(node)}]]`;
+
+    // What a narrow viewport cuts off or pushes out of reach, and the outermost elements that make the page scroll
+    // sideways. Return paths of text and of controls without any.
+    function cutOff() {
+        const cut = [], gone = [], wide = new Set(), {clientWidth, scrollWidth} = scroller;
+        const flow = once(el => getComputedStyle(el).overflowX);
+        // The page takes its overflow from the root, or else from the body. If it hides that, nobody can scroll to it.
+        const outer = body && flow(root) === 'visible' ? body : root, locked = /hidden|clip/.test(flow(outer));
+        const overflow = locked ? 0 : scrollWidth - clientWidth, rtl = getComputedStyle(body || root).direction === 'rtl';
+        const past = r => r.width > 0 && r.height > 0 && (rtl ? r.left < -1 : r.right > clientWidth + 1);
+        // Something further out sticks out as well, or cuts this off.
+        const within = el => {
+            while (el && el !== body && el !== root && !past(boxOf(el)) && flow(el) === 'visible') el = parentOf(el);
+            return el === body || el === root;
+        };
+        function look(el, lines, id) {
+            for (let box = el; box; box = holder(box)) {
+                if (/auto|scroll/.test(flow(box))) return;
+                if (!/hidden|clip/.test(flow(box))) continue;
+                const {left, right, width, height} = box === outer ? {...screen, right: clientWidth} : boxOf(box);
+                // A box this small hides its text at every width, on purpose.
+                if (width <= 1 || height <= 1) return;
+                if (lines.every(l => l.left >= right || l.right <= left)) return gone.push(id);
+                if (lines.some(l => l.right > right + 1 || l.left < left - 1)) return cut.push(id);
+            }
+        }
+        const walker = treeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+        for (let node = walker.currentNode; node; node = walker.nextNode()) {
+            const text = node.nodeType === Node.TEXT_NODE, el = text ? parentOf(node) : node;
+            if (text ? !/\S/.test(node.data) || closest(el, 'head,script,style,template') : el === root || el === body) continue;
+            if (!visible(el)) continue;
+            if (text) range.selectNodeContents(node);
+            const lines = text ? Array.from(range.getClientRects(), plain) : [plain(boxOf(el))];
+            if (overflow > 0 && lines.some(past) && within(text ? el : parentOf(el))) wide.add(where(el));
+            if (text && lines.length) look(el, lines, textId(el, node));
+            else if (!text && matches(el, controls) && !/\S/.test(textOf(el))) look(parentOf(el), lines, where(el));
+        }
+        return {overflow, wide: [...wide], cut, gone};
+    }
+    // Overlap screens so that a control on one edge is whole on the next. A locked
+    // page can't be scrolled by its reader, so don't scroll it here.
+    function nextScreen() {
+        if (/hidden|clip/.test(getComputedStyle(scroller).overflowY)) return false;
+        scroller.style.scrollSnapType = 'none';
+        win.scrollTo({top: scrollY + innerHeight - 100, behavior: 'instant'});
+        return win.scrollY > scrollY;
+    }
+    // The tag, the ID or first class, and how the text begins. Without either, what it is in. Never what someone typed.
+    function nameOf(place) {
+        const [path, child] = place.split(' [childNodes['), el = /^html/.test(path) && page('querySelector')(path);
+        if (!el || el === root) return path;
+        const brief = text => {
+            const line = (text || '').replace(/\s+/g, ' ').trim();
+            return line.length > 40 ? `${line.slice(0, 39).trimEnd()}…` : line;
+        };
+        const mark = of => {
+            const id = brief(attribute(of, 'id')), kind = brief((attribute(of, 'class') || '').trim().split(/\s/)[0]);
+            return id ? `#${id}` : kind && `.${kind}`;
+        };
+        const tag = of => tagOf(of) + mark(of), label = matches(el, fields) && el.labels?.[0];
+        const words = brief(child ? textOf(nodesOf(el)[parseInt(child, 10)]) : textIn(el, up => !closest(up, wordless))) ||
+            brief(matches(el, 'input[type=submit i],input[type=button i],input[type=reset i]') ? attribute(el, 'value') : label && textOf(label)) ||
+            ['aria-label', 'alt', 'placeholder', 'title'].map(name => brief(attribute(el, name))).find(Boolean);
+        if (words) return `${tag(el)} “${words}”`;
+        let up = el;
+        while (up && !mark(up)) up = parentOf(up);
+        return up && up !== el ? `${tag(el)} in ${tag(up)}` : tag(el);
+    }
+    if (advance) return nextScreen();
+    if (reflow) return cutOff();
+    if (names) return names.map(nameOf);
+
+    const gap = (code, el) => missing.push([el ? where(el) : 'document', code]);
     function purposeIssue(input) {
-        if (!(input instanceof HTMLInputElement) || input.readOnly || !Object.hasOwn(purposes, input.type) ||
+        if (!(input instanceof HTMLInputElement) || input.readOnly || !Object.hasOwn(purposeTokens, input.type) ||
             (input.type === 'email' && input.multiple)) return;
         // Chrome's IDL getter parses the ordered section, address and contact
         // qualifiers. Never export the tokens (section names can be private).
         const hints = input.autocomplete.toLowerCase().split(' ');
         if (hints.at(-1) === 'webauthn') hints.pop();
         const field = hints.at(-1);
-        if (!field || field === 'on' || field === 'off') return 'no specific autocomplete purpose exposed';
-        if (!purposes[input.type].includes(field)) return 'autocomplete purpose may not match the input type';
+        if (!field || field === 'on' || field === 'off') return 'missing';
+        if (!purposeTokens[input.type].includes(field)) return 'mismatch';
     }
-    function colour(css) {
-        const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(css);
-        if (!match) return null;
-        const bytes = match.slice(1, 4).map(Number);
-        if (match[4] !== undefined) bytes.push(Math.round(255 * Number(match[4])));
-        return '#' + bytes.map(n => n.toString(16).padStart(2, '0')).join('');
+    function hex(css) {
+        const read = colour(css);
+        return read && '#' + (read[3] < 1 ? [...read.slice(0, 3), 255 * read[3]] : read.slice(0, 3))
+            .map(n => Math.round(n).toString(16).padStart(2, '0')).join('');
     }
 
+    // A Range gives the font box, not ink. Keep just one plain text fragment
+    // through any wrappers, not the first line, icon or heading of a larger control.
+    // A native button's paint can be unknown while its geometry is still usable.
+    function sampleCaption(node, control, rect, target, top) {
+        if (labelParts.get(control) !== 1 || /[\p{S}\p{Co}]/u.test(node.data)) return;
+        if (!contains(control, top)) {
+            // A severely clipped run can have its centre outside the button.
+            const box = boxOf(control);
+            if (!intersects(box, rect) || covers(box, rect)) return;
+            const x = (Math.max(box.left, rect.left) + Math.min(box.right, rect.right)) / 2;
+            const y = (Math.max(box.top, rect.top) + Math.min(box.bottom, rect.bottom)) / 2;
+            if (!contains(control, elementFromPoint(x, y))) return;
+        }
+        let inside = true, size;
+        for (let child = node, el = parentOf(node); el; child = el, el = parentOf(el)) {
+            const s = getComputedStyle(el);
+            if (!still(s) || s.offsetPath !== 'none' || s.clip !== 'auto' || s.clipPath !== 'none' ||
+                s.maskImage !== 'none') return;
+            if (!inside) continue;
+            if (s.writingMode !== 'horizontal-tb' || s.backgroundImage.includes('url(') || extras(el).length ||
+                matches(el, '[aria-hidden=true i],[role=img]') ||
+                Array.prototype.some.call(nodesOf(el), n => n !== child &&
+                    (n.nodeType === Node.ELEMENT_NODE || n.nodeType === Node.TEXT_NODE && /\S/.test(n.data)))) return;
+            if (child === node) {
+                if (clear(s.webkitTextFillColor) || iconFont(s)) return;
+                size = parseFloat(s.fontSize);
+                if (!(size > 0)) return;
+            }
+            inside = el !== control;
+        }
+        target.label_bounds = placed(rect);
+        target.text_px = size;
+    }
+
+    // The root's background, or else the body's, covers the whole canvas however small its own box is.
+    const contained = el => { const s = getComputedStyle(el); return s.contain !== 'none' || s.containerType !== 'normal'; };
+    const base = getComputedStyle(root), canvas = !clear(base.backgroundColor) || base.backgroundImage !== 'none' ? root
+        : [root, body].some(contained) ? null : body;
+    // Where a background picture lies. One that is shown once, such as an icon beside a link, can take less than the box.
+    function pictureOf(el, s, box) {
+        if (s.backgroundImage === 'none') return null;
+        if (el === canvas) return everywhere;
+        if (s.backgroundRepeat !== 'no-repeat' || s.backgroundOrigin !== 'padding-box' || s.backgroundAttachment !== 'scroll' ||
+            fragmentsOf(el).length > 1) return box;
+        const sizes = s.backgroundSize.split(' ');
+        // Start and length along one side, or the whole side if that isn't certain.
+        function along(position, size, from, room) {
+            const [, share, sign, shift] = /^(?:calc\()?(?:(-?[\d.]+)%)?(?: ([+-]) )?(?:(-?[\d.]+)px)?\)?$/.exec(position) || [];
+            const [, amount, unit] = /^([\d.]+)(px|%)$/.exec(size) || [];
+            if (amount === undefined || share === undefined && shift === undefined) return [from, room];
+            const length = unit === '%' ? room * amount / 100 : +amount;
+            return [from + (room - length) * (share || 0) / 100 + (sign === '-' ? -1 : 1) * (shift || 0), length];
+        }
+        const border = side => parseFloat(s[`border${side}Width`]);
+        const [x, width] = along(s.backgroundPositionX, sizes[0], box.x + border('Left'), box.width - border('Left') - border('Right'));
+        const [y, height] = along(s.backgroundPositionY, sizes[1], box.y + border('Top'), box.height - border('Top') - border('Bottom'));
+        return width && height ? plain({x, y, width, height}) : null;
+    }
+    // What one element puts behind its text, or the reason that can't be told.
     const runFields = ['color', 'fontSize', 'fontWeight', 'textShadow', 'webkitTextFillColor', 'webkitTextStrokeWidth'];
+    const surface = once(el => {
+        if (generated.has(el)) return {reason: 'generated'};
+        const s = getComputedStyle(el);
+        // Without a box of its own, an element paints nothing and its effects reach nothing.
+        if (s.display === 'contents') return {visibility: 'visible', layer: '#00000000'};
+        if (s.opacity !== '1' || s.filter !== 'none' || s.backdropFilter !== 'none' || s.maskImage !== 'none' ||
+            s.mixBlendMode !== 'normal' || positioned(s) && s.clip !== 'auto' ||
+            s.clipPath !== 'none' || transformed(s)) return {reason: 'effect'};
+        if (native(el, s)) return {reason: 'native'};
+        for (const pseudo of ['::first-line', '::first-letter']) {
+            const run = getComputedStyle(el, pseudo);
+            if (runFields.some(k => run[k] !== s[k]) ||
+                (run.backgroundColor !== 'rgba(0, 0, 0, 0)' && run.backgroundColor !== s.backgroundColor) ||
+                (run.backgroundImage !== 'none' && run.backgroundImage !== s.backgroundImage)) return {reason: 'lines'};
+        }
+        const box = plain(boxOf(el)), border = Math.max(...sides.map(k => parseFloat(s[`border${k}Width`])));
+        const flat = s.backgroundClip === 'border-box' || s.backgroundClip === 'padding-box';
+        // Inner shadows start inside the border.
+        const reach = Math.max(0, ...shadows(s).filter(({inner}) => inner).map(({reach}) => reach + border));
+        return {visibility: s.visibility, layer: flat ? hex(s.backgroundColor) : null, picture: pictureOf(el, s, box),
+                box: el === canvas ? null : s.backgroundClip === 'border-box' ? box : shrink(box, border),
+                calm: reach && (fragmentsOf(el).length > 1 ? plain({x: 0, y: 0, width: 0, height: 0}) : shrink(box, reach))};
+    });
+    // The box that an element out of the normal flow is placed in, or null for one that keeps its place.
+    const anchor = once(el => {
+        const s = getComputedStyle(el);
+        if (s.position === 'fixed' || s.position === 'sticky') return root;
+        if (s.position === 'absolute') {
+            const base = el instanceof HTMLElement && offsetParent(el);
+            return base && getComputedStyle(base).position !== 'static' ? base : root;
+        }
+        return s.position === 'relative' && (parseFloat(s.top) || parseFloat(s.left)) || !still(s) ? parentOf(el) : null;
+    });
+    // In the normal flow, boxes keep clear of each other's margins. Text outside those of its own box can lie on a neighbour.
+    const room = once(el => {
+        const s = getComputedStyle(el), {x, y, width, height} = boxOf(el);
+        if (s.display === 'contents') return everywhere;
+        const [top, right, bottom, left] = sides.map(side => parseFloat(s[`margin${side}`]) || 0);
+        return plain({x: x - left, y: y - top, width: width + left + right, height: height + top + bottom});
+    });
+    // How far a box pulls the next one over itself.
+    const pull = once(el => {
+        const s = getComputedStyle(el), beside = /flex|grid/.test(getComputedStyle(parentOf(el)).display);
+        return Math.max(...(beside ? sides.slice(1) : ['Bottom']).map(side => -parseFloat(s[`margin${side}`]) || 0));
+    });
+    // Grid items lie on each other only if both were given a row and a column. Areas with different names keep apart.
+    function sharesCell(a, b) {
+        const [one, two] = [a, b].map(el => {
+            const s = getComputedStyle(el);
+            return [s.gridRowStart, s.gridRowEnd, s.gridColumnStart, s.gridColumnEnd];
+        });
+        const given = lines => [0, 2].every(i => !/^(?:auto|span)/.test(lines[i]) || !/^(?:auto|span)/.test(lines[i + 1]));
+        const area = lines => isNaN(lines[0]) && lines.every(line => line === lines[0]);
+        if (!given(one) || !given(two) || area(one) && area(two) && one[0] !== two[0]) return false;
+        const line = text => text > 0 ? +text : NaN;
+        const along = (lines, i) => [line(lines[i]), lines[i + 1] === 'auto' ? line(lines[i]) + 1
+            : line(lines[i + 1]) || line(lines[i]) + line(lines[i + 1].replace('span ', ''))];
+        return ![0, 2].some(i => along(one, i)[1] <= along(two, i)[0] || along(two, i)[1] <= along(one, i)[0]);
+    }
+    // Whether a picture that wasn't loaded can lie behind text at `rect`, in `el` but outside its child `from`.
+    function onPicture(el, from, rect, loose) {
+        const held = pictured.get(el), grid = held && from && /grid/.test(getComputedStyle(el).display);
+        for (const [child, reach] of held || [])
+            if (child !== from && (loose || reach > rect.height / 4 || grid && sharesCell(child, from))) return true;
+        return false;
+    }
     function paint(leaf, rect) {
-        const style = getComputedStyle(leaf), foreground = colour(style.color);
+        const style = getComputedStyle(leaf), foreground = hex(style.color);
         const text_px = parseFloat(style.fontSize), weight = Number(style.fontWeight);
         if (!(text_px > 0 && weight >= 1 && weight <= 1000) || !foreground || style.textShadow !== 'none' ||
             style.webkitTextFillColor !== style.color || parseFloat(style.webkitTextStrokeWidth) ||
-            style.fontSizeAdjust !== 'none' || style.fontVariationSettings.includes('"wght"'))
-            return 'unsupported text style or colour';
+            style.fontSizeAdjust !== 'none' || style.fontVariationSettings.includes('"wght"')) return {reason: 'style'};
         const background = [];
-        let opaque = false;
-        for (let el = leaf; el; el = el.parentElement) {
-            if (generated.has(el)) return 'generated paint';
-            const s = getComputedStyle(el);
-            if (s.opacity !== '1' || s.filter !== 'none' || s.backdropFilter !== 'none' || s.maskImage !== 'none' ||
-                s.mixBlendMode !== 'normal' || s.boxShadow.includes('inset') || s.clip !== 'auto' ||
-                s.clipPath !== 'none' || s.transform !== 'none' || s.scale !== 'none' || s.rotate !== 'none' ||
-                s.translate !== 'none' || s.zoom !== '1' || s.animationName !== 'none' || s.appearance !== 'none')
-                return 'clipped, transformed, native or composited paint';
-            for (const pseudo of ['::first-line', '::first-letter']) {
-                const run = getComputedStyle(el, pseudo);
-                if (runFields.some(k => run[k] !== s[k]) ||
-                    (run.backgroundColor !== 'rgba(0, 0, 0, 0)' && run.backgroundColor !== s.backgroundColor) ||
-                    (run.backgroundImage !== 'none' && run.backgroundImage !== s.backgroundImage))
-                    return 'mixed first-line or first-letter paint';
-            }
+        let opaque = false, backing = null, place = null;
+        for (let el = leaf, from = null; el; from = el, el = parentOf(el)) {
+            const {reason, visibility, layer, picture, box, calm} = surface(el);
+            if (reason) return {reason};
             if (opaque) continue;
+            if (pictured.size) {
+                if (from && place !== root) place = anchor(from) || place;
+                if (onPicture(el, from, rect, place || from && !covers(room(from), middle(rect)))) return {reason: 'media'};
+                if (el === place) place = null;
+            }
+            // An inner shadow lies on its own box. Only its middle is free of it, unless something opaque lies in front.
+            if (calm && !covers(calm, rect)) return {reason: 'effect'};
             // A child may restore visibility. The hidden ancestor's own box
             // isn't painted, but effects on its subtree still matter above.
-            if (s.visibility === 'hidden' && el !== document.body && el !== document.documentElement) continue;
-            if (s.visibility !== 'visible') return 'unresolved background visibility';
-            const layer = colour(s.backgroundColor);
-            if (!layer || s.backgroundImage !== 'none' || s.backgroundClip !== 'border-box')
-                return 'non-flat or unsupported background';
+            if (visibility === 'hidden' && el !== body && el !== root) continue;
+            if (visibility !== 'visible') return {reason: 'visibility'};
+            if (!layer || picture && intersects(picture, rect)) return {reason: 'background'};
             if (layer.length === 9 && layer.endsWith('00')) continue;
-            if (!covers(el.getBoundingClientRect(), rect)) return 'background outside its box';
+            if (box && !covers(box, rect)) return {reason: 'box'};
             background.unshift(layer);
             opaque = layer.length === 7 || layer.endsWith('ff');
+            backing = el;
         }
-        if (!opaque) return 'no explicit opaque background';
-        return {foreground, background, text_px, weight};
+        if (!opaque) return {reason: 'surface'};
+        return {pair: {foreground, background, text_px, weight}, backing};
     }
 
-    let visited = 0;
-    for (let node = walker.currentNode; node; node = walker.nextNode()) {
-        if (++visited > 5000 || samples.length + targets.length >= 256) {
-            unknown('static observation limit reached');
-            break;
-        }
-        if (node.nodeType === Node.TEXT_NODE) {
-            const el = node.parentElement;
-            if (el.closest(`${fields},${media},script,style,template,:disabled:not(fieldset)`) || !/\S/.test(node.data))
-                continue;
-            if (!visible(el) && getComputedStyle(el).display !== 'contents') continue;
-            range.selectNodeContents(node);
-            const rect = Array.prototype.find.call(range.getClientRects(), onscreen);
-            if (!rect) continue;
-            // Count only sampled fragments, never read the whole control or
-            // its accessible name. A word split across spans isn't a set of icons.
-            const control = el.closest(controls);
-            const lexical = control && /[\p{L}\p{N}]/u.test(node.data);
-            if (lexical) labelParts.set(control, (labelParts.get(control) || 0) + 1);
-            const single = lexical && /^[^\p{L}\p{N}]*\p{L}[^\p{L}\p{N}]*$/u.test(node.data);
-            samples.push({el, rect, control, lexical, single, index: Array.prototype.indexOf.call(el.childNodes, node)});
-            continue;
-        }
-        if (node.matches('script:not([type]),script[type=""],script[type=module i],script[type*="script" i]'))
-            unknown('page scripts were not run');
-        if (node.matches('link[rel~=stylesheet i]:not([disabled])') && !node.sheet)
-            unknown('stylesheet unavailable');
-        if (!visible(node)) continue;
-        const r = node.getBoundingClientRect();
-        if (!onscreen(r)) continue;
-        boxes.push({el: node, rect: r});
-        if (node.matches(`${media},${fields}`) || node.shadowRoot) unknown('media, embedded or field paint', node);
-        for (const pseudo of ['::before', '::after']) {
-            if (!['none', 'normal'].includes(getComputedStyle(node, pseudo).content)) {
-                generated.add(node);
-                unknown('generated paint', node);
+    // Lines of text can touch. They get in each other's way only where the middle of one meets the middle of another.
+    const middle = r => plain({x: r.x, y: r.y + r.height / 4, width: r.width, height: r.height / 2});
+    const meets = (box, rect) => box.ink ? intersects(middle(box.rect), middle(rect)) : intersects(box.rect, rect);
+    // A painted box can lie under the text's own opaque backing, as a page does
+    // under a fixed bar. Trust that only where Chrome's hit stack shows the order;
+    // the root and body paint on the canvas, below boxes the stack puts under them.
+    function beneath(box, rect, backing) {
+        if (!backing || backing === body || backing === root) return false;
+        const stack = stackAt(common(box.rect, rect)), upper = stack.indexOf(backing);
+        return upper >= 0 && stack.indexOf(box.el) > upper;
+    }
+
+    // The label of a field that can't be used is as exempt as the field.
+    const inactive = new Set();
+    for (const field of page('querySelectorAll')(':disabled,[aria-disabled=true i]')) {
+        for (const label of field.labels || []) inactive.add(label);
+        for (const id of (attribute(field, 'aria-labelledby') || '').split(/\s+/)) inactive.add(id && elementById(id));
+    }
+    const labelsInactive = once(el => inactive.has(el) || labelsInactive(parentOf(el)));
+
+    // Remember what is painted where, as far as it can show on this screen.
+    function note(el, rect, region, kind) {
+        const seen = common(common(rect, region || everywhere), screen);
+        if (seen.width > 0 && seen.height > 0) boxes.push({el, rect: seen, ...kind});
+    }
+    // If it isn't certain where ::before or ::after of an element lies, nothing in the element is.
+    function add(el, rect) {
+        const added = extras(el);
+        for (const {loose, ink, rects} of added) {
+            if (rects) for (const rect of rects) note(el, rect, null, {ink, extra: true});
+            else if (loose) {
+                generated.add(el);
+                note(el, rect);
             }
         }
+        return added;
+    }
+
+    // The first screen accounts for the whole page. Later ones look only at what has come into view, or nearly.
+    const first = !scrollY, near = r => r.right >= -innerWidth && r.left <= 2 * innerWidth && r.bottom >= -innerHeight && r.top <= 2 * innerHeight;
+    // Pictures often aren't loaded here. One that takes its size from its file then has no height, but in use it can lie
+    // behind text that looks clear of it now. For each box around such a picture: the child that holds it, and how far
+    // that child reaches over its neighbours.
+    const pictured = new Map();
+    for (const picture of page('querySelectorAll')('img,video')) {
+        if (picture.naturalWidth || picture.videoWidth || !fragmentsOf(picture).length) continue;
+        const style = picture.computedStyleMap?.(), [width, height] = ['width', 'height'].map(side => style?.get(side).unit);
+        if (width && (height === 'px' || height && positioned(getComputedStyle(picture)))) continue;
+        if (first) gap('media', picture);
+        let place = null;
+        for (let child = picture, el = parentOf(child); el; child = el, el = parentOf(el)) {
+            if (place !== root) place = anchor(child) || place;
+            const held = pictured.get(el) || pictured.set(el, new Map()).get(el);
+            if (!place && held.has(child)) break;
+            held.set(child, place ? Infinity : Math.max(pull(child), held.get(child) || 0));
+            if (el === place) place = null;
+        }
+    }
+    const walker = treeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let node = walker.currentNode; node; node = walker.nextNode()) {
+        // Past this many on one screen, only count the rest.
+        const full = samples.length + targets.length >= 4096;
+        if (node.nodeType === Node.TEXT_NODE) {
+            if (!/\S/.test(node.data)) continue;
+            range.selectNodeContents(node);
+            const lines = Array.from(range.getClientRects(), plain), rect = lines.find(onscreen), el = parentOf(node);
+            if (!rect && !first || closest(el, wordless)) continue;
+            // Record every other piece of text that isn't sampled, and why.
+            const skip = code => unread.push([textId(el, node), code]);
+            const closed = matches(el, 'details:not([open])');
+            if (closed || !visible(el)) {
+                const s = getComputedStyle(el);
+                if (closed || s.display !== 'contents' || s.visibility !== 'visible' || faded(el)) {
+                    // Without scripts, only scrolling could show it later. One screen's record is enough.
+                    if (first) skip('hidden');
+                    continue;
+                }
+            }
+            for (const line of lines) note(el, line, frame(el), {ink: true});
+            if (closest(el, ':disabled:not(fieldset)')) { skip('disabled'); continue; }
+            if (!rect) {
+                skip(lines.some(l => l.width > 0 && l.height > 0 && l.right + scrollX > 0 && l.bottom + scrollY > 0)
+                    ? 'outside' : 'hidden');
+                continue;
+            }
+            if (full) { skip('limit'); continue; }
+            // Count only sampled fragments, never read the whole control or
+            // its accessible name. A word split across spans isn't a set of icons.
+            const control = closest(el, controls), lexical = wordy(node.data);
+            if (control && lexical) labelParts.set(control, (labelParts.get(control) || 0) + 1);
+            const single = lexical && /^[^\p{L}\p{N}]*\p{L}[^\p{L}\p{N}]*$/u.test(node.data);
+            const caption = control && lexical && !single && lines.length === 1 && buttons.get(control);
+            samples.push({node, el, rect, control, lexical, single, caption});
+            continue;
+        }
+        if (first && matches(node, 'script:not([type]),script[type=""],script[type=module i],script[type*="script" i]')) gap('scripts');
+        if (first && matches(node, 'link[rel~=stylesheet i]:not([disabled])') && !node.sheet) gap('styles');
+        const r = plain(boxOf(node));
+        if (!first && !near(r)) continue;
+        const control = matches(node, controls) && !matches(node, ':disabled') && !closest(node, '[inert]');
+        const stop = control && (node instanceof HTMLElement ? tabIndex(node) : node.tabIndex) >= 0;
+        if (!visible(node)) {
+            // Keyboard focus still reaches a control that is only transparent.
+            if (stop && shown(node, {checkVisibilityCSS: true, contentVisibilityAuto: true})) concealed.push(where(node));
+            continue;
+        }
+        const away = r.right + scrollX <= 0 || r.bottom + scrollY <= 0;
+        // A box of 1 px or less can still show what is placed outside it, so look for its contents.
+        const tiny = r.width <= 1 || r.height <= 1;
+        if (tiny) range.selectNodeContents(node);
+        if (away || (tiny || onscreen(r)) && hidden(node, tiny ? plain(range.getBoundingClientRect()) : r)) {
+            if (stop) concealed.push(where(node));
+            // What ::before adds can be placed elsewhere.
+            if (add(node, r).some(({loose}) => loose)) gap('generated', node);
+            continue;
+        }
+        const added = add(node, r);
+        if (!onscreen(r)) {
+            if (first && control && !tiny) unseen.push(where(node));
+            if (tiny && added.length) gap('generated', node);
+            continue;
+        }
+        const style = getComputedStyle(node), field = matches(node, fields), embedded = matches(node, media) || shadowOf(node);
+        if (field || embedded) note(node, r, frame(holder(node)));
+        else if (painted(style)) for (const rect of Array.from(fragmentsOf(node), plain))
+            for (const part of parts(style, rect, pictureOf(node, style, rect))) note(node, part, frame(holder(node)));
+        if (field && matches(node, ':disabled')) unread.push([where(node), 'disabled']);
+        else if (field) gap('field', node);
+        else if (embedded) gap('media', node);
+        if (added.length || wordyMarker(node, style)) gap('generated', node);
         // Native :disabled accounts for the first legend of a disabled
         // fieldset. ARIA alone doesn't establish that a control is inoperable.
-        if (!node.matches(controls) || node.matches(':disabled') || node.closest('[inert]')) continue;
-        const hit = node.getClientRects().length === 1 && covers(screen, r) && node.contains(centre(r));
-        const target = {where: where(node), x: r.x, y: r.y, w: r.width, h: r.height, hit};
-        if (hit) target.purposeIssue = purposeIssue(node);
+        if (!control) continue;
+        if (full) { unseen.push(where(node)); continue; }
+        const hit = fragmentsOf(node).length === 1 && covers(screen, r) &&
+            contains(node, elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        const target = {where: where(node), ...placed(r), hit};
+        if (Math.min(r.width, r.height) < floor) {
+            target.square = hit && hitSquare(node, r, floor) ? floor : null;
+            target.sentence = inSentence(node);
+        }
+        if (nameIssue(node)) target.nameIssue = true;
+        if (hit && purposes) target.purposeIssue = purposeIssue(node);
+        if (captions && hit && matches(node, 'button,[role=button]')) buttons.set(node, target);
         targets.push(target);
     }
-    for (const {el, rect, index, control, lexical, single} of samples) {
-        // A pointer-transparent overlay is invisible to elementFromPoint. Don't
-        // infer an ancestor colour through an overlapping, unrelated box.
-        if (centre(rect) !== el || boxes.some(b => intersects(b.rect, rect) && !b.el.contains(el))) {
-            unknown('covered or clipped text sample', el);
+    for (const {node, el, rect, control, lexical, single, caption} of samples) {
+        // An unpainted layer above the text, such as a card's stretched link, hides
+        // nothing. A painted one, even if pointer-transparent, is found in `boxes`.
+        const id = textId(el, node), stack = stackOver(el, rect);
+        if (caption) sampleCaption(node, control, rect, caption, stack[0]);
+        // Something that contains the text can still lie in front of it, if the text is sent back.
+        const over = stack.slice(0, stack.indexOf(el));
+        if (!stack.includes(el) || over.some(other => contains(other, el) && painted(getComputedStyle(other)))) {
+            unread.push([id, hidden(el, rect) ? 'hidden' : 'covered']);
             continue;
         }
-        const pair = paint(el, rect);
-        if (typeof pair === 'string') {
-            unknown(pair, el);
+        const {reason, pair, backing} = paint(el, rect);
+        const inTheWay = !reason && boxes.find(b => (b.extra || !contains(b.el, el)) && meets(b, rect) && (b.extra || !beneath(b, rect, backing)));
+        if (reason || inTheWay) {
+            unread.push([id, reason || (inTheWay.extra ? 'generated' : 'overlap')]);
             continue;
         }
-        if (control?.closest('[aria-disabled=true i]')) pair.review = 'aria-disabled';
-        else if (control && (!lexical || single && labelParts.get(control) === 1)) pair.review = 'symbol';
-        runs.push({id: `${where(el)} [childNodes[${index}]]`, x: rect.x, y: rect.y,
-                   w: rect.width, h: rect.height, ...pair});
+        // Text that may be exempt, or that most people never see. A glyph may be a symbol if it comes from an icon font,
+        // if its element has no letter or digit, or if it is a control's only letter. Punctuation beside words in the
+        // same element belongs to them.
+        const doubt = closest(el, 'noscript') ? 'noscript'
+            : control && closest(control, '[aria-disabled=true i]') ? 'aria-disabled'
+            : labelsInactive(el) ? 'inactive'
+            : iconFont(getComputedStyle(el)) || (lexical ? control && single && labelParts.get(control) === 1
+                : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
+            : closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
+        if (doubt) pair.review = doubt;
+        runs.push({id, ...placed(rect), ...pair});
     }
-    if (document.fonts.status !== 'loaded' || Array.from(document.fonts).some(font => font.status === 'error'))
-        unknown('fonts not settled or unavailable');
-    return {runs, targets, missing};
+    if (fonts.status !== 'loaded' || Array.from(fonts).some(font => font.status === 'error')) gap('fonts');
+    // The last setting of each kind counts. Without a width or a scale, phones lay a page out about 980 px wide.
+    const phone = {};
+    for (const meta of page('querySelectorAll')('meta[name=viewport i]'))
+        for (const [, key, value] of (attribute(meta, 'content') || '').toLowerCase().matchAll(/([a-z-]+)\s*=\s*([^\s,;]+)/g)) phone[key] = value;
+    const zoom = phone['user-scalable'];
+    return {runs, targets, unread, unseen, missing, concealed, page: {
+        language: /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test((attribute(root, 'lang') || '').trim()),
+        title: page('title')().trim() !== '',
+        phone_px: phone.width || phone['initial-scale'] ? parseFloat(phone.width) || null : 'unset',
+        zoom_locked: zoom === 'no' || Math.abs(parseFloat(zoom)) < 1 || parseFloat(phone['maximum-scale']) < 2
+    }};
 }

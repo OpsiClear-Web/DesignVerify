@@ -135,7 +135,3 @@ class CoverageTests(unittest.TestCase):
             validate_coverage(cases, scopes, rules)
         case.update(graph_operations=["collapse"], flow=[dict(kind="collapse")])
         validate_coverage(cases, scopes, rules)
-
-
-if __name__ == "__main__":
-    unittest.main()

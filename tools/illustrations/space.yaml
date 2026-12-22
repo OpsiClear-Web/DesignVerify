@@ -335,35 +335,35 @@
       <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
       <div class="ui-stack" style="width:100%">
         <span class="ui-label">Wide</span>
-        <div class="ui-row ui-panel" style="padding:6px;gap:4px"><span class="ui-action">Search</span><u>Filters</u><u>Map</u></div>
+        <div class="ui-row ui-panel" style="padding:6px;gap:4px"><span class="ui-action">Search trains</span><u>Edit filters</u><u>Route map</u></div>
       </div>
-      <div class="ui-stack" style="width:90%">
+      <div class="ui-stack" style="width:15rem">
         <span class="ui-label">Medium</span>
         <div class="ui-row ui-panel" style="padding:6px;gap:4px">
-          <span class="ui-action">Search</span><u>Filters</u>
-          <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Map"><path d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22" stroke-width="1.8"/></svg>
+          <span class="ui-action">Search trains</span><u>Edit filters</u>
+          <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Route map"><path d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22" stroke-width="1.8"/></svg>
         </div>
       </div>
-      <div class="ui-stack" style="width:80%">
+      <div class="ui-stack" style="width:11rem">
         <span class="ui-label">Narrow</span>
         <div class="ui-stack ui-panel" style="padding:6px">
-          <div class="ui-row" style="gap:4px"><span class="ui-action">Search</span><b>More ▴</b></div>
-          <div class="ui-row" style="padding:6px 8px;border-radius:4px;background:white"><u>Filters</u><u>Map</u></div>
+          <div class="ui-row" style="gap:4px"><span class="ui-action">Search trains</span><b>More ▴</b></div>
+          <div class="ui-row" style="padding:6px 8px;border-radius:4px;background:white"><u>Edit filters</u><u>Route map</u></div>
         </div>
       </div>
     </div>
-  why: "Map shrinks to an icon, then joins Filters under More while Search stays visible."
+  why: "Each item folds away only once it no longer fits. Route map shrinks to an icon, then joins Edit filters under More. Search trains stays visible."
   avoid: |-
     <div class="sample ui" style="gap:8px;justify-items:center">
       <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
-      <div class="ui-row ui-panel" style="width:100%;padding:6px;gap:4px"><span class="ui-action">Search</span><span>Filters</span><span>Map</span></div>
-      <div class="ui-row ui-panel" style="width:90%;padding:6px;gap:4px">
-        <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Search"><circle cx="10" cy="10" r="7" stroke-width="2"/><path d="M15 15L22 22" stroke-width="2"/></svg>
-        <span class="ui-action">Filters</span><span>Map</span>
+      <div class="ui-row ui-panel" style="width:100%;padding:6px;gap:4px"><span class="ui-action">Search trains</span><span>Edit filters</span><span>Route map</span></div>
+      <div class="ui-row ui-panel" style="width:15rem;padding:6px;gap:4px">
+        <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Search trains"><circle cx="10" cy="10" r="7" stroke-width="2"/><path d="M15 15L22 22" stroke-width="2"/></svg>
+        <span class="ui-action">Edit filters</span><span>Route map</span>
       </div>
-      <div class="ui-stack ui-panel" style="width:80%;padding:6px">
-        <div class="ui-row" style="gap:4px"><span class="ui-action">Filters</span><b>More ▴</b></div>
-        <div class="ui-row" style="padding:6px 8px;border-radius:4px;background:white"><span>Map</span></div>
+      <div class="ui-stack ui-panel" style="width:11rem;padding:6px">
+        <div class="ui-row" style="gap:4px"><span class="ui-action">Edit filters</span><b>More ▴</b></div>
+        <div class="ui-row" style="padding:6px 8px;border-radius:4px;background:white"><span>Route map</span></div>
       </div>
     </div>
   risk: "At the narrowest width, even More has no Search option. The rider can set filters but can’t search for trains."

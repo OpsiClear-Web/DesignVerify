@@ -2,7 +2,7 @@
 
 # Evidence
 
-Follow **Used by** to the [rules](rules.md), checks or measures citing each source. Only direct citations count toward rule basis. A citation does not establish local choices or measurement plans. Sources marked **verify** are listed for inspection, not counted as support.
+Follow **Used by** to the [rules](rules.md), checks, measures or looks citing each source. Only direct citations count toward rule basis. A citation does not establish local choices or measurement plans. Sources marked **verify** are listed for inspection, not counted as support.
 
 
 ## Study
@@ -226,7 +226,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-info-scent"></a>**`info-scent`** Web users' navigation can be modelled using cues about a destination's relevance to their goal.
   - Limits: Does not prescribe which path segments to show or when a user will give up.
   - Source: [Card et al. (2001)](https://doi.org/10.1145/365024.365331)
-  - Used by: [`type-path-truncation`](rules.md#rule-type-path-truncation), [`state-navigation-shape`](rules.md#rule-state-navigation-shape), [`state-orientation`](rules.md#rule-state-orientation)
+  - Used by: [`type-path-truncation`](rules.md#rule-type-path-truncation), [`state-navigation-shape`](rules.md#rule-state-navigation-shape), [`state-orientation`](rules.md#rule-state-orientation), [`state-link-purpose`](rules.md#rule-state-link-purpose)
 - <a id="evidence-mcgrenere-2002"></a>**`mcgrenere-2002`** In a word-processor field study, participants tended to include their frequently used functions in a personalised interface.
   - Limits: Not a typical percentage of commands used, a toolbar length or a reason to hide infrequent safeguards.
   - Source: [McGrenere et al. (2002), Table 3](https://www.cs.ubc.ca/labs/edapt/papers/mcGrenere2002.pdf)
@@ -250,11 +250,11 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-warning-habituation"></a>**`warning-habituation`** Participants sometimes ignored browser certificate warnings even when the warning design improved.
   - Limits: Not a general dismissal rate or a comparison of undo and confirmation.
   - Source: [Sunshine et al. (2009), USENIX Security](https://static.usenix.org/events/sec09/tech/full_papers/sec09_browser.pdf)
-  - Used by: [`state-undo-over-confirm`](rules.md#rule-state-undo-over-confirm), [`measure:forgiveness`](principles.md#principle-forgiveness)
+  - Used by: [`state-undo-over-confirm`](rules.md#rule-state-undo-over-confirm), [`state-alert-priority`](rules.md#rule-state-alert-priority), [`measure:forgiveness`](principles.md#principle-forgiveness)
 - <a id="evidence-automation-bias"></a>**`automation-bias`** Overreliance on automation can impair monitoring or bias decisions; false alarms can lead to underuse.
   - Limits: Not a test of a particular provenance label, disclosure format or correction workflow, or a prediction of how often users will defer to this system.
   - Source: [Parasuraman &amp; Riley (1997), Human Factors 39(2)](https://doi.org/10.1518/001872097778543886)
-  - Used by: [`state-provenance`](rules.md#rule-state-provenance)
+  - Used by: [`state-provenance`](rules.md#rule-state-provenance), [`state-wrong-advice`](rules.md#rule-state-wrong-advice)
 - <a id="evidence-amershi-2019"></a>**`amershi-2019`** The evaluated human-AI guidelines recommend explaining capabilities, performance and reasons for system actions, and supporting efficient correction.
   - Limits: They do not prescribe a provenance taxonomy or a one-step override.
   - Source: [Amershi et al. (2019), CHI, guidelines 1, 2, 9 and 11](https://doi.org/10.1145/3290605.3300233)
@@ -307,6 +307,70 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Paired interviews and a survey of 2,261 adults who helped another adult online. Not causal evidence or a test of the proposed permissions.
   - Source: [The Social Agency for DSIT (September 2026), Informal and proxy support for digital inclusion, §§2–3](https://www.gov.uk/government/publications/how-people-are-helped-online-informal-and-proxy-digital-support/informal-and-proxy-support-for-digital-inclusion-final-report)
   - Used by: [`state-direct-links`](rules.md#rule-state-direct-links)
+- <a id="evidence-thimbleby-cairns-2010"></a>**`thimbleby-cairns-2010`** Calculators, spreadsheets, phones and infusion pumps often ignored or altered malformed numbers, such as one with two decimal points, without saying so. In the authors’ model, blocking such entries about halved the chance of a tenfold error.
+  - Limits: The halving comes from a model of keying slips, not a field trial. A well-formed number can still be the wrong one.
+  - Source: [Thimbleby &amp; Cairns (2010), Reducing number entry errors, Journal of the Royal Society Interface](https://pmc.ncbi.nlm.nih.gov/articles/PMC2935596/): “the probability of out by 10 errors can be halved by better user interface design”.
+  - Used by: [`state-critical-limits`](rules.md#rule-state-critical-limits)
+- <a id="evidence-pump-limits"></a>**`pump-limits`** In one neonatal unit, hard limits on infusion pumps stopped 160 attempts to exceed the maximum dose, but staff overrode 79% of soft alerts. In a simulation, limits caught 73% of 2-, 5- and 10-fold rate errors and 24% of mix-ups between two drugs’ rates.
+  - Limits: Neonatal infusion pumps. A stopped attempt is not proof of harm avoided, nor an override proof of a mistake.
+  - Source: [Melton et al. (2019), BMC Medical Informatics and Decision Making](https://pmc.ncbi.nlm.nih.gov/articles/PMC6836424/); [Kuitunen et al. (2022), BMC Pediatrics](https://bmcpediatr.biomedcentral.com/articles/10.1186/s12887-022-03183-8)
+  - Used by: [`state-critical-limits`](rules.md#rule-state-critical-limits)
+- <a id="evidence-wrong-patient-orders"></a>**`wrong-patient-orders`** In a randomised trial, making clinicians re-enter the patient’s identity cut the odds of an order being quickly retracted and re-entered for someone else (odds ratio 0.60). In another, allowing one open record instead of up to four made no significant difference.
+  - Limits: The first trial tested an active check, not a passive banner. Both counted retract-and-reorder events as a sign of wrong-patient orders.
+  - Source: [Adelman et al. (2013), JAMIA](https://pmc.ncbi.nlm.nih.gov/articles/PMC3638184/); [Adelman et al. (2019), JAMA, abstract](https://pubmed.ncbi.nlm.nih.gov/31087021/)
+  - Used by: [`state-record-identity`](rules.md#rule-state-record-identity)
+- <a id="evidence-change-blindness"></a>**`change-blindness`** In naval display studies, people needed two or more guesses to find a changed object on nearly a third of trials. Without a log they identified 34% of critical changes. An explicit log of changes helped; adding alert circles to the map did not improve on it.
+  - Limits: Simulated naval tasks, not clinics or shops. The studies do not say which changes are critical.
+  - Source: [DiVita et al. (2004), Human Factors, abstract](https://pubmed.ncbi.nlm.nih.gov/15359671/); [Smallman &amp; St. John (2005)](https://www.interruptions.net/literature/Smallman-Foundations_of_Augmented_Cognition05.pdf)
+  - Used by: [`state-alarm-persistence`](rules.md#rule-state-alarm-persistence)
+- <a id="evidence-tiered-alerts"></a>**`tiered-alerts`** Clinicians accepted 29% of drug interaction alerts at a hospital that showed them by severity and 10% at one that showed them all alike. For the most severe alerts it was 100% against 34%, but there the first system used a hard stop.
+  - Limits: Two hospitals compared after the fact, so other differences could explain the gap. Accepting an alert does not make it right.
+  - Source: [Paterno et al. (2009), JAMIA](https://pmc.ncbi.nlm.nih.gov/articles/PMC2605599/), [abstract](https://pubmed.ncbi.nlm.nih.gov/18952941/)
+  - Used by: [`state-alert-priority`](rules.md#rule-state-alert-priority)
+- <a id="evidence-alert-overrides"></a>**`alert-overrides`** A review of 17 papers found that clinicians overrode 49% to 96% of drug safety alerts. In a later study they accepted fewer alerts as they received more, especially repeats.
+  - Limits: Overriding is often justified, so an override rate is not an error rate. The later study found no sign that people tire of a new alert with time alone.
+  - Source: [van der Sijs et al. (2006), JAMIA](https://pmc.ncbi.nlm.nih.gov/articles/PMC1447540/); [Ancker et al. (2017), BMC Medical Informatics and Decision Making](https://pmc.ncbi.nlm.nih.gov/articles/PMC5387195/)
+  - Used by: [`state-alert-priority`](rules.md#rule-state-alert-priority)
+- <a id="evidence-blake-2021"></a>**`blake-2021`** In a field experiment on StubHub, visitors shown compulsory fees only at the end spent almost 21% more than those shown them from the start, partly by choosing dearer tickets.
+  - Limits: One US ticket marketplace in August 2015. The effect may differ elsewhere.
+  - Source: [Blake et al. (2021), Marketing Science](https://doi.org/10.1287/mksc.2020.1261), [§5 and Table 3](https://gwern.net/doc/economics/advertising/2021-blake.pdf): “price shrouding makes price comparisons difficult”.
+  - Used by: [`state-total-price`](rules.md#rule-state-total-price)
+- <a id="evidence-mathur-2019"></a>**`mathur-2019`** A crawl of about 11,000 shopping sites found 234 deceptive dark patterns on 183 of them. Its examples include countdown offers still valid after the timer ran out.
+  - Limits: Shops found by an automated crawl and published in 2019, not today’s rate or a measure of harm.
+  - Source: [Mathur et al. (2019), Dark Patterns at Scale, project page](https://webtransparency.cs.princeton.edu/dark-patterns/)
+  - Used by: [`state-consequences`](rules.md#rule-state-consequences)
+- <a id="evidence-goddard-2012"></a>**`goddard-2012`** Pooling four studies, a review found people 26% more likely to decide wrongly when decision support gave wrong advice than when they had none (risk ratio 1.26, 95% confidence interval 1.11 to 1.44).
+  - Limits: The authors call the pooling small and indicative, and some studies they reviewed found no such bias. It predates today’s AI tools.
+  - Source: [Goddard, Roudsari &amp; Wyatt (2012), JAMIA, Discussion and Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC3240751/)
+  - Used by: [`state-wrong-advice`](rules.md#rule-state-wrong-advice)
+- <a id="evidence-bucinca-2021"></a>**`bucinca-2021`** In an online experiment with 199 people, designs that made them think before taking AI advice reduced overreliance more than simple explanations did. People liked the most effective designs least.
+  - Limits: Crowd workers choosing food swaps, not clinicians. It does not show that explanations alone are enough.
+  - Source: [Buçinca, Malaya &amp; Gajos (2021), CSCW](https://arxiv.org/pdf/2102.09692)
+  - Used by: [`state-wrong-advice`](rules.md#rule-state-wrong-advice)
+- <a id="evidence-grossman-liu-2022"></a>**`grossman-liu-2022`** In a randomised trial, patients shown ten medical abbreviations written out in full understood 95% of them. Those shown the abbreviations understood 62%.
+  - Limits: 60 English-speaking adults with heart failure and one set of ten terms. It says nothing about professionals or other fields.
+  - Source: [Grossman Liu et al. (2022), JAMA Network Open](https://pmc.ncbi.nlm.nih.gov/articles/PMC9107024/)
+  - Used by: [`type-abbreviations`](rules.md#rule-type-abbreviations)
+- <a id="evidence-four-burner-stoves"></a>**`four-burner-stoves`** In studies reviewed by Hoffmann &amp; Chan, about nine in ten people linked each knob to the intended burner when the burners were offset to line up with the knobs. An offset layout was also faster and less error-prone than the usual square.
+  - Limits: Stoves, not screens. Which arrangement people expect varied between paper and hardware tests and between Chinese and American participants.
+  - Source: [Hoffmann &amp; Chan (2011), Ergonomics, §1.1](https://ergo.human.cornell.edu/DEA3510HWs/HoffmanandChan2011.pdf); [Hsu &amp; Peng (1993), Human Factors](https://ergo.human.cornell.edu/DEA3510HWs/HsuandPeng1993.pdf)
+  - Used by: [`space-control-order`](rules.md#rule-space-control-order)
+- <a id="evidence-zacks-tversky-1999"></a>**`zacks-tversky-1999`** In one experiment, everyone shown an unlabelled line graph described a trend, while nearly everyone shown the same two points as bars compared separate values. In another, 3 of 25 people read a trend into a line joining male and female.
+  - Limits: Stanford students describing two-point graphs in a sentence. It gives no error rate for real reports.
+  - Source: [Zacks &amp; Tversky (1999), Bars and lines, Memory &amp; Cognition, experiments 1–2](https://doi.org/10.3758/BF03201236), [full text](https://dcl.wustl.edu/files/2017/09/zacksmemcog99-12d5ktx.pdf)
+  - Used by: [`shape-line-meaning`](rules.md#rule-shape-line-meaning)
+- <a id="evidence-error-bar-meaning"></a>**`error-bar-meaning`** Many of 473 researchers who placed error bars misjudged what they showed and did not tell confidence intervals from standard errors. A later guide’s first rule is to say in the legend what error bars are.
+  - Limits: Researchers, not patients or shoppers. For the public the UK statistics office prefers plain words, such as “we are 95% sure the value falls in this range”.
+  - Source: [Belia et al. (2005), Psychological Methods, abstract](https://pubmed.ncbi.nlm.nih.gov/16392994/); [Cumming, Fidler &amp; Vaux (2007), rule 1](https://pages.stat.wisc.edu/~ane/st571/notes/2007Cumming.pdf); [ONS, Showing uncertainty in charts](https://service-manual.ons.gov.uk/data-visualisation/guidance/showing-uncertainty-in-charts)
+  - Used by: [`state-data-quality`](rules.md#rule-state-data-quality)
+- <a id="evidence-moreton-2026"></a>**`moreton-2026`** In a benchmark of four open-source decoders, two never read a QR code drawn light on dark.
+  - Limits: A preprint with open data by a QR-code maker, using generated images. It doesn’t show which decoders gates and tills use, and many phone cameras read reversed codes.
+  - Source: [Moreton (2026), Decoder Robustness of Stylised QR Codes, preprint](https://doi.org/10.5281/zenodo.24352636): “OpenCV and ZBar decode it 0% of the time”.
+  - Used by: [`color-barcode-polarity`](rules.md#rule-color-barcode-polarity)
+- <a id="evidence-nng-minimalism"></a>**`nng-minimalism`** Moran describes minimalism as removing unnecessary elements or content that does not support user tasks. Of 112 sites already known as minimalist, 95% limited their palette and 87% avoided graphics with no obvious purpose.
+  - Limits: The sites were chosen for the label, so shared traits describe it and do not show better results. The article says necessity is hard to judge without the site’s users, tasks and designers.
+  - Source: [Kate Moran, Nielsen Norman Group (2015), The Characteristics of Minimalism in Web Design](https://www.nngroup.com/articles/characteristics-minimalism/)
+  - Used by: [`space-minimal-account`](rules.md#rule-space-minimal-account), [`look:minimal`](rules.md#look-minimal)
 
 ## Derivation
 
@@ -345,8 +409,8 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Withdrawal leaves prior lawful processing intact. Stop processing based on the withdrawn consent. Erase the affected data without undue delay if no other legal ground for processing exists, except to the extent processing is necessary under Article 17(3).
   - Source: [EU GDPR, Articles 4(11), 5(1)(c), 6(1)(a), 7(3), 17(1)(b) and 17(3)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng)
   - Used by: [`state-click-not-hover`](rules.md#rule-state-click-not-hover), [`state-permissions`](rules.md#rule-state-permissions), [`state-sensitive-data`](rules.md#rule-state-sensitive-data)
-- <a id="evidence-unicode-graphemes"></a>**`unicode-graphemes`** Extended grapheme clusters approximate user-perceived characters and can span multiple Unicode code points.
-  - Limits: Unicode permits documented tailoring. Clusters are not glyphs; using whole clusters for both deletion directions and truncation is local policy.
+- <a id="evidence-unicode-graphemes"></a>**`unicode-graphemes`** Extended grapheme clusters approximate user-perceived characters and can span multiple Unicode code points. By default they suit selection, arrow keys and forward deletion, but Backspace may delete by code point.
+  - Limits: Unicode permits documented tailoring. Clusters are not glyphs. Truncating only between them and keeping flags and joined emoji whole on Backspace is local policy.
   - Source: [Unicode Standard Annex #29, §§2–3, Grapheme Cluster Boundaries](https://www.unicode.org/reports/tr29/#Grapheme_Cluster_Boundaries)
   - Used by: [`type-grapheme-integrity`](rules.md#rule-type-grapheme-integrity)
 - <a id="evidence-unicode-normalization"></a>**`unicode-normalization`** Compatibility normalisation (NFKC or NFKD) can erase distinctions that carry meaning and prevent exact round trips.
@@ -392,11 +456,11 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-wcag-1.4.1"></a>**`wcag-1.4.1`** Colour is not the only visual means of conveying information, indicating an action, prompting a response or distinguishing an element.
   - Limits: W3C guidance accepts lightness contrast of at least 3:1 as an additional distinction unless identifying a particular colour matters. Requiring a cue independent of lightness too is local policy.
   - Source: [WCAG 2.2 SC 1.4.1 (A)](https://www.w3.org/TR/WCAG22/#use-of-color); [W3C lightness and specific-colour examples](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html#intent)
-  - Used by: [`color-not-alone`](rules.md#rule-color-not-alone)
+  - Used by: [`color-not-alone`](rules.md#rule-color-not-alone), [`color-tone-series`](rules.md#rule-color-tone-series)
 - <a id="evidence-wcag-1.4.3"></a>**`wcag-1.4.3`** Text and images of text need contrast of at least 4.5:1 (3:1 for large text) at AA and 7:1 (4.5:1 for large text) at AAA. Large means at least 18 pt, 14 pt bold or equivalent size for CJK fonts.
   - Limits: Includes focused text and labels drawn in graphics. Excludes logotypes and incidental text: inactive components, pure decoration, invisible text or text in a picture with significant other visual content. Do not round up to pass.
   - Source: WCAG 2.2 [SC 1.4.3 (AA)](https://www.w3.org/TR/WCAG22/#contrast-minimum), [SC 1.4.6 (AAA)](https://www.w3.org/TR/WCAG22/#contrast-enhanced); W3C on [focused text and rounding](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html#intent) and [text within graphics](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#required-for-understanding)
-  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`measure:contrast`](principles.md#principle-contrast)
+  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`measure:contrast`](principles.md#principle-contrast)
 - <a id="evidence-wcag-1.4.4"></a>**`wcag-1.4.4`** Text can be resized up to 200% without assistive technology or loss of content or functionality.
   - Limits: Excludes captions and images of text. Resizing alone does not establish reflow.
   - Source: [WCAG 2.2 SC 1.4.4 (AA)](https://www.w3.org/TR/WCAG22/#resize-text)
@@ -408,7 +472,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-wcag-1.4.11"></a>**`wcag-1.4.11`** Visual information needed to identify controls and states, including focus, and parts of graphics needed for understanding require at least 3:1 contrast against adjacent colours.
   - Limits: Use adjacent colours in the same state, not the change between states. Excludes inactive controls, unmodified user-agent appearance and graphics whose particular presentation is essential.
   - Source: [WCAG 2.2 SC 1.4.11 (AA)](https://www.w3.org/TR/WCAG22/#non-text-contrast); W3C [focus examples](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#related-focus) and [counterexamples, Figs. 18–19](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html#relationship-with-non-text-contrast)
-  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`shape-dense-graph`](rules.md#rule-shape-dense-graph), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`measure:contrast`](principles.md#principle-contrast)
+  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`shape-dense-graph`](rules.md#rule-shape-dense-graph), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`color-tone-series`](rules.md#rule-color-tone-series), [`shape-soft-edges`](rules.md#rule-shape-soft-edges), [`measure:contrast`](principles.md#principle-contrast)
 - <a id="evidence-wcag-1.4.12"></a>**`wcag-1.4.12`** In supporting markup, no content or functionality is lost when only these spacings are set together to at least these multiples of font size: line height 1.5, after paragraphs 2, letters 0.12, words 0.16.
   - Limits: Tests overrides, not default typography. Only properties used by the language and script apply.
   - Source: [WCAG 2.2 SC 1.4.12 (AA)](https://www.w3.org/TR/WCAG22/#text-spacing)
@@ -432,7 +496,7 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
 - <a id="evidence-wcag-2.2.1"></a>**`wcag-2.2.1`** For content-set limits, allow advance disabling or adjustment over a range at least ten times the default, or warn and give at least 20 seconds for a simple extension action, repeatable at least ten times.
   - Limits: Includes author-controlled server limits. Warning lead alone does not show time to act. Exceptions: required real-time event limits without an alternative, essential limits whose extension invalidates the activity, or limits longer than 20 hours.
   - Source: [WCAG 2.2 SC 2.2.1 (A)](https://www.w3.org/TR/WCAG22/#timing-adjustable); [W3C notes on time limits](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html#intent)
-  - Used by: [`time-limits`](rules.md#rule-time-limits)
+  - Used by: [`time-limits`](rules.md#rule-time-limits), [`state-announcements`](rules.md#rule-state-announcements)
 - <a id="evidence-wcag-2.2.2"></a>**`wcag-2.2.2`** For information starting automatically alongside other content, allow pause, stop or hide for movement, blinking or scrolling lasting more than 5 seconds. For auto-updates of any duration, allow the same choices or control of update frequency.
   - Limits: Only the motion or auto-updating itself can qualify as essential to the activity: removing it would fundamentally change the information or functionality and no conforming alternative exists. A pause lasts until the user resumes.
   - Source: WCAG 2.2 [SC 2.2.2 (A)](https://www.w3.org/TR/WCAG22/#pause-stop-hide), [essential](https://www.w3.org/TR/WCAG22/#dfn-essential), [paused](https://www.w3.org/TR/WCAG22/#dfn-paused)
@@ -569,13 +633,125 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Principles for the design process, not a prescribed research method or navigation structure.
   - Source: [ISO 9241-210:2019](https://www.iso.org/standard/77520.html), [public preview, §§5.2–5.5](https://cdn.standards.iteh.ai/samples/77520/8cac787a9e1549e1a7ffa0171dfa33e0/ISO-9241-210-2019.pdf#page=12)
   - Used by: [`state-task-model`](rules.md#rule-state-task-model)
+- <a id="evidence-joint-commission-doses"></a>**`joint-commission-doses`** Accredited US healthcare organisations may not use a trailing zero in medication orders or other medication documents. They may use one only to show the precision of a reported value, such as a laboratory result or a catheter size.
+  - Limits: A US accreditation requirement, not evidence about screens or about amounts other than medicines.
+  - Source: [The Joint Commission, Use of Abbreviations, Acronyms, Symbols and Dose Designations](https://www.jointcommission.org/en-us/knowledge-library/support-center/standards-interpretation/standards-faqs/000001229): “It may not be used in medication orders or other medication-related documentation.”
+  - Used by: [`type-critical-amounts`](rules.md#rule-type-critical-amounts)
+- <a id="evidence-nasa-display-standard"></a>**`nasa-display-standard`** NASA requires a zero before a decimal below 1, asterisks in place of a number that does not fit and, where more exists than is shown, an indication of the part in view and the total. It recommends lining columns up on the decimal point.
+  - Limits: Written for spacecraft displays. It does not show that asterisks or a count are the best cue for clinicians or shoppers.
+  - Source: [NASA-STD-3001 Volume 2, Appendix F, F.4.2, F.4.3.1 and F.5.6](https://www.nasa.gov/reference/appendix-f-vol-2)
+  - Used by: [`type-title-priority`](rules.md#rule-type-title-priority), [`type-critical-amounts`](rules.md#rule-type-critical-amounts), [`state-boundary-data`](rules.md#rule-state-boundary-data), [`state-more-content`](rules.md#rule-state-more-content)
+- <a id="evidence-nasa-crew-interfaces"></a>**`nasa-crew-interfaces`** NASA requires distinct, prioritised alerts, a report of which alerts are inhibited and notice when a value leaves its limits or a safety-critical mode changes. Critical facts must be shown together without mental arithmetic, and displays must match the direction of their controls.
+  - Limits: Written for spacecraft crews, not tested in clinics, shops or on the web.
+  - Source: [NASA-STD-3001 Volume 2, §10, V2 10034, 10037, 10113–10115, 10156, 10162, 10164 and 10175](https://www.nasa.gov/reference/10-0-crew-interfaces-vol-2)
+  - Used by: [`space-control-order`](rules.md#rule-space-control-order), [`space-compare-in-view`](rules.md#rule-space-compare-in-view), [`state-mode-awareness`](rules.md#rule-state-mode-awareness), [`state-critical-limits`](rules.md#rule-state-critical-limits), [`state-alert-priority`](rules.md#rule-state-alert-priority), [`state-alarm-persistence`](rules.md#rule-state-alarm-persistence)
+- <a id="evidence-nhs-number-check"></a>**`nhs-number-check`** The tenth digit of an NHS number is a check digit. Validating it with the Modulus 11 algorithm is mandatory.
+  - Limits: A valid number can belong to someone else. Other identifiers use other schemes or none.
+  - Source: [NHS Data Model and Dictionary, NHS number](https://www.datadictionary.nhs.uk/attributes/nhs_number.html): “the use of this algorithm is mandatory”.
+  - Used by: [`state-record-identity`](rules.md#rule-state-record-identity)
+- <a id="evidence-payee-check"></a>**`payee-check`** Under a UK payment regulator’s direction, banks check the name on a new payee’s account and tell the payer whether it matches, nearly matches or does not match before the payment is sent.
+  - Limits: Covers new or changed payees at the firms directed, not other kinds of record. The page reports no measured fall in misdirected payments.
+  - Source: [Payment Systems Regulator, Confirmation of Payee (Specific Direction 17)](https://www.psr.org.uk/our-work/app-scams/confirmation-of-payee/)
+  - Used by: [`state-record-identity`](rules.md#rule-state-record-identity)
+- <a id="evidence-wcag-2.2.4"></a>**`wcag-2.2.4`** People can postpone or suppress interruptions, except those involving an emergency.
+  - Limits: AAA. It does not say how an urgent alert must look or sound.
+  - Source: [WCAG 2.2 SC 2.2.4 (AAA)](https://www.w3.org/TR/WCAG22/#interruptions)
+  - Used by: [`state-alert-priority`](rules.md#rule-state-alert-priority)
+- <a id="evidence-dmcc-2024"></a>**`dmcc-2024`** In UK consumer law, an offer at a price must give the total, including every unavoidable fee, tax and charge, and the trader’s identity and address. If part of the price cannot be worked out in advance, the method must be as prominent. False time limits and reviews published without reasonable steps against fakes are banned.
+  - Limits: UK consumer sales. The Act prescribes no layout, and true deadlines are allowed.
+  - Source: [Digital Markets, Competition and Consumers Act 2024, s. 230(2)–(5)](https://www.legislation.gov.uk/ukpga/2024/13/section/230) and [Sch. 20, paras 7 and 13](https://www.legislation.gov.uk/ukpga/2024/13/schedule/20), in force from 6 April 2025; [CMA summary of its price guidance](https://www.gov.uk/government/publications/price-transparency-cma209/providing-clear-and-accurate-information-about-prices-summary)
+  - Used by: [`state-consequences`](rules.md#rule-state-consequences), [`state-total-price`](rules.md#rule-state-total-price), [`state-seller-identity`](rules.md#rule-state-seller-identity)
+- <a id="evidence-ucpd-paid-ranking"></a>**`ucpd-paid-ranking`** EU law bans search results that do not clearly disclose paid adverts or payment for a higher ranking. Payment can be indirect, such as a higher commission.
+  - Limits: Covers results for consumers’ online searches in the EU. It chooses no wording for the label.
+  - Source: [Directive (EU) 2019/2161, art. 3(7)(a) and recital 20](https://www.legislation.gov.uk/eudr/2019/2161), inserting point 11a in Annex I of [Directive 2005/29/EC](https://eur-lex.europa.eu/eli/dir/2005/29/2026-09-27/eng)
+  - Used by: [`state-paid-placement`](rules.md#rule-state-paid-placement)
+- <a id="evidence-dsa-2022"></a>**`dsa-2022`** On online platforms each advert must be identifiable as one, including through prominent markings. Intermediary services must offer a way to get in touch that does not rely solely on automated tools. A recital adds that they should say when people are talking to a chatbot.
+  - Limits: EU law. The advert duty covers online platforms other than micro and small firms; a recital explains the law and is not itself a duty.
+  - Source: [Digital Services Act, Regulation (EU) 2022/2065, arts 12(1), 19 and 26(1)(a), recital 43](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2065)
+  - Used by: [`state-paid-placement`](rules.md#rule-state-paid-placement), [`state-seller-identity`](rules.md#rule-state-seller-identity), [`state-agent-disclosure`](rules.md#rule-state-agent-disclosure)
+- <a id="evidence-ecommerce-regs-2002"></a>**`ecommerce-regs-2002`** UK online services must make their name, geographic address and contact details, including an email address, easily, directly and permanently accessible.
+  - Limits: It does not require the details on every page, within one step or a reply from a person.
+  - Source: [Electronic Commerce (EC Directive) Regulations 2002, reg. 6(1)(a)–(c)](https://www.legislation.gov.uk/uksi/2002/2013/regulation/6)
+  - Used by: [`state-seller-identity`](rules.md#rule-state-seller-identity)
+- <a id="evidence-ai-act-2024"></a>**`ai-act-2024`** Providers must make sure people are told that they are interacting with an AI system, clearly and at the latest at the first interaction, unless it is obvious. People overseeing high-risk systems must be helped to stay aware of automation bias.
+  - Limits: EU law. The first duty has applied since 2 August 2026. The second covers high-risk systems only and starts in December 2027 or August 2028. Neither sets a test or a pass mark.
+  - Source: [AI Act, Regulation (EU) 2024/1689, consolidated 27 July 2026, arts 14(4)(b), 50(1), 50(5) and 113](https://eur-lex.europa.eu/eli/reg/2024/1689/art_50/en)
+  - Used by: [`state-agent-disclosure`](rules.md#rule-state-agent-disclosure), [`state-wrong-advice`](rules.md#rule-state-wrong-advice)
+- <a id="evidence-wcag-2.4.4"></a>**`wcag-2.4.4`** The purpose of each link can be determined from its text, or from its text together with context that software can find, such as its sentence, list item or table headers.
+  - Limits: Repeated names pass at Level A if their context tells them apart. A purpose clear from the link text alone is AAA. Links that would be ambiguous to everyone are exempt.
+  - Source: WCAG 2.2 [SC 2.4.4 (A)](https://www.w3.org/TR/WCAG22/#link-purpose-in-context), [SC 2.4.9 (AAA)](https://www.w3.org/TR/WCAG22/#link-purpose-link-only); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html#intent)
+  - Used by: [`state-link-purpose`](rules.md#rule-state-link-purpose)
+- <a id="evidence-wcag-3.1.4"></a>**`wcag-3.1.4`** A mechanism is available for identifying the expanded form or meaning of abbreviations.
+  - Limits: AAA. It covers abbreviations, not all specialist terms, and does not ask for the explanation on first use.
+  - Source: [WCAG 2.2 SC 3.1.4 (AAA)](https://www.w3.org/TR/WCAG22/#abbreviations)
+  - Used by: [`type-abbreviations`](rules.md#rule-type-abbreviations)
+- <a id="evidence-faa-hf-std-001b"></a>**`faa-hf-std-001b`** Controls on a separate panel must be arranged like the indicators they affect. Where arrangement cannot show which goes with which, another cue should. Moving a linear control up or right must raise the reading. A scrolling menu must make it obvious that more options exist.
+  - Limits: Written for air traffic facilities and largely for physical panels. Applying it to other screens is a local choice.
+  - Source: [FAA HF-STD-001B (2016), 5.4.3.2.20, 5.4.3.2.22, 5.4.3.3.4 and 5.6.7.5.13.8](https://hf.tc.faa.gov/publications/2016-12-human-factors-design-standard/full_text.pdf)
+  - Used by: [`space-control-order`](rules.md#rule-space-control-order), [`state-more-content`](rules.md#rule-state-more-content)
+- <a id="evidence-wcag-1.2"></a>**`wcag-1.2`** Recorded speech needs a transcript or equivalent if it is audio only, and captions if it is in a video. What a recorded video shows only in pictures needs an audio description or a text alternative at Level A and an audio description at AA.
+  - Limits: Media offered as a labelled alternative to text is exempt. Live captions (1.2.4) are AA. The criteria set no limit for caption errors.
+  - Source: WCAG 2.2 [SC 1.2.1 (A)](https://www.w3.org/TR/WCAG22/#audio-only-and-video-only-prerecorded), [SC 1.2.2 (A)](https://www.w3.org/TR/WCAG22/#captions-prerecorded), [SC 1.2.3 (A)](https://www.w3.org/TR/WCAG22/#audio-description-or-media-alternative-prerecorded) and [SC 1.2.5 (AA)](https://www.w3.org/TR/WCAG22/#audio-description-prerecorded)
+  - Used by: [`shape-text-alternatives`](rules.md#rule-shape-text-alternatives)
+- <a id="evidence-wcag-1.3.3"></a>**`wcag-1.3.3`** Instructions for understanding and operating content do not rely solely on shape, colour, size, visual location, orientation or sound.
+  - Limits: Covers instructions, not every message. Words for place or shape may stay if the control is named too.
+  - Source: [WCAG 2.2 SC 1.3.3 (A)](https://www.w3.org/TR/WCAG22/#sensory-characteristics)
+  - Used by: [`color-not-alone`](rules.md#rule-color-not-alone)
+- <a id="evidence-wcag-1.4.2"></a>**`wcag-1.4.2`** If sound plays automatically for more than 3 seconds, people can pause or stop it or control its volume separately from the system volume.
+  - Limits: Not a ban on automatic sound. It applies to all content on the page.
+  - Source: [WCAG 2.2 SC 1.4.2 (A)](https://www.w3.org/TR/WCAG22/#audio-control)
+  - Used by: [`time-pause`](rules.md#rule-time-pause)
+- <a id="evidence-wcag-1.4.5"></a>**`wcag-1.4.5`** Information is given in text rather than images of text if the technology can achieve the same look.
+  - Limits: Exempts images people can restyle and text whose exact look is essential, including logotypes.
+  - Source: [WCAG 2.2 SC 1.4.5 (AA)](https://www.w3.org/TR/WCAG22/#images-of-text)
+  - Used by: [`type-user-scaling`](rules.md#rule-type-user-scaling)
+- <a id="evidence-wcag-2.4.5"></a>**`wcag-2.4.5`** More than one way is available to find a page within a set of pages.
+  - Limits: Exempts pages that are a step in a process or its result. Search is one possible way, not a requirement.
+  - Source: [WCAG 2.2 SC 2.4.5 (AA)](https://www.w3.org/TR/WCAG22/#multiple-ways)
+  - Used by: [`state-orientation`](rules.md#rule-state-orientation)
+- <a id="evidence-wcag-2.4.6"></a>**`wcag-2.4.6`** Headings and labels describe their topic or purpose.
+  - Limits: It does not require a heading for every section, which is AAA (2.4.10), or different words for every heading.
+  - Source: [WCAG 2.2 SC 2.4.6 (AA)](https://www.w3.org/TR/WCAG22/#headings-and-labels)
+  - Used by: [`state-semantic-structure`](rules.md#rule-state-semantic-structure)
+- <a id="evidence-wcag-2.5.4"></a>**`wcag-2.5.4`** Anything operated by moving the device or gesturing at it can also be operated by on-screen controls, and the response to motion can be turned off.
+  - Limits: Exempts motion that is essential to the function or comes through an accessibility-supported interface.
+  - Source: [WCAG 2.2 SC 2.5.4 (A)](https://www.w3.org/TR/WCAG22/#motion-actuation)
+  - Used by: [`state-gesture-alternative`](rules.md#rule-state-gesture-alternative)
+- <a id="evidence-media-queries-5"></a>**`media-queries-5`** The setting prefers-reduced-transparency: reduce says that someone wants fewer see-through layers. prefers-contrast: more says that they want higher contrast.
+  - Limits: A W3C working draft. It defines the signals, not a duty to answer them, and browser support varies.
+  - Source: [W3C, Media Queries Level 5](https://www.w3.org/TR/mediaqueries-5/): “prefer an interface that minimizes the amount of transparent or translucent layer effects”.
+  - Used by: [`depth-glass-solid`](rules.md#rule-depth-glass-solid)
+- <a id="evidence-css-color-4"></a>**`css-color-4`** OKLCH separates hue from chroma, and CSS treats a difference of 0.02 in it as just noticeable. Gradients between ordinary web colours mix in gamma-encoded sRGB.
+  - Limits: Rules for drawing colours and fitting them to a screen, not a study of when people see a second hue or can read text on a gradient.
+  - Source: [W3C, CSS Color 4](https://www.w3.org/TR/css-color-4/): “one JND is an OkLCh difference of 0.02”.
+  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`color-one-hue`](rules.md#rule-color-one-hue), [`state-quiet-disabled`](rules.md#rule-state-quiet-disabled)
+- <a id="evidence-gs1-2d-barcodes"></a>**`gs1-2d-barcodes`** GS1 asks for dark symbols on light backgrounds. It allows reversed tones only for QR Code and Data Matrix, and gives a QR Code a clear margin four modules wide.
+  - Limits: Written for printed codes at tills. It isn’t a test of screens, and it doesn’t ban reversed QR codes.
+  - Source: [GS1, 2D Barcode Playbook](https://ref.gs1.org/sme-guidance/2d-barcode-creation-and-printing-playbook/): “Dark symbols printed on light backgrounds (or reflectance reversal for QR Code and Data Matrix only)”; [GS1, 2D barcode colour guide](https://ref.gs1.org/docs/2025/GS1-2D-colour-guide-i10-f-25-02-10).
+  - Used by: [`color-barcode-polarity`](rules.md#rule-color-barcode-polarity)
+- <a id="evidence-css-color-scheme"></a>**`css-color-scheme`** A page names the colour schemes it supports with color-scheme, so that the browser can draw scroll bars, form controls and other parts to match.
+  - Limits: Describes how browsers draw a page, not whether a bright part causes harm.
+  - Source: [W3C, CSS Color Adjustment 1](https://www.w3.org/TR/css-color-adjust-1/#color-scheme-prop): “many parts of the page are not under the author’s control (such as form controls, scrollbars, etc)”.
+  - Used by: [`color-dark-paint`](rules.md#rule-color-dark-paint)
+- <a id="evidence-card-number-display"></a>**`card-number-display`** Payment card numbers must be masked on screens and receipts, showing no more than the bank’s identifying digits and the last four unless someone has a business need to see more. Customers checking what they entered before paying are named as such a need.
+  - Limits: Card numbers only. A full number must not stay on screen indefinitely, and protecting stored numbers is a separate duty.
+  - Source: PCI Security Standards Council on PCI DSS requirement 3.4.1, [FAQ 1071 (2025)](https://www.pcisecuritystandards.org/faqs/1071/) and [FAQ 1492](https://www.pcisecuritystandards.org/faqs/1492/)
+  - Used by: [`state-sensitive-data`](rules.md#rule-state-sensitive-data)
+- <a id="evidence-nist-password-display"></a>**`nist-password-display`** While someone types a password, the system should offer to show it, until it is submitted, so that they can confirm what they entered.
+  - Limits: US federal guidance for passwords, worded as a should. It has places in mind where others are unlikely to see the screen.
+  - Source: [NIST SP 800-63B-4 (2025), §3.1.1.2](https://pages.nist.gov/800-63-4/sp800-63b.html)
+  - Used by: [`state-sensitive-data`](rules.md#rule-state-sensitive-data)
+- <a id="evidence-paid-extras-consent"></a>**`paid-extras-consent`** In UK and EU consumer law, an extra payment on top of the main price needs the buyer’s express consent before the contract is made. A pre-ticked box, or any default the buyer has to undo, is not consent.
+  - Limits: The UK rule leaves out contracts whose main service is banking, credit, insurance, a personal pension, investment or payment. Neither law sets a layout.
+  - Source: [Consumer Contracts Regulations 2013, reg. 40](https://www.legislation.gov.uk/uksi/2013/3134/regulation/40); [Directive 2011/83/EU, art. 22](https://www.legislation.gov.uk/eudr/2011/83/article/22)
+  - Used by: [`state-total-price`](rules.md#rule-state-total-price)
 
 ## Heuristic
 
 - <a id="evidence-swiss-modular-grid"></a>**`swiss-modular-grid`** The Swiss Style (International Typographic Style) used typographic grids. Josef Müller-Brockmann describes aligning text and pictures in modular grids of rows and columns.
   - Limits: A method of page composition, not proof of an optimal layout or a device-pixel spacing unit.
   - Source: [Swiss National Library, The International Style](https://www.nb.admin.ch/en/the-international-style-1950-1970); [Müller-Brockmann, Grid Systems in Graphic Design (1981)](https://niggli.ch/en/products/rastersysteme-fur-die-visuelle-gestaltung), [The Typographic Grid](https://www.neugraphic.com/muller-brockmann/muller-brockmann-text2.html)
-  - Used by: [`space-grid`](rules.md#rule-space-grid)
+  - Used by: [`space-grid`](rules.md#rule-space-grid), [`space-column-claim`](rules.md#rule-space-column-claim), [`look:grid`](rules.md#look-grid)
 - <a id="evidence-z-pattern"></a>**`z-pattern`** The Z-pattern proposes placing cues across the top, diagonally down to the left, then across the bottom of a left-to-right layout.
   - Limits: A composition to test, not evidence of a gaze path or a prescribed reading or focus order.
   - Source: [Figma, Website layout ideas, §9: Zig-zag layout](https://www.figma.com/resource-library/website-layout-ideas/#idea-9-zig-zag-layout)
@@ -812,6 +988,206 @@ Follow **Used by** to the [rules](rules.md), checks or measures citing each sour
   - Limits: Benchmarking guidance, not universal quotas, a scoring formula or proof that cohorts or participant workloads are comparable.
   - Source: [GOV.UK Service Manual, Usability benchmarking a website or whole service](https://www.gov.uk/service-manual/measuring-success/usability-benchmarking-a-website-or-whole-service)
   - Used by: [`time-first-glance`](rules.md#rule-time-first-glance), [`state-navigation-shape`](rules.md#rule-state-navigation-shape), [`measure:legibility`](principles.md#principle-legibility), [`measure:predictability`](principles.md#principle-predictability)
+- <a id="evidence-npsa-screen-doses"></a>**`npsa-screen-doses`** NHS guidance for on-screen prescriptions says not to use trailing zeros, to put a zero before a decimal point, to leave a space before the unit, not to abbreviate micrograms and never to cut a prescription short. Long lists need a notice that more lies below.
+  - Limits: Expert guidance on medicines from 2010, not a measured rate of misreading. The agency closed in 2012. The NHS website’s style for public health pages differs: it writes 250mg without a space.
+  - Source: [NPSA and NHS Connecting for Health (2010), Guidelines for safe on-screen display of medication information, §§3.2, 3.4–3.6 and 4.3–4.4, Appendix 1 (archive copy)](https://www.intmedsafe.net/wp-content/uploads/2014/01/NPSA_OnScreenDisplayOfMedicinesInformation_Feb2010.pdf); [NHS digital service manual, Dosage](https://service-manual.nhs.uk/content/numbers-measurements-dates-time)
+  - Used by: [`type-title-priority`](rules.md#rule-type-title-priority), [`type-critical-amounts`](rules.md#rule-type-critical-amounts), [`state-boundary-data`](rules.md#rule-state-boundary-data), [`state-more-content`](rules.md#rule-state-more-content)
+- <a id="evidence-ismp-error-prone"></a>**`ismp-error-prone`** From errors reported to it, ISMP lists 1.0 mg as mistaken for 10 mg and .5 mg as mistaken for 5 mg when the point is not seen. It also warns against running a number and its unit together.
+  - Limits: Reports show that a misreading happens, not how often. The list covers medicines, not other critical amounts.
+  - Source: [ISMP (2024), List of Error-Prone Abbreviations, Symbols, and Dose Designations](https://online.ecri.org/hubfs/ISMP/Resources/ISMP_ErrorProneAbbreviation_List.pdf): “Do not use trailing zeros for doses expressed in whole numbers”.
+  - Used by: [`type-critical-amounts`](rules.md#rule-type-critical-amounts)
+- <a id="evidence-nureg-0700"></a>**`nureg-0700`** The US nuclear regulator’s review guidelines recommend checking entries for legal values or ranges, showing normal values with readings, showing together what people must compare and giving an acknowledged alarm a distinct “not cleared” look.
+  - Limits: Staff guidance for control rooms, not a binding requirement. It sets no ranges and reports no effect size for other settings.
+  - Source: NUREG-0700, [Rev. 3 (2020), guidelines 1.1-17, 1.5-9, 2.7.4-2 and 4.3.3-1](https://www.nrc.gov/docs/ML2016/ML20162A214.pdf) and [Rev. 4 (2026), 2.5.2-32](https://www.nrc.gov/docs/ML2602/ML26022A094.pdf)
+  - Used by: [`space-compare-in-view`](rules.md#rule-space-compare-in-view), [`state-critical-limits`](rules.md#rule-state-critical-limits), [`state-alarm-persistence`](rules.md#rule-state-alarm-persistence)
+- <a id="evidence-safer-patient-id"></a>**`safer-patient-id`** US guidance strongly recommends showing the information that identifies a patient on every part of a record system and says a name alone is not enough. It also recommends check digits in record numbers and a warning when a search returns the same or similar names.
+  - Limits: Expert recommendations for health records. They do not show that a banner alone prevents errors.
+  - Source: [ASTP/ONC (2025), SAFER Guide: Patient Identification, practices 1.2, 1.3, 1.5 and 1.6](https://healthit.gov/wp-content/uploads/2025/01/Safer-Guide-6.-Patient-Identification-Final.pdf)
+  - Used by: [`state-stable-nouns`](rules.md#rule-state-stable-nouns), [`state-record-identity`](rules.md#rule-state-record-identity)
+- <a id="evidence-lookalike-names"></a>**`lookalike-names`** WHO asks for safeguards against medicines with similar names but reports that mixed-case lettering is only marginally effective. A study of 42 US children’s hospitals found no fall in potential mix-ups after it was introduced.
+  - Limits: Medicine names, and potential errors found in pharmacy records. Neither source ranks on-screen cues.
+  - Source: [WHO (2023), Medication safety for look-alike, sound-alike medicines, §4.1.2](https://iris.who.int/server/api/core/bitstreams/5a2f5a2c-e95c-45b8-ad44-f15c9351f9f1/content); [Zhong et al. (2016), BMJ Quality &amp; Safety, abstract](https://pubmed.ncbi.nlm.nih.gov/26534995/)
+  - Used by: [`state-stable-nouns`](rules.md#rule-state-stable-nouns)
+- <a id="evidence-ftc-dark-patterns-2022"></a>**`ftc-dark-patterns-2022`** US Federal Trade Commission staff say that adding charges late hinders price comparison and that adverts dressed as independent content deceive, including neutral-looking comparison sites that rank companies by payment.
+  - Limits: A staff report, not a rule for every sector or a measure of how common these practices are.
+  - Source: [FTC (2022), Bringing Dark Patterns to Light](https://www.ftc.gov/system/files/ftc_gov/pdf/P214800%20Dark%20Patterns%20Report%209.14.2022%20-%20FINAL.pdf)
+  - Used by: [`state-total-price`](rules.md#rule-state-total-price), [`state-paid-placement`](rules.md#rule-state-paid-placement)
+- <a id="evidence-w3c-human-help"></a>**`w3c-human-help`** W3C’s cognitive guidance asks, where possible, for human help that is easy to find on each page and step and takes as few steps as possible to reach.
+  - Limits: Supplemental guidance, not a WCAG requirement. It sets no response time.
+  - Source: [W3C WAI, Provide Human Help](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o7p01-human-help/)
+  - Used by: [`state-seller-identity`](rules.md#rule-state-seller-identity)
+- <a id="evidence-govuk-link-text"></a>**`govuk-link-text`** Write descriptive link text, avoid generic words such as “click here” or “more”, and do not reuse the same text for links to different pages.
+  - Limits: Writing guidance, not a measured effect on finding things.
+  - Source: [GOV.UK, Write effective links](https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/writing-guidelines/add-links/)
+  - Used by: [`state-link-purpose`](rules.md#rule-state-link-purpose)
+- <a id="evidence-govuk-abbreviations"></a>**`govuk-abbreviations`** GOV.UK says to explain an abbreviation in full the first time it is used on a page. Apple says to define specialist terms before using them.
+  - Limits: Style guidance. GOV.UK exempts abbreviations better known than their full form, such as VAT, and those your own evidence shows users know.
+  - Source: [GOV.UK style guide, abbreviations](https://www.gov.uk/guidance/style-guide/a-to-z); [Apple, Inclusion](https://developer.apple.com/design/human-interface-guidelines/inclusion)
+  - Used by: [`type-abbreviations`](rules.md#rule-type-abbreviations)
+- <a id="evidence-w3c-language-links"></a>**`w3c-language-links`** W3C asks for links on each page so people can change language, for each option to be written in its own language and for flags not to stand for languages.
+  - Limits: Internationalisation advice, not a standard or a study. It does not say which languages to offer.
+  - Source: W3C, [Guiding users to translated pages](https://www.w3.org/International/questions/qa-site-conneg), [Using select to link to localized content](https://www.w3.org/International/questions/qa-navigation-select) and [Indicating the language of a link destination](https://www.w3.org/International/questions/qa-link-lang)
+  - Used by: [`state-language-switch`](rules.md#rule-state-language-switch)
+- <a id="evidence-govuk-language-navigation"></a>**`govuk-language-navigation`** Use the native name of each language, such as Cymraeg for Welsh. Keep what people have entered when they switch, and offer a language only if it has all the same key information.
+  - Limits: Guidance for a component still marked as on trial, not a measured effect.
+  - Source: [GOV.UK Design System, Language navigation](https://design-system.service.gov.uk/components/language-navigation/)
+  - Used by: [`state-language-switch`](rules.md#rule-state-language-switch)
+- <a id="evidence-apple-sliders"></a>**`apple-sliders`** People expect a horizontal slider’s minimum at the leading side and its maximum at the trailing side, and a vertical slider’s minimum at the bottom.
+  - Limits: Apple platform guidance, not a study.
+  - Source: [Apple, Sliders](https://developer.apple.com/design/human-interface-guidelines/sliders)
+  - Used by: [`space-control-order`](rules.md#rule-space-control-order)
+- <a id="evidence-completeness-illusion"></a>**`completeness-illusion`** If nothing signals that more lies out of view, people can think they have seen everything: on one page tested, six of eight did not realise they could scroll. Showing part of an item at the edge signals that more follows.
+  - Limits: One page and eight people, plus platform guidance. Apple adds that most people try scrolling anyway.
+  - Source: [Nielsen Norman Group (2016), The Illusion of Completeness](https://www.nngroup.com/articles/illusion-of-completeness/); [Apple, Scroll views](https://developer.apple.com/design/human-interface-guidelines/scroll-views)
+  - Used by: [`state-more-content`](rules.md#rule-state-more-content)
+- <a id="evidence-eu-time-scales"></a>**`eu-time-scales`** The EU’s visualisation guide warns that dates treated as text are spaced evenly. It shows a published poverty chart whose dip vanished once the time scale was linear.
+  - Limits: A guide with a worked example, not a measurement of how often readers are misled.
+  - Source: [data.europa.eu, Data visualisation guide, Breaking scales](https://data.europa.eu/apps/data-visualisation-guide/breaking-scales)
+  - Used by: [`shape-line-meaning`](rules.md#rule-shape-line-meaning)
+- <a id="evidence-ons-chart-axes"></a>**`ons-chart-axes`** Avoid charts with two axes for different variables, leave gaps in a line where regular data is missing and prefer a consistent baseline for components people compare.
+  - Limits: Chart guidance without error rates. It allows readings at irregular times if each has a marker, and stacked charts where the total matters.
+  - Source: UK Office for National Statistics, [axes](https://service-manual.ons.gov.uk/data-visualisation/guidance/axes-and-gridlines), [line charts](https://service-manual.ons.gov.uk/data-visualisation/chart-types/line-chart), [choosing a chart type](https://service-manual.ons.gov.uk/data-visualisation/chart-types/choosing-a-chart-type)
+  - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity), [`shape-line-meaning`](rules.md#rule-shape-line-meaning)
+- <a id="evidence-smith-mosier-1986"></a>**`smith-mosier-1986`** Guidelines written for the US Air Force say to keep column headings and row labels visible in every displayed section of a table and to tell people when data continue on another page.
+  - Limits: Guidelines from 1986 for paged displays. They report no measured effect and do not cover scrolling.
+  - Source: [Smith &amp; Mosier (1986), Guidelines for Designing User Interface Software, 2.7.2/4 and 2.7.2/5](https://hcibib.org/sam/2.html)
+  - Used by: [`space-compare-in-view`](rules.md#rule-space-compare-in-view), [`state-more-content`](rules.md#rule-state-more-content)
+- <a id="evidence-content-dispersion"></a>**`content-dispersion`** In usability sessions, a layout that gave each service its own screen made people remember the details of each and scroll up and down to compare them.
+  - Limits: 13 qualitative sessions without a rate. The same article says that sparse pages can limit distractions and focus attention on key points.
+  - Source: [Nielsen Norman Group (2023), Content Dispersion](https://www.nngroup.com/articles/content-dispersion/)
+  - Used by: [`space-compare-in-view`](rules.md#rule-space-compare-in-view)
+- <a id="evidence-lasting-messages"></a>**`lasting-messages`** W3C explains that a message which vanishes on a timer must meet the time-limit criterion if people have no other way to get the information or do the same thing. IBM’s design system keeps messages with an action on screen until dismissed.
+  - Limits: Short confirmations may go: Microsoft lets a message without an action time out after seven seconds. WCAG would also accept an adjustable limit.
+  - Source: [W3C, Understanding SC 2.2.1](https://www.w3.org/WAI/WCAG22/Understanding/timing-adjustable.html#intent); [IBM Carbon, Notification](https://carbondesignsystem.com/components/notification/usage/); [Microsoft Fluent 2, Toast](https://fluent2.microsoft.design/components/web/react/core/toast/usage)
+  - Used by: [`state-announcements`](rules.md#rule-state-announcements)
+- <a id="evidence-destructive-default"></a>**`destructive-default`** Apple advises against giving a destructive button the primary role, and Microsoft against making a destructive response the default unless it is easy to undo. W3C suggests putting first focus on the least destructive action.
+  - Limits: Platform and pattern guidance, not error rates. Reversible actions may be the default.
+  - Source: [Apple, Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons); [Microsoft, Dialog boxes, Default values](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-dialog-box); [W3C APG, Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+  - Used by: [`state-undo-over-confirm`](rules.md#rule-state-undo-over-confirm)
+- <a id="evidence-forgiving-input"></a>**`forgiving-input`** W3C says to accept format variations in values such as addresses and card numbers, and punctuation and spaces in names. GOV.UK and the NHS accept spaces and dashes in card and NHS numbers.
+  - Limits: Guidance, not a WCAG requirement. It does not settle an entry that could mean two things.
+  - Source: W3C, [Accept different input formats](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p08-input-formats/) and [Personal names around the world](https://www.w3.org/International/questions/qa-personal-names); [GOV.UK, Payment card details](https://design-system.service.gov.uk/patterns/payment-card-details/); [NHS, Ask for NHS numbers](https://service-manual.nhs.uk/design-system/patterns/ask-for-nhs-numbers)
+  - Used by: [`state-input-normalization`](rules.md#rule-state-input-normalization)
+- <a id="evidence-choice-controls"></a>**`choice-controls`** At most one radio button in a group can be on, while tick boxes are independent. Word a tick box positively, so that ticking it makes something happen. GOV.UK warns that the shapes alone may not tell people how many options they can choose.
+  - Limits: Conventions shared by these guides, not measured error rates.
+  - Source: [W3C APG, Radio Group Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/); [Nielsen Norman Group, Checkboxes vs. Radio Buttons](https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/); [GOV.UK Design System, Radios](https://design-system.service.gov.uk/components/radios/)
+  - Used by: [`state-forms`](rules.md#rule-state-forms)
+- <a id="evidence-w3c-no-memory"></a>**`w3c-no-memory`** Each step in a process should contain the information people need to go on, without relying on memory of earlier steps or on their own calculations.
+  - Limits: Supplemental cognitive accessibility guidance, not a WCAG requirement.
+  - Source: [W3C WAI, Do Not Rely on Users Calculations or Memorizing Information](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o6p05-low-cognition/)
+  - Used by: [`space-compare-in-view`](rules.md#rule-space-compare-in-view)
+- <a id="evidence-crameri-2020"></a>**`crameri-2020`** For ordered data, lightness should change steadily along a colour scale so that it creates no false edges.
+  - Limits: A perspective article on scientific figures. It sets no pass mark for how even the steps must be.
+  - Source: [Crameri, Shephard &amp; Heron (2020), Nature Communications](https://www.nature.com/articles/s41467-020-19160-7); [Matplotlib, Choosing colormaps](https://matplotlib.org/stable/users/explain/colors/colormaps.html)
+  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding)
+- <a id="evidence-label-proximity"></a>**`label-proximity`** Place a field’s label closer to it than to other fields, and a heading closer to the text it introduces than to the text before it.
+  - Limits: Guidance on order, not a tested ratio. The US Web Design System suggests at least 1.5 times the space above a heading as below.
+  - Source: [Nielsen Norman Group, Group Form Elements Effectively Using White Space](https://www.nngroup.com/articles/form-design-white-space/); [U.S. Web Design System, Typography](https://designsystem.digital.gov/components/typography/)
+  - Used by: [`space-common-region`](rules.md#rule-space-common-region)
+- <a id="evidence-one-main-button"></a>**`one-main-button`** GOV.UK advises against more than one main button on a page because several weaken each other. IBM allows one per screen, not counting the header, dialogs and side panels. Apple allows one or two per view.
+  - Limits: Design-system guidance, not a measured cost. It does not cover choices that must look equal.
+  - Source: [GOV.UK Design System, Button](https://design-system.service.gov.uk/components/button/); [Apple, Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons); [IBM Carbon, Button](https://www.carbondesignsystem.com/building-blocks/core/components/button/guidelines)
+  - Used by: [`state-primary-actions`](rules.md#rule-state-primary-actions)
+- <a id="evidence-dual-axis-charts"></a>**`dual-axis-charts`** Because the two scales of a dual-axis chart are arbitrary, they can mislead readers about how the two series relate.
+  - Limits: Practitioners’ arguments, not error rates. A second axis that restates one series in another unit is fine.
+  - Source: [Datawrapper, Why not to use two axes](https://www.datawrapper.de/blog/dualaxis); [Few (2008), Dual-Scaled Axes in Graphs](https://www.perceptualedge.com/articles/visual_business_intelligence/dual-scaled_axes.pdf)
+  - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity)
+- <a id="evidence-control-look"></a>**`control-look`** Nielsen Norman Group says never to give static and linked text the same look. W3C’s cognitive guidance says that things people can’t click should not look like links or controls.
+  - Limits: Advice, not a WCAG requirement. Experiments on flat design disagree: one found that people spent 22% more time on average, another found no difference.
+  - Source: [Nielsen Norman Group, Flat-design best practices](https://www.nngroup.com/articles/flat-design-best-practices/); [W3C WAI, Clear controls](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o1p05-clear-controls/); against each other: [Nielsen Norman Group (2017)](https://www.nngroup.com/articles/flat-ui-less-attention-cause-uncertainty/), [Spiliotopoulos et al. (2018)](https://www.mdpi.com/2414-4088/2/2/31)
+  - Used by: [`shape-signifiers`](rules.md#rule-shape-signifiers)
+- <a id="evidence-split-words"></a>**`split-words`** W3C lists typed spaces inside a word as a failure of WCAG 1.3.2. In one developer’s test of a tool that puts each letter in its own box, most pairs of screen reader and browser did not read the word as a word.
+  - Limits: F32 covers typed spaces, not separate boxes. The test tried one demo, and results differed between screen readers and browsers.
+  - Source: [W3C, Failure F32](https://www.w3.org/WAI/WCAG22/Techniques/failures/F32); [Roselli (2026)](https://adrianroselli.com/2026/02/you-know-what-just-dont-split-words-into-letters.html)
+  - Used by: [`state-semantic-structure`](rules.md#rule-state-semantic-structure)
+- <a id="evidence-hidden-navigation"></a>**`hidden-navigation`** Nielsen Norman Group advises against hidden menus on desktop, and Apple against hiding a sidebar by default.
+  - Limits: Advice. The desktop comparison behind the first used different sites, so it does not isolate the effect of hiding a menu.
+  - Source: [Nielsen Norman Group (2016), Hamburger Menus and Hidden Navigation](https://www.nngroup.com/articles/hamburger-menus/); [Apple, Sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars)
+  - Used by: [`space-responsive-priority`](rules.md#rule-space-responsive-priority)
+- <a id="evidence-nng-glassmorphism"></a>**`nng-glassmorphism`** Glassmorphism layers see-through surfaces to show depth. Nielsen Norman Group warns designers to plan for every background that can pass behind the text.
+  - Limits: Practitioner guidance. It doesn’t say which backgrounds are enough to test or how solid a layer must be.
+  - Source: [Nielsen Norman Group, Glassmorphism](https://www.nngroup.com/articles/glassmorphism/): “account for the many possible backgrounds on which the item may appear”.
+  - Used by: [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`look:glass`](rules.md#look-glass)
+- <a id="evidence-apple-sufficient-contrast"></a>**`apple-sufficient-contrast`** Apple asks developers to check see-through materials as well as contrast, with Increase Contrast on and with Reduce Transparency both off and on.
+  - Limits: Criteria for describing an app’s accessibility support. They give no limit for see-through layers.
+  - Source: [Apple, Sufficient Contrast evaluation criteria](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/sufficient-contrast-evaluation-criteria): “Consider not only contrast, but also translucency (opacity/blurring) of your background materials, controls, and content.”
+  - Used by: [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`depth-glass-solid`](rules.md#rule-depth-glass-solid), [`look:glass`](rules.md#look-glass)
+- <a id="evidence-ms-acrylic"></a>**`ms-acrylic`** Windows draws its acrylic material as a solid colour when someone turns transparency effects off.
+  - Limits: Describes one platform’s own material, not web pages or other apps.
+  - Source: [Microsoft, Acrylic material](https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic): “both background acrylic and in-app acrylic appear as a solid color”.
+  - Used by: [`depth-glass-solid`](rules.md#rule-depth-glass-solid)
+- <a id="evidence-nng-visual-glossary"></a>**`nng-visual-glossary`** Nielsen Norman Group defines a monochrome palette as shades of a single colour, with no other colours present.
+  - Limits: A glossary entry. It gives no tolerance for a stray colour and doesn’t say how to measure one.
+  - Source: [Nielsen Norman Group, Visual Design: Glossary](https://www.nngroup.com/articles/visual-design-cheat-sheet/): “A color palette composed only of different shades of a single color, with no other colors present.”
+  - Used by: [`color-one-hue`](rules.md#rule-color-one-hue), [`look:monochrome`](rules.md#look-monochrome)
+- <a id="evidence-uk-chart-colours"></a>**`uk-chart-colours`** UK government statisticians find that no palette of more than two chart colours keeps 3:1 throughout. They label lines on the chart rather than rely on a legend.
+  - Limits: Guidance for charts, mostly on white. Colours that never touch need not be compared with each other.
+  - Source: [Government Analysis Function, Data visualisation: colours](https://analysisfunction.civilservice.gov.uk/policy-store/data-visualisation-colours-in-charts/): “not possible to have a chart colour palette of more than two colours where all colours have at least a 3 to 1 contrast ratio”.
+  - Used by: [`color-tone-series`](rules.md#rule-color-tone-series)
+- <a id="evidence-wcag-g111"></a>**`wcag-g111`** A W3C technique adds patterns to charts, maps and buttons so that they say the same thing without colour.
+  - Limits: One sufficient technique, not a requirement. It doesn’t say which patterns people tell apart best.
+  - Source: [W3C, technique G111](https://www.w3.org/WAI/WCAG22/Techniques/general/G111): “patterns are included to convey the same information in a manner that does not depend on color”.
+  - Used by: [`color-tone-series`](rules.md#rule-color-tone-series)
+- <a id="evidence-nng-low-contrast"></a>**`nng-low-contrast`** Low contrast can make an option that works look unavailable.
+  - Limits: Practitioner guidance. It gives neither the size of the effect nor a smallest safe difference.
+  - Source: [Nielsen Norman Group, Low-Contrast Text Is Not the Answer](https://www.nngroup.com/articles/low-contrast/): “Low contrast treatments risk sending users the wrong signal about the availability of an option.”
+  - Used by: [`state-quiet-disabled`](rules.md#rule-state-quiet-disabled)
+- <a id="evidence-ms-contrast-themes"></a>**`ms-contrast-themes`** Microsoft keeps the grey text colour of its contrast themes for disabled content and tells developers not to use it for hints or secondary text.
+  - Limits: Written for Windows contrast themes. Applying it to other quiet designs is a local extension.
+  - Source: [Microsoft, Contrast themes](https://learn.microsoft.com/en-us/windows/apps/design/accessibility/high-contrast-themes): “Reserve it for disabled content.”
+  - Used by: [`state-quiet-disabled`](rules.md#rule-state-quiet-disabled)
+- <a id="evidence-dark-elevation"></a>**`dark-elevation`** Google, Apple and Atlassian all draw raised surfaces lighter in dark themes. Google adds that shadows work less well there.
+  - Limits: Design system guidance. None says how dark a surface makes a shadow fail or how big the step must be.
+  - Source: [Google, Material dark theme](https://github.com/material-components/material-components-android/blob/master/docs/theming/Dark.md): “Shadows are less effective in an app using a dark theme”; [Apple, Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode); [Atlassian, Elevation](https://atlassian.design/foundations/elevation).
+  - Used by: [`depth-elevation`](rules.md#rule-depth-elevation), [`depth-dark-edges`](rules.md#rule-depth-dark-edges)
+- <a id="evidence-material-dark-theme"></a>**`material-dark-theme`** Google describes a dark theme as an interface that mostly shows dark surfaces.
+  - Limits: A definition. It gives no share of the screen and measures no benefit.
+  - Source: [Google, Material Design: Dark theme](https://m2.material.io/design/color/dark-theme.html): “A dark theme is a low-light UI that displays mostly dark surfaces.”
+  - Used by: [`color-dark-paint`](rules.md#rule-color-dark-paint), [`look:dark`](rules.md#look-dark)
+- <a id="evidence-nng-dark-mode"></a>**`nng-dark-mode`** Nielsen Norman Group reports faults that people meet in dark mode, including codes that scanners may not read.
+  - Limits: Examples from named apps, not a count of how often each fault happens.
+  - Source: [Nielsen Norman Group, Dark Mode: How Users Think About It and Issues to Avoid](https://www.nngroup.com/articles/dark-mode-users-issues/): “Many scanning devices expect a dark foreground on a light background.”
+  - Used by: [`color-barcode-polarity`](rules.md#rule-color-barcode-polarity)
+- <a id="evidence-apple-dark-interface"></a>**`apple-dark-interface`** Apple warns that even brief flashes of bright content can cause discomfort in a dark interface.
+  - Limits: Criteria for describing an app’s accessibility support. They give no limit for the size or length of a flash.
+  - Source: [Apple, Dark Interface evaluation criteria](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/dark-interface-evaluation-criteria): “Even temporary flashes of bright content may cause discomfort or a difficult user experience.”
+  - Used by: [`color-dark-paint`](rules.md#rule-color-dark-paint), [`look:dark`](rules.md#look-dark)
+- <a id="evidence-css-tricks-neumorphism"></a>**`css-tricks-neumorphism`** Neumorphism draws a shape with one light and one dark shadow on the same colour as its parent.
+  - Limits: A tutorial that defines the look, not a test of whether people recognise its controls.
+  - Source: [CSS-Tricks, Neumorphism and CSS](https://css-tricks.com/neumorphism-and-css/): “Elements have two shadows: one light and one dark.”
+  - Used by: [`shape-soft-edges`](rules.md#rule-shape-soft-edges), [`look:soft`](rules.md#look-soft)
+- <a id="evidence-soft-ui-critiques"></a>**`soft-ui-critiques`** Nielsen Norman Group and the accessibility consultancy Axess Lab each find the low contrast of soft UI its main fault.
+  - Limits: Expert opinion without a counted sample or a limit.
+  - Source: [Nielsen Norman Group, Skeuomorphism](https://www.nngroup.com/articles/skeuomorphism/): “The low contrast does not offer sufficient visual weight, making the experience not accessible.”; [Axess Lab, Neumorphism](https://axesslab.com/neumorphism/).
+  - Used by: [`shape-soft-edges`](rules.md#rule-shape-soft-edges), [`look:soft`](rules.md#look-soft)
+- <a id="evidence-wcag-c40"></a>**`wcag-c40`** A W3C technique draws focus rings in two colours at least 9:1 apart, so that one of them stands out at 3:1 on any solid background.
+  - Limits: One sufficient technique, not a requirement. It makes no claim about photographs or gradients.
+  - Source: [W3C, technique C40](https://www.w3.org/WAI/WCAG22/Techniques/css/C40): “at least one of the two colors is guaranteed to meet 3:1 contrast with any solid background color”.
+  - Used by: [`state-focus-visible`](rules.md#rule-state-focus-visible)
+- <a id="evidence-nureg-0700-relevance"></a>**`nureg-0700-relevance`** Leave out information irrelevant to the task and extraneous text and graphics. Limit repeated information to cases needed for backup or to avoid excessive movement.
+  - Limits: Review guidance for nuclear power plant control rooms, not a website standard, a measured effect or a way to decide what is relevant.
+  - Source: [U.S. Nuclear Regulatory Commission, NUREG-0700 Rev. 4 (2026), Human-System Interface Design Review Guidelines, 1.5-6 and 1.5-7](https://www.nrc.gov/docs/ML2602/ML26022A094.pdf)
+  - Used by: [`space-minimal-account`](rules.md#rule-space-minimal-account), [`look:minimal`](rules.md#look-minimal)
+- <a id="evidence-smith-mosier-display"></a>**`smith-mosier-display`** Make whatever data a user needs for a transaction available for display, and provide only necessary and immediately usable data.
+  - Limits: Expert guidance from 1986 for text displays. It does not test a design or say how to list the needs.
+  - Source: [Smith &amp; Mosier (1986), Guidelines for Designing User Interface Software, 2.0/1 and 2.0/2](https://hcibib.org/sam/2.html)
+  - Used by: [`space-minimal-account`](rules.md#rule-space-minimal-account), [`look:minimal`](rules.md#look-minimal)
+- <a id="evidence-nng-flat-design"></a>**`nng-flat-design`** Flat design is defined by the absence of glossy or three-dimensional visual effects.
+  - Limits: Describes the style; the article also reports problems with it. It sets no count and does not say how to detect effects drawn inside images.
+  - Source: [Kate Moran, Nielsen Norman Group (2015), Flat Design: Its Origins, Its Problems, and Why Flat 2.0 Is Better for Users](https://www.nngroup.com/articles/flat-design/)
+  - Used by: [`depth-flat-claim`](rules.md#rule-depth-flat-claim), [`look:flat`](rules.md#look-flat)
+- <a id="evidence-tidwell-dense"></a>**`tidwell-dense`** Where much related information is of similar importance, pack as much as possible into one working surface, organised to reflect its structure. Use bright colour sparingly.
+  - Limits: A design pattern from 1999, without a count or an experiment. It does not make density a goal where people need less.
+  - Source: [Jenifer Tidwell (1999), High-density Information Display](https://www.mit.edu/~jtidwell/language/high-density_information_display.html)
+  - Used by: [`space-dense-claim`](rules.md#rule-space-dense-claim), [`look:dense`](rules.md#look-dense)
+- <a id="evidence-link-promise"></a>**`link-promise`** The page a link opens should deliver what the link’s words promise. A broken promise costs trust.
+  - Limits: Practitioner advice without a measured rate.
+  - Source: [Nielsen Norman Group (2014), A Link is a Promise](https://www.nngroup.com/articles/link-promise/)
+  - Used by: [`state-link-purpose`](rules.md#rule-state-link-purpose)
+- <a id="evidence-viewport-setting"></a>**`viewport-setting`** Mobile browsers generally lay out a page without a viewport setting about 980 to 1024 px wide and then shrink it to fit. A setting that switches zooming off, or caps it below 200%, fails W3C’s test for WCAG 1.4.4.
+  - Limits: The first point is a W3C draft’s description of browsers, some of which ignore a cap on zoom. The advice to use width=device-width is MDN’s, not a WCAG requirement.
+  - Source: [W3C, CSS Viewport Module Level 1, draft](https://www.w3.org/TR/css-viewport-1/); [W3C ACT rule b4f0c3](https://www.w3.org/WAI/standards-guidelines/act/rules/b4f0c3/); [MDN, viewport](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport)
+  - Used by: [`type-user-scaling`](rules.md#rule-type-user-scaling)
 
 ## Needs verification
 

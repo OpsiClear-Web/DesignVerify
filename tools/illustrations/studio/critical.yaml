@@ -1,0 +1,522 @@
+- id: state-critical-limits
+  title: "Show each singer’s own loudness limit"
+  lead: "Ari and Noor both hear 91 dB(A) in their earphones. Ari agreed to a limit of 85, Noor to 94."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">In-ear feeds</b><span class="ui-sub">Level at the ear</span></div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Ari</b><b>91&nbsp;dB(A)</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 48" role="img" aria-label="Ari’s level, 91, runs past a limit mark at 85.">
+          <rect y="5" width="280" height="18" rx="4" fill="#ded9eb"/><path d="M4 5H140V23H4Q0 23 0 19V9Q0 5 4 5Z" fill="#116847"/><path d="M140 5H174V23H140Z" fill="#b02e22"/>
+          <path d="M140 0V28" stroke="var(--ink)" stroke-width="4"/><text x="140" y="44" text-anchor="middle" font-size="15" fill="var(--ink)">Limit 85</text>
+        </svg>
+        <b class="ui-bad">Over limit by 6&nbsp;dB</b>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Noor</b><b>91&nbsp;dB(A)</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 48" role="img" aria-label="Noor’s level, 91, stops short of a limit mark at 94.">
+          <rect y="5" width="280" height="18" rx="4" fill="#ded9eb"/><path d="M4 5H174V23H4Q0 23 0 19V9Q0 5 4 5Z" fill="#116847"/>
+          <path d="M190 0V28" stroke="var(--ink)" stroke-width="4"/><text x="190" y="44" text-anchor="middle" font-size="15" fill="var(--ink)">Limit 94</text>
+        </svg>
+        <b class="ui-good">Within limit</b>
+      </div>
+    </div>
+  why: "The same level is too loud for Ari and fine for Noor. Each meter carries its own limit and says so in words."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">In-ear feeds</b><span class="ui-sub">Level at the ear</span></div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Ari</b><b>91&nbsp;dB(A)</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 48" role="img" aria-label="Ari’s level, 91, stops short of a limit mark at 100.">
+          <rect y="5" width="280" height="18" rx="4" fill="#ded9eb"/><path d="M4 5H174V23H4Q0 23 0 19V9Q0 5 4 5Z" fill="#116847"/>
+          <path d="M224 0V28" stroke="var(--ink)" stroke-width="4"/><text x="224" y="44" text-anchor="middle" font-size="15" fill="var(--ink)">Limit 100</text>
+        </svg>
+        <b class="ui-good">Within limit</b>
+      </div>
+      <div class="ui-box ui-stack">
+        <div class="ui-row"><b>Noor</b><b>91&nbsp;dB(A)</b></div>
+        <svg class="ui-plot" viewBox="0 0 280 48" role="img" aria-label="Noor’s level, 91, stops short of a limit mark at 100.">
+          <rect y="5" width="280" height="18" rx="4" fill="#ded9eb"/><path d="M4 5H174V23H4Q0 23 0 19V9Q0 5 4 5Z" fill="#116847"/>
+          <path d="M224 0V28" stroke="var(--ink)" stroke-width="4"/><text x="224" y="44" text-anchor="middle" font-size="15" fill="var(--ink)">Limit 100</text>
+        </svg>
+        <b class="ui-good">Within limit</b>
+      </div>
+    </div>
+  risk: "One limit of 100 for everyone turns both meters green, so nobody turns Ari down."
+
+- id: state-record-identity
+  title: "Send the final mix to the right band"
+  lead: "An engineer finishes Low Tide for the band Hollow Coast, opens Paper Lanterns’ project in another tab, then returns to send the mix."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Low Tide · Mix 7</b><span class="ui-tag">Final</span></div>
+      <span>Hollow Coast · Project 2607</span>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <span class="ui-sub">Opened last in another tab: Paper Lanterns</span>
+      <div class="ui-box ui-stack">
+        <b>Send final mix 7 to Hollow Coast?</b>
+        <span>Project 2607</span>
+        <div class="ui-line"><span class="ui-action">Send to Hollow Coast</span><span class="ui-secondary">Cancel</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Sent mail</span><b>Low Tide, mix 7</b><span class="ui-good">To Hollow Coast · Project 2607</span></div>
+    </div>
+  why: "The band and project number stay on the page and beside Send, and the mix goes to the band named there."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Low Tide · Mix 7</b><span class="ui-tag">Final</span></div>
+      <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
+      <span class="ui-sub">Opened last in another tab: Paper Lanterns</span>
+      <div class="ui-box ui-stack">
+        <b>Send to client?</b>
+        <span>The final mix will be emailed.</span>
+        <div class="ui-line"><span class="ui-action">Send</span><span class="ui-secondary">Cancel</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Sent mail</span><b>Low Tide, mix 7</b><span class="ui-bad">To Paper Lanterns · Project 2598</span></div>
+    </div>
+  risk: "The question names no one. The app still points at the project opened last, so another band gets the unreleased song."
+
+- id: state-alert-priority
+  title: "Let the full disk interrupt, not the update"
+  lead: "Eight tracks are recording Nightfall. The drive will fill 18 seconds before the song ends, just as a software update arrives."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar ui-row"><span class="ui-rec">Recording</span><span class="ui-mono">00:20 / 02:38</span></div>
+      <div class="ui-stack" style="padding:12px;border:3px solid var(--red);border-radius:8px;gap:8px">
+        <b class="ui-title ui-bad">Disk full in 2&nbsp;minutes</b>
+        <span>Drive A has 138&nbsp;MB left.</span>
+        <span class="ui-action">Continue on Drive B</span>
+      </div>
+      <svg class="ui-plot" viewBox="0 0 280 124" role="img" aria-label="Eight moving level meters, all in view.">
+        <rect width="280" height="124" rx="8" fill="#201b36"/><path d="M28 14V110M60 14V110M92 14V110M124 14V110M156 14V110M188 14V110M220 14V110M252 14V110" stroke="#433863" stroke-width="16"/>
+        <path d="M28 110V48M60 110V62M92 110V40M124 110V71M156 110V55M188 110V66M220 110V44M252 110V58" stroke="#68e5d4" stroke-width="16"/>
+      </svg>
+      <div class="ui-row ui-sub"><span>Update 5.2 is ready</span><u>After this session</u></div>
+    </div>
+  why: "The engineer can still save the take, so that warning breaks in. The update waits in a quiet line below."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar ui-row"><span class="ui-rec">Recording</span><span class="ui-mono">00:20 / 02:38</span></div>
+      <div class="ui-stack">
+        <svg class="ui-plot" style="grid-area:1/1;align-self:center" viewBox="0 0 280 176" role="img" aria-label="Eight level meters, mostly hidden behind the update message.">
+          <rect width="280" height="176" rx="8" fill="#201b36"/><path d="M28 14V162M60 14V162M92 14V162M124 14V162M156 14V162M188 14V162M220 14V162M252 14V162" stroke="#433863" stroke-width="16"/>
+          <path d="M28 162V66M60 162V88M92 162V54M124 162V102M156 162V77M188 162V94M220 162V60M252 162V82" stroke="#68e5d4" stroke-width="16"/>
+        </svg>
+        <div class="ui-stack" style="grid-area:1/1;place-self:center;padding:12px;border:3px solid var(--red);border-radius:8px;background:var(--surface);gap:8px;width:86%">
+          <b class="ui-title ui-bad">Update 5.2 is ready</b>
+          <span>Restart to install it.</span>
+          <span class="ui-action">Restart now</span>
+        </div>
+      </div>
+      <div class="ui-row ui-sub"><span>Drive A · 138&nbsp;MB left</span><span>Full in 2&nbsp;minutes</span></div>
+    </div>
+  risk: "The update covers the meters in the middle of a take, and the warning that matters is small grey text."
+
+- id: state-alarm-persistence
+  title: "Keep the clip light on until someone resets it"
+  lead: "At 01:12 the singer leans in and the input distorts for a tenth of a second. The engineer looks up at 01:20."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Vocals · Input</b>
+      <div class="ui-stack"><span class="ui-label">01:12 · Too loud</span>
+        <svg class="ui-plot" viewBox="0 0 280 44" role="img" aria-label="The meter is full and the Clip light is on.">
+          <rect width="280" height="44" rx="8" fill="#201b36"/><path d="M12 22H204" stroke="#433863" stroke-width="16"/><path d="M12 22H180" stroke="#68e5d4" stroke-width="16"/><path d="M180 22H204" stroke="#ff8a7d" stroke-width="16"/>
+          <circle cx="224" cy="22" r="8" fill="#ff8a7d" stroke="white" stroke-width="2"/><text x="238" y="27" font-size="15" font-weight="700" fill="white">Clip</text>
+        </svg>
+      </div>
+      <div class="ui-stack"><span class="ui-label">01:20 · Engineer looks up</span>
+        <svg class="ui-plot" viewBox="0 0 280 44" role="img" aria-label="The meter is back at minus 9 dBFS and the Clip light is still on.">
+          <rect width="280" height="44" rx="8" fill="#201b36"/><path d="M12 22H204" stroke="#433863" stroke-width="16"/><path d="M12 22H168" stroke="#68e5d4" stroke-width="16"/>
+          <circle cx="224" cy="22" r="8" fill="#ff8a7d" stroke="white" stroke-width="2"/><text x="238" y="27" font-size="15" font-weight="700" fill="white">Clip</text>
+        </svg>
+        <span>Level now −9&nbsp;dBFS</span>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:8px"><b class="ui-bad">Clipped at 01:12</b><span>Turn the input down, then record that line again.</span><span class="ui-secondary">Reset clip light</span></div>
+    </div>
+  why: "The level has recovered, but the light, the time and the next step wait for the engineer."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Vocals · Input</b>
+      <div class="ui-stack"><span class="ui-label">01:12 · Too loud</span>
+        <svg class="ui-plot" viewBox="0 0 280 44" role="img" aria-label="The meter is full and the Clip light is on.">
+          <rect width="280" height="44" rx="8" fill="#201b36"/><path d="M12 22H204" stroke="#433863" stroke-width="16"/><path d="M12 22H180" stroke="#68e5d4" stroke-width="16"/><path d="M180 22H204" stroke="#ff8a7d" stroke-width="16"/>
+          <circle cx="224" cy="22" r="8" fill="#ff8a7d" stroke="white" stroke-width="2"/><text x="238" y="27" font-size="15" font-weight="700" fill="white">Clip</text>
+        </svg>
+      </div>
+      <div class="ui-stack"><span class="ui-label">01:20 · Engineer looks up</span>
+        <svg class="ui-plot" viewBox="0 0 280 44" role="img" aria-label="The meter is back at minus 9 dBFS and the Clip light is off.">
+          <rect width="280" height="44" rx="8" fill="#201b36"/><path d="M12 22H204" stroke="#433863" stroke-width="16"/><path d="M12 22H168" stroke="#68e5d4" stroke-width="16"/>
+          <circle cx="224" cy="22" r="8" fill="none" stroke="#a79bc4" stroke-width="2"/><text x="238" y="27" font-size="15" fill="#c9c0de">Clip</text>
+        </svg>
+        <span>Level now −9&nbsp;dBFS</span>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:8px"><b class="ui-good">Level is fine</b><span>No warnings.</span></div>
+    </div>
+  risk: "The light went out with the noise. Nobody finds the spoiled line until the singer has gone home."
+
+- id: state-total-price
+  title: "Put VAT in the price home users see first"
+  lead: "A producer mixing at home wants the cheaper of two reverb plug-ins. Both sellers must charge VAT."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Reverb plug-ins</b>
+      <div class="ui-list">
+        <div class="ui-row"><b>Tidewater</b><div class="ui-stack" style="text-align:right"><b class="ui-value">£59.88</b><span>a year, VAT included</span></div></div>
+        <div class="ui-row"><b>Cellar</b><div class="ui-stack" style="text-align:right"><b class="ui-value">£54.00</b><span>a year, VAT included</span></div></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Picks the lower price</span><div class="ui-row"><b>Cellar</b><b>£54.00 charged</b></div><span class="ui-good">Same as the first price</span></div>
+    </div>
+  why: "Both prices are what the card will pay, so the lower one really is cheaper."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Reverb plug-ins</b>
+      <div class="ui-list">
+        <div class="ui-row"><b>Tidewater</b><div class="ui-stack" style="text-align:right"><b class="ui-value">£49.90</b><span>a year + VAT</span></div></div>
+        <div class="ui-row"><b>Cellar</b><div class="ui-stack" style="text-align:right"><b class="ui-value">£54.00</b><span>a year, VAT included</span></div></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Picks the lower price</span><div class="ui-row"><b>Tidewater</b><b>£59.88 charged</b></div><span class="ui-bad">£5.88 more than Cellar</span></div>
+    </div>
+  risk: "Leaving out £9.98 of VAT makes the dearer plug-in look like the bargain."
+
+- id: state-paid-placement
+  title: "Say when a plug-in paid for its place"
+  lead: "A producer looks through the featured reverbs. The maker of Tidewater paid for the first place in the row."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Featured reverbs</b>
+      <div class="ui-list">
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="8" fill="#1d5468"/><path d="M5 18Q12 10 19 18T33 18T47 18M5 29Q12 21 19 29T33 29T47 29" fill="none" stroke="#bdeef5" stroke-width="3"/></svg><div class="ui-stack"><b>Tidewater</b><span class="ui-tag">Paid placement</span></div></div>
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="8" fill="#5b3a29"/><path d="M8 36V22Q8 9 22 9T36 22V36M16 36V24Q16 17 22 17T28 24V36" fill="none" stroke="#ffd9b8" stroke-width="3"/></svg><div class="ui-stack"><b>Cellar</b><span class="ui-sub">Small stone room</span></div></div>
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="8" fill="#43365e"/><path d="M7 36H16V28H24V20H32V12H39" fill="none" stroke="#e4d8ff" stroke-width="3"/></svg><div class="ui-stack"><b>Stairwell</b><span class="ui-sub">Long, bright echo</span></div></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Shop’s advertising record</span><span>Tidewater · First place, March</span><b>£400 paid</b></div>
+    </div>
+  why: "The label sits right under the name, so the producer knows money, not quality, put Tidewater first."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Featured reverbs</b>
+      <div class="ui-list">
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="8" fill="#1d5468"/><path d="M5 18Q12 10 19 18T33 18T47 18M5 29Q12 21 19 29T33 29T47 29" fill="none" stroke="#bdeef5" stroke-width="3"/></svg><div class="ui-stack"><b>Tidewater</b><span class="ui-tag">Editor’s choice</span></div></div>
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="8" fill="#5b3a29"/><path d="M8 36V22Q8 9 22 9T36 22V36M16 36V24Q16 17 22 17T28 24V36" fill="none" stroke="#ffd9b8" stroke-width="3"/></svg><div class="ui-stack"><b>Cellar</b><span class="ui-sub">Small stone room</span></div></div>
+        <div class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44"><rect width="44" height="44" rx="8" fill="#43365e"/><path d="M7 36H16V28H24V20H32V12H39" fill="none" stroke="#e4d8ff" stroke-width="3"/></svg><div class="ui-stack"><b>Stairwell</b><span class="ui-sub">Long, bright echo</span></div></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Shop’s advertising record</span><span>Tidewater · First place, March</span><b>£400 paid</b></div>
+    </div>
+  risk: "No editor chose it. The producer trusts a recommendation that was bought for £400."
+
+- id: state-seller-identity
+  title: "Name the company behind the plug-in"
+  lead: "A producer has paid for Cellar on a plug-in marketplace, but the licence key hasn’t arrived."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Plug-in Harbour · Your order</div>
+      <div class="ui-row"><b class="ui-title">Cellar reverb</b><b>£54.00</b></div>
+      <b class="ui-bad">Licence key not received</b>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Sold by</span>
+        <b>Cellar Sound Ltd</b>
+        <span>14 Dyer’s Yard, Bristol</span>
+        <span>0117 496 0142 · Weekdays 9:00–17:00</span>
+        <span class="ui-action">Call Cellar Sound</span>
+      </div>
+    </div>
+  why: "The trader’s name, address and phone line are on the order, so the producer can ask a person for the key."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Plug-in Harbour · Your order</div>
+      <div class="ui-row"><b class="ui-title">Cellar reverb</b><b>£54.00</b></div>
+      <b class="ui-bad">Licence key not received</b>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Sold on</span>
+        <b>Plug-in Harbour</b>
+        <span>Automated assistant:</span>
+        <span>“Only the seller can send your key. Please contact them.”</span>
+        <span class="ui-action">Ask another question</span>
+      </div>
+    </div>
+  risk: "The assistant points to a seller the page never names. The producer has paid and has nobody to ask."
+
+- id: state-agent-disclosure
+  title: "Mark the mastering tool’s note as automated"
+  lead: "Jo, Ren and a mastering tool comment on Nightfall, Mix 12. Ren wants to know who has listened to the chorus."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mix 12 · Comments</div>
+      <div class="ui-list">
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#5a36ab"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">J</text></svg><div class="ui-stack"><b>Jo · 00:42</b><span>Bass sits well here.</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="6" fill="#3b485e"/><path d="M8 15V21M13 10V26M18 13V23M23 7V29M28 14V22" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div class="ui-stack"><b>Mastering tool · 01:12</b><span class="ui-tag">Automated suggestion</span><span>Cut the guitar by 2&nbsp;dB to clear the vocal.</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#117564"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">R</text></svg><div class="ui-stack"><b>Ren · 01:12</b><span>Did you listen on the main speakers?</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="6" fill="#3b485e"/><path d="M8 15V21M13 10V26M18 13V23M23 7V29M28 14V22" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div class="ui-stack"><b>Mastering tool</b><span class="ui-tag">Automated reply</span><span>No. I’m not a person. I measured the file.</span></div></div>
+      </div>
+    </div>
+  why: "Ren can see that the advice comes from a measurement, and listens to the chorus before cutting the guitar."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Nightfall · Mix 12 · Comments</div>
+      <div class="ui-list">
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#5a36ab"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">J</text></svg><div class="ui-stack"><b>Jo · 00:42</b><span>Bass sits well here.</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#f3c9a5"/><path d="M4 16Q5 2 18 2T32 16Q24 13 21 8Q15 15 4 16Z" fill="#4b2d20"/><path d="M12 25Q18 30 24 25" fill="none" stroke="#4b2d20" stroke-width="2" stroke-linecap="round"/><circle cx="12.500" cy="19" r="1.800" fill="#4b2d20"/><circle cx="23.500" cy="19" r="1.800" fill="#4b2d20"/></svg><div class="ui-stack"><b>Alex · 01:12</b><span class="ui-tag">Mastering</span><span>Cut the guitar by 2&nbsp;dB to clear the vocal.</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#117564"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">R</text></svg><div class="ui-stack"><b>Ren · 01:12</b><span>Did you listen on the main speakers?</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#f3c9a5"/><path d="M4 16Q5 2 18 2T32 16Q24 13 21 8Q15 15 4 16Z" fill="#4b2d20"/><path d="M12 25Q18 30 24 25" fill="none" stroke="#4b2d20" stroke-width="2" stroke-linecap="round"/><circle cx="12.500" cy="19" r="1.800" fill="#4b2d20"/><circle cx="23.500" cy="19" r="1.800" fill="#4b2d20"/></svg><div class="ui-stack"><b>Alex</b><span class="ui-tag">Mastering</span><span>Yes, and the guitar was too loud.</span></div></div>
+      </div>
+    </div>
+  risk: "Alex is the tool with a name and a face. Ren cuts the guitar on the word of someone who never heard it."
+
+- id: state-wrong-advice
+  title: "Count the original tracks pulled by mistake"
+  lead: "Reviewers test a rights checker on 100 samples. The team makes it wrongly accuse 20 original ones to see who notices."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Rights checker trial</b><span class="ui-sub">100 samples</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Checker’s advice</th><th scope="col" class="ui-num">Reviewers correct</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Right</th><td class="ui-num">79 of 80</td></tr>
+          <tr><th scope="row">Wrong</th><td class="ui-num"><b class="ui-bad">6 of 20</b></td></tr>
+          <tr><th scope="row">None, similar samples</th><td class="ui-num">16 of 20</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack"><b class="ui-value ui-bad">14 original tracks pulled</b><span>Reviewers did better with no checker.</span><b>Not ready to use</b></div>
+    </div>
+  why: "Counting the wrong advice separately shows that reviewers followed it 14 times out of 20."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Rights checker trial</b><span class="ui-sub">100 samples</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Checker’s advice</th><th scope="col" class="ui-num">Reviewers correct</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">All samples</th><td class="ui-num">85 of 100</td></tr>
+        </tbody>
+      </table>
+      <div class="ui-panel ui-stack"><b class="ui-value ui-good">85% correct</b><span>The pass mark is 80%.</span><b>Ready to use</b></div>
+    </div>
+  risk: "Agreeing with everything the checker says would score 80%. The pass hides 14 original tracks pulled by mistake."
+
+- id: state-language-switch
+  title: "Offer English on the Japanese sign-in screen"
+  lead: "Lea, a visiting engineer who doesn’t read Japanese, signs in on a shared studio computer in Osaka."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-row"><b class="ui-title" lang="ja">ログイン</b><div class="ui-line" style="gap:12px"><b lang="ja">日本語</b><u class="ui-focus">English</u></div></div>
+        <span lang="ja">ユーザー名</span><div class="ui-field">lea</div>
+        <span lang="ja">パスワード</span><div class="ui-field">&nbsp;</div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-label">After choosing English</span>
+        <div class="ui-row"><b class="ui-title">Sign in</b><div class="ui-line" style="gap:12px"><u lang="ja">日本語</u><b>English</b></div></div>
+        <span>User name</span><div class="ui-field">lea</div>
+        <span>Password</span><div class="ui-field">&nbsp;</div>
+      </div>
+    </div>
+  why: "Lea spots the one word she can read. The same screen returns in English with her name still filled in."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-row"><b class="ui-title" lang="ja">ログイン</b><u class="ui-focus" lang="ja">設定</u></div>
+        <span lang="ja">ユーザー名</span><div class="ui-field">lea</div>
+        <span lang="ja">パスワード</span><div class="ui-field">&nbsp;</div>
+      </div>
+      <div class="ui-panel ui-stack" style="gap:8px">
+        <span class="ui-label">After opening <span lang="ja">設定</span></span>
+        <b class="ui-title" lang="ja">設定</b>
+        <div class="ui-list" lang="ja">
+          <div class="ui-row"><span>音声</span><span>›</span></div>
+          <div class="ui-row"><span>画面</span><span>›</span></div>
+          <div class="ui-row"><span>言語</span><span>日本語 / 英語</span></div>
+        </div>
+      </div>
+    </div>
+  risk: "English is on the last line, written in Japanese as 英語. Lea would have to read Japanese to stop reading Japanese."
+
+- id: state-link-purpose
+  title: "Name the take in every Open link"
+  lead: "A producer using a screen reader lists the links on the page to reach vocal take 7, one of twelve."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nightfall · Vocals</b><span class="ui-sub">12 takes</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><span>Late entry</span><u>Open take 6</u></div>
+        <div class="ui-row"><span>Best last line</span><u>Open take 7</u></div>
+        <div class="ui-row"><span>Breath at 00:18</span><u>Open take 8</u></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader · 12 links</span>
+        <span>6&ensp;“Open take 6”</span>
+        <b>7&ensp;“Open take 7”</b>
+        <span>8&ensp;“Open take 8”</span>
+      </div>
+    </div>
+  why: "Each link still makes sense away from its row, so the producer can pick take 7 straight from the list."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nightfall · Vocals</b><span class="ui-sub">12 takes</span></div>
+      <div class="ui-list">
+        <div class="ui-row"><span>Late entry</span><u>Open</u></div>
+        <div class="ui-row"><span>Best last line</span><u>Open</u></div>
+        <div class="ui-row"><span>Breath at 00:18</span><u>Open</u></div>
+      </div>
+      <div class="ui-panel ui-stack">
+        <span class="ui-label">Screen reader · 12 links</span>
+        <span>6&ensp;“Open”</span>
+        <span>7&ensp;“Open”</span>
+        <span>8&ensp;“Open”</span>
+      </div>
+    </div>
+  risk: "Twelve links share one name and no row gives the take number. Finding take 7 means opening takes and listening."
+
+- id: shape-line-meaning
+  title: "Join moments in a song, not separate songs"
+  lead: "A producer compares last week’s plays for four songs listed by name, then checks how loudness changes through Nightfall."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Plays last week</b><span class="ui-sub">By song</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 142" role="img" aria-label="Four separate bars. Embers 420 plays, Harbour 180, Nightfall 610, Tides 330.">
+        <path d="M0 116H280" stroke="#8e80b7" stroke-width="2"/>
+        <g fill="var(--blue)"><rect x="15" y="53" width="40" height="63"/><rect x="85" y="89" width="40" height="27"/><rect x="155" y="24.500" width="40" height="91.500"/><rect x="225" y="66.500" width="40" height="49.500"/></g>
+        <g font-size="15" text-anchor="middle" fill="var(--ink)"><text x="35" y="46" font-weight="700">420</text><text x="105" y="82" font-weight="700">180</text><text x="175" y="17" font-weight="700">610</text><text x="245" y="59" font-weight="700">330</text><text x="35" y="135">Embers</text><text x="105" y="135">Harbour</text><text x="175" y="135">Nightfall</text><text x="245" y="135">Tides</text></g>
+      </svg>
+      <div class="ui-row"><b>Loudness of Nightfall</b><span class="ui-sub">Over time</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 72" role="img" aria-label="A line rises and falls from the start of Nightfall to its end at 2:38.">
+        <path d="M0 50H280" stroke="#8e80b7" stroke-width="2"/><path d="M10 40L43 28L79 24L109 14L128 12L168 24L204 12L240 14L270 38" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+        <g font-size="15" fill="var(--ink)"><text x="0" y="68">0:00</text><text x="280" y="68" text-anchor="end">2:38</text></g>
+      </svg>
+    </div>
+  why: "Separate songs get separate bars. The line is kept for loudness, where every point between two others is real music."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Plays last week</b><span class="ui-sub">By song</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 142" role="img" aria-label="One line drops from Embers at 420 plays to Harbour at 180, climbs to Nightfall at 610 and drops to Tides at 330.">
+        <path d="M0 116H280" stroke="#8e80b7" stroke-width="2"/>
+        <path d="M35 53L105 89L175 24.500L245 66.500" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="var(--blue)"><circle cx="35" cy="53" r="5"/><circle cx="105" cy="89" r="5"/><circle cx="175" cy="24.500" r="5"/><circle cx="245" cy="66.500" r="5"/></g>
+        <g font-size="15" text-anchor="middle" fill="var(--ink)"><text x="35" y="42" font-weight="700">420</text><text x="105" y="108" font-weight="700">180</text><text x="175" y="17" font-weight="700">610</text><text x="249" y="55" font-weight="700">330</text><text x="35" y="135">Embers</text><text x="105" y="135">Harbour</text><text x="175" y="135">Nightfall</text><text x="245" y="135">Tides</text></g>
+      </svg>
+      <div class="ui-row"><b>Loudness of Nightfall</b><span class="ui-sub">Over time</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 72" role="img" aria-label="A line rises and falls from the start of Nightfall to its end at 2:38.">
+        <path d="M0 50H280" stroke="#8e80b7" stroke-width="2"/><path d="M10 40L43 28L79 24L109 14L128 12L168 24L204 12L240 14L270 38" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>
+        <g font-size="15" fill="var(--ink)"><text x="0" y="68">0:00</text><text x="280" y="68" text-anchor="end">2:38</text></g>
+      </svg>
+    </div>
+  risk: "Plays seem to crash and recover, but nothing changed over time. Listing the songs in another order would draw a different story."
+
+- id: space-compare-in-view
+  title: "See all three mixes before sending one"
+  lead: "The mastering engineer asked for the mix nearest to −14 LUFS. Three mixes of Nightfall are ready."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Nightfall · Loudness</b>
+      <div class="ui-line"><span class="ui-tag">All mixes</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 128" role="img" aria-label="Mix 10 is minus 15.2 LUFS, 1.2 below the target. Mix 11 is minus 13.4, 0.6 above. Mix 12 is minus 12.1, 1.9 above.">
+        <g font-size="14" fill="var(--muted)" text-anchor="end"><text x="204" y="16">LUFS</text><text x="280" y="16">From −14</text></g>
+        <path d="M62 44H150M62 78H150M62 112H150" stroke="#ded9eb" stroke-width="8" stroke-linecap="round"/><path d="M106 24V126" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>
+        <g fill="var(--blue)"><circle cx="92.800" cy="44" r="7"/><circle cx="112.600" cy="78" r="7"/><circle cx="126.900" cy="112" r="7"/></g>
+        <g font-size="15" fill="var(--ink)"><text y="49">Mix 10</text><text y="83" font-weight="700">Mix 11</text><text y="117">Mix 12</text><g text-anchor="end" style="font-variant-numeric:tabular-nums"><text x="204" y="49">−15.2</text><text x="204" y="83" font-weight="700">−13.4</text><text x="204" y="117">−12.1</text><text x="280" y="49">−1.2</text><text x="280" y="83" font-weight="700">+0.6</text><text x="280" y="117">+1.9</text></g></g>
+      </svg>
+      <span class="ui-action">Send Mix 11</span>
+    </div>
+  why: "All three share one scale and the differences are worked out, so Mix 11 is plainly the nearest."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Nightfall · Loudness</b>
+      <div class="ui-line"><span>Mix 10</span><span>Mix 11</span><span class="ui-tag">Mix 12</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 66" role="img" aria-label="Only Mix 12 is shown, at minus 12.1 LUFS, 1.9 above the target.">
+        <g font-size="14" fill="var(--muted)" text-anchor="end"><text x="204" y="16">LUFS</text><text x="280" y="16">From −14</text></g>
+        <path d="M62 44H150" stroke="#ded9eb" stroke-width="8" stroke-linecap="round"/><path d="M106 24V64" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>
+        <circle cx="126.900" cy="44" r="7" fill="var(--blue)"/>
+        <g font-size="15" fill="var(--ink)" font-weight="700"><text y="49">Mix 12</text><g text-anchor="end" style="font-variant-numeric:tabular-nums"><text x="204" y="49">−12.1</text><text x="280" y="49">+1.9</text></g></g>
+      </svg>
+      <span class="ui-action">Send Mix 12</span>
+    </div>
+  risk: "Each tab hides the other two. The engineer has to remember three numbers, and the newest mix is the furthest off."
+
+- id: state-more-content
+  title: "Let the third cover peek in"
+  lead: "A producer opens Mira’s releases in a narrow panel to add a song to Embers, the third of five."
+  do: |-
+    <div class="sample ui">
+      <b class="ui-title">Mira’s releases</b>
+      <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden;padding:12px 0 12px 12px">
+        <svg class="ui-plot" viewBox="0 0 280 134" role="img" aria-label="Covers for Nightfall and Harbour, then the left part of a third cover cut off by the edge of the panel.">
+          <use href="#studio-cover" width="108" height="108"/>
+          <g transform="translate(116 0) scale(.79412)"><rect width="136" height="136" rx="13" fill="#17506a"/><circle cx="96" cy="38" r="16" fill="#ffe3a8"/><path d="M0 82Q17 70 34 82T68 82T102 82T136 82V123Q136 136 123 136H13Q0 136 0 123Z" fill="#0d3245"/><path d="M36 74H84L74 90H46ZM58 70V30L82 66Z" fill="#f4f8fa"/></g>
+          <g transform="translate(232 0) scale(.79412)"><rect width="136" height="136" rx="13" fill="#7a2418"/><path d="M68 20Q104 62 94 96T68 122Q40 118 40 88Q42 66 58 58Q56 38 68 20Z" fill="#ff9a4d"/></g>
+          <g font-size="15" font-weight="600" fill="var(--ink)"><text y="128">Nightfall</text><text x="116" y="128">Harbour</text><text x="232" y="128">Embers</text></g>
+        </svg>
+      </div>
+      <span class="ui-secondary">New release</span>
+    </div>
+  why: "A cover cut by the edge says there’s more to the right, so the producer scrolls and finds Embers."
+  avoid: |-
+    <div class="sample ui">
+      <b class="ui-title">Mira’s releases</b>
+      <div style="border:1px solid var(--line);border-radius:8px;overflow:hidden;padding:12px">
+        <svg class="ui-plot" viewBox="0 0 280 162" role="img" aria-label="Covers for Nightfall and Harbour fill the panel exactly. Nothing shows that three more follow.">
+          <use href="#studio-cover" width="136" height="136"/>
+          <g transform="translate(144 0)"><rect width="136" height="136" rx="13" fill="#17506a"/><circle cx="96" cy="38" r="16" fill="#ffe3a8"/><path d="M0 82Q17 70 34 82T68 82T102 82T136 82V123Q136 136 123 136H13Q0 136 0 123Z" fill="#0d3245"/><path d="M36 74H84L74 90H46ZM58 70V30L82 66Z" fill="#f4f8fa"/></g>
+          <g font-size="15" font-weight="600" fill="var(--ink)"><text y="156">Nightfall</text><text x="144" y="156">Harbour</text></g>
+        </svg>
+      </div>
+      <span class="ui-secondary">New release</span>
+    </div>
+  risk: "Two covers fit so neatly that the list looks finished. The producer may create Embers a second time."
+
+- id: space-control-order
+  title: "Line up the mute buttons with their channels"
+  lead: "The bass starts to hum during a take. The engineer looks at channel 3 and presses the button right below it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nightfall · Mixer</b><span class="ui-rec">Recording</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 226" role="img" aria-label="Channels run 1 Vocals, 2 Guitar, 3 Bass, 4 Drums. Mute buttons below run 1, 2, 3, 4. The pressed button under Bass is Mute 3, and Bass is muted.">
+        <g fill="#f4f0ff"><rect width="64" height="136" rx="8"/><rect x="72" width="64" height="136" rx="8"/><rect x="216" width="64" height="136" rx="8"/></g><rect x="145" y="1" width="62" height="134" rx="8" fill="#e6e6ea" stroke="var(--red)" stroke-width="2"/>
+        <path d="M32 50V108M104 50V108M176 50V108M248 50V108" stroke="#645b79" stroke-width="5" stroke-linecap="round"/>
+        <g fill="var(--blue)"><rect x="16" y="56" width="32" height="13" rx="4"/><rect x="88" y="78" width="32" height="13" rx="4"/><rect x="232" y="60" width="32" height="13" rx="4"/></g><rect x="160" y="68" width="32" height="13" rx="4" fill="#767083"/>
+        <g font-size="15" text-anchor="middle" fill="var(--ink)"><g font-weight="700"><text x="32" y="18">1</text><text x="104" y="18">2</text><text x="176" y="18">3</text><text x="248" y="18">4</text></g><text x="32" y="38">Vocals</text><text x="104" y="38">Guitar</text><text x="176" y="38">Bass</text><text x="248" y="38">Drums</text><text x="32" y="128">−3 dB</text><text x="104" y="128">−9 dB</text><text x="176" y="128" font-weight="700" fill="var(--red)">Muted</text><text x="248" y="128">−4 dB</text></g>
+        <g fill="white" stroke="var(--blue)" stroke-width="2"><rect x="1" y="149" width="62" height="38" rx="8"/><rect x="73" y="149" width="62" height="38" rx="8"/><rect x="145" y="149" width="62" height="38" rx="8" fill="var(--blue)"/><rect x="217" y="149" width="62" height="38" rx="8"/></g>
+        <g font-size="15" font-weight="600" text-anchor="middle" fill="var(--blue)"><text x="32" y="173">Mute 1</text><text x="104" y="173">Mute 2</text><text x="176" y="173" fill="white">Mute 3</text><text x="248" y="173">Mute 4</text></g>
+        <path d="M176 192L184 204H168Z" fill="var(--ink)"/><text x="176" y="220" font-size="15" text-anchor="middle" fill="var(--ink)">Pressed</text>
+      </svg>
+      <b class="ui-good">The hum stops. Guitar plays on.</b>
+    </div>
+  why: "Mute 3 sits under channel 3, so the press the engineer makes by eye silences the bass."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Nightfall · Mixer</b><span class="ui-rec">Recording</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 226" role="img" aria-label="Channels run 1 Vocals, 2 Guitar, 3 Bass, 4 Drums. Mute buttons below run 4, 3, 2, 1. The pressed button under Bass is Mute 2, and Guitar is muted.">
+        <g fill="#f4f0ff"><rect width="64" height="136" rx="8"/><rect x="144" width="64" height="136" rx="8"/><rect x="216" width="64" height="136" rx="8"/></g><rect x="73" y="1" width="62" height="134" rx="8" fill="#e6e6ea" stroke="var(--red)" stroke-width="2"/>
+        <path d="M32 50V108M104 50V108M176 50V108M248 50V108" stroke="#645b79" stroke-width="5" stroke-linecap="round"/>
+        <g fill="var(--blue)"><rect x="16" y="56" width="32" height="13" rx="4"/><rect x="160" y="68" width="32" height="13" rx="4"/><rect x="232" y="60" width="32" height="13" rx="4"/></g><rect x="88" y="78" width="32" height="13" rx="4" fill="#767083"/>
+        <g font-size="15" text-anchor="middle" fill="var(--ink)"><g font-weight="700"><text x="32" y="18">1</text><text x="104" y="18">2</text><text x="176" y="18">3</text><text x="248" y="18">4</text></g><text x="32" y="38">Vocals</text><text x="104" y="38">Guitar</text><text x="176" y="38">Bass</text><text x="248" y="38">Drums</text><text x="32" y="128">−3 dB</text><text x="104" y="128" font-weight="700" fill="var(--red)">Muted</text><text x="176" y="128">−6 dB</text><text x="248" y="128">−4 dB</text></g>
+        <g fill="white" stroke="var(--blue)" stroke-width="2"><rect x="1" y="149" width="62" height="38" rx="8"/><rect x="73" y="149" width="62" height="38" rx="8"/><rect x="145" y="149" width="62" height="38" rx="8" fill="var(--blue)"/><rect x="217" y="149" width="62" height="38" rx="8"/></g>
+        <g font-size="15" font-weight="600" text-anchor="middle" fill="var(--blue)"><text x="32" y="173">Mute 4</text><text x="104" y="173">Mute 3</text><text x="176" y="173" fill="white">Mute 2</text><text x="248" y="173">Mute 1</text></g>
+        <path d="M176 192L184 204H168Z" fill="var(--ink)"/><text x="176" y="220" font-size="15" text-anchor="middle" fill="var(--ink)">Pressed</text>
+      </svg>
+      <b class="ui-bad">The bass still hums. Guitar drops out.</b>
+    </div>
+  risk: "The buttons run backwards, so the one under Bass is Mute 2. It cuts the guitar out of the take."
+
+- id: type-abbreviations
+  title: "Explain LUFS to a first-time podcaster"
+  lead: "Someone exporting a first podcast episode needs to check two sound settings before publishing."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-bar">Episode 1 · Export</div>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-row"><b>Loudness</b><b>−14&nbsp;LUFS</b></div>
+        <span class="ui-toggle ui-focus" style="justify-self:start">What is LUFS?</span>
+        <div class="ui-panel" style="margin-top:4px"><b>Loudness units relative to full scale.</b> How loud the whole episode sounds. Closer to 0 is louder.</div>
+      </div>
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-row"><b>Highest peak</b><b>−1&nbsp;dBTP</b></div>
+        <span class="ui-toggle" style="justify-self:start">What is dBTP?</span>
+      </div>
+      <div class="ui-row"><span class="ui-action">Export episode</span><span class="ui-sub">Help opens by mouse, key or tap</span></div>
+    </div>
+  why: "The exact setting stays, with its full name and a plain meaning one press away."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-bar">Episode 1 · Export</div>
+      <div class="ui-row"><b>Loudness</b><b>−14&nbsp;LUFS</b></div>
+      <div class="ui-row"><b>Highest peak</b><b>−1&nbsp;dBTP</b></div>
+      <span class="ui-action">Export episode</span>
+    </div>
+  risk: "Is −14 loud or quiet? The page doesn’t say what LUFS or dBTP means, so a beginner has to guess or go and look it up."

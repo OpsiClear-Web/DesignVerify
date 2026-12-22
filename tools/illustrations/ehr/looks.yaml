@@ -1,0 +1,250 @@
+- id: color-glass-backdrops
+  title: "Keep the name tag readable on every scan"
+  lead: "A see-through tag names the open record while the clerk pages from Mira Bell’s X-ray to her referral letter. Whose letter is this?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><b>1 · Chest X-ray</b><span>21.00:1</span></div>
+        <div style="position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:end;min-height:112px;padding:8px;border:1px solid var(--control-edge);border-radius:8px">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><path d="M0 0h280v112H0Z"/><g fill="none" stroke-linecap="round"><path d="M140 2v108" stroke="#8a8a8a" stroke-width="12" stroke-dasharray="7 5" stroke-linecap="butt"/><path d="M128 14q-40-10-52 26M128 32q-50-8-58 32M128 50q-58-6-62 36M152 14q40-10 52 26M152 32q50-8 58 32M152 50q58-6 62 36" stroke="#5e5e5e" stroke-width="6"/><path d="M128 8Q100 2 82 12M152 8q28-6 46 4" stroke="#a6a6a6" stroke-width="5"/></g></svg>
+          <div class="ui-row" style="padding:6px 10px;border-radius:6px;background:rgb(0 0 0/.6);color:#fff"><b>Mira Bell</b><b>D-1042</b></div>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>2 · Referral letter</b><span>5.74:1</span></div>
+        <div style="position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:end;min-height:112px;padding:8px;border:1px solid var(--control-edge);border-radius:8px">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><path fill="#fff" d="M0 0h280v112H0Z"/><path d="M20 16h84M20 34h232M20 46h240M20 58h214" stroke="#8a93a1" stroke-width="4"/></svg>
+          <div class="ui-row" style="padding:6px 10px;border-radius:6px;background:rgb(0 0 0/.6);color:#fff"><b>Mira Bell</b><b>D-1042</b></div>
+        </div>
+      </div>
+    </div>
+  why: "The tag is 60% black. Its white text gets 21:1 over black and 5.74:1 over plain paper, so you can check the number on both."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack">
+        <div class="ui-row"><b>1 · Chest X-ray</b><span>21.00:1</span></div>
+        <div style="position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:end;min-height:112px;padding:8px;border:1px solid var(--control-edge);border-radius:8px">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><path d="M0 0h280v112H0Z"/><g fill="none" stroke-linecap="round"><path d="M140 2v108" stroke="#8a8a8a" stroke-width="12" stroke-dasharray="7 5" stroke-linecap="butt"/><path d="M128 14q-40-10-52 26M128 32q-50-8-58 32M128 50q-58-6-62 36M152 14q40-10 52 26M152 32q50-8 58 32M152 50q58-6 62 36" stroke="#5e5e5e" stroke-width="6"/><path d="M128 8Q100 2 82 12M152 8q28-6 46 4" stroke="#a6a6a6" stroke-width="5"/></g></svg>
+          <div class="ui-row" style="padding:6px 10px;border-radius:6px;background:rgb(0 0 0/.2);color:#fff"><b>Mira Bell</b><b>D-1042</b></div>
+        </div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>2 · Referral letter</b><span>1.60:1</span></div>
+        <div style="position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:end;min-height:112px;padding:8px;border:1px solid var(--control-edge);border-radius:8px">
+          <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><path fill="#fff" d="M0 0h280v112H0Z"/><path d="M20 16h84M20 34h232M20 46h240M20 58h214" stroke="#8a93a1" stroke-width="4"/></svg>
+          <div class="ui-row" style="padding:6px 10px;border-radius:6px;background:rgb(0 0 0/.2);color:#fff"><b>Mira Bell</b><b>D-1042</b></div>
+        </div>
+      </div>
+    </div>
+  risk: "A 20% tag looks fine on the X-ray. On white paper the name drops to 1.60:1, just when the clerk needs to check the match."
+
+- id: color-tone-series
+  title: "Name each line on a grey chart"
+  lead: "The clinic keeps its charts grey to match the record. Two lines cross here, and one of them is Mira Bell’s pulse. What was it at 06:00?"
+  do: |-
+    <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">16 June · mmHg and beats a minute</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 176" role="img" aria-label="Systolic 128, 124, 131, 126. Diastolic 84, 76, 82, 80. Pulse 72, 88, 78, 92. Each line ends at its name, and each has its own marker.">
+        <path d="M34 22H166M34 54H166M34 86H166M34 118H166M34 150H166" stroke="#d6d6d6"/>
+        <path d="M76 14V154" stroke="#1a1a1a" stroke-dasharray="1 3" stroke-linecap="round"/>
+        <g fill="none" stroke-width="3" stroke-linejoin="round">
+          <path d="M34 41L76 48L118 36L160 44" stroke="#595959"/>
+          <path d="M34 112L76 124L118 115L160 118" stroke="#767676"/>
+          <path d="M34 131L76 105L118 121L160 99" stroke="#949494" stroke-dasharray="7 4"/>
+        </g>
+        <g fill="#595959"><circle cx="34" cy="41" r="4"/><circle cx="76" cy="48" r="4"/><circle cx="118" cy="36" r="4"/><circle cx="160" cy="44" r="4"/></g>
+        <path d="M30 108h8v8h-8ZM72 120h8v8h-8ZM114 111h8v8h-8ZM156 114h8v8h-8Z" fill="#767676"/>
+        <path d="M34 125l6 6-6 6-6-6ZM76 99l6 6-6 6-6-6ZM118 115l6 6-6 6-6-6ZM160 93l6 6-6 6-6-6Z" fill="#fff" stroke="#949494" stroke-width="2"/>
+        <g font-size="14" fill="currentColor">
+          <g text-anchor="end"><text x="27" y="27">140</text><text x="27" y="91">100</text><text x="27" y="155">60</text></g>
+          <g text-anchor="middle"><text x="34" y="172">02</text><text x="76" y="172" font-weight="700">06</text><text x="118" y="172">10</text><text x="160" y="172">14</text></g>
+          <text x="176" y="49">Systolic</text><text x="176" y="104" font-weight="700">Pulse</text><text x="176" y="123">Diastolic</text>
+        </g>
+      </svg>
+    </div>
+  why: "Each line ends at its own name. Follow Pulse back along the dashes and diamonds, and 06:00 reads 88."
+  avoid: |-
+    <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">16 June · mmHg and beats a minute</span></div>
+      <svg class="ui-plot" viewBox="0 0 240 176" role="img" aria-label="Systolic 128, 124, 131, 126. Diastolic 84, 76, 82, 80. Pulse 72, 88, 78, 92. A legend of three grey squares is the only key.">
+        <path d="M34 22H166M34 54H166M34 86H166M34 118H166M34 150H166" stroke="#d6d6d6"/>
+        <path d="M76 14V154" stroke="#1a1a1a" stroke-dasharray="1 3" stroke-linecap="round"/>
+        <g fill="none" stroke-width="3" stroke-linejoin="round">
+          <path d="M34 41L76 48L118 36L160 44" stroke="#595959"/>
+          <path d="M34 112L76 124L118 115L160 118" stroke="#767676"/>
+          <path d="M34 131L76 105L118 121L160 99" stroke="#949494"/>
+        </g>
+        <g font-size="14" fill="currentColor">
+          <g text-anchor="end"><text x="27" y="27">140</text><text x="27" y="91">100</text><text x="27" y="155">60</text></g>
+          <g text-anchor="middle"><text x="34" y="172">02</text><text x="76" y="172" font-weight="700">06</text><text x="118" y="172">10</text><text x="160" y="172">14</text></g>
+        </g>
+      </svg>
+      <div class="ui-row"><span class="ui-line" style="gap:4px"><span aria-hidden="true" style="width:12px;height:12px;background:#595959"></span>Systolic</span><span class="ui-line" style="gap:4px"><span aria-hidden="true" style="width:12px;height:12px;background:#767676"></span>Diastolic</span><span class="ui-line" style="gap:4px"><span aria-hidden="true" style="width:12px;height:12px;background:#949494"></span>Pulse</span></div>
+    </div>
+  risk: "The greys for pulse and diastolic pressure are only 1.49:1 apart. Where the lines cross, it’s easy to swap them and read 76."
+
+- id: state-quiet-disabled
+  title: "Show that Cancel still works"
+  lead: "Mira Bell can’t come on 18 June. It’s too late to change doctor, but she can still cancel. The page uses only black and grey."
+  do: |-
+    <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
+      <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Dr Cole · West Clinic, Room 2</span></div>
+      <span class="ui-action" style="width:100%">Add to calendar</span>
+      <div class="ui-stack" style="gap:8px">
+        <span class="ui-secondary">Cancel appointment</span>
+        <div class="ui-secondary" style="color:#767676;border-style:dashed"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Change doctor</div>
+        <span class="ui-sub">Doctor changes closed on 16 June.</span>
+      </div>
+    </div>
+  why: "Cancel has black text and a solid outline. The lock, the dashes and the note belong only to the button that’s switched off."
+  avoid: |-
+    <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
+      <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Dr Cole · West Clinic, Room 2</span></div>
+      <span class="ui-action" style="width:100%">Add to calendar</span>
+      <div class="ui-stack" style="gap:8px">
+        <span class="ui-secondary" style="color:#767676">Cancel appointment</span>
+        <span class="ui-secondary" style="color:#767676">Change doctor</span>
+      </div>
+    </div>
+  risk: "Both labels are #767676. At 4.54:1 they’re readable, but nothing shows that one still works. Mira may give up and miss the visit."
+
+- id: color-barcode-polarity
+  title: "Leave white around the wristband code"
+  lead: "The band printer is down on the night shift. A clerk shows Mira Bell’s wristband code on a dark ward tablet and scans it at the desk."
+  do: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-row"><b class="ui-title" style="color:inherit">Mira Bell</b><span class="ui-mono">D-1042</span></div>
+      <svg role="img" aria-label="Barcode for D-1042 on a white panel, with white space on both sides." width="242" height="76" viewBox="0 0 121 38" shape-rendering="crispEdges" style="display:block;margin-inline:auto">
+        <path fill="#fff" d="M0 0h121v38H0Z"/>
+        <path stroke="#121212" stroke-width="28" d="M10 19h2m1 0h1m2 0h1m4 0h1m1 0h2m3 0h1m3 0h1m2 0h2m1 0h3m2 0h1m2 0h3m2 0h2m1 0h1m2 0h3m1 0h2m2 0h2m2 0h1m2 0h3m1 0h2m2 0h3m2 0h1m1 0h4m1 0h3m1 0h1m1 0h2m3 0h3m1 0h1m1 0h2"/>
+      </svg>
+      <div class="ui-list">
+        <div class="ui-row"><span>White margin</span><b>10 thin bars</b></div>
+        <div class="ui-row"><span>Desk scanner</span><b style="color:#7fd6b0">✓ D-1042</b></div>
+      </div>
+    </div>
+  why: "White space as wide as ten thin bars shows the scanner where the code starts and ends. Everything else stays dark."
+  avoid: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-row"><b class="ui-title" style="color:inherit">Mira Bell</b><span class="ui-mono">D-1042</span></div>
+      <svg role="img" aria-label="The same barcode on a white panel cut off at the first and last bars, which run into the dark page." width="242" height="76" viewBox="0 0 121 38" shape-rendering="crispEdges" style="display:block;margin-inline:auto">
+        <path fill="#fff" d="M10 5h101v28h-101Z"/>
+        <path stroke="#121212" stroke-width="28" d="M10 19h2m1 0h1m2 0h1m4 0h1m1 0h2m3 0h1m3 0h1m2 0h2m1 0h3m2 0h1m2 0h3m2 0h2m1 0h1m2 0h3m1 0h2m2 0h2m2 0h1m2 0h3m1 0h2m2 0h3m2 0h1m1 0h4m1 0h3m1 0h1m1 0h2m3 0h3m1 0h1m1 0h2"/>
+      </svg>
+      <div class="ui-list">
+        <div class="ui-row"><span>White margin</span><b>None</b></div>
+        <div class="ui-row"><span>Desk scanner</span><b style="color:#ff9d8f">× No code found</b></div>
+      </div>
+    </div>
+  risk: "The bars still score 18.73:1 on white, but the outer ones melt into the page. Two readers we tried, ZBar and ZXing, found no code."
+
+- id: depth-dark-edges
+  title: "Separate Jo Lake’s menu from the beds below"
+  lead: "It’s 03:10. A nurse opens the menu for Jo Lake in bed 4. Which bed would Discharge empty?"
+  do: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6;overflow:hidden">
+      <div class="ui-row"><b class="ui-title" style="color:inherit">Ward 4 · Night list</b><span>03:10</span></div>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:44px;column-gap:6px;align-items:center;isolation:isolate">
+        <span style="grid-column:1;grid-row:1">Bed 3</span><span class="ui-row" style="grid-column:2;grid-row:1;padding-inline:12px">Mira Bell<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:2">Bed 4</span><span class="ui-row" style="grid-column:2;grid-row:2;padding-inline:12px"><b>Jo Lake</b><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:3">Bed 5</span><span class="ui-row" style="grid-column:2;grid-row:3;padding-inline:12px">Sam Day</span>
+        <span style="grid-column:1;grid-row:4">Bed 6</span><span class="ui-row" style="grid-column:2;grid-row:4;padding-inline:12px">Ana Ruiz</span>
+        <span style="grid-column:1;grid-row:5">Bed 7</span><span class="ui-row" style="grid-column:2;grid-row:5;padding-inline:12px">Lee Frost</span>
+        <div style="grid-area:3/2/6/3;z-index:1;align-self:stretch;display:grid;grid-auto-rows:1fr;align-items:center;padding-inline:12px;margin-block:-1px;border-radius:6px;box-shadow:0 12px 16px -6px #000;background:#2b2b2b;border:1px solid #7a7a7a"><span>Move to another bed</span><span>Print wristband</span><span>Discharge</span></div>
+      </div>
+    </div>
+  why: "The lighter panel covers beds 5 to 7, and its outline is 4.36:1 against the list. All three commands belong to Jo Lake."
+  avoid: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6;overflow:hidden">
+      <div class="ui-row"><b class="ui-title" style="color:inherit">Ward 4 · Night list</b><span>03:10</span></div>
+      <div style="display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:44px;column-gap:6px;align-items:center;isolation:isolate">
+        <span style="grid-column:1;grid-row:1">Bed 3</span><span class="ui-row" style="grid-column:2;grid-row:1;padding-inline:12px">Mira Bell<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:2">Bed 4</span><span class="ui-row" style="grid-column:2;grid-row:2;padding-inline:12px"><b>Jo Lake</b><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:3">Bed 5</span><span class="ui-row" style="grid-column:2;grid-row:3;padding-inline:12px">Sam Day</span>
+        <span style="grid-column:1;grid-row:4">Bed 6</span><span class="ui-row" style="grid-column:2;grid-row:4;padding-inline:12px">Ana Ruiz</span>
+        <span style="grid-column:1;grid-row:5">Bed 7</span><span class="ui-row" style="grid-column:2;grid-row:5;padding-inline:12px">Lee Frost</span>
+        <div style="grid-area:3/2/6/3;z-index:1;align-self:stretch;display:grid;grid-auto-rows:1fr;align-items:center;padding-inline:12px;margin-block:-1px;border-radius:6px;box-shadow:0 12px 16px -6px #000;background:#121212;border:1px solid #121212"><span>Move to another bed</span><span>Print wristband</span><span>Discharge</span></div>
+      </div>
+    </div>
+  risk: "The menu has a shadow, but even solid black is only 1.12:1 on #121212. Discharge reads as part of the row for bed 7."
+
+- id: color-dark-paint
+  title: "Keep the ward app dark while it opens"
+  lead: "At 03:10 a nurse opens the night list beside sleeping patients. Compare the first moment with the finished page."
+  do: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-stack">
+        <div class="ui-row"><b>0.2 s · Loading</b><span>Luminance 0.006</span></div>
+        <div style="display:grid;place-items:center;min-height:104px;border:1px solid #7a7a7a;border-radius:8px;background:#121212">Opening Ward 4…</div>
+      </div>
+      <div class="ui-stack">
+        <b>1 s · Ready</b>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 12px;border:1px solid #7a7a7a;border-radius:8px;overflow:hidden">
+          <div class="ui-stack" style="gap:8px;padding:12px">
+            <div class="ui-row"><span>Round on</span><span class="ui-line" style="min-height:44px;padding-inline:12px;border:1px solid #8c8c8c;border-radius:4px;background:#242424">16 June<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></svg></span></div>
+            <div class="ui-row"><span>Bed 3 · Mira Bell</span><span>03:30</span></div>
+            <div class="ui-row"><span>Bed 4 · Jo Lake</span><span>04:00</span></div>
+          </div>
+          <div aria-hidden="true" style="padding:3px;background:#242424"><div style="height:45%;border-radius:3px;background:#8c8c8c"></div></div>
+        </div>
+      </div>
+    </div>
+  why: "The loading page is already #121212, like the list that follows. The date box and scroll bar come from the browser, and they’re dark too."
+  avoid: |-
+    <div class="sample ui" style="background:#121212;color:#e6e6e6">
+      <div class="ui-stack">
+        <div class="ui-row"><b>0.2 s · Loading</b><span>Luminance 1.000</span></div>
+        <div style="display:grid;place-items:center;min-height:104px;border:1px solid #7a7a7a;border-radius:8px;background:#fff;color:#1a1a1a">Opening Ward 4…</div>
+      </div>
+      <div class="ui-stack">
+        <b>1 s · Ready</b>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 12px;border:1px solid #7a7a7a;border-radius:8px;overflow:hidden">
+          <div class="ui-stack" style="gap:8px;padding:12px">
+            <div class="ui-row"><span>Round on</span><span class="ui-line" style="min-height:44px;padding-inline:12px;border:1px solid #8c8c8c;border-radius:4px;background:#fff;color:#1a1a1a">16 June<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></svg></span></div>
+            <div class="ui-row"><span>Bed 3 · Mira Bell</span><span>03:30</span></div>
+            <div class="ui-row"><span>Bed 4 · Jo Lake</span><span>04:00</span></div>
+          </div>
+          <div aria-hidden="true" style="padding:3px;background:#fff"><div style="height:45%;border-radius:3px;background:#8c8c8c"></div></div>
+        </div>
+      </div>
+    </div>
+  risk: "For a moment the screen is white: about 165 times as luminous as #121212. The date box and scroll bar stay white after the list arrives."
+
+- id: space-minimal-account
+  title: "List the needs before calling it minimal"
+  lead: "Mira Bell checks her appointment the evening before. Before anyone drew the page, the clinic listed five things she must be able to do on it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Room 2, West Clinic</span></div>
+        <span>Bring photo ID and your referral letter.</span>
+        <span class="ui-action" style="width:100%">Confirm</span>
+        <div class="ui-grid" style="gap:8px"><span class="ui-secondary">New time</span><span class="ui-secondary">Call us</span></div>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Needs met</b><b>5 of 5</b></div>
+        <span class="ui-good">✓ When and where</span><span class="ui-good">✓ What to bring</span><span class="ui-good">✓ Say you’re coming</span><span class="ui-good">✓ Change the time online</span><span class="ui-good">✓ Ask a question</span>
+        <div class="ui-row"><b>Spare</b><span>Nothing</span></div>
+      </div>
+    </div>
+  why: "Every need on the list has something on the page that meets it. Hide any part and a need goes unmet, so nothing is spare."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-box ui-stack" style="gap:8px">
+        <svg class="ui-plot" viewBox="0 0 240 92" role="img" aria-label="Photo of West Clinic" style="border-radius:6px">
+          <path fill="#cfe3ea" d="M0 0h240v92H0Z"/><circle cx="204" cy="20" r="9" fill="#fff3c4"/>
+          <path fill="#8fb8a4" d="M0 66q40-16 84-6t92-4 64 4v32H0Z"/>
+          <path fill="#f7f5ef" d="M64 30h112v46H64Z"/><path fill="#006657" d="M58 24h124v7H58Z"/>
+          <path fill="#7fa6b5" d="M74 40h16v12H74ZM98 40h16v12H98ZM150 40h16v12h-16Z"/><path fill="#35564f" d="M124 44h18v32h-18Z"/>
+          <path fill="#d9d4c6" d="M0 76h240v16H0Z"/><path fill="#4d7f69" d="M30 40q12 14 0 26-12-12 0-26ZM210 36q14 16 0 30-14-14 0-30Z"/><path stroke="#5b4a3a" stroke-width="3" d="M30 58v18M210 58v18"/>
+        </svg>
+        <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Room 2, West Clinic</span></div>
+        <span class="ui-action" style="width:100%">Confirm</span>
+      </div>
+      <div class="ui-stack">
+        <div class="ui-row"><b>Needs met</b><b>2 of 5</b></div>
+        <span class="ui-good">✓ When and where</span><span class="ui-bad">× What to bring</span><span class="ui-good">✓ Say you’re coming</span><span class="ui-bad">× Change the time online</span><span class="ui-bad">× Ask a question</span>
+        <div class="ui-row"><b>Spare</b><span>The photo</span></div>
+      </div>
+    </div>
+  risk: "It looks calmer, but Mira may arrive without her letter, and she can’t move the visit. The biggest thing on the page meets no need."

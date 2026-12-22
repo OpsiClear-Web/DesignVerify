@@ -335,6 +335,7 @@
           <tr class="ui-highlight"><th scope="row"><b>Partial</b></th><td class="ui-num"><b>Est. 78–86</b></td><td class="ui-num">4 of 6</td></tr>
         </tbody>
       </table>
+      <span>Est.: lowest to highest likely count</span>
     </div>
   why: "Gate A counted zero, B never reported, and the range includes C’s estimate and just two lanes at D."
   avoid: |-

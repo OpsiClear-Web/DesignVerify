@@ -353,3 +353,26 @@
           <div class="ui-stack"><span class="ui-label">After Undo and reload</span><div class="ui-row"><span>Vocals</span><b class="ui-value">0 dB</b></div></div>
         </div>
       risk: "Comparing only the two −3 dB readings misses Jo’s edits. Restoring the whole mix silently resets Jo’s fader to 0 dB."
+    - key: enter-key
+      title: "Make Enter keep the take"
+      lead: "An engineer opens Delete by mistake on the only good vocal take, then presses Enter out of habit."
+      do: |-
+        <div class="sample ui">
+          <div class="ui-bar">Nightfall · Vocals</div>
+          <div class="ui-box ui-stack" style="gap:var(--sm);border-color:var(--control-edge)">
+            <b class="ui-title">Delete Take 4?</b><span>There’s no other copy. This can’t be undone.</span>
+            <div class="ui-line" style="gap:var(--md)"><span class="ui-action ui-focus">Keep take</span><span class="ui-secondary">Delete take</span></div>
+          </div>
+          <div class="ui-panel ui-stack"><div class="ui-line"><span>After pressing</span><span class="ui-key">Enter</span></div><b>Take 4 kept</b></div>
+        </div>
+      why: "Focus starts on Keep take, so a stray Enter costs nothing. Deleting takes a deliberate move to the other button."
+      avoid: |-
+        <div class="sample ui">
+          <div class="ui-bar">Nightfall · Vocals</div>
+          <div class="ui-box ui-stack" style="gap:var(--sm);border-color:var(--control-edge)">
+            <b class="ui-title">Delete Take 4?</b><span>There’s no other copy. This can’t be undone.</span>
+            <div class="ui-line" style="gap:var(--md)"><span class="ui-secondary">Keep take</span><span class="ui-action ui-focus">Delete take</span></div>
+          </div>
+          <div class="ui-panel ui-stack"><div class="ui-line"><span>After pressing</span><span class="ui-key">Enter</span></div><b class="ui-bad">Take 4 deleted for good</b></div>
+        </div>
+      risk: "Focus starts on Delete take. The dialog asks first, but one habitual key press answers it."

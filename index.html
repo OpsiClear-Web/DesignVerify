@@ -3,238 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DesignVerify · Formalized design rules for high-stakes interfaces</title>
-  <meta name="description" content="Rebuild a design from its structure or check the contrast of a patient record number. Learn how DesignVerify catches measurable errors without choosing a style for you.">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
-    body, figure, h1, h2, p, dl, dd { margin: 0; }
-    body {
-      background: var(--site-paper);
-      color: var(--site-copy);
-      font: 1rem/1.5 var(--site-font);
-      overflow-wrap: anywhere;
-    }
-    .intro, .method, .issues {
-      width: min(var(--site-width), 100% - 2 * var(--site-gutter));
-      margin-inline: auto;
-    }
-    main a {
-      display: inline-flex;
-      align-items: center;
-      max-width: 100%;
-      min-height: 48px;
-      color: var(--site-ink);
-      font-weight: 700;
-      text-underline-offset: .25em;
-    }
-    main a:is(:hover, :active) { color: var(--site-accent); text-decoration-thickness: 2px; }
-    :focus-visible { outline: 3px solid var(--site-accent); outline-offset: 4px; }
-    main:focus-visible { outline-offset: -3px; }
-    h1, h2 { color: var(--site-ink); font-weight: 900; line-height: 1.1; letter-spacing: -.025em; text-wrap: balance; }
-    .intro h2 {
-      color: var(--site-accent);
-      font-size: clamp(2.25rem, 4.5vw, 3.625rem);
-      font-weight: 400;
-      letter-spacing: -.04em;
-    }
-    h2 { font-size: clamp(1.75rem, 3vw, 2.375rem); }
-    p { text-wrap: pretty; }
-    strong { color: var(--site-copy); }
-    .intro, .method {
-      display: grid;
-      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      gap: clamp(32px, 6vw, 80px);
-    }
-    .intro { align-items: center; padding-block: clamp(32px, 6vh, 64px); }
-    .intro > div p { margin-top: 20px; max-width: 38ch; }
-    .lede { color: var(--site-muted); font-size: 1.125rem; line-height: 1.5556; }
-
-    /* Keep the branches in reading order, even when the charts stack. */
-    .tree { margin: 0; padding: 0 0 0 .5rem; list-style: none; }
-    .tree > li { position: relative; padding: 12px 0 0 1.25rem; }
-    .tree > li::before, .tree > li:not(:last-child)::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      border-left: 1px solid var(--site-muted);
-    }
-    .tree > li::before {
-      width: .875rem;
-      height: calc(12px + .75rem);
-      border-bottom: 1px solid var(--site-muted);
-      border-bottom-left-radius: 5px;
-    }
-    .tree > li:not(:last-child)::after { bottom: 0; }
-
-    #contrast {
-      --ink: #555555;
-      container-type: inline-size;
-      background: var(--site-tint);
-      padding: clamp(12px, 2.5vw, 28px);
-      border-radius: 6px;
-      font-variant-numeric: tabular-nums;
-    }
-    .request, .chart { background: var(--site-paper); padding: 16px; border-radius: 4px; }
-    .request p, .request dl, .chart dl div, .observation, .adjust {
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 4px 8px;
-    }
-    .request p, .chart p { font-size: .875rem; }
-    .request dl, .chart dl { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--site-line); }
-    .request dd, .chart dd { line-height: 1.375; }
-    .request div:first-child dd, .chart div:first-child dd { font-weight: 700; }
-    .charts > li::before { width: 1.25rem; height: calc(28px + .65rem); }
-    .chart p { display: flex; align-items: center; gap: 4px; font-weight: 700; }
-    .chart svg {
-      flex: none;
-      width: 1em;
-      height: 1em;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .chart dl { display: grid; gap: 6px; }
-    @container (min-width: 16rem) {
-      .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; }
-      .charts > li { display: grid; padding: 28px 0 0; }
-      .charts > li::before {
-        top: 14px;
-        left: 50%;
-        width: calc(50% + 6px);
-        height: 14px;
-        border-top: 1px solid var(--site-muted);
-        border-bottom: 0;
-        border-radius: 6px 0 0;
-      }
-      .charts > li:last-child::before { left: -6px; transform: scaleX(-1); }
-      .charts > li:not(:last-child)::after { left: calc(100% + 6px); height: 14px; }
-    }
-    dt, .ratios small {
-      color: var(--site-muted);
-      font-size: .875rem;
-      line-height: 1.43;
-    }
-    #sample {
-      display: inline-block;
-      color: var(--ink);
-      background: white;
-      outline: 1px solid var(--site-accent);
-      outline-offset: 3px;
-      border-radius: 2px;
-    }
-    .observation { margin: 20px 0 12px; font-weight: 700; }
-    #verdict.below { color: var(--site-ink); font-weight: 900; }
-    .ratios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: 8px; }
-    .ratios dd { font-size: 1.5rem; font-weight: 700; }
-    .ratios small { display: block; font-weight: 400; }
-    .ratios code {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--site-muted);
-      font: .875rem/1.43 var(--site-mono);
-    }
-    .ratios code::before {
-      content: "";
-      flex: none;
-      width: 12px;
-      height: 12px;
-      background: var(--ink);
-      border-radius: 50%;
-    }
-    .original code { --ink: #999999; }
-    .adjust { align-items: center; margin-top: 12px; gap: 0 16px; }
-    .adjust[hidden] { display: none; }
-    .adjust label { display: flex; align-items: center; min-height: 44px; font-weight: 700; }
-    #ink {
-      flex: 1 1 8rem;
-      min-width: 44px;
-      min-height: 44px;
-      margin: 0;
-      accent-color: var(--site-ink);
-      cursor: pointer;
-    }
-    .method, .issues { border-top: 1px solid var(--site-line); color: var(--site-muted); }
-    .method { padding-block: clamp(40px, 5vw, 64px); }
-    .method figure, .method > div > p { margin-top: 16px; max-width: 56ch; }
-    .method code { color: var(--site-copy); font: .875em var(--site-mono); }
-    .method figcaption { margin-top: 8px; }
-    .action {
-      margin-top: 24px;
-      padding: 12px 28px;
-      border-radius: 2px;
-      background: var(--site-ink);
-      color: var(--site-paper);
-      font-size: .75rem;
-      line-height: 1.333;
-      text-decoration: none;
-      text-transform: uppercase;
-      letter-spacing: .1em;
-    }
-    .action:is(:hover, :active) { background: var(--site-accent); color: var(--site-paper); }
-    .issues { padding-block: 32px 48px; }
-    .issues h2 { font-size: 1.375rem; }
-    .issues div { display: flex; flex-wrap: wrap; column-gap: clamp(24px, 4vw, 56px); margin-block: 8px; }
-
-    @media (max-width: 760px) {
-      .intro, .method, .issues { max-width: 36rem; }
-      .intro, .method { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-      .intro { gap: 24px; padding-block: 28px 40px; }
-      .intro > div p { max-width: none; margin-top: 16px; }
-      .issues div { flex-direction: column; align-items: flex-start; }
-    }
-    @container (max-width: 26rem) {
-      .request, .chart { padding: 12px 8px; }
-      .chart dl div { display: block; }
-      .observation { font-size: .875rem; margin-top: 16px; }
-      .ratios code { font-size: .75rem; gap: 4px; }
-      .ratios code::before { width: 10px; height: 10px; }
-      .ratios dd { font-size: 1.125rem; }
-    }
-    @media (max-width: 440px) {
-      .lede { font-size: 1rem; line-height: 1.5; }
-      .action { padding-inline: 16px; letter-spacing: .05em; }
-    }
-    @media (max-width: 22rem) {
-      .action { width: 100%; justify-content: center; }
-    }
-    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-      main a { transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease); }
-    }
-    @media (forced-colors: active) {
-      :focus-visible { outline-color: Highlight; }
-      #sample, .ratios code::before { forced-color-adjust: none; }
-      .action { text-decoration: underline; }
-    }
-    @media print {
-      .intro, .method, .issues { break-inside: avoid; padding-block: 16px; }
-      .interactive { display: none; }
-      .action { color: var(--site-ink); background: none; text-decoration: underline; }
-      #sample { print-color-adjust: exact; }
-    }
-  </style>
+  <title>DesignVerify · Zero-trust design audits for high-stakes interfaces</title>
+  <meta name="description" content="Audit a design against 189 rules, each with its basis and a way to test it. DesignVerify finds what’s wrong. It doesn’t choose the style.">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="examples/landing.css">
   <script defer src="examples/landing.js"></script>
   <script defer src="examples/snap.js"></script>
 </head>
-<body>
+<body class="site">
   <a class="site-skip" href="#main">Skip to main content</a>
   <header class="site-header">
     <div class="site-bar">
       <a class="site-brand" href="index.html" aria-current="page">DesignVerify</a>
       <nav class="site-links" aria-label="Main">
+        <a href="audit.html">Audit</a>
         <a href="views/rules.html">Rules</a>
-        <a href="views/examples.html">Examples</a>
-        <a href="views/screens.html">Screens</a>
-        <a href="views/journeys.html">Journeys</a>
-        <a href="demos.html">Demos</a>
+        <a href="views/cases.html">Cases</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
       </nav>
     </div>
   </header>
@@ -317,17 +102,17 @@
 
       <div class="manifesto">
         <div>
-          <p class="landing-kicker">Formalized design rules for high-stakes interfaces</p>
+          <p class="site-kicker">Zero-trust design audits for high-stakes interfaces</p>
           <h1 id="wordmark">DesignVerify</h1>
         </div>
         <div>
-          <p>Check a design against 159 rules, each with its basis and a way to test it. You choose the style.</p>
+          <p class="site-lead">No design passes on trust. 189 rules, each with its basis and a test. Whatever isn’t tested stays unverified.</p>
           <div class="landing-links">
-            <a href="examples/rebuild.html">Rebuild a design
+            <a href="audit.html">Audit a design
               <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
             </a>
-            <a href="#chart-check">Check a chart
-              <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1v13m-6-6 6 6 6-6"/></svg>
+            <a href="views/rules.html">Find a rule
+              <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
             </a>
           </div>
         </div>
@@ -336,12 +121,12 @@
 
     <section class="intro" id="chart-check" aria-labelledby="title" tabindex="-1">
       <div>
-        <h2 id="title">Which chart gets the note?</h2>
-        <p class="lede">You left a voicemail reminder for Mira Bell. Two fictional patients share that name. Compare the date of birth and medical record number (MRN) with the appointment request.</p>
-        <p id="task" class="interactive" hidden>Move the slider all the way left to see the original grey. How light can the outlined number be and still meet the minimum?</p>
+        <h2 id="title">Can you read the number that tells them apart?</h2>
+        <p class="site-lead">You left a voicemail reminder for Mira Bell. Two fictional patients share that name. Compare the date of birth and medical record number (MRN) with the appointment request.</p>
+        <p id="task" class="interactive" hidden>Move the slider left to see the original grey. How light can D-1042 be and still have enough contrast to read?</p>
       </div>
 
-      <figure id="contrast" aria-label="Medical EHR: compare two charts with the appointment request">
+      <figure id="contrast" class="site-panel" aria-label="Medical EHR: compare two charts with the appointment request">
         <div class="request">
           <p><strong>Appointment request</strong> <span>16 June at 10:30</span></p>
           <dl>
@@ -383,7 +168,7 @@
           </li>
         </ul>
         <figcaption>
-          <p class="observation"><span>D-1042 on white</span><span id="verdict">Meets minimum</span></p>
+          <p class="observation"><span>Contrast of D-1042 on white</span><span id="verdict">Meets minimum</span></p>
           <dl class="ratios">
             <div class="original"><dt>Original</dt><dd>2.85:1<code>#999999</code></dd></div>
             <div class="current"><dt>Adjusted</dt><dd><output id="ratio" for="ink" aria-live="off">7.46:1</output><code id="hex">#555555</code></dd></div>
@@ -400,28 +185,35 @@
     <div class="closing">
       <section class="method" aria-labelledby="verification">
         <div>
-          <h2 id="verification">How the check works</h2>
+          <h2 id="verification">Nothing passes on trust</h2>
           <figure aria-label="Contrast check for ordinary text">
             <p><strong>Observe.</strong> Find the text colour and the background behind the digits.</p>
             <ul class="tree" role="list">
-              <li><strong>Missing a colour? Unknown.</strong> Inspect the actual row rather than assuming it’s white.</li>
+              <li><strong>Missing a colour? Unverified.</strong> Inspect the actual row rather than assuming it’s white.</li>
               <li>
                 <p><strong>Both known? Measure.</strong> <span id="threshold">Compare the contrast ratio with the minimum before rounding.</span></p>
                 <ul class="tree" role="list">
-                  <li><strong>Below 4.5:1? Fix and retry.</strong> On white, <code>#777777</code> gives 4.48:1. Darken it one step.</li>
-                  <li><strong>At least 4.5:1? Pass.</strong> <code>#767676</code> reaches 4.54:1 on white.</li>
+                  <li><strong>Below 4.5:1? Failed.</strong> On white, <code>#777777</code> gives 4.48:1. Fix it and measure again.</li>
+                  <li><strong>At least 4.5:1? This pair is verified.</strong> <code>#767676</code> reaches 4.54:1 on white. Change either colour and it starts again.</li>
                 </ul>
               </li>
             </ul>
-            <figcaption><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">WCAG 2.2 · 1.4.3 Contrast (Minimum)</a></figcaption>
+            <figcaption>
+              <a href="views/examples.html#ehr-color-contrast">Read the contrast rule</a>
+              <a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">Source: WCAG 2.2, 1.4.3</a>
+            </figcaption>
           </figure>
         </div>
         <div>
-          <h2>Why learn the rule?</h2>
-          <p>A shared grey can pass on white and fail on a shaded row. Recheck the colour pair in every state, including focus.</p>
-          <p>Lean proves that on any one solid background, either black or white text meets 4.5:1. That proof can’t tell you whether someone will pick the right chart.</p>
-          <p>In the example, open <strong>How to verify</strong> for the test and its sources. Then try the demo. Does the wrong chart block saving? Does only D-1042 get the note?</p>
-          <a class="action" href="views/examples.html#ehr-color-contrast">Read the contrast rule</a>
+          <h2>Use it on your design</h2>
+          <p><strong>Audit what exists.</strong> Enter a web address or paste a page. See what fails, what needs a closer look and what wasn’t measured.</p>
+          <a href="audit.html">Audit a design</a>
+          <p><strong>Constrain what’s next.</strong> Another skill or designer chooses the style. Give them the required rules first, then audit the result.</p>
+          <a href="https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md">Read the agent skill</a>
+          <div class="source">
+            <a class="site-action" href="https://github.com/OpsiClear-Web/DesignVerify">View on GitHub</a>
+            <span class="site-note">Free and open source, AGPL-3.0</span>
+          </div>
         </div>
       </section>
 

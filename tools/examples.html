@@ -14,51 +14,49 @@
     try { return decodeURIComponent(hash); }
     catch { return ''; }
   }
+  // The rule or topic stays put while its tabs change the product below it.
+  function showSubject(section) {
+    const [kicker, title, tabs] = document.querySelector('.subject').children;
+    const { domain, rule, products } = section.dataset;
+    const available = products.split(' ');
+    for (const tab of tabs.children) {
+      const key = tab.dataset.domain;
+      tab.hidden = !available.includes(key);
+      tab.setAttribute('aria-selected', key === domain);
+      tab.tabIndex = key === domain ? 0 : -1;
+    }
+    tabs.hidden = available.length < 2;
+    kicker.textContent = section.dataset.kicker + (tabs.hidden ? ` · ${section.querySelector('.product').textContent}` : '');
+    title.textContent = section.querySelector(rule ? '.rule-title' : '.topic').textContent;
+    sizeSubject();
+  }
+  function sizeSubject() {
+    const { offsetHeight } = document.querySelector('.subject');
+    document.documentElement.style.setProperty('--subject-height', `${offsetHeight}px`);
+  }
   const entryStyle = document.createElement('style');
   {
     const id = decodeHash(location.hash).slice(1);
     const target = '#' + CSS.escape(id);
     const article = id ? `${target}, :has(> ${target}), .lean:has(${target})` : '[data-first]';
     const reference = /^(check|principle|evidence|lean)-/.test(id);
-    const listing = reference || id === 'journeys' || id === 'journeys-title';
     entryStyle.textContent = `
-      main > :is(section, nav, article):not(${article}),
+      main > :is(section, article):not(${article}), .subject:has(h1:empty) ~ section,
       .guide > .context-bar, main > .help, .applications,
-      .browsing .masthead .steps${listing ? '' : ' > *'} { display: none; }
+      .browsing .masthead .steps${reference ? '' : ' > *'} { display: none; }
     `;
     document.head.append(entryStyle);
     document.documentElement.classList.add('browsing', 'at-entry');
     if (reference) document.documentElement.dataset.level = 'reference';
   }
 </script>
+<link rel="stylesheet" href="../site.css">
 <style>
   :root {
-    --paper: var(--site-paper);
-    --ink: var(--site-ink);
-    --muted: var(--site-muted);
-    --link: var(--site-ink);
-    --green: #116847;
-    --red: #b02e22;
-    --line: var(--site-line);
-    --well: var(--site-tint);
-    --mono: var(--site-mono);
-    --surface: var(--site-paper);
-    --secondary: var(--site-muted);
-    --control-edge: var(--site-muted);
-    --pressed: var(--site-tint);
-    --focus: var(--site-accent);
     /* MOTION_TOKENS */
-    --xs: .25rem;
-    --sm: .5rem;
-    --md: .75rem;
-    --lg: 1rem;
     --xl: 1.5rem;
     --xxl: 2rem;
-    --compact: .875rem;
-    --heading: 1.125rem;
-    --radius: 2px;
-    --target: max(44px, 2.75rem);
-    --measure: 32em;
+    --measure: 40rem;
     --lead-space: 2.5rem;
     --section-space: 3.5rem;
     --bar-height: calc(4rem + 1px);
@@ -66,59 +64,18 @@
     scroll-padding-block: calc(var(--sticky-height) + var(--sm)) var(--sm);
     scrollbar-gutter: stable;
   }
-  *, *::before, *::after { box-sizing: border-box; }
-  body, h1, h2, h3, p, figure, ul { margin: 0; }
-  body {
-    background: var(--paper);
-    color: var(--site-copy);
-    font: 400 1rem/1.5 var(--site-font);
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  button, select, input { color: inherit; font: inherit; max-width: 100%; }
-  button, select, summary { cursor: pointer; }
-  button, select, input, summary, .skip, .context-bar a, .rule-id, .follow, .try-demo,
-  .journey-rule, .principle, .basis a, .reference a, #rule-list a, #journeys a, .journey .kicker a,
-  .variants a, .applications a { min-width: var(--target); min-height: var(--target); }
-  button, .verdict { display: flex; align-items: center; }
-  button { justify-content: center; gap: var(--sm); background: none; border: 0; padding: 0; }
+  button { display: flex; align-items: center; justify-content: center; gap: var(--sm); min-width: var(--target); min-height: var(--target); padding: 0; border: 0; background: none; cursor: pointer; }
   button:disabled { cursor: default; }
-  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-  .skip {
-    position: fixed;
-    z-index: 3;
-    inset: var(--sm) auto auto var(--sm);
-    transform: translateY(calc(-100% - 1rem));
-    max-width: calc(100% - 1rem);
-    padding: var(--md) var(--lg);
-    background: var(--surface);
-    color: var(--link);
-    font-weight: 700;
-    border-radius: var(--radius);
-  }
-  .skip:focus { transform: none; }
   .frame { width: min(50rem, 100% - 2 * var(--site-gutter)); margin-inline: auto; }
-  .icon {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
 
   .masthead {
     position: sticky;
     top: 0;
     z-index: 2;
-    font-size: var(--compact);
-    background: var(--surface);
-    border-bottom: 1px solid var(--line);
+    background: var(--site-paper);
+    border-bottom: 1px solid var(--site-line);
   }
   .masthead .frame {
-    container-type: inline-size;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -126,59 +83,31 @@
     min-height: 4rem;
     padding-block: var(--sm);
   }
-  h1, h3, .context-bar h2 { color: var(--ink); font-size: 1rem; line-height: 1.5; font-weight: 700; }
-  .kicker, .basis-meta, #show-all, .replay, .source-kind {
-    font: 700 .75rem/1.3334 var(--site-font);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-  }
-  .context-bar, summary { font-weight: 700; }
-  .follow, .try-demo {
-    display: block;
-    width: fit-content;
-    align-content: center;
-    margin-top: var(--xl);
-    padding-block: var(--sm);
-    color: var(--link);
-    font-weight: 700;
-    text-underline-offset: .2em;
-  }
-  .rule-id:hover, .follow:hover, .try-demo:hover { text-decoration-thickness: 2px; }
-  .masthead button, #show-all, summary, .close { color: var(--link); }
-  .masthead button:enabled:hover, .context-bar a[href]:hover,
-  .variants a:hover, #show-all:enabled:hover, summary:hover {
-    text-decoration: underline;
-    text-underline-offset: .2em;
-  }
+  .masthead button:enabled:hover { text-decoration: underline 2px; text-underline-offset: .45em; }
   #open-index, .steps button, .close { flex: none; }
-  #open-index .icon { width: 1.25em; height: 1.25em; }
   .steps { display: flex; align-items: center; gap: 0 var(--lg); margin-inline-start: auto; min-height: var(--target); }
-  .steps button:disabled { color: var(--control-edge); }
-  #position { color: var(--muted); min-width: 9ch; text-align: center; }
+  .steps button:disabled { color: var(--site-muted); }
 
-  main { container-type: inline-size; }
-  .masthead [hidden], .context-bar [hidden] { display: none; }
+  main { width: auto; margin: 0; container-type: inline-size; }
   .context-bar {
     display: grid;
     gap: var(--xxl);
     align-content: start;
     padding-block: var(--section-space);
   }
-  .context-bar h2 { padding-bottom: var(--sm); }
+  .context-bar .site-kicker { padding-bottom: var(--sm); }
   .context-bar a {
     display: block;
     position: relative;
     align-content: center;
     padding: var(--md) var(--xl) var(--md) 0;
-    color: var(--link);
-    font-weight: 400;
-    text-decoration: none;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--site-line);
   }
+  .context-bar a:not(:hover) { text-decoration: none; }
   .context-bar a[href]::after {
     content: "";
     position: absolute;
-    top: 1.15rem;
+    top: 1.25rem;
     right: var(--xs);
     width: .5rem;
     height: .5rem;
@@ -186,11 +115,7 @@
     border-width: 2px 2px 0 0;
     transform: rotate(45deg);
   }
-  .context-bar a[aria-current] { font-weight: 700; cursor: default; }
-  .context-bar small { display: block; font-size: var(--compact); font-weight: 400; color: var(--muted); }
-  @media screen and (38rem <= width < 70rem) {
-    .context-bar:has(.domains:not([hidden])) { grid-template-columns: 1fr 1fr; }
-  }
+  .context-bar small { display: block; }
   @media screen and (min-width: 70rem) {
     .browsing .frame { width: min(var(--site-width), 100% - 2 * var(--site-gutter)); }
     .browsing .guide {
@@ -201,8 +126,10 @@
     }
     .browsing[data-level="reference"] .guide { display: block; max-width: 50rem; }
   }
-  [data-level="reference"] .context-bar { display: none; }
+  [data-level="reference"] .context-bar, .subject { display: none; }
   @media screen {
+    .browsing:not([data-level="reference"]) .subject { display: block; padding-top: var(--section-space); }
+    .browsing:not([data-level="reference"]) .masthead h1 { display: none; }
     .browsing .masthead h1 {
       position: absolute;
       width: 1px;
@@ -213,11 +140,12 @@
     }
     :root:not(.browsing) .context-bar { display: flex; flex-wrap: wrap; gap: 0 var(--xl); padding-block: var(--sm); }
     :root:not(.browsing) .context-bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--lg); }
-    :root:not(.browsing) .context-bar :is(h2, small),
+    :root:not(.browsing) .context-bar :is(.site-kicker, small),
     :root:not(.browsing) .context-bar a::after { display: none; }
     :root:not(.browsing) .context-bar a { padding-inline-end: 0; border: none; text-decoration: underline; }
   }
   @media screen and (max-width: 26rem) {
+    .masthead button { letter-spacing: normal; }
     :root:not(.browsing) .context-bar .domains {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -225,10 +153,28 @@
     }
   }
 
-  .basis-key, #query-help, .index-status, #rule-list small { color: var(--muted); font-size: var(--compact); }
-  .kicker, .basis-meta, .source-kind { color: var(--muted); }
-  #missing { margin-top: var(--lg); color: var(--red); }
-  .lesson, .screen, .journey, #journeys { padding-block: var(--section-space); }
+  .subject h1 { margin-top: var(--sm); }
+  .subject .domains { display: flex; flex-wrap: wrap; gap: 0 var(--xxl); margin-top: var(--xl); border-bottom: 1px solid var(--site-line); }
+  .subject a {
+    display: block;
+    align-content: center;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--site-muted);
+    font-weight: 400;
+    text-align: center;
+    text-decoration: none;
+  }
+  .subject a:hover { border-color: currentColor; }
+  .subject a[aria-selected="true"] { border-color: currentColor; color: var(--site-ink); font-weight: 700; }
+  @container (width < 30rem) {
+    .subject .domains { gap: 0 var(--xl); }
+    .subject a { text-transform: capitalize; }
+    .subject a > span { display: none; }
+  }
+
+  #missing { margin-top: var(--lg); color: var(--site-bad); }
+  .lesson, .screen, .journey { padding-block: var(--section-space); }
   .lesson { max-width: 46rem; }
   .example-origin { display: block; scroll-margin-top: var(--xl); }
   .variants {
@@ -238,44 +184,14 @@
     gap: var(--xs);
     margin-inline-start: var(--xl);
     vertical-align: middle;
-    color: var(--muted);
-    font-size: var(--compact);
+    color: var(--site-muted);
+    font-size: var(--size-small);
   }
-  .variants a {
-    text-align: center;
-    align-content: center;
-    color: var(--link);
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: .2em;
-    border-bottom: 2px solid transparent;
-  }
-  .variants a[aria-current] { color: var(--ink); border-color: currentColor; text-decoration: none; }
-  .rule-id {
-    margin-inline-end: var(--md);
-    color: var(--muted);
-    font: var(--compact)/1.4 var(--mono);
-    text-underline-offset: .2em;
-  }
-  main h2 {
-    max-width: 32ch;
-    margin-top: var(--md);
-    color: var(--ink);
-    font-size: clamp(1.75rem, 3.2vw, 3rem);
-    line-height: 1.1;
-    font-weight: 900;
-    letter-spacing: -.025em;
-    text-wrap: balance;
-  }
-  main h2 + p, .rule-title + p {
-    max-width: var(--measure);
-    margin-top: var(--lead-space);
-    font-size: var(--heading);
-    line-height: 1.5556;
-    color: var(--secondary);
-    text-wrap: pretty;
-  }
-  main h2 + .rule-title { color: var(--ink); font-weight: 700; }
+  .variants a { justify-content: center; border-bottom: 3px solid transparent; font-size: 1rem; }
+  .variants a[aria-current] { border-color: currentColor; text-decoration: none; }
+  main h2 { max-width: 32ch; margin-top: var(--md); }
+  .site-lead { max-width: var(--measure); margin-top: var(--lead-space); }
+  .rule-title { margin-top: var(--lead-space); font-weight: 700; }
   .rule-title + p { margin-top: var(--xs); }
   .pair, .journey-options {
     display: grid;
@@ -301,105 +217,74 @@
     align-content: start;
     gap: var(--md);
   }
-  .verdict { gap: var(--sm); font-weight: 700; line-height: 1.25; }
+  .verdict { display: flex; align-items: center; gap: var(--sm); font-weight: 700; line-height: 1.25; }
   .verdict svg { width: 1.25rem; height: 1.25rem; }
-  .do .verdict { color: var(--green); }
-  .avoid .verdict { color: var(--red); }
+  .do .verdict { color: var(--site-good); }
+  .avoid .verdict { color: var(--site-bad); }
   /* Only the illustration has an edge. Keep both drawing widths identical. */
   .scene > .sample, .journey figure > .sample {
     width: min(100%, 320px);
     background: var(--surface);
-    border: 1px solid #d9dee6;
+    border: 1px solid var(--site-line);
     border-radius: 14px;
     color: var(--ink);
     font-size: var(--compact);
   }
-  .pair figcaption, .journey figcaption { max-width: var(--measure); color: var(--secondary); text-wrap: pretty; }
 
   .references {
     margin-top: var(--section-space);
     padding-top: var(--xl);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--site-line);
   }
-  .rule-statement { max-width: var(--measure); margin-top: var(--md); text-wrap: pretty; }
-  .rule-goal { margin-top: var(--md); max-width: var(--measure); color: var(--secondary); }
+  .rule-statement, .rule-goal { max-width: var(--measure); margin-top: var(--md); }
   .basis { margin-top: var(--sm); }
-  .applications { margin-top: var(--xl); border-top: 1px solid var(--line); }
-  .applications h3 { margin-top: var(--lg); font-size: 1rem; }
+  .applications { margin-top: var(--xl); border-top: 1px solid var(--site-line); }
+  .applications h3 { margin-block: var(--lg) var(--sm); }
   .applications a { display: block; width: fit-content; padding-block: var(--sm); align-content: center; }
   @media screen {
     .applications a.compared, .other-products:not(:has(a:not(.compared))),
     .applications:not(:has(a:not(.compared))) { display: none; }
   }
-  .rule, .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a, .applications a {
-    color: var(--link);
-    text-decoration: underline;
-    text-underline-offset: .2em;
+  .follow, .try-demo { display: block; width: fit-content; align-content: center; margin-top: var(--xl); padding-block: var(--sm); }
+  .rule-id, .rule, .journey-rule, #rule-list code { font: 400 var(--size-small)/1.4 var(--site-mono); }
+  .rule {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-inline-end: var(--sm);
+    text-align: start;
+    overflow-wrap: anywhere;
+    text-decoration: underline 1px;
+    text-underline-offset: .25em;
   }
-  .rule:hover, .basis a:hover, .reference a:hover, .journey-rule:hover, .principle:hover, #rule-list a:hover,
-  .journey .kicker a:hover, .applications a:hover { text-decoration-thickness: 2px; }
-  .rule, .journey-rule, #rule-list code { font: var(--compact)/1.4 var(--mono); }
-  .rule { display: inline-flex; vertical-align: middle; margin-inline-end: var(--sm); text-align: start; overflow-wrap: anywhere; }
-  summary { padding-block: var(--md); }
+  .rule:hover { text-decoration-thickness: 2px; }
   main summary { width: fit-content; }
   :is(.journey, .screen) summary { margin-block: var(--sm); }
-  #matches summary { outline-offset: -3px; }
-  .basis > p, .basis-key, .model, .screen-source { max-width: var(--measure); }
-  .model {
-    margin-block: var(--lg);
-    padding-inline-start: var(--lg);
-    border-inline-start: 2px solid var(--line);
-    color: var(--secondary);
-  }
+  .basis > :is(p, ul), .basis-key, .model, .screen-source { max-width: var(--measure); }
+  .model { margin-block: var(--lg); padding-inline-start: var(--lg); border-inline-start: 2px solid var(--site-line); }
   .basis-key { padding-bottom: var(--lg); }
   .basis p + p, .reference p + p, .basis-key p + p { margin-top: var(--md); }
-  .rule-id, .basis a, .reference a, .journey-rule, .principle, #rule-list a, .journey .kicker a {
+  .rule-id, .basis a, .reference a, .journey-rule, .principle, #rule-list a {
     display: inline-block;
-    max-width: 100%;
+    min-height: var(--target);
     vertical-align: middle;
     align-content: center;
     padding-block: var(--sm);
   }
+  .rule-id { margin-inline-end: var(--md); }
   /* Keep punctuation beside the last line of a wrapping citation. */
   .citation a { max-width: calc(100% - 1ch); vertical-align: baseline; }
-  .basis-key strong, .model strong { color: var(--ink); }
-  .model p + .theorem { margin-top: 0; font-size: var(--compact); }
-  .theorem > a { font-weight: 700; }
+  .model p + .theorem { margin-top: 0; }
   .theorem .support { display: block; padding-inline-start: var(--lg); }
 
   .reference { margin-inline: auto; max-width: var(--measure); padding-block: var(--section-space); }
-  .reference h2 { margin-bottom: var(--lead-space); scroll-margin-top: var(--xxl); }
+  .reference h2 { scroll-margin-top: var(--xxl); }
   .lean { max-width: none; }
-  .lean pre { white-space: pre-wrap; }
-  .lean code { font: var(--compact)/1.5 var(--mono); }
-  .lean span::before { content: attr(data-location) "\A"; color: var(--muted); }
-  .lean span:focus, :root:not(.browsing) .lean span:target { background: var(--pressed); }
+  .lean pre { margin-top: var(--lead-space); white-space: pre-wrap; }
+  .lean span::before { content: attr(data-location) "\A"; color: var(--site-muted); }
+  .lean span:focus, :root:not(.browsing) .lean span:target { background: var(--site-tint); }
   :root:not(.browsing) .reference:not(:has(:target)) { display: none; }
 
-  #journeys h2 { margin-top: 0; }
-  #journeys > p { margin-block: var(--sm) var(--xl); color: var(--muted); font-size: 1rem; }
-  #journeys > div {
-    display: grid;
-    grid-template-columns: 35% minmax(0, 1fr);
-    column-gap: var(--xl);
-    border-top: 1px solid var(--line);
-  }
-  #journeys h3, #journeys a { padding-block: var(--md); font-size: 1rem; line-height: 1.4; }
-  #journeys h3 { text-wrap: balance; }
-  #journeys a {
-    grid-column: 2;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    align-content: center;
-    column-gap: var(--lg);
-    color: var(--link);
-    text-decoration: underline;
-    text-underline-offset: .2em;
-  }
-  #journeys a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; }
-  #journeys .product { font-size: var(--compact); color: var(--muted); }
-  .journey .kicker { display: block; text-wrap: balance; }
+  .journey > .kicker { display: block; }
   .journey .product { display: inline-block; }
   .journey-steps {
     display: grid;
@@ -409,17 +294,8 @@
   }
   .journey-options { margin-top: var(--lg); }
   .journey figure { grid-row: span 4; }
-  .journey h4 {
-    display: flex;
-    align-items: baseline;
-    gap: var(--sm);
-    margin: 0;
-    font-size: 1rem;
-    line-height: 1.5;
-    font-weight: 700;
-    text-wrap: balance;
-  }
-  .journey h4 span { flex: none; color: var(--muted); font: 700 var(--compact)/1.4 var(--mono); }
+  .journey h4 { display: flex; align-items: baseline; gap: var(--sm); }
+  .journey h4 span { flex: none; color: var(--site-muted); font: 400 var(--size-small)/1.4 var(--site-mono); }
   .journey figure > .sample { align-self: start; }
   .journey figcaption {
     display: grid;
@@ -431,18 +307,22 @@
   }
   .journey-source { max-width: 100%; }
   :is(.screen-source, .journey-source) .source-kind { display: block; }
-  :is(.screen-source, .journey-source) p { color: var(--muted); font-size: var(--compact); text-wrap: pretty; }
-  .journey-risk, .journey-choice, .journey-check, .screen-check { margin-top: var(--xl); max-width: var(--measure); text-wrap: pretty; }
-  .journey h3 {
-    margin-top: var(--xxl);
-    max-width: 42ch;
-    text-wrap: balance;
-  }
+  .journey-risk, .journey-choice, .journey-check, .screen-check { margin-top: var(--xl); max-width: var(--measure); }
+  .journey h3 { margin-top: var(--xxl); max-width: 42ch; }
   .journey-check { margin-top: var(--md); }
   @media screen {
     .at-entry { overflow-anchor: none; }
-    .browsing :is(.lesson, .screen, .journey, #journeys) { scroll-margin-top: calc(var(--bar-height) - var(--sticky-height)); }
-    .browsing .rule-id { display: none; }
+    .browsing main > section {
+      padding-top: var(--xl);
+      /* A link to the article also shows the subject and tabs above it. */
+      scroll-margin-top: calc(var(--bar-height) - var(--sticky-height) + var(--subject-height, 0px));
+    }
+    .browsing main > section > :is(.kicker, .rule-title) { display: none; }
+    .browsing main > section > h2 { max-width: none; margin-top: 0; }
+    .browsing main > section > .site-lead { margin-top: var(--sm); }
+    /* Centre the links on the title's first line without pushing the text down. */
+    .browsing .variants { float: right; margin-block: calc((var(--size-section) * 1.1 - var(--site-target)) / 2); }
+    .browsing :is(.rule-id, .basis-meta) { display: none; }
     .browsing .sample:has(.motion-demo) .bag-still { display: none; }
     .browsing .sample:has(> .toolbar-demo) > :not(.toolbar-demo) { display: none; }
     @container (width < 50rem) {
@@ -457,10 +337,7 @@
       .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
     }
     @container (width < 38rem) {
-      .variants { display: flex; margin-inline-start: 0; margin-top: var(--xs); }
-      #journeys > div { display: block; padding-block: var(--md) var(--xs); }
-      #journeys h3 { padding-block: 0 var(--xs); }
-      #journeys a { padding-block: var(--sm); }
+      .variants, .browsing .variants { display: flex; float: none; margin: 0; }
       .pair, .screen .pair, .journey-options { grid-template-columns: minmax(0, 1fr); row-gap: var(--xxl); margin-top: var(--xl); }
       .pair, .journey-options { max-width: 320px; }
       .screen .pair, .cue-demo { max-width: 396px; }
@@ -470,28 +347,11 @@
     @container (width < 34rem) {
       .journey-steps figure { grid-template-columns: minmax(0, 1fr); }
     }
-    @container (width < 26rem) {
-      #journeys a { grid-template-columns: minmax(0, 1fr); }
-    }
   }
 
-  /* Keep the authored product drawings independent of the reading interface. */
-  .sample, .motion-demo {
-    --ink: #142035;
-    --muted: #4e5c70;
-    --secondary: #3b485e;
-    --line: #d4d7db;
-    --well: #eff3f9;
-    --blue: #234ecc;
-    --control-edge: #64748b;
-    --radius: .5rem;
-    --mono: ui-monospace, Consolas, "Liberation Mono", monospace;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  [data-domain="ehr"] :is(.sample, .motion-demo) { --blue: #006657; --panel: #edf7f4; --tag: #d6efe8; }
-  [data-domain="rail"] :is(.sample, .motion-demo) { --panel: #edf3ff; --tag: #e5ecff; }
-  [data-domain="shop"] :is(.sample, .motion-demo) { --blue: #99401c; --panel: #fff3e9; --tag: #ffe6d5; }
-  [data-domain="studio"] :is(.sample, .motion-demo) { --blue: #5a36ab; --panel: #f4f0ff; --tag: #eae3ff; }
+</style>
+<link rel="stylesheet" href="../samples.css">
+<style>
   .motion-demo {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -501,7 +361,7 @@
     font-size: var(--compact);
     font-weight: 600;
   }
-  .motion-demo button, .replay {
+  .motion-demo button {
     padding: var(--xs) var(--sm);
     border: 1px solid currentColor;
     border-radius: var(--radius);
@@ -510,9 +370,9 @@
     line-height: 1.25;
   }
   .motion-demo button[aria-pressed="true"] { background: var(--panel); }
-  .motion-demo button:hover, .replay:hover { border-color: var(--focus); }
+  .motion-demo button:hover { border-color: var(--site-ink); }
   .motion-demo button:active { background: var(--tag); }
-  .replay { display: none; color: var(--link); margin-top: var(--lg); }
+  .replay { display: none; margin-top: var(--lg); }
   .motion-demo [aria-pressed] svg { width: 4rem; max-width: 40%; fill: var(--surface); stroke: currentColor; stroke-width: 2; }
   .motion-state { grid-column: 1 / -1; text-align: center; }
   .motion-demo label, .motion-instant {
@@ -582,7 +442,7 @@
       .replay { z-index: 1; margin-inline-start: auto; margin-bottom: calc(-1 * var(--target)); outline-offset: -3px; }
       .browsing [data-screen="restraint"] > .pair { margin-top: var(--lg); }
       .replay + .pair { margin-top: 0; }
-      .browsing [data-screen="restraint"] .verdict { min-height: var(--target); background: var(--paper); }
+      .browsing [data-screen="restraint"] .verdict { min-height: var(--target); background: var(--site-paper); }
     }
     .motion-demo:has(input) label { display: flex; }
     .motion-demo:has(input) .motion-instant { display: none; }
@@ -593,94 +453,28 @@
     }
   }
 
-  /* Both sides start with the same layout and controls. The drawings supply measurements inline. */
-  .ui, .ui-stack, .ui-list, .ui-grid { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-  .ui {
-    --ui-inset: var(--lg);
-    --bleed: calc(-1 * var(--ui-inset));
-    padding: var(--ui-inset);
-    gap: var(--md);
-    line-height: 1.4;
-  }
-  .ui-stack { gap: var(--xs); }
-  .ui-list > :not(:last-child) { padding-bottom: var(--sm); }
-  .ui-list > * + * { padding-top: var(--sm); border-top: 1px solid var(--line); }
-  .ui-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md); }
-  .ui-grid > * { min-width: 0; }
-  @container (width < 48rem) {
-    .ui { --ui-inset: var(--md); }
-    .ui-grid { gap: var(--sm); }
-  }
   /* The fixed fare bar bleeds 16px to the sample edges. */
   #state-focus-visible .ui { --ui-inset: 16px; }
-  .ui-panel, .ui-box, .ui-bar { padding: var(--md); border-radius: var(--radius); }
-  .ui-panel { background: var(--panel); }
-  .ui-box { border: 1px solid var(--line); }
-  .ui-bar { background: var(--ink); color: var(--surface); font-size: 1rem; font-weight: 600; }
-  .ui-route { justify-content: center; color: var(--blue); font-size: 1rem; font-weight: 600; }
-  .ui-sub, .ui-label { color: var(--muted); font-size: var(--compact); }
-  .ui-label { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
   :is([data-rule="type-role-count"], [data-rule="type-card-tiers"], [data-rule="space-card-height"]) .ui-label {
     font-size: .75rem;
   }
-  .ui-mono { font-family: var(--mono); font-size: var(--compact); }
-  .ui-title, .rail-title { color: var(--ink); font-size: var(--heading); line-height: 1.25; font-weight: 700; }
-  .ui-value, .kyo-pass dd, #depth-figure-ground .sample strong { font-size: 1.375rem; line-height: 1.2; font-weight: 700; }
-  .ui-value { color: var(--ink); }
-  .ui-tag, .ui-action, .ui-secondary, .ui-toggle, .ui-rec {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--xs);
-    max-width: 100%;
-  }
-  .ui-tag, .ui-action, .ui-secondary, .ui-toggle {
-    flex-wrap: wrap;
-    justify-content: center;
-    font-size: var(--compact);
-  }
-  .ui-tag, .ui-action { width: fit-content; }
-  .ui-tag {
-    padding: var(--xs) var(--sm);
-    border-radius: var(--xs);
-    background: var(--tag);
-    color: var(--blue);
-    font-weight: 500;
-  }
-  .ui-action, .ui-secondary, .ui-toggle, .ui-field, .screen .avoid .status {
+  .kyo-pass dd, #depth-figure-ground .sample strong { font-size: 1.375rem; line-height: 1.2; font-weight: 700; }
+  .screen .avoid .status {
     min-height: var(--target);
     min-width: min(100%, var(--target));
     padding: var(--sm) var(--md);
     border-radius: var(--radius);
     align-content: center;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
   }
-  .ui-action, .ui-secondary, .ui-toggle, .screen .avoid .status { font-weight: 600; line-height: 1.25; text-align: center; }
-  .ui-secondary, .ui-toggle, .screen .avoid .compact-view .ui-action {
-    border: 1px solid currentColor; color: var(--blue); background: var(--surface);
-  }
-  .ui-toggle { padding-inline: var(--sm); }
-  .ui-action, .ui-toggle.is-on, .toolbar-demo button[aria-pressed="true"],
+  .screen .avoid .compact-view .ui-action { border: 1px solid currentColor; color: var(--blue); background: var(--surface); }
+  .toolbar-demo button[aria-pressed="true"],
   .screen .avoid :is(.alternative, .status), .screen .avoid .compact-view .ui-secondary {
     background: var(--blue); color: var(--surface); border-color: var(--blue);
   }
   .screen .avoid .alternative, .screen .avoid .compact-view .ui-secondary { border-style: none; }
-  .ui-field { max-width: 100%; border: 1px solid var(--control-edge); background: var(--surface); font-size: var(--compact); }
-  :where(span, b, s).ui-field:where(:not(.ui-line, .ui-row)) { display: inline-block; }
-  .ui-bar, .ui-row, .ui-line, .ui-route, .rail-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
-  .ui-row, .rail-row { justify-content: space-between; }
-  .ui-key {
-    display: inline-block;
-    padding: var(--xs) var(--sm);
-    font-family: var(--mono);
-    border: 1px solid var(--control-edge);
-    border-bottom-width: 2px;
-    border-radius: var(--xs);
-  }
-  .ui-focus { outline: 3px solid var(--blue); outline-offset: 2px; }
-  .ui-good, .kyo-ok { color: var(--green); }
-  .ui-bad, .kyo-off { color: var(--red); }
-  .ui-rec { color: var(--blue); font-weight: 600; flex-wrap: nowrap; }
-  .ui-bar > .ui-rec { color: inherit; }
-  .ui-rec::before { content: ""; flex: none; border: .3em solid currentColor; border-radius: 50%; }
 
   .toolbar-demo { gap: var(--md); }
   .toolbar-demo:has([aria-pressed="false"]) [data-completed] { display: none; }
@@ -849,10 +643,10 @@
     overscroll-behavior: contain;
     scroll-padding-block: var(--sm);
     padding: 0;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--ink);
+    border: 1px solid var(--site-line);
+    border-radius: 2px;
+    background: var(--site-paper);
+    color: inherit;
   }
   dialog[open] { display: flex; flex-direction: column; }
   dialog::backdrop { background: rgb(0 0 0 / 45%); }
@@ -860,28 +654,17 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--xs);
-    color: var(--muted);
-    font-size: var(--compact);
     font-weight: 700;
   }
-  .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--line); }
+  .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--site-line); }
   dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
-  dialog h2 { color: var(--ink); font-size: 1.75rem; font-weight: 900; line-height: 1.143; letter-spacing: -.025em; }
-  .close { width: var(--target); margin-right: -.5rem; border-radius: var(--radius); }
-  .close:hover { background: var(--well); color: var(--ink); }
-  .index-head label[for="query"] { display: block; margin-block: var(--sm); }
-  #query, select {
-    width: 100%;
-    padding: var(--sm) var(--md);
-    border: 1px solid var(--control-edge);
-    border-radius: var(--radius);
-    color: var(--ink);
-    background-color: var(--surface);
-  }
-  select { text-overflow: ellipsis; }
-  select:hover { border-color: currentColor; }
+  .close { margin-right: -.5rem; border-radius: 2px; }
+  .close:hover { background: var(--site-tint); }
+  .index-head label[for="query"] { display: block; margin-block: var(--sm); font-weight: 700; }
+  #query, select { width: 100%; }
+  select { text-overflow: ellipsis; cursor: pointer; }
   .choice-width { position: fixed; visibility: hidden; width: max-content; max-width: none; }
-  .choice-title { color: var(--ink); font-weight: 400; }
+  .choice-title { font-weight: 400; }
   .choice-title:empty { display: none; }
   #query-help { margin-top: var(--xs); }
   .index-filters {
@@ -901,44 +684,25 @@
     padding-inline: var(--pad);
     outline-offset: -3px;
   }
-  #rule-list { list-style: none; padding: 0; }
   #rule-list li:not([hidden]) {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--xs) var(--md);
     padding-block: var(--lg) var(--sm);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--site-line);
   }
-  #rule-list p { flex-basis: 100%; font-weight: 700; text-wrap: pretty; }
-  #rule-list code, #rule-list .obligation { color: var(--muted); font-size: var(--compact); }
+  #rule-list p { flex-basis: 100%; font-weight: 700; }
+  #rule-list code { color: var(--site-muted); }
   #rule-list a { flex-basis: 100%; }
   #rule-list a span::before { content: " → "; }
   #empty { padding-block: var(--xl); }
-  .follow:active, .try-demo:active, .masthead button:enabled:active, .rule:active,
-  .context-bar a[href]:active, .close:active, .replay:active, #show-all:active, summary:active,
-  .basis a:active, .reference a:active, .journey-rule:active, .principle:active, #rule-list a:active,
-  #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active {
-    background: var(--pressed);
-    color: var(--focus);
-  }
-
   @media (max-width: 760px) {
     :root { --section-space: 2.5rem; --lead-space: 1.5rem; }
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .context-bar a, .applications a, .masthead button {
-      transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease);
-    }
-  }
-  .context-bar a[href]:hover, .applications a:hover, .masthead button:enabled:hover { color: var(--site-accent); }
   @media (max-width: 24rem) {
-    .masthead .frame { column-gap: var(--sm); }
+    .masthead .frame { column-gap: 0; }
     #open-index, .steps { column-gap: var(--xs); }
-  }
-  @container (max-width: 16rem) {
-    .steps { flex-wrap: wrap; justify-content: space-between; }
-    #position { order: 1; flex-basis: 100%; }
   }
   @media (max-width: 38rem) {
     dialog { --edge: var(--sm); --pad: var(--lg); width: calc(100% - 1rem); }
@@ -956,9 +720,10 @@
     #matches { overflow: visible; }
   }
   @media (forced-colors: active) {
-    :root { --focus: Highlight; --control-edge: ButtonBorder; }
-    .masthead button:enabled, .domains a[aria-current], .variants a[aria-current], #journeys a { text-decoration: underline; text-underline-offset: .2em; }
-    summary, select { color: ButtonText; }
+    .masthead button:enabled, .variants a[aria-current] { text-decoration: underline; text-underline-offset: .2em; }
+    /* Forced colours paint transparent borders too, so only the selected tab may keep a line. */
+    .subject a:not([aria-selected="true"]) { margin-bottom: 0; border-bottom-width: 0; }
+    .subject a[aria-selected="true"] { border-color: Highlight; }
     :where(.do, .journey) .ui-action:not(.ui-focus) { outline: 1px solid ButtonText; outline-offset: -1px; }
     :where(.do, .journey) .ui-focus { outline-color: Highlight; }
     .toolbar-demo button[aria-pressed="true"] { border: 3px double ButtonText; padding: calc(var(--sm) - 2px); }
@@ -966,23 +731,23 @@
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }
   :root:not(.browsing) :is(#open-index, .steps, .rule) { display: none; }
-  :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
+  :root:not(.browsing) main > section + section { border-top: 1px solid var(--site-line); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
-    .skip, :root .site-header, :root .context-bar, #open-index, #reference-back, .steps, .follow, .try-demo,
+    :root .context-bar, .subject, #open-index, #reference-back, .steps, .follow, .try-demo,
     .rule, .motion-demo, .toolbar-demo, dialog[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
     :root[data-level="lessons"][data-domain="ehr"] .lesson[data-domain="ehr"],
     :root[data-level="lessons"][data-domain="rail"] .lesson[data-domain="rail"],
     :root[data-level="lessons"][data-domain="shop"] .lesson[data-domain="shop"],
-    :root[data-level="lessons"][data-domain="studio"] .lesson[data-domain="studio"] { display: block; }
-    #journeys > div, .pair, .journey figure, .journey > p, .screen-check { break-inside: avoid; }
+    :root[data-level="lessons"][data-domain="studio"] .lesson[data-domain="studio"] { display: block !important; }
+    .pair, .journey figure, .journey > p, .screen-check { break-inside: avoid; }
     .journey-steps { display: block; }
     .journey-steps figure { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md); margin-bottom: var(--xl); }
     .journey-steps h4 { grid-column: 1 / -1; }
     .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
-    .journey h3, main h2, main h2 + p, .rule-title + p, .basis-meta, .rule-statement { break-after: avoid; }
+    .journey h3, main h2, .site-lead, .basis-meta, .rule-statement { break-after: avoid; }
     main details::details-content { content-visibility: visible; }
     summary { color: inherit; break-after: avoid; list-style: none; }
     .basis-key, .model p { break-inside: avoid; }
@@ -991,9 +756,8 @@
     .scene, .journey { print-color-adjust: exact; }
   }
 </style>
-<link rel="stylesheet" href="../site.css">
 </head>
-<body>
+<body class="site">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
     <symbol id="yes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1140,46 +904,69 @@
   </defs>
 </svg>
 
-<a class="skip" href="#content">Skip to content</a>
+<a class="site-skip" href="#content">Skip to content</a>
 <header class="site-header">
   <div class="site-bar">
     <a class="site-brand" href="../index.html">DesignVerify</a>
     <nav class="site-links" aria-label="Main">
-      <a href="rules.html">Rules</a>
-      <a href="examples.html" aria-current="page" data-level="lessons">Examples</a>
-      <a href="screens.html" data-level="screens">Screens</a>
-      <a href="journeys.html" data-level="journeys">Journeys</a>
-      <a href="../demos.html">Demos</a>
+      <a href="../audit.html">Audit</a>
+      <a href="rules.html" aria-current="location">Rules</a>
+      <a href="cases.html">Cases</a>
+      <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
     </nav>
   </div>
 </header>
 <div class="masthead">
   <div class="frame">
     <h1>Example reader</h1>
-    <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
-    <button id="reference-back" type="button" hidden>Back</button>
+    <button class="site-label" id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
+    <button class="site-label" id="reference-back" type="button" hidden>Back</button>
     <nav class="steps" aria-label="Browse examples in Medical EHR">
-      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position">Previous</button>
-      <span id="position"><span class="number"></span> of <span class="total"></span></span>
-      <button id="next" type="button" aria-label="Next example" aria-describedby="position">Next</button>
+      <button class="site-label" id="previous" type="button" aria-label="Previous example">Previous</button>
+      <button class="site-label" id="next" type="button" aria-label="Next example">Next</button>
     </nav>
   </div>
 </div>
 <div class="frame guide">
   <aside class="context-bar" aria-label="Related examples">
     <nav class="domains" aria-labelledby="domain-label">
-      <h2 id="domain-label">Product examples</h2>
+      <p class="site-kicker" id="domain-label">Product examples</p>
       <!-- DOMAINS -->
     </nav>
     <nav class="levels" aria-labelledby="related-title">
-      <h2 id="related-title">Other views</h2>
-      <a id="rule-link" hidden>Rules by goal<small></small></a>
-      <a id="example-link" hidden><span></span><small></small></a>
+      <p class="site-kicker" id="related-title">Other views</p>
+      <a id="rule-link" hidden>Rules by symptom<small class="site-note"></small></a>
+      <a id="example-link" hidden><span></span><small class="site-note"></small></a>
       <a id="screen-link" href="#FIRST_SCREEN">Whole screens</a>
-      <a id="journey-link" href="#journeys">Browse all journeys</a>
+      <a href="cases.html">Browse all cases</a>
+      <a href="../audit.html">Audit a design</a>
     </nav>
   </aside>
   <main id="content" tabindex="-1">
+    <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1></header>
+    <script>
+      // The product shortcuts of the continuous guide become the tabs of one subject.
+      {
+        const tabs = document.querySelector('.domains');
+        tabs.querySelector('p').remove();
+        tabs.removeAttribute('aria-labelledby');
+        tabs.setAttribute('aria-label', 'Product');
+        tabs.setAttribute('role', 'tablist');
+        for (const tab of tabs.children) tab.setAttribute('role', 'tab');
+        document.querySelector('.subject').append(tabs);
+      }
+      // Name the subject before its article first paints, so neither moves as the rest loads.
+      const entry = new MutationObserver(() => {
+        const id = decodeHash(location.hash).slice(1);
+        const target = id ? document.getElementById(id) : document.querySelector('[data-first]');
+        const section = target?.closest('main > section');
+        // The next sibling shows that this section has arrived in full.
+        if (!section?.nextElementSibling) return;
+        entry.disconnect();
+        showSubject(section);
+      });
+      entry.observe(document.querySelector('main'), { childList: true });
+    </script>
     <p id="missing" role="status" hidden>Example not found. Showing the first example.</p>
     <details class="help">
       <summary>Scope, evidence and example notes</summary>
@@ -1209,7 +996,7 @@
     </header>
     <label for="query">Search rules and examples</label>
     <input id="query" type="search" aria-describedby="query-help" autocomplete="off" spellcheck="false" autofocus>
-    <p id="query-help">Match all terms across a rule, its source labels and one example. Partial words count. Search ignores case and Latin accents.</p>
+    <p class="site-note" id="query-help">Match all terms across a rule, its source labels and one example. Partial words count. Search ignores case and Latin accents.</p>
     <div class="index-filters">
       <label>Design goal
         <select id="goal" autocomplete="off">
@@ -1226,8 +1013,8 @@
       </label>
     </div>
     <div class="index-status">
-      <p id="count" role="status"></p>
-      <button id="show-all" type="button">Show all</button>
+      <p class="site-note" id="count" role="status"></p>
+      <button class="site-action quiet" id="show-all" type="button">Show all</button>
     </div>
   </div>
   <div id="matches" role="region" aria-label="Matching rules" tabindex="0">
@@ -1328,28 +1115,28 @@
 </template>
 <script>
   const siteHeader = document.querySelector('.site-header');
-  const levelLinks = siteHeader.querySelectorAll('a[data-level]');
+  const rulesTab = siteHeader.querySelector('a[href="rules.html"]');
+  const casesTab = siteHeader.querySelector('a[href="cases.html"]');
   const masthead = document.querySelector('.masthead');
-  const skip = document.querySelector('.skip');
-  // The continuous guide starts with shortcuts. For a single comparison, put
+  const skip = document.querySelector('.site-skip');
+  // The continuous guide starts with other views. For a single comparison, put
   // those links after the article, beside it on wide screens.
   document.getElementById('content').after(document.querySelector('.context-bar'));
-  const domainLinks = document.querySelector('.domains');
+  const subject = document.querySelector('.subject');
+  const subjectTitle = subject.querySelector('h1');
+  const tabs = subject.querySelector('.domains');
   const ruleLink = document.getElementById('rule-link');
   const exampleLink = document.getElementById('example-link');
   const screenLink = document.getElementById('screen-link');
-  const journeyLink = document.getElementById('journey-link');
   const steps = document.querySelector('.steps');
   const previous = document.getElementById('previous');
   const next = document.getElementById('next');
-  const number = document.querySelector('#position .number');
-  const total = document.querySelector('#position .total');
   const missing = document.getElementById('missing');
   const referenceBack = document.getElementById('reference-back');
   referenceBack.addEventListener('click', () => history.back());
 
   const domains = new Map();
-  for (const link of domainLinks.querySelectorAll('a')) {
+  for (const link of tabs.children) {
     const key = link.dataset.domain;
     domains.set(key, {
       key, name: link.textContent, link, prefix: key === 'rail' ? '#' : `#${key}-`,
@@ -1358,7 +1145,6 @@
   }
   const positions = new Map();
   const journeys = [];
-  const catalogue = { level: 'journeys', section: document.getElementById('journeys') };
 
   function register(position) {
     const { section } = position;
@@ -1367,16 +1153,19 @@
     positions.set('#' + position.heading.id, position);
     section.hidden = true;
   }
-  register(catalogue);
   // Legacy fragments are destinations, never additional examples.
   for (const section of document.querySelectorAll('main > section')) {
     const domain = domains.get(section.dataset.domain);
     const { element: chapter, rule, screen } = section.dataset;
     const level = chapter ? 'lessons' : screen ? 'screens' : 'journeys';
-    const topic = section.querySelector('.kicker .topic').textContent;
+    const topic = rule ?? section.querySelector('.kicker .topic').textContent;
     const items = chapter ? domain.lessons : screen ? domain.screens : journeys;
     const position = { domain, chapter, level, section, topic, items };
     register(position);
+    if (section.dataset.products.includes(' ')) {
+      section.setAttribute('role', 'tabpanel');
+      section.setAttribute('aria-labelledby', domain.link.id);
+    }
     if (chapter) {
       if (!domain.cases.has(rule)) domain.cases.set(rule, []);
       domain.cases.get(rule).push(position);
@@ -1416,32 +1205,25 @@
   function showContents(position) {
     const { domain, level, chapter, section } = position;
     if (level === 'reference') return;
-    let available = 0;
+    showSubject(section);
     for (const target of domains.values()) {
-      const item = position !== catalogue && counterpart(position, target);
-      target.link.hidden = !item;
-      if (item) available++;
-      if (item && target !== domain) target.link.href = address(item);
-      else target.link.removeAttribute('href');
-      if (item && target === domain) target.link.setAttribute('aria-current', 'true');
-      else target.link.removeAttribute('aria-current');
+      const item = target === domain ? position : counterpart(position, target);
+      if (!item) continue;
+      target.link.href = address(item);
+      target.link.setAttribute('aria-controls', item.section.id);
     }
-    domainLinks.hidden = available < 2;
-    const topic = chapter ? 'rule' : level === 'screens' ? 'screen topic' : 'challenge';
-    document.getElementById('domain-label').textContent = `Compare this ${topic}`;
     const firstScreen = address(domain.screens[0]);
     screenLink.hidden = level === 'screens' || !!section.querySelector(`a[href="${firstScreen}"]`);
     if (!screenLink.hidden) {
       screenLink.href = firstScreen;
       screenLink.textContent = `Browse ${domain.name} screens`;
     }
-    journeyLink.hidden = level === 'journeys';
     ruleLink.hidden = !chapter;
     exampleLink.hidden = !!chapter;
     if (chapter) {
       ruleLink.href = section.querySelector('.rule-id').getAttribute('href');
       ruleLink.querySelector('small').textContent = section.querySelector('.rule-title').textContent;
-      // The rail can land on a matching variant, not necessarily the primary.
+      // A tab can land on a matching variant, not necessarily the primary.
       for (const link of section.querySelectorAll('.other-products a')) {
         link.classList.toggle('compared', link.hash === domains.get(link.dataset.domain).link.hash);
       }
@@ -1458,6 +1240,11 @@
     }
   }
 
+  // Where a new subject starts. A reference has no tabs, so its own heading comes first.
+  function opening(position) {
+    return position.level === 'reference' ? position.heading : subjectTitle;
+  }
+
   let current, returnLink;
   function showPosition(position, focusHeading = false, traversal = false) {
     // Navigation owns focus now, even if a dialog's close event is still queued.
@@ -1466,20 +1253,15 @@
     missing.hidden = !!position || !location.hash;
     position ??= firstLesson;
     const lastDomain = current?.domain;
+    const lastTopic = current?.topic;
     const reference = position.level === 'reference';
-    const listing = position === catalogue || reference;
-    // Keep the opening product for the catalogue and Quick find after reload.
-    if (listing) position.domain = domains.get(history.state?.domain) ?? firstLesson.domain;
+    // Keep the opening product for Quick find after reload.
+    if (reference) position.domain = domains.get(history.state?.domain) ?? firstLesson.domain;
     const { domain, chapter, level, section, heading, topic, items, i } = position;
     const switched = lastDomain !== domain;
-    const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
-      : listing ? heading.textContent : `${heading.textContent} — ${topic} / ${domain.name}`;
-    document.title = `${title} · Example reader · DesignVerify`;
-    const category = reference ? history.state?.category ?? 'lessons' : level;
-    for (const link of levelLinks) {
-      if (link.dataset.level === category) link.setAttribute('aria-current', category === 'lessons' ? 'page' : 'location');
-      else link.removeAttribute('aria-current');
-    }
+    const [tab, other] = chapter || reference ? [rulesTab, casesTab] : [casesTab, rulesTab];
+    tab.setAttribute('aria-current', 'location');
+    other.removeAttribute('aria-current');
     if (switched) document.documentElement.dataset.domain = domain.key;
     if (level !== current?.level) document.documentElement.dataset.level = level;
     if (!reference && (switched || level !== current?.level)) {
@@ -1493,21 +1275,22 @@
     current = position;
     section.hidden = false;
     showContents(position);
+    const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
+      : reference ? heading.textContent : `${subjectTitle.textContent} — ${domain.name}`;
+    document.title = `${title} · Example reader · DesignVerify`;
     // Return to the precise link, even for a principle repeated in several steps.
     const restore = traversal && returnLink && section.contains(returnLink) ? returnLink : null;
     const origin = reference && lookup(history.state?.from);
     const link = origin && origin.section.querySelectorAll('a')[history.state.link];
     returnLink = link && lookup(link.hash) === position ? link : null;
     referenceBack.hidden = !returnLink;
-    steps.hidden = listing;
-    number.textContent = listing ? '' : i + 1;
-    total.textContent = listing ? '' : items.length;
-    previous.disabled = listing || i === 0;
-    next.disabled = listing || i === items.length - 1;
+    steps.hidden = reference;
+    previous.disabled = reference || i === 0;
+    next.disabled = reference || i === items.length - 1;
     if (!focusHeading) return;
     if (restore) restore.closest('details')?.setAttribute('open', '');
     sizeMasthead();
-    const target = restore ?? heading;
+    const target = restore ?? (topic === lastTopic ? heading : opening(position));
     target.focus({ preventScroll: true });
     // Don't jump back over the site header or lose a returning reader's place.
     if (!restore && !heading.dataset.location) window.scrollTo(0, Math.min(window.scrollY, siteHeader.offsetHeight));
@@ -1519,16 +1302,29 @@
     if (location.hash !== hash) {
       const state = {};
       if (!position.chapter) state.example = current.chapter ? address(current) : history.state?.example;
-      if (position === catalogue || position.level === 'reference') state.domain = current.domain.key;
       if (position.level === 'reference') {
-        state.category = current.level === 'reference' ? history.state?.category : current.level;
+        state.domain = current.domain.key;
         state.from = address(current);
         state.link = Array.prototype.indexOf.call(current.section.querySelectorAll('a'), link);
       }
       history.pushState(state, '', hash);
     }
-    showPosition(position, true);
+    // A tab keeps focus and the page stays where it is, ready for the next comparison.
+    const tab = tabs.contains(link);
+    showPosition(position, !tab);
+    if (tab) link.focus({ preventScroll: true });
   }
+
+  tabs.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const shown = Array.from(tabs.children).filter(tab => !tab.hidden);
+    const at = shown.indexOf(event.target);
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: -1, ' ': at }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const tab = shown.at(to % shown.length);
+    navigate(lookup(tab.hash), tab);
+  });
 
   previous.addEventListener('click', () => navigate(current.items[current.i - 1]));
   next.addEventListener('click', () => navigate(current.items[current.i + 1]));
@@ -1539,7 +1335,11 @@
   const query = document.getElementById('query');
   const goal = document.getElementById('goal');
   const goals = new Map();
-  for (const option of goal.options) goals.set(option.value, option.textContent);
+  const symptoms = new Map();
+  for (const option of goal.options) {
+    goals.set(option.value, option.textContent);
+    symptoms.set(option.value, option.dataset.symptom);
+  }
   const principle = document.getElementById('principle');
   const principles = new Map([['', principle.options[0].text]]);
 
@@ -1571,7 +1371,7 @@
   const count = document.getElementById('count');
   const empty = document.getElementById('empty');
   function fold(text) {
-    return text.toLowerCase().normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC');
+    return text.toLowerCase().replaceAll('’', "'").normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC');
   }
 
   // Follow the same links as the reader. Index citation labels, never the
@@ -1617,10 +1417,11 @@
     });
     const names = principleIDs.map(key => principles.get(key)).join(', ');
     const hint = document.createElement('small');
+    hint.className = 'site-note';
     row.append(hint);
     rules.set(id, {
       row, id, hint, goalID, principleIDs, first, basis, link, title: link.querySelector('span'),
-      text: fold([row.dataset.element, goalID, goals.get(goalID), id, names, ...principleIDs,
+      text: fold([row.dataset.element, goalID, goals.get(goalID), symptoms.get(goalID), id, names, ...principleIDs,
         row.querySelector('.obligation').textContent.replace(': ', ':'), row.querySelector('.source-kind').textContent,
         row.querySelector('p').textContent, first.section.querySelector('.rule-statement').textContent].join(' '))
     });
@@ -1809,8 +1610,9 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     if (link === skip) {
       event.preventDefault();
-      current.heading.focus({ preventScroll: true });
-      current.heading.scrollIntoView({ block: 'start' });
+      const start = opening(current);
+      start.focus({ preventScroll: true });
+      start.scrollIntoView({ block: 'start' });
       return;
     }
     const position = lookup(link.hash);
@@ -1824,7 +1626,7 @@
     demo.className = 'cue-demo';
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'replay';
+    button.className = 'site-action quiet replay';
     button.textContent = 'Replay cues';
     pair.before(demo);
     demo.append(button, pair);
@@ -1897,6 +1699,7 @@
     launch.searchParams.delete('find');
     history.replaceState(history.state, '', launch);
   }
+  entry.disconnect();
   entryStyle.remove();
   showPosition(initial);
   function sizeMasthead() {
@@ -1905,6 +1708,7 @@
   // The browser can scroll to an initial fragment before the first resize callback.
   sizeMasthead();
   new ResizeObserver(sizeMasthead).observe(masthead);
+  new ResizeObserver(sizeSubject).observe(subject);
   // At entry the site header still touches the viewport. Let a wrapping bar
   // push the article down; once the reader scrolls on, anchor their place.
   new IntersectionObserver(([header]) => {
@@ -1941,7 +1745,11 @@
   });
 
   window.addEventListener('pageshow', () => {
-    if (findRules) openIndex(document.getElementById('open-index'));
+    if (findRules) {
+      openIndex(document.getElementById('open-index'));
+      // Closing a search that another page opened returns to that page.
+      index.addEventListener('close', () => { if (!location.hash && history.length > 1) history.back(); }, { once: true });
+    } else if (initial && document.activeElement === document.body) opening(current).focus({ preventScroll: true });
     const reload = !findRules && performance.getEntriesByType('navigation')[0]?.type === 'reload';
     let state;
     try {

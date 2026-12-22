@@ -1,30 +1,22 @@
 # Seven ways to describe what a design decision changes. A rule can use several.
-# The classic art terms are analogies, not an exhaustive model of an interface.
 - id: type
   name: Type
   definition: "Words and scripts, typefaces and fallbacks, size, weight, spacing, wrapping and truncation."
-  classic: none
 - id: color
   name: Color
   definition: "Hue, saturation, luminance and opacity of ink, surfaces and cues across themes."
-  classic: colour + value
 - id: space
   name: Space
   definition: "Position and extent: grids, gaps, padding, hit areas and room for content to grow."
-  classic: space
 - id: shape
   name: Shape
   definition: "Contours and patterns: icons, line styles, borders, dividers, graph paths and anchors."
-  classic: line + shape
 - id: depth
   name: Depth
   definition: "Which surfaces appear in front, what they cover, what remains visible behind them and how background texture affects foreground detail."
-  classic: form + texture
 - id: time
   name: Time
   definition: "When changes happen and how long they take: latency, progress and motion."
-  classic: none
 - id: state
   name: State
   definition: "Object identity, focus, selection, available actions and transitions such as loading, success, error and recovery."
-  classic: none

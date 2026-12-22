@@ -156,7 +156,3 @@ class CompositionTests(unittest.TestCase):
             with self.subTest(cue=cue, item=item), self.assertRaisesRegex(ValueError, "composition.cues"):
                 metrics(data, observations)
             self.assertEqual(observations, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

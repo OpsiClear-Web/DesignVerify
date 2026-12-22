@@ -385,7 +385,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-row"><b>Return Arc lamp</b><span class="ui-field">By mail ▾</span></div>
-      <div class="ui-stack"><div class="ui-toggle is-on ui-row"><b>✓ Standard</b><span>$8 label</span></div><div class="ui-toggle ui-row"><span>○ Express</span><span>$14 label</span></div></div>
+      <div class="ui-stack"><div class="ui-toggle is-on ui-row"><b>● Standard</b><span>$8 label</span></div><div class="ui-toggle ui-row"><span>○ Express</span><span>$14 label</span></div></div>
       <div class="ui-row"><b>Card refund</b><span class="ui-value">$60</span></div>
       <div class="ui-box ui-stack"><b>Calculation ▴</b><div class="ui-row"><span>Lamp price</span><span>$68</span></div><div class="ui-row"><span>Standard label</span><span>−$8</span></div></div>
       <span class="ui-action">Get standard label</span>
@@ -394,7 +394,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Return Arc lamp</b><span class="ui-tag">By mail ▾</span></div>
-      <div class="ui-stack"><div class="ui-panel"><b>✓ Standard</b></div><div class="ui-field">○ Express</div></div>
+      <div class="ui-stack"><div class="ui-panel"><b>● Standard</b></div><div class="ui-field">○ Express</div></div>
       <div class="ui-row"><b>Purchase price</b><span class="ui-value">$68</span></div>
       <span class="ui-action">Get standard label</span>
       <div class="ui-box ui-stack"><span class="ui-label">Label issued</span><span>$8 deducted</span><b>Card refund · $60</b></div>

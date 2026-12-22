@@ -23,10 +23,12 @@ inductive Scope where
   | universal
   | platform (name : String)
   | style (name : String)
+  | look (name : String)
   deriving DecidableEq
 
--- Brief selection is not evidence and does not waive release review.
-def selectScope (scope : Scope) (platform : String) (style : Option String) : Selection :=
+-- Brief selection is not evidence and does not waive release review. A look applies only when the brief
+-- claims it or implies it, so silence puts it outside.
+def selectScope (scope : Scope) (platform : String) (style : Option String) (looks : List String) : Selection :=
   match scope with
   | .universal => .active
   | .platform name => if platform = name then .active else .outside
@@ -34,17 +36,27 @@ def selectScope (scope : Scope) (platform : String) (style : Option String) : Se
     match style with
     | none => .conditional
     | some actual => if actual = name then .active else .outside
+  | .look name => if name ∈ looks then .active else .outside
 
-theorem universal_active (platform : String) (style : Option String) :
-    selectScope .universal platform style = .active := rfl
+theorem universal_active (platform : String) (style : Option String) (looks : List String) :
+    selectScope .universal platform style looks = .active := rfl
 
 theorem style_change_only (scope : Scope) (platform : String) (before after : Option String)
-    (changed : selectScope scope platform before ≠ selectScope scope platform after) :
+    (looks : List String)
+    (changed : selectScope scope platform before looks ≠ selectScope scope platform after looks) :
     ∃ name, scope = .style name := by
   cases scope with
-  | universal => exact (changed rfl).elim
-  | platform _ => exact (changed rfl).elim
   | style name => exact ⟨name, rfl⟩
+  | _ => exact (changed rfl).elim
+
+-- Claiming or dropping a look changes only that look's own rules. The general rules stay as they were.
+theorem look_change_only (scope : Scope) (platform : String) (style : Option String)
+    (before after : List String)
+    (changed : selectScope scope platform style before ≠ selectScope scope platform style after) :
+    ∃ name, scope = .look name ∧ ¬(name ∈ before ↔ name ∈ after) := by
+  cases scope with
+  | look name => exact ⟨name, rfl, fun same => changed (by simp only [selectScope, same])⟩
+  | _ => exact (changed rfl).elim
 
 def blocksBrief (level : Level) (issue : Bool) : Bool :=
   match level with
@@ -444,12 +456,19 @@ theorem grid_subdivision_integral {unit num den parts : Nat} (base : onGrid unit
 -- Each endpoint can move by δ; a pairwise distance can change by 2δ.
 def axisGap (x y : Rat) : Rat := max (x - y) (y - x)
 
+private theorem axis_gap_moves {x y x' y' δ : Rat}
+    (hx : x - δ ≤ x' ∧ x' ≤ x + δ) (hy : y - δ ≤ y' ∧ y' ≤ y + δ) :
+    axisGap x' y' ≤ axisGap x y + 2 * δ ∧ axisGap x y ≤ axisGap x' y' + 2 * δ := by
+  simp only [axisGap, Rat.max_def]
+  constructor <;> split <;> split <;> grind
+
 theorem proximity_robust {x y a b x' y' a' b' δ : Rat}
     (margin : axisGap x y + 4 * δ < axisGap a b)
     (hx : x - δ ≤ x' ∧ x' ≤ x + δ) (hy : y - δ ≤ y' ∧ y' ≤ y + δ)
     (ha : a - δ ≤ a' ∧ a' ≤ a + δ) (hb : b - δ ≤ b' ∧ b' ≤ b + δ) :
     axisGap x' y' < axisGap a' b' := by
-  simp only [axisGap, Rat.max_def] at margin ⊢
+  have := (axis_gap_moves hx hy).1
+  have := (axis_gap_moves ha hb).2
   grind
 
 -- Axis-aligned boxes in the same units. The caller identifies the peer pairs.
@@ -2233,6 +2252,1577 @@ example : trialAccounting [] [] 0 0 0 0 1 1 1 1 = none ∧
 
 end DesignVerify
 
+/-! ## Looks -/
+
+namespace DesignVerify
+
+-- A look is a claim about how a design is drawn. Tones here are relative luminances in [0, 1], supplied
+-- as rational numbers. `apart r a b` asks for a contrast ratio of at least r, cleared of division.
+def apart (r a b : Rat) : Prop := r * (min a b + 1/20) ≤ max a b + 1/20
+
+example (a b : Rat) : contrastAA a b = true ↔ apart (9/2) a b := by
+  simp only [contrastAA, apart, decide_eq_true_eq]; grind
+
+-- Swapping two tones keeps their contrast, so no contrast rule can tell a barcode from its reversal.
+theorem contrast_ignores_order (r a b : Rat) : apart r a b ↔ apart r b a := by
+  simp only [apart, Rat.min_def, Rat.max_def]; grind
+
+private theorem apart_of_le {r a b : Rat} (h : a ≤ b) : apart r a b ↔ r * (a + 1/20) ≤ b + 1/20 := by
+  simp only [apart, Rat.min_def, Rat.max_def, if_pos h]
+
+-- Dark ink gains contrast as the ground lightens; light ink gains it as the ground darkens.
+private theorem dark_ink_gains {r ink a b : Rat} (dark : ink ≤ a) (up : a ≤ b) (h : apart r ink a) :
+    apart r ink b := by
+  rw [apart_of_le dark] at h
+  exact (apart_of_le (Rat.le_trans dark up)).mpr (Rat.le_trans h (by grind))
+
+private theorem light_ink_gains {r ink a b : Rat} (hr : 0 ≤ r) (light : b ≤ ink) (up : a ≤ b)
+    (h : apart r ink b) : apart r ink a := by
+  rw [contrast_ignores_order, apart_of_le light] at h
+  rw [contrast_ignores_order, apart_of_le (Rat.le_trans up light)]
+  exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_left (by grind) hr) h
+
+private theorem pow_split (r : Rat) (m n : Nat) : r ^ (m + n) = r ^ m * r ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [← Nat.add_assoc, Rat.pow_succ, ih, Rat.pow_succ, Rat.mul_assoc]
+
+private theorem one_le_power {r : Rat} (hr : 1 ≤ r) (n : Nat) : 1 ≤ r ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Rat.pow_succ]
+    exact Rat.le_trans ih (by
+      simpa only [Rat.mul_one] using Rat.mul_le_mul_of_nonneg_left hr (Rat.le_trans (by decide) ih))
+
+-- Take one tone, then count the darker and the lighter ones separately. No sorting is needed.
+private theorem rung_bound {r : Rat} (hr : 1 < r) (n : Nat) :
+    ∀ (xs : List Rat) (lo top : Rat), xs.length = n → 0 < lo → lo ≤ top →
+      (∀ x ∈ xs, lo ≤ x ∧ r * x ≤ top) →
+      xs.Pairwise (fun x y => r * min x y ≤ max x y) → r ^ n * lo ≤ top := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro xs lo top len pos base inside sep
+    cases xs with
+    | nil => subst len; simpa using base
+    | cons a rest =>
+      obtain ⟨fromA, sep⟩ := List.pairwise_cons.mp sep
+      obtain ⟨loA, aTop⟩ := inside a List.mem_cons_self
+      have parts := List.length_eq_countP_add_countP (fun x => decide (x ≤ a)) (l := rest)
+      rw [List.countP_eq_length_filter, List.countP_eq_length_filter] at parts
+      rw [List.length_cons] at len
+      have posR : 0 < r := by grind
+      have ra : 0 < r * a := Rat.mul_pos posR (by grind)
+      have lower := ih _ (by omega) (rest.filter fun x => decide (x ≤ a)) lo a rfl pos loA
+        (by
+          intro x hx
+          obtain ⟨mem, le⟩ := List.mem_filter.mp hx
+          have gap := fromA x mem
+          have le : x ≤ a := of_decide_eq_true le
+          refine ⟨(inside x (List.mem_cons_of_mem a mem)).1, ?_⟩
+          simp only [Rat.min_def, Rat.max_def] at gap
+          grind)
+        (sep.filter _)
+      have upper := ih _ (by omega) (rest.filter fun x => decide (¬ decide (x ≤ a) = true)) (r * a) top
+        rfl ra aTop
+        (by
+          intro x hx
+          obtain ⟨mem, le⟩ := List.mem_filter.mp hx
+          have gap := fromA x mem
+          refine ⟨?_, (inside x (List.mem_cons_of_mem a mem)).2⟩
+          simp only [Rat.min_def, Rat.max_def] at gap
+          grind)
+        (sep.filter _)
+      rw [← len, parts, pow_split, pow_split, Rat.pow_succ, Rat.pow_zero, Rat.one_mul]
+      have scale : 0 ≤ r ^ (rest.filter fun x => decide (¬ decide (x ≤ a) = true)).length * r :=
+        Rat.mul_nonneg (Rat.pow_nonneg (by grind)) (by grind)
+      have := Rat.mul_le_mul_of_nonneg_left lower scale
+      grind
+
+-- How many tones fit between two limits when every pair needs contrast r: n + 1 of them exactly when
+-- n steps of r fit. Black to white holds three tones at 3:1 or 4.5:1, and two at 7:1.
+theorem tone_ladder_exact {r lo hi : Rat} (hr : 1 < r) (h0 : 0 ≤ lo) (n : Nat) :
+    (∃ tones : List Rat, tones.length = n + 1 ∧ (∀ t ∈ tones, lo ≤ t ∧ t ≤ hi) ∧
+      tones.Pairwise (apart r)) ↔ r ^ n * (lo + 1/20) ≤ hi + 1/20 := by
+  have posR : 0 < r := by grind
+  constructor
+  · rintro ⟨tones, len, inside, sep⟩
+    have base : lo + 1/20 ≤ r * (hi + 1/20) := by
+      cases tones with
+      | nil => simp at len
+      | cons a _ =>
+        have := inside a List.mem_cons_self
+        have := Rat.mul_le_mul_of_nonneg_right (Rat.le_of_lt hr) (show 0 ≤ hi + 1/20 by grind)
+        grind
+    have h := rung_bound hr (n + 1) (tones.map (· + 1/20)) (lo + 1/20) (r * (hi + 1/20))
+      (by simpa using len) (by grind) base
+      (by
+        intro x hx
+        obtain ⟨t, mem, rfl⟩ := List.mem_map.mp hx
+        have ⟨low, high⟩ := inside t mem
+        exact ⟨by grind, Rat.mul_le_mul_of_nonneg_left (by grind) (Rat.le_of_lt posR)⟩)
+      (by
+        rw [List.pairwise_map]
+        refine sep.imp ?_
+        intro a b h
+        simp only [apart, Rat.min_def, Rat.max_def] at h ⊢
+        grind)
+    rw [Rat.pow_succ] at h
+    exact Rat.le_of_mul_le_mul_left (c := r) (by grind) posR
+  · intro room
+    refine ⟨(List.range (n + 1)).map fun i => r ^ i * (lo + 1/20) - 1/20, by simp, ?_, ?_⟩
+    · intro t ht
+      obtain ⟨i, hi', rfl⟩ := List.mem_map.mp ht
+      have small : i ≤ n := by have := List.mem_range.mp hi'; omega
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le small
+      have one := Rat.mul_le_mul_of_nonneg_right (one_le_power (Rat.le_of_lt hr) i)
+        (show 0 ≤ lo + 1/20 by grind)
+      have rest := Rat.mul_le_mul_of_nonneg_right (one_le_power (Rat.le_of_lt hr) k)
+        (show 0 ≤ r ^ i * (lo + 1/20) from Rat.mul_nonneg (Rat.pow_nonneg (by grind)) (by grind))
+      rw [pow_split] at room
+      constructor <;> grind
+    · rw [List.pairwise_map]
+      refine List.pairwise_lt_range.imp ?_
+      intro i j lt
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt lt
+      have posI : 0 < r ^ i * (lo + 1/20) := Rat.mul_pos (Rat.pow_pos posR) (by grind)
+      have grow := Rat.mul_le_mul_of_nonneg_right (one_le_power (Rat.le_of_lt hr) k)
+        (show 0 ≤ r * (r ^ i * (lo + 1/20)) from Rat.mul_nonneg (by grind) (by grind))
+      have step := Rat.mul_le_mul_of_nonneg_right (Rat.le_of_lt hr) (Rat.le_of_lt posI)
+      have expand : r ^ (i + k + 1) * (lo + 1/20) = r ^ k * (r * (r ^ i * (lo + 1/20))) := by
+        rw [Rat.pow_succ, pow_split]; grind
+      rw [apart_of_le (by grind)]
+      grind
+
+-- Whatever the page colour, tone alone keeps at most two chart series 3:1 from the page and from each other.
+theorem series_limit (page : Rat) (series : List Rat) (hp : 0 ≤ page ∧ page ≤ 1)
+    (inside : ∀ t ∈ series, 0 ≤ t ∧ t ≤ 1) (sep : (page :: series).Pairwise (apart 3)) : series.length ≤ 2 := by
+  rcases Nat.lt_or_ge 2 series.length with many | few
+  · have four := (tone_ladder_exact (r := 3) (lo := 0) (hi := 1) (by decide) (by decide) 3).mp
+      ⟨(page :: series).take 4, by simp; omega, by
+        intro t ht
+        rcases List.mem_cons.mp (List.mem_of_mem_take ht) with rfl | mem
+        · exact hp
+        · exact inside t mem, sep.sublist (List.take_sublist _ _)⟩
+    exact absurd four (by decide +kernel)
+  · exact few
+
+-- On white, two series do fit: about #949494 and #484848.
+example : apart 3 1 (3/10) ∧ apart 3 (3/10) (1/15) ∧ apart 3 1 (1/15) := by simp only [apart]; decide +kernel
+
+-- A drawn edge darker than its surface can reach 3:1 only from luminance 1/10, about #5a5a5a. A black
+-- scrim is the same case.
+theorem shadow_edge_exact (surface : Rat) (h : 0 ≤ surface ∧ surface ≤ 1) :
+    (∃ shadow, 0 ≤ shadow ∧ shadow ≤ surface ∧ apart 3 shadow surface) ↔ 1/10 ≤ surface := by
+  constructor
+  · rintro ⟨s, low, le, edge⟩
+    rw [apart_of_le le] at edge; grind
+  · intro big
+    exact ⟨0, by decide, h.1, (apart_of_le h.1).mpr (by grind)⟩
+
+-- A raised shape drawn with one dark and one light edge needs room on both sides: #5a5a5a to #949494.
+theorem soft_edges_exact (surface : Rat) :
+    (∃ dark light, 0 ≤ dark ∧ dark ≤ surface ∧ surface ≤ light ∧ light ≤ 1 ∧
+      apart 3 dark surface ∧ apart 3 surface light) ↔ 1/10 ≤ surface ∧ surface ≤ 3/10 := by
+  constructor
+  · rintro ⟨d, l, d0, ds, sl, l1, low, high⟩
+    rw [apart_of_le ds] at low; rw [apart_of_le sl] at high
+    constructor <;> grind
+  · rintro ⟨lo, hi⟩
+    have s0 : 0 ≤ surface := by grind
+    have s1 : surface ≤ 1 := by grind
+    exact ⟨0, 1, by decide, s0, s1, by decide, (apart_of_le s0).mpr (by grind), (apart_of_le s1).mpr (by grind)⟩
+
+-- A focus ring in two colours keeps ratio r on every solid backdrop exactly when the two differ by r².
+-- For 3:1 that is the 9:1 of W3C technique C40, and nothing lower works.
+theorem two_colour_outline_exact {r dark light : Rat} (hr : 1 < r)
+    (h0 : 0 ≤ dark) (dl : dark ≤ light) (h1 : light ≤ 1) :
+    (∀ back, 0 ≤ back → back ≤ 1 → apart r back dark ∨ apart r back light) ↔
+      r * r * (dark + 1/20) ≤ light + 1/20 := by
+  have posR : 0 < r := by grind
+  have growD := Rat.mul_lt_mul_of_pos_right hr (show 0 < dark + 1/20 by grind)
+  have growL := Rat.mul_lt_mul_of_pos_right hr (show 0 < light + 1/20 by grind)
+  constructor
+  · intro every
+    apply Rat.not_lt.mp
+    intro short
+    -- `low` is the tone that light only just clears, so any backdrop above it fails against light.
+    obtain ⟨low, clear⟩ : ∃ low, low * r = light + 1/20 :=
+      ⟨(light + 1/20) / r, Rat.div_mul_cancel (Rat.ne_of_gt posR)⟩
+    have gap : low < r * (dark + 1/20) := Rat.lt_of_mul_lt_mul_right (c := r) (by grind) (Rat.le_of_lt posR)
+    have below : low < light + 1/20 := Rat.lt_of_mul_lt_mul_right (c := r) (by grind) (Rat.le_of_lt posR)
+    have fails {mid : Rat} (m1 : low < mid) (m2 : mid < r * (dark + 1/20)) (m3 : dark + 1/20 ≤ mid)
+        (m4 : mid ≤ light + 1/20) : False := by
+      have over := Rat.mul_lt_mul_of_pos_right m1 posR
+      rcases every (mid - 1/20) (by grind) (by grind) with near | near
+      · rw [contrast_ignores_order, apart_of_le (by grind)] at near; grind
+      · rw [apart_of_le (by grind)] at near; grind
+    by_cases fits : r * (dark + 1/20) ≤ light + 1/20
+    · have above : dark + 1/20 ≤ low := Rat.le_of_mul_le_mul_right (c := r) (by grind) posR
+      exact fails (mid := (low + r * (dark + 1/20)) / 2) (by grind) (by grind) (by grind) (by grind)
+    · exact fails below (Rat.not_le.mp fits) (by grind) Rat.le_refl
+  · intro wide back b0 b1
+    rcases Rat.le_total (a := r * (dark + 1/20)) (b := back + 1/20) with far | near
+    · left
+      rw [contrast_ignores_order, apart_of_le (by grind)]; exact far
+    · right
+      have up := Rat.mul_le_mul_of_nonneg_left near (Rat.le_of_lt posR)
+      have grow := Rat.mul_lt_mul_of_pos_right hr (show 0 < back + 1/20 by grind)
+      rw [apart_of_le (by grind)]; grind
+
+-- A white patch covering share p of a page with luminance s gives off at least as much light as the rest
+-- exactly from p = s / (1 + s): 0.6% of a #121212 page.
+theorem white_patch_share (s p : Rat) : (1 - p) * s ≤ p * 1 ↔ s ≤ p * (1 + s) := by
+  constructor <;> intro h <;> grind
+
+-- Hues in tenths of a degree. Turn a range forward until it starts at the first of the page's hues inside
+-- it: nothing falls out. So trying each hue as the start finds the range that holds the most.
+private theorem nearest_hue (s : Int) : ∀ hues : List Int, hues ≠ [] →
+    ∃ m ∈ hues, ∀ h ∈ hues, (m - s) % 3600 ≤ (h - s) % 3600
+  | [], no => absurd rfl no
+  | [a], _ => ⟨a, by simp, by simp⟩
+  | a :: b :: rest, _ => by
+    obtain ⟨m, mem, least⟩ := nearest_hue s (b :: rest) (by simp)
+    by_cases c : (a - s) % 3600 ≤ (m - s) % 3600
+    · refine ⟨a, List.mem_cons_self, fun h hh => ?_⟩
+      rcases List.mem_cons.mp hh with rfl | hh
+      · exact Int.le_refl _
+      · exact Int.le_trans c (least h hh)
+    · refine ⟨m, List.mem_cons_of_mem a mem, fun h hh => ?_⟩
+      rcases List.mem_cons.mp hh with rfl | hh
+      · exact Int.le_of_lt (Int.not_le.mp c)
+      · exact least h hh
+
+theorem hue_range_start (width start : Int) (hues : List Int) (ne : hues ≠ []) :
+    ∃ m ∈ hues, ∀ h ∈ hues, (h - start) % 3600 ≤ width → (h - m) % 3600 ≤ width := by
+  obtain ⟨m, mem, least⟩ := nearest_hue start hues ne
+  refine ⟨m, mem, fun h hh inside => ?_⟩
+  have := least h hh
+  omega
+
+-- Glass and gradients mix sRGB channels, as browsers do; `mixChannel` is one channel.
+structure Colour where
+  (r g b : Rat)
+
+def Colour.between (c lo hi : Colour) : Prop :=
+  (lo.r ≤ c.r ∧ c.r ≤ hi.r) ∧ (lo.g ≤ c.g ∧ c.g ≤ hi.g) ∧ (lo.b ≤ c.b ∧ c.b ≤ hi.b)
+
+def black : Colour := ⟨0, 0, 0⟩
+def white : Colour := ⟨1, 1, 1⟩
+
+-- A tint at opacity t over a backdrop, or the point t of the way between two gradient stops.
+def blend (back tint : Colour) (t : Rat) : Colour :=
+  ⟨mixChannel back.r tint.r t, mixChannel back.g tint.g t, mixChannel back.b tint.b t⟩
+
+-- WCAG relative luminance. `curve` stands for the sRGB transfer function, which raises to the power 12/5
+-- and so has no rational formula. Each theorem states what it needs of the curve instead: that it rises,
+-- that it bends upwards, or a bound at a named channel value. Colours are unrounded; painting them in
+-- 8 bits can move a ratio near 4.5 by about 0.03.
+def toneOf (curve : Rat → Rat) (c : Colour) : Rat :=
+  1063/5000 * curve c.r + 447/625 * curve c.g + 361/5000 * curve c.b
+
+def Rises (curve : Rat → Rat) : Prop := ∀ x y, 0 ≤ x → x ≤ y → y ≤ 1 → curve x ≤ curve y
+
+-- Bends upwards, give or take `slack`. sRGB's two parts meet with a jump of 2.3e-9, so 1/10^8 is enough.
+def Bends (slack : Rat) (curve : Rat → Rat) : Prop :=
+  ∀ x y t, 0 ≤ x ∧ x ≤ 1 → 0 ≤ y ∧ y ≤ 1 → 0 ≤ t ∧ t ≤ 1 →
+    curve (mixChannel x y t) ≤ mixChannel (curve x) (curve y) t + slack
+
+section
+variable {curve : Rat → Rat}
+
+private theorem tone_order (rises : Rises curve) {c d : Colour} (hc : c.between black d)
+    (hd : d.between black white) : toneOf curve c ≤ toneOf curve d := by
+  have r := rises _ _ hc.1.1 hc.1.2 hd.1.2
+  have g := rises _ _ hc.2.1.1 hc.2.1.2 hd.2.1.2
+  have b := rises _ _ hc.2.2.1 hc.2.2.2 hd.2.2.2
+  simp only [toneOf]
+  grind
+
+private theorem between_trans {c d top : Colour} (hc : c.between black d) (hd : d.between black top) :
+    c.between black top :=
+  ⟨⟨hc.1.1, Rat.le_trans hc.1.2 hd.1.2⟩, ⟨hc.2.1.1, Rat.le_trans hc.2.1.2 hd.2.1.2⟩,
+    ⟨hc.2.2.1, Rat.le_trans hc.2.2.2 hd.2.2.2⟩⟩
+
+private theorem blend_unit {c d : Colour} {t : Rat} (hc : c.between black white) (hd : d.between black white)
+    (ht : 0 ≤ t ∧ t ≤ 1) : (blend c d t).between black white :=
+  ⟨channel_alpha_bounds hc.1 hd.1 ht, channel_alpha_bounds hc.2.1 hd.2.1 ht,
+    channel_alpha_bounds hc.2.2 hd.2.2 ht⟩
+
+-- A lighter backdrop never darkens the glass over it.
+private theorem glass_rises (rises : Rises curve) {tint c d : Colour} {a : Rat} (ht : tint.between black white)
+    (hc : c.between black d) (hd : d.between black white) (ha : 0 ≤ a ∧ a ≤ 1) :
+    toneOf curve (blend c tint a) ≤ toneOf curve (blend d tint a) := by
+  have low := blend_unit (between_trans hc hd) ht ha
+  have up {x y z : Rat} (xy : x ≤ y) : mixChannel x z a ≤ mixChannel y z a := by
+    have := Rat.mul_nonneg (show 0 ≤ 1 - a by grind) (show 0 ≤ y - x by grind)
+    simp only [mixChannel]
+    grind
+  exact tone_order rises ⟨⟨low.1.1, up hc.1.2⟩, ⟨low.2.1.1, up hc.2.1.2⟩, ⟨low.2.2.1, up hc.2.2.2⟩⟩
+    (blend_unit hd ht ha)
+
+-- Two backdrops settle every one between them, for text in one opaque colour that is darker than the
+-- glass over both or lighter than it over both. With no limit on what passes behind, the two are black
+-- and white. Ink between the two results fails: by continuity, which rational numbers cannot state, some
+-- backdrop has its luminance.
+theorem glass_backdrops_exact (rises : Rises curve) {tint lo hi : Colour} {a ink r : Rat}
+    (ht : tint.between black white) (hl : lo.between black hi) (hh : hi.between black white)
+    (ha : 0 ≤ a ∧ a ≤ 1) (hr : 0 ≤ r)
+    (side : ink ≤ toneOf curve (blend lo tint a) ∨ toneOf curve (blend hi tint a) ≤ ink) :
+    (∀ back : Colour, back.between lo hi → apart r ink (toneOf curve (blend back tint a))) ↔
+      apart r ink (toneOf curve (blend lo tint a)) ∧ apart r ink (toneOf curve (blend hi tint a)) := by
+  constructor
+  · intro all
+    exact ⟨all lo ⟨⟨Rat.le_refl, hl.1.2⟩, ⟨Rat.le_refl, hl.2.1.2⟩, ⟨Rat.le_refl, hl.2.2.2⟩⟩,
+      all hi ⟨⟨hl.1.2, Rat.le_refl⟩, ⟨hl.2.1.2, Rat.le_refl⟩, ⟨hl.2.2.2, Rat.le_refl⟩⟩⟩
+  · rintro ⟨onLow, onHigh⟩ back hb
+    have above : lo.between black back := ⟨⟨hl.1.1, hb.1.1⟩, ⟨hl.2.1.1, hb.2.1.1⟩, ⟨hl.2.2.1, hb.2.2.1⟩⟩
+    have below : back.between black hi := ⟨⟨Rat.le_trans hl.1.1 hb.1.1, hb.1.2⟩,
+      ⟨Rat.le_trans hl.2.1.1 hb.2.1.1, hb.2.1.2⟩, ⟨Rat.le_trans hl.2.2.1 hb.2.2.1, hb.2.2.2⟩⟩
+    rcases side with dark | light
+    · exact dark_ink_gains dark (glass_rises rises ht above (between_trans below hh) ha) onLow
+    · exact light_ink_gains hr light (glass_rises rises ht below hh ha) onHigh
+
+private theorem more_opaque {tint : Colour} {a more : Rat} (ht : tint.between black white) (h0 : 0 ≤ a)
+    (step : a ≤ more) (h1 : more ≤ 1) : (blend black tint a).between black (blend black tint more) ∧
+      (blend white tint more).between black (blend white tint a) := by
+  have channel {z : Rat} (hz : 0 ≤ z ∧ z ≤ 1) :
+      (0 ≤ mixChannel 0 z a ∧ mixChannel 0 z a ≤ mixChannel 0 z more) ∧
+        0 ≤ mixChannel 1 z more ∧ mixChannel 1 z more ≤ mixChannel 1 z a := by
+    have := Rat.mul_nonneg h0 hz.1
+    have := Rat.mul_nonneg (show 0 ≤ more - a by grind) hz.1
+    have := Rat.mul_nonneg (show 0 ≤ more - a by grind) (show 0 ≤ 1 - z by grind)
+    have := Rat.mul_nonneg (show 0 ≤ 1 - more by grind) (show 0 ≤ 1 - z by grind)
+    simp only [mixChannel]
+    grind
+  have r := channel ht.1
+  have g := channel ht.2.1
+  have b := channel ht.2.2
+  simp only [Colour.between, blend, black, white]
+  exact ⟨⟨r.1, g.1, b.1⟩, r.2, g.2, b.2⟩
+
+private theorem unit_ends : black.between black white ∧ white.between black white := by
+  simp only [Colour.between, black, white]; decide +kernel
+
+-- Text that passes over plain black and plain white keeps passing over everything as the glass gets more
+-- opaque, up to a solid fill. After a check against narrower limits it can fail: white text on white glass
+-- over dark pages passes, and vanishes once the glass is solid.
+theorem glass_opacity_safe (rises : Rises curve) {tint : Colour} {a more ink r : Rat}
+    (ht : tint.between black white) (h0 : 0 ≤ a) (step : a ≤ more) (h1 : more ≤ 1) (hr : 0 ≤ r)
+    (side : ink ≤ toneOf curve (blend black tint a) ∨ toneOf curve (blend white tint a) ≤ ink)
+    (safe : apart r ink (toneOf curve (blend black tint a)) ∧ apart r ink (toneOf curve (blend white tint a)))
+    (back : Colour) (hb : back.between black white) : apart r ink (toneOf curve (blend back tint more)) := by
+  have hm : 0 ≤ more ∧ more ≤ 1 := ⟨Rat.le_trans h0 step, h1⟩
+  have ends := unit_ends
+  have ⟨lift, drop⟩ := more_opaque ht h0 step h1
+  have lift := tone_order rises lift (blend_unit ends.1 ht hm)
+  have drop := tone_order rises drop (blend_unit ends.2 ht ⟨h0, Rat.le_trans step h1⟩)
+  have order := glass_rises rises ht ends.1 ends.2 hm
+  refine (glass_backdrops_exact rises ht ends.1 ends.2 hm hr
+    (side.imp (Rat.le_trans · lift) (Rat.le_trans drop ·))).mpr ?_ back hb
+  rcases side with dark | light
+  · exact ⟨dark_ink_gains dark lift safe.1, dark_ink_gains dark (Rat.le_trans lift order) safe.1⟩
+  · exact ⟨light_ink_gains hr light (Rat.le_trans order drop) safe.2, light_ink_gains hr light drop safe.2⟩
+
+private theorem middle_ink_hidden {ink k m w : Rat} (hi : 0 ≤ ink ∧ ink ≤ 1) (hk : 0 ≤ k ∧ k < 7/40)
+    (hm : 1/540 < m ∧ m < 77/80) (hw : 11/60 < w ∧ w ≤ 1) :
+    ¬ (apart (9/2) ink k ∧ apart (9/2) ink w ∧ apart (9/2) ink m) := by
+  rintro ⟨overBlack, overWhite, overGrey⟩
+  have lighter : 7/40 ≤ ink := by
+    simp only [apart, Rat.min_def, Rat.max_def] at overBlack; grind
+  have darker : ink ≤ 11/60 := by
+    simp only [apart, Rat.min_def, Rat.max_def] at overWhite; grind
+  simp only [apart, Rat.min_def, Rat.max_def] at overGrey
+  grind
+
+private theorem tone_between (rises : Rises curve) {c : Colour} {lo hi : Rat} (h0 : 0 ≤ lo) (h1 : hi ≤ 1)
+    (r : lo ≤ c.r ∧ c.r ≤ hi) (g : lo ≤ c.g ∧ c.g ≤ hi) (b : lo ≤ c.b ∧ c.b ≤ hi) :
+    curve lo ≤ toneOf curve c ∧ toneOf curve c ≤ curve hi := by
+  have channel {x : Rat} (h : lo ≤ x ∧ x ≤ hi) : curve lo ≤ curve x ∧ curve x ≤ curve hi :=
+    ⟨rises _ _ h0 h.1 (Rat.le_trans h.2 h1), rises _ _ (Rat.le_trans h0 h.1) h.2 h1⟩
+  have r := channel r
+  have g := channel g
+  have b := channel b
+  simp only [toneOf]
+  grind
+
+private theorem lt_of_le_lt {a b c : Rat} (h : a ≤ b) (k : b < c) : a < c :=
+  Rat.not_le.mp fun n => Rat.not_le.mpr k (Rat.le_trans n h)
+
+private theorem lt_of_lt_le {a b c : Rat} (h : a < b) (k : b ≤ c) : a < c :=
+  Rat.not_le.mp fun n => Rat.not_le.mpr h (Rat.le_trans k n)
+
+-- At 5/11 opacity or less, no tint and ink reach 4.5:1 over all of black, mid-grey and white. Ink that
+-- passes over black and white has to sit in a narrow middle, where mid-grey hides it.
+theorem glass_opacity_floor (rises : Rises curve) (zero : 0 ≤ curve 0) (one : curve 1 ≤ 1)
+    (dim : curve (5/11) < 7/40) (bright : 11/60 < curve (6/11))
+    (low : 1/540 < curve (3/11)) (high : curve (8/11) < 77/80)
+    {tint : Colour} (ht : tint.between black white) {a ink : Rat} (ha : 0 ≤ a ∧ a ≤ 5/11)
+    (hi : 0 ≤ ink ∧ ink ≤ 1) :
+    ¬ (apart (9/2) ink (toneOf curve (blend black tint a)) ∧
+        apart (9/2) ink (toneOf curve (blend white tint a)) ∧
+        apart (9/2) ink (toneOf curve (blend ⟨1/2, 1/2, 1/2⟩ tint a))) := by
+  have channel {z : Rat} (hz : 0 ≤ z ∧ z ≤ 1) : (0 ≤ mixChannel 0 z a ∧ mixChannel 0 z a ≤ 5/11) ∧
+      (6/11 ≤ mixChannel 1 z a ∧ mixChannel 1 z a ≤ 1) ∧
+        3/11 ≤ mixChannel (1/2) z a ∧ mixChannel (1/2) z a ≤ 8/11 := by
+    have := Rat.mul_nonneg ha.1 hz.1
+    have := Rat.mul_nonneg ha.1 (show 0 ≤ 1 - z by grind)
+    simp only [mixChannel]
+    grind
+  have r := channel ht.1
+  have g := channel ht.2.1
+  have b := channel ht.2.2
+  have overBlack := tone_between rises (c := blend black tint a) (by decide) (by decide +kernel) r.1 g.1 b.1
+  have overWhite := tone_between rises (c := blend white tint a) (by decide +kernel) (by decide)
+    r.2.1 g.2.1 b.2.1
+  have overGrey := tone_between rises (c := blend ⟨1/2, 1/2, 1/2⟩ tint a) (by decide +kernel)
+    (by decide +kernel) r.2.2 g.2.2 b.2.2
+  exact middle_ink_hidden hi ⟨Rat.le_trans zero overBlack.1, lt_of_le_lt overBlack.2 dim⟩
+    ⟨lt_of_lt_le low overGrey.1, lt_of_le_lt overGrey.2 high⟩
+    ⟨lt_of_lt_le bright overWhite.1, Rat.le_trans overWhite.2 one⟩
+
+-- sRGB meets those bounds: above 0.04045 a curve value v satisfies v^5 = ((c + 0.055) / 1.055)^12.
+example : ((5/11 + 11/200) / (211/200) : Rat) ^ 12 < (7/40) ^ 5 ∧
+    (11/60 : Rat) ^ 5 < ((6/11 + 11/200) / (211/200)) ^ 12 ∧
+    (1/540 : Rat) ^ 5 < ((3/11 + 11/200) / (211/200)) ^ 12 ∧
+    ((8/11 + 11/200) / (211/200) : Rat) ^ 12 < (77/80) ^ 5 := by
+  decide +kernel
+
+private theorem gradient_chord {slack : Rat} (bends : Bends slack curve) {c d : Colour} {t : Rat}
+    (hc : c.between black white) (hd : d.between black white) (ht : 0 ≤ t ∧ t ≤ 1) :
+    toneOf curve (blend c d t) ≤ mixChannel (toneOf curve c) (toneOf curve d) t + slack := by
+  have r := bends _ _ t hc.1 hd.1 ht
+  have g := bends _ _ t hc.2.1 hd.2.1 ht
+  have b := bends _ _ t hc.2.2 hd.2.2 ht
+  simp only [toneOf, blend, mixChannel] at r g b ⊢
+  grind
+
+-- Text lighter than both stops of a gradient: if it passes at each stop with the slack to spare, it passes
+-- everywhere between them.
+theorem gradient_light_text {slack : Rat} (bends : Bends slack curve) {c d : Colour} {ink r t : Rat}
+    (hr : 0 ≤ r) (hc : c.between black white) (hd : d.between black white) (ht : 0 ≤ t ∧ t ≤ 1)
+    (lighter : toneOf curve c + slack ≤ ink ∧ toneOf curve d + slack ≤ ink)
+    (passes : r * (toneOf curve c + slack + 1/20) ≤ ink + 1/20 ∧
+      r * (toneOf curve d + slack + 1/20) ≤ ink + 1/20) :
+    apart r ink (toneOf curve (blend c d t)) := by
+  have chord := gradient_chord bends hc hd ht
+  have settle {top : Rat} (below : mixChannel (toneOf curve c) (toneOf curve d) t ≤ top)
+      (light : top + slack ≤ ink) (pass : r * (top + slack + 1/20) ≤ ink + 1/20) :
+      apart r ink (toneOf curve (blend c d t)) := by
+    have le : toneOf curve (blend c d t) ≤ top + slack := by grind
+    rw [contrast_ignores_order, apart_of_le (Rat.le_trans le light)]
+    exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_left (by grind) hr) pass
+  rcases Rat.le_total (a := toneOf curve c) (b := toneOf curve d) with le | le
+  · exact settle (channel_alpha_bounds ⟨Rat.le_refl, le⟩ ⟨le, Rat.le_refl⟩ ht).2 lighter.2 passes.2
+  · exact settle (channel_alpha_bounds ⟨le, Rat.le_refl⟩ ⟨Rat.le_refl, le⟩ ht).2 lighter.1 passes.1
+
+-- Dark text has no such shortcut: black passes 4.5:1 on pure red and on pure cyan, and fails 40% of the
+-- way between them.
+theorem gradient_dark_dip (rises : Rises curve) (zero : curve 0 = 0) (one : curve 1 = 1)
+    (red : curve (3/5) < 8/25) (cyan : curve (2/5) < 27/200) :
+    apart (9/2) 0 (toneOf curve ⟨1, 0, 0⟩) ∧ apart (9/2) 0 (toneOf curve ⟨0, 1, 1⟩) ∧
+      ¬ apart (9/2) 0 (toneOf curve (blend ⟨1, 0, 0⟩ ⟨0, 1, 1⟩ (2/5))) := by
+  have r0 := rises 0 (3/5) (by decide) (by decide +kernel) (by decide +kernel)
+  have c0 := rises 0 (2/5) (by decide) (by decide +kernel) (by decide +kernel)
+  have fall : mixChannel 1 0 (2/5) = 3/5 := by decide +kernel
+  have rise : mixChannel 0 1 (2/5) = 2/5 := by decide +kernel
+  simp only [toneOf, blend, zero, one, fall, rise] at r0 c0 ⊢
+  refine ⟨(apart_of_le (by decide +kernel)).mpr (by decide +kernel),
+    (apart_of_le (by decide +kernel)).mpr (by decide +kernel), fun passes => ?_⟩
+  rw [apart_of_le (by grind)] at passes
+  grind
+
+example : ((3/5 + 11/200) / (211/200) : Rat) ^ 12 < (8/25) ^ 5 ∧
+    ((2/5 + 11/200) / (211/200) : Rat) ^ 12 < (27/200) ^ 5 := by
+  decide +kernel
+
+-- Samples still settle dark text. Extend the line through two of them: up to the next even step, the tone
+-- falls below it by at most twice the slack. Swap the stops for the same bound from the other side. Between
+-- two neighbours the higher of the two lines is then a floor for every point left out.
+theorem gradient_sample_floor {slack : Rat} (bends : Bends slack curve) {c d : Colour}
+    (hc : c.between black white) (hd : d.between black white) {p q t : Rat}
+    (h0 : 0 ≤ p) (pq : p < q) (qt : q ≤ t) (h1 : t ≤ 1) :
+    (toneOf curve (blend c d q) - toneOf curve (blend c d p)) * (t - q) ≤
+      (toneOf curve (blend c d t) - toneOf curve (blend c d q)) * (q - p) + slack * (t - p) := by
+  have wide : 0 < t - p := by grind
+  obtain ⟨u, share⟩ : ∃ u, u * (t - p) = q - p := ⟨(q - p) / (t - p), Rat.div_mul_cancel (Rat.ne_of_gt wide)⟩
+  have u0 : 0 ≤ u := Rat.le_of_mul_le_mul_right (c := t - p) (by rw [share, Rat.zero_mul]; grind) wide
+  have u1 : u ≤ 1 := Rat.le_of_mul_le_mul_right (c := t - p) (by rw [share, Rat.one_mul]; grind) wide
+  have chord := gradient_chord bends (blend_unit hc hd (t := p) ⟨h0, by grind⟩)
+    (blend_unit hc hd (t := t) ⟨by grind, h1⟩) ⟨u0, u1⟩
+  have same (x y : Rat) : mixChannel (mixChannel x y p) (mixChannel x y t) u = mixChannel x y q := by
+    simp only [mixChannel]; grind
+  have mid : blend (blend c d p) (blend c d t) u = blend c d q := by simp only [blend, same]
+  rw [mid] at chord
+  generalize toneOf curve (blend c d p) = P at *
+  generalize toneOf curve (blend c d q) = Q at *
+  generalize toneOf curve (blend c d t) = T at *
+  have scaled := Rat.mul_le_mul_of_nonneg_right chord (Rat.le_of_lt wide)
+  have expand : (mixChannel P T u + slack) * (t - p) =
+      P * (t - p) + u * (t - p) * (T - P) + slack * (t - p) := by simp only [mixChannel]; grind
+  rw [expand, share] at scaled
+  grind
+end
+
+-- A simple curve meets every condition used above, so none of these theorems is empty.
+private def sampleCurve (x : Rat) : Rat := max (337/1000 * x) (2 * x - 1)
+
+private theorem sample_lines (u : Rat) : (337/1000 * u ≤ sampleCurve u ∧ 2 * u - 1 ≤ sampleCurve u) ∧
+    (sampleCurve u = 337/1000 * u ∨ sampleCurve u = 2 * u - 1) := by
+  simp only [sampleCurve, Rat.max_def]; split <;> grind
+
+example : Rises sampleCurve := by
+  intro x y _ xy _
+  have ⟨_, onLine⟩ := sample_lines x
+  have ⟨above, _⟩ := sample_lines y
+  rcases onLine with h | h <;> rw [h] <;> grind
+
+example : Bends 0 sampleCurve := by
+  intro x y t _ _ ht
+  have lift {a b c d : Rat} (ac : a ≤ c) (bd : b ≤ d) : mixChannel a b t ≤ mixChannel c d t := by
+    have := Rat.mul_nonneg ht.1 (show 0 ≤ d - b by grind)
+    have := Rat.mul_nonneg (show 0 ≤ 1 - t by grind) (show 0 ≤ c - a by grind)
+    simp only [mixChannel]; grind
+  have first := lift (sample_lines x).1.1 (sample_lines y).1.1
+  have second := lift (sample_lines x).1.2 (sample_lines y).1.2
+  rw [Rat.add_zero]
+  rcases (sample_lines (mixChannel x y t)).2 with h | h <;> rw [h]
+  · exact Rat.le_trans (by simp only [mixChannel]; grind) first
+  · exact Rat.le_trans (by simp only [mixChannel]; grind) second
+
+example : sampleCurve 0 = 0 ∧ sampleCurve 1 = 1 ∧ sampleCurve (5/11) < 7/40 ∧ 11/60 < sampleCurve (6/11) ∧
+    1/540 < sampleCurve (3/11) ∧ sampleCurve (8/11) < 77/80 ∧ sampleCurve (3/5) < 8/25 ∧
+    sampleCurve (2/5) < 27/200 := by decide +kernel
+
+-- White text on 20% white glass, with only black to #333333 behind, passes at both limits. On solid white
+-- it vanishes.
+example : apart (9/2) 1 (toneOf sampleCurve (blend black white (1/5))) ∧
+    apart (9/2) 1 (toneOf sampleCurve (blend ⟨1/5, 1/5, 1/5⟩ white (1/5))) ∧
+    ¬ apart (9/2) 1 (toneOf sampleCurve (blend black white 1)) := by
+  simp only [apart]; decide +kernel
+
+-- Minimal and grid. The caller supplies the needs, elements and edges; none of these theorems
+-- measures a page or says how it looks to anyone.
+
+-- A need lists how many separate elements must meet it and the elements that do.
+abbrev Need := Nat × List Nat
+
+def supportCount (page : List Nat) (need : Need) : Nat := page.countP fun e => decide (e ∈ need.2)
+
+def meetsNeeds (needs : List Need) (page : List Nat) : Bool :=
+  needs.all fun need => decide (need.1 ≤ supportCount page need)
+
+-- Nothing necessary is missing and nothing is spare: hiding any one element breaks a need.
+def minimalPage (needs : List Need) (page : List Nat) : Bool :=
+  decide page.Nodup && meetsNeeds needs page && page.all fun e => !meetsNeeds needs (page.erase e)
+
+-- Try each element once, in the given order. Leave it out if every need is still met.
+def pruneOnce (needs : List Need) : List Nat → List Nat → List Nat
+  | [], page => page
+  | e :: rest, page => pruneOnce needs rest (if meetsNeeds needs (page.erase e) then page.erase e else page)
+
+-- An element earns its place exactly when some need that it meets has nothing to spare.
+-- Counting elements can't show this. Assumes that adding an element never breaks a need.
+theorem minimal_page_exact (needs : List Need) (page : List Nat) :
+    minimalPage needs page = true ↔ page.Nodup ∧ (∀ need ∈ needs, need.1 ≤ supportCount page need) ∧
+      ∀ e ∈ page, ∃ need ∈ needs, e ∈ need.2 ∧ supportCount page need = need.1 := by
+  simp only [minimalPage, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.not_eq_true',
+    and_assoc]
+  refine and_congr_right fun _ => ?_
+  simp only [meetsNeeds, List.all_eq_true, decide_eq_true_eq]
+  refine and_congr_right fun met => forall_congr' fun e => forall_congr' fun member => ?_
+  rw [← Bool.not_eq_true, List.all_eq_true]
+  simp only [decide_eq_true_eq, Classical.not_forall, exists_prop]
+  refine exists_congr fun need => and_congr_right fun listed => ?_
+  have enough := met need listed
+  have count := (List.perm_cons_erase member).countP_eq fun x => decide (x ∈ need.2)
+  simp only [supportCount, List.countP_cons, decide_eq_true_eq] at enough count ⊢
+  by_cases supports : e ∈ need.2 <;> simp only [supports, if_true, if_false] at count <;>
+    simp only [supports, true_and, false_and, iff_false] <;> omega
+
+private theorem meets_mono {needs : List Need} {small large : List Nat} (sub : small.Sublist large)
+    (met : meetsNeeds needs small = true) : meetsNeeds needs large = true := by
+  simp only [meetsNeeds, List.all_eq_true, decide_eq_true_eq] at met ⊢
+  exact fun need listed => Nat.le_trans (met need listed) sub.countP_le
+
+private theorem sublist_or_erase {small page : List Nat} (sub : small.Sublist page) (unique : page.Nodup) :
+    small = page ∨ ∃ e ∈ page, small.Sublist (page.erase e) := by
+  induction sub with
+  | slnil => exact .inl rfl
+  | cons a sub _ => exact .inr ⟨a, List.mem_cons_self, by simpa using sub⟩
+  | cons_cons a sub ih =>
+    obtain ⟨fresh, rest⟩ := List.nodup_cons.mp unique
+    rcases ih rest with rfl | ⟨e, member, less⟩
+    · exact .inl rfl
+    · have other : a ≠ e := fun same => fresh (same ▸ member)
+      refine .inr ⟨e, List.mem_cons_of_mem a member, ?_⟩
+      rw [List.erase_cons_tail (by simpa using other)]
+      exact less.cons_cons a
+
+-- Testing one element at a time is enough. If no single element can go, no group can.
+theorem minimal_page_no_group {needs : List Need} {page smaller : List Nat}
+    (minimal : minimalPage needs page = true) (sub : smaller.Sublist page)
+    (met : meetsNeeds needs smaller = true) : smaller = page := by
+  simp only [minimalPage, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.not_eq_true'] at minimal
+  obtain ⟨⟨unique, _⟩, needed⟩ := minimal
+  rcases sublist_or_erase sub unique with same | ⟨e, member, less⟩
+  · exact same
+  · have still := meets_mono less met
+    rw [needed e member] at still
+    cases still
+
+private theorem prune_invariant (needs : List Need) (order page : List Nat) (unique : page.Nodup)
+    (met : meetsNeeds needs page = true) :
+    (pruneOnce needs order page).Sublist page ∧ meetsNeeds needs (pruneOnce needs order page) = true ∧
+      ∀ e ∈ order, e ∈ pruneOnce needs order page →
+        meetsNeeds needs ((pruneOnce needs order page).erase e) = false := by
+  induction order generalizing page with
+  | nil => exact ⟨List.Sublist.refl _, met, fun _ h => by cases h⟩
+  | cons a rest ih =>
+    by_cases drop : meetsNeeds needs (page.erase a) = true
+    · simp only [pruneOnce, if_pos drop]
+      obtain ⟨sub, still, tried⟩ := ih (page.erase a) (unique.erase a) drop
+      refine ⟨sub.trans List.erase_sublist, still, fun e member kept => ?_⟩
+      rcases List.mem_cons.mp member with rfl | later
+      · exact absurd rfl (unique.mem_erase_iff.mp (sub.subset kept)).1
+      · exact tried e later kept
+    · simp only [pruneOnce, if_neg drop]
+      obtain ⟨sub, still, tried⟩ := ih page unique met
+      refine ⟨sub, still, fun e member kept => ?_⟩
+      rcases List.mem_cons.mp member with rfl | later
+      · exact Bool.eq_false_iff.mpr fun less => drop (meets_mono (sub.erase _) less)
+      · exact tried e later kept
+
+-- One trial per element, in any order, removes everything spare. The order can change
+-- what is left, so this finds a minimal page, not the smallest one.
+theorem one_pass_minimal {needs : List Need} {order page : List Nat} (unique : page.Nodup)
+    (met : meetsNeeds needs page = true) (every : ∀ e ∈ page, e ∈ order) :
+    (pruneOnce needs order page).Sublist page ∧ minimalPage needs (pruneOnce needs order page) = true := by
+  obtain ⟨sub, still, tried⟩ := prune_invariant needs order page unique met
+  refine ⟨sub, ?_⟩
+  simp only [minimalPage, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.not_eq_true']
+  exact ⟨⟨sub.nodup unique, still⟩, fun e kept => tried e (every e (sub.subset kept)) kept⟩
+
+-- Few things isn't minimal: element 0 alone leaves the second need unmet.
+example : minimalPage [(1, [0]), (1, [1])] [0, 1] = true ∧
+    minimalPage [(1, [0]), (1, [1])] [0] = false := by decide +kernel
+-- A backup that is asked for isn't spare. One that nobody asked for is.
+example : minimalPage [(2, [0, 1])] [0, 1] = true ∧ minimalPage [(1, [0, 1])] [0, 1] = false := by
+  decide +kernel
+-- Element 0 states four facts; 1 to 4 state one each. Either set is minimal, by trial order.
+example : let needs := [(1, [0, 1]), (1, [0, 2]), (1, [0, 3]), (1, [0, 4])]
+    pruneOnce needs [0, 1, 2, 3, 4] [0, 1, 2, 3, 4] = [1, 2, 3, 4] ∧
+    pruneOnce needs [1, 2, 3, 4, 0] [0, 1, 2, 3, 4] = [0] := by decide +kernel
+
+-- Column i starts at origin + i * pitch and ends one gutter before the next one starts,
+-- so a pitch is one column and one gutter.
+def onColumns (origin pitch gutter left right : Rat) : Bool :=
+  decide (left = origin + (((left - origin) / pitch).floor : Rat) * pitch ∧
+    right + gutter = origin + (((right + gutter - origin) / pitch).floor : Rat) * pitch)
+
+-- Side-by-side blocks on one grid are a gutter apart, or a gutter and whole pitches.
+-- Assumes exact edges; a page rounds them to device pixels.
+theorem column_gap_exact {origin pitch gutter l r l' r' : Rat} (room : 0 ≤ gutter) (column : gutter < pitch)
+    (first : onColumns origin pitch gutter l r = true) (second : onColumns origin pitch gutter l' r' = true)
+    (beside : r ≤ l') : ∃ k : Nat, l' - r = gutter + (k : Rat) * pitch := by
+  simp only [onColumns, decide_eq_true_eq] at first second
+  have right := first.2
+  have left := second.1
+  generalize ((r + gutter - origin) / pitch).floor = i at right
+  generalize ((l' - origin) / pitch).floor = j at left
+  have pos : 0 < pitch := by grind
+  have gap : l' - r = gutter + ((j : Rat) - (i : Rat)) * pitch := by grind
+  have order : (i : Rat) < ((j + 1 : Int) : Rat) := by
+    refine Rat.lt_of_mul_lt_mul_right (c := pitch) ?_ (Rat.le_of_lt pos)
+    rw [Rat.intCast_add]
+    grind
+  have le : i ≤ j := Int.lt_add_one_iff.mp (Rat.intCast_lt_intCast.mp order)
+  refine ⟨(j - i).toNat, ?_⟩
+  have cast : (((j - i).toNat : Nat) : Rat) = (j : Rat) - (i : Rat) := by
+    rw [← Rat.intCast_natCast, Int.toNat_of_nonneg (by omega), Rat.intCast_sub]
+  rw [gap, cast]
+
+-- So the next gap across is a column and a gutter wider. A slightly wider one falls off the
+-- grid: set a group apart with a skipped column, a line or a fill, or with space down the page.
+theorem column_gap_step {pitch gutter : Rat} (pos : 0 < pitch) (a b : Nat)
+    (wider : gutter + (a : Rat) * pitch < gutter + (b : Rat) * pitch) :
+    gutter + (a : Rat) * pitch + pitch ≤ gutter + (b : Rat) * pitch := by
+  have more : a + 1 ≤ b := by
+    refine Rat.natCast_lt_natCast.mp (Rat.lt_of_mul_lt_mul_right (c := pitch) ?_ (Rat.le_of_lt pos))
+    grind
+  have := Rat.mul_le_mul_of_nonneg_right (Rat.natCast_le_natCast.mpr more) (Rat.le_of_lt pos)
+  rw [Rat.natCast_add] at this
+  grind
+
+-- k equal blocks fill n columns exactly when k divides n. Twelve columns are filled by 1, 2,
+-- 3, 4, 6 or 12 equal blocks. Seven days fit too, but leave five columns over.
+theorem equal_blocks_exact {n k : Nat} {pitch : Rat} (pos : 0 < pitch) :
+    (∃ span : Nat, (k : Rat) * ((span : Rat) * pitch) = (n : Rat) * pitch) ↔ k ∣ n := by
+  have cancel (span : Nat) : (k : Rat) * ((span : Rat) * pitch) = (n : Rat) * pitch ↔ n = k * span := by
+    rw [← Rat.mul_assoc, ← Rat.natCast_mul]
+    constructor
+    · intro same
+      have := congrArg (· / pitch) same
+      simp only [Rat.mul_div_cancel (Rat.ne_of_lt pos).symm] at this
+      exact (Rat.natCast_inj.mp this).symm
+    · rintro rfl; rfl
+  exact exists_congr cancel
+
+-- A 1200 px page with 12 columns and 24 px gutters: 78 px columns, a 102 px pitch.
+example : onColumns 0 102 24 0 180 = true ∧ onColumns 0 102 24 204 384 = true ∧
+    onColumns 0 102 24 216 396 = false ∧ (204 : Rat) - 180 = 24 ∧ 24 + 102 = (126 : Rat) := by decide +kernel
+example : (List.range 13).filter (fun k => k ≠ 0 && 12 % k == 0) = [1, 2, 3, 4, 6, 12] := by decide +kernel
+
+end DesignVerify
+
+namespace DesignVerify
+
+-- Interface rules. The caller supplies the amounts, events, boxes or looks. What people notice,
+-- understand and do stays to be observed.
+
+/-! ### Amounts -/
+
+def digitsValue (digits : List Nat) : Nat := digits.foldl (fun n d => 10 * n + d) 0
+
+example : digitsValue [1, 5] = 15 ∧ digitsValue [] = 0 ∧ digitsValue [1, 0] ≠ 1 := by decide +kernel
+
+-- The amount shown as `whole.part`.
+def decimalValue (whole part : List Nat) : Rat :=
+  digitsValue whole + digitsValue part / 10 ^ part.length
+
+example : decimalValue [1] [5] = 3 / 2 ∧ decimalValue [5] [] = 5 ∧ decimalValue [0] [5] ≠ 5 := by decide +kernel
+
+-- A whole number as people write it: decimal digits with no spare leading zero.
+def plainWhole (digits : List Nat) : Bool :=
+  decide (digits ≠ [] ∧ (∀ d ∈ digits, d < 10) ∧ (digits.head? = some 0 → digits = [0]))
+
+example : plainWhole [1, 5] = true ∧ plainWhole [0] = true ∧ plainWhole [0, 5] = false := by decide +kernel
+
+private theorem digits_from (digits : List Nat) (n : Nat) :
+    digits.foldl (fun n d => 10 * n + d) n = n * 10 ^ digits.length + digitsValue digits := by
+  induction digits generalizing n with
+  | nil => simp [digitsValue]
+  | cons d ds ih =>
+    simp only [digitsValue, List.foldl_cons, List.length_cons] at ih ⊢
+    rw [ih (10 * n + d), ih (10 * 0 + d), Nat.pow_succ]
+    grind
+
+private theorem digits_append (a b : List Nat) :
+    digitsValue (a ++ b) = digitsValue a * 10 ^ b.length + digitsValue b := by
+  rw [digitsValue, List.foldl_append, digits_from]
+  rfl
+
+-- If the point isn't seen, the amount reads ten times too large for each decimal place shown.
+-- So 5.0 reads as 50. Assumes only the point is lost and every digit is still read.
+theorem lost_point_multiplies (whole part : List Nat) :
+    (digitsValue (whole ++ part) : Rat) = 10 ^ part.length * decimalValue whole part := by
+  have h : (10 : Rat) ^ part.length ≠ 0 := by
+    have : (0 : Rat) < 10 ^ part.length := Rat.pow_pos (by decide)
+    grind
+  rw [digits_append, decimalValue, Rat.natCast_add, Rat.natCast_mul, Rat.natCast_pow, Rat.mul_add,
+    Rat.mul_comm _ (_ / _), Rat.div_mul_cancel h, Rat.mul_comm]
+  rfl
+
+-- Writing the zero in 0.5 pays off: a lost point leaves 05, which is not a normal number.
+-- It works only below 1. A lost point turns 1.5 into 15 with no clue, so notation isn't enough.
+-- Assumes a normally written whole part and at least one decimal digit.
+theorem lost_point_visible_below_one {whole part : List Nat}
+    (written : plainWhole whole = true) (digits : ∀ d ∈ part, d < 10) (some_part : part ≠ []) :
+    plainWhole (whole ++ part) = false ↔ whole = [0] := by
+  cases whole with
+  | nil => simp [plainWhole] at written
+  | cons d ds =>
+    simp only [plainWhole, decide_eq_true_eq, decide_eq_false_iff_not] at written ⊢
+    grind
+
+-- Cutting digits off the end of a whole number leaves another normal number, at most a tenth
+-- of the real one. Nothing looks wrong, so wrap it or mark the overflow. Assumes whole numbers
+-- with no thousands separators: 1,000 cut to 1,00 does look wrong.
+theorem clipped_number_looks_normal {kept lost : List Nat}
+    (written : plainWhole (kept ++ lost) = true) (some_kept : kept ≠ []) (some_lost : lost ≠ []) :
+    plainWhole kept = true ∧ 10 * digitsValue kept ≤ digitsValue (kept ++ lost) := by
+  constructor
+  · cases kept with
+    | nil => exact (some_kept rfl).elim
+    | cons d ds =>
+      simp only [plainWhole, decide_eq_true_eq] at written ⊢
+      refine ⟨by simp, fun x hx => written.2.1 x (List.mem_append_left _ hx), fun zero => ?_⟩
+      have short := written.2.2 (by simpa using zero)
+      simp [some_lost] at short
+  · rw [digits_append]
+    cases lost with
+    | nil => exact (some_lost rfl).elim
+    | cons d ds =>
+      have : 0 < 10 ^ ds.length := Nat.pow_pos (by decide)
+      have := Nat.mul_le_mul_left (digitsValue kept * 10) this
+      simp only [List.length_cons, Nat.pow_succ]
+      grind
+
+/-! ### Limits -/
+
+-- Limits stop every tenfold slip, up or down, exactly when they span less than tenfold.
+theorem tenfold_slips_blocked_iff {lo hi : Rat} (ordered : lo ≤ hi) :
+    (∀ x, lo ≤ x → x ≤ hi → hi < 10 * x ∧ x < 10 * lo) ↔ hi < 10 * lo := by
+  constructor
+  · intro blocked
+    exact (blocked lo Rat.le_refl ordered).1
+  · intro narrow x low high
+    grind
+
+def inLimits (low high value : Rat) : Bool := decide (low ≤ value ∧ value ≤ high)
+
+example : inLimits 1 5 3 = true ∧ inLimits 1 5 5 = true ∧ inLimits 1 5 30 = false := by decide +kernel
+
+-- One in-range flag worked out from the reading alone is right for two people only if their
+-- limits are identical. Otherwise the flag must use each person's own limits.
+-- Assumes each person's minimum doesn't exceed their maximum; it doesn't say the limits are right.
+theorem shared_status_needs_same_limits {low high low' high' : Rat}
+    (ordered : low ≤ high) (ordered' : low' ≤ high') :
+    (∃ status : Rat → Bool, ∀ x,
+      status x = inLimits low high x ∧ status x = inLimits low' high' x) ↔
+      low = low' ∧ high = high' := by
+  constructor
+  · intro ⟨status, h⟩
+    have same x : inLimits low high x = inLimits low' high' x := (h x).1.symm.trans (h x).2
+    have a := same low
+    have b := same high
+    have c := same low'
+    have d := same high'
+    simp only [inLimits, decide_eq_decide] at a b c d
+    grind
+  · intro ⟨hl, hh⟩
+    subst hl hh
+    exact ⟨inLimits low high, fun _ => ⟨rfl, rfl⟩⟩
+
+/-! ### The record being changed -/
+
+-- An opening is (form, subject). A form keeps the subject it was last opened with.
+def openForm (held : Nat → Option Nat) (opening : Nat × Nat) : Nat → Option Nat :=
+  fun form => if form = opening.1 then some opening.2 else held form
+
+example : openForm (fun _ => none) (1, 7) 1 = some 7 ∧ openForm (fun _ => some 7) (1, 7) 1 = some 7 ∧
+    openForm (fun _ => none) (1, 7) 2 = none := by decide +kernel
+
+-- `shared` saves to one app-wide current subject; otherwise each form uses the one it holds.
+def saveTarget (shared : Bool) (openings : List (Nat × Nat)) (form : Nat) : Option Nat :=
+  if shared then openings.getLast?.map (·.2)
+  else openings.foldl openForm (fun _ => none) form
+
+example : saveTarget false [(1, 7), (2, 8)] 1 = some 7 ∧ saveTarget false [] 1 = none ∧
+    saveTarget true [(1, 7), (2, 8)] 1 ≠ some 7 := by decide +kernel
+
+-- If each form saves to its own subject, opening other records in other forms never redirects it.
+-- Assumes the form wasn't reopened for someone else and shows the subject it was opened with.
+theorem form_save_stays_with_subject (before after : List (Nat × Nat)) (form subject : Nat)
+    (untouched : ∀ e ∈ after, e.1 ≠ form) :
+    saveTarget false (before ++ (form, subject) :: after) form = some subject := by
+  have keep : ∀ (es : List (Nat × Nat)) (held : Nat → Option Nat), (∀ e ∈ es, e.1 ≠ form) →
+      es.foldl openForm held form = held form := by
+    intro es
+    induction es with
+    | nil => intros; rfl
+    | cons e es ih =>
+      intro held h
+      rw [List.foldl_cons, ih _ (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+      exact if_neg (h e List.mem_cons_self).symm
+  simp only [saveTarget, Bool.false_eq_true, if_false, List.foldl_append, List.foldl_cons]
+  rw [keep after _ untouched]
+  exact if_pos rfl
+
+-- With one app-wide current subject, opening another record in another form redirects this
+-- form's save there, though this form still holds the right subject. Save from the form instead.
+-- Assumes this form wasn't reopened and the other record was the last one opened.
+theorem shared_save_goes_to_wrong_subject (before after : List (Nat × Nat))
+    (form subject other wrong : Nat) (elsewhere : other ≠ form) (different : wrong ≠ subject)
+    (untouched : ∀ e ∈ after, e.1 ≠ form) :
+    let openings := before ++ (form, subject) :: (after ++ [(other, wrong)])
+    saveTarget false openings form = some subject ∧
+      saveTarget true openings form = some wrong ∧
+      saveTarget true openings form ≠ saveTarget false openings form := by
+  have held := form_save_stays_with_subject before (after ++ [(other, wrong)]) form subject
+    (by
+      intro e he
+      rcases List.mem_append.mp he with h | h
+      · exact untouched e h
+      · rw [List.mem_singleton.mp h]
+        exact elsewhere)
+  have redirected : saveTarget true
+      (before ++ (form, subject) :: (after ++ [(other, wrong)])) form = some wrong := by
+    rw [← List.cons_append, ← List.append_assoc]
+    simp only [saveTarget, if_true, List.getLast?_concat, Option.map_some]
+  exact ⟨held, redirected, by rw [held, redirected]; simpa using different⟩
+
+-- Weights count down to 1 at the last digit, so a ten-digit NHS number uses 10 to 1.
+def weightedSum : List Nat → Nat
+  | [] => 0
+  | d :: ds => (ds.length + 1) * d + weightedSum ds
+
+example : weightedSum [1, 2] = 4 ∧ weightedSum [] = 0 ∧ weightedSum [1, 2] ≠ weightedSum [2, 1] := by decide +kernel
+
+def mod11Valid (digits : List Nat) : Bool := weightedSum digits % 11 == 0
+
+example : mod11Valid [9, 4, 3, 4, 7, 6, 5, 9, 1, 9] = true ∧ mod11Valid [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] = true ∧
+    mod11Valid [9, 4, 3, 4, 7, 6, 5, 9, 9, 1] = false := by decide +kernel
+
+-- At eleven digits the first weight is 11, so a wrong first digit goes unnoticed.
+example : mod11Valid [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] = true := by decide +kernel
+
+private theorem weighted_append (a b : List Nat) :
+    weightedSum (a ++ b) = weightedSum a + b.length * a.sum + weightedSum b := by
+  induction a with
+  | nil => simp [weightedSum]
+  | cons d ds ih =>
+    simp only [List.cons_append, weightedSum, ih, List.length_append, List.sum_cons]
+    grind
+
+private theorem weights_apart : ∀ k : Fin 11, ∀ a b : Fin 10, 0 < k.val →
+    (k.val * a.val) % 11 = (k.val * b.val) % 11 → a = b := by decide +kernel
+
+private theorem weight_separates {k a b r : Nat} (low : 0 < k) (high : k < 11) (ha : a < 10) (hb : b < 10)
+    (va : (k * a + r) % 11 = 0) (vb : (k * b + r) % 11 = 0) : a = b := by
+  simpa using weights_apart ⟨k, high⟩ ⟨a, ha⟩ ⟨b, hb⟩ low (by simp only; omega)
+
+-- Checking the check digit catches any one mistyped digit. It doesn't show that the number
+-- belongs to the right person. Assumes at most ten digits and the rest typed correctly.
+theorem mod11_catches_wrong_digit {before after : List Nat} {right typed : Nat}
+    (size : (before ++ right :: after).length ≤ 10) (hr : right < 10) (ht : typed < 10)
+    (wrong : typed ≠ right) (valid : mod11Valid (before ++ right :: after) = true) :
+    mod11Valid (before ++ typed :: after) = false := by
+  simp only [mod11Valid, beq_iff_eq, beq_eq_false_iff_ne, weighted_append, weightedSum,
+    List.length_cons, List.length_append] at *
+  intro bad
+  exact wrong (weight_separates (k := after.length + 1)
+    (r := weightedSum before + (after.length + 1) * before.sum + weightedSum after)
+    (by omega) (by omega) ht hr (by rw [← bad]; congr 1; omega)
+    (by rw [← valid]; congr 1; omega))
+
+-- It also catches any two different digits swapped, next to each other or not.
+-- Assumes at most ten digits and no other mistake; two separate mistakes can cancel out.
+theorem mod11_catches_swap {before middle after : List Nat} {a b : Nat}
+    (size : (before ++ a :: middle ++ b :: after).length ≤ 10) (ha : a < 10) (hb : b < 10)
+    (different : a ≠ b) (valid : mod11Valid (before ++ a :: middle ++ b :: after) = true) :
+    mod11Valid (before ++ b :: middle ++ a :: after) = false := by
+  simp only [mod11Valid, beq_iff_eq, beq_eq_false_iff_ne, weighted_append, weightedSum,
+    List.length_cons, List.length_append, List.append_assoc, List.cons_append] at *
+  intro bad
+  refine different (weight_separates (k := middle.length + 1)
+    (r := weightedSum before + (middle.length + (after.length + 1) + 1) * before.sum +
+      (after.length + 1) * (a + b) + weightedSum middle + (after.length + 1) * middle.sum +
+      weightedSum after)
+    (by omega) (by omega) ha hb ?_ ?_)
+  · rw [← valid]; congr 1; simp only [Nat.add_mul, Nat.mul_add, Nat.one_mul]; omega
+  · rw [← bad]; congr 1; simp only [Nat.add_mul, Nat.mul_add, Nat.one_mul]; omega
+
+/-! ### Alarms -/
+
+inductive AlarmEvent where
+  | trigger | acknowledge | mute | unmute | leave_page | clear
+  deriving DecidableEq
+
+structure AlarmState where
+  active : Bool := false
+  acknowledged : Bool := true
+  muted : Bool := false
+  deriving DecidableEq
+
+def alarmStep (s : AlarmState) : AlarmEvent → AlarmState
+  | .trigger => { s with active := true, acknowledged := false }
+  | .acknowledge => { s with acknowledged := true }
+  | .mute => { s with muted := true }
+  | .unmute => { s with muted := false }
+  | .leave_page => s
+  | .clear => { s with active := false }
+
+example : (alarmStep {} .trigger).active = true ∧ alarmStep {} .leave_page = {} ∧
+    (alarmStep { active := true } .acknowledge).active ≠ false := by decide +kernel
+
+-- Events carry an alarm ID, so other alarms' events are ignored.
+def runAlarm (id : Nat) (s : AlarmState) (events : List (Nat × AlarmEvent)) : AlarmState :=
+  events.foldl (fun s e => if e.1 = id then alarmStep s e.2 else s) s
+
+example : (runAlarm 1 {} [(1, .trigger), (1, .mute)]).muted = true ∧ runAlarm 1 {} [] = {} ∧
+    (runAlarm 1 {} [(2, .trigger)]).active ≠ true := by decide +kernel
+
+def alarmListed (s : AlarmState) : Bool := s.active || !s.acknowledged
+
+example : alarmListed { active := true, muted := true } = true ∧
+    alarmListed { active := false, acknowledged := false } = true ∧ alarmListed {} = false := by decide +kernel
+
+def alarmSounds (s : AlarmState) : Bool := s.active && !s.acknowledged && !s.muted
+
+example : alarmSounds { active := true, acknowledged := false } = true ∧
+    alarmSounds { active := true, acknowledged := true } = false ∧
+    alarmSounds { active := true, acknowledged := false, muted := true } = false := by decide +kernel
+
+-- Once triggered, an alarm leaves the list only after its problem clears and someone acknowledges
+-- it. Muting, changing page or handling another alarm can't remove it.
+-- Assumes the product follows this list rule and that clear events report the real condition.
+theorem alarm_leaves_only_when_handled (id : Nat) (s : AlarmState)
+    (after : List (Nat × AlarmEvent))
+    (gone : alarmListed (runAlarm id s ((id, .trigger) :: after)) = false) :
+    (id, .clear) ∈ after ∧ (id, .acknowledge) ∈ after := by
+  have track : ∀ (es : List (Nat × AlarmEvent)) (s : AlarmState),
+      ((runAlarm id s es).active = false → s.active = false ∨ (id, .clear) ∈ es) ∧
+      ((runAlarm id s es).acknowledged = true →
+        s.acknowledged = true ∨ (id, .acknowledge) ∈ es) := by
+    intro es
+    induction es with
+    | nil => intro s; exact ⟨Or.inl, Or.inl⟩
+    | cons e es ih =>
+      intro s
+      obtain ⟨k, e⟩ := e
+      by_cases h : k = id
+      · subst h
+        have next := ih (alarmStep s e)
+        simp only [runAlarm, List.foldl_cons, if_true] at next ⊢
+        refine ⟨fun x => (next.1 x).elim (fun off => ?_) fun x => .inr (List.mem_cons_of_mem _ x),
+          fun x => (next.2 x).elim (fun seen => ?_) fun x => .inr (List.mem_cons_of_mem _ x)⟩
+        · cases e with
+          | trigger => exact Bool.noConfusion off
+          | clear => exact .inr List.mem_cons_self
+          | _ => exact .inl off
+        · cases e with
+          | trigger => exact Bool.noConfusion seen
+          | acknowledge => exact .inr List.mem_cons_self
+          | _ => exact .inl seen
+      · have next := ih s
+        simp only [runAlarm, List.foldl_cons, if_neg h] at next ⊢
+        exact ⟨fun x => (next.1 x).imp_right (List.mem_cons_of_mem _),
+          fun x => (next.2 x).imp_right (List.mem_cons_of_mem _)⟩
+  have both := track after (alarmStep s .trigger)
+  have start : runAlarm id s ((id, .trigger) :: after) =
+      runAlarm id (alarmStep s .trigger) after := by simp [runAlarm]
+  rw [start] at gone
+  simp only [alarmListed, Bool.or_eq_false_iff, Bool.not_eq_false'] at gone
+  simpa [alarmStep] using And.intro (both.1 gone.1) (both.2 gone.2)
+
+-- If the screen leaves out the mute setting, a quiet system and a muted one look the same,
+-- yet the next alarm sounds in one and not the other. Always show that alarms are muted.
+-- Assumes the screen is drawn only from the active and acknowledged flags.
+theorem hidden_mute_looks_safe {View : Type} (draw : Bool → Bool → View) (id : Nat) :
+    ∃ quiet muted : List (Nat × AlarmEvent),
+      let a := runAlarm id {} quiet
+      let b := runAlarm id {} muted
+      draw a.active a.acknowledged = draw b.active b.acknowledged ∧
+      alarmSounds (alarmStep a .trigger) = true ∧
+      alarmSounds (alarmStep b .trigger) = false :=
+  ⟨[], [(id, .mute)], by simp [runAlarm, alarmStep, alarmSounds]⟩
+
+-- `later` holds every value since the person last saw `seen`, oldest first.
+def changedSince (seen : Nat) (later : List Nat) : Bool := later.any (· != seen)
+
+example : changedSince 1 [2] = true ∧ changedSince 1 [2, 1] = true ∧ changedSince 1 [1] = false := by decide +kernel
+
+-- Comparing the last-seen value with the current one can't reveal every change: a value that
+-- moved and came back looks untouched. Record changes as they happen: a flag shows that something
+-- changed, a log shows what. Assumes nothing is kept except the two values.
+theorem reversed_change_needs_record :
+    ¬ ∃ detect : Nat → Nat → Bool, ∀ seen later,
+      detect seen (later.getLastD seen) = changedSince seen later := by
+  intro ⟨detect, h⟩
+  have still := h 0 []
+  have reversed := h 0 [1, 0]
+  simp [changedSince] at still reversed
+  rw [still] at reversed
+  cases reversed
+
+/-! ### Alerts and automated advice -/
+
+-- `harm` is how often harm is present, `caught` the share of harms warned about and `false_rate`
+-- the share of harmless cases warned about. Rates outside 0 to 1 are refused, and with no
+-- warnings at all no share is claimed.
+def warningsWorthIt (target harm caught false_rate : Rat) : Bool :=
+  let warned := harm * caught + (1 - harm) * false_rate
+  [harm, caught, false_rate].all (inLimits 0 1) &&
+    decide (0 < warned ∧ target ≤ harm * caught / warned)
+
+example : warningsWorthIt (1/2) (1/10) 1 (1/100) = true ∧
+    warningsWorthIt (1/2) (1/100) (99/100) (1/100) = true ∧ warningsWorthIt (1/10) (1/1000) 1 (1/100) = false ∧
+    warningsWorthIt (1/2) 2 1 (1/100) = false ∧ warningsWorthIt 0 0 1 0 = false := by decide +kernel
+
+-- Tells you how low the false-alarm rate must be before most warnings are right. For rare harms
+-- it must be tiny: a perfect detector with 1% false alarms is right under 10% of the time at
+-- 1 in 1,000. Assumes the three rates describe the people who will actually see the warning.
+theorem warning_share_condition (target harm caught false_rate : Rat) :
+    warningsWorthIt target harm caught false_rate = true ↔
+      (∀ rate ∈ [harm, caught, false_rate], inLimits 0 1 rate = true) ∧
+      0 < harm * caught + (1 - harm) * false_rate ∧
+      target * ((1 - harm) * false_rate) ≤ (1 - target) * (harm * caught) := by
+  simp only [warningsWorthIt, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
+  refine and_congr_right fun _ => ?_
+  refine and_congr_right fun positive => ?_
+  rw [← Rat.not_lt, Rat.div_lt_iff positive, Rat.not_lt]
+  constructor <;> intro h <;> grind
+
+-- `advice` is the share of advice that is right, `kept` the share of right advice followed and
+-- `corrected` the share of wrong advice put right.
+def teamAccuracy (advice kept corrected : Rat) : Rat :=
+  advice * kept + (1 - advice) * corrected
+
+example : teamAccuracy (9/10) 1 (1/2) = 19/20 ∧ teamAccuracy (9/10) 1 0 = 9/10 ∧
+    teamAccuracy (9/10) (1/2) 0 ≠ 9/10 := by decide +kernel
+
+-- A pass mark on overall accuracy proves that people catch some wrong advice only if it is
+-- higher than the system's own accuracy. Otherwise, someone who accepts everything passes.
+-- Even then it proves only that some were caught. Assumes the shares come from the same cases.
+theorem pass_mark_shows_oversight {advice mark : Rat} (low : 0 ≤ advice) :
+    (∀ kept corrected : Rat, 0 ≤ kept → kept ≤ 1 → 0 ≤ corrected → corrected ≤ 1 →
+      mark ≤ teamAccuracy advice kept corrected → 0 < corrected) ↔ advice < mark := by
+  simp only [teamAccuracy]
+  constructor
+  · intro h
+    have := h 1 0 (by decide) (by decide) (by decide) (by decide)
+    grind
+  · intro h kept corrected _ kept_high corrected_low _ passed
+    have cap := Rat.mul_le_mul_of_nonneg_left kept_high low
+    refine Rat.not_le.mp fun none => ?_
+    have zero : corrected = 0 := Rat.le_antisymm none corrected_low
+    subst zero
+    grind
+
+/-! ### Offers and languages -/
+
+theorem hidden_fee_flips_order {a b feeA feeB : Nat} (cheaper : a < b) :
+    b + feeB < a + feeA ↔ (b - a) + feeB < feeA := by omega
+
+theorem same_fee_keeps_order (a b fee : Nat) : a + fee < b + fee ↔ a < b := by omega
+
+theorem one_language_menu {Lang : Type} [DecidableEq Lang] {offered : List Lang}
+    (distinct : offered.Nodup) (written : Lang) :
+    offered.length ≤ (offered.filter fun l => decide (l ≠ written)).length + 1 := by
+  induction offered with
+  | nil => simp
+  | cons l ls ih =>
+    obtain ⟨fresh, rest⟩ := List.nodup_cons.mp distinct
+    by_cases h : l = written
+    · have all : ls.filter (fun l => decide (l ≠ written)) = ls :=
+        List.filter_eq_self.mpr fun x hx => decide_eq_true fun e => fresh (by rw [h, ← e]; exact hx)
+      rw [List.filter_cons_of_neg (by simp [h]), all]
+      exact Nat.le_refl _
+    · rw [List.filter_cons_of_pos (by simp [h])]
+      exact Nat.succ_le_succ (ih rest)
+
+/-! ### Looks and what they tell -/
+
+-- Each row pairs an interned appearance with a yes-or-no fact about that element, such as
+-- whether it works, was paid for, is urgent or leads to this page.
+def looksTellRole (rows : List (Nat × Bool)) : Bool :=
+  rows.all fun a => rows.all fun b => decide (a.1 = b.1 → a.2 = b.2)
+
+-- Someone going by looks alone can sort every element correctly exactly when no two elements
+-- that look the same need different answers. Position and wording may still help; they aren't
+-- in the model.
+theorem looks_tell_role_exact (rows : List (Nat × Bool)) :
+    looksTellRole rows = true ↔ ∃ guess : Nat → Bool, ∀ row ∈ rows, guess row.1 = row.2 := by
+  simp only [looksTellRole, List.all_eq_true, decide_eq_true_eq]
+  constructor
+  · intro same
+    refine ⟨fun look => rows.any fun row => row.1 == look && row.2, fun row member => ?_⟩
+    cases role : row.2 with
+    | true => exact List.any_eq_true.mpr ⟨row, member, by simp [role]⟩
+    | false =>
+      refine Bool.eq_false_iff.mpr fun found => ?_
+      obtain ⟨other, listed, both⟩ := List.any_eq_true.mp found
+      simp only [Bool.and_eq_true, beq_iff_eq] at both
+      have clash := same other listed row member both.1
+      rw [both.2, role] at clash
+      cases clash
+  · rintro ⟨guess, right⟩ a ha b hb look
+    rw [← right a ha, ← right b hb, look]
+
+-- One look shared by p elements of one kind and q of the other costs at least the smaller of p and q
+-- mistakes, whatever rule people follow, because it must treat all of them alike.
+theorem shared_look_cost (rows : List (Nat × Bool)) (guess : Nat → Bool) (look : Nat) :
+    min (rows.count (look, true)) (rows.count (look, false)) ≤
+      rows.countP fun row => row.1 == look && guess row.1 != row.2 := by
+  cases g : guess look with
+  | true =>
+    refine Nat.le_trans (Nat.min_le_right _ _) (List.countP_mono_left fun row _ h => ?_)
+    have : row = (look, false) := by simpa using h
+    simp [this, g]
+  | false =>
+    refine Nat.le_trans (Nat.min_le_left _ _) (List.countP_mono_left fun row _ h => ?_)
+    have : row = (look, true) := by simpa using h
+    simp [this, g]
+
+example : looksTellRole [(0, true), (1, false), (0, true)] = true ∧
+    looksTellRole [(0, true), (0, false)] = false := by decide +kernel
+
+/-! ### Seeing facts together -/
+
+-- Blocks are (top, bottom) in page coordinates. Compare every pair, in one direction only.
+def seenTogether (view : Rat) (blocks : List (Rat × Rat)) : Bool :=
+  blocks.all fun a => blocks.all fun b => decide (b.2 - a.1 ≤ view)
+
+private theorem first_top (blocks : List (Rat × Rat)) (some : blocks ≠ []) :
+    ∃ m ∈ blocks, ∀ b ∈ blocks, m.1 ≤ b.1 := by
+  induction blocks with
+  | nil => exact absurd rfl some
+  | cons a rest ih =>
+    by_cases alone : rest = []
+    · exact ⟨a, List.mem_cons_self, fun b hb => by simp [alone] at hb; rw [hb]; exact Rat.le_refl⟩
+    · obtain ⟨m, member, least⟩ := ih alone
+      rcases Rat.le_total (a := a.1) (b := m.1) with h | h
+      · refine ⟨a, List.mem_cons_self, fun b hb => ?_⟩
+        rcases List.mem_cons.mp hb with rfl | later
+        · exact Rat.le_refl
+        · exact Rat.le_trans h (least b later)
+      · refine ⟨m, List.mem_cons_of_mem _ member, fun b hb => ?_⟩
+        rcases List.mem_cons.mp hb with rfl | later
+        · exact h
+        · exact least b later
+
+-- If every pair fits the view, one scroll position shows them all whole. Sticky bars
+-- take their height off the view first.
+theorem seen_together_exact {page view : Rat} {blocks : List (Rat × Rat)} (some : blocks ≠ [])
+    (room : view ≤ page) (inside : ∀ b ∈ blocks, 0 ≤ b.1 ∧ b.2 ≤ page) :
+    seenTogether view blocks = true ↔ ∃ scroll : Rat, 0 ≤ scroll ∧ scroll + view ≤ page ∧
+      ∀ b ∈ blocks, scroll ≤ b.1 ∧ b.2 ≤ scroll + view := by
+  simp only [seenTogether, List.all_eq_true, decide_eq_true_eq]
+  constructor
+  · intro pairs
+    obtain ⟨m, member, least⟩ := first_top blocks some
+    have top := (inside m member).1
+    refine ⟨min m.1 (page - view), by grind, by grind, fun b hb => ?_⟩
+    have := pairs m member b hb
+    have := least b hb
+    have := (inside b hb).2
+    grind
+  · rintro ⟨scroll, _, _, whole⟩ a ha b hb
+    have := (whole a ha).1
+    have := (whole b hb).2
+    grind
+
+-- Put a result in the same place in each full-height section and no screen, however tall,
+-- shows two of them whole. At different heights in their sections, neighbours can still fit.
+theorem full_height_sections_apart {view top height : Rat} (tall : 0 < height) (screen : 0 < view)
+    {i j : Nat} (later : i < j) :
+    seenTogether view [((i : Rat) * view + top, (i : Rat) * view + top + height),
+      ((j : Rat) * view + top, (j : Rat) * view + top + height)] = false := by
+  refine Bool.eq_false_iff.mpr fun fits => ?_
+  simp only [seenTogether, List.all_eq_true, decide_eq_true_eq] at fits
+  have far := fits _ List.mem_cons_self _ (List.mem_cons_of_mem _ List.mem_cons_self)
+  have next : ((i + 1 : Nat) : Rat) ≤ (j : Rat) := Rat.natCast_le_natCast.mpr later
+  have := Rat.mul_le_mul_of_nonneg_right next (Rat.le_of_lt screen)
+  rw [Rat.natCast_add] at this
+  grind
+
+example : seenTogether 800 [(600, 800), (800, 1000)] = true := by decide +kernel
+-- On an 800 px screen a 40 px heading that scrolls away stays with 23 rows of 32 px, not 24.
+example : seenTogether 800 [(0, 40), (40 + 22 * 32, 40 + 23 * 32)] = true ∧
+    seenTogether 800 [(0, 40), (40 + 23 * 32, 40 + 24 * 32)] = false := by decide +kernel
+
+/-! ### What the edge of the view shows -/
+
+def continuesBelow (room : Nat) (items : List Item) : Bool := decide (room < items.length)
+
+example : continuesBelow 3 [1, 2, 3, 4] = true ∧ continuesBelow 3 [1, 2, 3] = false ∧
+    continuesBelow 3 ([] : List Nat) = false := by decide +kernel
+
+-- No cue worked out from the visible rows alone can say whether more follow. Use the total.
+-- Assumes a clipped list shows whole rows and nothing else; a half-cut row is extra information.
+theorem visible_rows_cannot_show_more (room : Nat) (item : Item) :
+    ¬ ∃ cue : List Item → Bool, ∀ items, cue (items.take room) = continuesBelow room items := by
+  intro ⟨cue, h⟩
+  have ends := h (List.replicate room item)
+  have goes_on := h (List.replicate (room + 1) item)
+  simp [continuesBelow, List.take_replicate] at ends goes_on
+  rw [ends] at goes_on
+  cases goes_on
+
+-- The bottom edge of the first view cuts a block: part of it shows and part doesn't.
+def cutsBlock (view : Rat) (block : Rat × Rat) : Bool := decide (block.1 < view ∧ view < block.2)
+
+-- End the first section a strip short of the screen, then leave a gap before the next block.
+-- The bottom edge of the first view cuts that block on every screen or on none: the height of
+-- the screen doesn't matter. A full-height section leaves no strip. Whether people notice the
+-- cut block stays to be observed.
+theorem strip_shows_more_exact (view strip gap height : Rat) :
+    cutsBlock view (view - strip + gap, view - strip + gap + height) = true ↔
+      gap < strip ∧ strip < gap + height := by
+  simp only [cutsBlock, decide_eq_true_eq]
+  constructor <;> rintro ⟨_, _⟩ <;> constructor <;> grind
+
+example : cutsBlock 800 (800 - 64 + 40, 800 - 64 + 40 + 300) = true ∧
+    cutsBlock 800 (800 - 40 + 40, 800 - 40 + 40 + 300) = false ∧
+    cutsBlock 800 (800 + 40, 800 + 40 + 300) = false := by decide +kernel
+
+-- Items repeat every `item + gap` px. The edge shows a cut item only part of the way across one.
+def cutItem (item gap width : Nat) : Bool :=
+  decide (0 < width % (item + gap) ∧ width % (item + gap) < item)
+
+private theorem uncut_from_start (m gap : Nat) :
+    (List.range (m + 1 + gap)).countP (fun k => decide (k = 0 ∨ m + 1 ≤ k)) = gap + 1 := by
+  induction gap with
+  | zero =>
+    simp only [Nat.add_zero, List.range_succ_eq_map, List.countP_cons, List.countP_map]
+    have none : (List.range m).countP ((fun k => decide (k = 0 ∨ m + 1 ≤ k)) ∘ Nat.succ) = 0 := by
+      rw [List.countP_eq_zero]
+      intro a ha
+      have := List.mem_range.mp ha
+      simp; omega
+    rw [none]; simp
+  | succ g ih =>
+    rw [← Nat.add_assoc, List.range_succ, List.countP_append, ih]
+    simp
+
+-- In whole pixels, exactly `gap + 1` of any `item + gap` widths in a row cut no item,
+-- so one screenshot can't show that the edge always gives a cue.
+theorem uncut_widths_exact {item : Nat} (gap start : Nat) (size : 0 < item) :
+    ((List.range (item + gap)).countP fun k => !cutItem item gap (start + k)) = gap + 1 := by
+  induction start with
+  | zero =>
+    obtain ⟨m, rfl⟩ : ∃ m, item = m + 1 := ⟨item - 1, by omega⟩
+    rw [← uncut_from_start m gap]
+    refine List.countP_congr fun k hk => ?_
+    have := List.mem_range.mp hk
+    simp only [cutItem, Nat.zero_add, Nat.mod_eq_of_lt this, Bool.not_eq_true', decide_eq_false_iff_not,
+      decide_eq_true_eq]
+    omega
+  | succ s ih =>
+    have left := congrArg (List.countP fun k => !cutItem item gap (s + k)) (List.range_succ (n := item + gap))
+    have right := congrArg (List.countP fun k => !cutItem item gap (s + k)) (List.range_succ_eq_map (n := item + gap))
+    simp only [Nat.succ_eq_add_one, List.countP_append, List.countP_nil, List.countP_cons, List.countP_map] at left right
+    have same : cutItem item gap (s + (item + gap)) = cutItem item gap (s + 0) := by
+      simp [cutItem, Nat.add_mod_right]
+    rw [same] at left
+    have moved : (List.range (item + gap)).countP (fun k => !cutItem item gap (s + 1 + k)) =
+        (List.range (item + gap)).countP ((fun k => !cutItem item gap (s + k)) ∘ Nat.succ) := by
+      refine List.countP_congr fun k _ => ?_
+      simp only [Function.comp, Nat.succ_eq_add_one, Nat.add_assoc, Nat.add_comm 1 k]
+    rw [moved]
+    omega
+
+example : (List.range 168).countP (fun k => !cutItem 160 8 (1000 + k)) = 9 := by decide +kernel
+
+/-! ### Menus, controls and words -/
+
+-- Item widths include the gap before each one. The menu button stays while any link is hidden.
+def menuFits (room button : Rat) (shown hidden : List Rat) : Bool :=
+  decide (shown.sum + (if hidden = [] then 0 else button) ≤ room)
+
+-- Two checks: the next link beside the button, then all the links without it.
+def hidesOnlyOverflow (room button : Rat) (shown : List Rat) : List Rat → Bool
+  | [] => menuFits room button shown []
+  | next :: rest => menuFits room button shown (next :: rest) &&
+      !menuFits room button (shown ++ [next]) rest && !menuFits room button (shown ++ next :: rest) []
+
+private theorem sum_nonneg {widths : List Rat} (pos : ∀ w ∈ widths, 0 ≤ w) : 0 ≤ widths.sum := by
+  induction widths with
+  | nil => exact Rat.le_refl
+  | cons w rest ih =>
+    have := pos w List.mem_cons_self
+    have := ih fun v hv => pos v (List.mem_cons_of_mem _ hv)
+    rw [List.sum_cons]; grind
+
+-- Those two checks show that a menu had to hide what it hides: no longer run of links fits,
+-- with the button if some stay hidden or without it if none do.
+theorem hides_only_overflow_exact {room button : Rat} {shown hidden : List Rat}
+    (widths : ∀ w ∈ hidden, 0 ≤ w) :
+    hidesOnlyOverflow room button shown hidden = true ↔ menuFits room button shown hidden = true ∧
+      ∀ more rest : List Rat, more ≠ [] → more ++ rest = hidden →
+        menuFits room button (shown ++ more) rest = false := by
+  cases hidden with
+  | nil =>
+    simp only [hidesOnlyOverflow]
+    exact ⟨fun h => ⟨h, fun _ _ some eq => absurd (List.append_eq_nil_iff.mp eq).1 some⟩, fun h => h.1⟩
+  | cons next tail =>
+    simp only [hidesOnlyOverflow, Bool.and_eq_true, Bool.not_eq_true', and_assoc]
+    refine and_congr_right fun _ => ⟨?_, fun all =>
+      ⟨all [next] tail (by simp) rfl, all (next :: tail) [] (by simp) (by simp)⟩⟩
+    rintro ⟨one, every⟩ more rest some eq
+    cases more with
+    | nil => exact absurd rfl some
+    | cons a as =>
+      simp only [List.cons_append, List.cons.injEq] at eq
+      obtain ⟨rfl, rfl⟩ := eq
+      have := sum_nonneg fun x hx => widths x (List.mem_cons_of_mem _ (List.mem_append_left _ hx))
+      by_cases last : rest = []
+      · subst last; simpa using every
+      · have still : as ++ rest ≠ [] := by simp [last]
+        simp only [menuFits, still, last, if_false, decide_eq_false_iff_not, List.sum_append,
+          List.sum_cons, List.sum_nil] at one ⊢
+        grind
+
+-- 500 px, eight 100 px links, a 44 px button: four links and the button are the most that fits.
+example : hidesOnlyOverflow 500 44 [100, 100, 100, 100] [100, 100, 100, 100] = true ∧
+    hidesOnlyOverflow 500 44 [100, 100, 100] [100, 100, 100, 100, 100] = false ∧
+    hidesOnlyOverflow 1100 44 [] [90, 120, 80, 100] = false := by decide +kernel
+
+-- Targets pair an ID with a position along the shared axis. If no two are level, at most
+-- one order of controls matches them.
+theorem matching_order_unique {targets first second : List (Nat × Rat)}
+    (apart : (targets.map Prod.snd).Nodup) (p : first.Perm targets) (q : second.Perm targets)
+    (one : first.Pairwise fun a b => a.2 ≤ b.2) (two : second.Pairwise fun a b => a.2 ≤ b.2) :
+    first = second := by
+  have alone : ∀ a ∈ targets, ∀ b ∈ targets, a.2 = b.2 → a = b := by
+    clear p q one two
+    induction targets with
+    | nil => simp
+    | cons t ts ih =>
+      simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at apart
+      intro a ha b hb same
+      cases List.mem_cons.mp ha with
+      | inl top =>
+        cases List.mem_cons.mp hb with
+        | inl top' => rw [top, top']
+        | inr hb => exact absurd (by rw [← top]; exact same.symm) (apart.1 b hb)
+      | inr ha =>
+        cases List.mem_cons.mp hb with
+        | inl top => exact absurd (by rw [← top]; exact same) (apart.1 a ha)
+        | inr hb => exact ih apart.2 a ha b hb same
+  exact (p.trans q.symm).eq_of_pairwise
+    (fun a b ha hb h k => alone a (p.mem_iff.mp ha) b (q.mem_iff.mp hb) (Rat.le_antisymm h k)) one two
+
+-- Two level targets fit either way round.
+theorem level_targets_ambiguous (a b : Nat × Rat) (level : a.2 = b.2) :
+    [a, b].Pairwise (fun x y => x.2 ≤ y.2) ∧ [b, a].Pairwise (fun x y => x.2 ≤ y.2) := by
+  simp [level]
+
+private theorem joined_length (gap first : List Char) (rest : List (List Char)) :
+    (List.intercalate gap (first :: rest)).length =
+      (first :: rest).flatten.length + rest.length * gap.length := by
+  induction rest generalizing first with
+  | nil => simp [List.intercalate]
+  | cons next more ih =>
+    have step : List.intercalate gap (first :: next :: more) =
+        first ++ (gap ++ List.intercalate gap (next :: more)) := by
+      simp [List.intercalate, List.intersperse]
+    rw [step, List.length_append, List.length_append, ih next]
+    simp only [List.flatten_cons, List.length_append, List.length_cons, Nat.add_mul, Nat.one_mul]
+    omega
+
+private theorem joined_without_gap (pieces : List (List Char)) :
+    List.intercalate [] pieces = pieces.flatten := by
+  induction pieces with
+  | nil => rfl
+  | cons first rest ih =>
+    cases rest with
+    | nil => simp [List.intercalate]
+    | cons next more =>
+      simp only [List.intercalate] at ih ⊢
+      simp [List.intersperse, ih]
+
+-- A word split into pieces reads back whole exactly when the browser puts nothing between
+-- them or there is only one. Some browsers put a space between boxes, so check the name.
+theorem split_word_exact (gap : List Char) (pieces : List (List Char)) :
+    List.intercalate gap pieces = pieces.flatten ↔ gap = [] ∨ pieces.length ≤ 1 := by
+  constructor
+  · intro same
+    cases pieces with
+    | nil => simp
+    | cons first rest =>
+      have long := joined_length gap first rest
+      rw [same] at long
+      rcases Nat.mul_eq_zero.mp (show rest.length * gap.length = 0 by omega) with none | none
+      · simp [none]
+      · exact .inl (List.length_eq_zero_iff.mp none)
+  · rintro (rfl | one)
+    · exact joined_without_gap pieces
+    · match pieces, one with
+      | [], _ | [_], _ => simp [List.intercalate]
+
+example : let letters := ["M".toList, "E".toList, "N".toList, "U".toList]
+    List.intercalate [' '] letters = "M E N U".toList ∧ List.intercalate [] letters = "MENU".toList := by
+  decide +kernel
+
+/-! ### Charts -/
+
+-- Height at which an axis with the given scale and offset draws a value.
+def axisMark (scale offset value : Rat) : Rat := scale * value + offset
+
+example : axisMark 2 1 20 = 41 ∧ axisMark 2 1 0 = 1 ∧ axisMark 2 1 20 ≠ 40 := by decide +kernel
+
+def linesMeet (left right : Rat × Rat) (a b : Rat) : Bool :=
+  decide (axisMark left.1 left.2 a = axisMark right.1 right.2 b)
+
+example : linesMeet (1, 0) (2, 0) 40 20 = true ∧ linesMeet (1, 0) (2, 1) 40 20 = false ∧
+    linesMeet (1, 0) (0, 0) 0 20 = true := by decide +kernel
+
+-- Starting both axes at zero does not stop the designer choosing where two lines
+-- meet: some right-hand scale makes them meet at any chosen time. Assumes both
+-- values are positive at that time.
+theorem zero_axes_meet_anywhere {Time : Type} (a b : Time → Rat) (t : Time) {left : Rat}
+    (scale : 0 < left) (ha : 0 < a t) (hb : 0 < b t) :
+    ∃ right, 0 < right ∧ linesMeet (left, 0) (right, 0) (a t) (b t) = true := by
+  refine ⟨left * a t / b t, ?_, ?_⟩
+  · rw [Rat.div_def]
+    exact Rat.mul_pos (Rat.mul_pos scale ha) (Rat.inv_pos.mpr hb)
+  · simp only [linesMeet, axisMark, decide_eq_true_eq]
+    rw [Rat.div_mul_cancel (Rat.ne_of_lt hb).symm]
+
+-- Each step pairs elapsed time with drawn width; one positive scale must fit all.
+def timeScaled (scale : Rat) (steps : List (Rat × Rat)) : Bool :=
+  decide (0 < scale) && steps.all fun s => decide (0 < s.1 ∧ s.2 = scale * s.1)
+
+example : timeScaled 10 [(1, 10), (7, 70)] = true ∧ timeScaled 10 [] = true ∧
+    timeScaled 10 [(1, 10), (7, 10)] = false := by decide +kernel
+
+-- When width follows elapsed time, a steeper drawn segment is always a faster real
+-- change. Assumes straight segments and one linear value axis.
+theorem time_scaled_slopes {scale : Rat} {steps : List (Rat × Rat)} {p q : Rat × Rat}
+    (ok : timeScaled scale steps = true) (hp : p ∈ steps) (hq : q ∈ steps) (rise other : Rat) :
+    rise / p.2 < other / q.2 ↔ rise / p.1 < other / q.1 := by
+  simp only [timeScaled, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+  obtain ⟨hs, all⟩ := ok
+  obtain ⟨p0, pw⟩ := all p hp
+  obtain ⟨q0, qw⟩ := all q hq
+  have shrink (r e : Rat) : r / (scale * e) = scale⁻¹ * (r / e) := by
+    simp only [Rat.div_def, Rat.inv_mul_rev]; grind
+  rw [pw, qw, shrink, shrink]
+  exact Rat.mul_lt_mul_left (Rat.inv_pos.mpr hs)
+
+def steadyRise (values : List Rat) : Bool := decide (values.Pairwise (· ≤ ·))
+
+def steadyFall (values : List Rat) : Bool := decide (values.Pairwise (· ≥ ·))
+
+example : steadyRise [1, 2, 5] = true ∧ steadyRise [2, 2] = true ∧ steadyRise [2, 1, 5] = false ∧
+    steadyFall [5, 2, 1] = true ∧ steadyFall [2, 2] = true ∧ steadyFall [2, 5, 1] = false := by decide +kernel
+
+-- The same categories can always be ordered into a steady rise or a steady fall. If
+-- two values differ, neither picture is flat, so the trend came from the ordering.
+-- Assumes the categories have no order of their own.
+theorem category_trend_from_order {Item : Type} (value : Item → Rat) (items : List Item) :
+    ∃ up down : List Item, up.Perm items ∧ down.Perm items ∧
+      steadyRise (up.map value) = true ∧ steadyFall (down.map value) = true ∧
+      ((∃ x ∈ items, ∃ y ∈ items, value x < value y) →
+        steadyFall (up.map value) = false ∧ steadyRise (down.map value) = false) := by
+  have sorted := List.pairwise_mergeSort (le := fun x y => decide (value x ≤ value y))
+    (by intro a b c h1 h2; simp only [decide_eq_true_eq] at *; exact Rat.le_trans h1 h2)
+    (by intro a b; simp only [Bool.or_eq_true, decide_eq_true_eq]; exact Rat.le_total) items
+  have perm := List.mergeSort_perm items (fun x y => decide (value x ≤ value y))
+  generalize items.mergeSort (fun x y => decide (value x ≤ value y)) = up at sorted perm
+  have rise : up.Pairwise (fun x y => value x ≤ value y) := sorted.imp (by simp)
+  -- A list that both rises and falls holds one value throughout.
+  have flat : ∀ l : List Item, l.Pairwise (fun x y => value x ≤ value y) →
+      l.Pairwise (fun x y => value y ≤ value x) →
+      ∀ x ∈ l, ∀ y ∈ l, value x = value y := by
+    intro l
+    induction l with
+    | nil => intro _ _ x hx; cases hx
+    | cons a l ih =>
+      intro h1 h2 x hx y hy
+      rw [List.pairwise_cons] at h1 h2
+      have head : ∀ z ∈ l, value a = value z := fun z hz => Rat.le_antisymm (h1.1 z hz) (h2.1 z hz)
+      rcases List.mem_cons.mp hx with ex | hx <;> rcases List.mem_cons.mp hy with ey | hy
+      · rw [ex, ey]
+      · rw [ex]; exact head y hy
+      · rw [ey]; exact (head x hx).symm
+      · exact ih h1.2 h2.2 x hx y hy
+  refine ⟨up, up.reverse, perm, up.reverse_perm.trans perm, ?_, ?_, ?_⟩
+  · simpa only [steadyRise, decide_eq_true_eq, List.pairwise_map] using rise
+  · simpa only [steadyFall, decide_eq_true_eq, List.pairwise_map, List.pairwise_reverse] using rise
+  · rintro ⟨x, hx, y, hy, differ⟩
+    have no : ¬ up.Pairwise (fun x y => value y ≤ value x) := fun fall => by
+      have := flat up rise fall x (perm.mem_iff.mpr hx) y (perm.mem_iff.mpr hy)
+      grind
+    constructor
+    · simpa only [steadyFall, decide_eq_false_iff_not, List.pairwise_map] using no
+    · simpa only [steadyRise, decide_eq_false_iff_not, List.pairwise_map,
+        List.pairwise_reverse] using no
+
+end DesignVerify
+
 namespace DesignVerify
 
 open Lean
@@ -2262,7 +3852,8 @@ private def proofDependencies (decls : PHashMap Name ConstantInfo) (indexed : Na
 private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Command.CommandElabM Unit := do
   let decls := (← getEnv).checked.get.constants.map₂
   for name in [`DesignVerify.must_pass, `DesignVerify.mandatory_pass, `DesignVerify.missing_blocks,
-      `DesignVerify.style_change_only, `DesignVerify.brief_blockers, `DesignVerify.should_pass,
+      `DesignVerify.style_change_only, `DesignVerify.look_change_only,
+      `DesignVerify.brief_blockers, `DesignVerify.should_pass,
       `DesignVerify.share_excess, `DesignVerify.contrast_product, `DesignVerify.grid_quarters,
       `DesignVerify.undo_exact, `DesignVerify.universal_active, `DesignVerify.share_bounds, `DesignVerify.share_empty,
       `DesignVerify.equal_spacing_optimal, `DesignVerify.contrast_black_or_white,

@@ -68,13 +68,13 @@ class LayoutMetricTests(unittest.TestCase):
                       peers=[dict(id="cards", items=["a", "b"])])
         self.assertEqual(measure.gap(first, next_card), 0)
         self.assertEqual(metrics(layout)[0]["intersections"], 0)
-        inside, outside, contact = formal_cases.layout_cases(layout)
+        inside, outside, contact = formal_cases._examples(formal_cases.layout_observations(layout))
         self.assertIn("= true", inside)
         self.assertIn("= false", outside)
         self.assertIn("= false", contact)
         next_card["x"] = 38.39999999999999
         self.assertEqual(metrics(layout)[0]["intersections"], 1)
-        self.assertIn("= true", list(formal_cases.layout_cases(layout))[-1])
+        self.assertIn("= true", list(formal_cases._examples(formal_cases.layout_observations(layout)))[-1])
 
     def test_fractional_alignment_does_not_turn_containment_into_collision(self):
         card = dict(id="card", x=0, y=0, w=38.4, h=16)
@@ -130,6 +130,85 @@ class LayoutMetricTests(unittest.TestCase):
         self.assertIn("Measure [space-alignment-axes]: 'column-a': left spread 0 CSS px", text)
         self.assertIn("Measure [space-no-overlap]: 'cards': 0/15", text)
         self.assertIn("Measure [state-target-size]: 0/6 interactive boxes", text)
+
+
+class LabelAlignmentTests(unittest.TestCase):
+    def setUp(self):
+        self.button = dict(id="compare", x=10, y=20, w=120, h=40, text_px=16, interactive=True,
+                           foreground="#000000", background=["#ffffff"])
+        self.label = dict(x=14, y=32, w=45, h=16)
+
+    def test_only_explicit_labels_are_measured_even_without_pointer_input(self):
+        items = [self.button, dict(self.button, id="start", label_bounds=self.label)]
+        rows = []
+        self.assertEqual(measure.inspect_items(dict(items=items), None, label_metrics=rows), [])
+        row, = rows
+        self.assertEqual((row["item"], row["offset_px"], row["status"]), ("start", 0, "within"))
+        self.assertEqual((row["top_gap_px"], row["bottom_gap_px"]), (12, 12))
+        self.assertTrue(row["contained"])  # Flush towards one side, not horizontally centred.
+
+    def test_compact_and_tall_controls_share_the_same_font_relative_limit(self):
+        for height in (24, 80):
+            for offset in (2, -2, 2.125, -2.125):
+                with self.subTest(height=height, offset=offset):
+                    y = self.button["y"] + (height - self.label["h"]) / 2 - offset
+                    item = dict(self.button, h=height, label_bounds=dict(self.label, y=y))
+                    issues = measure.inspect_items(dict(items=[item]), 24)
+                    if abs(offset) == 2:
+                        self.assertEqual(issues, [])
+                    else:
+                        row, = issues
+                        self.assertEqual((row["offset_px"], row["tolerance_px"]), (offset, 2))
+                        self.assertIn("too high" if offset > 0 else "too low", row["actual"])
+
+    def test_scaled_offset_and_threshold_do_not_depend_on_screen_origin(self):
+        for scale in (1, 1.25, 1.5, 2):
+            label = dict(x=100, y=200 + 9.5 * scale, w=35 * scale, h=16 * scale)
+            item = dict(x=100, y=200, w=90 * scale, h=40 * scale, label_bounds=label, text_px=20 * scale)
+            row = measure.label_alignment(item)
+            self.assertEqual((row["offset_px"], row["tolerance_px"], row["status"]),
+                             (2.5 * scale, 2.5 * scale, "within"))
+            del item["text_px"]
+            row = measure.label_alignment(item)
+            self.assertEqual((row["tolerance_px"], row["status"]), (2 * scale, "review"))
+        small = dict(self.button, text_px=6, label_bounds=dict(self.label, y=36, h=6))
+        self.assertEqual(measure.inspect_items(dict(items=[small]), None), [])
+
+    def test_overflow_is_independent_of_centre_even_at_decimal_edges(self):
+        item = dict(self.button, x=12.8, w=25.6, label_bounds=dict(self.label, x=12.8, w=25.6))
+        self.assertEqual(measure.inspect_items(dict(items=[item]), None), [])
+        for change in (dict(x=12.799999999999999), dict(w=25.600000000000005),
+                       dict(y=19.5, h=41), dict(y=20, h=40.5)):
+            with self.subTest(change=change):
+                bad = dict(item, label_bounds=item["label_bounds"] | change)
+                finding, = measure.inspect_items(dict(items=[bad]), None)
+                self.assertFalse(finding["contained"])
+                self.assertLessEqual(abs(finding["offset_px"]), finding["tolerance_px"])
+                self.assertIn("outside", finding["actual"])
+
+    def test_invalid_or_unrepresentable_observations_are_not_centred(self):
+        invalid = [None, [], {}, self.label | {"unit": "px"}, dict(self.label, w=0), dict(self.label, h=-1),
+                   dict(self.label, x=True), dict(self.label, y="32"), dict(self.label, h=float("inf")),
+                   dict(self.label, x=float("nan")), dict(self.label, y=1e308, h=1e308)]
+        for bounds in invalid:
+            with self.subTest(bounds=bounds), self.assertRaisesRegex(ValueError, "label_bounds"):
+                measure.validate_layout({"items": [dict(self.button, label_bounds=bounds)]})
+        for item in (dict(x=1e308, w=1e308), dict(y=-1e308, label_bounds=dict(self.label, y=1e308)),
+                     dict(y=0, h=4e-323, label_bounds=dict(self.label, y=0, h=4.4e-323))):
+            with self.subTest(item=item), self.assertRaisesRegex(ValueError, "finite|too small"):
+                measure.validate_layout(dict(items=[dict(self.button, label_bounds=self.label) | item]))
+
+    def test_parity_distinguishes_overflow_and_signed_offset_from_optical_judgement(self):
+        for y, offset, within in ((30, "2", "true"), (34.125, "(-17 / 8)", "false")):
+            item = dict(self.button, label_bounds=dict(self.label, x=9, y=y))
+            inside, centre, band = formal_cases._examples(formal_cases.layout_observations(dict(items=[item])))
+            self.assertIn("insideBox", inside)
+            self.assertIn("= false", inside)
+            self.assertIn(f"= {offset} :=", centre)
+            self.assertIn(f"= {within} :=", band)
+        tiny = dict(self.button, x=1e-60, label_bounds=dict(self.label, x=1e-60))
+        with self.assertRaisesRegex(ValueError, "128-bit rational"):
+            list(formal_cases._examples(formal_cases.layout_observations(dict(items=[tiny]))))
 
 
 class AblationTests(unittest.TestCase):
@@ -218,7 +297,3 @@ class AblationTests(unittest.TestCase):
             for row in invalid:
                 with self.subTest(arm=arm, row=row), self.assertRaisesRegex(ValueError, f"ablation.{arm}"):
                     ablation(self.spec | {arm: dict(rows, find=row)})
-
-
-if __name__ == "__main__":
-    unittest.main()

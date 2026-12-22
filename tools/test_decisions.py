@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-from decisions import context_from, load_decisions, select
+from decisions import context_from, load_decisions, load_looks, select
 
 
 EDITOR = dict(platform="desktop", product="node-editor", density="high", input=["mouse", "keyboard"],
@@ -12,7 +12,7 @@ EDITOR = dict(platform="desktop", product="node-editor", density="high", input=[
 
 
 def family(name, priority="task", **changes):
-    return dict(id=name, priority=priority, intent="Know what will change.",
+    return dict(id=name, priority=priority, intent="Know what will change.", symptom=f"I can’t use {name}.",
                 remedy="Show a preview next to the action.", rules=[name]) | changes
 
 
@@ -41,6 +41,22 @@ class DecisionLoadingTests(unittest.TestCase):
         ):
             with self.subTest(records=records), self.assertRaisesRegex(ValueError, error):
                 self.load(records)
+
+    def test_symptoms_are_short_sentences_that_tell_goals_apart(self):
+        longest = "x" * 69 + "."
+        self.assertEqual(self.load([family("preview", symptom=longest), family("undo")])[0]["symptom"], longest)
+        missing = family("preview")
+        del missing["symptom"]
+        for record, error in (
+            (missing, "preview.symptom.*nonempty"),
+            (family("preview", symptom=" "), "preview.symptom.*nonempty"),
+            (family("preview", symptom=False), "preview.symptom.*nonempty"),
+            (family("preview", symptom="x" + longest), "preview.symptom.*70"),
+            (family("preview", symptom="It failed"), "preview.symptom.*full stop"),
+            (family("preview", symptom=family("undo")["symptom"]), "duplicate symptom.*preview and undo"),
+        ):
+            with self.subTest(record=record), self.assertRaisesRegex(ValueError, error):
+                self.load([record, family("undo")])
 
     def test_invalid_mapping_cannot_silently_change_scope_or_remedy(self):
         with self.assertRaisesRegex(ValueError, "duplicate mapping key"):
@@ -79,6 +95,73 @@ class DecisionLoadingTests(unittest.TestCase):
         for feature in ("style:editorial", "editorial", "platform:mobile", "mobile"):
             with self.subTest(feature=feature), self.assertRaisesRegex(ValueError, "features"):
                 context_from({"context": dict(EDITOR, style="utility", features=[feature])}, decisions)
+
+
+class LookTests(unittest.TestCase):
+    rules = {name: {} for name in ("focus", "contrast", "backdrop", "solid", "one-hue", "first-paint")}
+    decisions = [family("general", rules=["focus", "contrast"]), family("clear", when="look:glass", rules=["solid", "backdrop"]),
+                 family("hue", when="look:monochrome", rules=["one-hue"]), family("night", when="look:dark", rules=["first-paint"])]
+    glass, monochrome, dark = looks = [
+        dict(id=name, name=name.title(), means="One plain sentence.", evidence=["study"], claim=claim, watch=["contrast"],
+             beware="What the test can miss.") for name, claim in (
+            ("glass", "backdrop"), ("monochrome", "one-hue"), ("dark", "first-paint"))]
+    dark["set_by"] = "theme:dark"
+
+    def load(self, looks=None, decisions=None):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "decisions.yaml"
+            path.write_text(yaml.safe_dump(decisions or self.decisions), encoding="utf-8")
+            path.with_name("looks.yaml").write_text(yaml.safe_dump(looks or self.looks), encoding="utf-8")
+            loaded = load_decisions(path, self.rules)
+            return loaded, load_looks(path.with_name("looks.yaml"), loaded, {"study": {}})
+
+    def test_a_brief_gets_the_rules_of_the_looks_it_claims_and_no_others(self):
+        decisions, _ = self.load()
+        for changes, active in (
+            (dict(theme="light"), set()), (dict(theme="light", look=[]), set()), (dict(theme="light", look=["glass"]), {"clear"}),
+            (dict(theme="light", look=["monochrome", "glass"]), {"clear", "hue"}), ({}, {"night"}),
+            (dict(look=["glass"], goal="A soft monochrome page."), {"clear", "night"}),
+        ):
+            with self.subTest(context=changes):
+                statuses = {d["id"]: d["status"] for d in
+                            select(context_from({"context": EDITOR | changes}, decisions), decisions)}
+                self.assertEqual({name for name, status in statuses.items() if status == "active"}, active | {"general"})
+                self.assertNotIn("conditional", statuses.values())
+
+    def test_a_brief_cannot_misname_repeat_or_smuggle_in_a_look(self):
+        decisions, _ = self.load()
+        for changes, error in (
+            (dict(look="glass"), "context.look.*list"), (dict(look=None), "context.look.*list"),
+            (dict(look=["glass", "glass"]), "context.look.*duplicate"), (dict(look=["Glass"]), "context.look.*Glass"),
+            (dict(look=["flat"]), "context.look.*flat"), (dict(look=[["glass"]]), "context.look"),
+            (dict(look=["dark"]), "context.look.*theme: dark"), (dict(theme="light", look=["dark"]), "context.look.*theme: dark"),
+            (dict(features=["glass"]), "context.features"), (dict(features=["look:glass"]), "context.features"),
+        ):
+            with self.subTest(context=changes), self.assertRaisesRegex(ValueError, error):
+                context_from({"context": EDITOR | changes}, decisions)
+
+    def test_each_look_lists_its_other_rules_once_the_decisions_name_them(self):
+        _, looks = self.load()
+        self.assertEqual([(look["id"], look["rules"], look["set_by"]) for look in looks],
+                         [("glass", ["solid"], None), ("monochrome", [], None), ("dark", [], "theme:dark")])
+
+    def test_an_incomplete_or_contradictory_look_is_rejected(self):
+        for changes, error in (
+            (dict(id="Glass"), "lowercase"), (dict(id='glass"'), "lowercase"), (dict(id="monochrome"), "duplicate look"),
+            (dict(id="frosted"), "look:glass|when"), (dict(rules=["solid"]), "unknown field.*rules"),
+            (dict(means=" "), "glass.means"), (dict(beware=None), "glass.beware"),
+            (dict(claim="contrast"), "glass.claim"), (dict(claim="one-hue"), "glass.claim"), (dict(claim=None), "glass.claim"),
+            (dict(watch=[]), "glass.watch"), (dict(watch=["solid"]), "glass.watch.*solid"), (dict(watch="contrast"), "glass.watch"),
+            (dict(watch=["contrast", "contrast"]), "glass.watch.*duplicate"), (dict(watch=["typo"]), "glass.watch.*typo"),
+            (dict(evidence=[]), "glass.evidence"), (dict(evidence=["rumour"]), "glass.evidence.*rumour"),
+            (dict(set_by="theme:blue"), "glass.set_by"), (dict(set_by="style:utility"), "glass.set_by"),
+            (dict(set_by=True), "glass.set_by"),
+        ):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, error):
+                self.load([self.glass | changes, self.monochrome, self.dark])
+        with self.assertRaisesRegex(ValueError, "monochrome.claim"):  # a record that no decision uses
+            self.load(decisions=[self.decisions[0] | dict(rules=["focus", "contrast", "one-hue"]),
+                                 self.decisions[1], self.decisions[3]])
 
 
 class SelectionTests(unittest.TestCase):

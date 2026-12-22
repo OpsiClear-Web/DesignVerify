@@ -131,7 +131,7 @@
         <span class="ui-label" style="font-size:12px;line-height:1.333333">Voice</span>
         <b style="font-size:16px;line-height:1.5">Soft lead</b>
       </div>
-      <span class="ui-sub">Text · 200%</span>
+      <span class="ui-sub" style="margin-top:var(--sm)">Text · 200%</span>
       <div class="ui-panel ui-stack">
         <span class="ui-label" style="font-size:24px;line-height:1.333333">Voice</span>
         <b style="font-size:32px;line-height:1.5">Soft lead</b>
@@ -145,7 +145,7 @@
         <span class="ui-label" style="font-size:12px;line-height:1.333333">Voice</span>
         <b style="font-size:16px;line-height:1.5">Soft lead</b>
       </div>
-      <span class="ui-sub">Text · 200%</span>
+      <span class="ui-sub" style="margin-top:var(--sm)">Text · 200%</span>
       <div class="ui-panel ui-stack" style="height:68px;grid-auto-rows:max-content;overflow:hidden">
         <span class="ui-label" style="font-size:24px;line-height:1.333333">Voice</span>
         <b style="font-size:32px;line-height:1.5">Soft lead</b>
@@ -346,12 +346,12 @@
         <div class="ui-row"><b class="ui-rec">Rec · 01:42</b><span class="ui-label">Medium</span></div>
         <div class="ui-line" style="gap:8px"><span class="ui-action">Stop</span><u>Add marker</u><u>Input ›</u></div>
       </div>
-      <div class="ui-box ui-stack" style="width:80%">
+      <div class="ui-box ui-stack" style="width:9rem">
         <div class="ui-row"><b class="ui-rec">Rec · 01:42</b><span class="ui-label">Narrow</span></div>
         <div class="ui-line"><span class="ui-action">Stop</span><u>Tools ›</u></div>
       </div>
     </div>
-  why: "Input details collapse first, then markers join them under Tools. Stop stays one press away."
+  why: "Input details collapse first. Add marker joins them under Tools only once it no longer fits. Stop stays one press away."
   avoid: |-
     <div class="sample ui">
       <div class="ui-box ui-stack">
@@ -364,7 +364,7 @@
         <span>Input 2 · Vocals</span>
         <div class="ui-line"><span class="ui-tag">Add marker</span><span class="ui-tag">More ›</span></div>
       </div>
-      <div class="ui-box ui-stack" style="width:80%">
+      <div class="ui-box ui-stack" style="width:9rem">
         <div class="ui-row"><b class="ui-bad">Rec · 01:42</b><span class="ui-label">Narrow</span></div>
         <span>Input 2 · Vocals</span><span class="ui-tag">Add marker</span>
       </div>

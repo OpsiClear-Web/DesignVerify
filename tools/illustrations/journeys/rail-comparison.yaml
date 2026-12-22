@@ -8,7 +8,7 @@ steps:
         <div class="ui-stack"><b>Arrive by 12:00</b><span class="ui-sub">Total for 2 · Seats included</span></div>
         <div class="ui-list">
           <div class="ui-stack"><div class="ui-row"><b>08:30 → 11:10</b><span>¥28,000</span></div><span class="ui-good">50 min early</span></div>
-          <div class="ui-stack"><div class="ui-row"><b>08:52 → 11:50</b><span>¥26,400</span></div><span class="ui-good">10 min early</span></div>
+          <div class="ui-stack"><div class="ui-row"><b>08:52 → 11:50</b><span>¥26,400</span></div><span class="ui-good">10&nbsp;min early</span></div>
           <div class="ui-stack"><div class="ui-row"><b>09:00 → 12:05</b><span>¥25,200</span></div><span class="ui-bad">5 min too late</span></div>
         </div>
         <span class="ui-secondary">Compare 2 that fit</span>
@@ -28,7 +28,7 @@ steps:
           <div style="background:var(--well)"><div style="height:12px;width:88%;background:var(--blue)"></div></div>
           <div class="ui-row ui-sub"><span>¥0</span><span>¥30,000</span></div>
         </div>
-        <div class="ui-panel ui-stack"><b>Save ¥1,600 on the 08:52</b><span>Arrive 40 min later, still 10 min early.</span></div>
+        <div class="ui-panel ui-stack"><b>Save ¥1,600 on the 08:52</b><span>Arrive 40&nbsp;min later, still 10&nbsp;min early.</span></div>
         <span class="ui-action">Review 08:52</span>
       </div>
     why: "Both bars start at zero and use the same yen scale. The exact totals show what the extra 40 minutes in Kyoto would cost."
@@ -37,7 +37,7 @@ steps:
     sample: |-
       <div class="sample ui">
         <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
-        <div class="ui-stack"><b class="ui-title">08:52 → 11:50</b><span>10 min before 12:00</span><u>Change train</u></div>
+        <div class="ui-stack"><b class="ui-title">08:52 → 11:50</b><span>10&nbsp;min before 12:00</span><u>Change train</u></div>
         <div class="ui-panel ui-stack">
           <div class="ui-row"><span>2 adult fares</span><span>¥25,400</span></div>
           <div class="ui-row"><span>2 reserved seats</span><span>¥1,000</span></div>
