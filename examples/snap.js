@@ -59,7 +59,9 @@
     if (!enabled.matches || event.defaultPrevented || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     const now = performance.now();
     const gap = now - last;
-    const travel = Math.abs(event.deltaY);
+    // Some browsers count wheel travel in lines or pages.
+    const unit = [1, 16, innerHeight][event.deltaMode];
+    const travel = Math.abs(event.deltaY) * unit;
     // Mouse notches repeat at one size. Trackpad momentum shrinks, until a new swipe makes it grow.
     const notch = travel === size && event.wheelDeltaY % 120 === 0;
     const swipe = travel > Math.max(30, 2 * size);
