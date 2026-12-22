@@ -74,19 +74,28 @@ def reading(page, grey, ratio, verdict):
 
 def artwork(page):
     reveal, motion = page.locator('#art-reveal'), page.locator('#art-motion')
+    expect(reveal).to_have_role('slider')
+    expect(reveal).to_have_accessible_name('Reveal the solid monogram')
+    expect(motion).to_have_role('button')
+    layout(page, '#art-reveal, #art-motion', stacked=True)
     # Reduced motion starts still. Compare the middle of the illustration,
     # away from the handle at either end, rather than pinning a golden image.
     expect(motion).to_have_accessible_name('Play animation')
     reveal.press('Home')
-    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% wireframe'))
-    centre = page.locator('#art-ink').evaluate("""ink => {
-        const {x, y, width, height} = ink.getBoundingClientRect();
+    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% construction'))
+    centre = page.locator('#art').evaluate("""art => {
+        const {x, y, width, height} = art.getBoundingClientRect();
         return {x: x + width / 3, y: y + height / 3, width: width / 3, height: height / 3};
     }""")
-    first = page.screenshot(clip=centre)
+    construction = page.screenshot(clip=centre)
     reveal.press('End')
-    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% ink'))
-    assert page.screenshot(clip=centre) != first, 'Revealing the ink did not change the artwork'
+    expect(reveal).to_have_attribute('aria-valuetext', re.compile('100% solid'))
+    assert page.screenshot(clip=centre) != construction, 'Revealing the solid monogram did not change the artwork'
+
+    page.emulate_media(reduced_motion='no-preference')
+    expect(motion).to_have_accessible_name('Pause animation')
+    page.emulate_media(reduced_motion='reduce')
+    expect(motion).to_have_accessible_name('Play animation')
     motion.press('Enter')
     expect(motion).to_have_accessible_name('Pause animation')
     motion.press('Space')
@@ -96,9 +105,18 @@ def artwork(page):
 def introduction(page, *, interactive):
     page.goto(HOME)
     navigation(page, 'DesignVerify', 'page')
+    expect(page.get_by_role('heading', name='DesignVerify', exact=True, level=1)).to_be_visible()
+    rebuild_link = page.get_by_role('link', name='Rebuild a design', exact=True)
+    expect(rebuild_link).to_have_attribute('href', 'examples/rebuild.html')
+    art = page.locator('#art')
+    expect(art).to_be_visible()
+    expect(art).to_have_accessible_name(re.compile(r'\S'))
     if interactive:
         artwork(page)
-    enter(page, 'a[href="#chart-check"]')
+    else:
+        expect(art.locator('svg:visible').first).to_be_visible()
+        expect(art.locator('input:visible, button:visible')).to_have_count(0)
+    page.get_by_role('link', name='Check a chart', exact=True).press('Enter')
     expect(page).to_have_url(HOME + '#chart-check')
     expect(page.locator('#chart-check h2')).to_be_in_viewport()
     layout(page, '#chart-check h2, #contrast', stacked=False)
