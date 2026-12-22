@@ -73,42 +73,29 @@ def reading(page, grey, ratio, verdict):
 
 
 def artwork(page):
-    point = page.locator('input[type="range"]#art-reveal')
-    motion = page.locator('#art-motion')
-    expect(point).to_have_role('slider')
-    expect(point).to_have_accessible_name('Move the meeting point')
-    expect(motion).to_have_role('button')
-    expect(motion).to_have_accessible_name('Play animation')
+    """The page runs with reduced motion: the drawing has no controls and stays still."""
+    art = page.locator('#art')
+    strands = """() => [...document.querySelectorAll('#art path')].map(path => path.getAttribute('d')).join()"""
+    expect(art.locator('button, input, a')).to_have_count(0)
     fits(page)
-    a, b = point.bounding_box(), motion.bounding_box()
-    assert (a['x'] + a['width'] <= b['x'] or b['x'] + b['width'] <= a['x'] or
-            a['y'] + a['height'] <= b['y'] or b['y'] + b['height'] <= a['y']), (a, b)
+    page.evaluate('scrollTo(0, 0)')
+    rest = page.evaluate(strands)
+    box = art.bounding_box()
+    page.mouse.move(box['x'] + box['width'] * .3, box['y'] + box['height'] / 2)
+    page.mouse.move(box['x'] + box['width'] * .5, box['y'] + box['height'] / 2)
+    assert page.evaluate(strands) == rest, 'The drawing moved with reduced motion'
+    page.mouse.move(0, 0)
 
-    # Reduced motion keeps the drawing still. Sample between the two handle
-    # positions and mask the controls so moving the slider alone cannot pass.
-    centre = page.locator('#art').evaluate("""art => {
-        const {x, y, width, height} = art.getBoundingClientRect();
-        return {x: x + width * .35, y, width: width * .2, height};
-    }""")
-
-    def drawing(key, value):
-        point.press(key)
-        expect(point).to_have_value(value)
-        expect(point).to_have_attribute('aria-valuetext', f'{value}% from the left')
-        return page.screenshot(clip=centre, mask=[point, motion])
-
-    left = drawing('Home', '25')
-    right = drawing('End', '65')
-    assert left != right, 'Moving the meeting point did not reshape the drawing'
-
+    # Without a pause control, motion that starts by itself has to end within five seconds.
     page.emulate_media(reduced_motion='no-preference')
-    expect(motion).to_have_accessible_name('Pause animation')
+    page.wait_for_function(f'rest => ({strands})() !== rest', arg=rest)
+    page.wait_for_function(f'rest => ({strands})() === rest', arg=rest, timeout=5000)
+    page.mouse.move(box['x'] + box['width'] * .3, box['y'] + box['height'] / 2)
+    page.mouse.move(box['x'] + box['width'] * .5, box['y'] + box['height'] / 2)
+    page.wait_for_function(f'rest => ({strands})() !== rest', arg=rest)
     page.emulate_media(reduced_motion='reduce')
-    expect(motion).to_have_accessible_name('Play animation')
-    motion.press('Enter')
-    expect(motion).to_have_accessible_name('Pause animation')
-    motion.press('Space')
-    expect(motion).to_have_accessible_name('Play animation')
+    page.wait_for_function(f'rest => ({strands})() === rest', arg=rest)
+    page.mouse.move(0, 0)
 
 
 def introduction(page, *, interactive):
@@ -128,7 +115,6 @@ def introduction(page, *, interactive):
             page.set_viewport_size(viewport)
             fits(page)
             expect(art.locator('svg:visible').first).to_be_in_viewport()
-            expect(art.locator('input:visible, button:visible')).to_have_count(0)
     page.get_by_role('link', name='Check a chart', exact=True).press('Enter')
     expect(page).to_have_url(HOME + '#chart-check')
     expect(page.locator('#chart-check h2')).to_be_in_viewport()

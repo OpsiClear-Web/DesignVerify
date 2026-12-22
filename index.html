@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DesignVerify · A field guide to interface design</title>
+  <title>DesignVerify · Formalized design rules for critical applications</title>
   <meta name="description" content="Rebuild a design from its structure or check the contrast of a patient record number. Learn how DesignVerify catches measurable errors without choosing a style for you.">
   <style>
     *, *::before, *::after { box-sizing: border-box; }
@@ -253,86 +253,69 @@
                 <stop offset="1" stop-color="#afbabb" stop-opacity=".18"/>
               </linearGradient>
             </defs>
-            <g class="art-fold">
-              <g id="art-down">
-                <path d="M0 300C105 119 190 100 297 130S456 158 500 122"/>
-                <path d="M0 300C102 124 187 104 296 128S457 156 499 121"/>
-                <path d="M0 300C99 130 184 109 295 126S458 154 498 120"/>
-                <path d="M0 300C96 137 181 115 294 124S459 151 497 119"/>
-                <path d="M0 300C93 145 179 122 293 122S459 148 496 118"/>
-                <path d="M0 300C90 154 177 130 292 121S459 145 495 117"/>
-                <path d="M0 300C87 164 175 138 291 120S458 141 494 116"/>
-                <path d="M0 300C84 174 173 147 290 120S457 137 493 115"/>
-                <path d="M0 300C81 185 172 156 289 120S456 133 492 114"/>
-                <path d="M0 300C78 196 171 165 288 121S455 129 491 114"/>
-                <path d="M0 300C76 207 170 174 287 123S453 125 490 114"/>
-                <path d="M0 300C74 218 170 183 286 125S451 121 489 114"/>
-                <path d="M0 300C72 229 170 192 286 128S449 117 489 114"/>
-                <path d="M0 300C71 239 171 201 286 131S447 113 490 114"/>
-                <path d="M0 300C70 249 172 210 286 135S445 109 491 114"/>
-                <path d="M0 300C70 258 173 219 287 139S443 105 492 114"/>
-                <path d="M0 300C70 267 175 227 288 143S441 101 493 115"/>
-                <path d="M0 300C71 275 177 235 289 147S439 97 494 116"/>
-                <path d="M0 300C72 282 179 242 290 151S437 94 495 117"/>
-                <path d="M0 300C74 288 181 248 291 155S435 91 496 118"/>
-                <path d="M0 300C76 293 184 254 292 159S433 88 497 119"/>
-                <path d="M0 300C79 297 187 259 294 162S431 86 498 120"/>
-                <path d="M0 300C82 300 190 263 295 164S429 84 499 121"/>
-                <path d="M0 300C86 301 193 266 297 166S427 83 500 122"/>
-              </g>
+            <g id="art-down">
+              <path d="M0 300C105 119 190 100 297 130S456 158 500 122"/>
+              <path d="M0 300C102 124 187 104 296 128S457 156 499 121"/>
+              <path d="M0 300C99 130 184 109 295 126S458 154 498 120"/>
+              <path d="M0 300C96 137 181 115 294 124S459 151 497 119"/>
+              <path d="M0 300C93 145 179 122 293 122S459 148 496 118"/>
+              <path d="M0 300C90 154 177 130 292 121S459 145 495 117"/>
+              <path d="M0 300C87 164 175 138 291 120S458 141 494 116"/>
+              <path d="M0 300C84 174 173 147 290 120S457 137 493 115"/>
+              <path d="M0 300C81 185 172 156 289 120S456 133 492 114"/>
+              <path d="M0 300C78 196 171 165 288 121S455 129 491 114"/>
+              <path d="M0 300C76 207 170 174 287 123S453 125 490 114"/>
+              <path d="M0 300C74 218 170 183 286 125S451 121 489 114"/>
+              <path d="M0 300C72 229 170 192 286 128S449 117 489 114"/>
+              <path d="M0 300C71 239 171 201 286 131S447 113 490 114"/>
+              <path d="M0 300C70 249 172 210 286 135S445 109 491 114"/>
+              <path d="M0 300C70 258 173 219 287 139S443 105 492 114"/>
+              <path d="M0 300C70 267 175 227 288 143S441 101 493 115"/>
+              <path d="M0 300C71 275 177 235 289 147S439 97 494 116"/>
+              <path d="M0 300C72 282 179 242 290 151S437 94 495 117"/>
+              <path d="M0 300C74 288 181 248 291 155S435 91 496 118"/>
+              <path d="M0 300C76 293 184 254 292 159S433 88 497 119"/>
+              <path d="M0 300C79 297 187 259 294 162S431 86 498 120"/>
+              <path d="M0 300C82 300 190 263 295 164S429 84 499 121"/>
+              <path d="M0 300C86 301 193 266 297 166S427 83 500 122"/>
             </g>
             <use class="art-wake" href="#art-down"/>
           </svg>
           <svg class="art-silk" viewBox="0 0 700 300" preserveAspectRatio="none" aria-hidden="true">
-            <g class="art-fold">
-              <g id="art-up">
-                <path d="M0 300C62 97 200 47 350 82S580 157 700 30"/>
-                <path d="M0 300C64 103 199 50 351 79S582 153 699 31"/>
-                <path d="M0 300C66 110 198 54 352 76S584 148 698 32"/>
-                <path d="M0 300C69 118 197 59 353 73S586 142 697 33"/>
-                <path d="M0 300C72 127 197 65 354 70S587 135 696 34"/>
-                <path d="M0 300C76 137 197 72 355 68S588 127 695 35"/>
-                <path d="M0 300C80 148 197 80 356 66S588 119 694 36"/>
-                <path d="M0 300C85 160 198 88 357 65S588 110 693 37"/>
-                <path d="M0 300C90 173 199 97 358 64S587 101 692 38"/>
-                <path d="M0 300C96 186 200 106 359 64S586 92 691 39"/>
-                <path d="M0 300C102 199 202 115 360 65S584 83 690 39"/>
-                <path d="M0 300C108 212 204 124 361 67S582 74 689 39"/>
-                <path d="M0 300C115 225 207 133 361 70S580 65 689 39"/>
-                <path d="M0 300C122 238 210 142 361 73S577 57 690 39"/>
-                <path d="M0 300C129 251 213 151 361 77S574 49 691 39"/>
-                <path d="M0 300C136 263 216 159 360 81S571 41 692 38"/>
-                <path d="M0 300C143 275 219 167 359 86S568 34 693 37"/>
-                <path d="M0 300C150 286 223 175 358 91S565 27 694 36"/>
-                <path d="M0 300C157 296 227 182 357 96S562 21 695 35"/>
-                <path d="M0 300C163 305 231 188 356 101S559 16 696 34"/>
-                <path d="M0 300C169 313 235 194 355 106S556 12 697 33"/>
-                <path d="M0 300C174 320 239 199 354 110S553 9 698 32"/>
-                <path d="M0 300C178 325 243 203 352 114S551 7 699 31"/>
-                <path d="M0 300C182 328 246 205 350 117S549 5 700 30"/>
-              </g>
+            <g id="art-up">
+              <path d="M0 300C62 97 200 47 350 82S580 157 700 30"/>
+              <path d="M0 300C64 103 199 50 351 79S582 153 699 31"/>
+              <path d="M0 300C66 110 198 54 352 76S584 148 698 32"/>
+              <path d="M0 300C69 118 197 59 353 73S586 142 697 33"/>
+              <path d="M0 300C72 127 197 65 354 70S587 135 696 34"/>
+              <path d="M0 300C76 137 197 72 355 68S588 127 695 35"/>
+              <path d="M0 300C80 148 197 80 356 66S588 119 694 36"/>
+              <path d="M0 300C85 160 198 88 357 65S588 110 693 37"/>
+              <path d="M0 300C90 173 199 97 358 64S587 101 692 38"/>
+              <path d="M0 300C96 186 200 106 359 64S586 92 691 39"/>
+              <path d="M0 300C102 199 202 115 360 65S584 83 690 39"/>
+              <path d="M0 300C108 212 204 124 361 67S582 74 689 39"/>
+              <path d="M0 300C115 225 207 133 361 70S580 65 689 39"/>
+              <path d="M0 300C122 238 210 142 361 73S577 57 690 39"/>
+              <path d="M0 300C129 251 213 151 361 77S574 49 691 39"/>
+              <path d="M0 300C136 263 216 159 360 81S571 41 692 38"/>
+              <path d="M0 300C143 275 219 167 359 86S568 34 693 37"/>
+              <path d="M0 300C150 286 223 175 358 91S565 27 694 36"/>
+              <path d="M0 300C157 296 227 182 357 96S562 21 695 35"/>
+              <path d="M0 300C163 305 231 188 356 101S559 16 696 34"/>
+              <path d="M0 300C169 313 235 194 355 106S556 12 697 33"/>
+              <path d="M0 300C174 320 239 199 354 110S553 9 698 32"/>
+              <path d="M0 300C178 325 243 203 352 114S551 7 699 31"/>
+              <path d="M0 300C182 328 246 205 350 117S549 5 700 30"/>
             </g>
             <use class="art-wake" href="#art-up"/>
           </svg>
-          <input type="range" id="art-reveal" min="25" max="65" value="42" step="1" hidden
-                 aria-label="Move the meeting point" aria-describedby="art-instructions">
-          <svg class="art-pivot" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M11 12 7 16 11 20M21 12 25 16 21 20" stroke="currentColor" stroke-width="1.6" fill="none"/>
-            <circle cx="16" cy="16" r="2" fill="currentColor"/>
-          </svg>
-          <button id="art-motion" type="button" hidden>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path class="art-play" d="M5 2 18 10 5 18Z"/>
-              <path class="art-pause" d="M4 3H8V17H4ZM12 3H16V17H12Z"/>
-            </svg>
-          </button>
         </div>
-        <figcaption id="art-instructions" hidden>Drag the point left or right, or use the arrow keys to reshape the curves.</figcaption>
       </figure>
 
       <div class="manifesto">
         <div>
-          <p class="landing-kicker">A field guide to interface design</p>
+          <p class="landing-kicker">Formalized design rules for critical applications</p>
           <h1 id="wordmark">DesignVerify</h1>
         </div>
         <div>
@@ -412,43 +395,45 @@
       </figure>
     </section>
 
-    <section class="method" aria-labelledby="verification">
-      <div>
-        <h2 id="verification">How the check works</h2>
-        <figure aria-label="Contrast check for ordinary text">
-          <p><strong>Observe.</strong> Find the text colour and the background behind the digits.</p>
-          <ul class="tree" role="list">
-            <li><strong>Missing a colour? Unknown.</strong> Inspect the actual row rather than assuming it’s white.</li>
-            <li>
-              <p><strong>Both known? Measure.</strong> <span id="threshold">Compare the contrast ratio with the minimum before rounding.</span></p>
-              <ul class="tree" role="list">
-                <li><strong>Below 4.5:1? Fix and retry.</strong> On white, <code>#777777</code> gives 4.48:1. Darken it one step.</li>
-                <li><strong>At least 4.5:1? Pass.</strong> <code>#767676</code> reaches 4.54:1 on white.</li>
-              </ul>
-            </li>
-          </ul>
-          <figcaption><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">WCAG 2.2 · 1.4.3 Contrast (Minimum)</a></figcaption>
-        </figure>
-      </div>
-      <div>
-        <h2>Why learn the rule?</h2>
-        <p>A shared grey can pass on white and fail on a shaded row. Recheck the colour pair in every state, including focus.</p>
-        <p>Lean proves that on any one solid background, either black or white text meets 4.5:1. That proof can’t tell you whether someone will pick the right chart.</p>
-        <p>In the example, open <strong>How to verify</strong> for the test and its sources. Then try the demo. Does the wrong chart block saving? Does only D-1042 get the note?</p>
-        <a class="action" href="views/examples.html#ehr-color-contrast">Read the contrast rule</a>
-      </div>
-    </section>
+    <div class="closing">
+      <section class="method" aria-labelledby="verification">
+        <div>
+          <h2 id="verification">How the check works</h2>
+          <figure aria-label="Contrast check for ordinary text">
+            <p><strong>Observe.</strong> Find the text colour and the background behind the digits.</p>
+            <ul class="tree" role="list">
+              <li><strong>Missing a colour? Unknown.</strong> Inspect the actual row rather than assuming it’s white.</li>
+              <li>
+                <p><strong>Both known? Measure.</strong> <span id="threshold">Compare the contrast ratio with the minimum before rounding.</span></p>
+                <ul class="tree" role="list">
+                  <li><strong>Below 4.5:1? Fix and retry.</strong> On white, <code>#777777</code> gives 4.48:1. Darken it one step.</li>
+                  <li><strong>At least 4.5:1? Pass.</strong> <code>#767676</code> reaches 4.54:1 on white.</li>
+                </ul>
+              </li>
+            </ul>
+            <figcaption><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">WCAG 2.2 · 1.4.3 Contrast (Minimum)</a></figcaption>
+          </figure>
+        </div>
+        <div>
+          <h2>Why learn the rule?</h2>
+          <p>A shared grey can pass on white and fail on a shaded row. Recheck the colour pair in every state, including focus.</p>
+          <p>Lean proves that on any one solid background, either black or white text meets 4.5:1. That proof can’t tell you whether someone will pick the right chart.</p>
+          <p>In the example, open <strong>How to verify</strong> for the test and its sources. Then try the demo. Does the wrong chart block saving? Does only D-1042 get the note?</p>
+          <a class="action" href="views/examples.html#ehr-color-contrast">Read the contrast rule</a>
+        </div>
+      </section>
 
-    <nav class="issues" aria-labelledby="explore">
-      <h2 id="explore">Checking something else?</h2>
-      <div>
-        <a href="views/examples.html#ehr-state-target-size">Why do I tap the wrong button?</a>
-        <a href="views/examples.html#ehr-state-focus-visible">Why can’t I see keyboard focus?</a>
-        <a href="views/examples.html#shop-state-duplicate-submission">Could a retry charge me twice?</a>
-        <span class="interactive" hidden><a href="views/examples.html?find=rules">Search all rules</a></span>
-        <noscript><a href="views/rules.html">Browse all topics</a></noscript>
-      </div>
-    </nav>
+      <nav class="issues" aria-labelledby="explore">
+        <h2 id="explore">Checking something else?</h2>
+        <div>
+          <a href="views/examples.html#ehr-state-target-size">Why do I tap the wrong button?</a>
+          <a href="views/examples.html#ehr-state-focus-visible">Why can’t I see keyboard focus?</a>
+          <a href="views/examples.html#shop-state-duplicate-submission">Could a retry charge me twice?</a>
+          <span class="interactive" hidden><a href="views/examples.html?find=rules">Search all rules</a></span>
+          <noscript><a href="views/rules.html">Browse all topics</a></noscript>
+        </div>
+      </nav>
+    </div>
   </main>
   <script>
     const contrast = document.getElementById('contrast');

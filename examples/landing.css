@@ -6,11 +6,10 @@
 #art {
   --height: clamp(245px, 52svh, 600px);
   --point: 42%;
-  --motion: paused;
   height: var(--height);
   background: var(--site-paper);
 }
-/* The grid seam and the handle share a single coordinate on the baseline. */
+/* The grid seam is where both fans meet. */
 .art-sheet {
   position: relative;
   display: grid;
@@ -30,82 +29,16 @@
 }
 .art-silk:first-child { transform: scaleX(-1); }
 .art-silk path { vector-effect: non-scaling-stroke; }
-.art-fold, .art-wake { transform-origin: 0 100%; }
 .art-wake {
+  transform-origin: 0 100%;
   transform: scale(.93, .9) skewY(1.5deg);
   opacity: .46;
 }
-#art.running { --motion: running; }
-.art-fold { animation: unfurl 7s ease-in-out -3.5s infinite alternate var(--motion); }
-.art-silk:first-child .art-fold { animation-direction: alternate-reverse; }
-@keyframes unfurl {
-  from { transform: scaleY(.955) skewY(.8deg); }
-  to { transform: scaleY(1.03) skewY(-.6deg); }
+/* Hold the finished drawing back while the script loads. If it never does, show it anyway. */
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  #art:not(.ready) .art-silk { animation: art-fallback 0s 1s backwards; }
 }
-
-/* A half-thumb at each end gives the native range exactly 25–65% of the sheet. */
-#art-reveal {
-  position: absolute;
-  left: calc(25% - 22px);
-  bottom: -22px;
-  width: calc(40% + 44px);
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  appearance: none;
-  cursor: ew-resize;
-  touch-action: pan-y pinch-zoom;
-}
-#art-reveal::-webkit-slider-thumb { appearance: none; width: 44px; height: 44px; }
-#art-reveal::-moz-range-thumb { width: 44px; height: 44px; border: none; }
-.art-pivot, #art-motion {
-  position: absolute;
-  top: 100%;
-  border-radius: 50%;
-  color: var(--site-accent);
-  background: var(--site-paper);
-}
-.art-pivot {
-  left: var(--point);
-  transform: translate(-50%, -50%);
-  width: 36px;
-  height: 36px;
-  border: 1px solid currentColor;
-  pointer-events: none;
-}
-#art-reveal[hidden] + .art-pivot { display: none; }
-#art-motion {
-  right: 0;
-  transform: translateY(-50%);
-  width: 44px;
-  height: 44px;
-  padding: 5px;
-  border: 0;
-  cursor: pointer;
-}
-#art-motion svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 8px;
-  border: 1px solid #afbabb;
-  border-radius: 50%;
-  fill: currentColor;
-}
-#art.playing .art-play, #art:not(.playing) .art-pause { display: none; }
-#art-reveal:focus-visible + .art-pivot, #art-motion:focus-visible {
-  outline: 3px solid var(--site-accent);
-  outline-offset: 3px;
-}
-@media (hover: hover) and (forced-colors: none) {
-  #art-motion:hover svg, #art-reveal:hover + .art-pivot {
-    background: var(--site-accent);
-    border-color: var(--site-accent);
-    color: var(--site-paper);
-  }
-}
+@keyframes art-fallback { from { visibility: hidden; } }
 @media (max-width: 600px) {
   #art { --height: clamp(215px, 30svh, 255px); }
   .art-silk { stroke-width: .85px; }
@@ -114,17 +47,9 @@
 @media (forced-colors: active) {
   #art { forced-color-adjust: none; background: Canvas; }
   .art-silk { stroke: CanvasText; }
-  #art-motion, #art-motion svg, .art-pivot {
-    color: ButtonText;
-    border-color: ButtonText;
-    background: ButtonFace;
-  }
-  #art-reveal:focus-visible + .art-pivot, #art-motion:focus-visible { outline-color: Highlight; }
 }
 @media print {
   #art { --height: 30vw; break-inside: avoid; print-color-adjust: exact; }
-  .art-fold { animation: none; }
-  #art-motion, #art-reveal, .art-pivot { display: none; }
 }
 
 .manifesto {
@@ -195,8 +120,14 @@
 }
 
 @media screen and (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
-  :root { scroll-snap-type: y proximity; }
-  .landing, #chart-check, .method { scroll-snap-align: start; }
+  /* Each stop fills the window. A stop that grows taller still scrolls freely inside. */
+  :root { scroll-snap-type: y mandatory; }
+  .landing, #chart-check, .closing { scroll-snap-align: start; scroll-snap-stop: always; }
+  #chart-check, .closing { min-height: 100svh; }
+  .closing { display: grid; grid-template: 1fr auto / minmax(0, 1fr); }
+  .closing .method { align-content: center; }
+  /* A link to the number should settle on the screen that holds it, not the next one. */
+  #sample { scroll-margin-top: 50svh; }
   .landing {
     /* Include the shared bar in the first stop, even with larger link text. */
     --bar-height: max(72px, 2.75rem + 24px);
