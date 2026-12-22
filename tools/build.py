@@ -177,8 +177,9 @@ def validate(rules, elements, principles, evidence, checks, profile, *, proof_li
         if (threshold is not None or "threshold_basis" in m) and not text(m.get("threshold_basis")):
             errors.append(f"{pid}: a threshold needs a threshold_basis")
     errors.extend(validate_models(rules, proof_lines=proof_lines))
+    titles = {}
     for rid, r in rules.items():
-        fields(rid, r, ("id", "rule"), ("elements", "principles", "evidence", "params", "level",
+        fields(rid, r, ("id", "rule"), ("title", "elements", "principles", "evidence", "params", "level",
                                         "status", "check", "tag", "why", "chosen", "metric", "proofs", "model"))
         refs(errors, rid, r, "elements", elements, required=True)
         refs(errors, rid, r, "principles", principles, required=True)
@@ -189,6 +190,11 @@ def validate(rules, elements, principles, evidence, checks, profile, *, proof_li
         if r.get("status", "adopted") not in ("adopted", "proposed"):
             errors.append(f"{rid}: status must be adopted or proposed")
         live = adopted(r)
+        if live or "title" in r:
+            if not text(r.get("title")):
+                errors.append(f"{rid}: title must be a nonempty name for the rule")
+            elif (other := titles.setdefault(" ".join(r["title"].casefold().split()), rid)) != rid:
+                errors.append(f"{rid}: duplicate title from {other}")
         if (live or "metric" in r) and not text(r.get("metric")):
             errors.append(f"{rid}: metric must be a nonempty measurement plan")
         if (live or "level" in r) and r.get("level") not in LEVELS:
@@ -714,6 +720,16 @@ def sources(node, evidence):
 
 
 EXAMPLE_DOMAINS = {"ehr": "Medical EHR", "rail": "Rail", "shop": "Online shop", "studio": "Audio studio"}
+# What goes wrong in each decision priority, in the reader's terms.
+RULE_TOPICS = {
+    "safety": "Mistakes here can cost someone money, data or privacy.",
+    "access": "Some people can’t see, hear or operate the screen as designed.",
+    "task": "People know what they want to do but can’t get it done.",
+    "clarity": "Everything is there, but people can’t tell what matters.",
+    "consistency": "It works, but people have to relearn it on every screen.",
+    "expression": "The design works. Now give it a character of its own.",
+}
+OBLIGATIONS = {"must": "Required", "should": "Recommended"}
 SCREEN_TOPICS = {
     "economy": ("Visual economy", ("space-common-region", "shape-single-divider")),
     "hierarchy": ("Hierarchy", ("time-first-glance", "state-primary-actions")),
@@ -1253,8 +1269,8 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
     return "\n".join(screens), stories, applications, by_product, by_challenge
 
 
-def _reference_link(kind, key, label, *, page=""):
-    return f'<a href="{page}#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
+def _reference_link(kind, key, label):
+    return f'<a href="#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
 
 
 def _reference(kind, key, label, title, parts):
@@ -1330,7 +1346,6 @@ def _example_lean(proof_lines):
                    + "\n".join(code) + "</code></pre></article>")
 
 
-_MODEL_TITLE = "Model and limits"
 _MODEL_LIMIT = "Lean does not verify the product, the observations or the Python checks."
 
 
@@ -1362,10 +1377,9 @@ def _model_theorems(entry, dependencies, source):
         yield source(name), support
 
 
-def _model_html(entry, proof_lines, dependencies, *, page=""):
+def _model_html(entry, proof_lines, dependencies):
     def source(name):
-        link = _reference_link("lean", name, name, page=page)
-        return f"{link} (DesignVerify.lean:{proof_lines[name]})"
+        return f"{_reference_link('lean', name, name)} (DesignVerify.lean:{proof_lines[name]})"
 
     parts = [f"<p><strong>{label}:</strong> {escape(value)}</p>" for label, value in _model_fields(entry)]
     parts.append(f"<p><strong>{_theorem_heading(dependencies)}</strong></p>")
@@ -1491,86 +1505,43 @@ def _directory_chapter(jumps, sections, key, title, back):
 <header class="chapter"><h2 id="title-{key}">{label}</h2><a href="#jump-{key}">Back to {back}</a></header>""")
 
 
-def _rule_cases(rid, examples):
-    for domain, records in examples.items():
-        if rid not in records:
-            continue
-        product = escape(EXAMPLE_DOMAINS[domain])
-        for case in _cases(records[rid]):
-            anchor = _example_anchor(domain, rid, case.get("key"))
-            label = f'{product}: {escape(case["title"])}'
-            if anchor == "ehr-color-contrast":
-                label = f"<strong>Chart review · {label}</strong>"
-            elif anchor == "color-contrast":
-                label = f"Ticket review · {label}"
-            yield f'<a href="examples.html#{anchor}">{label}</a>'
-
-
-def _rules_directory(decisions, descriptions, examples, proof_lines, dependencies):
+def _rules_directory(decisions, rules, primaries):
+    """Lead from a topic to a goal, then to each rule's first example."""
     from decisions import PRIORITIES
 
     grouped = defaultdict(list)
     for goal in decisions:
         grouped[goal["priority"]].append(goal)
-    topics, sections = [], []
+    sections = []
     for key, title in PRIORITIES.items():
         if key not in grouped:
             continue
-        _directory_chapter(topics, sections, f"priority-{key}", title, "topics")
-        goals = grouped[key]
-        if len(goals) > 1:
-            sections.append(f'<nav class="goals" aria-label="Jump to a goal in {escape(title)}"><h3>Jump to a goal</h3>')
-            for goal in goals:
-                sections.append(f'<a href="#goal-{escape(goal["id"])}">{escape(goal["intent"])}</a>')
-            sections.append("</nav>")
-        for goal in goals:
-            goal_id = f'goal-{escape(goal["id"])}'
-            sections.append(f"""<div class="goal" id="{goal_id}" role="group" tabindex="-1" aria-labelledby="title-{goal_id}">
-<h3 id="title-{goal_id}">{escape(goal["intent"])}</h3>
-<ul class="requirements">""")
+        sections.append(f"""<section class="topic" id="priority-{key}" tabindex="-1" aria-labelledby="title-priority-{key}">
+<header><h2 id="title-priority-{key}">{escape(title)}</h2><p>{escape(RULE_TOPICS[key])}</p></header>
+<div class="goals">""")
+        for goal in grouped[key]:
+            intent = escape(goal["intent"])
+            scope = f" · {escape(scope_label(goal['when']))}" if "when" in goal else ""
+            # Fragments point inside the disclosure so the browser opens it without a script.
+            sections.append(f"""<details class="goal"><summary>{intent}</summary>
+<ul id="goal-{escape(goal["id"])}" tabindex="-1" aria-label="{intent}">""")
             for rid in goal["rules"]:
-                entry = descriptions[rid]
-                cases = " ".join(_rule_cases(rid, examples))
-                rule = escape(rid)
-                model = ""
-                if "model" in entry:
-                    model = f"""
-<details class="model">
-<summary aria-label="{_MODEL_TITLE}: {rule}">{_MODEL_TITLE}</summary>
-{_model_html(entry, proof_lines, dependencies, page="examples.html")}
-</details>"""
-                sections.append(f"""<li id="rule-{rule}" tabindex="-1" aria-labelledby="title-{goal_id} title-rule-{rule}">
-<p class="rule-statement">{escape(entry["requirement"])}</p>
-<p class="row-meta">{escape(entry["level"])} · {escape(entry["applicability"])} · <span class="source-kind">{escape(entry["basis"])}</span> · <code id="title-rule-{rule}">{rule}</code></p>
-<div class="case-links"><span>Choose an example, then open <strong>How to verify</strong>.</span> {cases}</div>{model}
-</li>""")
-            sections.append("</ul>\n</div>")
-        sections.append("</section>")
-    comparison = "Pale and dark text on white"
-    if "color-contrast" in descriptions:
-        comparison = f'<a href="#rule-color-contrast">{comparison}</a>'
+                rule = rules[rid]
+                sections.append(f'<li id="rule-{escape(rid)}" tabindex="-1">'
+                                f'<a href="examples.html#{primaries[rid]}">{escape(rule["title"])}</a> '
+                                f'<span class="row-meta">{OBLIGATIONS[rule["level"]]}{scope}</span></li>')
+            sections.append("</ul>\n</details>")
+        sections.append("</div>\n</section>")
     return f"""{_directory_header("Rules")}
 <header class="intro">
 <div>
-<h1>Rules by goal</h1>
-<p>Choose a topic to see what can go wrong and how to test a fix. In Medical EHR, a faint record number makes two people with the same name hard to tell apart.</p>
-<div class="search">
-<a href="examples.html?find=rules">Quick find</a>
-<p>Search Examples by word, source or principle.</p>
-<noscript><p>Use Find in your browser to search this page by word or rule ID.</p></noscript>
+<h1>What are you trying to get right?</h1>
+<p>Open a goal, pick a rule and compare a right and a wrong version side by side.</p>
+<div class="search"><a href="examples.html?find=rules">Search all rules</a></div>
 </div>
-</div>
-<ol class="review" aria-label="Chart review in Medical EHR">
-<li><strong>Request</strong> Find Mira Bell’s demo record D-1042.</li>
-<li><strong>Choose a goal</strong> Distinguish text from its background.</li>
-<li><strong>Compare</strong> {comparison}</li>
-<li><strong>How to verify</strong> Measure the contrast ratio and check the source.</li>
-</ol>
 </header>
-{_directory_contents("priorities", "Jump to a topic", topics)}
-<p class="key">Within the stated conditions, <strong>must</strong> means required and <strong>should</strong> means recommended. Neither tells you how strong the evidence is.</p>
 {chr(10).join(sections)}
-<footer><a href="#priorities">Back to topics</a><a href="examples.html">Browse examples</a></footer>
+<footer><a href="examples.html">Browse examples</a></footer>
 </main>
 </body>
 </html>
@@ -1731,18 +1702,18 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             openers.setdefault(eid, key)
 
     # The reader follows the index; the continuous document is grouped by product.
-    rows, disclosures, initial = [], {}, None
+    rows, disclosures, primaries, initial = [], {}, {}, None
     for key in order(openers):
         rule, entry = live[key], descriptions[key]
         disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines, dependencies)
         domain = next(product for product, records in examples.items() if key in records)
-        anchor = _example_anchor(domain, key)
+        anchor = primaries[key] = _example_anchor(domain, key)
         initial = initial or anchor
         title = escape(examples[domain][key]["title"])
         group = escape(rule["elements"][0])
         scope = escape(entry["applicability"])
         rows.append(f'<li data-element="{group}" data-goal="{escape(ownership[key]["id"])}">'
-                    f'<p>{escape(entry["requirement"])}</p><code>{escape(key)}</code>'
+                    f'<p>{escape(rule["title"])}</p><code>{escape(key)}</code>'
                     f'<span class="obligation"><strong>{escape(entry["level"])}</strong> · {scope}</span>'
                     f'<span class="source-kind">{escape(entry["basis"])}</span>'
                     f'<a href="#{anchor}">View example<span>{title}</span></a></li>')
@@ -1768,8 +1739,9 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
                 variant = f' data-variant="{example["key"]}"' if i else ""
                 marker = " data-first" if anchor == initial else ""
                 lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}"{variant} aria-labelledby="{anchor}-title"{marker}>
-{origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}" aria-label="Rules by goal: {rid}">{rid}</a> <span class="kicker">Examples · <span class="product">{escape(product)}</span> · {chapter}</span>
+{origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}" aria-label="Rules by goal: {rid}">{rid}</a> <span class="kicker">Examples · <span class="product">{escape(product)}</span> · <span class="topic">{chapter}</span></span>
 {_variant_nav(cases, i)}<h2 id="{anchor}-title" tabindex="-1">{escape(example["title"])}</h2>
+<p class="rule-title">{escape(live[key]["title"])}</p>
 <p>{escape(example["lead"])}</p>
 {_example_pair(example, example["do"], example["avoid"])}
 <div class="references">
@@ -1783,7 +1755,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
 
     references = chain(_example_references(checks, principles, evidence), (lean,))
     return {
-        "rules.html": _rules_directory(decisions, descriptions, examples, proof_lines, dependencies),
+        "rules.html": _rules_directory(decisions, live, primaries),
         "examples.html": view_examples(template, motion_css, first_screen, domains, goals, rows,
                                        screens, journeys, lessons, references),
         "screens.html": _screens_directory(by_product),
@@ -1795,6 +1767,8 @@ def _rule_entry(rule, decision, principles, evidence, checks, proof_lines, depen
     entry = describe(rule, decision, evidence, checks)
     rid = entry["id"]
     title = f"### {_anchor('rule', rid)}`{escape(rid)}`"
+    if "title" in rule:
+        title += f" · {escape(rule['title'], quote=False)}"
     if decision is None:
         title += " · Proposed, not adopted"
     if entry["level"]:
@@ -1820,7 +1794,7 @@ def _rule_entry(rule, decision, principles, evidence, checks, proof_lines, depen
         def source(name):
             return f"[{name}](../DesignVerify.lean#L{proof_lines[name]})"
 
-        yield f"\n<details>\n<summary>{_MODEL_TITLE}</summary>\n"
+        yield "\n<details>\n<summary>Model and limits</summary>\n"
         for label, value in _model_fields(entry, markdown=True):
             yield f"- **{label}:** {escape(value, quote=False)}"
         yield f"\n**{_theorem_heading(dependencies)}**\n"

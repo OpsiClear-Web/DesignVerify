@@ -19,7 +19,7 @@ Safety and correctness (`safety`) → Accessibility and legibility (`access`) �
 
 Words and scripts, typefaces and fallbacks, size, weight, spacing, wrapping and truncation.
 
-### <a id="rule-type-body-size"></a>`type-body-size` · should
+### <a id="rule-type-body-size"></a>`type-body-size` · Make body text large enough for its viewing distance · should
 
 **Requirement:** For body text, use a local target of at least 0.2° of x-height in the profile model: size_px &gt;= 0.2 / (degrees_per_css_px * x_height). Check actual reading separately.
 
@@ -49,7 +49,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-caps-size"></a>`type-caps-size` · should
+### <a id="rule-type-caps-size"></a>`type-caps-size` · Make all-caps labels large enough to recognise · should
 
 **Requirement:** For uppercase roles, use a local cap-height target of 0.2°: size_px &gt;= 0.2 / (degrees_per_css_px * cap_height). Test label recognition at the intended size.
 
@@ -79,7 +79,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-scale-step"></a>`type-scale-step` · should
+### <a id="rule-type-scale-step"></a>`type-scale-step` · Leave a clear step between text sizes · should
 
 **Requirement:** Separate profile styles of the same weight and case by at least 1.125× in size. This is a scale convention; compare real labels together before relying on size to distinguish them.
 
@@ -110,7 +110,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-role-count"></a>`type-role-count` · should
+### <a id="rule-type-role-count"></a>`type-role-count` · Keep to a small set of text styles, each with a purpose · should
 
 **Requirement:** Use 5 to 7 named type roles with distinct purposes. Reuse one role for content of equal visual priority.
 
@@ -140,7 +140,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-card-tiers"></a>`type-card-tiers` · should
+### <a id="rule-type-card-tiers"></a>`type-card-tiers` · Limit how many text levels a dense card has · should
 
 **Requirement:** Use at most 3 text tiers on dense cards: eyebrow, title and supporting detail.
 
@@ -170,7 +170,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-face"></a>`type-face` · should
+### <a id="rule-type-face"></a>`type-face` · Choose a typeface by testing it on real labels · should
 
 **Requirement:** Compare faces on representative labels at their intended size. Try open apertures and a generous x-height; judge actual recognition, not serif classification.
 
@@ -182,7 +182,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `readable-type` · Priority: access · Principles: [Legibility](principles.md#principle-legibility)
 
-### <a id="rule-type-glyph-distinct"></a>`type-glyph-distinct` · must
+### <a id="rule-type-glyph-distinct"></a>`type-glyph-distinct` · Make lookalike letters and digits easy to tell apart · must
 
 **Requirement:** Have readers transcribe identifiers containing 1/l/I and 0/O at the smallest supported size. Compare each planned trial exactly with the source, count omissions as misses and record confusions.
 
@@ -220,7 +220,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-families"></a>`type-families` · must
+### <a id="rule-type-families"></a>`type-families` · Pair an interface font with a fixed-width font · must
 
 **Requirement:** Use a primary UI sans and a monospace family, with fallbacks for script coverage. Use supplied weights, not synthetic bold.
 
@@ -250,7 +250,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-stem-floor"></a>`type-stem-floor` · must
+### <a id="rule-type-stem-floor"></a>`type-stem-floor` · Keep letter strokes thick enough for the screen · must
 
 **Requirement:** Check each weight at its smallest size using the case's device pixel ratio: size_px * stem_ratio * dpr &gt;= 1 device pixel. Include the lowest supported ratio.
 
@@ -280,7 +280,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-weight-before-size"></a>`type-weight-before-size` · should
+### <a id="rule-type-weight-before-size"></a>`type-weight-before-size` · Try weight or brightness before making text bigger · should
 
 **Requirement:** In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast.
 
@@ -292,7 +292,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy), [Emphasis](principles.md#principle-emphasis)
 
-### <a id="rule-type-line-height"></a>`type-line-height` · should
+### <a id="rule-type-line-height"></a>`type-line-height` · Match line spacing to the kind of text · should
 
 **Requirement:** Default line heights: display 1.10-1.20, single-line controls 1.20-1.30, compact rows and code 1.35-1.45, prose 1.45-1.60. Allow for script metrics and user overrides.
 
@@ -321,7 +321,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-box-height"></a>`type-box-height` · must
+### <a id="rule-type-box-height"></a>`type-box-height` · Leave room for tall letters, tails and accents · must
 
 **Requirement:** Allow for the rendered ascent, descent and padding. Check actual ink bounds, including descenders and diacritics, for clipping.
 
@@ -351,7 +351,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-spacing-override"></a>`type-spacing-override` · must
+### <a id="rule-type-spacing-override"></a>`type-spacing-override` · Keep working when people increase text spacing · must
 
 **Requirement:** Test supported overrides together, not as defaults: line height 1.5, space after paragraphs 2 em, letter spacing 0.12 em and word spacing 0.16 em. Preserve content and functionality.
 
@@ -381,7 +381,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-measure"></a>`type-measure` · should
+### <a id="rule-type-measure"></a>`type-measure` · Keep lines of prose to a moderate length · should
 
 **Requirement:** For Latin prose, use a local target of 45–75 characters per line where space permits. In narrow panes or at high magnification, let lines shorten and reflow rather than shrinking type or forcing a minimum width.
 
@@ -411,7 +411,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-flush-left"></a>`type-flush-left` · should
+### <a id="rule-type-flush-left"></a>`type-flush-left` · Align prose to the reading start and numbers by digit · should
 
 **Requirement:** Align prose to logical start (left in LTR, right in RTL). Centre only short labels and align numeric columns by place value. Equal-width examples can hide a centred column.
 
@@ -441,7 +441,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-case"></a>`type-case` · should
+### <a id="rule-type-case"></a>`type-case` · Save all caps for short labels · should
 
 **Requirement:** Reserve all-caps styling for short labels. Use mixed case for prose in scripts with case.
 
@@ -471,7 +471,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-tracking"></a>`type-tracking` · should
+### <a id="rule-type-tracking"></a>`type-tracking` · Set letter spacing to suit the size and use of text · should
 
 **Requirement:** Default Latin tracking: +0.04 to +0.08 em on small all-caps labels, normal on body text, -0.025 to -0.015 em on display text from 20 px. Check rendered pairs for collisions.
 
@@ -501,7 +501,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-glyph-conventions"></a>`type-glyph-conventions` · should
+### <a id="rule-type-glyph-conventions"></a>`type-glyph-conventions` · Use real ellipses, arrows and separator dots in text · should
 
 **Requirement:** Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code.
 
@@ -531,7 +531,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-tabular-numerals"></a>`type-tabular-numerals` · must
+### <a id="rule-type-tabular-numerals"></a>`type-tabular-numerals` · Use equal-width digits in columns and live numbers · must
 
 **Requirement:** Numbers that change or sit in columns use tabular figures.
 
@@ -561,7 +561,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-mono-scale"></a>`type-mono-scale` · should
+### <a id="rule-type-mono-scale"></a>`type-mono-scale` · Match code text to the size of the words around it · should
 
 **Requirement:** Aim for equal inline x-heights: size_mono = size_sans * x_height_sans / x_height_mono. Never go below the canvas role minimum to match. For slotted text, use the closest eligible slot to the target, not an off-slot size.
 
@@ -591,7 +591,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-qualified-names"></a>`type-qualified-names` · should
+### <a id="rule-type-qualified-names"></a>`type-qualified-names` · Show the name first, with its path in a quieter colour · should
 
 **Requirement:** Show the local name in primary ink and the namespace or path in secondary ink below or after it.
 
@@ -621,7 +621,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-title-priority"></a>`type-title-priority` · must
+### <a id="rule-type-title-priority"></a>`type-title-priority` · Shorten the details before the name · must
 
 **Requirement:** In single-line titles, shorten secondary metadata before the name. Make the full title available on focus, hover and tap if truncated.
 
@@ -651,7 +651,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-path-truncation"></a>`type-path-truncation` · should
+### <a id="rule-type-path-truncation"></a>`type-path-truncation` · Shorten long paths in the middle, not at the ends · should
 
 **Requirement:** When shortening paths or qualified IDs, elide the middle, keep the root and leaf and expose the full value. If names still collide, show the distinguishing segment.
 
@@ -682,7 +682,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-grapheme-integrity"></a>`type-grapheme-integrity` · must
+### <a id="rule-type-grapheme-integrity"></a>`type-grapheme-integrity` · Never split an emoji or accented character · must
 
 **Requirement:** Truncate, move the caret and select only at extended grapheme cluster boundaries. Test combining marks, flag pairs and joined emoji: Backspace and Delete each remove one whole cluster without damaging its neighbours.
 
@@ -712,7 +712,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-pill-labels"></a>`type-pill-labels` · should
+### <a id="rule-type-pill-labels"></a>`type-pill-labels` · Keep badge labels short and let them grow · should
 
 **Requirement:** Keep badge and pill labels short and on one line by default; allow growth rather than clipping translated or enlarged text.
 
@@ -742,7 +742,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-error-wrap"></a>`type-error-wrap` · must
+### <a id="rule-type-error-wrap"></a>`type-error-wrap` · Wrap error text instead of cutting it off · must
 
 **Requirement:** Descriptions and error text wrap; recovery instructions are never truncated.
 
@@ -772,7 +772,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-zoom-slots"></a>`type-zoom-slots` · should
+### <a id="rule-type-zoom-slots"></a>`type-zoom-slots` · Use a fixed set of text sizes when zooming · should
 
 **Requirement:** Choose canvas text sizes from fixed zoom slots with adjacent ratios of 1.2–1.3. These steps organise the scale, not the user's ability to detect a change.
 
@@ -801,7 +801,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-optical-centre"></a>`type-optical-centre` · should
+### <a id="rule-type-optical-centre"></a>`type-optical-centre` · Centre labels by their visible shape, not their box · should
 
 **Requirement:** Centre single-line labels and icons on their ink. Estimate the cap centre's offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result.
 
@@ -831,7 +831,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-scripts"></a>`type-scripts` · must
+### <a id="rule-type-scripts"></a>`type-scripts` · Display every supported writing system without clipping · must
 
 **Requirement:** Render supported scripts, fallback fonts and long translations. Preserve shaping, marks and access to the full text without clipping or collisions.
 
@@ -861,7 +861,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-language"></a>`type-language` · must
+### <a id="rule-type-language"></a>`type-language` · Tell assistive technology which language text is in · must
 
 **Requirement:** Check that assistive technology can determine the page's default language and each change of language in passages and phrases, including updated content. Exempt only proper names, technical terms, words of indeterminate language and expressions adopted into the surrounding language from marking changes.
 
@@ -891,7 +891,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-local-formats"></a>`type-local-formats` · must
+### <a id="rule-type-local-formats"></a>`type-local-formats` · Use local formats for numbers, money, dates and times · must
 
 **Requirement:** In each supported locale, check displayed and entered numbers, currencies, dates and times against known values. Use local separators and date order, label units consistently and specify the time zone where ambiguous.
 
@@ -921,7 +921,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-bidirectional"></a>`type-bidirectional` · must
+### <a id="rule-type-bidirectional"></a>`type-bidirectional` · Keep IDs and paths in order in right-to-left text · must
 
 **Requirement:** Set layout and paragraph direction for the content. Isolate embedded IDs and paths; check digit order, punctuation and suffixes in mixed LTR/RTL text in both layouts.
 
@@ -951,7 +951,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-user-scaling"></a>`type-user-scaling` · must
+### <a id="rule-type-user-scaling"></a>`type-user-scaling` · Keep everything usable with larger text or a narrow screen · must
 
 **Requirement:** Preserve content and functionality when resizing text up to 200% without assistive technology, except captions and images of text. Separately, reflow without loss or two-axis scrolling at 320 CSS px wide for vertical scrolling or 256 CSS px high for horizontal scrolling. Exempt only parts needing two dimensions, not surrounding controls or prose.
 
@@ -980,7 +980,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-type-zoom-floor"></a>`type-zoom-floor` · must
+### <a id="rule-type-zoom-floor"></a>`type-zoom-floor` · Switch to a summary before labels get too small · must
 
 **Requirement:** Use each role's profile size as its minimum canvas text size in CSS px. Every role needs a zoom slot at least that large. Inspect the rendered canvas at the first such slot and just below it: show detail at and above the slot, a summary below it instead of shrinking labels. Keep full detail available on selection or zoom.
 
@@ -1016,7 +1016,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Hue, saturation, luminance and opacity of ink, surfaces and cues across themes.
 
-### <a id="rule-color-contrast"></a>`color-contrast` · must
+### <a id="rule-color-contrast"></a>`color-contrast` · Keep text readable against its background · must
 
 **Requirement:** Check composited adjacent colours in each state, including focus. Require 4.5:1 for ordinary text, including applicable canvas labels and images of text. Require 3:1 for large text (at least 18 pt or 14 pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from 700 as bold locally. Never round up to pass.
 
@@ -1048,7 +1048,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-polarity"></a>`color-polarity` · should
+### <a id="rule-color-polarity"></a>`color-polarity` · Offer a light theme and limit text brightness in dark mode · should
 
 **Requirement:** Offer a light theme. For the dark theme, use a local target of 0.7-0.9 for primary ink relative luminance.
 
@@ -1078,7 +1078,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-tokens"></a>`color-tokens` · must
+### <a id="rule-color-tokens"></a>`color-tokens` · Name colours by their job, not their raw value · must
 
 **Requirement:** Components reference colours by semantic role, never by raw value.
 
@@ -1107,7 +1107,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-not-alone"></a>`color-not-alone` · must
+### <a id="rule-color-not-alone"></a>`color-not-alone` · Don’t rely on colour alone to convey meaning · must
 
 **Requirement:** Pair colour-coded information, actions and prompts with visible cues such as labels, symbols or stroke styles. Locally, even a strong lightness difference alone is insufficient.
 
@@ -1137,7 +1137,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-forced-colors"></a>`color-forced-colors` · must
+### <a id="rule-color-forced-colors"></a>`color-forced-colors` · Stay usable when the system replaces your colours · must
 
 **Requirement:** Enable system forced colours on supported platforms. With the user palette in effect and shadows removed, check that text, icons, control boundaries, keyboard focus, selection, errors and data cues remain distinguishable.
 
@@ -1167,7 +1167,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-accent-budget"></a>`color-accent-budget` · should
+### <a id="rule-color-accent-budget"></a>`color-accent-budget` · Limit strong accent colours in each area · should
 
 **Requirement:** Use a local budget of at most 2 distinct saturated colours per viewport region. Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions.
 
@@ -1197,7 +1197,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-palette"></a>`color-palette` · should
+### <a id="rule-color-palette"></a>`color-palette` · Reuse one palette and keep status colours for status · should
 
 **Requirement:** Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Inspect rendered combinations for indistinguishable pairs under colour-vision-deficiency simulations.
 
@@ -1227,7 +1227,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-light-theme"></a>`color-light-theme` · should
+### <a id="rule-color-light-theme"></a>`color-light-theme` · Give every colour role a match in light and dark themes · should
 
 **Requirement:** Match light and dark theme roles for ink, surface levels, borders and interaction states. Flag any missing counterparts.
 
@@ -1256,7 +1256,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-color-data-encoding"></a>`color-data-encoding` · should
+### <a id="rule-color-data-encoding"></a>`color-data-encoding` · Keep chart colours meaning the same thing in every view · should
 
 **Requirement:** Use distinct hues for categories, ordered lightness for ordinal data (darker need not mean more) and a labelled reference value for diverging scales. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend.
 
@@ -1291,7 +1291,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Position and extent: grids, gaps, padding, hit areas and room for content to grow.
 
-### <a id="rule-space-grid"></a>`space-grid` · must
+### <a id="rule-space-grid"></a>`space-grid` · Line up fixed sizes and spacing to a shared grid · must
 
 **Requirement:** Use grid multiples for fixed layout dimensions and spacing tokens. At each supported effective scale the grid pitch must span whole device pixels. Let text boxes grow off-grid.
 
@@ -1323,7 +1323,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-proximity-ratio"></a>`space-proximity-ratio` · should
+### <a id="rule-space-proximity-ratio"></a>`space-proximity-ratio` · Leave more space between groups than inside them · should
 
 **Requirement:** Set the smallest outer gap to at least 1.5× the largest inner padding. This local ratio compares spacing tokens, not perceived group membership.
 
@@ -1352,7 +1352,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-common-region"></a>`space-common-region` · should
+### <a id="rule-space-common-region"></a>`space-common-region` · Group with space first, then add a heading or box · should
 
 **Requirement:** Start with spacing. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels.
 
@@ -1364,7 +1364,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity](principles.md#principle-proximity), [Unity](principles.md#principle-unity)
 
-### <a id="rule-space-alignment-axes"></a>`space-alignment-axes` · should
+### <a id="rule-space-alignment-axes"></a>`space-alignment-axes` · Line up matching fields across rows and columns · should
 
 **Requirement:** Align corresponding fields in peer rows and columns to shared edges or baselines. Highlight a row without shifting them. Vary content widths and flag isolated offsets before and after reflow.
 
@@ -1393,7 +1393,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-no-overlap"></a>`space-no-overlap` · must
+### <a id="rule-space-no-overlap"></a>`space-no-overlap` · Don’t let cards, labels or links collide · must
 
 **Requirement:** After content changes and reflow, prevent collisions between peer cards, labels and controls. Exclude containment and intentional overlays. Route visible links clear of unrelated visible node interiors, including after moves where supported. At collapse use summary boundaries, not hidden descendants. An edge must not look attached to a node it passes.
 
@@ -1422,7 +1422,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-card-height"></a>`space-card-height` · should
+### <a id="rule-space-card-height"></a>`space-card-height` · Let card height follow its rows and grow with content · should
 
 **Requirement:** At default settings a card's height is the sum of its grid-aligned rows, gaps and padding. Let rows expand for content and user overrides.
 
@@ -1452,7 +1452,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-aspect-ratio"></a>`space-aspect-ratio` · should
+### <a id="rule-space-aspect-ratio"></a>`space-aspect-ratio` · Choose the layout that fits the view and stays readable · should
 
 **Requirement:** Compare layout orientations at fit-to-view. Prefer fuller use of the viewport only among layouts that preserve node shapes, meet text floors and keep labels and paths distinguishable.
 
@@ -1481,7 +1481,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-zones"></a>`space-zones` · should
+### <a id="rule-space-zones"></a>`space-zones` · Keep the main areas of the screen in the same place · should
 
 **Requirement:** Keep navigation, main stage, inspector and status in stable relative positions within each layout mode. Let regions move between modes for reflow rather than shrinking content or restricting zoom.
 
@@ -1511,7 +1511,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-scale"></a>`space-scale` · should
+### <a id="rule-space-scale"></a>`space-scale` · Pick gaps and padding from a set scale · should
 
 **Requirement:** Choose gaps and padding from the profile's named spacing scale.
 
@@ -1540,7 +1540,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-balance"></a>`space-balance` · should
+### <a id="rule-space-balance"></a>`space-balance` · Move unused space to where content is crowded · should
 
 **Requirement:** Compare neighbouring regions with sparse and dense content. Reallocate unused space where it would relieve crowding without obscuring group boundaries.
 
@@ -1571,7 +1571,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-responsive-priority"></a>`space-responsive-priority` · should
+### <a id="rule-space-responsive-priority"></a>`space-responsive-priority` · Collapse secondary content first, and keep it reachable · should
 
 **Requirement:** Define the order in which secondary content collapses as space shrinks. Keep the primary task usable and collapsed content reachable at each breakpoint. Do not hide cues needed to resume just to show fewer controls.
 
@@ -1600,7 +1600,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-device-orientation"></a>`space-device-orientation` · must
+### <a id="rule-space-device-orientation"></a>`space-device-orientation` · Support both portrait and landscape · must
 
 **Requirement:** Check access to the same information and functions in portrait and landscape, allowing different layouts. Restrict viewing or operation to one orientation only where essential.
 
@@ -1630,7 +1630,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-mental-map"></a>`space-mental-map` · should
+### <a id="rule-space-mental-map"></a>`space-mental-map` · Keep other items in place when the graph changes · should
 
 **Requirement:** Compare graph coordinates across filters, expansion and incremental updates: keep unaffected nodes fixed unless resolving a collision. Also compare viewport coordinates: anchor the zoom point during zoom and the active object during filtering or expansion; if it disappears, retain a nearby surviving reference rather than resetting the view.
 
@@ -1662,7 +1662,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-space-soft-keyboard"></a>`space-soft-keyboard` · must
+### <a id="rule-space-soft-keyboard"></a>`space-soft-keyboard` · Keep edits and fixes in reach above the on-screen keyboard · must
 
 **Requirement:** Where text entry supports an on-screen keyboard, including on desktop, open the real keyboard, rotate where supported, then close it. Preserve the edit throughout. Let users see the caret, read any correction message and use the correction action, scrolling to each in turn if needed without dismissing the keyboard.
 
@@ -1696,7 +1696,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Contours and patterns: icons, line styles, borders, dividers, graph paths and anchors.
 
-### <a id="rule-shape-signifiers"></a>`shape-signifiers` · must
+### <a id="rule-shape-signifiers"></a>`shape-signifiers` · Show what can be tapped or dragged without hovering · must
 
 **Requirement:** Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap.
 
@@ -1708,7 +1708,7 @@ Contours and patterns: icons, line styles, borders, dividers, graph paths and an
 
 Goal: `discover-actions` · Priority: task · Principles: [Contrast](principles.md#principle-contrast), [Feedback](principles.md#principle-feedback)
 
-### <a id="rule-shape-single-divider"></a>`shape-single-divider` · should
+### <a id="rule-shape-single-divider"></a>`shape-single-divider` · Use a single line where two areas meet · should
 
 **Requirement:** Avoid doubled borders at shared boundaries. Name one optional cue and the benefit you expect it to provide. Repeat the same task from the same state without just that cue. Keep ornament that aids orientation, section recognition or grouping. Preserve required facts, actions, recovery paths and control, focus, state and safety cues.
 
@@ -1738,7 +1738,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-identity-cue"></a>`shape-identity-cue` · should
+### <a id="rule-shape-identity-cue"></a>`shape-identity-cue` · Give each card type one consistent visual marker · should
 
 **Requirement:** Use one consistent identity cue per card type: an icon, a leading rail or a labelled dot. Do not rely on a shared mark to distinguish different functions.
 
@@ -1768,7 +1768,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-identity-stability"></a>`shape-identity-stability` · must
+### <a id="rule-shape-identity-stability"></a>`shape-identity-stability` · Track objects by permanent ID, not by name or position · must
 
 **Requirement:** Even in read-only views, track nodes, ports and edges by stable IDs, not names or positions. With duplicate names, preserve IDs, references and endpoints on reload and through supported filtering, restoration, renaming and rearrangement. Where copying is supported, copy a connected selection twice. Use never-issued IDs, even after deletion. Remap internal references and endpoints one-to-one, apply the declared external-link policy and preserve originals and earlier copies. Where ports can change, preserve connections on reorder and require explicit resolution of deleted or incompatible endpoints; never silently retarget.
 
@@ -1797,7 +1797,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-label-association"></a>`shape-label-association` · must
+### <a id="rule-shape-label-association"></a>`shape-label-association` · Make clear which object each label belongs to · must
 
 **Requirement:** Trace each label unambiguously to its node, group, port or edge. Use an enclosure, leader line or linked highlight where placement is ambiguous. Inspect crossings, parallel links and repeated names after zoom, collapse and rerouting.
 
@@ -1809,7 +1809,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `trace-links` · Priority: access · Principles: [Proximity](principles.md#principle-proximity), [Legibility](principles.md#principle-legibility)
 
-### <a id="rule-shape-edge-crossings"></a>`shape-edge-crossings` · should
+### <a id="rule-shape-edge-crossings"></a>`shape-edge-crossings` · Reduce crossings on the path people need to follow · should
 
 **Requirement:** Compare routes for the same visible graph, preserving readable labels, direction and stable node positions. For tracing, reduce crossings on the task path before reducing the total. For finding nodes, keep names unobstructed even if more edges cross.
 
@@ -1841,7 +1841,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-edge-continuity"></a>`shape-edge-continuity` · should
+### <a id="rule-shape-edge-continuity"></a>`shape-edge-continuity` · Draw links with few bends and clear crossing angles · should
 
 **Requirement:** Minimise changes of direction through branches. Aim for near-right-angle crossings without adding detours: the local target is 70–90° measured as the smaller angle between the paths.
 
@@ -1873,7 +1873,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-edge-direction"></a>`shape-edge-direction` · must
+### <a id="rule-shape-edge-direction"></a>`shape-edge-direction` · Show each separate link and which way it points · must
 
 **Requirement:** Distinguish parallel edges, reciprocal links and self-loops. Mark sources and destinations, preserving both directions between collapsed groups. Ask users to count and trace individual links in each direction and identify endpoints; record conflations, reversals and misses.
 
@@ -1905,7 +1905,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-hidden-continuation"></a>`shape-hidden-continuation` · must
+### <a id="rule-shape-hidden-continuation"></a>`shape-hidden-continuation` · Show where a link goes when it leaves the view · must
 
 **Requirement:** Pan until an edge leaves the viewport. Mark its continuation and direction where applicable, identify the authorised offscreen endpoint and let users reveal it and return. Distinguish clipping from a filtered or missing link.
 
@@ -1935,7 +1935,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-dense-graph"></a>`shape-dense-graph` · should
+### <a id="rule-shape-dense-graph"></a>`shape-dense-graph` · Make the chosen route stand out from end to end · should
 
 **Requirement:** At crossings, label the focused, hovered or selected route and distinguish it through to both endpoints. Dim unrelated edges only while essential cues retain contrast; use a distinct stroke otherwise.
 
@@ -1965,7 +1965,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-anchor-inset"></a>`shape-anchor-inset` · should
+### <a id="rule-shape-anchor-inset"></a>`shape-anchor-inset` · Space connection points evenly, clear of the corners · should
 
 **Requirement:** Inset each end centre by at least the corner radius plus that port’s radius. Use equal centre spacing for equal radii; for unequal radii equalise edge clearances. If the straight span cannot fit the diameters, change the layout rather than overlap ports.
 
@@ -1994,7 +1994,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-groups"></a>`shape-groups` · must
+### <a id="rule-shape-groups"></a>`shape-groups` · Keep outside links visible when a group collapses · must
 
 **Requirement:** Route links around group headers. Even in read-only views, show collapsed groups as centred summaries with aggregated external links preserving reachability. If moves are supported, translate the union of selected subtrees once, including hidden descendants and nested selections. Refit affected ancestor bounds to contain children; keep unrelated boxes fixed.
 
@@ -2026,7 +2026,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-aggregation"></a>`shape-aggregation` · must
+### <a id="rule-shape-aggregation"></a>`shape-aggregation` · Show what a combined item or link stands for · must
 
 **Requirement:** Show counts and inspectable membership for aggregated nodes and links. Explain omitted relationships, including internal or filtered links. Reconcile with the source in scope, even for static summaries and after each supported filter, collapse or expansion. Collapse must neither hide a real directed path nor imply one through disconnected members.
 
@@ -2056,7 +2056,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-icons"></a>`shape-icons` · should
+### <a id="rule-shape-icons"></a>`shape-icons` · Keep text labels on icons people may not recognise · should
 
 **Requirement:** Give every button an accessible name containing any visible label. Keep action or object labels visible for unfamiliar, ambiguous or high-stakes icons and for touch, mixed or non-hover input. Only on compact desktop toolbars with reliable hover may a tooltip replace fixed text for familiar, low-risk actions users recognise unaided. Show the action name on hover and keyboard focus without activating. Keep it open as the pointer enters and while hovered or focused. Escape dismisses it. Use a shared icon size grid and stroke weight.
 
@@ -2086,7 +2086,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-text-alternatives"></a>`shape-text-alternatives` · must
+### <a id="rule-shape-text-alternatives"></a>`shape-text-alternatives` · Describe images and charts in text · must
 
 **Requirement:** Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Apply the specific WCAG provisions for media, tests, sensory experiences and CAPTCHAs.
 
@@ -2098,7 +2098,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `accessible-structure` · Priority: access · Principles: [Unity](principles.md#principle-unity), [Legibility](principles.md#principle-legibility)
 
-### <a id="rule-shape-radius-stroke"></a>`shape-radius-stroke` · should
+### <a id="rule-shape-radius-stroke"></a>`shape-radius-stroke` · Take corner and border sizes from a shared set · should
 
 **Requirement:** Take corner radii and border widths from the profile's named scales in CSS px, not component-specific literals. Compare rendered corners and borders with the chosen values at each display scale.
 
@@ -2128,7 +2128,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-shape-data-integrity"></a>`shape-data-integrity` · should
+### <a id="rule-shape-data-integrity"></a>`shape-data-integrity` · Draw chart marks in true proportion to their values · should
 
 **Requirement:** Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; keep encoded lengths and areas proportional to magnitude and use common scales for direct comparisons.
 
@@ -2162,7 +2162,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Which surfaces appear in front, what they cover, what remains visible behind them and how background texture affects foreground detail.
 
-### <a id="rule-depth-z-order"></a>`depth-z-order` · must
+### <a id="rule-depth-z-order"></a>`depth-z-order` · Layer the canvas in a fixed order, with items above links · must
 
 **Requirement:** Stack canvas layers back to front: grid, groups, guides, edges, nodes, nodes_active, then decorations including the minimap.
 
@@ -2192,7 +2192,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-depth-figure-ground"></a>`depth-figure-ground` · must
+### <a id="rule-depth-figure-ground"></a>`depth-figure-ground` · Make panels distinct and keep backgrounds from hiding text · must
 
 **Requirement:** Distinguish adjacent surface levels with a luminance step or border. Keep background detail from masking text and other foreground content, including over the busiest parts of textures and images.
 
@@ -2222,7 +2222,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-depth-effects"></a>`depth-effects` · should
+### <a id="rule-depth-effects"></a>`depth-effects` · Keep labels clear with visual effects on or off · should
 
 **Requirement:** When using effects such as blur, glow, shadows or particles, test them together over changing backgrounds and again with decoration disabled or unsupported. Keep labels, state and focus clear even at the worst frame. Give them a solid outline or opaque backing where needed. Keep decoration out of the input path. Check contrast, flashing and reduced motion on the full composition.
 
@@ -2252,7 +2252,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-depth-elevation"></a>`depth-elevation` · must
+### <a id="rule-depth-elevation"></a>`depth-elevation` · Stack menus and dialogs above what opened them · must
 
 **Requirement:** Stack menus, popovers and tooltips above their owner. A modal covers prior layers, not its own overlays. Define a shadow or scrim for each overlay type.
 
@@ -2286,7 +2286,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 When changes happen and how long they take: latency, progress and motion.
 
-### <a id="rule-time-direct-manipulation"></a>`time-direct-manipulation` · must
+### <a id="rule-time-direct-manipulation"></a>`time-direct-manipulation` · Keep dragging, panning and zooming responsive · must
 
 **Requirement:** Apply two local budgets to drag, pan and zoom: keep rendering within one frame at the case's refresh rate (1000 / refresh_hz ms) and measured input-to-display lag below 50 ms.
 
@@ -2298,7 +2298,7 @@ When changes happen and how long they take: latency, progress and motion.
 
 Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Movement](principles.md#principle-movement)
 
-### <a id="rule-time-response-tiers"></a>`time-response-tiers` · must
+### <a id="rule-time-response-tiers"></a>`time-response-tiers` · Show more progress detail as a wait gets longer · must
 
 **Requirement:** For visible waits, use local tiers: a busy cue under 1 s if still waiting after the indicator delay, labelled progress from 1 s and background work with cancellation where safe beyond 10 s. Show percentages and estimates only when known.
 
@@ -2328,7 +2328,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-command-speed"></a>`time-command-speed` · should
+### <a id="rule-time-command-speed"></a>`time-command-speed` · Finish routine commands quickly · should
 
 **Requirement:** Local target: routine commands succeed within 400 ms. A quick error or initial acknowledgement is not completion.
 
@@ -2340,7 +2340,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.md#principle-feedback)
 
-### <a id="rule-time-first-glance"></a>`time-first-glance` · should
+### <a id="rule-time-first-glance"></a>`time-first-glance` · Check people can tell the purpose and where to start · should
 
 **Requirement:** Show each person one version of the whole default screen. Ask what it is for and where to start. Set the answer key in advance and give equivalent answers equal credit. Neither reports nor first actions show an F- or Z-shaped eye path. Fixation alone cannot show intent. Reduce competing emphasis where it helps without losing task cues or instructions.
 
@@ -2352,7 +2352,7 @@ Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.m
 
 Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy), [Emphasis](principles.md#principle-emphasis)
 
-### <a id="rule-time-motion"></a>`time-motion` · must
+### <a id="rule-time-motion"></a>`time-motion` · Cut non-essential motion when people ask for less · must
 
 **Requirement:** Use the profile's named durations in milliseconds and easing curves for animation. Replay the same actions with and without reduced motion and switch it on mid-transition. Suppress non-essential interaction animations under reduction, including parallax, spins and animated blur. Keep a steady cue and the same result, accessible state, focus and available actions as an instant update.
 
@@ -2384,7 +2384,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-choreography"></a>`time-choreography` · should
+### <a id="rule-time-choreography"></a>`time-choreography` · Animate only to show what changed · should
 
 **Requirement:** Name what each movement helps people notice or track. Show the action's effect on the same object, even if it moves. Let related updates share a beat; stage only real dependencies. Remove unrelated motion and ornamental stagger that distract from the change or delay the next action.
 
@@ -2414,7 +2414,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-flashing"></a>`time-flashing` · must
+### <a id="rule-time-flashing"></a>`time-flashing` · Keep flashing within safe limits · must
 
 **Requirement:** Analyse the whole rendered sequence, including video, loops and simultaneous effects. In every rolling second, require at most 3 general flashes and at most 3 red flashes, or a combined flashing area no greater than 0.006 steradians in any 10° field.
 
@@ -2444,7 +2444,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-pause"></a>`time-pause` · must
+### <a id="rule-time-pause"></a>`time-pause` · Let people pause moving or updating content · must
 
 **Requirement:** For information starting automatically alongside other content, require pause, stop or hide for movement, blinking or scrolling lasting over 5 seconds. For auto-updates of any duration, require one of those controls or adjustable update frequency. Exempt only motion or auto-updating that is itself essential to the activity.
 
@@ -2474,7 +2474,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-limits"></a>`time-limits` · must
+### <a id="rule-time-limits"></a>`time-limits` · Let people turn off, adjust or extend time limits · must
 
 **Requirement:** Before a content time limit applies, allow switch-off or adjustment over a range at least ten times the default. Alternatively, warn before expiry and give at least 20 usable seconds for a simple extension action each time, at least 10 times. Exempt only required real-time limits with no alternative, essential limits whose extension invalidates the activity and limits over 20 hours.
 
@@ -2504,7 +2504,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-session-expiry"></a>`time-session-expiry` · must
+### <a id="rule-time-session-expiry"></a>`time-session-expiry` · Warn before a session ends and restore safe work after · must
 
 **Requirement:** Disclose inactivity limits that risk data loss. Warn before session expiry with time remaining, work at risk and how to continue. Let the session expire: after re-authentication restore safe work only to the same user and identify required re-entry.
 
@@ -2534,7 +2534,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-indicator-delay"></a>`time-indicator-delay` · should
+### <a id="rule-time-indicator-delay"></a>`time-indicator-delay` · Skip the loading indicator when work finishes fast · should
 
 **Requirement:** Use a local delay of 100 ms before showing a busy indicator. Skip it if work has finished. Show results as soon as ready and clear the busy cue on completion. From first display, keep the indicator area stable for its declared minimum duration.
 
@@ -2564,7 +2564,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-time-interruption"></a>`time-interruption` · should
+### <a id="rule-time-interruption"></a>`time-interruption` · Don’t let late replies overwrite the current state · should
 
 **Requirement:** Complete overlapping requests in reverse order and deliver late responses after cancellation. Repeat, reverse or cancel input mid-transition and try it with animation off. Reflect the current state immediately, including pending work, without waiting for animation to end. Superseded or cancelled work and callbacks must not overwrite results, errors, progress or control state.
 
@@ -2598,7 +2598,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Object identity, focus, selection, available actions and transitions such as loading, success, error and recovery.
 
-### <a id="rule-state-component-states"></a>`state-component-states` · must
+### <a id="rule-state-component-states"></a>`state-component-states` · Give each control state its own clear look · must
 
 **Requirement:** Define default, hover, active, focus-visible, selected, disabled, loading and error states where applicable. Make the keyboard focus target clear. Distinguish selection from focus and hover even when combined. Keep targets stable through transient changes. Show draft feedback without changing the saved item’s status.
 
@@ -2628,7 +2628,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-target-size"></a>`state-target-size` · must
+### <a id="rule-state-target-size"></a>`state-target-size` · Make controls big enough to tap or click · must
 
 **Requirement:** Test the rendering for each supported input combination. Require actual hit areas of at least 24 by 24 CSS px unless a WCAG 2.5.8 exception applies. For touch, including mixed input, require 44 by 44 CSS px locally. Honour stricter profile minima. A device label or bounding box alone is not evidence.
 
@@ -2662,7 +2662,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-pointer-cancellation"></a>`state-pointer-cancellation` · must
+### <a id="rule-state-pointer-cancellation"></a>`state-pointer-cancellation` · Let people slide off a button to cancel a press · must
 
 **Requirement:** For each single-pointer action, press, move off target and release. No part executes on press unless release reverses its effects, completion on release allows abort beforehand or undo afterwards, or completion on press is essential.
 
@@ -2691,7 +2691,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-target-placement"></a>`state-target-placement` · should
+### <a id="rule-state-target-placement"></a>`state-target-placement` · Put actions close by and keep destructive ones apart · should
 
 **Requirement:** Place contextual actions near their object. Enlarge frequent hit areas without stealing neighbouring hits. Rely on an edge only if it stops the pointer. Separate destructive actions from edges and frequent targets. If leaving a path interrupts the action, test a shorter or wider path. Check errors as well as speed.
 
@@ -2721,7 +2721,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-primary-actions"></a>`state-primary-actions` · should
+### <a id="rule-state-primary-actions"></a>`state-primary-actions` · Put the most needed actions up front, grouped by task · should
 
 **Requirement:** Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status.
 
@@ -2733,7 +2733,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `discover-actions` · Priority: task · Principles: [Emphasis](principles.md#principle-emphasis), [Hierarchy](principles.md#principle-hierarchy), [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
 
-### <a id="rule-state-navigation-shape"></a>`state-navigation-shape` · should
+### <a id="rule-state-navigation-shape"></a>`state-navigation-shape` · Test menu labels and depth by having people find things · should
 
 **Requirement:** Give people the goal without hinting at the route. Compare shallow, intermediate and deeper labelled menus for the same destinations. To investigate wrong turns, change only the suspect label, then compare groupings with destination names held fixed.
 
@@ -2745,7 +2745,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Emphasis](principles.
 
 Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#principle-hierarchy), [Movement](principles.md#principle-movement)
 
-### <a id="rule-state-platform-conventions"></a>`state-platform-conventions` · should
+### <a id="rule-state-platform-conventions"></a>`state-platform-conventions` · Don’t override the browser’s or device’s own shortcuts · should
 
 **Requirement:** Check shortcuts and gestures on each host, keyboard layout and supported assistive technology. Match native editing commands, including paste. Remove or rebind conflicts; preserve browser Find, print, scrolling, page zoom, link actions and history navigation.
 
@@ -2775,7 +2775,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-scroll-containment"></a>`state-scroll-containment` · must
+### <a id="rule-state-scroll-containment"></a>`state-scroll-containment` · Scroll or zoom only the area people are using · must
 
 **Requirement:** Test wheel, touch and keyboard input in nested panes and zoomable canvases, including at scroll and zoom limits. One gesture moves or zooms only its intended region. Check deliberate handoff to the parent and continued access to page scrolling and browser zoom.
 
@@ -2805,7 +2805,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-click-not-hover"></a>`state-click-not-hover` · must
+### <a id="rule-state-click-not-hover"></a>`state-click-not-hover` · Don’t act on hover or focus · must
 
 **Requirement:** Require deliberate activation to open or switch panes. Hover may preview but not navigate or change selection. Receiving focus must never submit, navigate, move focus elsewhere or otherwise change context. Changing a value must not do so automatically unless users were told what would happen before using the control. Never treat hover, focus, scrolling, inactivity or dismissing a prompt as agreement.
 
@@ -2835,7 +2835,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-consistency"></a>`state-consistency` · should
+### <a id="rule-state-consistency"></a>`state-consistency` · Make the same action give the same result everywhere · should
 
 **Requirement:** Replay the same action with the same inputs and context across components and views. Require the same outcome, including side effects. Follow an eligible task from the screen through a supported handoff (such as a counter visit) to the actual decision or delivery. Reuse only necessary, authorised details.
 
@@ -2865,7 +2865,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-single-selection"></a>`state-single-selection` · must
+### <a id="rule-state-single-selection"></a>`state-single-selection` · Show the same selection in every view · must
 
 **Requirement:** Project one canonical selection across tree, breadcrumbs, canvas and inspector. Distinguish unselected, partially selected and fully selected groups. Collapse and filter: compare visible selections and counts hidden by collapse or filtering with the selected IDs. Let users inspect and clear hidden selections.
 
@@ -2895,7 +2895,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-empty"></a>`state-empty` · must
+### <a id="rule-state-empty"></a>`state-empty` · Explain an empty pane and offer a next step · must
 
 **Requirement:** Explain why a pane is empty and show the next available action.
 
@@ -2907,7 +2907,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback)
 
-### <a id="rule-state-staged-disclosure"></a>`state-staged-disclosure` · should
+### <a id="rule-state-staged-disclosure"></a>`state-staged-disclosure` · Start with an overview and let people open details · should
 
 **Requirement:** Show an overview and let people select, filter and revisit clearly labelled details at their own pace. Keep information most users need visible. Before acting, show what is needed to choose safely, even for rare decisions.
 
@@ -2936,7 +2936,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-search-semantics"></a>`state-search-semantics` · must
+### <a id="rule-state-search-semantics"></a>`state-search-semantics` · Explain what was searched and make every match reachable · must
 
 **Requirement:** Show the search scope, fields, matching rules (including case, accents and partial matches) and what the count represents. With active filters and collapsed groups, reconcile result IDs and totals with known authorised matches. Mark partial counts and make every match reachable.
 
@@ -2967,7 +2967,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-active-filters"></a>`state-active-filters` · must
+### <a id="rule-state-active-filters"></a>`state-active-filters` · Keep active filters visible and removable one by one · must
 
 **Requirement:** Keep active filters and their values visible with the results, even with no matches or the filter pane closed. Remove each filter individually by keyboard and pointer; verify the remaining filters, query and sort still apply.
 
@@ -2996,7 +2996,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-sort-stability"></a>`state-sort-stability` · must
+### <a id="rule-state-sort-stability"></a>`state-sort-stability` · Keep tied rows in the same order after a refresh · must
 
 **Requirement:** Show sort keys and directions. Use a deterministic tie-breaker. Insert, delete and update records, then refresh in a different arrival order. Records tied on unchanged keys retain their relative order, including across page boundaries.
 
@@ -3026,7 +3026,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-reversible-canvas"></a>`state-reversible-canvas` · should
+### <a id="rule-state-reversible-canvas"></a>`state-reversible-canvas` · Let people reset the view or zoom to their selection · should
 
 **Requirement:** Provide controls to reset the view and fit the selection. If users can edit the layout, provide snap guides. Show the minimap at the profile threshold. Compare finding an offscreen node and returning with and without the map in sparse and dense graphs.
 
@@ -3056,7 +3056,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-semantic-structure"></a>`state-semantic-structure` · must
+### <a id="rule-state-semantic-structure"></a>`state-semantic-structure` · Give screen readers real headings, lists and tables · must
 
 **Requirement:** Compare the accessibility tree with the rendered structure after loading, reflow and updates. Expose heading levels, named regions, list membership and nesting, and each data cell's row and column headers. Where sequence matters, verify a programmatic reading order that preserves meaning without relying on visual position or Tab order.
 
@@ -3087,7 +3087,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-bypass-blocks"></a>`state-bypass-blocks` · must
+### <a id="rule-state-bypass-blocks"></a>`state-bypass-blocks` · Let keyboard users skip repeated navigation · must
 
 **Requirement:** Use the keyboard to bypass navigation and other blocks repeated across pages or views. Reach main content directly and verify that sequential navigation continues there rather than returning to the skipped block.
 
@@ -3117,7 +3117,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-nonvisual-graph"></a>`state-nonvisual-graph` · must
+### <a id="rule-state-nonvisual-graph"></a>`state-nonvisual-graph` · Offer the graph as text people can navigate · must
 
 **Requirement:** Provide a navigable text equivalent of the graph. With a keyboard and screen reader, find named nodes, identify relationship types and follow incoming, outgoing and undirected links to their endpoints. Compare both views with the source in scope after each supported filter, collapse and expansion.
 
@@ -3147,7 +3147,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-keyboard"></a>`state-keyboard` · must
+### <a id="rule-state-keyboard"></a>`state-keyboard` · Make every function work with a keyboard · must
 
 **Requirement:** Make all functionality operable by keyboard without specific keystroke timing, except where the underlying function requires the path of movement, not just its endpoints.
 
@@ -3176,7 +3176,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-character-shortcuts"></a>`state-character-shortcuts` · must
+### <a id="rule-state-character-shortcuts"></a>`state-character-shortcuts` · Keep plain keys from triggering unwanted shortcuts · must
 
 **Requirement:** Test each character-only shortcut, including single keys and sequences. Users can disable it or remap it to include a non-printable key, or it works only while its component has focus. Verify the original binding stops working when disabled, remapped or outside that focus scope.
 
@@ -3206,7 +3206,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-focus-order"></a>`state-focus-order` · must
+### <a id="rule-state-focus-order"></a>`state-focus-order` · Move keyboard focus in an order that makes sense · must
 
 **Requirement:** Where sequence matters, keyboard focus order preserves meaning and operation. Users can leave every component by keyboard; explain any nonstandard exit keys.
 
@@ -3235,7 +3235,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-focus-recovery"></a>`state-focus-recovery` · must
+### <a id="rule-state-focus-recovery"></a>`state-focus-recovery` · Move focus somewhere sensible when its item disappears · must
 
 **Requirement:** Scroll a virtualised list: keep focus tied to the item, not a recycled row. Delete, filter out or collapse a focused object, including the last item. On change or return to the view, verify focus moves to the documented surviving neighbour, enclosing control or empty-state action. Continue keyboard navigation there.
 
@@ -3264,7 +3264,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-modal-focus"></a>`state-modal-focus` · must
+### <a id="rule-state-modal-focus"></a>`state-modal-focus` · Keep focus in an open dialog and return it on close · must
 
 **Requirement:** Move focus inside the modal and make the background inert. Tab from the last stop wraps to the first; Shift+Tab from the first wraps to the last. Escape closes it. Return focus to the opener unless it is gone or the completed task calls for a logical next step.
 
@@ -3295,7 +3295,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-accessible-names"></a>`state-accessible-names` · must
+### <a id="rule-state-accessible-names"></a>`state-accessible-names` · Tell screen readers each control’s name, type and state · must
 
 **Requirement:** Expose each control's name, role, states and values to assistive technology. Allow it to set user-adjustable properties, states and values and receive change notifications. Also expose bounds for custom-drawn items.
 
@@ -3327,7 +3327,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-label-in-name"></a>`state-label-in-name` · must
+### <a id="rule-state-label-in-name"></a>`state-label-in-name` · Include the visible label in a control’s spoken name · must
 
 **Requirement:** Compare each control's computed accessible name with its visible label in each locale. The name must contain the visible wording, including text in images. Where speech input is supported, use those words to target the control.
 
@@ -3357,7 +3357,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-announcements"></a>`state-announcements` · must
+### <a id="rule-state-announcements"></a>`state-announcements` · Announce results and errors without moving focus · must
 
 **Requirement:** Expose status messages for asynchronous results, errors and progress through appropriate roles or properties so assistive technology can announce them without moving focus.
 
@@ -3387,7 +3387,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-focus-visible"></a>`state-focus-visible` · must
+### <a id="rule-state-focus-visible"></a>`state-focus-visible` · Always show where keyboard focus is · must
 
 **Requirement:** Keep keyboard focus visible and focused controls fully clear of overlays. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Recheck focused labels and essential cues under color-contrast.
 
@@ -3417,7 +3417,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-task-model"></a>`state-task-model` · should
+### <a id="rule-state-task-model"></a>`state-task-model` · Watch how people work, then organise around their tasks · should
 
 **Requirement:** Before designing, observe current work in context with consent. Include disabled people and people excluded by the current route. Trace a recent episode from trigger to outcome. Record the progress sought, alternatives, workarounds or non-use, costs, barriers and expected versus actual results. Seek cases that contradict your explanation. Define success independently of the interface. Map navigation labels and groups to those tasks, not the storage schema. Have users find and complete them in the working product, including with a keyboard and a screen reader.
 
@@ -3447,7 +3447,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-absorb-complexity"></a>`state-absorb-complexity` · should
+### <a id="rule-state-absorb-complexity"></a>`state-absorb-complexity` · Prefill safe choices, never paid extras or sharing · should
 
 **Requirement:** For repeated tasks, prefill only stable, safe choices that users can inspect and change before acting. Never preselect paid extras, optional renewals or new sharing permissions. Keep a default only if it saves effort without increasing uncorrected mistakes compared with explicit choice.
 
@@ -3477,7 +3477,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-stable-nouns"></a>`state-stable-nouns` · must
+### <a id="rule-state-stable-nouns"></a>`state-stable-nouns` · Use the same word for the same thing everywhere · must
 
 **Requirement:** In each locale, ask people what they call the objects and actions in a task before showing labels. Have other users predict each candidate label’s effect and target in context. Across views, use consistent terms for the same objects and actions, identify controls with the same function consistently and show which object each contextual action affects.
 
@@ -3507,7 +3507,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-orientation"></a>`state-orientation` · must
+### <a id="rule-state-orientation"></a>`state-orientation` · Show where people are and how to go back · must
 
 **Requirement:** Mark the current location, show available destinations and provide a clear way back to the prior context. On load and after navigation, including dynamic view changes and Back, check that the page title in the browser tab describes the current topic or purpose. Across pages in a set, keep repeated navigation mechanisms in the same relative order unless the user initiates the change. Compare shared items, not pixel positions; a page may add or omit a local submenu.
 
@@ -3537,7 +3537,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-mode-awareness"></a>`state-mode-awareness` · must
+### <a id="rule-state-mode-awareness"></a>`state-mode-awareness` · Show which mode is on and how to leave it · must
 
 **Requirement:** Enter each persistent interaction mode. Keep its name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect.
 
@@ -3567,7 +3567,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-recognition"></a>`state-recognition` · should
+### <a id="rule-state-recognition"></a>`state-recognition` · Show what’s possible instead of making people remember · should
 
 **Requirement:** Show valid actions and shortcuts in context rather than requiring recall of commands, gestures or hidden paths. Before a link attempt, show eligible destinations and explain incompatibilities on the canvas and in the nonvisual view. Give newcomers a goal without naming the control. Count a find only when they identify the right action or destination unaided, not just open a menu.
 
@@ -3579,7 +3579,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `discover-actions` · Priority: task · Principles: [Feedback](principles.md#principle-feedback), [Predictability](principles.md#principle-predictability)
 
-### <a id="rule-state-direct-links"></a>`state-direct-links` · must
+### <a id="rule-state-direct-links"></a>`state-direct-links` · Open the exact item a link points to, after checking access · must
 
 **Requirement:** Follow object references and reopen deep links in a fresh session. Recheck access and restore the target by ID with its linked workspace, view and filters. For stale, missing or denied targets, explain the failure and offer a safe way back without exposing protected details or substituting a namesake. Where delegation is supported, use the proxy’s own identity, never shared passwords. Check the grant’s limits and reopen after refusal and after revocation: no delegated access in either case.
 
@@ -3609,7 +3609,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-accelerators"></a>`state-accelerators` · should
+### <a id="rule-state-accelerators"></a>`state-accelerators` · Show the shortcut beside each frequent action · should
 
 **Requirement:** Show the current keyboard shortcut alongside each frequent action. Keep the visible control reachable and usable without knowing the shortcut. Check that both routes act on the same target with the same safeguards. Compare matched tasks before and after practice; more shortcut use need not mean faster or more accurate work.
 
@@ -3639,7 +3639,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-persistence"></a>`state-persistence` · must
+### <a id="rule-state-persistence"></a>`state-persistence` · Keep filters, scroll and layout when people come back · must
 
 **Requirement:** Preserve non-sensitive filters, query, sort, scroll position, collapsed groups and manual layout across theme changes, refreshes and returns from detail in the same workspace. On return also restore zoom, pan, selection and keyboard focus for surviving items the user can still access.
 
@@ -3669,7 +3669,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-no-focus-stealing"></a>`state-no-focus-stealing` · must
+### <a id="rule-state-no-focus-stealing"></a>`state-no-focus-stealing` · Don’t let background updates move focus or the page · must
 
 **Requirement:** Background updates do not steal focus, open popups, move the viewport or displace an active target.
 
@@ -3699,7 +3699,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-operational-states"></a>`state-operational-states` · must
+### <a id="rule-state-operational-states"></a>`state-operational-states` · Show whether work is running, done, failed or unknown · must
 
 **Requirement:** For each object and operation, visibly distinguish working, complete, partial, stale, failed and unknown. Show which items changed, which remain and when the information was current. Separate current state from history and alternatives. Mark uncertainty until confirmation, then show the result. Show an empty result only after confirmed success with no rows.
 
@@ -3728,7 +3728,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-offline"></a>`state-offline` · must
+### <a id="rule-state-offline"></a>`state-offline` · Show what is synced, out of date or still waiting · must
 
 **Requirement:** Disconnect with and without cached data. Distinguish offline status, cached data and its freshness, and changes pending sync. Never show queued work as synchronised before confirmation. Reconnect and check both successful sync and recovery from a failed sync.
 
@@ -3759,7 +3759,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-progressive-failure"></a>`state-progressive-failure` · must
+### <a id="rule-state-progressive-failure"></a>`state-progressive-failure` · Keep the rest working when one part fails · must
 
 **Requirement:** Fail one subsystem at a time. Identify affected operations, block unsafe dependent actions and verify that unrelated workflows still complete. Restore the subsystem and retry without resetting unrelated work. At a supported handoff, drop the confirmation after acceptance. Have the user recover the same case, identify who owns the next step and obtain the result without opening a second case.
 
@@ -3789,7 +3789,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-permissions"></a>`state-permissions` · must
+### <a id="rule-state-permissions"></a>`state-permissions` · Explain denied access and let people withdraw permission · must
 
 **Requirement:** Test denied and revoked access. Explain what is unavailable and why. Offer an authorised request route or safe alternative without revealing protected data or hidden objects. For optional access, say who needs what and why. Ask separately by purpose. Start use only on approval and stop it on withdrawal. Keep unrelated features available after refusal or withdrawal. Make withdrawal as easy as granting in the same interface. Before seeking EU GDPR consent, explain the right to withdraw at any time. Withdraw consent for one purpose without closing the account. Erase affected personal data without undue delay if no independent lawful ground or Article 17(3) exception applies.
 
@@ -3819,7 +3819,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-data-quality"></a>`state-data-quality` · must
+### <a id="rule-state-data-quality"></a>`state-data-quality` · Tell zero, missing and estimated values apart · must
 
 **Requirement:** Render zero, missing values, estimates and partial datasets together. Distinguish missing from zero, show uncertainty beside estimates and identify incomplete coverage on affected values and totals. Keep quantities with their labels and units. Reconcile values and totals with the source records in scope. Count each observation once even if shown twice.
 
@@ -3849,7 +3849,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-consequences"></a>`state-consequences` · must
+### <a id="rule-state-consequences"></a>`state-consequences` · Show the full cost and effects before people commit · must
 
 **Requirement:** Before a consequential action, show affected items, audience, total cost and lasting effects, including recurring charges, next billing date and how and when to cancel. Allow correction or cancellation before commit without side effects. Show optional acceptance and refusal together, equally prominent and plainly worded. Remove guilt, false urgency and repeated pressure. Let users cancel subscriptions or close accounts where they signed up, without forced surveys or a substitute pause. Explain necessary identity or loss checks. Give a redacted receipt with status and effective date. Cancel an active subscription and verify it ends as promised with no further renewal charge.
 
@@ -3878,7 +3878,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-bulk-actions"></a>`state-bulk-actions` · must
+### <a id="rule-state-bulk-actions"></a>`state-bulk-actions` · Show what a bulk action will affect and what failed · must
 
 **Requirement:** Before a bulk action, show selection scope (such as this page or all matches), selected and affected counts, and whether hidden items are included. Force partial failure: account for successes, skips and failures by item, explain exceptions and let users recover without repeating successes.
 
@@ -3908,7 +3908,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-unsaved-work"></a>`state-unsaved-work` · must
+### <a id="rule-state-unsaved-work"></a>`state-unsaved-work` · Protect unsaved work when someone leaves · must
 
 **Requirement:** Show unsaved changes. On navigation or close, preserve safe work or offer save, explicit discard and cancel. Cancelling or a failed save must leave edits intact. Interrupt and reopen: recover safe drafts only for the same user and identify any required re-entry.
 
@@ -3938,7 +3938,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-undo-over-confirm"></a>`state-undo-over-confirm` · must
+### <a id="rule-state-undo-over-confirm"></a>`state-undo-over-confirm` · Offer Undo, and confirm what can’t be undone · must
 
 **Requirement:** Undo reversible edits, including layout changes. Restore the exact prior state or reverse only the local edit while preserving independent writes. Check the result is valid. If editors wrote to the same or coupled fields, even if a value returned to its earlier state, stop automatic undo. Compare versions, require explicit resolution and verify it on reload. Before irreversible loss, name the target and loss separately. Commit only to that target after affirmative activation, never on display, dismissal or cancellation.
 
@@ -3971,7 +3971,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-editing-history"></a>`state-editing-history` · must
+### <a id="rule-state-editing-history"></a>`state-editing-history` · Name the next Undo and Redo, one clear step at a time · must
 
 **Requirement:** Name the next Undo and Redo. End a typing run on a caret move, field change or different command. Undo and redo a mixed sequence: each run, paste, IME commit or layout drag is one step, leaving unrelated edits intact.
 
@@ -4001,7 +4001,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-edit-conflict"></a>`state-edit-conflict` · must
+### <a id="rule-state-edit-conflict"></a>`state-edit-conflict` · Show both versions when two edits conflict · must
 
 **Requirement:** Edit the same field in two sessions and save both in turn. Prevent silent overwrite, preserve both versions for comparison and let the user choose or merge them. Verify the chosen result is valid and survives reload.
 
@@ -4030,7 +4030,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-duplicate-submission"></a>`state-duplicate-submission` · must
+### <a id="rule-state-duplicate-submission"></a>`state-duplicate-submission` · Charge once, even after a retry · must
 
 **Requirement:** Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately.
 
@@ -4065,7 +4065,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-clipboard"></a>`state-clipboard` · must
+### <a id="rule-state-clipboard"></a>`state-clipboard` · Copy exact text and full IDs, even when shortened on screen · must
 
 **Requirement:** Paste into plain text and compare with the source. Copy selection preserves only the selected text in logical order. Copy ID or path returns the full original even when truncated, without display-only ellipses or direction marks. Apply state-sensitive-data to every clipboard format.
 
@@ -4096,7 +4096,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-export-fidelity"></a>`state-export-fidelity` · must
+### <a id="rule-state-export-fidelity"></a>`state-export-fidelity` · State what an export includes and make the file match · must
 
 **Requirement:** State the export scope and applied filters. Reopen the file and compare full IDs, values, units, relationship types, directions and endpoints with the authorised source for that scope, including collapsed or offscreen items. Apply state-sensitive-data.
 
@@ -4125,7 +4125,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-sensitive-data"></a>`state-sensitive-data` · must
+### <a id="rule-state-sensitive-data"></a>`state-sensitive-data` · Collect only needed data and hide private values by default · must
 
 **Requirement:** Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask sensitive values by default, including in assistive output, errors, previews, receipts, alternate clipboard formats and export metadata. Require deliberate, authorised disclosure for each reveal, copy or export. Limit it to the chosen output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and for how long. Verify deletion when due.
 
@@ -4155,7 +4155,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-error-message"></a>`state-error-message` · must
+### <a id="rule-state-error-message"></a>`state-error-message` · Say what failed and how to fix it · must
 
 **Requirement:** In plain language, identify the affected item and describe in text what failed, what succeeded and the next safe step. Distinguish invalid input from outages and denied access. For detected input errors, suggest known corrections unless doing so risks security or defeats the purpose. Trigger a recoverable error and ask users to correct it and retry unaided. Verify the intended result, not just a retry click.
 
@@ -4167,7 +4167,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles.md#principle-feedback), [Forgiveness](principles.md#principle-forgiveness)
 
-### <a id="rule-state-action-labels"></a>`state-action-labels` · should
+### <a id="rule-state-action-labels"></a>`state-action-labels` · Name buttons for what they do, not OK or Yes · should
 
 **Requirement:** Collect the words people use for the task before showing candidate labels. Name the action and object in those terms instead of using OK or Yes. With a fresh group, record what each person predicts will change and on which object before activation. Compare the prediction exactly with the actual result using the same approved outcome labels.
 
@@ -4203,7 +4203,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-provenance"></a>`state-provenance` · must
+### <a id="rule-state-provenance"></a>`state-provenance` · Say whether a claim was observed, inferred or simulated · must
 
 **Requirement:** Distinguish observations, participant reports, inferences and proposals. Label illustrative trials, calculations and simulations as such, not as observed outcomes. Treat synthetic participants’ answers as hypotheses to check with people. Exclude them from human counts and rates. Link claims to evidence or mark them unverified. For derived values, disclose source inputs, transformations and relevant assumptions; reproduce a result from them. Make correction and override available.
 
@@ -4233,7 +4233,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-contextual-help"></a>`state-contextual-help` · should
+### <a id="rule-state-contextual-help"></a>`state-contextual-help` · Offer short, optional help beside the action · should
 
 **Requirement:** Offer a short inline example beside the action. Match the labels, controls and prerequisites in the current view. Let people skip or reopen help without losing work. Never require a tour. When teaching a skill, give people a concrete task to try and a way to check the result.
 
@@ -4263,7 +4263,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-consistent-help"></a>`state-consistent-help` · must
+### <a id="rule-state-consistent-help"></a>`state-consistent-help` · Keep help in a consistent order across pages · must
 
 **Requirement:** Within a page set and layout variant, keep repeated human contact details, contact methods, self-help and automated help in the same order relative to other content unless the user initiates the change. Compare serialised order, not coordinates or the order of unrelated items.
 
@@ -4293,7 +4293,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-boundary-data"></a>`state-boundary-data` · must
+### <a id="rule-state-boundary-data"></a>`state-boundary-data` · Keep actions reachable with empty, long or invalid data · must
 
 **Requirement:** Exercise empty, single-item and largest supported views, narrow panes and long or malformed input. Keep actions reachable and report omitted or rejected items.
 
@@ -4323,7 +4323,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-gesture-alternative"></a>`state-gesture-alternative` · must
+### <a id="rule-state-gesture-alternative"></a>`state-gesture-alternative` · Offer a simple alternative to pinches and swipes · must
 
 **Requirement:** For each multipoint or path-based gesture the content interprets, such as pinch or swipe, provide the same result with one pointer and no prescribed path unless the gesture itself is essential. Check any dragging requirement separately.
 
@@ -4353,7 +4353,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-drag-alternative"></a>`state-drag-alternative` · must
+### <a id="rule-state-drag-alternative"></a>`state-drag-alternative` · Offer a way to do every drag without dragging · must
 
 **Requirement:** For every drag, including move, connect and resize, let one pointer achieve the same result without dragging, even when only the endpoints matter. Keyboard support alone does not suffice. Exempt only essential dragging and unmodified user-agent interactions.
 
@@ -4383,7 +4383,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-hover-content"></a>`state-hover-content` · must
+### <a id="rule-state-hover-content"></a>`state-hover-content` · Let people reach and dismiss pop-ups shown on hover · must
 
 **Requirement:** Let pointers enter custom hover content. Keep hover or focus content until hover or focus leaves, dismissal or invalidation. If it covers or replaces content, allow dismissal without moving pointer or focus, except for input errors.
 
@@ -4413,7 +4413,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-forms"></a>`state-forms` · must
+### <a id="rule-state-forms"></a>`state-forms` · Label every field and explain errors beside it · must
 
 **Requirement:** Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically.
 
@@ -4443,7 +4443,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-ime-composition"></a>`state-ime-composition` · must
+### <a id="rule-state-ime-composition"></a>`state-ime-composition` · Don’t treat keys for composing characters as commands · must
 
 **Requirement:** With each supported input method editor (IME), compose, cycle candidates, commit and cancel. Composition keys, including Enter and Escape, must not trigger application commands or submission. Insert committed text once, discard cancelled text and verify a separate submit still works.
 
@@ -4473,7 +4473,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-input-normalization"></a>`state-input-normalization` · must
+### <a id="rule-state-input-normalization"></a>`state-input-normalization` · Don’t change what an entered value means without asking · must
 
 **Requirement:** Compare typed and pasted values with those submitted and reloaded after formatting or normalisation. Test significant spaces, leading zeros, case, Unicode variants and decimal precision. Reject or obtain explicit approval before changing meaning.
 
@@ -4503,7 +4503,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-accessible-authentication"></a>`state-accessible-authentication` · must
+### <a id="rule-state-accessible-authentication"></a>`state-accessible-authentication` · Don’t make sign-in depend on memory or puzzles · must
 
 **Requirement:** Check every authentication step, including second factors. For any cognitive test such as recall, transcription or a puzzle, verify an alternative without a cognitive test or an effective aid such as password-manager entry or paste. Exempt only object recognition and identifying non-text content the user supplied.
 
@@ -4533,7 +4533,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-redundant-entry"></a>`state-redundant-entry` · must
+### <a id="rule-state-redundant-entry"></a>`state-redundant-entry` · Don’t ask for the same information twice without need · must
 
 **Requirement:** If information entered by or provided to the user is required again in the same process, prefill it or let the user select it. Exempt only essential re-entry, information needed to secure the content or earlier data no longer valid. Neither privacy alone nor going offline is a blanket exception.
 
@@ -4563,7 +4563,7 @@ Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-### <a id="rule-state-input-preservation"></a>`state-input-preservation` · must
+### <a id="rule-state-input-preservation"></a>`state-input-preservation` · Keep safe answers editable after a failed submission · must
 
 **Requirement:** After a failed submission or recoverable error, keep safe input editable for retry. Identify fields that require re-entry; do not persist secrets for recovery.
 

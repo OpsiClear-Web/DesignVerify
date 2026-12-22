@@ -61,7 +61,7 @@
     --measure: 32em;
     --lead-space: 2.5rem;
     --section-space: 3.5rem;
-    --bar-height: 4rem;
+    --bar-height: calc(4rem + 1px);
     --sticky-height: var(--bar-height);
     scroll-padding-block: calc(var(--sticky-height) + var(--sm)) var(--sm);
     scrollbar-gutter: stable;
@@ -121,14 +121,13 @@
     container-type: inline-size;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     flex-wrap: wrap;
-    gap: var(--xs) var(--xxl);
+    gap: var(--xs) var(--xl);
     min-height: 4rem;
     padding-block: var(--sm);
   }
   h1, h3, .context-bar h2 { color: var(--ink); font-size: 1rem; line-height: 1.5; font-weight: 700; }
-  .kicker, .basis-meta, #show-all, #go, .replay, .source-kind {
+  .kicker, .basis-meta, #show-all, .replay, .source-kind {
     font: 700 .75rem/1.3334 var(--site-font);
     letter-spacing: .1em;
     text-transform: uppercase;
@@ -151,15 +150,11 @@
     text-decoration: underline;
     text-underline-offset: .2em;
   }
-  .discovery, .steps { display: flex; align-items: center; gap: 0 var(--xl); }
   #open-index, .steps button, .close { flex: none; }
   #open-index .icon { width: 1.25em; height: 1.25em; }
-  .choose, .progress { flex-wrap: wrap; gap: 0 var(--sm); align-content: center; }
-  .choose { justify-content: start; text-align: start; }
-  .steps { column-gap: var(--lg); min-height: var(--target); }
+  .steps { display: flex; align-items: center; gap: 0 var(--lg); margin-inline-start: auto; min-height: var(--target); }
   .steps button:disabled { color: var(--control-edge); }
-  .progress, #reading-scope { color: var(--muted); }
-  .progress { display: flex; justify-content: center; min-width: min(9ch, 100%); text-align: center; }
+  #position { color: var(--muted); min-width: 9ch; text-align: center; }
 
   main { container-type: inline-size; }
   .masthead [hidden], .context-bar [hidden] { display: none; }
@@ -193,7 +188,6 @@
   }
   .context-bar a[aria-current] { font-weight: 700; cursor: default; }
   .context-bar small { display: block; font-size: var(--compact); font-weight: 400; color: var(--muted); }
-  #rule-link small { font-family: var(--mono); }
   @media screen and (38rem <= width < 70rem) {
     .context-bar:has(.domains:not([hidden])) { grid-template-columns: 1fr 1fr; }
   }
@@ -273,7 +267,7 @@
     letter-spacing: -.025em;
     text-wrap: balance;
   }
-  main h2 + p {
+  main h2 + p, .rule-title + p {
     max-width: var(--measure);
     margin-top: var(--lead-space);
     font-size: var(--heading);
@@ -281,6 +275,8 @@
     color: var(--secondary);
     text-wrap: pretty;
   }
+  main h2 + .rule-title { color: var(--ink); font-weight: 700; }
+  .rule-title + p { margin-top: var(--xs); }
   .pair, .journey-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 320px));
@@ -325,7 +321,7 @@
     padding-top: var(--xl);
     border-top: 1px solid var(--line);
   }
-  .rule-statement { max-width: var(--measure); margin-top: var(--sm); font-size: var(--heading); text-wrap: pretty; }
+  .rule-statement { max-width: var(--measure); margin-top: var(--md); text-wrap: pretty; }
   .rule-goal { margin-top: var(--md); max-width: var(--measure); color: var(--secondary); }
   .basis { margin-top: var(--sm); }
   .applications { margin-top: var(--xl); border-top: 1px solid var(--line); }
@@ -505,7 +501,7 @@
     font-size: var(--compact);
     font-weight: 600;
   }
-  .motion-demo button, .replay, #go {
+  .motion-demo button, .replay {
     padding: var(--xs) var(--sm);
     border: 1px solid currentColor;
     border-radius: var(--radius);
@@ -515,8 +511,6 @@
   }
   .motion-demo button[aria-pressed="true"] { background: var(--panel); }
   .motion-demo button:hover, .replay:hover { border-color: var(--focus); }
-  #go { min-height: 48px; background: var(--ink); color: var(--surface); border-color: var(--ink); }
-  #go:hover { background: var(--focus); border-color: var(--focus); }
   .motion-demo button:active { background: var(--tag); }
   .replay { display: none; color: var(--link); margin-top: var(--lg); }
   .motion-demo [aria-pressed] svg { width: 4rem; max-width: 40%; fill: var(--surface); stroke: currentColor; stroke-width: 2; }
@@ -862,9 +856,7 @@
   }
   dialog[open] { display: flex; flex-direction: column; }
   dialog::backdrop { background: rgb(0 0 0 / 45%); }
-  #chooser { margin: auto; width: min(32rem, 100% - 1rem); padding: var(--lg) var(--pad) var(--xl); }
-  #chooser[open], #example-filters:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lg); }
-  #chooser label, .index-filters label {
+  .index-filters label {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--xs);
@@ -872,7 +864,6 @@
     font-size: var(--compact);
     font-weight: 700;
   }
-  #filter-note { color: var(--secondary); font-weight: 400; }
   .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--line); }
   dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
   dialog h2 { color: var(--ink); font-size: 1.75rem; font-weight: 900; line-height: 1.143; letter-spacing: -.025em; }
@@ -919,14 +910,13 @@
     padding-block: var(--lg) var(--sm);
     border-top: 1px solid var(--line);
   }
-  #rule-list p { flex-basis: 100%; margin-bottom: var(--xs); text-wrap: pretty; }
+  #rule-list p { flex-basis: 100%; font-weight: 700; text-wrap: pretty; }
   #rule-list code, #rule-list .obligation { color: var(--muted); font-size: var(--compact); }
-  #rule-list a { flex-basis: 100%; font-weight: 700; }
-  #rule-list a span { font-weight: 400; }
+  #rule-list a { flex-basis: 100%; }
   #rule-list a span::before { content: " → "; }
   #empty { padding-block: var(--xl); }
   .follow:active, .try-demo:active, .masthead button:enabled:active, .rule:active,
-  .context-bar a[href]:active, #go:active, .close:active, .replay:active, #show-all:active, summary:active,
+  .context-bar a[href]:active, .close:active, .replay:active, #show-all:active, summary:active,
   .basis a:active, .reference a:active, .journey-rule:active, .principle:active, #rule-list a:active,
   #journeys a:active, .journey .kicker a:active, .variants a:active, .applications a:active {
     background: var(--pressed);
@@ -937,21 +927,20 @@
     :root { --section-space: 2.5rem; --lead-space: 1.5rem; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .context-bar a, .applications a, .masthead button, #go {
+    .context-bar a, .applications a, .masthead button {
       transition: color var(--site-fast) var(--site-ease), background-color var(--site-fast) var(--site-ease);
     }
   }
   .context-bar a[href]:hover, .applications a:hover, .masthead button:enabled:hover { color: var(--site-accent); }
-  @container (max-width: 36rem) {
-    .discovery, .steps { flex-basis: 100%; justify-content: space-between; }
-    .choose { justify-content: end; text-align: end; }
+  @media (max-width: 24rem) {
+    .masthead .frame { column-gap: var(--sm); }
+    #open-index, .steps { column-gap: var(--xs); }
   }
   @container (max-width: 16rem) {
-    .discovery, .steps { flex-wrap: wrap; }
-    .progress { order: 1; flex-basis: 100%; }
+    .steps { flex-wrap: wrap; justify-content: space-between; }
+    #position { order: 1; flex-basis: 100%; }
   }
   @media (max-width: 38rem) {
-    :root { --bar-height: calc(2 * var(--target) + var(--lg) + var(--xs) + 1px); }
     dialog { --edge: var(--sm); --pad: var(--lg); width: calc(100% - 1rem); }
     .index-head { padding-block: var(--sm); }
   }
@@ -976,12 +965,12 @@
   }
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }
-  :root:not(.browsing) :is(.discovery, .steps, .rule) { display: none; }
+  :root:not(.browsing) :is(#open-index, .steps, .rule) { display: none; }
   :root:not(.browsing) main > :is(section, nav) + :is(section, nav) { border-top: 1px solid var(--line); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
-    .skip, :root .site-header, :root .context-bar, .discovery, .steps, .follow, .try-demo,
-    .rule, .motion-demo, .toolbar-demo, dialog[open], #chooser[open], .variants { display: none; }
+    .skip, :root .site-header, :root .context-bar, #open-index, #reference-back, .steps, .follow, .try-demo,
+    .rule, .motion-demo, .toolbar-demo, dialog[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
     :root[data-level="lessons"][data-domain="ehr"] .lesson[data-domain="ehr"],
@@ -993,7 +982,7 @@
     .journey-steps figure { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md); margin-bottom: var(--xl); }
     .journey-steps h4 { grid-column: 1 / -1; }
     .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
-    .journey h3, main h2, main h2 + p, .basis-meta, .rule-statement { break-after: avoid; }
+    .journey h3, main h2, main h2 + p, .rule-title + p, .basis-meta, .rule-statement { break-after: avoid; }
     main details::details-content { content-visibility: visible; }
     summary { color: inherit; break-after: avoid; list-style: none; }
     .basis-key, .model p { break-inside: avoid; }
@@ -1167,21 +1156,12 @@
 <div class="masthead">
   <div class="frame">
     <h1>Example reader</h1>
-    <div class="discovery">
-      <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
-      <button class="choose" id="filter-toggle" type="button" aria-controls="chooser" aria-haspopup="dialog" hidden>
-        <span>Choose example</span>
-        <span id="reading-scope"></span>
-      </button>
-      <button class="choose" id="choose-screen" type="button" aria-label="Choose screen" aria-describedby="reading-scope" aria-controls="chooser" aria-haspopup="dialog" hidden><span>Choose screen</span></button>
-      <button id="reference-back" type="button" hidden>Back</button>
-    </div>
-    <nav class="steps" aria-label="Browse examples">
-      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position reading-scope">Previous</button>
-      <span class="progress">
-        <span id="position"><span class="number"></span> of <span class="total"></span></span>
-      </span>
-      <button id="next" type="button" aria-label="Next example" aria-describedby="position reading-scope">Next</button>
+    <button id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
+    <button id="reference-back" type="button" hidden>Back</button>
+    <nav class="steps" aria-label="Browse examples in Medical EHR">
+      <button id="previous" type="button" aria-label="Previous example" aria-describedby="position">Previous</button>
+      <span id="position"><span class="number"></span> of <span class="total"></span></span>
+      <button id="next" type="button" aria-label="Next example" aria-describedby="position">Next</button>
     </nav>
   </div>
 </div>
@@ -1221,45 +1201,13 @@
   </main>
 </div>
 
-<dialog id="chooser" aria-labelledby="choose-title" closedby="any">
-  <header>
-    <h2 id="choose-title">Choose example</h2>
-    <button class="close" id="close-chooser" type="button" aria-label="Cancel selection"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
-  </header>
-  <div id="example-filters">
-    <label>
-      <span id="filter-label">Product</span>
-      <select id="product" aria-labelledby="filter-label" aria-describedby="filter-note" autocomplete="off">
-        <option value="">All products</option>
-      </select>
-      <span id="filter-note" hidden>Open the example to apply this filter.</span>
-    </label>
-    <label>Element
-      <select id="jump" autocomplete="off">
-        <option value="type">Type</option>
-        <option value="color">Color</option>
-        <option value="space">Space</option>
-        <option value="shape">Shape</option>
-        <option value="depth">Depth</option>
-        <option value="time">Time</option>
-        <option value="state">State</option>
-      </select>
-    </label>
-  </div>
-  <label>
-    <span id="pick-label">Examples</span>
-    <select id="example" autocomplete="off"></select>
-    <span class="choice-title" aria-hidden="true"></span>
-  </label>
-  <button id="go" type="button">Open example</button>
-</dialog>
 <dialog id="rule-index" aria-labelledby="index-title" closedby="any">
   <div class="index-head">
     <header>
       <h2 id="index-title">Quick find</h2>
       <button class="close" id="close-index" type="button" aria-label="Close Quick find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     </header>
-    <label for="query">Search rules · Examples: <strong id="scope"></strong></label>
+    <label for="query">Search rules and examples</label>
     <input id="query" type="search" aria-describedby="query-help" autocomplete="off" spellcheck="false" autofocus>
     <p id="query-help">Match all terms across a rule, its source labels and one example. Partial words count. Search ignores case and Latin accents.</p>
     <div class="index-filters">
@@ -1383,13 +1331,6 @@
   const levelLinks = siteHeader.querySelectorAll('a[data-level]');
   const masthead = document.querySelector('.masthead');
   const skip = document.querySelector('.skip');
-  const chooser = document.getElementById('chooser');
-  const filterToggle = document.getElementById('filter-toggle');
-  const chooseScreen = document.getElementById('choose-screen');
-  const readingScope = document.getElementById('reading-scope');
-  const progress = document.querySelector('.progress');
-  const closeChooser = document.getElementById('close-chooser');
-  closeChooser.addEventListener('click', () => chooser.close());
   // The continuous guide starts with shortcuts. For a single comparison, put
   // those links after the article, beside it on wide screens.
   document.getElementById('content').after(document.querySelector('.context-bar'));
@@ -1398,11 +1339,6 @@
   const exampleLink = document.getElementById('example-link');
   const screenLink = document.getElementById('screen-link');
   const journeyLink = document.getElementById('journey-link');
-  const levelNames = { lessons: 'Examples', screens: 'Screens', journeys: 'Journeys' };
-  const product = document.getElementById('product');
-  const jump = document.getElementById('jump');
-  const picker = document.getElementById('example');
-  const go = document.getElementById('go');
   const steps = document.querySelector('.steps');
   const previous = document.getElementById('previous');
   const next = document.getElementById('next');
@@ -1412,22 +1348,12 @@
   const referenceBack = document.getElementById('reference-back');
   referenceBack.addEventListener('click', () => history.back());
 
-  function collection(key, name) {
-    const chapters = new Map();
-    for (const option of jump.options) {
-      chapters.set(option.value, { name: option.text, items: [] });
-    }
-    return {
-      key, name, lessons: [], chapters, cases: new Map(),
-      saved: { query: '', goal: '', principle: '', scroll: 0 }
-    };
-  }
-  const allProducts = collection('', product.options[0].text);
   const domains = new Map();
   for (const link of domainLinks.querySelectorAll('a')) {
     const key = link.dataset.domain;
     domains.set(key, {
-      ...collection(key, link.textContent), link, prefix: key === 'rail' ? '#' : `#${key}-`, screens: []
+      key, name: link.textContent, link, prefix: key === 'rail' ? '#' : `#${key}-`,
+      lessons: [], cases: new Map(), screens: []
     });
   }
   const positions = new Map();
@@ -1445,11 +1371,11 @@
   // Legacy fragments are destinations, never additional examples.
   for (const section of document.querySelectorAll('main > section')) {
     const domain = domains.get(section.dataset.domain);
-    const { element, rule, screen } = section.dataset;
-    const chapter = domain.chapters.get(element);
+    const { element: chapter, rule, screen } = section.dataset;
     const level = chapter ? 'lessons' : screen ? 'screens' : 'journeys';
-    const topic = section.querySelector('.kicker .topic')?.textContent;
-    const position = { domain, chapter, level, section, topic };
+    const topic = section.querySelector('.kicker .topic').textContent;
+    const items = chapter ? domain.lessons : screen ? domain.screens : journeys;
+    const position = { domain, chapter, level, section, topic, items };
     register(position);
     if (chapter) {
       if (!domain.cases.has(rule)) domain.cases.set(rule, []);
@@ -1459,15 +1385,8 @@
         positions.set('#' + origin.id + '-title', position);
       }
     } else {
-      position.items = screen ? domain.screens : journeys;
-      position.i = position.items.push(position) - 1;
+      position.i = items.push(position) - 1;
     }
-  }
-
-  // The link already identifies its article. Only the reader's product filter can change.
-  for (const action of document.querySelectorAll('section > a.try-demo')) {
-    const position = positions.get('#' + action.parentElement.id);
-    position.demo = { action, from: action.getAttribute('href').split('#')[0] };
   }
 
   // References are shared by all products. In the continuous guide the same
@@ -1521,7 +1440,7 @@
     exampleLink.hidden = !!chapter;
     if (chapter) {
       ruleLink.href = section.querySelector('.rule-id').getAttribute('href');
-      ruleLink.querySelector('small').textContent = section.dataset.rule;
+      ruleLink.querySelector('small').textContent = section.querySelector('.rule-title').textContent;
       // The rail can land on a matching variant, not necessarily the primary.
       for (const link of section.querySelectorAll('.other-products a')) {
         link.classList.toggle('compared', link.hash === domains.get(link.dataset.domain).link.hash);
@@ -1539,57 +1458,34 @@
     }
   }
 
-  let current, scope, pages, cursor, renderedHash;
-  let returnLink;
+  let current, returnLink;
   function showPosition(position, focusHeading = false, traversal = false) {
     // Navigation owns focus now, even if a dialog's close event is still queued.
     opener = null;
-    if (chooser.open) chooser.close();
     if (index.open) index.close();
-    renderedHash = location.hash;
-    missing.hidden = !!position || !renderedHash;
+    missing.hidden = !!position || !location.hash;
     position ??= firstLesson;
     const lastDomain = current?.domain;
     const reference = position.level === 'reference';
     const listing = position === catalogue || reference;
     // Keep the opening product for the catalogue and Quick find after reload.
     if (listing) position.domain = domains.get(history.state?.domain) ?? firstLesson.domain;
-    const { domain, chapter, level, section, heading, topic } = position;
+    const { domain, chapter, level, section, heading, topic, items, i } = position;
     const switched = lastDomain !== domain;
-    const selected = history.state?.product === domain.key ? domain : allProducts;
-    const scopeChanged = scope !== selected;
-    scope = selected;
-    pages = chapter ? scope.lessons : position.items;
-    cursor = chapter && scope === allProducts ? position.allIndex : position.i;
-    const label = chapter?.name ?? topic;
-    const unit = chapter ? 'example' : level === 'screens' ? 'screen' : 'journey';
     const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
-      : listing ? heading.textContent : `${heading.textContent} — ${label} / ${domain.name}`;
+      : listing ? heading.textContent : `${heading.textContent} — ${topic} / ${domain.name}`;
     document.title = `${title} · Example reader · DesignVerify`;
     const category = reference ? history.state?.category ?? 'lessons' : level;
     for (const link of levelLinks) {
       if (link.dataset.level === category) link.setAttribute('aria-current', category === 'lessons' ? 'page' : 'location');
       else link.removeAttribute('aria-current');
     }
-    if (position.demo) {
-      const { action, from } = position.demo;
-      action.href = from + (scope.key ? `&product=${scope.key}` : '') + action.hash;
-    }
     if (switched) document.documentElement.dataset.domain = domain.key;
-    product.value = scope.key;
-    if (scopeChanged) document.getElementById('scope').textContent = scope.name;
-    if (level !== current?.level) {
-      document.documentElement.dataset.level = level;
-      filterToggle.hidden = !chapter;
-      chooseScreen.hidden = level !== 'screens';
-    }
-    if (!reference && (scopeChanged || level !== current?.level || (switched && level === 'screens'))) {
-      const name = levelNames[level];
-      const range = chapter ? scope : level === 'screens' ? domain : allProducts;
-      (chapter ? filterToggle : level === 'screens' ? chooseScreen : progress).append(readingScope);
-      readingScope.textContent = range.name;
-      const group = range === allProducts ? 'across all products' : `in ${range.name}`;
-      steps.setAttribute('aria-label', `Browse ${name.toLowerCase()} ${group}`);
+    if (level !== current?.level) document.documentElement.dataset.level = level;
+    if (!reference && (switched || level !== current?.level)) {
+      const unit = chapter ? 'example' : level === 'screens' ? 'screen' : 'journey';
+      const group = level === 'journeys' ? 'across all products' : `in ${domain.name}`;
+      steps.setAttribute('aria-label', `Browse ${unit}s ${group}`);
       previous.setAttribute('aria-label', `Previous ${unit}`);
       next.setAttribute('aria-label', `Next ${unit}`);
     }
@@ -1604,10 +1500,10 @@
     returnLink = link && lookup(link.hash) === position ? link : null;
     referenceBack.hidden = !returnLink;
     steps.hidden = listing;
-    number.textContent = listing ? '' : cursor + 1;
-    total.textContent = listing ? '' : pages.length;
-    previous.disabled = listing || cursor === 0;
-    next.disabled = listing || cursor === pages.length - 1;
+    number.textContent = listing ? '' : i + 1;
+    total.textContent = listing ? '' : items.length;
+    previous.disabled = listing || i === 0;
+    next.disabled = listing || i === items.length - 1;
     if (!focusHeading) return;
     if (restore) restore.closest('details')?.setAttribute('open', '');
     sizeMasthead();
@@ -1618,14 +1514,12 @@
     target.scrollIntoView({ block: heading.dataset.location ? 'start' : 'nearest' });
   }
 
-  function navigate(position, link, filter = scope) {
+  function navigate(position, link) {
     const hash = address(position);
-    if (location.hash !== hash || filter !== scope) {
-      // Exact links win over an explicit filter. An unfiltered reader stays unfiltered.
-      const state = { product: filter.key };
+    if (location.hash !== hash) {
+      const state = {};
       if (!position.chapter) state.example = current.chapter ? address(current) : history.state?.example;
       if (position === catalogue || position.level === 'reference') state.domain = current.domain.key;
-      else if (filter !== allProducts) state.product = position.domain.lessons.length ? position.domain.key : '';
       if (position.level === 'reference') {
         state.category = current.level === 'reference' ? history.state?.category : current.level;
         state.from = address(current);
@@ -1636,70 +1530,9 @@
     showPosition(position, true);
   }
 
-  previous.addEventListener('click', () => navigate(pages[cursor - 1]));
-  next.addEventListener('click', () => navigate(pages[cursor + 1]));
-  function restorePosition() {
-    showPosition(lookup(location.hash), true, true);
-  }
-  window.addEventListener('hashchange', restorePosition);
-  window.addEventListener('popstate', () => {
-    // A filter change on the same example has no hashchange event.
-    if (renderedHash === location.hash) restorePosition();
-  });
-
-  // Preview the product, chapter and exact case together. Only opening the selection commits them.
-  let optionsFor;
-  function previewScope() {
-    return domains.get(product.value) ?? allProducts;
-  }
-  function previewElement(preview) {
-    const selected = previewScope();
-    const chapter = current.chapter && selected.chapters.get(jump.value);
-    const items = chapter?.items ?? current.items;
-    if (items !== optionsFor) {
-      optionsFor = items;
-      const name = chapter ? `Examples in ${chapter.name}` : levelNames.screens;
-      document.getElementById('pick-label').textContent = name;
-      go.textContent = chapter ? 'Open example' : 'Open screen';
-      picker.setAttribute('aria-label', `${name}: ${chapter ? selected.name : current.domain.name}`);
-      picker.replaceChildren();
-      for (const item of items) {
-        const title = item.heading.textContent;
-        const context = chapter && selected === allProducts ? item.domain.name : item.topic;
-        picker.add(new Option(context ? `${context} — ${title}` : title, item.section.id));
-      }
-    }
-    if (!chapter) preview = current;
-    else if (preview.section.dataset.element !== jump.value) preview = items[0];
-    else if (selected !== allProducts && selected !== preview.domain) preview = counterpart(preview, selected) ?? items[0];
-    picker.value = preview.section.id;
-  }
-  function previewProduct(preview) {
-    const selected = previewScope();
-    document.getElementById('filter-note').hidden = selected === scope;
-    for (const option of jump.options) {
-      option.hidden = option.disabled = !selected.chapters.get(option.value).items.length;
-    }
-    if (jump.selectedOptions[0].disabled) jump.value = selected.lessons[0].section.dataset.element;
-    previewElement(preview);
-  }
-  function openChooser(event) {
-    opener = event.currentTarget;
-    document.getElementById('choose-title').textContent = current.chapter ? 'Choose example' : 'Choose screen';
-    document.getElementById('example-filters').hidden = !current.chapter;
-    product.value = scope.key;
-    if (current.chapter) {
-      jump.value = current.section.dataset.element;
-      previewProduct(current);
-    } else previewElement(current);
-    chooser.showModal();
-    (current.chapter ? product : picker).focus();
-  }
-  filterToggle.addEventListener('click', openChooser);
-  chooseScreen.addEventListener('click', openChooser);
-  product.addEventListener('change', () => previewProduct(lookup('#' + picker.value)));
-  jump.addEventListener('change', () => previewElement(current));
-  go.addEventListener('click', () => navigate(lookup('#' + picker.value), null, previewScope()));
+  previous.addEventListener('click', () => navigate(current.items[current.i - 1]));
+  next.addEventListener('click', () => navigate(current.items[current.i + 1]));
+  window.addEventListener('hashchange', () => showPosition(lookup(location.hash), true, true));
 
   const index = document.getElementById('rule-index');
   const closeIndex = document.getElementById('close-index');
@@ -1724,14 +1557,12 @@
     choiceWidth.remove();
     field.nextElementSibling.textContent = clipped ? text : '';
   }
-  const titledFields = [picker, goal, principle];
+  const titledFields = [goal, principle];
   const choiceObserver = new ResizeObserver(entries => {
     for (const { target } of entries) showClippedTitle(target);
   });
   for (const field of titledFields) choiceObserver.observe(field);
   document.fonts.ready.then(() => titledFields.forEach(showClippedTitle));
-  // Product and element changes also replace the choice in the last field.
-  chooser.addEventListener('change', () => showClippedTitle(picker));
 
   const showAll = document.getElementById('show-all');
   const matches = document.getElementById('matches');
@@ -1768,22 +1599,15 @@
     const id = row.querySelector('code').textContent;
     const goalID = row.dataset.goal;
     const link = row.querySelector('a');
-    // One reading order: rule index, then product, then the real variants.
-    const cases = [];
-    const chapter = allProducts.chapters.get(row.dataset.element);
+    // Follow the rule index within each product, keeping variants together.
     for (const domain of domains.values()) {
       const local = domain.cases.get(id);
       if (!local) continue;
-      for (const item of local) {
-        item.i = domain.lessons.push(item) - 1;
-        item.allIndex = allProducts.lessons.push(item) - 1;
-        item.chapter.items.push(item);
-        chapter.items.push(item);
-        cases.push(item);
-      }
+      const chapter = domain.prefix + row.dataset.element;
+      if (!positions.has(chapter)) positions.set(chapter, local[0]);
+      for (const item of local) item.i = domain.lessons.push(item) - 1;
     }
-    allProducts.cases.set(id, cases);
-    const first = cases[0];
+    const first = lookup(link.hash);
     const basis = first.section.querySelector('.basis');
     const principleIDs = Array.from(basis.querySelectorAll('a[href^="#principle-"]'), ref => {
       const heading = lookup(ref.hash).heading;
@@ -1798,16 +1622,10 @@
       row, id, hint, goalID, principleIDs, first, basis, link, title: link.querySelector('span'),
       text: fold([row.dataset.element, goalID, goals.get(goalID), id, names, ...principleIDs,
         row.querySelector('.obligation').textContent.replace(': ', ':'), row.querySelector('.source-kind').textContent,
-        row.querySelector('p').textContent].join(' '))
+        row.querySelector('p').textContent, first.section.querySelector('.rule-statement').textContent].join(' '))
     });
   }
-  const firstLesson = allProducts.lessons[0];
-  for (const domain of domains.values()) {
-    if (domain.lessons.length) product.add(new Option(domain.name, domain.key));
-    for (const [element, chapter] of domain.chapters) {
-      positions.set(domain.prefix + element, chapter.items[0] ?? allProducts.chapters.get(element).items[0]);
-    }
-  }
+  const firstLesson = lookup('#' + document.querySelector('[data-first]').id);
   for (const [key, name] of Array.from(principles).sort((a, b) => a[1].localeCompare(b[1]))) {
     if (key) principle.add(new Option(name, key));
   }
@@ -1820,6 +1638,7 @@
     rule.title.textContent = example.heading.textContent;
   }
 
+  let saved = { query: '', goal: '', principle: '', scroll: 0 };
   let opener;
   let exactID;
   let lastMatch;
@@ -1836,29 +1655,33 @@
   function searchMatch(rule, words, filters, hints) {
     if (filters.goal && rule.goalID !== filters.goal) return;
     if (filters.principle && !rule.principleIDs.includes(filters.principle)) return;
-    const cases = scope.cases.get(rule.id);
     let caseWords;
     for (const word of words) {
       if (rule.text.includes(word)) continue;
       rule.sources ??= sourcesFor(rule.basis);
       const source = rule.sources.find(item => item.text.includes(word));
       if (source) hints?.add(source.hint);
-      else if (!cases) return;
       else (caseWords ??= []).push(word);
     }
-    if (!cases) hints?.add(`No ${scope.name} example`);
-    if (!caseWords) return cases?.[0] ?? rule.first;
-    // One comparison must supply every remaining term, even across all products.
+    const local = current.domain.cases.get(rule.id);
+    if (!caseWords) return local?.[0] ?? rule.first;
+    // One example must supply every remaining term. Prefer the current product.
     hints?.add('Match in example');
-    return cases.find(example => {
+    function matchesExample(example) {
       example.text ??= exampleText(example.section);
       return caseWords.every(word => word === example.section.id || example.text.includes(word));
-    });
+    }
+    const preferred = local?.find(matchesExample);
+    if (preferred) return preferred;
+    for (const domain of domains.values()) {
+      if (domain === current.domain) continue;
+      const match = domain.cases.get(rule.id)?.find(matchesExample);
+      if (match) return match;
+    }
   }
 
   function filterRules(id, offset = 0) {
     exactID = id;
-    const saved = scope.saved;
     if (id) {
       goal.value = rules.get(id).goalID;
       principle.value = '';
@@ -1896,7 +1719,7 @@
   // even in browsers that don't fire beforetoggle when a dialog closes.
   function rememberScroll() {
     if (index.open && !exactID && index.clientHeight) {
-      scope.saved.scroll = Math.max(0, matches.scrollTop + index.scrollTop);
+      saved.scroll = Math.max(0, matches.scrollTop + index.scrollTop);
     }
   }
   index.addEventListener('scroll', rememberScroll, true);
@@ -1905,7 +1728,6 @@
   function openIndex(button) {
     opener = button;
     const id = button.dataset.rule;
-    const saved = scope.saved;
     query.value = id || saved.query;
     if (!id) {
       goal.value = saved.goal;
@@ -1953,12 +1775,10 @@
       event.preventDefault();
       index.close();
     } else if (event.key === 'Tab') {
-      const choosing = event.currentTarget === chooser;
-      const first = choosing ? closeChooser : closeIndex;
-      const last = choosing ? go : lastMatch ?? matches.querySelector('summary');
-      if (event.target === (event.shiftKey ? first : last)) {
+      const last = lastMatch ?? matches.querySelector('summary');
+      if (event.target === (event.shiftKey ? closeIndex : last)) {
         event.preventDefault();
-        (event.shiftKey ? last : first).focus();
+        (event.shiftKey ? last : closeIndex).focus();
       }
     }
   }
@@ -1972,9 +1792,8 @@
     query.focus();
   });
   closeIndex.addEventListener('click', () => index.close());
-  function restoreOpener(event) {
-    const dialog = event.currentTarget;
-    if (dialog.open || opener?.getAttribute('aria-controls') !== dialog.id) return;
+  function restoreOpener() {
+    if (index.open || !opener) return;
     const button = opener;
     opener = null;
     button.focus({ preventScroll: true });
@@ -1983,10 +1802,8 @@
       button.scrollIntoView({ block: 'nearest' });
     }
   }
-  for (const dialog of [chooser, index]) {
-    dialog.addEventListener('keydown', dialogKeys);
-    dialog.addEventListener('close', restoreOpener);
-  }
+  index.addEventListener('keydown', dialogKeys);
+  index.addEventListener('close', restoreOpener);
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -2040,7 +1857,7 @@
     button.addEventListener('pointerenter', reset);
     button.addEventListener('focus', reset);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !event.isComposing && !chooser.open && !index.open &&
+      if (event.key === 'Escape' && !event.isComposing && !index.open &&
           (button.matches(':hover, :focus') || hint.matches(':hover'))) {
         button.setAttribute('data-dismissed', '');
       }
@@ -2076,13 +1893,9 @@
   const initial = lookup(location.hash);
   const launch = new URL(location.href);
   const findRules = launch.searchParams.get('find') === 'rules';
-  const requestedProduct = launch.searchParams.get('product');
-  if (findRules || requestedProduct !== null) {
-    if (findRules) launch.searchParams.delete('find');
-    launch.searchParams.delete('product');
-    const state = requestedProduct && initial?.domain?.key === requestedProduct && initial.domain.lessons.length
-      ? { ...history.state, product: requestedProduct } : history.state;
-    history.replaceState(state, '', launch);
+  if (findRules) {
+    launch.searchParams.delete('find');
+    history.replaceState(history.state, '', launch);
   }
   entryStyle.remove();
   showPosition(initial);
@@ -2098,8 +1911,10 @@
     document.documentElement.classList.toggle('at-entry', header.isIntersecting);
   }).observe(siteHeader);
 
+  // Rows wrap differently until their monospace font arrives. Load it before restoring a scroll position.
+  const indexFont = document.fonts.load('1em "Roboto Mono"');
   // Hand off just this guide's general search to a same-tab reload.
-  const indexKey = `design-verify:index:v4:${location.pathname}`;
+  const indexKey = `design-verify:index:v5:${location.pathname}`;
   function publicQuery(filters) {
     const text = filters.query;
     if (typeof text !== 'string' || text.length > 128 || /[\u0000-\u001f\u007f]/.test(text)) return false;
@@ -2112,10 +1927,9 @@
 
   window.addEventListener('pagehide', () => {
     rememberScroll();
-    const { saved } = scope;
     const safe = publicQuery(saved);
     const state = {
-      product: scope.key, open: index.open && !exactID,
+      open: index.open && !exactID,
       goal: goals.has(saved.goal) ? saved.goal : '',
       principle: principles.has(saved.principle) ? saved.principle : '',
       query: safe ? saved.query : '', scroll: safe ? saved.scroll : 0
@@ -2136,11 +1950,11 @@
       if (!raw || raw.length > 1024) return;
       state = JSON.parse(raw);
     } catch { return; }
-    if (state?.product !== scope.key || typeof state.open !== 'boolean' ||
-        Object.keys(state).length !== 6 || !goals.has(state.goal) || !principles.has(state.principle) ||
+    if (typeof state?.open !== 'boolean' ||
+        Object.keys(state).length !== 5 || !goals.has(state.goal) || !principles.has(state.principle) ||
         !Number.isFinite(state.scroll) || state.scroll < 0 || !publicQuery(state)) return;
-    scope.saved = { query: state.query, goal: state.goal, principle: state.principle, scroll: state.scroll };
-    if (state.open) openIndex(document.getElementById('open-index'));
+    saved = { query: state.query, goal: state.goal, principle: state.principle, scroll: state.scroll };
+    if (state.open) indexFont.finally(() => openIndex(document.getElementById('open-index')));
   }, { once: true });
 </script>
 </body>

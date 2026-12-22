@@ -787,7 +787,7 @@ class ProfileTests(unittest.TestCase):
 
 
 class ExampleTests(unittest.TestCase):
-    rule = {"id": "fare", "rule": "Show fares.", "elements": ["type"], "level": "should",
+    rule = {"id": "fare", "title": "Price every <trip> & stop", "rule": "Show fares.", "elements": ["type"], "level": "should",
             "metric": "Count visible fares / listed trips.", "principles": ["clarity"], "check": "review",
             "proofs": ["projection_exact"], "model": {"via": "projection", "claim": "Reported fares match the list.",
                                                "assumes": "The listed trips are known.", "open": "Check legibility."}}
@@ -852,8 +852,9 @@ class ExampleTests(unittest.TestCase):
 
     def pages(self, rules, *, highlights=None, others=None, journeys=None, screens=None, topics=None, evidence=(),
               check_sources=(), without_examples=(), dependencies=None):
-        supporting = [dict(self.rule, id="fees", rule="Show fees.", principles=["review"]),
-                      dict(self.rule, id="total", rule="Include fees.", level="must", principles=["clarity", "review"])]
+        supporting = [dict(self.rule, id="fees", title="List each fee", rule="Show fees.", principles=["review"]),
+                      dict(self.rule, id="total", title="Add fees to the total", rule="Include fees.", level="must",
+                           principles=["clarity", "review"])]
         if topics is None:
             topics = {"semantics": ("Semantic consistency", (rules[0]["id"], "total"))}
         with (TemporaryDirectory() as folder, patch.object(build, "EXAMPLE_DOMAINS", self.domains),
@@ -901,24 +902,28 @@ class ExampleTests(unittest.TestCase):
         self.assertIn(start, page)
         return page.split(start, 1)[1].split("</section>", 1)[0]
 
-    def test_rule_directory_groups_adopted_rules_and_links_only_real_cases_including_variants(self):
+    def test_rule_directory_leads_from_goal_to_rule_to_its_first_real_example(self):
         shop = dict(self.samples["shop"], variants=[self.peak])
         pages = self.pages([self.rule, dict(self.rule, id="future", status="proposed")],
                            highlights={"rail": [], "shop": [shop]})
         page = pages["rules.html"]
         self.assertIn('href="examples.html?find=rules"', page)
-        self.assertIn('href="#goal-compare-fares">Compare fares &amp; &lt;fees&gt;.</a>', page)
-        self.assertLess(page.index('id="goal-compare-fares"'), page.index('id="rule-fare"'))
-        self.assertLess(page.index('id="rule-fare"'), page.index('id="goal-review-total"'))
+        topic = page.split('<section class="topic" id="priority-task"', 1)[1].split("</section>", 1)[0]
+        # The fragments sit inside a closed disclosure: a link to one opens its goal without a script.
+        compare, review = (goal.split("</details>", 1)[0] for goal in topic.split('<details class="goal">')[1:])
+        self.assertIn("<summary>Compare fares &amp; &lt;fees&gt;.</summary>", compare)
+        self.assertIn('<ul id="goal-compare-fares" tabindex="-1" aria-label="Compare fares &amp; &lt;fees&gt;.">', compare)
+        self.assertIn('<li id="rule-fare" tabindex="-1"><a href="examples.html#shop-fare">'
+                      'Price every &lt;trip&gt; &amp; stop</a> '
+                      '<span class="row-meta">Recommended · Style: utility</span></li>', compare)
+        self.assertEqual(compare.count("<a "), 1)
+        self.assertIn('id="goal-review-total"', review)
+        self.assertLess(review.index('id="rule-fees"'), review.index('id="rule-total"'))
+        self.assertIn('<a href="examples.html#total">Add fees to the total</a> <span class="row-meta">Required</span>', review)
         self.assertNotIn('id="rule-future"', page)
-        row = page.split('id="rule-fare"', 1)[1].split("</li>", 1)[0]
-        for text in ("Show fares.", "Style: utility", "House rule", "Show &quot;peak&quot; &amp; &lt;base&gt; fares"):
-            self.assertIn(text, row)
-        self.assertNotIn('href="examples.html#fare"', row)
-        self.assertIn('href="examples.html#studio-fare">Audio studio: Quote the licence</a>', row)
+        self.assertNotIn("Show fares.", page)
         reader = pages["examples.html"]
-        for anchor in ("shop-fare", "shop-fare--peak-2", "studio-fare"):
-            self.assertEqual(row.count(f'href="examples.html#{anchor}"'), 1)
+        for anchor in ("shop-fare", "fees", "total"):
             self.section(reader, "lesson", anchor)
         # Rail has other lessons first in the document, but this rule opens in the shop.
         self.assertLess(reader.index('class="lesson" id="fees"'), reader.index('class="lesson" id="shop-fare"'))
@@ -1319,7 +1324,7 @@ class ExampleTests(unittest.TestCase):
         page = self.render([self.rule])
         self.assertEqual(page.count('data-goal="compare-fares"'), 1)
         row = page.split('data-goal="compare-fares"', 1)[1].split("</li>", 1)[0]
-        self.assertLess(row.index("Show fares."), row.index("<code>fare</code>"))
+        self.assertLess(row.index("<p>Price every &lt;trip&gt; &amp; stop</p>"), row.index("<code>fare</code>"))
         self.assertIn('href="#fare">View example<span>Show the price</span>', row)
         for domain, sample in self.samples.items():
             anchor = "fare" if domain == "rail" else f"{domain}-fare"
@@ -1331,25 +1336,21 @@ class ExampleTests(unittest.TestCase):
 
     def test_unmodelled_rules_keep_their_method_and_remedy_without_borrowing_a_proof(self):
         plain = {key: value for key, value in self.rule.items() if key not in ("model", "proofs")}
-        pages = self.pages([plain])
-        page = pages["examples.html"]
+        page = self.render([plain])
         lesson = self.section(page, "lesson", "fare")
         for value in ("<summary>How to verify</summary>", "Compare fares &amp; &lt;fees&gt;.",
                       "Put &lt;fees&gt; beside the fare.", 'href="#check-review"', 'href="#principle-clarity"',
                       "Count visible fares / listed trips.", "House rule"):
             self.assertIn(value, lesson)
-        row = pages["rules.html"].split('id="rule-fare"', 1)[1].split("</li>", 1)[0]
-        for unmodelled in (lesson, row):
-            self.assertNotIn('class="model"', unmodelled)
-            self.assertNotIn("#lean-", unmodelled)
-        fees = pages["rules.html"].split('id="rule-fees"', 1)[1].split("</li>", 1)[0]
-        for other, prefix in ((self.section(page, "lesson", "fees"), ""), (fees, "examples.html")):
-            self.assertIn("Model conclusion:", other)
-            self.assertIn("Computed by Python:", other)
-            self.assertIn(f'href="{prefix}#lean-projection_exact"', other)
-            self.assertIn("Lean not checked in this build.", other)
-            self.assertNotIn("Proved in Lean", other)
-            self.assertNotIn("Supporting lemmas:", other)
+        self.assertNotIn('class="model"', lesson)
+        self.assertNotIn("#lean-", lesson)
+        fees = self.section(page, "lesson", "fees")
+        self.assertIn("Model conclusion:", fees)
+        self.assertIn("Computed by Python:", fees)
+        self.assertIn('href="#lean-projection_exact"', fees)
+        self.assertIn("Lean not checked in this build.", fees)
+        self.assertNotIn("Proved in Lean", fees)
+        self.assertNotIn("Supporting lemmas:", fees)
 
     def test_exact_policy_precedes_the_conditional_model_and_its_source_links(self):
         model = {"via": "release", "claim": "Missing <fare> & fee answers count as misses.", "assumes": "Known <fees>.",
@@ -1357,8 +1358,7 @@ class ExampleTests(unittest.TestCase):
         rule = dict(self.rule, rule="Show <total> & fees.", model=model, proofs=["trial_accounting_exact", "trial_null_misses"])
         dependencies = {"trial_accounting_exact": ("partition_exact",), "trial_null_misses": (),
                         "partition_exact": (), "projection_exact": ()}
-        pages = self.pages([rule], dependencies=dependencies)
-        page = pages["examples.html"]
+        page = self.render([rule], dependencies=dependencies)
         positions = build.formal.theorem_lines()
         for name in (*rule["proofs"], "partition_exact"):
             self.assertEqual(page.count(f'id="lean-{name}"'), 1)
@@ -1367,12 +1367,10 @@ class ExampleTests(unittest.TestCase):
         self.assertNotIn('href="../DesignVerify.lean', page)
         self.assertIn("Compare &lt;fares&gt; before &amp; after.", page)
         self.assertIn("Ask people to name the &lt;fee&gt;.", page)
-        row = pages["rules.html"].split('id="rule-fare"', 1)[1].split("</li>", 1)[0]
-        self.assertIn("Model and limits</summary>", row)
-        models = [(row, "examples.html")]
         for prefix in ("", "shop-", "studio-"):
             lesson = page.split(f'<section class="lesson" id="{prefix}fare"', 1)[1].split("</section>", 1)[0]
             visible, details = lesson.split('<details class="basis">')
+            self.assertIn('</h2>\n<p class="rule-title">Price every &lt;trip&gt; &amp; stop</p>\n<p>', visible)
             self.assertIn('<p class="basis-meta">should · Style: utility</p>', visible)
             self.assertIn('<p class="rule-statement">Show &lt;total&gt; &amp; fees.</p>', visible)
             self.assertNotIn('<button class="rule"', visible)
@@ -1383,8 +1381,7 @@ class ExampleTests(unittest.TestCase):
                           'Count visible fares / listed trips.</p>',
                           'href="#principle-clarity">Clarity &amp; &lt;costs&gt;</a>', "Put &lt;fees&gt; beside the fare."):
                 self.assertIn(value, details)
-            models.append((details.split('<div class="model">', 1)[1].split("</details>", 1)[0], ""))
-        for body, prefix in models:
+            body = details.split('<div class="model">', 1)[1].split("</details>", 1)[0]
             for value in ("Model conclusion:", "Missing &lt;fare&gt; &amp; fee answers count as misses.",
                           "Assumptions:", "Known &lt;fees&gt;.", "Computed by Python:", "Compare &lt;answers&gt; &amp; keys.",
                           "Still to observe:", "Check &lt;legibility&gt; &amp; order.",
@@ -1392,9 +1389,9 @@ class ExampleTests(unittest.TestCase):
                 self.assertIn(value, body)
             self.assertNotIn("Lean not checked", body)
             first, last = rule["proofs"]
-            start = body.index(f'href="{prefix}#lean-{first}">{first}</a>')
-            end = body.index(f'href="{prefix}#lean-{last}">{last}</a>')
-            support = f'href="{prefix}#lean-partition_exact">partition_exact</a>'
+            start = body.index(f'href="#lean-{first}">{first}</a>')
+            end = body.index(f'href="#lean-{last}">{last}</a>')
+            support = 'href="#lean-partition_exact">partition_exact</a>'
             self.assertIn("Supporting lemmas:", body[start:end])
             self.assertIn(support, body[start:end])
             self.assertNotIn(support, body[end:])
@@ -1525,7 +1522,7 @@ class GraphTests(unittest.TestCase):
             with self.assertRaises(yaml.YAMLError):
                 build.load(path)
 
-    rule = {"id": "align", "rule": "Align labels.", "level": "should", "check": "review",
+    rule = {"id": "align", "title": "Line up <peer> labels", "rule": "Align labels.", "level": "should", "check": "review",
             "elements": ["type"], "principles": ["alignment"], "metric": "Record baseline offsets in CSS px."}
     elements = {"type": {"id": "type", "name": "Type", "definition": "Text."}}
     checks = {"review": {"id": "review", "name": "Review", "definition": "Compare edges."}}
@@ -1544,6 +1541,20 @@ class GraphTests(unittest.TestCase):
                         dict(rule, status="proposed", metric="  ")):
             with self.subTest(rule=invalid):
                 self.assertIn("metric", " ".join(self.rule_errors({"align": invalid})))
+
+    def test_adopted_rules_need_a_distinct_title_and_proposals_may_wait(self):
+        untitled = {key: value for key, value in self.rule.items() if key != "title"}
+        proposal = dict(untitled, id="next", status="proposed")
+        self.assertEqual(self.rule_errors({"align": self.rule, "next": proposal}), [])
+        self.assertEqual(self.rule_errors({"next": dict(proposal, title="Line up captions")}), [])
+        for invalid in (untitled, dict(self.rule, title=" "), dict(self.rule, title=3), dict(proposal, title=None)):
+            with self.subTest(rule=invalid):
+                self.assertIn("title", " ".join(self.rule_errors({invalid["id"]: invalid})))
+        for status in ("adopted", "proposed"):
+            with self.subTest(status=status):
+                clash = dict(self.rule, id="next", status=status, title=" line up  <PEER> labels")
+                self.assertIn("next: duplicate title from align",
+                              self.rule_errors({"align": self.rule, "next": clash}))
 
     def test_studies_and_heuristics_need_scope_even_when_flagged(self):
         for kind in ("empirical", "heuristic"):
@@ -1660,10 +1671,11 @@ class GraphTests(unittest.TestCase):
         location = build.formal.theorem_lines()["sample_range_exact"]
         self.assertIn(f"[sample_range_exact](../DesignVerify.lean#L{location})", modelled)
         self.assertNotIn("DesignVerify.lean", rest)
+        self.assertIn("`gap` · Line up &lt;peer&gt; labels · should", neighbour)
         self.assertIn(self.rule["metric"], neighbour)
         self.assertIn(self.goal["intent"], neighbour)
         self.assertIn(self.goal["remedy"], neighbour)
-        self.assertIn("Proposed", proposal)
+        self.assertIn("`future` · Proposed", proposal)
         self.assertIn(future["why"], proposal)
         self.assertNotIn(self.goal["remedy"], proposal)
         self.assertNotIn("Universal", proposal)
@@ -1775,7 +1787,7 @@ class GraphTests(unittest.TestCase):
             self.assertIn("evidence.md#evidence-scan.2", page)
 
     def test_large_catalog_requires_a_measurement_plan_through_the_last_rule(self):
-        rules = {rid: dict(self.rule, id=rid) for rid in map(str, range(256))}
+        rules = {rid: dict(self.rule, id=rid, title=f"Align label {rid}") for rid in map(str, range(256))}
         self.assertEqual(self.rule_errors(rules), [])
         last = next(reversed(rules))
         del rules[last]["metric"]

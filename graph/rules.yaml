@@ -1,4 +1,5 @@
 # One record per rule. Each rule is stated once, here and nowhere else.
+#   title       plain name for lists and headings; adds no requirement
 #   rule        state an observable requirement; what failure would violating it cause?
 #   elements    what it constrains (the first one decides where it is listed)
 #   principles  what it serves
@@ -16,6 +17,7 @@
 
 # ============================== TYPE ==============================
 - id: type-body-size
+  title: Make body text large enough for its viewing distance
   model:
     via: profile
     claim: "The body x-height angle meets its target exactly when the CSS size meets the derived floor."
@@ -32,6 +34,7 @@
   params: [viewing.distance_cm, viewing.css_px_per_inch, fonts.sans.x_height, type_roles]
   check: auto
 - id: type-caps-size
+  title: Make all-caps labels large enough to recognise
   model:
     via: profile
     claim: "The cap-angle target is equivalent to the derived size floor for every configured uppercase role."
@@ -48,6 +51,7 @@
   params: [viewing.distance_cm, viewing.css_px_per_inch, fonts.sans.cap_height, type_roles]
   check: auto
 - id: type-scale-step
+  title: Leave a clear step between text sizes
   model:
     via: model
     claim: "A common positive scale factor preserves order; geometric steps above unity increase size."
@@ -63,6 +67,7 @@
   params: [type_roles]
   check: auto
 - id: type-role-count
+  title: Keep to a small set of text styles, each with a purpose
   model:
     via: profile
     claim: "The role check passes exactly when the count is in range and no two positions have the same role ID."
@@ -79,6 +84,7 @@
   params: [type_roles]
   check: review
 - id: type-card-tiers
+  title: Limit how many text levels a dense card has
   model:
     via: range
     claim: "A passing range check puts each submitted tier count within the approved interval."
@@ -93,6 +99,7 @@
   chosen: true
   check: review
 - id: type-face
+  title: Choose a typeface by testing it on real labels
   metric: "Verify the rendered fonts and score readings independently. Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects."
   rule: "Compare faces on representative labels at their intended size. Try open apertures and a generous x-height; judge actual recognition, not serif classification."
   level: should
@@ -102,6 +109,7 @@
   chosen: true
   check: review
 - id: type-glyph-distinct
+  title: Make lookalike letters and digits easy to tell apart
   model:
     via: release
     claim: "Valid transcription shares lie between zero and one; empty or overfull counts give no share. In a matched trial roster, a null response is a miss and only participants matching every assignment count as all-correct."
@@ -115,6 +123,7 @@
   chosen: true
   check: user-test
 - id: type-families
+  title: Pair an interface font with a fixed-width font
   model:
     via: profile
     claim: "Matching asset and stem weight sets cover each requested weight in a passing declaration check."
@@ -128,6 +137,7 @@
   principles: [repetition, unity]
   check: review
 - id: type-stem-floor
+  title: Keep letter strokes thick enough for the screen
   model:
     via: profile
     claim: "A passing estimated stem stays above or at the floor as size and pixel ratio increase."
@@ -144,6 +154,7 @@
   params: [fonts.sans.stem, display.dpr_min, type_roles]
   check: auto
 - id: type-weight-before-size
+  title: Try weight or brightness before making text bigger
   metric: "Assign the variants in advance. Compare intended first selections / attempts, letter confusions and minimum contrast across weight, luminance and size variants."
   rule: "In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast."
   level: should
@@ -153,6 +164,7 @@
   chosen: true
   check: review
 - id: type-line-height
+  title: Match line spacing to the kind of text
   model:
     via: model
     claim: "Successive ink bounds are separated by at least twice the padding."
@@ -167,6 +179,7 @@
   chosen: true
   check: auto
 - id: type-box-height
+  title: Leave room for tall letters, tails and accents
   model:
     via: profile
     claim: "The line box admits a baseline with both clearances exactly when it fits the scaled ascent and descent plus padding on both sides."
@@ -182,6 +195,7 @@
   chosen: true
   check: auto
 - id: type-spacing-override
+  title: Keep working when people increase text spacing
   model:
     via: projection
     claim: "If the projection passes, reported content and action outcomes after overrides match the eligible baseline set."
@@ -195,6 +209,7 @@
   evidence: [wcag-1.4.12]
   check: visual
 - id: type-measure
+  title: Keep lines of prose to a moderate length
   model:
     via: range
     claim: "If the range check passes, each submitted line length lies within the approved character-count interval."
@@ -210,6 +225,7 @@
   chosen: true
   check: auto
 - id: type-flush-left
+  title: Align prose to the reading start and numbers by digit
   model:
     via: range
     claim: "If the range check passes, reported start-edge offsets or digit alignment spreads meet their respective bounds."
@@ -224,6 +240,7 @@
   chosen: true
   check: review
 - id: type-case
+  title: Save all caps for short labels
   model:
     via: projection
     claim: "If the projection passes, reported passage and label case assignments match the planned set for eligible text."
@@ -238,6 +255,7 @@
   chosen: true
   check: review
 - id: type-tracking
+  title: Set letter spacing to suit the size and use of text
   model:
     via: range
     claim: "If the range check passes, submitted numeric tracking samples meet the approved interval for each role and size."
@@ -252,6 +270,7 @@
   chosen: true
   check: auto
 - id: type-glyph-conventions
+  title: Use real ellipses, arrows and separator dots in text
   model:
     via: projection
     claim: "If the projection passes, reported separator, ellipsis and arrow strings match the eligible source assignments by occurrence."
@@ -264,6 +283,7 @@
   principles: [repetition]
   check: review
 - id: type-tabular-numerals
+  title: Use equal-width digits in columns and live numbers
   model:
     via: range
     claim: "If the range check passes, each reported digit advance spread is within the declared bounds."
@@ -278,6 +298,7 @@
   why: "With equal digit widths, replacing a digit does not change the width of the number."
   check: auto
 - id: type-mono-scale
+  title: Match code text to the size of the words around it
   model:
     via: profile
     claim: "Without size constraints, exactly one mono size matches the modelled sans x-height."
@@ -294,6 +315,7 @@
   params: [fonts.sans.x_height, fonts.mono.x_height]
   check: auto
 - id: type-qualified-names
+  title: Show the name first, with its path in a quieter colour
   model:
     via: projection
     claim: "If the projection passes, reported local-name and qualifier ink assignments match the expected set."
@@ -306,6 +328,7 @@
   principles: [hierarchy]
   check: review
 - id: type-title-priority
+  title: Shorten the details before the name
   model:
     via: transition
     claim: "If the transition check passes, recorded title states follow an allowed path for the planned narrowing and reveal events."
@@ -318,6 +341,7 @@
   principles: [hierarchy, legibility]
   check: visual
 - id: type-path-truncation
+  title: Shorten long paths in the middle, not at the ends
   model:
     via: model
     claim: "Keyed summaries recover the original rows and a full logical copy returns the source string."
@@ -332,6 +356,7 @@
   chosen: true
   check: visual
 - id: type-grapheme-integrity
+  title: Never split an emoji or accented character
   model:
     via: edit
     claim: "If the edit check passes, the result deletes exactly one supplied cluster and preserves the surrounding code points."
@@ -346,6 +371,7 @@
   chosen: true
   check: auto
 - id: type-pill-labels
+  title: Keep badge labels short and let them grow
   model:
     via: range
     claim: "If the range check passes, each supplied default badge or pill line count meets the planned bounds."
@@ -360,6 +386,7 @@
   chosen: true
   check: visual
 - id: type-error-wrap
+  title: Wrap error text instead of cutting it off
   model:
     via: projection
     claim: "If the projection passes, reported visible recovery instructions match the applicable source steps at each sampled width."
@@ -372,6 +399,7 @@
   principles: [feedback, legibility]
   check: visual
 - id: type-zoom-slots
+  title: Use a fixed set of text sizes when zooming
   model:
     via: model
     claim: "Each successive size in a geometric sequence is strictly larger."
@@ -386,6 +414,7 @@
   params: [zoom.slots]
   check: auto
 - id: type-optical-centre
+  title: Centre labels by their visible shape, not their box
   model:
     via: profile
     claim: "The signed cap offset equals the cap midpoint minus the ascent-to-descent midpoint."
@@ -402,6 +431,7 @@
   params: [fonts.sans]
   check: visual
 - id: type-scripts
+  title: Display every supported writing system without clipping
   model:
     via: projection
     claim: "If the projection passes, reported retrievable text runs and values match the eligible source set."
@@ -414,6 +444,7 @@
   principles: [legibility, forgiveness]
   check: visual
 - id: type-language
+  title: Tell assistive technology which language text is in
   model:
     via: projection
     claim: "If the projection passes, reported page and passage language assignments match the source after declared exemptions."
@@ -427,6 +458,7 @@
   evidence: [wcag-3.1.1, wcag-3.1.2]
   check: review
 - id: type-local-formats
+  title: Use local formats for numbers, money, dates and times
   model:
     via: projection
     claim: "If the projection passes, reported display strings and parse outcomes match the eligible locale examples exactly."
@@ -440,6 +472,7 @@
   chosen: true
   check: auto
 - id: type-bidirectional
+  title: Keep IDs and paths in order in right-to-left text
   model:
     via: order
     claim: "A passing order check has at least two shared token occurrences and preserves the relative order of all shared occurrences."
@@ -452,6 +485,7 @@
   principles: [legibility, movement]
   check: visual
 - id: type-user-scaling
+  title: Keep everything usable with larger text or a narrow screen
   model:
     via: model
     claim: "A line box fitting the maximum size and metrics fits smaller combinations."
@@ -465,6 +499,7 @@
   evidence: [wcag-1.4.4, wcag-1.4.10]
   check: visual
 - id: type-zoom-floor
+  title: Switch to a summary before labels get too small
   model:
     via: profile
     claim: "A slot is returned exactly when one reaches the role size, and it is the smallest adequate slot."
@@ -483,6 +518,7 @@
 
 # ============================== COLOR ==============================
 - id: color-contrast
+  title: Keep text readable against its background
   model:
     via: profile
     claim: "For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range."
@@ -499,6 +535,7 @@
   params: [color]
   check: auto
 - id: color-polarity
+  title: Offer a light theme and limit text brightness in dark mode
   model:
     via: profile
     claim: "The ink lies inside the band by the specified margin exactly when all luminance changes up to that margin stay in range."
@@ -515,6 +552,7 @@
   params: [color.dark, color.light]
   check: auto
 - id: color-tokens
+  title: Name colours by their job, not their raw value
   model:
     via: model
     claim: "Colour lookup succeeds in both themes exactly for declared roles."
@@ -527,6 +565,7 @@
   principles: [repetition, unity]
   check: auto
 - id: color-not-alone
+  title: Don’t rely on colour alone to convey meaning
   model:
     via: projection
     claim: "If the projection passes, reported noncolour cues match the planned distinction-to-cue pairs after colour differences are removed."
@@ -541,6 +580,7 @@
   chosen: true
   check: visual
 - id: color-forced-colors
+  title: Stay usable when the system replaces your colours
   model:
     via: projection
     claim: "If the projection passes, reported cue IDs match the expected set for each forced palette without shadows."
@@ -555,6 +595,7 @@
   chosen: true
   check: visual
 - id: color-accent-budget
+  title: Limit strong accent colours in each area
   model:
     via: range
     claim: "If the range check passes, each supplied count of distinct saturated accents falls within the approved regional budget."
@@ -570,6 +611,7 @@
   chosen: true
   check: visual
 - id: color-palette
+  title: Reuse one palette and keep status colours for status
   model:
     via: projection
     claim: "If the projection passes, reported component and meaning assignments to palette entries match the approved set."
@@ -584,6 +626,7 @@
   chosen: true
   check: visual
 - id: color-light-theme
+  title: Give every colour role a match in light and dark themes
   model:
     via: model
     claim: "Changing between matched themes preserves which role lookups resolve."
@@ -597,6 +640,7 @@
   params: [color]
   check: auto
 - id: color-data-encoding
+  title: Keep chart colours meaning the same thing in every view
   model:
     via: model
     claim: "Linear interpolation returns both endpoints and preserves their order along a channel."
@@ -613,6 +657,7 @@
 
 # ============================== SPACE ==============================
 - id: space-grid
+  title: Line up fixed sizes and spacing to a shared grid
   model:
     via: profile
     claim: "If the scale denominator divides the unit, the device pitch is integral. Dividing an integral pitch into a number of parts that divides it gives equal whole-pixel steps."
@@ -629,6 +674,7 @@
   params: [grid.unit, display.scale_factors, spacing]
   check: auto
 - id: space-proximity-ratio
+  title: Leave more space between groups than inside them
   model:
     via: model
     claim: "The shorter of two axis gaps stays shorter after bounded endpoint movement."
@@ -644,6 +690,7 @@
   params: [spacing]
   check: auto
 - id: space-common-region
+  title: Group with space first, then add a heading or box
   metric: "Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue."
   rule: "Start with spacing. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels."
   level: should
@@ -653,6 +700,7 @@
   chosen: true
   check: visual
 - id: space-alignment-axes
+  title: Line up matching fields across rows and columns
   model:
     via: model
     claim: "Two coordinates coincide after a common transform exactly when they coincided before."
@@ -667,6 +715,7 @@
   chosen: true
   check: visual
 - id: space-no-overlap
+  title: Don’t let cards, labels or links collide
   model:
     via: model
     claim: "Peer boxes overlap in positive area exactly when they share a positive length on both axes."
@@ -681,6 +730,7 @@
   chosen: true
   check: auto
 - id: space-card-height
+  title: Let card height follow its rows and grow with content
   model:
     via: profile
     claim: "Grid-aligned card parts yield an integral number of steps at every prefix and at the total height."
@@ -696,6 +746,7 @@
   params: [card.anatomy, grid.unit]
   check: auto
 - id: space-aspect-ratio
+  title: Choose the layout that fits the view and stays readable
   model:
     via: model
     claim: "Uniform scaling leaves the width-to-height ratio unchanged."
@@ -710,6 +761,7 @@
   chosen: true
   check: visual
 - id: space-zones
+  title: Keep the main areas of the screen in the same place
   model:
     via: order
     claim: "A passing order check has at least two shared zones and preserves the relative order of all shared zones along the sampled axis."
@@ -724,6 +776,7 @@
   chosen: true
   check: review
 - id: space-scale
+  title: Pick gaps and padding from a set scale
   model:
     via: model
     claim: "A constant gap remains regular under common scaling and translation."
@@ -738,6 +791,7 @@
   params: [spacing]
   check: auto
 - id: space-balance
+  title: Move unused space to where content is crowded
   model:
     via: model
     claim: "Unused area is nonnegative. Scaling and translating the samples and their reference frame together preserves normalized centroid displacement."
@@ -752,6 +806,7 @@
   chosen: true
   check: visual
 - id: space-responsive-priority
+  title: Collapse secondary content first, and keep it reachable
   model:
     via: model
     claim: "Shrinking capacity retains a primary-first prefix; appending hidden items restores the full order."
@@ -766,6 +821,7 @@
   chosen: true
   check: visual
 - id: space-device-orientation
+  title: Support both portrait and landscape
   model:
     via: projection
     claim: "If the projection passes, reported content and operation outcomes match the eligible source set for each orientation."
@@ -780,6 +836,7 @@
   chosen: true
   check: review
 - id: space-mental-map
+  title: Keep other items in place when the graph changes
   model:
     via: graph
     claim: "A passing move covers the expected IDs exactly once, including all moved members. Each covered box outside the selected subtrees stays fixed."
@@ -795,6 +852,7 @@
   chosen: true
   check: auto
 - id: space-soft-keyboard
+  title: Keep edits and fixes in reach above the on-screen keyboard
   model:
     via: preserve
     claim: "In a passing comparison with no omissions, every recorded edit keeps its value across the sampled keyboard change."
@@ -811,6 +869,7 @@
 
 # ============================== SHAPE ==============================
 - id: shape-signifiers
+  title: Show what can be tapped or dragged without hovering
   metric: "Verify which actions work for each input method. Before hover or activation, record wrong, uncertain or missing predictions / presentations by input and action. Distinguish unavailable actions users expect from available actions they miss. Then observe which actions they complete."
   rule: "Signal what users can do and how without relying on hover. Check whether a grip suggests dragging a fixed row or makes a tappable row seem unavailable to tap."
   level: must
@@ -820,6 +879,7 @@
   chosen: true
   check: visual
 - id: shape-single-divider
+  title: Use a single line where two areas meet
   model:
     via: range
     claim: "If the range check passes, reported border stroke counts per shared boundary meet the declared bounds."
@@ -835,6 +895,7 @@
   chosen: true
   check: visual
 - id: shape-identity-cue
+  title: Give each card type one consistent visual marker
   model:
     via: projection
     claim: "If the projection passes, reported card and cue occurrences match the planned assignments for each card type."
@@ -849,6 +910,7 @@
   chosen: true
   check: visual
 - id: shape-identity-stability
+  title: Track objects by permanent ID, not by name or position
   model:
     via: model
     claim: "Filtered IDs form a duplicate-free subsequence of the source IDs."
@@ -862,6 +924,7 @@
   chosen: true
   check: auto
 - id: shape-label-association
+  title: Make clear which object each label belongs to
   metric: "Count wrong, ambiguous or missing label-to-object matches / expected matches after each view or routing change."
   rule: "Trace each label unambiguously to its node, group, port or edge. Use an enclosure, leader line or linked highlight where placement is ambiguous. Inspect crossings, parallel links and repeated names after zoom, collapse and rerouting."
   level: must
@@ -871,6 +934,7 @@
   chosen: true
   check: visual
 - id: shape-edge-crossings
+  title: Reduce crossings on the path people need to follow
   model:
     via: graph
     claim: "A proper crossing requires each segment to cross the other’s line strictly in its interior. The count is the number of qualifying segment pairs, not unique points. Endpoint and collinear contacts do not count."
@@ -886,6 +950,7 @@
   chosen: true
   check: auto
 - id: shape-edge-continuity
+  title: Draw links with few bends and clear crossing angles
   model:
     via: graph
     claim: "A route has zero turns exactly when every consecutive pair continues straight ahead. Each proper crossing’s squared-sine score is positive and at most one, reaching one only at right angles."
@@ -901,6 +966,7 @@
   chosen: true
   check: auto
 - id: shape-edge-direction
+  title: Show each separate link and which way it points
   model:
     via: graph
     claim: "An accepted route starts and ends on the respective endpoint boundaries. Reversal fails for disjoint boundaries."
@@ -915,6 +981,7 @@
   chosen: true
   check: user-test
 - id: shape-hidden-continuation
+  title: Show where a link goes when it leaves the view
   model:
     via: transition
     claim: "If the transition check passes, recorded pan, reveal and return steps connect the planned views through allowed link states."
@@ -928,6 +995,7 @@
   chosen: true
   check: review
 - id: shape-dense-graph
+  title: Make the chosen route stand out from end to end
   model:
     via: projection
     claim: "If the projection passes, reported route labels and endpoint associations match the expected set per interaction state."
@@ -942,6 +1010,7 @@
   chosen: true
   check: visual
 - id: shape-anchor-inset
+  title: Space connection points evenly, clear of the corners
   model:
     via: model
     claim: "Equalising adjacent gaps maximises the smallest gap for fixed count and sum."
@@ -957,6 +1026,7 @@
   chosen: true
   check: auto
 - id: shape-groups
+  title: Keep outside links visible when a group collapses
   model:
     via: graph
     claim: "A passing move covers the expected IDs exactly once, including all moved members. Each selected or descendant box has exactly one net translation, even for nested selections."
@@ -971,6 +1041,7 @@
   chosen: true
   check: auto
 - id: shape-aggregation
+  title: Show what a combined item or link stands for
   model:
     via: graph
     claim: "For each accepted path or separating cut, a path is reported exactly when the destination is reachable in the supplied directed graph."
@@ -985,6 +1056,7 @@
   chosen: true
   check: review
 - id: shape-icons
+  title: Keep text labels on icons people may not recognise
   model:
     via: projection
     claim: "If the projection passes, for each sampled state, reported icon and text assignments equal the planned set minus those marked hidden."
@@ -999,6 +1071,7 @@
   chosen: true
   check: visual
 - id: shape-text-alternatives
+  title: Describe images and charts in text
   metric: "Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type."
   rule: "Check that accessible text alternatives serve the same purpose as non-text content. For informative images and charts, compare the facts and relationships conveyed, not just the title. Name non-text controls by purpose. Let assistive technology ignore pure decoration and formatting. Apply the specific WCAG provisions for media, tests, sensory experiences and CAPTCHAs."
   level: must
@@ -1007,6 +1080,7 @@
   evidence: [wcag-1.1.1]
   check: review
 - id: shape-radius-stroke
+  title: Take corner and border sizes from a shared set
   model:
     via: range
     claim: "If the range check passes, each supplied absolute radius or stroke deviation lies within its approved interval."
@@ -1022,6 +1096,7 @@
   params: [shape.radius, shape.stroke]
   check: auto
 - id: shape-data-integrity
+  title: Draw chart marks in true proportion to their values
   model:
     via: scale
     claim: "If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero."
@@ -1038,6 +1113,7 @@
 
 # ============================== DEPTH ==============================
 - id: depth-z-order
+  title: Layer the canvas in a fixed order, with items above links
   model:
     via: profile
     claim: "Complete layers satisfying adjacent precedences have the unique required order and no cycle."
@@ -1052,6 +1128,7 @@
   params: [depth.z_order]
   check: auto
 - id: depth-figure-ground
+  title: Make panels distinct and keep backgrounds from hiding text
   model:
     via: profile
     claim: "The absolute step between adjacent configured surfaces is positive exactly when their luminances differ."
@@ -1068,6 +1145,7 @@
   params: [color.dark, color.light]
   check: visual
 - id: depth-effects
+  title: Keep labels clear with visual effects on or off
   model:
     via: projection
     claim: "If the projection passes, the supplied cue IDs match the planned set for the effects-off view."
@@ -1082,6 +1160,7 @@
   chosen: true
   check: visual
 - id: depth-elevation
+  title: Stack menus and dialogs above what opened them
   model:
     via: order
     claim: "A passing order check has at least two shared layer IDs and preserves the back-to-front order of all shared IDs."
@@ -1096,6 +1175,7 @@
 
 # ============================== TIME ==============================
 - id: time-direct-manipulation
+  title: Keep dragging, panning and zooming responsive
   metric: "Verify the actual refresh rate and input-to-display instrumentation. Report on-time frames / planned frames and timely lag samples / planned inputs separately. Record peak milliseconds for each; missing measurements leave coverage incomplete."
   rule: "Apply two local budgets to drag, pan and zoom: keep rendering within one frame at the case's refresh rate (1000 / refresh_hz ms) and measured input-to-display lag below {lag_ms} ms."
   level: must
@@ -1106,6 +1186,7 @@
   params: [display.refresh_hz]
   check: auto
 - id: time-response-tiers
+  title: Show more progress detail as a wait gets longer
   model:
     via: projection
     claim: "If the projection passes, reported wait cues and actions match the eligible set for the supplied elapsed-time tier."
@@ -1120,6 +1201,7 @@
   chosen: true
   check: auto
 - id: time-command-speed
+  title: Finish routine commands quickly
   metric: "Verify the clock, cutoff and invocation log. Measure from activation to actual effect, failure or cutoff (ms). Report on-time successes / all planned invocations, peak completion time, late successes, failures and unfinished commands separately."
   rule: "Local target: routine commands succeed within {command_ms} ms. A quick error or initial acknowledgement is not completion."
   level: should
@@ -1129,6 +1211,7 @@
   chosen: true
   check: auto
 - id: time-first-glance
+  title: Check people can tell the purpose and where to start
   metric: "Compare first exposures with and without competing emphasis. Match groups, tasks, facts, state and question load. If several cues change, credit the version rather than one cue. Repeat across tasks, languages and layouts, including LTR and RTL. Record first items indicated and rivals by role. For purpose and starting action separately, record seconds and accepted, wrong or missing responses / assigned questions. Check nonvisual reading order and keyboard focus order separately."
   rule: "Show each person one version of the whole default screen. Ask what it is for and where to start. Set the answer key in advance and give equivalent answers equal credit. Neither reports nor first actions show an F- or Z-shaped eye path. Fixation alone cannot show intent. Reduce competing emphasis where it helps without losing task cues or instructions."
   level: should
@@ -1138,6 +1221,7 @@
   chosen: true
   check: user-test
 - id: time-motion
+  title: Cut non-essential motion when people ask for less
   model:
     via: preserve
     claim: "With no omissions, a passing snapshot comparison preserves every recorded key and value. Separately, removing action-free frames preserves the model’s final state."
@@ -1154,6 +1238,7 @@
   params: [motion.duration_ms, motion.easing]
   check: auto
 - id: time-choreography
+  title: Animate only to show what changed
   model:
     via: transition
     claim: "If the transition check passes, recorded changes follow allowed steps between the planned endpoints."
@@ -1168,6 +1253,7 @@
   chosen: true
   check: review
 - id: time-flashing
+  title: Keep flashing within safe limits
   model:
     via: range
     claim: "Each range check passes exactly when a nonempty series of supplied counts or areas lies between zero and its upper bound, inclusive."
@@ -1182,6 +1268,7 @@
   evidence: [wcag-2.3.1]
   check: auto
 - id: time-pause
+  title: Let people pause moving or updating content
   model:
     via: projection
     claim: "If the projection passes, reported item and control outcomes match the planned set for applicable motion and updates."
@@ -1195,6 +1282,7 @@
   evidence: [wcag-2.2.2]
   check: review
 - id: time-limits
+  title: Let people turn off, adjust or extend time limits
   model:
     via: range
     claim: "For one supplied interval, the range check accepts the required duration exactly when it lies between zero and the reported usable duration, inclusive."
@@ -1209,6 +1297,7 @@
   evidence: [wcag-2.2.1]
   check: review
 - id: time-session-expiry
+  title: Warn before a session ends and restore safe work after
   model:
     via: preserve
     claim: "If the map comparison passes, the reported post-expiry field map contains exactly the prior values approved for that returning user."
@@ -1223,6 +1312,7 @@
   chosen: true
   check: review
 - id: time-indicator-delay
+  title: Skip the loading indicator when work finishes fast
   model:
     via: range
     claim: "If the range check passes, reported onset delays, stable durations and result or busy lags meet their separate bounds."
@@ -1237,6 +1327,7 @@
   chosen: true
   check: auto
 - id: time-interruption
+  title: Don’t let late replies overwrite the current state
   model:
     via: transition
     claim: "If the transition check passes, recorded request and feedback states follow allowed steps between the planned endpoints."
@@ -1253,6 +1344,7 @@
 
 # ============================== STATE ==============================
 - id: state-component-states
+  title: Give each control state its own clear look
   model:
     via: browser
     claim: "A passing focus comparison gives zero displacement for all four box edges between baseline and keyboard focus."
@@ -1268,6 +1360,7 @@
   chosen: true
   check: visual
 - id: state-target-size
+  title: Make controls big enough to tap or click
   model:
     via: brief
     claim: "Meeting the effective target floor satisfies every applicable minimum. For a capped single row, that floor is the least feasible height or exceeds the cap and rules out a fit."
@@ -1284,6 +1377,7 @@
   params: [targets]
   check: auto
 - id: state-pointer-cancellation
+  title: Let people slide off a button to cancel a press
   model:
     via: model
     claim: "Cancelling a pending intent before commitment prevents any later commit for that key."
@@ -1297,6 +1391,7 @@
   evidence: [wcag-2.5.2]
   check: review
 - id: state-target-placement
+  title: Put actions close by and keep destructive ones apart
   model:
     via: browser
     claim: "Two peer interiors stay disjoint exactly up to their combined uniform expansion budget."
@@ -1312,6 +1407,7 @@
   chosen: true
   check: review
 - id: state-primary-actions
+  title: Put the most needed actions up front, grouped by task
   metric: "Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance."
   rule: "Choose inline actions by observed task frequency and error cost. More than five main choices across the screen? Treat W3C WAI’s supplemental guidance as a review prompt, not a pass/fail test. At any count, flag competing routes with unclear effects or scope, especially across the header and sidebar. Flag repeats with no task or access benefit. Group by task. Keep safeguards and essential recovery visible. Reuse cues for the same role and state; distinguish commands from passive status."
   level: should
@@ -1321,6 +1417,7 @@
   chosen: true
   check: review
 - id: state-navigation-shape
+  title: Test menu labels and depth by having people find things
   metric: "Compare similar groups on first use and accept valid alternative paths. Do not credit depth alone if breadth or grouping changes. By destination and menu, compare completions / attempts and record seconds, wrong turns and backtracks per attempt, including failures. For equal assignments, compare people completing every task / participants per menu."
   rule: "Give people the goal without hinting at the route. Compare shallow, intermediate and deeper labelled menus for the same destinations. To investigate wrong turns, change only the suspect label, then compare groupings with destination names held fixed."
   level: should
@@ -1330,6 +1427,7 @@
   chosen: true
   check: user-test
 - id: state-platform-conventions
+  title: Don’t override the browser’s or device’s own shortcuts
   model:
     via: profile
     claim: "The shortcut uniqueness check excludes equal normalized bindings at distinct action positions."
@@ -1346,6 +1444,7 @@
   params: [shortcuts]
   check: review
 - id: state-scroll-containment
+  title: Scroll or zoom only the area people are using
   model:
     via: transition
     claim: "If the transition check passes, recorded region changes follow an allowed path for the planned scroll, zoom and handoff events."
@@ -1359,6 +1458,7 @@
   chosen: true
   check: review
 - id: state-click-not-hover
+  title: Don’t act on hover or focus
   model:
     via: transition
     claim: "If the transition check passes, reported context states follow the approved path for the planned hover, focus, change or activation events."
@@ -1373,6 +1473,7 @@
   chosen: true
   check: review
 - id: state-consistency
+  title: Make the same action give the same result everywhere
   model:
     via: projection
     claim: "If the projection passes, reported replay outcomes and side effects match the reference set for the same action."
@@ -1387,6 +1488,7 @@
   chosen: true
   check: auto
 - id: state-single-selection
+  title: Show the same selection in every view
   model:
     via: projection
     claim: "If the projection passes, reported visible selected IDs equal the canonical selection minus the declared hidden IDs."
@@ -1400,6 +1502,7 @@
   chosen: true
   check: auto
 - id: state-empty
+  title: Explain an empty pane and offer a next step
   metric: "Try the next action for each cause of emptiness. Count panes missing an explanation, a working next action or both."
   rule: "Explain why a pane is empty and show the next available action."
   level: must
@@ -1409,6 +1512,7 @@
   chosen: true
   check: visual
 - id: state-staged-disclosure
+  title: Start with an overview and let people open details
   model:
     via: model
     claim: "Retrieving details by overview keys restores the original rows in order."
@@ -1423,6 +1527,7 @@
   chosen: true
   check: review
 - id: state-search-semantics
+  title: Explain what was searched and make every match reachable
   model:
     via: model
     claim: "Search returns exactly allowed matching rows without duplicating or reordering IDs."
@@ -1436,6 +1541,7 @@
   chosen: true
   check: review
 - id: state-active-filters
+  title: Keep active filters visible and removable one by one
   model:
     via: model
     claim: "Filtering preserves uniqueness and relative order of surviving row IDs."
@@ -1449,6 +1555,7 @@
   chosen: true
   check: review
 - id: state-sort-stability
+  title: Keep tied rows in the same order after a refresh
   model:
     via: order
     claim: "A passing order check has at least two shared records in the supplied tie class and preserves the relative order of all shared IDs."
@@ -1462,6 +1569,7 @@
   chosen: true
   check: auto
 - id: state-reversible-canvas
+  title: Let people reset the view or zoom to their selection
   model:
     via: projection
     claim: "If the projection passes, reported canvas controls, guides and minimap match the eligible feature set for the case."
@@ -1476,6 +1584,7 @@
   params: [graph.minimap_min_nodes]
   check: review
 - id: state-semantic-structure
+  title: Give screen readers real headings, lists and tables
   model:
     via: model
     claim: "An accepted order respects every nonempty dependency path and excludes cycles."
@@ -1490,6 +1599,7 @@
   chosen: true
   check: review
 - id: state-bypass-blocks
+  title: Let keyboard users skip repeated navigation
   model:
     via: transition
     claim: "If the transition check passes, reported focus steps follow the planned keyboard path through bypass and subsequent navigation."
@@ -1504,6 +1614,7 @@
   chosen: true
   check: review
 - id: state-nonvisual-graph
+  title: Offer the graph as text people can navigate
   model:
     via: projection
     claim: "If the projection passes, reported text-view nodes, typed links and actions match the expected visible graph facts."
@@ -1518,6 +1629,7 @@
   chosen: true
   check: review
 - id: state-keyboard
+  title: Make every function work with a keyboard
   model:
     via: model
     claim: "Every listed focus stop is reachable from any valid starting position."
@@ -1531,6 +1643,7 @@
   evidence: [wcag-2.1.1]
   check: review
 - id: state-character-shortcuts
+  title: Keep plain keys from triggering unwanted shortcuts
   model:
     via: transition
     claim: "If the transition check passes, reported shortcut activations follow allowed transitions for the planned binding, focus and key events."
@@ -1544,6 +1657,7 @@
   evidence: [wcag-2.1.4]
   check: review
 - id: state-focus-order
+  title: Move keyboard focus in an order that makes sense
   model:
     via: model
     claim: "Finite forward and backward traversal can exit either end of the focus list."
@@ -1557,6 +1671,7 @@
   evidence: [wcag-2.4.3, wcag-2.1.2]
   check: review
 - id: state-focus-recovery
+  title: Move focus somewhere sensible when its item disappears
   model:
     via: model
     claim: "Recovery retains a surviving focus ID and otherwise selects the supplied fallback."
@@ -1571,6 +1686,7 @@
   chosen: true
   check: auto
 - id: state-modal-focus
+  title: Keep focus in an open dialog and return it on close
   model:
     via: model
     claim: "Modelled entry, traversal and accepted activations stay in the modal list; Escape selects the surviving opener or fallback."
@@ -1584,6 +1700,7 @@
   evidence: [apg-modal]
   check: auto
 - id: state-accessible-names
+  title: Tell screen readers each control’s name, type and state
   model:
     via: browser
     claim: "In a passing control comparison, each approved ID occurs exactly once with its approved role and name, with no extra control IDs."
@@ -1599,6 +1716,7 @@
   chosen: true
   check: auto
 - id: state-label-in-name
+  title: Include the visible label in a control’s spoken name
   model:
     via: projection
     claim: "If the projection passes, reported wording extracted from accessible names matches the eligible visible control and wording pairs."
@@ -1613,6 +1731,7 @@
   chosen: true
   check: review
 - id: state-announcements
+  title: Announce results and errors without moving focus
   model:
     via: transition
     claim: "If the transition check passes, recorded announcement and focus states follow the allowed path for the planned asynchronous events."
@@ -1626,6 +1745,7 @@
   evidence: [wcag-4.1.3]
   check: review
 - id: state-focus-visible
+  title: Always show where keyboard focus is
   model:
     via: browser
     claim: "For a passing focus comparison, every box expansion through the outer focus outline fits the visual viewport."
@@ -1641,6 +1761,7 @@
   chosen: true
   check: visual
 - id: state-task-model
+  title: Watch how people work, then organise around their tasks
   model:
     via: projection
     claim: "If the projection passes, reported task-to-navigation-path assignments match the eligible documented mappings."
@@ -1655,6 +1776,7 @@
   chosen: true
   check: review
 - id: state-absorb-complexity
+  title: Prefill safe choices, never paid extras or sharing
   model:
     via: projection
     claim: "If the projection passes, reported prefilled field and value pairs match the approved defaults for the task."
@@ -1669,6 +1791,7 @@
   chosen: true
   check: review
 - id: state-stable-nouns
+  title: Use the same word for the same thing everywhere
   model:
     via: projection
     claim: "If the projection passes, reported object and function names match the eligible reference assignments for the locale."
@@ -1683,6 +1806,7 @@
   chosen: true
   check: review
 - id: state-orientation
+  title: Show where people are and how to go back
   model:
     via: order
     claim: "A passing order check has at least two shared navigation items and preserves the relative order of all shared items across the supplied pages."
@@ -1697,6 +1821,7 @@
   chosen: true
   check: review
 - id: state-mode-awareness
+  title: Show which mode is on and how to leave it
   model:
     via: transition
     claim: "If the transition check passes, recorded mode changes follow the allowed path for the planned entry, exit and repeated input."
@@ -1711,6 +1836,7 @@
   chosen: true
   check: review
 - id: state-recognition
+  title: Show what’s possible instead of making people remember
   metric: "Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests."
   rule: "Show valid actions and shortcuts in context rather than requiring recall of commands, gestures or hidden paths. Before a link attempt, show eligible destinations and explain incompatibilities on the canvas and in the nonvisual view. Give newcomers a goal without naming the control. Count a find only when they identify the right action or destination unaided, not just open a menu."
   level: should
@@ -1720,6 +1846,7 @@
   chosen: true
   check: user-test
 - id: state-direct-links
+  title: Open the exact item a link points to, after checking access
   model:
     via: projection
     claim: "If the projection passes, reported fresh-open outcomes match the eligible target, context or failure facts for the link."
@@ -1734,6 +1861,7 @@
   chosen: true
   check: review
 - id: state-accelerators
+  title: Show the shortcut beside each frequent action
   model:
     via: projection
     claim: "If the projection passes, reported action-to-shortcut and action-to-control pairs match the planned set for frequent actions."
@@ -1748,6 +1876,7 @@
   chosen: true
   check: review
 - id: state-persistence
+  title: Keep filters, scroll and layout when people come back
   model:
     via: preserve
     claim: "If the map comparison passes, the reported workspace map contains exactly the retained settings and item IDs at prior values."
@@ -1762,6 +1891,7 @@
   chosen: true
   check: auto
 - id: state-no-focus-stealing
+  title: Don’t let background updates move focus or the page
   model:
     via: preserve
     claim: "If the map comparison passes, the reported post-update map matches every recorded focus, popup, viewport and target value."
@@ -1776,6 +1906,7 @@
   chosen: true
   check: review
 - id: state-operational-states
+  title: Show whether work is running, done, failed or unknown
   model:
     via: model
     claim: "The successful empty view occurs exactly for an acknowledged commit with no rows."
@@ -1790,6 +1921,7 @@
   chosen: true
   check: visual
 - id: state-offline
+  title: Show what is synced, out of date or still waiting
   model:
     via: model
     claim: "Retry preserves committed rows after a lost response and can recover from a failed attempt."
@@ -1803,6 +1935,7 @@
   chosen: true
   check: review
 - id: state-progressive-failure
+  title: Keep the rest working when one part fails
   model:
     via: transition
     claim: "If the transition check passes, reported outage, unrelated work, recovery and retry events connect the planned states by allowed steps."
@@ -1817,6 +1950,7 @@
   chosen: true
   check: auto
 - id: state-permissions
+  title: Explain denied access and let people withdraw permission
   model:
     via: projection
     claim: "If the projection passes, reported denial or revocation messages and routes match the planned facts minus excluded disclosures."
@@ -1831,6 +1965,7 @@
   chosen: true
   check: review
 - id: state-data-quality
+  title: Tell zero, missing and estimated values apart
   model:
     via: projection
     claim: "If the projection passes, reported value statuses, uncertainty labels and coverage notices match the eligible source assignments."
@@ -1844,6 +1979,7 @@
   chosen: true
   check: visual
 - id: state-consequences
+  title: Show the full cost and effects before people commit
   model:
     via: model
     claim: "Cancelling a pending intent leaves it cancelled with zero commits for that key."
@@ -1858,6 +1994,7 @@
   chosen: true
   check: review
 - id: state-bulk-actions
+  title: Show what a bulk action will affect and what failed
   model:
     via: partition
     claim: "If the partition check passes, reported successes, skips and failures partition affected IDs exactly, with retries confined to failures."
@@ -1871,6 +2008,7 @@
   chosen: true
   check: review
 - id: state-unsaved-work
+  title: Protect unsaved work when someone leaves
   model:
     via: preserve
     claim: "If the map comparison passes, the reported draft after interruption contains exactly the prior edits marked for retention."
@@ -1884,6 +2022,7 @@
   chosen: true
   check: review
 - id: state-undo-over-confirm
+  title: Offer Undo, and confirm what can’t be undone
   model:
     via: model
     claim: "With no intervening change, fieldwise undo restores the prior state. It preserves independent concurrent changes and rejects a field differing at both successive comparisons."
@@ -1898,6 +2037,7 @@
   chosen: true
   check: review
 - id: state-editing-history
+  title: Name the next Undo and Redo, one clear step at a time
   model:
     via: transition
     claim: "If the transition check passes, recorded edits, undo and redo follow the approved event sequence and allowed history states."
@@ -1911,6 +2051,7 @@
   chosen: true
   check: auto
 - id: state-edit-conflict
+  title: Show both versions when two edits conflict
   model:
     via: model
     claim: "Fieldwise undo rejects a field changed both locally and again concurrently."
@@ -1925,6 +2066,7 @@
   chosen: true
   check: auto
 - id: state-duplicate-submission
+  title: Charge once, even after a retry
   model:
     via: model
     claim: "Each intent commits at most once. Retry preserves committed rows and can recover the first result after a lost reply. A fresh key can commit separately."
@@ -1939,6 +2081,7 @@
   chosen: true
   check: auto
 - id: state-clipboard
+  title: Copy exact text and full IDs, even when shortened on screen
   model:
     via: model
     claim: "A logical slice returns the selected characters and the full slice reproduces the source."
@@ -1953,6 +2096,7 @@
   chosen: true
   check: auto
 - id: state-export-fidelity
+  title: State what an export includes and make the file match
   model:
     via: model
     claim: "Decoding the encoded authorized matches restores those rows in order."
@@ -1966,6 +2110,7 @@
   chosen: true
   check: auto
 - id: state-sensitive-data
+  title: Collect only needed data and hide private values by default
   model:
     via: projection
     claim: "If the projection passes, reported exposed value IDs equal the channel inventory minus those designated hidden for that state."
@@ -1980,6 +2125,7 @@
   chosen: true
   check: review
 - id: state-error-message
+  title: Say what failed and how to fix it
   metric: "Report unaided recoveries / assigned error trials and people recovering every time / assigned participants. Count assisted attempts and stops as misses. Distinguish missed messages, misunderstood causes and failed remedies. By failure type, record repeated errors and seconds to recovery or stopping per trial. Check for lost work and duplicate effects."
   rule: "In plain language, identify the affected item and describe in text what failed, what succeeded and the next safe step. Distinguish invalid input from outages and denied access. For detected input errors, suggest known corrections unless doing so risks security or defeats the purpose. Trigger a recoverable error and ask users to correct it and retry unaided. Verify the intended result, not just a retry click."
   level: must
@@ -1989,6 +2135,7 @@
   chosen: true
   check: user-test
 - id: state-action-labels
+  title: Name buttons for what they do, not OK or Yes
   model:
     via: release
     claim: "A valid exact prediction share lies between zero and one; no planned trials gives no share. In a matched trial roster, a null response is a miss and only participants matching every assignment count as all-correct."
@@ -2003,6 +2150,7 @@
   chosen: true
   check: user-test
 - id: state-provenance
+  title: Say whether a claim was observed, inferred or simulated
   model:
     via: projection
     claim: "If the projection passes, reported claim classifications and evidence links match the eligible reference assignments."
@@ -2017,6 +2165,7 @@
   chosen: true
   check: review
 - id: state-contextual-help
+  title: Offer short, optional help beside the action
   model:
     via: projection
     claim: "If the projection passes, reported action and inline help pairs match the approved set for the view."
@@ -2031,6 +2180,7 @@
   chosen: true
   check: review
 - id: state-consistent-help
+  title: Keep help in a consistent order across pages
   model:
     via: order
     claim: "For one supplied pair, a passing order check preserves the relative order of both IDs."
@@ -2045,6 +2195,7 @@
   evidence: [wcag-3.2.6]
   check: review
 - id: state-boundary-data
+  title: Keep actions reachable with empty, long or invalid data
   model:
     via: browser
     claim: "A passing traversal visits exactly the discovered Tab stops once in approved order."
@@ -2060,6 +2211,7 @@
   chosen: true
   check: auto
 - id: state-gesture-alternative
+  title: Offer a simple alternative to pinches and swipes
   model:
     via: projection
     claim: "If the projection passes, reported single-pointer outcomes match the source gesture and result pairs minus declared exemptions."
@@ -2073,6 +2225,7 @@
   evidence: [wcag-2.5.1, wcag-2.5.7]
   check: review
 - id: state-drag-alternative
+  title: Offer a way to do every drag without dragging
   model:
     via: projection
     claim: "If the projection passes, reported non-drag pointer outcomes match the eligible source drag and result pairs."
@@ -2086,6 +2239,7 @@
   evidence: [wcag-2.5.7, wcag-2.5.1]
   check: review
 - id: state-hover-content
+  title: Let people reach and dismiss pop-ups shown on hover
   model:
     via: transition
     claim: "If the transition check passes, recorded content states follow allowed steps for the planned pointer, focus and dismissal events."
@@ -2099,6 +2253,7 @@
   evidence: [wcag-1.4.13]
   check: review
 - id: state-forms
+  title: Label every field and explain errors beside it
   model:
     via: browser
     claim: "In a passing control comparison, lookup preserves ordered label and description links and requires a positive description code for linked descriptions."
@@ -2114,6 +2269,7 @@
   chosen: true
   check: review
 - id: state-ime-composition
+  title: Don’t treat keys for composing characters as commands
   model:
     via: transition
     claim: "If the transition check passes, recorded IME states follow an allowed path for the planned composition, commit, cancel or submit events."
@@ -2128,6 +2284,7 @@
   chosen: true
   check: review
 - id: state-input-normalization
+  title: Don’t change what an entered value means without asking
   model:
     via: projection
     claim: "If the projection passes, reported submission and reload outcomes match the approved input and result pairs for each case."
@@ -2142,6 +2299,7 @@
   chosen: true
   check: auto
 - id: state-accessible-authentication
+  title: Don’t make sign-in depend on memory or puzzles
   model:
     via: projection
     claim: "If the projection passes, reported challenge and aid or alternative pairs match the approved set after declared exemptions."
@@ -2155,6 +2313,7 @@
   evidence: [wcag-3.3.8]
   check: review
 - id: state-redundant-entry
+  title: Don’t ask for the same information twice without need
   model:
     via: projection
     claim: "If the projection passes, reported prefill or selection outcomes match the planned repeat requests minus declared exemptions."
@@ -2168,6 +2327,7 @@
   evidence: [wcag-3.3.7]
   check: review
 - id: state-input-preservation
+  title: Keep safe answers editable after a failed submission
   model:
     via: preserve
     claim: "If the map comparison passes, the reported retry map contains exactly the retained fields at their pre-failure values."
