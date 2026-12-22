@@ -19,7 +19,7 @@ import stat
 import subprocess
 import sys
 from tempfile import mkdtemp
-from threading import Thread
+from threading import Thread, main_thread
 from time import monotonic
 from urllib.parse import quote, unquote, urlsplit
 
@@ -432,22 +432,25 @@ async def _visit(target, root, bounds, touch, decompose, looks):
     from playwright.async_api import Error, async_playwright
 
     source = _source(target, root)
+    playwright = await async_playwright().start()
     try:
-        browser = await chrome.launch(await async_playwright().start())
-    except Error:
-        raise ValueError("Google Chrome didn't start, so nothing was measured. Check that it is installed and opens.") from None
-    report = await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks)
-    if os.name != "nt":
-        await browser.close()
-    return report
+        try:
+            browser = await chrome.launch(playwright)
+        except Error:
+            raise ValueError("Google Chrome didn't start, so nothing was measured. Check that it is installed and opens.") from None
+        return await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks)
+    finally:
+        # This closes Chrome and waits until it has ended. On Windows that can take minutes, and `end` is quicker.
+        if os.name != "nt":
+            await playwright.stop()
 
 
-def _answer(request):
+def _answer(run):
     from playwright.async_api import Error
 
     try:
         chrome.wait_for_turn()
-        return dict(report=asyncio.run(_visit(**request)))
+        return dict(report=run())
     except ValueError as error:
         return dict(error=str(error))
     except (Error, OSError):
@@ -461,18 +464,25 @@ def _work():
     # Chrome keeps its throwaway profile here.
     folder = mkdtemp(prefix="designverify-")
     os.environ.update(TEMP=folder, TMP=folder, TMPDIR=folder)
-    request = json.loads(sys.stdin.readline())
+    loop = asyncio.new_event_loop()
+    visit = loop.create_task(_visit(**json.loads(sys.stdin.readline())))
 
     def leave():
         # The caller closes this once it has its answer or has waited long enough. If it is killed, the system does.
         sys.stdin.read()
-        end()
+        if os.name == "nt":
+            end()
+        else:
+            # Stopped early, the visit still closes Chrome, which would otherwise go on writing to its profile.
+            # Playwright kills a Chrome that hasn't closed after 30 seconds.
+            loop.call_soon_threadsafe(visit.cancel)
+            main_thread().join(40)
         rmtree(folder, ignore_errors=True)
         os._exit(0)
 
     Thread(target=leave).start()
     try:
-        print(json.dumps(_answer(request)), flush=True)
+        print(json.dumps(_answer(lambda: loop.run_until_complete(visit))), flush=True)
     finally:
         # Something unexpected leaves no answer. Don't let the caller wait for one.
         os.close(1)

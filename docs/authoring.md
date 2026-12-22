@@ -71,7 +71,7 @@ To check a [custom profile](guide.md#choose-a-profile), use `uv run tools/build.
 uv run --with fonttools==4.61.1 python -B -m unittest discover -s tools
 ```
 
-On every push and pull request to `main`, [a workflow](../.github/workflows/check.yml) runs the proofs, strict build, Python tests and both browser scripts on Ubuntu. It also fails if a test is skipped or the committed `views/` differ from what the strict build writes.
+On every push and pull request to `main`, [a workflow](../.github/workflows/check.yml) runs the proofs, strict build, Python tests and both browser scripts on Ubuntu. It also fails if a test is skipped, except those only for Windows, or if the committed `views/` differ from what the strict build writes.
 See the results under [Actions](https://github.com/OpsiClear-Web/DesignVerify/actions/workflows/check.yml), where proofs, Python tests and browser pages pass or fail separately. The workflow doesn't publish the site.
 
 ## Site design system
