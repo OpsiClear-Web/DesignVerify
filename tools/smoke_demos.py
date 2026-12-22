@@ -73,29 +73,31 @@ def reading(page, grey, ratio, verdict):
 
 
 def artwork(page):
-    """The page runs with reduced motion: the drawing has no controls and stays still."""
-    art = page.locator('#art')
+    """The page starts with reduced motion: the drawing is still and needs no control."""
+    art, toggle = page.locator('#art'), page.locator('#art-toggle')
     strands = """() => [...document.querySelectorAll('#art path')].map(path => path.getAttribute('d')).join()"""
-    expect(art.locator('button, input, a')).to_have_count(0)
-    fits(page)
     page.evaluate('scrollTo(0, 0)')
-    rest = page.evaluate(strands)
-    box = art.bounding_box()
-    page.mouse.move(box['x'] + box['width'] * .3, box['y'] + box['height'] / 2)
-    page.mouse.move(box['x'] + box['width'] * .5, box['y'] + box['height'] / 2)
-    assert page.evaluate(strands) == rest, 'The drawing moved with reduced motion'
-    page.mouse.move(0, 0)
+    fits(page)
+    expect(art.locator(':is(button, input, a):visible')).to_have_count(0)
 
-    # Without a pause control, motion that starts by itself has to end within five seconds.
+    def moves():
+        before = page.evaluate(strands)
+        page.wait_for_timeout(250)
+        return page.evaluate(strands) != before
+
+    assert not moves(), 'The drawing moved with reduced motion'
     page.emulate_media(reduced_motion='no-preference')
-    page.wait_for_function(f'rest => ({strands})() !== rest', arg=rest)
-    page.wait_for_function(f'rest => ({strands})() === rest', arg=rest, timeout=5000)
-    page.mouse.move(box['x'] + box['width'] * .3, box['y'] + box['height'] / 2)
-    page.mouse.move(box['x'] + box['width'] * .5, box['y'] + box['height'] / 2)
-    page.wait_for_function(f'rest => ({strands})() !== rest', arg=rest)
+    expect(toggle).to_have_accessible_name('Pause animation')
+    assert moves()
+    toggle.press('Enter')
+    expect(toggle).to_have_accessible_name('Play animation')
+    assert not moves(), 'The drawing kept moving after Pause'
+    toggle.click()
+    expect(toggle).to_have_accessible_name('Pause animation')
+    assert moves()
     page.emulate_media(reduced_motion='reduce')
-    page.wait_for_function(f'rest => ({strands})() === rest', arg=rest)
-    page.mouse.move(0, 0)
+    expect(toggle).to_be_hidden()
+    assert not moves()
 
 
 def introduction(page, *, interactive):

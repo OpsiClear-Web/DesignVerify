@@ -34,6 +34,16 @@
   transform: scale(.93, .9) skewY(1.5deg);
   opacity: .46;
 }
+#art-toggle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+#art-toggle[hidden] { display: none; }
 /* Hold the finished drawing back while the script loads. If it never does, show it anyway. */
 @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   #art:not(.ready) .art-silk { animation: art-fallback 0s 1s backwards; }
@@ -50,6 +60,7 @@
 }
 @media print {
   #art { --height: 30vw; break-inside: avoid; print-color-adjust: exact; }
+  #art-toggle { display: none; }
 }
 
 .manifesto {
@@ -121,7 +132,7 @@
 
 @media screen and (min-width: 60rem) and (min-height: 42rem) and (prefers-reduced-motion: no-preference) {
   /* Each stop fills the window. A stop that grows taller still scrolls freely inside. */
-  :root { scroll-snap-type: y mandatory; }
+  :root { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
   .landing, #chart-check, .closing { scroll-snap-align: start; scroll-snap-stop: always; }
   #chart-check, .closing { min-height: 100svh; }
   .closing { display: grid; grid-template: 1fr auto / minmax(0, 1fr); }
