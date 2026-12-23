@@ -79,7 +79,13 @@
   .segments .filled { background: var(--accent); }
   main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: var(--space-12); padding: var(--space-6) 0; }
   .tools { min-height: 44px; margin-bottom: var(--space-4); }
-  .hint { flex: 1 1 18rem; }
+  .says, .says .rooms, .aside { display: grid; align-items: center; }
+  .says > *, .says .rooms > *, .aside > * { grid-area: 1 / 1; }
+  .says { flex: 1 1 18rem; }
+  .says .rooms > * { padding-inline-start: calc(1rem + var(--space-2)); }
+  /* The keys and Cancel take turns in one place. */
+  .aside > [hidden] { display: flex !important; visibility: hidden; }
+  #leave { justify-self: end; }
   .keys { flex-wrap: wrap; min-height: 44px; font: var(--detail); color: var(--muted); }
   kbd { flex: none; white-space: nowrap; padding: 0 var(--space-1); font: var(--key); border-radius: var(--radius-small); color: var(--muted); background: var(--canvas); border: var(--line) solid var(--divider); }
   .control { flex-wrap: wrap; justify-content: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); border: var(--line) solid var(--edge); background: var(--control); font: var(--label); }
@@ -87,8 +93,12 @@
   .control:disabled { background: var(--surface); border-style: dashed; }
   #leave { color: var(--accent); border-color: var(--accent); }
   .history { flex-wrap: wrap; }
-  /* Room for the longest name, so that Redo never slides to where Undo was pressed. */
-  .history span { width: 10.75em; text-align: left; }
+  /* An invisible copy of the longest text keeps its room, whatever the font, so that nothing moves when the text changes.
+     Without it, Redo would slide to where Undo was pressed. */
+  [data-room] { display: grid; text-align: start; }
+  [data-room]::before { content: attr(data-room); visibility: hidden; }
+  [data-room]::before, [data-room] > * { grid-area: 1 / 1; }
+  .rooms { visibility: hidden; }
   #board { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--wire-gap); }
   .node, .tray { border: var(--line) solid var(--edge); background: var(--surface); border-radius: var(--radius); }
   .node { position: relative; display: grid; grid-row: span 4; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); }
@@ -134,8 +144,9 @@
   .wire:is(:hover, .pointed, .traced) .line { stroke-width: 4; }
   .wire.quiet .line { stroke-width: 2; stroke-dasharray: 5 4; }
   #preview { color: var(--accent); stroke-dasharray: 6 5; }
-  /* Room for all three connections, so that adding one never moves the board. */
-  .dock { min-height: calc(var(--head) + 3 * var(--route) + 2 * var(--line)); }
+  /* An invisible copy with all three connections, so that adding one never moves the board. */
+  .dock { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .dock > * { grid-area: 1 / 1; }
   .route {
     display: grid; grid-template-columns: minmax(0, .9fr) 40px minmax(0, 1.3fr) 5rem 6.5rem; align-items: center; text-align: left;
     width: 100%; gap: var(--space-2); padding: var(--space-2) var(--space-6); min-height: var(--route); border-top: var(--line) solid var(--divider); font: var(--name);
@@ -168,13 +179,12 @@
     :root { --row: 88px; --wire-gap: clamp(64px, 16vw, 108px); }
     main { align-content: start; padding-block: var(--space-4); gap: var(--space-6); }
     .wrap { width: calc(100% - 2 * var(--space-3)); }
-    /* As tall as the hint with the keys below it, so that choosing a field never moves the board. */
-    .tools { min-height: 7.75rem; margin-bottom: var(--space-3); align-content: start; }
-    .hint { flex-basis: 10rem; min-height: 4.5rem; }
+    .tools { margin-bottom: var(--space-3); }
+    .says { flex-basis: 10rem; }
     .node-head, .field { flex-direction: column; align-items: flex-start; justify-content: center; padding-inline: var(--space-3); gap: var(--space-1); }
     #orders .field { padding-right: var(--space-4); }
     #ledger .field { padding-left: var(--space-4); }
-    .dock { min-height: 0; }
+    .dock > .rooms { display: none; }
     .tray-head { padding: var(--space-2) var(--space-3); }
     .history { width: 100%; }
     .history .control { flex: 1 1 17rem; }
@@ -194,7 +204,7 @@
   }
   /* Without keys to name, both buttons fit side by side. */
   @media (hover: none) and (pointer: coarse) {
-    .keys, kbd { display: none; }
+    .aside > .keys, .aside > .keys[hidden], kbd { display: none !important; }
     .history .control { flex: 1 1 8rem; flex-wrap: nowrap; min-height: 3.25rem; }
   }
   @media (forced-colors: active) {
@@ -243,9 +253,14 @@
   <noscript><p class="wrap">This editor needs JavaScript. Turn it on in your browser, then reload the page.</p></noscript>
   <section class="wrap" aria-label="Mapping canvas">
     <div class="tools">
-      <p class="hint" role="status"><svg class="icon" aria-hidden="true"><use id="hint-icon" href="#mouse"/></svg><span id="hint"></span></p>
-      <div class="keys"><kbd>Tab</kbd> Move <kbd>Enter</kbd> Select</div>
-      <button class="control" id="leave" aria-keyshortcuts="Escape" hidden><span id="leave-label"></span><kbd aria-hidden="true">Esc</kbd></button>
+      <div class="says">
+        <p class="hint" role="status"><svg class="icon" aria-hidden="true"><use id="hint-icon" href="#mouse"/></svg><span id="hint"></span></p>
+        <div class="rooms" id="hint-rooms"></div>
+      </div>
+      <div class="aside">
+        <div class="keys"><kbd>Tab</kbd> Move <kbd>Enter</kbd> Select</div>
+        <button class="control" id="leave" aria-keyshortcuts="Escape" hidden><span data-room="Cancel"><span id="leave-label"></span></span><kbd aria-hidden="true">Esc</kbd></button>
+      </div>
     </div>
     <div id="board">
       <svg id="wires" aria-hidden="true">
@@ -271,10 +286,10 @@
         <h2 id="tray-title">Connections</h2>
         <div class="history">
           <button class="control" id="undo" aria-keyshortcuts="Control+z Meta+z" disabled>
-            <svg class="icon" aria-hidden="true"><use href="#undo-icon"/></svg><span>Undo</span><kbd aria-hidden="true">Ctrl Z</kbd>
+            <svg class="icon" aria-hidden="true"><use href="#undo-icon"/></svg><span data-room="Undo Total connection"><span>Undo</span></span><kbd aria-hidden="true">Ctrl Z</kbd>
           </button>
           <button class="control" id="redo" aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z" disabled>
-            <svg class="icon" aria-hidden="true"><use href="#redo-icon"/></svg><span>Redo</span><kbd aria-hidden="true">Ctrl Y</kbd>
+            <svg class="icon" aria-hidden="true"><use href="#redo-icon"/></svg><span data-room="Redo Total connection"><span>Redo</span></span><kbd aria-hidden="true">Ctrl Y</kbd>
           </button>
         </div>
       </div>
@@ -288,6 +303,7 @@
   const board = $('board'), leave = $('leave'), undo = $('undo'), redo = $('redo');
   const fields = new Map(), links = [], undone = [];
   let start = null, inspected = null, landing = null, press = null, dragged = false;
+  const idle = 'Click a free field on each side, or drag between them.';
   const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
   const pathLabel = path => path.replaceAll(' / ', ' <span class="slash">/</span> ');
 
@@ -372,6 +388,11 @@
     return `<span>${pathLabel(f.label)} <span class="entity">in ${f.name}</span></span>`;
   }
 
+  function cells(from, to, flag) {
+    return `${endpoint(from)} <svg class="icon arrow" aria-hidden="true"><use href="#arrow"/></svg> ${endpoint(to)}
+      <span class="flag">${flag}</span> <span class="inspect">${icon('eye')} <span>Inspect</span></span>`;
+  }
+
   function connect(a, b, keyboard = false) {
     if (!matches(a, b)) return;
     undone.length = 0;
@@ -387,8 +408,7 @@
     links.push(link);
     row.className = fixed ? 'route fixed' : 'route';
     row.setAttribute('aria-description', `From ${link.direction}`);
-    row.innerHTML = `${endpoint(from)} <svg class="icon arrow" aria-hidden="true"><use href="#arrow"/></svg> ${endpoint(to)}
-      <span class="flag">${fixed ? icon('lock') + ' Fixed' : ''}</span> <span class="inspect">${icon('eye')} <span>Inspect</span></span>`;
+    row.innerHTML = cells(from, to, fixed ? icon('lock') + ' Fixed' : '');
     wire.setAttribute('class', fixed ? 'wire fixed' : 'wire');
     wire.innerHTML = '<path class="bridge"/><path class="line"/>';
     row.onclick = wire.onclick = () => {
@@ -438,7 +458,7 @@
     undo.disabled = latest.fixed || !!start;
     redo.disabled = !undone.length || !!start;
     for (const [button, verb, link] of [[undo, 'Undo', latest.fixed ? null : latest], [redo, 'Redo', undone.at(-1)]]) {
-      button.querySelector('span').textContent = link ? `${verb} ${link.from.label} connection` : verb;
+      button.querySelector('[data-room] span').textContent = link ? `${verb} ${link.from.label} connection` : verb;
       button.title = !link ? `Nothing to ${verb.toLowerCase()}` : start ? 'Cancel the unfinished connection first' : `${verb} ${link.direction}`;
     }
     // Nothing is stored, so ask before a reload or close drops an added connection.
@@ -448,7 +468,7 @@
     document.querySelector('.keys').hidden = !leave.hidden;
     $('hint-icon').setAttribute('href', start ? '#map-icon' : inspected ? '#eye' : message ? mark : '#mouse');
     $('hint').textContent = start ? `${start.path} selected. ${wanted()}`
-      : inspected ? `From ${inspected.direction}` : message || 'Click a free field on each side, or drag between them.';
+      : inspected ? `From ${inspected.direction}` : message || idle;
   }
 
   function begin(f, keyboard) {
@@ -558,6 +578,29 @@
   field('ledger', 'Sales / Amount', 'money');
   for (const button of fields.keys()) resize.observe(button);
   add(id, reference, true);
+
+  // Keep room for the longest hint and for all three connections.
+  function reserve() {
+    const every = [...fields.values()], outputs = every.filter(f => f.output), inputs = every.filter(f => !f.output);
+    const hints = [idle, ...every.map(f => `Nothing added. ${f.path} is already connected.`)];
+    for (const from of outputs) {
+      for (const to of inputs.filter(f => f.type === from.type)) {
+        const direction = `${from.path} to ${to.path}`;
+        hints.push(`Latest connection: ${direction}`, `Removed: ${direction}`, `From ${direction}`);
+      }
+    }
+    for (start of every.filter(f => !f.link)) hints.push(`${start.path} selected. ${wanted()}`, `Nothing added. ${wanted()}`);
+    start = null;
+    $('hint-rooms').append(...hints.map(text => Object.assign(document.createElement('span'), {textContent: text})));
+
+    const tray = document.querySelector('.tray'), copy = tray.cloneNode(true), longest = inputs[1];
+    copy.classList.add('rooms');
+    copy.querySelectorAll('[id]').forEach(part => part.removeAttribute('id'));
+    copy.querySelector('ol').innerHTML = outputs.map(from => `<li><button class="route">${from === id
+      ? cells(id, reference, icon('lock') + ' Fixed') : cells(from, longest, 'Latest')}</button></li>`).join('');
+    tray.after(copy);
+  }
+  reserve();
 </script>
 <div id="ready" hidden></div>
 </body>

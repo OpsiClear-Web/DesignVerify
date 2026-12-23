@@ -48,7 +48,7 @@ symbol * { vector-effect:non-scaling-stroke }
 :where(button:not(.site *)):active:not(:disabled) { background:var(--canvas) }
 :where(button:not(.site *)):disabled { color:var(--muted); border:var(--line) dashed var(--edge); background:transparent; cursor:default }
 :where(:not(.site *)):focus-visible { outline:var(--line-bold) solid var(--focus); outline-offset:3px }
-.toolbar, .title, .views, .history, .node-head, .guide, .panel-title, .field, .type, .state, .kind, #message, .option {
+.toolbar, .title, .views, .history, .node-head, .guide, .panel-title, .field, .type, .state, .kind, .option {
   display:flex; align-items:center; gap:var(--space-2);
 }
 .toolbar { flex-wrap:wrap; gap:var(--space-4) var(--space-6); background:var(--group); border-bottom:var(--line) solid var(--rule); padding:var(--space-3) var(--space-6) }
@@ -60,8 +60,11 @@ symbol * { vector-effect:non-scaling-stroke }
 .views button:active { background:var(--group) }
 .views [aria-pressed=true]:not(:active) { background:var(--selected); border-color:var(--edge); color:var(--ink); text-decoration:underline var(--line-bold) var(--accent); text-underline-offset:4px }
 .history { flex-wrap:wrap; margin-inline-start:auto }
-/* Room for the longest name, so that Redo never slides to where Undo was pressed. */
-.history span { width:10.75em; text-align:left }
+/* An invisible copy of the longest text keeps its room, whatever the font, so that nothing moves when the text changes.
+   Without it, Redo would slide to where Undo was pressed. */
+[data-room] { display:grid; text-align:start }
+[data-room]::before { content:attr(data-room); visibility:hidden }
+[data-room]::before, [data-room] > * { grid-area:1 / 1 }
 main { flex:1 0 auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(18rem,23vw,22rem) }
 /* From the top, not centred: a longer list of connections beside it must not move the fields. */
 .workspace {
@@ -76,12 +79,12 @@ main { flex:1 0 auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(18
    room for a whole field; then they scroll with the page. --strip is their height. */
 :where(.pinned .guide:has(#cancel:not([hidden]))) { position:sticky; top:0; z-index:1 }
 :where(.pinned:has(#cancel:not([hidden]))) { scroll-padding-block-start:calc(var(--strip) + var(--space-3)) }
-#message { flex:1 1 14rem; min-width:0; min-height:3rem; font-weight:600 }
-/* Every message for this choice takes up its room, so that pointing at an input never resizes the bar. */
-#message:has(.option) { display:grid }
+/* Every message takes up its room, and so does Cancel. The bar never resizes, and the fields below it stay put. */
+#message { flex:1 1 14rem; min-width:0; display:grid; font-weight:600 }
 .option { grid-area:1 / 1 }
 .option:not(.shown) { visibility:hidden }
 #cancel { margin-inline-start:auto; flex-wrap:wrap }
+#cancel[hidden] { display:inline-flex !important; visibility:hidden }
 kbd { flex:none; white-space:nowrap; padding:0 var(--space-1); font:var(--key); color:var(--muted); border:var(--line) solid var(--edge); border-radius:var(--radius-small) }
 .nodes { display:grid; position:relative; grid-template-columns:minmax(0, .93fr) minmax(0, 1.07fr); gap:var(--wire-gap); align-items:start }
 .node { position:relative; background:var(--card); border:var(--line) solid var(--edge); border-radius:var(--radius) }
@@ -97,7 +100,12 @@ kbd { flex:none; white-space:nowrap; padding:0 var(--space-1); font:var(--key); 
 .root { color:var(--muted); font-weight:400 }
 .type, .state, dt { color:var(--muted); font:var(--detail) }
 .type { margin-block-start:var(--space-1) }
-.state, .field button { margin-inline-start:auto }
+/* A row's button and its state share one place. The longest state keeps its room there too. */
+.act { display:grid; align-items:center; margin-inline-start:auto }
+.act > *, .act::after { grid-area:1 / 1; justify-self:end }
+.act > [hidden] { display:flex !important; visibility:hidden }
+.act::after { content:"Connected\A Available\A Selected"; height:0; padding-inline-start:var(--space-6); white-space:pre; font:var(--detail); font-weight:600; visibility:hidden }
+.end { display:none }
 .field button::after { content:""; position:absolute; inset:0 -8px 0 0 }
 .destination button::after { inset:0 0 0 -8px }
 .field:has(button:hover:not([hidden])), .field:has(button:focus-visible), .chosen { background:var(--selected) }
@@ -115,14 +123,19 @@ kbd { flex:none; white-space:nowrap; padding:0 var(--space-1); font:var(--key); 
 .exercise, .practicing .toolbar, #practice-footer { padding-inline:max(var(--site-space-8), (100% - 1600px) / 2) }
 #practice-footer { display:flex; flex-wrap:wrap; gap:0 var(--site-space-6); padding-block:var(--site-space-3) }
 /* Restart practice joins later, and messages differ in length. Both have their room from the start. */
-.exercise { display:grid; grid-template-columns:minmax(0,1fr) 13rem; align-items:center; gap:var(--site-space-2) var(--site-space-6); padding-block:var(--site-space-3) var(--site-space-6) }
+.exercise { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--site-space-2) var(--site-space-6); padding-block:var(--site-space-3) var(--site-space-6) }
 .exercise h1 { grid-column:1 / -1; font-size:var(--size-large); letter-spacing:-.015em }
-.exercise p { min-height:4.5rem }
-#restart { justify-self:end }
+.exercise .task { grid-area:2 / 1 }
+.task, .rooms { display:grid }
+.task > *, .rooms > * { grid-area:1 / 1 }
+.rooms { visibility:hidden }
+#restart { grid-area:2 / 2 }
+#restart[hidden] { display:inline-flex !important; visibility:hidden }
 @media (min-width:80rem) {
-  .exercise { grid-template-columns:auto minmax(0,1fr) 13rem }
+  .exercise { grid-template-columns:auto minmax(0,1fr) auto }
   .exercise h1 { grid-column:auto }
-  .exercise p { min-height:3rem }
+  .exercise .task { grid-area:1 / 2 }
+  #restart { grid-area:1 / 3 }
 }
 #practice-progress:focus-visible { outline-offset:4px }
 #reorder { display:flex; margin:var(--space-3) var(--space-4) var(--space-3) auto; max-width:calc(100% - 2 * var(--space-4)) }
@@ -173,24 +186,22 @@ noscript p { margin-block-end:var(--space-6) }
   .destination .pin { right:-8px; left:auto }
   .destination button::after { inset:0 -8px 0 0 }
   /* A line can run off this screen, so its row says where it goes. */
-  .workspace:not(.text) .state[data-end] { flex-basis:100%; flex-wrap:wrap; margin:0 }
-  .workspace:not(.text) .state[data-end]::after { content:attr(data-end) }
+  .workspace:not(.text) .end { display:grid; flex-basis:100%; color:var(--muted); font:var(--detail) }
   .guide { display:grid; grid-template-columns:minmax(0,1fr) auto }
   .history button { flex:1 1 17rem }
-  #message { min-height:4.5rem }
 }
 /* The editor is taller than a phone. Keep the next step, and the way back from it, in sight at the bottom. */
 @media (max-width:50rem) and (min-height:32rem) {
   .pinned { scroll-padding-block:0 calc(var(--strip) + var(--space-3)) }
   .pinned:not(.practicing) .inspector, .pinned #practice-footer { padding-block-end:calc(var(--strip) + var(--space-3)) }
   .pinned .guide { position:fixed; inset:auto 0 0; z-index:1; margin:0; border-width:var(--line) 0 0; border-radius:0 }
-  .guide #practice-progress, .exercise p { grid-column:1 / -1 }
-  .exercise { min-height:6.5rem }
+  .pinned:not(.measuring) :is(#cancel[hidden], .rooms) { display:none !important }
+  .guide .task, .exercise .task { grid-column:1 / -1 }
   .exercise h1 { grid-column:auto }
+  #restart { grid-area:1 / 2 }
   .guide .history { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 }
   .guide .history button { flex-wrap:wrap }
-  .guide .history span { flex:1 1 6em; display:grid; align-items:center; min-height:2.5em }
-  #message { min-height:3rem }
+  .guide .history [data-room] { flex:1 1 6em; align-items:center }
 }
 @media (max-width:47.5rem) {
   .exercise, .practicing .toolbar, #practice-footer { padding-inline:var(--site-space-4) }
@@ -209,7 +220,8 @@ noscript p { margin-block-end:var(--space-6) }
 @media (max-width:24rem) {
   .node ul { grid-auto-rows:minmax(8rem,1fr) }
   .info { flex-basis:100% }
-  .state { margin-inline-start:0 }
+  .act { width:100% }
+  .act > .state { justify-self:start }
   .field button { width:100% }
   dl { grid-template-columns:minmax(0,1fr); gap:var(--space-1) }
   dd + dt { margin-block-start:var(--space-2) }
@@ -254,7 +266,7 @@ noscript p { margin-block-end:var(--space-6) }
   </header>
   <div class="exercise">
     <h1>Connect the right amount</h1>
-    <p class="practice-only" id="practice-progress" role="status" aria-atomic="true" tabindex="-1" data-step="start">Connect Total in Orders to Sales / Amount in Ledger, not Returns / Amount. Swap the amount rows, then undo just your connection. Keep ID in Orders connected to Reference in Ledger.</p>
+    <div class="task practice-only"><p id="practice-progress" role="status" aria-atomic="true" tabindex="-1" data-step="start">Connect Total in Orders to Sales / Amount in Ledger, not Returns / Amount. Swap the amount rows, then undo just your connection. Keep ID in Orders connected to Reference in Ledger.</p></div>
     <button class="site-action quiet" id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
   </div>
 </div>
@@ -279,8 +291,8 @@ noscript p { margin-block-end:var(--space-6) }
     <button id="text" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#list"/></svg>Text view</button>
   </div>
   <div class="history" id="history">
-    <button id="undo" aria-keyshortcuts="Control+z Meta+z" disabled><svg class="icon" aria-hidden="true"><use href="#back"/></svg><span>Undo</span><kbd aria-hidden="true">Ctrl Z</kbd></button>
-    <button id="redo" aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z" disabled><svg class="icon" aria-hidden="true"><use href="#forward"/></svg><span>Redo</span><kbd aria-hidden="true">Ctrl Y</kbd></button>
+    <button id="undo" aria-keyshortcuts="Control+z Meta+z" disabled><svg class="icon" aria-hidden="true"><use href="#back"/></svg><span data-room="Undo Total connection"><span>Undo</span></span><kbd aria-hidden="true">Ctrl Z</kbd></button>
+    <button id="redo" aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z" disabled><svg class="icon" aria-hidden="true"><use href="#forward"/></svg><span data-room="Redo Total connection"><span>Redo</span></span><kbd aria-hidden="true">Ctrl Y</kbd></button>
   </div>
 </div>
 <main>
@@ -346,13 +358,14 @@ function fields(list, root, entries, action) {
         <div class="path">${name}</div>
         <div class="type" id="${typeId}">${icon(type)}${root} · ${type}</div>
       </div>
-      <span class="state"></span>
-      <button aria-label="${action} ${path}" aria-describedby="${typeId}${list === 'inputs' ? ' origin' : ''}">${action}</button>
+      <div class="act"><span class="state"></span>
+        <button aria-label="${action} ${path}" aria-describedby="${typeId}${list === 'inputs' ? ' origin' : ''}">${action}</button></div>
+      <span class="end" data-room="${list === 'inputs' ? '← Total' : '→ Returns / Amount'}"><span></span></span>
       <span class="pin" aria-hidden="true"></span>`;
     byId(list).append(row);
     group.set(id, {
       name, root, path, type, row, lane:group.size,
-      button:row.querySelector('button'), state:row.querySelector('.state'), pin:row.querySelector('.pin')
+      button:row.querySelector('button'), state:row.querySelector('.state'), end:row.querySelector('.end > *'), pin:row.querySelector('.pin')
     });
   }
   return group;
@@ -384,8 +397,7 @@ function updateFields() {
       field.state.hidden = !field.button.hidden;
       field.state.innerHTML = labels[state] || '';
       field.row.title = used === -1 ? '' : `${used === 0 ? 'Fixed' : 'Connected'}: ${route(links[used])}`;
-      if (used === -1) delete field.state.dataset.end;
-      else field.state.dataset.end = side === 'from' ? `→ ${inputs.get(links[used].to).name}` : `← ${outputs.get(links[used].from).name}`;
+      field.end.textContent = used === -1 ? '' : side === 'from' ? `→ ${inputs.get(links[used].to).name}` : `← ${outputs.get(links[used].from).name}`;
     });
   }
   cancel.hidden = draft === null;
@@ -413,7 +425,7 @@ function updateConnections() {
 function updateHistory() {
   for (const [button, verb, link] of [[undo, 'Undo', links.slice(1).at(-1)], [redo, 'Redo', undone.at(-1)]]) {
     button.disabled = !link || draft !== null;
-    button.querySelector('span').textContent = link ? `${verb} ${outputs.get(link.from).name} connection` : verb;
+    button.querySelector('[data-room] span').textContent = link ? `${verb} ${outputs.get(link.from).name} connection` : verb;
     button.title = !link ? `Nothing to ${verb.toLowerCase()}` : draft !== null ? 'Cancel the unfinished connection first' : `${verb} ${route(link)}`;
   }
 }
@@ -455,24 +467,26 @@ function draw() {
   trace(traced);
 }
 
-function guide() {
-  if (draft === null) {
-    message.innerHTML = `${icon('arrow')}Choose an output, then an input of the same type. Click, don’t drag.`;
-    return;
-  }
-  const source = outputs.get(draft);
-  const option = (id, verb, target) => `<div class="option" data-id="${id}"><span>${verb} ${source.path}</span>${icon('arrow')}<span>${target}</span></div>`;
-  message.innerHTML = option('', 'From', `Choose a ${source.type.toLowerCase()} input`) +
-    [...inputs].filter(([, input]) => input.type === source.type).map(([id, input]) => option(id, 'Preview:', input.path)).join('');
-  showOption();
+const idle = `${icon('arrow')}Choose an output, then an input of the same type. Click, don’t drag.`;
+const swapped = `${icon('check')}Rows swapped. Undo skips this step: to go back, choose Swap amount rows again.`;
+const connected = link => `${icon('check')}Connected from ${route(link)}.`;
+const choosing = (from, to) => `<span>${to ? 'Preview:' : 'From'} ${outputs.get(from).path}</span>${icon('arrow')}
+  <span>${to ? inputs.get(to).path : `Choose a ${outputs.get(from).type.toLowerCase()} input`}</span>`;
+const pairs = [...outputs.keys()].flatMap(from => [...inputs.keys()].map(to => ({from, to})))
+  .filter(({from, to}) => outputs.get(from).type === inputs.get(to).type);
+message.innerHTML = [idle, ...pairs.flatMap(pair => [connected(pair), choosing(pair.from), choosing(pair.from, pair.to)])]
+  .map(text => `<div class="option">${text}</div>`).join('') +
+  `<div class="option practice-only">${swapped}</div><div class="option shown"></div>`;
+function say(text) {
+  message.lastElementChild.innerHTML = text;
 }
-function showOption() {
-  for (const option of message.children) option.classList.toggle('shown', option.dataset.id === (preview ?? ''));
+function guide() {
+  say(draft === null ? idle : choosing(draft, preview));
 }
 function showPreview(id) {
   if (draft === null || preview === id) return;
   preview = id;
-  showOption();
+  guide();
   draw();
 }
 outputs.forEach(({button, row, path}, id) => {
@@ -497,11 +511,10 @@ inputs.forEach(({button, row}, id) => {
 function add(link) {
   links.push(link);
   draft = preview = null;
-  const confirmation = `Connected from ${route(link)}.`;
-  message.innerHTML = icon('check') + confirmation;
+  say(connected(link));
   updateConnections();
   updateFields();
-  statusLine.textContent = confirmation;
+  statusLine.textContent = `Connected from ${route(link)}.`;
   practice?.update();
 }
 cancel.onclick = () => {
@@ -602,7 +615,7 @@ const startExercise = () => window.mappingPractice?.({
   swap() {
     const [first, second] = swapRows();
     draw();
-    if (draft === null) message.innerHTML = `${icon('check')}Rows swapped. Undo skips this step: to go back, choose Swap amount rows again.`;
+    if (draft === null) say(swapped);
     statusLine.textContent = `Amount rows swapped. ${first.path} is now before ${second.path}. Connections unchanged.`;
   }
 });
@@ -630,12 +643,12 @@ function syncPractice(event) {
 // On a phone the next step, the current message and Cancel or Undo share the strip at the bottom.
 const phone = matchMedia('(max-width:50rem) and (min-height:32rem)');
 function placeStrip() {
-  const progress = byId('practice-progress'), history = byId('history'), held = document.activeElement;
+  const task = byId('practice-progress').parentElement, history = byId('history'), held = document.activeElement;
   if (phone.matches) {
-    byId('guide').prepend(progress);
+    byId('guide').prepend(task);
     byId('guide').append(history);
   } else {
-    document.querySelector('.exercise h1').after(progress);
+    document.querySelector('.exercise h1').after(task);
     byId('toolbar').append(history);
   }
   // Moving an element drops its focus.
@@ -662,7 +675,10 @@ function measureBar() {
   root.style.setProperty('--strip', `${bar}px`);
 }
 function pinBar() {
-  root.classList.add('pinned');
+  // Judge the bar as it is with Cancel in it, so that choosing a field can't be what makes it too tall.
+  root.classList.add('pinned', 'measuring');
+  measureBar();
+  root.classList.remove('measuring');
   measureBar();
 }
 pinBar();

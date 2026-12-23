@@ -1,7 +1,7 @@
 """Run uv run tools/smoke.py after building the visual guide."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from itertools import groupby
+from itertools import groupby, product
 from pathlib import Path
 import re
 from threading import Event, Thread
@@ -2363,6 +2363,9 @@ def review(page, *, scripts=True):
     page.set_viewport_size(viewport)
 
 
+FIELD_PLACES = "fields => fields.map(f => { const r = f.getBoundingClientRect(); return [r.x, r.y + scrollY, r.width, r.height]; })"
+
+
 def practice(page):
     page.goto(TRIAL)
     swap = page.locator("#reorder")
@@ -2422,8 +2425,12 @@ def practice(page):
     trials = ((TRIAL, "Connect from " + total, "Connect to " + sales, "#connections > li"),
               ((ROOT / "examples/trial-y.html").as_uri(), "Total money output in Orders",
                "Sales / Amount money input in Ledger", "#routes > li"))
-    for trial, source, target, rows in trials:
+    # Once as the page comes, and once in a wider font, as on other systems.
+    for (trial, source, target, rows), font in product(trials, (None, "Verdana, sans-serif")):
         page.goto(trial)
+        if font:
+            page.add_style_tag(content=f"* {{ font-family: {font} !important }}")
+        fields = page.locator(".field").evaluate_all(FIELD_PLACES)
         button(source).dblclick()  # One choice, not a choice and its cancellation.
         button(target).click()
         expect(page.locator(rows)).to_have_count(2)
@@ -2432,7 +2439,8 @@ def practice(page):
         places = [page.locator(name).bounding_box() for name in ("#undo", "#redo")]
         page.keyboard.press("Control+z")
         expect(page.locator(rows)).to_have_count(1)
-        assert places == [page.locator(name).bounding_box() for name in ("#undo", "#redo")], trial
+        assert places == [page.locator(name).bounding_box() for name in ("#undo", "#redo")], (trial, font)
+        assert fields == page.locator(".field").evaluate_all(FIELD_PLACES), (trial, font)
         page.locator("#redo").click()
         expect(page.locator(rows)).to_have_count(2)
         with page.expect_event("dialog") as question:

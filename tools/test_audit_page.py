@@ -56,7 +56,7 @@ ROWS = r"""() => {
 
 
 class Page(unittest.TestCase):
-    def open(self, browser, width=1280, height=800, **options):
+    def open(self, browser, width=1280, height=800, url=AUDIT, **options):
         self.page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce", **options)
         self.addCleanup(self.page.close)
         self.page.set_default_timeout(60_000)
@@ -65,7 +65,7 @@ class Page(unittest.TestCase):
         self.addCleanup(lambda: self.assertEqual(self.errors, []))
         # No test may reach another host. One that needs an answer gives it itself.
         self.page.route(lambda url: bool(urlsplit(url).hostname), lambda route: route.abort())
-        self.page.goto(AUDIT)
+        self.page.goto(url)
 
     def expect(self, selector):
         return expect(self.page.locator(selector))
@@ -577,6 +577,15 @@ class WebKitTests(Page):
         self.addCleanup(browser.close)
         self.browser = browser
 
+    def open(self, *args, **options):
+        super().open(*args, **options)
+        # WebKit on Linux does focus what is pressed. Safari focuses the page's main part instead, so do that here.
+        self.page.evaluate("""() => document.addEventListener('mousedown', event => {
+            if (!event.target.closest('a, button')) return;
+            event.preventDefault();
+            document.querySelector('main').focus({preventScroll: true});
+        })""")
+
     def test_a_press_by_mouse_or_finger_brings_the_findings_into_view(self):
         report = json.loads((ROOT / "tools/test_audit_address.json").read_text(encoding="utf-8"))
         rows = "".join(f'<p style="color: #99{n:x}">Bed {n:x}</p>' for n in range(16))
@@ -593,6 +602,7 @@ class WebKitTests(Page):
             self.page.locator("#source-html").fill(page(rows))
             press("#audit")
 
+        # No button is pressed here, so don't count on this one for the focus: on Linux it passes without the fix.
         def file(press):
             press("#html-label")
             self.page.locator("#source-file").set_input_files({"name": "ward.html", "mimeType": "text/html", "buffer": page(rows).encode()})
@@ -616,6 +626,18 @@ class WebKitTests(Page):
         self.page.locator("#audit").tap()
         self.expect("#audit-error").to_be_in_viewport(ratio=1)
         self.expect("#audit").to_be_in_viewport(ratio=1)
+
+    def test_going_back_in_the_reader_returns_to_the_link_that_was_pressed(self):
+        self.open(self.browser, url=(ROOT / "views/examples.html").as_uri() + "#ehr-color-contrast")
+        lesson = self.page.locator("#ehr-color-contrast")
+        lesson.get_by_text("Fix, reasons and sources", exact=True).click()
+        source = lesson.get_by_role("link", name="WCAG 2.2 SC 1.4.3 (AA)", exact=True)
+        for back in (self.page.go_back, self.page.locator("#reference-back").click):
+            source.click()
+            self.expect("[id='evidence-wcag-1.4.3']").to_be_focused()
+            back()
+            expect(source).to_be_focused(timeout=5000)
+            expect(source).to_be_in_viewport()
 
     def test_both_ways_to_audit_work_in_webkit(self):
         self.open(self.browser)
