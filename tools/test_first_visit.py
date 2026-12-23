@@ -61,6 +61,29 @@ class FirstVisitTests(unittest.TestCase):
                 page.wait_for_function("""() => performance.getEntriesByName('first-contentful-paint').length &&
                     getComputedStyle(document.querySelector('.site-header')).opacity === '1'""", timeout=15_000)
 
+    def font(self, request, response, fonts):
+        """The font Home picks when its request and answer came at these times, in ms. The one-second limit ends only if
+        it's already over, so a busy computer changes nothing."""
+        with self.browser.new_context() as context:
+            context.add_init_script(f"""{{
+                const now = performance.now.bind(performance), later = setTimeout.bind(window);
+                performance.now = () => {response} + now();
+                performance.getEntriesByType = () => [{{requestStart: {request}, responseStart: {response}}}];
+                window.setTimeout = (run, wait, ...rest) => wait > 0 ? 0 : later(run, wait, ...rest);
+            }}""")
+            if fonts:
+                context.route("**/*.woff2", lambda route: route.fulfill(
+                    path=ROOT / "fonts" / route.request.url.rsplit("/", 1)[1], content_type="font/woff2"))
+            page = context.new_page()
+            page.goto(self.address + "index.html", wait_until="commit")
+            return page.wait_for_function("document.documentElement?.dataset.font", timeout=15_000).json_value()
+
+    def test_a_slow_address_lookup_does_not_cost_the_font(self):
+        self.assertEqual(self.font(2450, 2500, fonts=True), "roboto")
+
+    def test_a_slow_line_gets_no_extra_wait_for_the_font(self):
+        self.assertEqual(self.font(1000, 1200, fonts=False), "arial")
+
 
 if __name__ == "__main__":
     unittest.main()
