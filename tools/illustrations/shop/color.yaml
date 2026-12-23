@@ -83,18 +83,18 @@
     <div class="sample ui" style="background:#000;color:#fff">
       <div class="ui-row"><b>Store pickup</b><span>June</span></div>
       <div class="ui-grid" style="gap:14px;margin:5px">
-        <div class="ui-box ui-stack" style="border:2px solid currentColor"><b>Tue 10</b><span style="color:#8cffff">✓ Chosen</span></div>
-        <div class="ui-box ui-stack" style="border:2px solid currentColor;outline:3px dashed #ffed56;outline-offset:3px"><b>Wed 11</b><span>Free</span></div>
+        <div class="ui-box ui-stack" style="border:2px solid currentColor"><b>Tue 9</b><span style="color:#8cffff">✓ Chosen</span></div>
+        <div class="ui-box ui-stack" style="border:2px solid currentColor;outline:3px dashed #ffed56;outline-offset:3px"><b>Wed 10</b><span>Free</span></div>
       </div>
       <div class="ui-line"><span class="ui-key" style="border-color:currentColor">Tab</span> Next day</div>
     </div>
-  why: "Tuesday keeps its check even when the dashed keyboard outline moves to Wednesday."
+  why: "Tuesday keeps its tick even when the dashed keyboard outline moves to Wednesday."
   avoid: |-
     <div class="sample ui" style="background:#000;color:#fff">
       <div class="ui-row"><b>Store pickup</b><span>June</span></div>
       <div class="ui-grid" style="gap:14px;margin:5px">
-        <div class="ui-stack" style="padding:12px"><b>Tue 10</b><span>Free</span></div>
-        <div class="ui-stack" style="padding:12px"><b>Wed 11</b><span>Free</span></div>
+        <div class="ui-stack" style="padding:12px"><b>Tue 9</b></div>
+        <div class="ui-stack" style="padding:12px"><b>Wed 10</b></div>
       </div>
       <div class="ui-line"><span class="ui-key" style="border-color:currentColor">Tab</span> Next day</div>
     </div>
@@ -107,15 +107,15 @@
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">Bag</b><span class="ui-sub">1 item</span></div>
       <div class="ui-box ui-stack"><div class="ui-row"><b>Linen towel</b><b>$16</b></div><b style="color:#a02a25">Only 2 left</b><div class="ui-row ui-sub"><span>Qty 1 ▾</span><u>Save for later</u></div></div>
-      <div class="ui-row"><span class="ui-sub">Standard delivery</span><b>Free</b></div>
+      <div class="ui-row"><span class="ui-sub">Store pickup</span><b>Free</b></div>
       <span class="ui-action" style="width:100%">Checkout · $16</span>
     </div>
-  why: "The stock warning and checkout button stand out while quantity, delivery and saving stay easy to find."
+  why: "The stock warning and checkout button stand out while quantity, pickup and saving stay easy to find."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title" style="color:#6326c7">Bag</b><span class="ui-tag" style="background:#12638a;color:#fff">1 item</span></div>
       <div class="ui-box ui-stack" style="border:2px solid #8c2eb7"><div class="ui-row"><b style="color:#0a5493">Linen towel</b><b style="color:#92316d">$16</b></div><b style="color:#a02a25">Only 2 left</b><div class="ui-row ui-sub"><span class="ui-tag" style="background:#03635a;color:#fff">Qty 1 ▾</span><u style="color:#5922c0">Save for later</u></div></div>
-      <div class="ui-row"><span style="color:#0a5493">Standard delivery</span><b style="color:#006838">Free</b></div>
+      <div class="ui-row"><span style="color:#0a5493">Store pickup</span><b style="color:#006838">Free</b></div>
       <span class="ui-action" style="width:100%">Checkout · $16</span>
     </div>
   risk: "The item count and quantity look as urgent as the warning that just two towels remain."

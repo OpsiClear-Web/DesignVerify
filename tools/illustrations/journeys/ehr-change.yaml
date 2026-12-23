@@ -4,7 +4,7 @@ steps:
   - title: "Separate the draft from the booking"
     sample: |-
       <div class="sample ui">
-        <b class="ui-title">B24 · 20 June</b>
+        <div class="ui-stack"><b class="ui-title">B24 · 20 June</b><span>Hugo Blake · D-7782</span></div>
         <div class="ui-row"><b>Booked</b><b>14:00</b></div>
         <div class="ui-panel ui-stack">
           <b>Proposed time · Not held</b>
@@ -17,7 +17,7 @@ steps:
   - title: "Choose to keep 14:00"
     sample: |-
       <div class="sample ui">
-        <div class="ui-stack"><b class="ui-title">Move B24?</b><span>20 June · Desk calendar</span></div>
+        <div class="ui-stack"><b class="ui-title">Move B24?</b><span>Hugo Blake · D-7782</span><span>20 June · Desk calendar</span></div>
         <div class="ui-panel ui-stack"><div class="ui-row"><span>Booked</span><b>14:00</b></div><div class="ui-row"><span>Proposed</span><b>14:30</b></div></div>
         <span>Moving releases 14:00 for someone else. Neither choice sends a message.</span>
         <div class="ui-stack"><span class="ui-secondary ui-focus">Keep 14:00</span><span class="ui-secondary">Move to 14:30</span></div>
@@ -28,7 +28,7 @@ steps:
     sample: |-
       <div class="sample ui">
         <div class="ui-stack"><b>Desk calendar · 20 June</b><span class="ui-sub">Move cancelled</span></div>
-        <div class="ui-panel ui-stack"><b class="ui-title">B24 · Still booked</b><b class="ui-value">14:00</b><span>No message sent.</span></div>
+        <div class="ui-panel ui-stack"><span>Hugo Blake · D-7782</span><b class="ui-title">B24 · Still booked</b><b class="ui-value">14:00</b><span>No message sent.</span></div>
         <div class="ui-stack"><span class="ui-secondary">Restore 14:30 draft</span><span class="ui-sub">Checks availability again. Does not move B24.</span></div>
       </div>
     why: "If staff backed out by mistake, they can recover the proposed time for another review without changing the booking."
@@ -39,7 +39,7 @@ options:
   - title: "Put the outcome on each button"
     sample: |-
       <div class="sample ui">
-        <b>Move B24 · 20 June</b>
+        <div class="ui-stack"><b>Move B24 · 20 June</b><span>Hugo Blake · D-7782</span></div>
         <div class="ui-stack"><span>Booked 14:00 · Proposed 14:30</span><span>Moving releases 14:00.</span></div>
         <div class="ui-stack"><span class="ui-secondary">Keep 14:00</span><span class="ui-secondary">Move to 14:30</span></div>
         <span class="ui-sub">No message will be sent.</span>
@@ -49,7 +49,7 @@ options:
   - title: "Explain Cancel move in place"
     sample: |-
       <div class="sample ui">
-        <b>Move B24 · 20 June</b>
+        <div class="ui-stack"><b>Move B24 · 20 June</b><span>Hugo Blake · D-7782</span></div>
         <div class="ui-stack"><span>Booked 14:00 · Proposed 14:30</span><span>Moving releases 14:00.</span></div>
         <div class="ui-stack"><span>Cancel move keeps B24 at 14:00.</span><span class="ui-secondary">Cancel move</span><span class="ui-secondary">Move to 14:30</span></div>
         <span class="ui-sub">No message will be sent.</span>

@@ -1,15 +1,15 @@
 - id: state-contextual-help
-  title: "Explain the echo beside the monitor switch"
-  lead: "A vocalist hears two copies of her voice while recording through an interface with direct monitoring."
+  title: "Explain the echo beside Hear input"
+  lead: "A vocalist hears two copies of her voice while recording: one straight from her audio interface and a later one from the app."
   do: |-
     <div class="sample ui">
       <div class="ui-bar">Nightfall · Vocals</div>
       <div class="ui-row"><b>Input 1</b><span class="ui-tag">Armed</span></div>
-      <div class="ui-stack"><span class="ui-label">Input level · −12 dB</span><div style="height:12px;background:#e5e6ef;border-radius:4px"><div style="height:100%;width:76%;background:var(--blue);border-radius:4px"></div></div></div>
-      <div class="ui-row"><span class="ui-toggle">Hear input</span><b>Off</b></div>
+      <div class="ui-stack"><span class="ui-sub">Input level · −12 dB</span><div style="height:12px;background:#e5e6ef;border-radius:4px"><div style="height:100%;width:76%;background:var(--blue);border-radius:4px"></div></div></div>
+      <div class="ui-row"><span class="ui-toggle is-on">Hear input</span><b>On</b></div>
       <div class="ui-stack">
         <u>Hearing double? ▴</u>
-        <div class="ui-panel">Already listening through your interface? Keep <b>Hear input</b> off to silence the delayed copy. Recording stays on.</div>
+        <div class="ui-panel">Already listening through your interface? Turn <b>Hear input</b> off to silence the delayed copy. Recording stays on.</div>
       </div>
     </div>
   why: "The singer can silence the delayed copy without disarming the microphone or leaving the track."
@@ -17,8 +17,8 @@
     <div class="sample ui">
       <div class="ui-bar">Nightfall · Vocals</div>
       <div class="ui-row"><b>Input 1</b><span class="ui-tag">Armed</span></div>
-      <div class="ui-stack"><span class="ui-label">Input level · −12 dB</span><div style="height:12px;background:#e5e6ef;border-radius:4px"><div style="height:100%;width:76%;background:var(--blue);border-radius:4px"></div></div></div>
-      <div class="ui-row"><b>Hear input</b><span class="ui-tag">On</span></div>
+      <div class="ui-stack"><span class="ui-sub">Input level · −12 dB</span><div style="height:12px;background:#e5e6ef;border-radius:4px"><div style="height:100%;width:76%;background:var(--blue);border-radius:4px"></div></div></div>
+      <div class="ui-row"><span class="ui-toggle is-on">Hear input</span><b>On</b></div>
       <div class="ui-panel ui-stack"><span class="ui-label">Required setup · 1 of 7</span><b>Connect your microphone</b><span>Plug it into the first available socket.</span><span class="ui-action">Next: sample rate</span></div>
     </div>
   risk: "A required setup tour starts with a microphone that already works and leaves the second voice playing."
@@ -138,7 +138,7 @@
   risk: "Tapping opens the threshold setting, but only a drag can stop the gate from acting on the reverb tail."
 
 - id: state-hover-content
-  title: "Let the mixer reach the EQ readout"
+  title: "Let Escape clear the EQ readout"
   lead: "A mixer opens a vocal EQ point’s readout to check the exact boost and then inspect the curve underneath."
   do: |-
     <div class="sample ui">
@@ -149,8 +149,8 @@
         <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text><path d="M198 76L217 90L208 91L213 101L208 103L203 93L198 99Z" fill="white"/>
       </svg>
       <div class="ui-line"><span class="ui-key">Esc</span><span>Band 2 still focused</span></div>
-      <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="Full EQ curve uncovered with focus still around its peak">
-        <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="15" fill="none" stroke="#312449" stroke-width="2"/>
+      <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="Full EQ curve uncovered, with the pointer in the same place and focus still around its peak">
+        <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="15" fill="none" stroke="#312449" stroke-width="2"/><path d="M198 76L217 90L208 91L213 101L208 103L203 93L198 99Z" fill="#312449"/>
       </svg>
     </div>
   why: "The readout stays put under the pointer, and Escape reveals the curve without changing bands."
@@ -159,14 +159,14 @@
       <div class="ui-row"><b>Vocals · EQ</b><span class="ui-tag">Band 2</span></div>
       <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="Band 2 readout covering the centre of the EQ curve">
         <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/>
-        <circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><rect x="54" y="44" width="192" height="64" rx="7" fill="#312449"/>
-        <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text>
+        <circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="15" fill="none" stroke="#312449" stroke-width="2"/><path d="M176 42V47" stroke="#312449" stroke-width="4"/><rect x="54" y="44" width="192" height="64" rx="7" fill="#312449"/>
+        <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text><path d="M198 76L217 90L208 91L213 101L208 103L203 93L198 99Z" fill="white"/>
       </svg>
       <div class="ui-line"><span class="ui-key">Esc</span><span>Band 2 still focused</span></div>
       <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="The same readout still hides the curve after Escape">
         <rect width="260" height="126" rx="8" fill="#f3effb"/><path d="M0 92H260M76 0V126M176 0V126" stroke="#bdb3d3"/><path d="M0 92C106 92 140 27 176 27S218 92 260 92" fill="none" stroke="var(--blue)" stroke-width="4"/>
-        <circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><rect x="54" y="44" width="192" height="64" rx="7" fill="#312449"/>
-        <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text>
+        <circle cx="176" cy="27" r="8" fill="white" stroke="var(--blue)" stroke-width="4"/><circle cx="176" cy="27" r="15" fill="none" stroke="#312449" stroke-width="2"/><path d="M176 42V47" stroke="#312449" stroke-width="4"/><rect x="54" y="44" width="192" height="64" rx="7" fill="#312449"/>
+        <text x="68" y="70" font-size="19" fill="white">3 kHz · +4 dB</text><text x="68" y="94" font-size="17" fill="white">Q 1.2</text><path d="M198 76L217 90L208 91L213 101L208 103L203 93L198 99Z" fill="white"/>
       </svg>
     </div>
   risk: "The readout ignores Escape, so the mixer must leave the point to see the shape of the boost."
@@ -242,7 +242,7 @@
   lead: "A producer sets the click to 92.75 beats per minute to match a recorded drum loop."
   do: |-
     <div class="sample ui">
-      <div class="ui-bar">Nightfall · tempo</div>
+      <div class="ui-bar">Harbour · tempo</div>
       <div class="ui-grid"><div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field ui-mono">92.75</span></div><div class="ui-stack"><span class="ui-label">Or pasted</span><span class="ui-field ui-mono">92.75</span></div></div>
       <div class="ui-stack">
         <span class="ui-action">Save tempo</span>
@@ -257,9 +257,12 @@
   why: "Both entry methods keep the decimal tempo, so the click and drums still line up four minutes later."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-bar">Nightfall · tempo</div>
-      <div class="ui-grid"><div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field ui-mono">92.75</span></div><div class="ui-stack"><span class="ui-label">Pasted</span><span class="ui-field ui-mono">92.75</span></div></div>
-      <div class="ui-row"><span class="ui-action">Save tempo</span><b>92.75 BPM</b></div>
+      <div class="ui-bar">Harbour · tempo</div>
+      <div class="ui-grid"><div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field ui-mono">92.75</span></div><div class="ui-stack"><span class="ui-label">Or pasted</span><span class="ui-field ui-mono">92.75</span></div></div>
+      <div class="ui-stack">
+        <span class="ui-action">Save tempo</span>
+        <div class="ui-line"><span class="ui-label">Submitted</span><b>92.75 BPM</b></div>
+      </div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Reopened · 4 minutes in</span>
         <b class="ui-value">93 BPM</b>

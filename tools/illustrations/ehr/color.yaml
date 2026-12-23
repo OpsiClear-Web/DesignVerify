@@ -162,7 +162,7 @@
       </div>
       <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Resume</span></div>
     </div>
-  why: "Only Resume has a solid teal fill. The referral number, file type and page count are easy to read without looking like more actions."
+  why: "Only Resume has a solid blue fill. The referral number, file type and page count are easy to read without looking like more actions."
   avoid: |-
     <div class="sample ui">
       <strong class="ui-title">Scan import paused</strong>
@@ -244,7 +244,7 @@
     <div class="sample ui" style="--phone:var(--blue);--web:#683994">
       <strong class="ui-title">Bookings by channel</strong>
       <div class="ui-row"><b style="color:var(--phone)">● Phone</b><b style="color:var(--web)">◆ Web</b></div>
-      <svg class="ui-plot" viewBox="0 0 244 182" role="img" aria-label="Monday: 9 phone bookings and 6 web bookings. Tuesday: 10 web and 5 phone. The teal circle stays with Phone and the violet diamond stays with Web.">
+      <svg class="ui-plot" viewBox="0 0 244 182" role="img" aria-label="Monday: 9 phone bookings and 6 web bookings. Tuesday: 10 web and 5 phone. The blue circle stays with Phone and the violet diamond stays with Web.">
         <g fill="currentColor" font-size="16">
           <g font-weight="700"><text x="1" y="18">Monday</text><text x="1" y="112">Tuesday</text></g>
           <text x="1" y="45">Phone</text><text x="1" y="74">Web</text><text x="1" y="139">Web</text><text x="1" y="168">Phone</text>
@@ -254,12 +254,12 @@
         <g style="color:var(--web)" fill="currentColor"><path d="M62 60L70 68L62 76L54 68ZM62 125L70 133L62 141L54 133Z"/><rect x="76" y="60" width="78" height="16"/><rect x="76" y="125" width="130" height="16"/></g>
       </svg>
     </div>
-  why: "Follow the teal circles from the first row on Monday to the second on Tuesday. Phone bookings fell from nine to five."
+  why: "Follow the blue circles from the first row on Monday to the second on Tuesday. Phone bookings fell from nine to five."
   avoid: |-
     <div class="sample ui" style="--phone:var(--blue);--web:#683994">
       <strong class="ui-title">Bookings by channel</strong>
       <div class="ui-row"><b style="color:var(--phone)">● Phone</b><b style="color:var(--web)">◆ Web</b></div>
-      <svg class="ui-plot" viewBox="0 0 244 182" role="img" aria-label="Monday: 9 phone bookings and 6 web bookings. Tuesday: 10 web and 5 phone. The Tuesday colours and symbols contradict the key: Web has the teal circle and Phone the violet diamond.">
+      <svg class="ui-plot" viewBox="0 0 244 182" role="img" aria-label="Monday: 9 phone bookings and 6 web bookings. Tuesday: 10 web and 5 phone. The Tuesday colours and symbols contradict the key: Web has the blue circle and Phone the violet diamond.">
         <g fill="currentColor" font-size="16">
           <g font-weight="700"><text x="1" y="18">Monday</text><text x="1" y="112">Tuesday</text></g>
           <text x="1" y="45">Phone</text><text x="1" y="74">Web</text><text x="1" y="139">Web</text><text x="1" y="168">Phone</text>

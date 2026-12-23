@@ -19,13 +19,15 @@ Audit this project with DesignVerify. Follow https://github.com/OpsiClear-Web/De
 
 Designing something new? Ask your agent to load the required rules as constraints first, then audit the result. [The skill](skills/designverify/SKILL.md) covers both, including how to work alongside another design skill.
 
-**By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Google Chrome](https://www.google.com/chrome/) and a page saved as HTML:
+**By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Git](https://git-scm.com/), [Google Chrome](https://www.google.com/chrome/) and your page's HTML file:
 
 ```sh
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.1.0 designverify audit page.html
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify audit page.html
 ```
 
 This shows what is wrong with the page and writes a blank brief that asks what the page is for. It ends with the next command to run. So does each command after it, [until you have a verdict](docs/guide.md#verify-with-evidence).
+
+If the page uses files from a folder above it, such as `../site.css`, add `--root` with the site's folder.
 
 ## Zero trust, applied to design
 
@@ -39,7 +41,7 @@ The idea comes from [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/fina
 
 ## Use the command line
 
-Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.1.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
+Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
 
 | Command | What it does |
 | --- | --- |
@@ -52,7 +54,7 @@ Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignV
 | `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) |
 | `guide` | Opens the website locally; `guide audit` opens the audit page |
 
-`@v1.1.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
+`@v1.2.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
 
 ## Use the website
 

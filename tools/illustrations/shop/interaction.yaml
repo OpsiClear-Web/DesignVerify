@@ -41,7 +41,7 @@
         </svg>
         <span class="ui-sub">Shaded hit area · 44 × 44 CSS px</span>
       </div>
-      <div class="ui-panel ui-stack"><span class="ui-label">After tap</span><div class="ui-row"><b>2 in Bag</b><span class="ui-value">$48</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">After tap</span><div class="ui-row"><b>2 in bag</b><span class="ui-value">$48</span></div></div>
     </div>
   why: "The full button meets the local 44 px touch minimum, so the off-centre tap adds a mug."
   avoid: |-
@@ -55,7 +55,7 @@
         </svg>
         <span class="ui-sub">Shaded hit area · 16 × 16 CSS px</span>
       </div>
-      <div class="ui-panel ui-row"><b>1 in Bag</b><span class="ui-value">$24</span></div>
+      <div class="ui-panel ui-row"><b>1 in bag</b><span class="ui-value">$24</span></div>
     </div>
   risk: "Only the 16 × 16 CSS px square around the plus responds. The same tap leaves one mug in the bag."
   variants:
@@ -120,7 +120,7 @@
           </div>
           <span class="ui-sub">Refund targets · at least 44 CSS px high</span>
         </div>
-      why: "WCAG 2.5.8 allows the policy link to fit the sentence. That exception doesn’t waive the local touch minimum or stricter profile limits."
+      why: "The policy link sits in a sentence, so WCAG 2.5.8 and the local 44 px touch minimum both let it stay small. The two refund choices stand alone, so each gets a full-size button."
       avoid: |-
         <div class="sample ui">
           <div class="ui-bar">Dune mug · $24 refund</div>
@@ -165,19 +165,19 @@
   risk: "The $68 charge goes through on press. Sliding away can’t stop the order going to the old address."
 
 - id: state-target-placement
-  title: "Keep Add to Bag beside each favourite"
+  title: "Keep Add to bag beside each favourite"
   lead: "Add the Arc lamp to the bag and keep it in Favourites."
   do: |-
     <div class="sample ui">
       <div class="ui-bar">Favourites · 2</div>
       <div class="ui-panel ui-stack">
         <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp · $68</b></div>
-        <div class="ui-grid" style="text-align:center"><span class="ui-action" style="width:100%">Add to Bag</span><span class="ui-secondary">Options ▴</span></div>
+        <div class="ui-grid" style="text-align:center"><span class="ui-action" style="width:100%">Add to bag</span><span class="ui-secondary">Options ▴</span></div>
         <div class="ui-box ui-list"><span>Share lamp</span><span class="ui-bad">Remove from Favourites</span></div>
       </div>
       <div class="ui-box ui-stack">
         <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24</b></div>
-        <div class="ui-grid" style="text-align:center"><span class="ui-action" style="width:100%">Add to Bag</span><span class="ui-secondary">Options ▾</span></div>
+        <div class="ui-grid" style="text-align:center"><span class="ui-action" style="width:100%">Add to bag</span><span class="ui-secondary">Options ▾</span></div>
       </div>
     </div>
   why: "The lamp has its own generous Add button, with removal a separate choice inside Options."
@@ -186,7 +186,7 @@
       <div class="ui-bar">Favourites · 2</div>
       <div class="ui-panel ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>✓ Arc lamp · $68</b></div>
       <div class="ui-box ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24</b></div>
-      <div class="ui-stack" style="margin-top:28px"><span class="ui-sub">1 selected</span><div class="ui-line" style="gap:0;justify-content:flex-end"><span class="ui-action" style="padding:4px 7px">Add to Bag</span><span class="ui-action" style="padding:4px 7px;background:var(--red)">Remove</span></div></div>
+      <div class="ui-stack" style="margin-top:28px"><span class="ui-sub">1 selected</span><div class="ui-line" style="gap:0;justify-content:flex-end"><span class="ui-action" style="padding:4px 7px">Add to bag</span><span class="ui-action" style="padding:4px 7px;background:var(--red)">Remove</span></div></div>
     </div>
   risk: "The shared bar sits under the mug, and a small overshoot deletes the saved lamp instead."
 
@@ -304,7 +304,7 @@
     <div class="sample ui">
       <div class="ui-row"><b>How to receive it</b><span class="ui-key">Tab</span></div>
       <div class="ui-line"><span class="ui-field">Delivery</span><span class="ui-action ui-focus">✓ Pickup</span></div>
-      <div class="ui-panel ui-stack"><b>Choose a shop</b><div class="ui-field ui-sub">Postcode</div><span class="ui-action">Find shops</span></div>
+      <div class="ui-panel ui-stack"><b>Choose a shop</b><div class="ui-field ui-sub">ZIP code</div><span class="ui-action">Find shops</span></div>
       <span class="ui-bad">Saturday delivery released</span>
     </div>
   risk: "Simply tabbing through the choices gives up Saturday’s slot and opens a different form."
@@ -368,9 +368,9 @@
     <div class="sample ui">
       <div class="ui-bar">Orders · 0</div>
       <div class="ui-stack"><b>No orders linked yet</b><span>Guest orders aren’t added to a new account automatically.</span></div>
-      <div class="ui-panel ui-stack"><b>Find a guest order</b><span class="ui-sub">Order number from your receipt</span><div class="ui-field">842</div><span class="ui-action">Look up order</span></div>
+      <div class="ui-panel ui-stack"><b>Find a guest order</b><span class="ui-sub">Order number from your receipt</span><div class="ui-field">614</div><span class="ui-sub">Email you gave with the order</span><div class="ui-field">mei@example.com</div><span class="ui-action">Look up order</span></div>
     </div>
-  why: "The shop explains why the mug is missing and offers a lookup by the order number on the receipt."
+  why: "The shop explains why the mug is missing and offers a lookup. It asks for the email too, so nobody can open a stranger’s order by guessing its number."
   avoid: |-
     <div class="sample ui">
       <div class="ui-bar">Orders · 0</div>

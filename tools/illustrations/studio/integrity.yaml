@@ -90,7 +90,7 @@
     <div class="sample ui">
       <div class="ui-bar">Bass · Take 7</div>
       <div class="ui-row"><span class="ui-mono">Audio/…/07.wav</span><span class="ui-action">Copy path</span></div>
-      <div>02:16 · <span class="ui-tag">Keep the slide</span> into bar 8</div>
+      <div>02:16 · <span class="ui-tag">Keep the slide</span> into bar 56</div>
       <div class="ui-panel ui-stack"><span class="ui-label">Pasted as plain text</span><div class="ui-field ui-mono">Audio/<wbr>Nightfall/<wbr>Bass/<wbr>07.wav<br>Keep the slide</div></div>
     </div>
   why: "The path includes the hidden folders, and the excerpt contains just the highlighted instruction."
@@ -98,8 +98,8 @@
     <div class="sample ui">
       <div class="ui-bar">Bass · Take 7</div>
       <div class="ui-row"><span class="ui-mono">Audio/…/07.wav</span><span class="ui-action">Copy path</span></div>
-      <div>02:16 · <span class="ui-tag">Keep the slide</span> into bar 8</div>
-      <div class="ui-panel ui-stack"><span class="ui-label">Pasted as plain text</span><div class="ui-field ui-mono">Audio/…/07.wav<br>02:16 · Keep the slide into bar 8</div><b class="ui-bad">Folder not found</b></div>
+      <div>02:16 · <span class="ui-tag">Keep the slide</span> into bar 56</div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Pasted as plain text</span><div class="ui-field ui-mono">Audio/…/07.wav<br>02:16 · Keep the slide into bar 56</div><b class="ui-bad">Folder not found</b></div>
     </div>
   risk: "The receiving editor cannot open the shortened path and gets the entire note instead of the excerpt."
 - id: state-export-fidelity
@@ -161,7 +161,7 @@
   risk: "Renaming the file or changing the sample rate cannot fix missing write access."
 - id: state-action-labels
   title: "Separate muting a clip from muting a track"
-  lead: "A mixer wants to silence one noisy guitar pickup without losing the solo that follows it."
+  lead: "A mixer wants to silence a noisy pickup, the few notes that lead into a guitar solo, without losing the solo."
   do: |-
     <div class="sample ui">
       <div class="ui-bar">Guitar · Pickup selected</div>
@@ -174,8 +174,8 @@
     <div class="sample ui">
       <div class="ui-bar">Guitar · Pickup selected</div>
       <div class="ui-grid"><div class="ui-panel ui-stack"><b>Pickup</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><div class="ui-box ui-stack"><b>Solo</b><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
-      <div class="ui-line"><span class="ui-action">Mute</span><span>Cancel</span></div>
-      <div class="ui-grid"><span>Pickup muted</span><b class="ui-bad">Solo muted</b></div>
+      <div class="ui-stack"><span class="ui-toggle">Mute</span></div>
+      <div class="ui-stack"><span class="ui-label">After muting</span><div class="ui-grid"><span>Pickup muted</span><b class="ui-bad">Solo muted</b></div></div>
     </div>
   risk: "The selected clip suggests a local edit, but Mute silences the entire Guitar track."
 - id: state-provenance

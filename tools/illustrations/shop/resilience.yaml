@@ -76,7 +76,7 @@
         <div style="border:6px solid #997856;border-top-width:12px;border-radius:10px;background:#fff4dc;padding:20px 0;text-align:center">Sofa</div>
         <div class="ui-stack ui-focus" style="padding:4px;background:white;border-radius:6px"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc</b></div>
       </div>
-      <div class="ui-stack"><div class="ui-field">lamp</div><div class="ui-line"><span class="ui-tag">Under $80</span><span class="ui-sub">Price ↑</span></div><span class="ui-sub">Desk lamps collapsed · Row 6</span></div>
+      <div class="ui-stack"><div class="ui-field">lamp</div><div class="ui-line"><span class="ui-tag">Under $80</span><span class="ui-sub">Price ↑</span></div><span class="ui-sub">Wall lamps collapsed · Row 6</span></div>
       <div class="ui-row"><b>Arc lamp · $68</b><span class="ui-tag">Selected</span></div>
     </div>
   why: "Back restores the close-up and keyboard focus on Arc, with the filtered catalogue still at row six."
@@ -87,7 +87,7 @@
         <svg aria-hidden="true" width="30" height="30" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span></span>
         <span></span><span style="border:3px solid #997856;border-radius:5px;background:#fff4dc;padding:3px 10px">Sofa</span>
       </div>
-      <div class="ui-stack"><div class="ui-field ui-focus">Search furniture</div><div class="ui-line"><span class="ui-tag">All prices</span><span class="ui-sub">Featured</span></div><span class="ui-sub">Desk lamps expanded · Row 1</span></div>
+      <div class="ui-stack"><div class="ui-field ui-focus">Search furniture</div><div class="ui-line"><span class="ui-tag">All prices</span><span class="ui-sub">Featured</span></div><span class="ui-sub">Wall lamps expanded · Row 1</span></div>
       <div class="ui-row"><b>Pivot light · $95</b><span class="ui-sub">No selection</span></div>
     </div>
   risk: "Back resets the search and scatters the layout, so the shopper has to find and position Arc again."

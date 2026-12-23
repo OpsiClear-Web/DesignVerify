@@ -49,7 +49,7 @@ STYLES = r"""([others, colours, type]) => {
     const ink = Object.fromEntries(colours.map(name => [value('color', `var(--site-${name})`), name]));
     const allowed = new Set(type.map(([size, weight, face]) => [value('font-size', size ? `var(--size-${size})` : '1rem'),
         weight, value('font-family', `var(--site-${face})`)].join(' ')));
-    const label = value('font-size', 'var(--size-label)');
+    const label = value('font-size', 'var(--size-label)'), large = value('font-size', 'var(--size-large)');
     probe.remove();
 
     const styles = {}, offenders = [], headings = [];
@@ -62,10 +62,16 @@ STYLES = r"""([others, colours, type]) => {
     }
     function check(el, text, pseudo) {
         const style = getComputedStyle(el, pseudo), {color, fontSize, fontWeight, fontFamily} = style;
+        // Only capitals and headings are spaced.
+        const spacing = Math.round((parseFloat(style.letterSpacing) || 0) / parseFloat(fontSize) * 1000);
+        const height = parseFloat(style.lineHeight) / parseFloat(fontSize);
         const font = [fontSize, fontWeight, fontFamily].join(' '), key = `${color} ${font}`;
         styles[key] = (styles[key] || 0) + 1;
         const wrong = [ink[color] ? '' : color, allowed.has(font) ? '' : font,
-            fontSize === label && style.textTransform !== 'uppercase' ? 'label without capitals' : ''].filter(Boolean);
+            fontSize === label && style.textTransform !== 'uppercase' ? 'label without capitals' : '',
+            (fontSize === label ? spacing < 40 || spacing > 80 : spacing !== (!el.closest('h1, h2, h3') ? 0 : el.closest('h3') || fontSize === large ? -15 : -25)) ? `letters ${spacing / 1000}em apart` : '',
+            fontSize === label ? (height > 1.3 && `label ${height} high`) : (height > 1.6 && `line ${height} high`),
+        ].filter(Boolean);
         if (wrong.length) offenders.push(`${place(el)}${pseudo || ''} “${text.trim().slice(0, 40)}”: ${wrong.join(', ')}`);
     }
     const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -97,7 +103,10 @@ STYLES = r"""([others, colours, type]) => {
 
 def enter(page, *selectors):
     for selector in selectors:
-        page.locator(selector + ":visible").press("Enter")
+        control = page.locator(selector + ":visible")
+        if control.evaluate("el => el === document.activeElement"):
+            page.wait_for_timeout(500)  # The page moved the focus here. A faster press counts as a double press.
+        control.press("Enter")
 
 
 def shows(page, selector, *parts):
@@ -135,13 +144,163 @@ def headers(page):
     current = {HOME: ('DesignVerify', 'page'), AUDIT: ('Audit', 'page'), RULES: ('Rules', 'page'),
                CASES: ('Cases', 'page'), GUIDE: ('Rules', 'location')}
     for url in public_pages():
+        page.goto('about:blank')  # Opening the same address again counts as a reload, which keeps the place.
         page.goto(url)
         site_links(page, *current.get(url, ('Cases', 'location')))
         expect(page.locator('.site-header').get_by_role('link', name='GitHub', exact=True)).to_be_in_viewport()
 
 
+def style_sources():
+    """Colours, gaps and corners have names, and every page has the right fonts and icon."""
+    sheets = [ROOT / name for name in ('site.css', 'directories.css')] + sorted((ROOT / 'examples').glob('*.css'))
+    texts = {path.name: path.read_text(encoding='utf-8') for path in sheets}
+    pages = [ROOT / 'examples' / f'{name}.html' for name in ('counterexample', 'ehr', 'rail', 'shop', 'studio')]
+    texts |= {path.name: '\n'.join(re.findall(r'<style>(.*?)</style>', path.read_text(encoding='utf-8'), re.S)) for path in pages}
+    typed = []
+    for name, text in texts.items():
+        rules = re.sub(r'/\*.*?\*/|url\("data:.*?"\)', '', text, flags=re.S)
+        for prop, value in re.findall(r'([\w-]+)\s*:\s*([^;{}]+)(?=[;}])', rules):
+            if not prop.startswith('--') and (re.search(r'#[\da-f]{3,8}\b|\b(?:rgb|hsl)a?\(', value, re.I)
+                    or re.search(r'gap|padding|(?<!scroll-)margin|radius', prop) and re.search(r'\dpx', value)):
+                typed.append(f'{name}: {prop}: {value.strip()}')
+    assert not typed, 'Use a token from site.css:\n' + '\n'.join(typed)
+    for path in pages + [ROOT / name for name in ('index.html', 'audit.html', 'views/rules.html', 'views/cases.html', 'views/examples.html')]:
+        text = path.read_text(encoding='utf-8')
+        assert re.search(r'site\.css">[^§]*?<script async src="[^"]*fonts/roboto\.js"', text), f'{path.name} must load its fonts after site.css'
+        icon = re.search(r'<link rel="icon" href="([^"]+)">', text)
+        assert icon and (path.parent / icon[1]).is_file(), f'{path.name} must link icon.svg'
+    # Study pages don't hint at the site.
+    for name in ('trial-x', 'trial-y', 'review'):
+        assert '<link rel="icon" href="data:,">' in (ROOT / 'examples' / f'{name}.html').read_text(encoding='utf-8'), name
+
+
+def control_states(page):
+    """Every control looks different at rest, under the pointer and pressed, and a moved focus stays visible."""
+    page.goto(DEMOS + '/ehr.html')
+    page.evaluate("""() => { document.querySelector('main').innerHTML = `<button class="site-action">Go</button>
+        <button class="site-action quiet">Go</button><button>Go</button><a href="#main">Go</a>
+        <details><summary>Go</summary></details><h2 tabindex="-1">Moved</h2>`;
+        document.querySelector('main button').onclick = () => document.querySelector('main h2').focus(); }""")
+    look = """el => { const s = getComputedStyle(el);
+        return [s.backgroundColor, s.color, s.borderColor, s.boxShadow, s.textDecorationLine, s.textDecorationThickness].join(' '); }"""
+    page.mouse.move(0, 0)
+    menu = page.locator('.site-links')
+    menu.locator('a').first.hover()
+    assert menu.locator('a').first.evaluate(look) != menu.locator('[aria-current]').evaluate(look), 'pointing at a menu link must not look like being there'
+    for colours in ('none', 'active'):
+        page.emulate_media(forced_colors=colours)
+        for control in page.locator('main').locator('button, a, summary').all():
+            page.mouse.move(0, 0)
+            looks = [control.evaluate(look)]
+            control.hover()
+            looks.append(control.evaluate(look))
+            page.mouse.down()
+            looks.append(control.evaluate(look))
+            page.mouse.move(0, 0)
+            page.mouse.up()
+            assert len(set(looks)) == 3, (control.evaluate('el => el.outerHTML'), colours, looks)
+    page.emulate_media(forced_colors='none')
+    first, moved = page.locator('main button').first, page.locator('main h2')
+    ring = "el => getComputedStyle(el).outlineStyle"
+    first.click()
+    expect(moved).to_be_focused()
+    assert moved.evaluate(ring) == 'none'
+    first.press('Enter')
+    expect(moved).to_be_focused()
+    assert moved.evaluate(ring) == 'solid'
+
+
+def jumps(page):
+    """What moved after the first paint, though nobody touched the page."""
+    return page.evaluate("""async () => {
+        const seen = [], keep = entries => { for (const entry of entries) if (!entry.hadRecentInput) seen.push(entry); };
+        const observer = new PerformanceObserver(list => keep(list.getEntries()));
+        observer.observe({type: 'layout-shift', buffered: true});
+        await new Promise(done => setTimeout(done, 200));
+        keep(observer.takeRecords());
+        return seen.flatMap(entry => entry.sources.map(({node}) => `${node?.id || node?.className || node?.nodeName} moved after the first paint`));
+    }""")
+
+
+def drawn_fonts(page):
+    """Ask Chrome which font drew the title, a paragraph and a button. document.fonts.check() is true even when Arial did."""
+    wanted = page.evaluate("""others => {
+        const weights = {400: 'Roboto-Regular', 700: 'Roboto-Bold', 900: 'Roboto-Black'}, wanted = {};
+        for (const [name, selector] of Object.entries({title: 'h1, h2', paragraph: 'p, p *', button: '.site-action, main button, .site-links a'})) {
+            const el = [...document.querySelectorAll(selector)].find(el => !el.closest(others) && el.checkVisibility() &&
+                [...el.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
+                getComputedStyle(el).clipPath === 'none');
+            if (!el) continue;
+            el.dataset.drawn = name;
+            wanted[name] = weights[getComputedStyle(el).fontWeight];
+        }
+        return wanted;
+    }""", OTHER_PRODUCTS)
+    # On a phone Trial X puts the exercise's text inside the editor, which has its own font.
+    assert {'title', 'button'} <= set(wanted), (page.url, wanted)
+    chrome = page.context.new_cdp_session(page)
+    chrome.send('DOM.enable')
+    chrome.send('CSS.enable')
+    root, wrong = chrome.send('DOM.getDocument', {'depth': 0})['root']['nodeId'], []
+    for name, font in wanted.items():
+        node = chrome.send('DOM.querySelector', {'nodeId': root, 'selector': f'[data-drawn="{name}"]'})['nodeId']
+        # Roboto has no arrow, so a few glyphs may come from another font.
+        drawn = max(chrome.send('CSS.getPlatformFontsForNode', {'nodeId': node})['fonts'], key=lambda found: found['glyphCount'])
+        if not drawn['isCustomFont'] or drawn['postScriptName'] != font:
+            wrong.append(f"the {name} is drawn in {drawn['postScriptName']}, not {font}")
+    chrome.detach()
+    return wrong
+
+
+def unseen_press(page):
+    """A press before the page can be seen does nothing."""
+    fresh, held = page.context.browser.new_page(viewport={'width': 1366, 'height': 768}), []
+    fresh.route('**/*.woff2', lambda route: held.append(route))
+    fresh.goto(DEMOS + '/shop.html', wait_until='commit')
+    fresh.wait_for_function("document.querySelector('#pay')?.getClientRects().length")
+    pay = fresh.evaluate("(({x, y, width, height}) => [x + width / 2, y + height / 2])(document.querySelector('#pay').getBoundingClientRect())")
+    for step in ('Review order', 'Payment pending'):
+        assert (fresh.evaluate('document.documentElement.dataset.font') is None) == (step == 'Review order')
+        fresh.mouse.click(*pay)
+        expect(fresh.locator('#stage')).to_have_text(step)
+        fresh.wait_for_timeout(1500)
+    for route in held:
+        route.abort()
+    fresh.close()
+
+
+def missing_files(page):
+    """A file that never comes holds the page back for about a second. The page then keeps Arial, even if Roboto arrives later."""
+    held = []
+    for url, pattern, font in ((HOME, '**/*.woff2', 'arial'), (GUIDE + '#ehr-color-contrast', '**/*.woff2', 'arial'), (HOME, '**/roboto.js', None),
+                               (DEMOS + '/ehr.html', '**/demos.js', 'roboto'), (TRIAL + '#practice', '**/demos.js', 'roboto')):
+        fresh = page.context.browser.new_page(viewport={'width': 1366, 'height': 768})
+        fresh.route(pattern, lambda route: held.append(route))
+        fresh.goto(url, wait_until='commit')
+        fresh.wait_for_function("[...document.querySelectorAll('h1, h2')].some(el => el.getClientRects().length)")
+        practice = url.endswith('/ehr.html')
+        fresh.wait_for_timeout(5500 if practice else 1500)
+        state = fresh.evaluate("""() => ({font: document.documentElement.dataset.font ?? null, hidden: [...document.querySelectorAll('.site, .site-wait')]
+            .filter(el => getComputedStyle(el).opacity !== '1').map(el => el.className)})""")
+        assert state == {'font': font, 'hidden': []}, (url, pattern, state)
+        assert not practice or 'hasn’t loaded' in fresh.locator('.brief').evaluate("el => getComputedStyle(el, '::after').content"), url
+        late = len(drawn_fonts(fresh))
+        for route in held:
+            route.continue_()
+        held.clear()
+        fresh.wait_for_timeout(700)
+        assert late == len(drawn_fonts(fresh)) == (0 if font == 'roboto' else 3), (url, pattern)
+        if pattern != '**/demos.js':
+            assert not jumps(fresh), (url, pattern)
+        fresh.close()
+
+
 def design_system(page):
     """Every page takes its colours and type from site.css, and no heading outgrows the one above it."""
+    style_sources()
+    control_states(page)
+    missing_files(page)
+    unseen_press(page)
     views = [(url, None) for url in public_pages() if url != GUIDE]
     views += [(AUDIT, audited)] + [(GUIDE + anchor, None) for anchor in (
         '#ehr-color-contrast', '#ehr-screen-economy', '#ehr-journey', '#evidence-wcag-1.4.3', '?find=rules')]
@@ -151,8 +310,11 @@ def design_system(page):
         for url, prepare in views:
             page.goto('about:blank')
             page.goto(url)
+            faults = jumps(page)
             if prepare:
                 prepare(page)
+            place = f'{url.removeprefix(ROOT.as_uri())} at {width} px'
+            offenders.update((f'{fault} ({url.rsplit("/", 1)[-1]}, {width} px)', place) for fault in faults + drawn_fonts(page))
             # Show every later state of a task at once.
             page.evaluate("""all => {
                 for (const details of document.querySelectorAll('details')) details.open = true;
@@ -162,7 +324,7 @@ def design_system(page):
             assert found['styles'], url
             styles.update(found['styles'])
             for offender in found['offenders']:
-                offenders.setdefault(offender, f'{url.removeprefix(ROOT.as_uri())} at {width} px')
+                offenders.setdefault(offender, place)
     page.set_viewport_size(viewport)
     assert not offenders, 'Not in the design system:\n' + '\n'.join(
         f'{where}: {offender}' for offender, where in offenders.items())
@@ -208,16 +370,19 @@ def artwork(page):
     toggle.press('Enter')
     expect(toggle).to_have_accessible_name('Play animation')
     assert not moves(), 'The drawing kept moving after Pause'
-    toggle.click()
+    page.wait_for_timeout(500)  # A faster press would count as a double press.
+    toggle.dblclick()
     expect(toggle).to_have_accessible_name('Pause animation')
     assert moves()
+    toggle.focus()
     page.emulate_media(reduced_motion='reduce')
     expect(toggle).to_be_hidden()
+    expect(page.locator('.manifesto').get_by_role('link', name='Audit a design', exact=True)).to_be_focused()
     assert not moves()
 
 
 def full_screens(page):
-    """Home reads as three screens, and one page key moves one screen."""
+    """Home reads as three screens, and one gesture or page key moves one screen."""
     viewport = page.viewport_size
     page.set_viewport_size({'width': 1366, 'height': 768})
     page.emulate_media(reduced_motion='no-preference')
@@ -226,14 +391,75 @@ def full_screens(page):
     expect(stops).to_have_count(3)
     heights = stops.evaluate_all('stops => stops.map(stop => stop.getBoundingClientRect().height)')
     assert max(heights) <= 768.5, heights
-    for key, i in (('PageDown', 1), ('PageDown', 2), ('PageUp', 1)):
-        page.keyboard.press(key)
+    snapping = "getComputedStyle(document.documentElement).scrollSnapType"
+
+    def rests(i):
+        page.wait_for_timeout(500)  # Longer than a glide and the pause between two wheel gestures.
         page.wait_for_function("""i => {
             const {top} = document.querySelectorAll('.landing, #chart-check, .closing')[i].getBoundingClientRect();
             const end = document.documentElement.scrollHeight - innerHeight;
             return document.documentElement.style.scrollSnapType === '' &&
-                (Math.abs(top) <= 2 || (top > 0 && scrollY >= end - 2));
+                (i ? Math.abs(top) <= 2 || (top > 0 && scrollY >= end - 2) : scrollY <= 2);
         }""", arg=i)
+
+    for keys, i in (('PageDown', 1), ('PageDown', 2), ('PageUp', 1), ('PageUp', 0),
+                    # Tab during a glide goes back to the focus, and a key too many at the end changes nothing.
+                    ('PageDown Tab', 0), ('PageDown PageDown PageDown', 2), ('Home', 0), ('End', 2)):
+        for key in keys.split():
+            page.keyboard.press(key)
+        rests(i)
+    # A page key isn't lost while the browser still scrolls to the focus.
+    page.keyboard.press('Tab')
+    page.wait_for_timeout(150)
+    page.keyboard.press('End')
+    rests(2)
+    page.keyboard.press('PageUp')
+    rests(1)
+    page.locator('#task').dblclick(position={'x': 40, 'y': 12})
+    selection = "getSelection().toString().length"
+    selected = page.evaluate(selection)
+    page.keyboard.press('Shift+ArrowDown')
+    assert page.evaluate(selection) > selected
+    rests(1)
+    # An arrow key scrolls by line, and the stops don't pull the page back.
+    top = page.evaluate('scrollY')
+    page.keyboard.press('ArrowDown')
+    page.wait_for_timeout(500)
+    assert 0 < page.evaluate('scrollY') - top < 100
+    # Reloading keeps the place: the stops don't come on between two screens.
+    place = page.evaluate('scrollY')
+    page.reload()
+    page.wait_for_timeout(500)
+    assert abs(page.evaluate('scrollY') - place) < 2 and page.evaluate(snapping) == 'none'
+    page.keyboard.press('PageUp')
+    rests(1)
+    page.mouse.move(683, 60)
+    for turns, i in (([100], 2), ([-100], 1), ([100, -100], 1)):
+        for turn in turns:
+            page.mouse.wheel(0, turn)
+        rests(i)
+    zoom = page.context.new_cdp_session(page)
+    zoom.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 2})
+    page.wait_for_function(f"{snapping} === 'none'")
+    zoom.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 1})
+    page.wait_for_function(f"{snapping} === 'y mandatory'")
+    # A screen taller than the window has no stops, so every key reaches the end.
+    page.set_viewport_size({'width': 965, 'height': 672})
+    page.wait_for_function(f"{snapping} === 'none'")
+    page.keyboard.press('End')
+    page.wait_for_timeout(500)
+    assert page.evaluate('scrollY >= document.documentElement.scrollHeight - innerHeight - 1')
+    # Enlarging the window brings the stops back, but not between two screens.
+    place = page.evaluate('scrollY')
+    page.set_viewport_size({'width': 1366, 'height': 768})
+    page.wait_for_timeout(500)
+    assert abs(page.evaluate('scrollY') - place) < 2 and page.evaluate(snapping) == 'none'
+    page.keyboard.press('Home')
+    rests(0)
+    assert page.evaluate(snapping) == 'y mandatory'
+    # Without snap.js, the stylesheet must leave the wheel alone.
+    page.evaluate("document.documentElement.classList.remove('stops')")
+    assert page.evaluate(snapping) == 'none'
     page.emulate_media(reduced_motion='reduce')
     page.set_viewport_size(viewport)
 
@@ -281,6 +507,13 @@ def introduction(page, *, interactive):
         reading(page, 118, 4.54, 'Meets minimum')
         slider.press('End')
         reading(page, 0, 21, 'Meets minimum')
+        # Back rebuilds the page: the figure has to match the slider that comes back.
+        slider.press('Home')
+        page.goto(RULES)
+        page.go_back()
+        expect(slider).to_have_value('0')
+        expect(slider).to_be_focused()
+        reading(page, 153, 2.85, 'Below minimum')
     else:
         expect(page.locator('input:visible')).to_have_count(0)
     fallback, destination = (('Search all rules', 'views/examples.html?find=rules') if interactive
@@ -296,8 +529,8 @@ def introduction(page, *, interactive):
         page.get_by_role('link', name='Could a retry charge me twice?', exact=True).press('Enter')
         expect(page).to_have_url(GUIDE + '#shop-state-duplicate-submission')
         expect(page.locator('#shop-state-duplicate-submission h2')).to_be_in_viewport()
-        enter(page, '#shop-state-duplicate-submission .basis summary')
-        expect(page.locator('#shop-state-duplicate-submission .verification')).to_be_visible()
+        enter(page, '#shop-state-duplicate-submission .basis-link')
+        expect(page.locator('#basis-state-duplicate-submission .verification')).to_be_in_viewport()
 
 
 def open_cases(page):
@@ -327,11 +560,13 @@ def audited(page, html=None):
     return audit_result(page)
 
 
-def audit_result(page):
+def audit_result(page, back=None):
+    """The findings on show. On the way `back`, the link that was followed has the focus again."""
     title = page.locator('#findings-title')
     expect(title).to_have_text(re.compile('failed|could be measured'))
-    expect(title).to_be_focused()
-    expect(title).to_be_in_viewport()
+    start = page.locator('#findings').get_by_role('link', name=back, exact=True).first if back else title
+    expect(start).to_be_focused()
+    expect(start).to_be_in_viewport()
     expect(page.locator('#audit-error')).to_be_empty()
     fits(page)
     return page.locator('#findings').evaluate("""host => {
@@ -374,15 +609,15 @@ def answering(browser, **options):
 
 
 def refused(page, source, message, field='#source-html'):
-    """The reason sits beside the button that was pressed, on screen, with nothing else shown."""
+    """The reason sits right under the field it is about, on screen, with nothing else shown."""
     page.locator(field).fill(source)
     enter(page, '#audit')
     error = page.locator('#audit-error')
     expect(error).to_contain_text(message)
     expect(error).to_be_in_viewport(ratio=1)
     expect(page.locator('#audit')).to_be_in_viewport()
-    button, text = page.locator('.actions').bounding_box(), error.bounding_box()
-    assert 0 <= text['y'] - button['y'] - button['height'] <= 48, (button, text)
+    box, text = page.locator(field).bounding_box(), error.bounding_box()
+    assert 0 <= text['y'] - box['y'] - box['height'] <= 16, (box, text)
     expect(page.locator(field)).to_have_attribute('aria-invalid', 'true')
     expect(page.locator('#results')).to_be_hidden()
     fits(page)
@@ -403,8 +638,8 @@ def sample_findings(page):
 
     # The headline is the sum of the rows below it. A fault of the whole page counts once.
     below, review = (sum(int(row['count'] or 1) for row in ruled if row['section'] == section) for section in ('Failed', 'To review'))
-    expect(page.locator('#findings-title')).to_have_text(f'{below} failed, {review} to review, 1 not measured')
-    shows(page, '#unmeasured', 'Not measured', 'the text inside 1 form field')
+    expect(page.locator('#findings-title')).to_have_text(re.compile(f'^{below} failed, {review} to review, 1 not measured, [0-9]+ rules not tested$'))
+    shows(page, '#findings', 'The text inside form fields')
 
     # Expected values come from the sample's CSS, not from the page's own report.
     faint = found(rows, 'Failed', ratio_text('#999999', '#ffffff'))
@@ -457,7 +692,7 @@ def marked(page, wide):
     page.locator('#findings button', has_text=wide).press('Enter')
     expect(pressed).to_have_count(1)
     expect(pressed).to_contain_text(wide)
-    shows(page, '#page-preview figcaption', '320 px')
+    assert page.frame_locator('#page-preview .whole iframe').locator('html').evaluate('html => html.ownerDocument.defaultView.innerWidth') == 320
     assert marks.count()
 
 
@@ -466,7 +701,7 @@ def untrusted(page):
     faint = found(rows, 'Failed', ratio_text('#aaaaaa', '#eeeeee'))
     assert '“Go”' in faint['where'], faint
     assert '“Go”' in found(rows, 'To review', '16 px')['where'], rows
-    shows(page, '#unmeasured', '1 form field')
+    shows(page, '#findings', 'The text inside form fields')
     shows(page, '#findings', '1 script not run')
 
     # The caller's request listener also catches fetches that fail.
@@ -478,7 +713,7 @@ def untrusted(page):
     # Without its stylesheet a control has no known size. Say so instead of passing it.
     rows = audited(page, '<link rel="stylesheet" href="https://origin-signal.invalid/sheet.css">' + UNTRUSTED)
     assert not [row for row in rows if row['rule'] and 'state-target-size' in row['rule'][0]], rows
-    shows(page, '#unmeasured', 'the size of')
+    shows(page, '#findings', 'The size of controls, because some CSS is missing')
     shows(page, '#findings', '1 linked stylesheet not loaded')
     expect(page.locator('html')).not_to_have_attribute('data-executed', 'yes')
 
@@ -496,29 +731,25 @@ def audit(page):
     page.get_by_role('radio', name='Page HTML', exact=True).check()
     expect(page.locator('#source-address')).to_be_hidden()
     expect(page.get_by_role('textbox', name='Page HTML', exact=True)).to_be_visible()
-    shows(page, '#source-note', 'Inline your CSS', 'Nothing is uploaded')
+    shows(page, '#source-note', 'Put your CSS in a <style> element', 'Nothing is uploaded or saved')
     refused(page, '', 'Paste a page first')
     refused(page, FAULTY, 'choose Web address')
     page.locator('#source-file').set_input_files({'name': 'notes.txt', 'mimeType': 'text/plain', 'buffer': b'Notes'})
-    shows(page, '#audit-error', 'Choose a .html or .htm file')
+    shows(page, '#file-error', 'notes.txt isn’t a web page')
     refused(page, '<p hidden>Nothing to see</p>', 'No visible text or controls')
     # Text that can't be read is counted, never passed over.
     audited(page, '<body style="background: #fff"><p style="background: linear-gradient(#fff, #ccc)">Due <b>today</b></p><p>Ward 4</p>')
-    shows(page, '#unmeasured', '2 pieces of text')
+    shows(page, '#findings-title', '2 not measured')
     shows(page, '#findings', 'an image or gradient behind it')
-    # A look that it plainly has comes last and links to that look's own audit.
-    expect(page.locator('#findings h3').last).to_have_text('Looks like')
-    look = page.locator('#findings h4 a').last
-    expect(look).to_have_text('Monochrome')
-    expect(look).to_have_attribute('href', 'views/rules.html#look-monochrome')
 
     wide = sample_findings(page)
     marked(page, wide)
     stale, source = page.locator('#stale'), page.locator('#source-html')
+    audited(page, '<p style="color: #999; background: #fff">Due today</p>')
     expect(stale).to_be_empty()
     source.press('End')
     page.keyboard.type(' ')
-    shows(page, '#stale', 'You changed the HTML', 'Audit it again')
+    shows(page, '#stale', 'You changed the HTML', 'Check it again')
     expect(page.locator('#findings')).to_be_visible()
     enter(page, '#audit')
     audit_result(page)
@@ -583,8 +814,8 @@ def audit_without_script(page):
     expect(prompt).to_be_visible()
     expect(prompt).to_contain_text('Audit this project with DesignVerify. Follow ')
     in_repo(prompt)
-    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.1.0 designverify audit page.html')
-    shows(page, '#full-audit', 'covers every rule that applies to your design', 'You need uv and Google Chrome.')
+    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.2.0 designverify audit page.html')
+    shows(page, '#full-audit', 'covers every rule that applies to your design', 'You need Git, Google Chrome and uv')
     fits(page)
 
 
@@ -594,11 +825,15 @@ def contrast_review(page, product, *, interactive):
     expect(page).to_have_url(GUIDE + '#' + lesson)
     site_links(page, 'Rules', 'location')
     expect(page.locator(f'#{lesson} h2')).to_be_in_viewport()
-    basis = page.locator(f'#{lesson} .basis')
-    summary = basis.locator('summary')
-    expect(summary).to_have_text('Test and sources')
-    summary.press('Enter')
+    basis = page.locator('#basis-color-contrast')
+    # The page holds each rule once. Without a script, its other examples link to it.
+    link = page.locator(f'#{lesson} .basis-link')
+    if link.count():
+        link.press('Enter')
     expect(basis.locator('.verification')).to_be_visible()
+    summary = basis.locator('summary')
+    expect(summary).to_have_text('Fix, reasons and sources')
+    summary.press('Enter')
     citation = basis.locator('a[href="#evidence-wcag-1.4.3"]')
     citation.press('Enter')
     expect(page.locator('[id="evidence-wcag-1.4.3"]')).to_be_in_viewport()
@@ -614,7 +849,7 @@ def contrast_review(page, product, *, interactive):
     for source, target in [(lesson, screen), (screen, journey)]:
         enter(page, f'#{source} a[href="#{target}"]')
         expect(page).to_have_url(GUIDE + '#' + target)
-        heading = page.locator(f'#{target} h2')
+        heading = page.locator('.subject h1' if interactive else f'#{target} h2')
         if interactive:
             site_links(page, 'Cases', 'location')
             expect(page.locator('.subject h1')).to_be_focused()
@@ -628,7 +863,14 @@ def contrast_review(page, product, *, interactive):
     site_links(page, 'Cases', 'location')
 
 
+def forget(page):
+    """The practice pages remember this tab's step. Drop what an earlier check left."""
+    page.evaluate('sessionStorage.clear()')
+
+
 def chart_review(page, *, interactive):
+    if interactive:
+        forget(page)
     page.get_by_role('link', name='Read the contrast rule', exact=True).press('Enter')
     contrast_review(page, 'ehr', interactive=interactive)
     shows(page, '#request', 'Mira Bell', '12 Feb 1988', 'D-1042')
@@ -645,7 +887,7 @@ def chart_review(page, *, interactive):
         shows(page, '.work', 'Nothing saved', 'D-2071 stays unchanged')
         enter(page, '[data-return]')
     expect(page).to_have_url(GUIDE + '#ehr-journey')
-    expect(page.locator('#ehr-journey h2')).to_be_in_viewport()
+    expect(page.locator('.subject h1' if interactive else '#ehr-journey h2')).to_be_in_viewport()
     if interactive:
         enter(page, '#example-link')
         expect(page.locator('.lesson:visible')).to_have_attribute('data-domain', 'ehr')
@@ -653,6 +895,7 @@ def chart_review(page, *, interactive):
 
 
 def ticket_review(page):
+    forget(page)
     page.goto(RULES + '#rule-color-contrast')
     site_links(page, 'Rules', 'page')
     rule = page.locator('#rule-color-contrast')
@@ -667,8 +910,20 @@ def ticket_review(page):
     shows(page, '#first-seat', 'Car 4', '8A')
     shows(page, '#second-seat', 'Car 4', '8B')
     shows(page, '#issued', 'Tokyo', 'Kyoto', '14 May', '09:12')
-    enter(page, '#end a[href="../views/cases.html"]')
-    expect(page).to_have_url(CASES)
+    open_cases(page)
+
+
+def press_twice(page, selector, under):
+    """A double press where the control `under` lies in the same place once the first press is handled. Only that one counts."""
+    # Put it there. By itself, that depends on the width and the font.
+    style = page.add_style_tag(content=under + ' { position: fixed; inset: 0; z-index: 9; width: 100%; height: 100% }')
+    button = page.locator(selector)
+    button.scroll_into_view_if_needed()
+    box = button.bounding_box()
+    spot = [box['x'] + box['width'] / 2, box['y'] + box['height'] / 2]
+    page.mouse.dblclick(*spot)
+    assert page.evaluate("([spot, under]) => !!document.elementFromPoint(...spot).closest(under)", [spot, under]), (selector, under)
+    style.evaluate('el => el.remove()')
 
 
 def ehr(page):
@@ -691,7 +946,7 @@ def ehr(page):
     for choice in [('#chart-wrong',), ('#chart-wrong', '#chart-match')]:
         shows(page, '#open-chart', *other)
         activate('#check-chart')
-        shows(page, '#status', 'date of birth', 'demo MRN', 'Nothing saved')
+        shows(page, '#status', 'date of birth', 'MRN', 'Nothing saved')
         expect(page.locator('#save-note')).to_be_hidden()
         expect(page.locator('#receipt')).to_be_hidden()
         activate('#choose-chart')
@@ -701,7 +956,7 @@ def ehr(page):
     shows(page, '#open-chart', *requested)
     activate('#check-chart')
     shows(page, '#open-chart', *requested)
-    shows(page, '#review', 'D-1042', 'voicemail reminder', '16 June at 10:30')
+    shows(page, '#review', 'D-1042', 'voicemail reminder', '15 June at 16:20', '16 June at 10:30')
     fits(page)
     activate('#cancel-note')
     shows(page, '#status', 'Cancelled', 'Nothing saved')
@@ -714,62 +969,108 @@ def ehr(page):
     activate('#cancel-note', '#save-note')
     page.keyboard.press('Enter')
     shows(page, '#status', 'Saved to D-1042 only', 'other chart is unchanged')
-    shows(page, '#receipt', 'D-1042', 'voicemail reminder', '16 June at 10:30')
+    page.reload()
+    shows(page, '#receipt', 'D-1042', 'voicemail reminder', '16 June at 10:30', '15 June at 16:24')
     expect(page.locator('#save-note')).to_be_hidden()
+    shows(page, '#undo-save', *requested)
     fits(page)
-    activate('#restart')
+    page.locator('#undo-save').press('Enter')
+    shows(page, '#status', 'Save undone', 'D-1042 has no note')
+    shows(page, '#save-note', *requested)
+    expect(page.locator('#receipt')).to_be_hidden()
+    activate('#cancel-note', '#save-note')
+    activate('#undo-save', '#restart')
     shows(page, '#open-chart', *other)
     expect(page.locator('#receipt')).to_be_hidden()
     activate('#check-chart')
     shows(page, '#status', 'Nothing saved')
+    press_twice(page, '#choose-chart', '#chart-wrong')
+    expect(page.locator('#stage')).to_have_text('Choose a chart')
 
 
 def rail(page):
-    def try_conflict():
-        shows(page, '#conflict-hint', '9B', '9C')
-        enter(page, '#seat-8A', '#seat-8B', '#seat-9B', '#seat-9C', '#check-seats')
-        shows(page, '#status', '9C', '9B', '9A')
-        expect(page.locator('#seat-9C')).to_be_disabled()
-        expect(page.locator('#conflict-hint')).to_be_hidden()
-        expect(page.locator('#seat-9B')).to_have_attribute('aria-pressed', 'true')
-        expect(page.locator('#pay')).to_be_hidden()
-        fits(page)
-        expect(page.locator('#seat-9A')).to_be_focused()
-        page.keyboard.press('Enter')
+    def check(problem, focused):
         enter(page, '#check-seats')
-        shows(page, '#pair', 'Car 4', '9A', '9B')
+        shows(page, '#problem', *problem)
+        expect(page.locator('#pay')).to_be_hidden()
+        expect(page.locator(focused)).to_be_focused()
+        expect(page.locator(focused)).to_have_accessible_description(page.locator('#problem').inner_text())
+
+    def lost_seat():
+        expect(page.locator('#seat-9C')).to_be_disabled()
+        expect(page.locator('#seat-9C')).to_have_accessible_name('9C, aisle, taken')
+        expect(page.locator('#conflict-hint')).to_be_hidden()
 
     for seat in ('8A', '8B'):
         expect(page.locator('#seat-' + seat)).to_have_attribute('aria-pressed', 'true')
-    enter(page, '#reconnect', '#check-seats')
+    shows(page, '#updated', 'before the connection dropped')
+    enter(page, '#reconnect')
+    shows(page, '#updated', re.compile(r'updated at \d\d:\d\d'), 'can go at any moment', 'No seat is held')
+    enter(page, '#check-seats')
     shows(page, '#pair', '8A', '8B')
+    shows(page, '#status', 'free at', 'Not held until you pay')
     enter(page, '#edit')
+    shows(page, '#selection', '8A, 8B')
     expect(page.locator('#pay')).to_be_hidden()
-    try_conflict()
+
+    # Both seats of a pair can be checked. One is gone, and the other is kept, also after a reload.
+    shows(page, '#conflict-hint', '9B', '9C')
+    enter(page, '#seat-8A', '#seat-8B', '#seat-9B', '#seat-9C')
+    check(('9C is taken', '9B', 'Choose 9A'), '#seat-9A')
+    lost_seat()
+    fits(page)
+    page.reload()
+    lost_seat()
+    shows(page, '#selection', '9B')
+    enter(page, '#seat-9A', '#check-seats')
+    shows(page, '#pay', '¥6,200', 'Car 4 · 9A, 9B', 'No refunds')
     enter(page, '#edit')
-    expect(page.locator('#seat-9C')).to_be_disabled()
-    expect(page.locator('#conflict-hint')).to_be_hidden()
+    lost_seat()
     enter(page, '#check-seats')
     shows(page, '.work', '¥3,100', '¥6,200', re.compile('refund', re.I))
-    enter(page, '#pay')
-    page.keyboard.press('Enter')
-    shows(page, '#stage', '#41')
-    shows(page, '#status', '1 practice booking')
-    shows(page, '#total', 'Paid ¥6,200')
-    shows(page, '#confirmation', 'Booking confirmed', 'Open both tickets')
-    expect(page.locator('#first-seat')).to_be_hidden()
-    expect(page.locator('#second-seat')).to_be_hidden()
+    press_twice(page, '#pay', '#restart')
+    for _ in range(2):  # A paid booking must survive a reload, or someone pays again.
+        shows(page, '#stage', '#41')
+        shows(page, '#status', '1 practice booking', re.compile(r'paid on \d+ \w+ at \d\d:\d\d'))
+        shows(page, '#total', 'Paid ¥6,200')
+        shows(page, '#confirmation', 'Booking confirmed', 'Open both tickets')
+        expect(page.locator('#first-seat')).to_be_hidden()
+        expect(page.locator('#second-seat')).to_be_hidden()
+        page.reload()
     enter(page, '#tickets')
-    shows(page, '#first-seat', 'Car 4', '9A')
-    shows(page, '#second-seat', 'Car 4', '9B')
-    fits(page)
-    enter(page, '#restart', '#reconnect', '#check-seats')
-    shows(page, '#pair', '8A', '8B')
-    enter(page, '#edit')
-    try_conflict()
-    enter(page, '#cancel')
-    shows(page, '#status', 'No booking', 'Nothing charged')
-    expect(page.locator('#tickets')).to_be_hidden()
+    for _ in range(2):  # Open tickets stay open.
+        shows(page, '#first-seat', 'Car 4', '9A')
+        shows(page, '#second-seat', 'Car 4', '9B')
+        shows(page, '#issued', 'You paid for seat 9A', 'You paid for seat 9B')
+        fits(page)
+        page.reload()
+    enter(page, '#restart')
+    page.reload()
+    shows(page, '#selection', '8A, 8B')
+    enter(page, '#reconnect')
+
+    # A lone seat that is gone says so at once.
+    enter(page, '#seat-8A', '#seat-8B')
+    check(('No seats selected',), '#seat-7A')
+    enter(page, '#seat-9C')
+    check(('9C is taken', 'Choose two seats'), '#seat-9B')
+    lost_seat()
+    # Holding Enter presses once, also when the focus moves to a seat.
+    page.locator('#check-seats').focus()
+    for _ in range(3):
+        page.keyboard.down('Enter')
+    page.keyboard.up('Enter')
+    shows(page, '#problem', 'No seats selected')
+    expect(page.locator('#seat-7A')).to_be_focused()
+    expect(page.locator('#seat-7A')).to_have_attribute('aria-pressed', 'false')
+    expect(page.locator('#seat-9B')).to_have_attribute('aria-pressed', 'false')
+
+    # The second tap lands on Check seats again and must not replace the news.
+    forget(page)
+    page.reload()
+    enter(page, '#reconnect', '#seat-8A', '#seat-8B', '#seat-9B', '#seat-9C')
+    press_twice(page, '#check-seats', '#check-seats')
+    shows(page, '#problem', '9C is taken')
 
 
 def shop(page):
@@ -784,9 +1085,14 @@ def shop(page):
         shows(page, '.work', store, address, '$48')
         enter(page, '#pay')
         page.keyboard.press('Enter')
+        # A payment that hangs makes people reload. The first charge and its store must still be there.
+        page.reload()
         shows(page, '#stage', 'Payment pending')
-        shows(page, '.status', 'no reply', '$48')
+        shows(page, '.status', re.compile(r'no reply since \d\d:\d\d on \d', re.I), '$48')
+        shows(page, '#store', store)
+        expect(page.locator('#pay')).to_be_hidden()
         expect(page.locator('#orders')).to_be_hidden()
+        page.locator('#stage').focus()
         for action in ('#retry', '#orders'):
             page.keyboard.press('Tab')
             expect(page.locator(action)).to_be_focused()
@@ -802,9 +1108,16 @@ def shop(page):
         shows(page, '#charges', '1 charge', '$48')
         fits(page)
         enter(page, '#restart')
-    enter(page, '#cancel')
+        shows(page, '#outcome', 'Order 482 removed')
+        enter(page, '#undo-restart')
+        shows(page, '#stage', '482')
+        shows(page, '#store', store)
+        enter(page, '#restart')
+    enter(page, '#change-store', '#use-east', '#cancel')
     shows(page, '.status', 'No order', 'No payment')
     expect(page.locator('#orders')).to_be_hidden()
+    enter(page, '#reopen')
+    shows(page, '#store', 'East Market')
 
 
 def recording(page, name):
@@ -827,8 +1140,13 @@ def recording(page, name):
 def studio(page):
     downloads = page.locator('a[download]:visible')
     enter(page, '#export')
-    shows(page, '.status', '1 of 2', 'Full mix paused')
-    shows(page, '#fault', 'Hall')
+    # The page scrolls to the message. The button that follows it must be in view too.
+    expect(page.locator('#reload-hall')).to_be_in_viewport(ratio=1)
+    # A second Enter must not skip the failure, and a reload must not lose the finished file.
+    page.keyboard.press('Enter')
+    page.reload()
+    shows(page, '.status', '1 of 2', 'Full mix failed')
+    shows(page, '#fault', 'The Hall reverb', re.compile(r'at \d\d:\d\d on \d'))
     expect(downloads).to_have_count(1)
     dry_url, dry = recording(page, 'Dry vocal')
     fits(page)
@@ -844,6 +1162,8 @@ def studio(page):
     assert not any(dry[-tail:]) and max(map(abs, mix[-tail:])) > 32
     assert page.locator('audio').evaluate_all('players => players.every(p => p.paused)')
     fits(page)
+    enter(page, '#restart', '#undo-restart')
+    expect(downloads).to_have_count(2)
     enter(page, '#restart')
     expect(downloads).to_have_count(0)
     expect(page.locator('audio[src]')).to_have_count(0)
@@ -871,8 +1191,8 @@ def mapping(page):
     page.keyboard.press('Tab')
     expect(page.locator('#order-tax button')).to_be_focused()
     unfinished(page)
-    total, sales, returns = 'Orders / Total', 'Ledger / Sales / Amount', 'Ledger / Returns / Amount'
-    original = ['Orders / ID', 'Ledger / Reference']
+    total, sales, returns = 'Total in Orders', 'Sales / Amount in Ledger', 'Returns / Amount in Ledger'
+    original = ['ID in Orders', 'Reference in Ledger']
     links = page.locator('#connections dd:visible')
     inputs = page.locator('#inputs .path:visible')
     enter(page, '#order-total button', '#ledger-returns button', '#reorder')
@@ -882,12 +1202,16 @@ def mapping(page):
     enter(page, '#restart', '#order-total button', '#ledger-sales button', '#undo')
     unfinished(page)
     enter(page, '#order-total button', '#ledger-sales button', '#reorder')
-    expect(inputs).to_have_text([original[1], sales, returns])
+    expect(inputs).to_have_text(['Reference', 'Sales / Amount', 'Returns / Amount'])
     expect(links).to_have_text(original + [total, sales])
     unfinished(page)
     enter(page, '#undo')
     expect(links).to_have_text(original)
     shows(page, '#practice-progress', 'Complete.', 'ID', 'Reference')
+    # A key held too long must not press Restart before anyone has read this.
+    expect(page.locator('#practice-progress')).to_be_focused()
+    page.reload()
+    shows(page, '#practice-progress', 'Complete.')
     fits(page)
 
     # Same-document exit with a draft must not leave hints or edits in the blind study.
@@ -896,7 +1220,7 @@ def mapping(page):
     expect(page).not_to_have_title(re.compile('practice|swap|DesignVerify', re.I))
     expect(page.locator('a:visible, #reorder:visible, #practice-progress:visible, #restart:visible')).to_have_count(0)
     expect(page.locator('#cancel')).to_be_hidden()
-    expect(inputs).to_have_text([original[1], returns, sales])
+    expect(inputs).to_have_text(['Reference', 'Returns / Amount', 'Sales / Amount'])
     expect(links).to_have_text(original)
     page.goto(trial + '#practice')
     expect(page).to_have_title(re.compile('DesignVerify'))
@@ -920,8 +1244,8 @@ def lesson_shown(page, title):
     expect(lesson.locator('.rule-title')).to_have_text(title)
     for side in ('do', 'avoid'):
         expect(lesson.locator(f'figure.{side}')).to_be_visible()
-    lesson.get_by_text('Test and sources', exact=True).press('Enter')
     expect(lesson.locator('.verification')).to_be_visible()
+    lesson.get_by_text('Fix, reasons and sources', exact=True).press('Enter')
     return lesson
 
 
@@ -936,7 +1260,7 @@ def story_symptom(page):
     page.go_back()
     follow(page, title, GUIDE + '#ehr-state-target-size', 'Rules', 'location')
     lesson_shown(page, title)
-    follow(page, 'Audit a design', AUDIT, 'Audit', 'page')
+    follow(page, 'Audit', AUDIT, 'Audit', 'page')
     audited(page)
     expect(page.locator('#findings').get_by_role('link', name=title, exact=True)).to_be_visible()
 
@@ -962,7 +1286,7 @@ def story_existing_page(page):
     follow(page, title, GUIDE + '#ehr-color-contrast', 'Rules', 'location')
     lesson_shown(page, title)
     page.go_back()
-    audit_result(page)
+    audit_result(page, back=title)
     follow(page, 'Run the full audit', AUDIT + '#full-audit', 'Audit', 'page')
     expect(page.get_by_role('heading', name='Run the full audit on your computer', exact=True)).to_be_in_viewport()
 
@@ -973,7 +1297,7 @@ def story_existing_page(page):
     public.get_by_role('textbox', name='Web address', exact=True).fill(FAULTY)
     shows(public, '#address-note', FAULTY + ' goes to Microlink')
     assert not asked, asked
-    public.get_by_role('button', name='Audit with Microlink', exact=True).press('Enter')
+    public.get_by_role('button', name='Check with Microlink', exact=True).press('Enter')
     rows = audit_result(public)
     assert '“Free Penguins”' in found(rows, 'Failed', '3.88:1')['where'], rows
     shows(public, '#measured', 'Microlink’s Lighthouse', FAULTY)
@@ -981,7 +1305,7 @@ def story_existing_page(page):
     follow(public, title, GUIDE + '#ehr-color-contrast', 'Rules', 'location')
     lesson_shown(public, title)
     public.go_back()
-    assert audit_result(public) == rows
+    assert audit_result(public, back=title) == rows
     assert len(asked) == 1, asked
     public.close()
 
@@ -990,13 +1314,13 @@ def story_practice(page):
     """S5: follow a worked case, practise it, and come back."""
     page.goto(HOME)
     follow(page, 'Cases', CASES, 'Cases', 'page')
-    follow(page, 'Follow all 3 steps: Find the right chart', GUIDE + '#ehr-journey', 'Cases', 'location')
+    follow(page, 'All 3 steps: Find the right chart', GUIDE + '#ehr-journey', 'Cases', 'location')
     follow(page, 'Chart review: match D-1042 and save one note in the Medical EHR simulation',
            f'{DEMOS}/ehr.html?from=ehr-journey', 'Cases', 'location')
     enter(page, '#check-chart', '#choose-chart', '#chart-match', '#check-chart', '#save-note')
     shows(page, '#status', 'Saved to D-1042 only')
     follow(page, 'Back to the example', GUIDE + '#ehr-journey', 'Cases', 'location')
-    follow(page, 'Browse all cases', CASES, 'Cases', 'page')
+    follow(page, 'Cases', CASES, 'Cases', 'page')
 
 
 def story_shared_link(page):
@@ -1006,16 +1330,18 @@ def story_shared_link(page):
     page.goto(GUIDE + '#shop-state-target-size--mixed-input')
     site_links(page, 'Rules', 'location')
     expect(lesson_shown(page, title).locator('.kicker .product')).to_have_text('Online shop')
-    follow(page, 'Rules by symptom ' + title, RULES + '#rule-state-target-size', 'Rules', 'page')
+    follow(page, 'Rules by symptom', RULES + '#rule-state-target-size', 'Rules', 'page')
     expect(page.locator('#rule-state-target-size')).to_be_in_viewport()
     follow(page, 'DesignVerify', HOME, 'DesignVerify', 'page')
     expect(page.locator('.manifesto')).to_be_in_viewport()
-    shows(page, '.manifesto', 'Audit a design')
+    shows(page, '.manifesto', 'AUDIT A DESIGN')
 
 
 def main():
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel='chrome', headless=True)
+        # No test may reach Microlink, whatever it forgets to answer.
+        browser = playwright.chromium.launch(channel='chrome', headless=True, args=[
+            '--host-resolver-rules=MAP microlink.io ~NOTFOUND, MAP *.microlink.io ~NOTFOUND'])
         plain = browser.new_page(offline=True, java_script_enabled=False)
         introduction(plain, interactive=False)
         open_cases(plain)
@@ -1034,17 +1360,23 @@ def main():
         plain.close()
 
         errors = []
-        page = browser.new_page(offline=True, reduced_motion='reduce')
-        page.set_default_timeout(3000)
-        # The reader is large and loads slowly without a GPU. Actions stay at 3 s.
-        page.set_default_navigation_timeout(30000)
-        page.on('pageerror', lambda error: errors.append(error))
-        page.on('request', lambda r: errors.append(r.url) if not r.url.startswith(('file:', 'blob:', 'data:')) else None)
+
+        def visitor():
+            page = browser.new_page(offline=True, reduced_motion='reduce')
+            page.set_default_timeout(3000)
+            # The reader is large and loads slowly without a GPU. Actions stay at 3 s.
+            page.set_default_navigation_timeout(30000)
+            page.on('pageerror', lambda error: errors.append(error))
+            page.on('request', lambda r: errors.append(r.url) if not r.url.startswith(('file:', 'blob:', 'data:')) else None)
+            return page
+
+        page = visitor()
         introduction(page, interactive=True)
         full_screens(page)
-        design_system(page)
-        for story in (story_symptom, story_trust, story_existing_page, story_practice, story_shared_link):
-            story(page)
+        for visit in (design_system, story_symptom, story_trust, story_existing_page, story_practice, story_shared_link):
+            newcomer = visitor()  # The practice pages remember a tab's step.
+            visit(newcomer)
+            newcomer.close()
         page.goto(AUDIT)
         audited(page)
         layout(page, '#findings, #page-preview', stacked=False)
@@ -1064,6 +1396,7 @@ def main():
         chart_review(page, interactive=True)
         ticket_review(page)
         for product, run in [('ehr', ehr), ('rail', rail), ('shop', shop), ('studio', studio)]:
+            forget(page)
             open_task(page, product)
             page.set_viewport_size(desktop)
             fits(page)

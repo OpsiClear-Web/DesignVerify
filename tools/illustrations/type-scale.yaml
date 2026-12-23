@@ -32,12 +32,12 @@
 
 - id: type-caps-size
   title: "Can you spot the car number?"
-  lead: "Read the ticket labels at a glance, then compare cap heights modeled for the default profile: Inter at 55 cm."
+  lead: "Read the ticket labels at a glance, then compare cap heights modelled for the default profile: Inter at 55 cm."
   do: |-
     <div class="sample ui">
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Hikari 507</span></div>
       <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));font-size:11px;font-weight:600">
-        <div class="ui-stack"><span>TRACK</span><span class="ui-value">14</span></div>
+        <div class="ui-stack"><span>PLATFORM</span><span class="ui-value">17</span></div>
         <div class="ui-stack"><span>CAR</span><span class="ui-value">6</span></div>
         <div class="ui-stack"><span>SEAT</span><span class="ui-value">12A</span></div>
       </div>
@@ -52,7 +52,7 @@
     <div class="sample ui">
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Hikari 507</span></div>
       <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));font-size:8px;font-weight:600">
-        <div class="ui-stack"><span>TRACK</span><span class="ui-value">14</span></div>
+        <div class="ui-stack"><span>PLATFORM</span><span class="ui-value">17</span></div>
         <div class="ui-stack"><span>CAR</span><span class="ui-value">6</span></div>
         <div class="ui-stack"><span>SEAT</span><span class="ui-value">12A</span></div>
       </div>
@@ -178,12 +178,14 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Mock trial log</b><span class="ui-mono">14 px</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px 6px;font-family:var(--mono);font-size:14px;font-variant-numeric:slashed-zero">
-        <span class="ui-sub">Shown</span><span class="ui-sub">Typed</span><span class="ui-sub">Log</span>
-        <span>I1l0O</span><span>I1lOO</span><b>Close</b>
-        <span>lI1O0</span><span>1I1O0</span><b>Close</b>
-        <span>1lI0O</span><span>—</span><b>Skip</b>
-      </div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Shown</th><th scope="col">Typed</th><th scope="col">Log</th></tr></thead>
+        <tbody style="font:14px/1.4 var(--mono);font-variant-numeric:slashed-zero">
+          <tr><th scope="row">I1l0O</th><td>I1lOO</td><td>Close</td></tr>
+          <tr><th scope="row">lI1O0</th><td>1I1O0</td><td>Close</td></tr>
+          <tr><th scope="row">1lI0O</th><td>—</td><td>Skip</td></tr>
+        </tbody>
+      </table>
       <div class="ui-panel"><b>2 accepted · 1 skipped</b></div>
     </div>
   risk: "Accepting near matches and dropping the blank hides every error in this example."
@@ -197,7 +199,7 @@
       <div class="ui-row" style="font-size:1.5rem;font-weight:700"><span>Kyoto</span><span lang="ja">京都</span></div>
       <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:8px">
         <div class="ui-row"><span>Service</span><span class="ui-mono">HK-511</span></div>
-        <div class="ui-row"><span>Arrival</span><span class="ui-mono">14:12</span></div>
+        <div class="ui-row"><span>Arrival</span><span class="ui-mono">12:43</span></div>
       </div>
     </div>
   why: "The board allows Japanese fallbacks, disables synthetic bold and uses regular mono for both values. Check that the installed fonts supply the requested weights."
@@ -207,7 +209,7 @@
       <div class="ui-row" style="font:400 1.5rem/1.4 Georgia,serif;text-shadow:1px 0 currentColor"><span>Kyoto</span><span lang="ja">京都</span></div>
       <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:8px">
         <div class="ui-row"><span>Service</span><span style="font-family:'Courier New',monospace">HK-511</span></div>
-        <div class="ui-row"><span>Arrival</span><span style="font:italic 1rem Georgia,serif">14:12</span></div>
+        <div class="ui-row"><span>Arrival</span><span style="font:italic 1rem Georgia,serif">12:43</span></div>
       </div>
     </div>
   risk: "Overprinting Kyoto to imitate bold thickens the letters unevenly, and the numbers change face between rows."
@@ -231,7 +233,7 @@
         <div aria-hidden="true" style="position:relative;height:9px;background:var(--well)"><span style="display:block;height:100%;width:93.75%;background:var(--blue)"></span><span style="position:absolute;left:40%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)"></span></div>
       </div>
     </div>
-  why: "At 1× even the regular 12 px text has a modeled stroke just over one device pixel wide."
+  why: "At 1× even the regular 12 px text has a modelled stroke just over one device pixel wide."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Inter · 1×</b><span style="border-left:2px solid var(--ink);padding-left:6px">1 device px</span></div>
@@ -251,7 +253,7 @@
   risk: "Reducing regular text to 10 px puts its stroke below the line, a problem a 2× preview could hide."
 
 - id: type-weight-before-size
-  title: "Emphasize the pass without enlarging it"
+  title: "Emphasise the pass without enlarging it"
   lead: "A rider comparing Nara fares needs to see both prices side by side."
   do: |-
     <div class="sample ui">
@@ -399,7 +401,7 @@
       </div>
       <p>Keep this receipt if you need to change your seat or claim a refund.</p>
     </div>
-  risk: "Centering everything shifts the start of each line and moves the fee’s digits out of their columns."
+  risk: "Centring everything shifts the start of each line and moves the fee’s digits out of their columns."
 
 - id: type-case
   title: "Find the right half of a dividing train"

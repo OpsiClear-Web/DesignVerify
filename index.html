@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DesignVerify · Zero-trust design audits for high-stakes interfaces</title>
+  <link rel="icon" href="icon.svg">
   <meta name="description" content="Audit a design against 189 rules, each with its basis and a way to test it. DesignVerify finds what’s wrong. It doesn’t choose the style.">
   <link rel="stylesheet" href="site.css">
+  <script async src="fonts/roboto.js" data-mono></script>
   <link rel="stylesheet" href="examples/landing.css">
+  <script defer src="examples/demos.js"></script>
   <script defer src="examples/landing.js"></script>
   <script defer src="examples/snap.js"></script>
 </head>
@@ -28,15 +31,15 @@
       <figure id="art" aria-label="Fine lines sweep into a check mark, all meeting at one point.">
         <div class="art-sheet">
           <!-- Both fans start at (0, 300). The left one faces back across the page. -->
-          <svg class="art-silk" viewBox="0 0 500 300" preserveAspectRatio="none" aria-hidden="true">
+          <svg class="art-silk" viewBox="0 0 500 300" height="300" preserveAspectRatio="none" fill="none" stroke="url(#art-thread)" aria-hidden="true">
             <defs>
               <linearGradient id="art-thread">
-                <stop stop-color="#3d4647" stop-opacity=".8"/>
-                <stop offset=".26" stop-color="#5b696b"/>
-                <stop offset=".49" stop-color="#8a9799" stop-opacity=".74"/>
-                <stop offset=".68" stop-color="#3d4647" stop-opacity=".9"/>
-                <stop offset=".86" stop-color="#5b696b"/>
-                <stop offset="1" stop-color="#afbabb" stop-opacity=".18"/>
+                <stop stop-color="var(--site-press)" stop-opacity=".8"/>
+                <stop offset=".26" stop-color="var(--site-muted)"/>
+                <stop offset=".49" stop-color="var(--site-muted)" stop-opacity=".53"/>
+                <stop offset=".68" stop-color="var(--site-press)" stop-opacity=".9"/>
+                <stop offset=".86" stop-color="var(--site-muted)"/>
+                <stop offset="1" stop-color="var(--site-muted)" stop-opacity=".09"/>
               </linearGradient>
             </defs>
             <g id="art-down">
@@ -67,7 +70,7 @@
             </g>
             <use class="art-wake" href="#art-down"/>
           </svg>
-          <svg class="art-silk" viewBox="0 0 700 300" preserveAspectRatio="none" aria-hidden="true">
+          <svg class="art-silk" viewBox="0 0 700 300" height="300" preserveAspectRatio="none" fill="none" stroke="url(#art-thread)" aria-hidden="true">
             <g id="art-up">
               <path d="M0 300C62 97 200 47 350 82S580 157 700 30"/>
               <path d="M0 300C64 103 199 50 351 79S582 153 699 31"/>
@@ -102,17 +105,15 @@
 
       <div class="manifesto">
         <div>
-          <p class="site-kicker">Zero-trust design audits for high-stakes interfaces</p>
-          <h1 id="wordmark">DesignVerify</h1>
+          <p class="site-lead">Zero-trust design audits for high-stakes interfaces</p>
+          <h1 id="wordmark">DesignVeri<span>f</span>y</h1>
         </div>
         <div>
           <p class="site-lead">No design passes on trust. 189 rules, each with its basis and a test. Whatever isn’t tested stays unverified.</p>
           <div class="landing-links">
-            <a href="audit.html">Audit a design
-              <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
-            </a>
+            <a class="site-action" href="audit.html">Audit a design</a>
             <a href="views/rules.html">Find a rule
-              <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor"><path d="M1 8h13M8 2l6 6-6 6"/></svg>
             </a>
           </div>
         </div>
@@ -123,23 +124,23 @@
       <div>
         <h2 id="title">Can you read the number that tells them apart?</h2>
         <p class="site-lead">You left a voicemail reminder for Mira Bell. Two fictional patients share that name. Compare the date of birth and medical record number (MRN) with the appointment request.</p>
-        <p id="task" class="interactive" hidden>Move the slider left to see the original grey. How light can D-1042 be and still have enough contrast to read?</p>
+        <p id="task" class="interactive" hidden>Move the slider left to see the original grey. How light can <span class="record">D-1042</span> be and still have enough contrast to read?</p>
       </div>
 
-      <figure id="contrast" class="site-panel" aria-label="Medical EHR: compare two charts with the appointment request">
+      <figure id="contrast" class="site-panel" aria-label="Electronic health record: compare two charts with the appointment request">
         <div class="request">
           <p><strong>Appointment request</strong> <span>16 June at 10:30</span></p>
           <dl>
             <div><dt>Patient</dt><dd>Mira Bell</dd></div>
             <div><dt>Date of birth</dt><dd>12 Feb 1988</dd></div>
-            <div><dt>MRN</dt><dd>D-1042</dd></div>
+            <div><dt>MRN</dt><dd class="record">D-1042</dd></div>
           </dl>
         </div>
         <ul class="tree charts" role="list" aria-label="Charts for Mira Bell">
           <li>
             <div class="chart">
               <p>
-                <svg aria-hidden="true" viewBox="0 0 20 20">
+                <svg aria-hidden="true" viewBox="0 0 20 20" width="1em" height="1em" fill="none" stroke="currentColor">
                   <circle cx="10" cy="10" r="9"/><path d="m7 7 6 6m0-6-6 6"/>
                 </svg>
                 Wrong chart
@@ -147,14 +148,14 @@
               <dl>
                 <div><dt>Open chart</dt><dd>Mira Bell</dd></div>
                 <div><dt>Date of birth</dt><dd>3 Nov 1970</dd></div>
-                <div><dt>MRN</dt><dd>D-2071</dd></div>
+                <div><dt>MRN</dt><dd class="record">D-2071</dd></div>
               </dl>
             </div>
           </li>
           <li>
             <div class="chart">
               <p>
-                <svg aria-hidden="true" viewBox="0 0 20 20">
+                <svg aria-hidden="true" viewBox="0 0 20 20" width="1em" height="1em" fill="none" stroke="currentColor">
                   <circle cx="10" cy="10" r="9"/><path d="m5 10 3 3 7-7"/>
                 </svg>
                 Matched chart
@@ -162,13 +163,13 @@
               <dl>
                 <div><dt>Other chart</dt><dd>Mira Bell</dd></div>
                 <div><dt>Date of birth</dt><dd>12 Feb 1988</dd></div>
-                <div><dt>MRN</dt><dd><span id="sample">D-1042</span></dd></div>
+                <div><dt>MRN</dt><dd class="record"><span id="sample">D-1042</span></dd></div>
               </dl>
             </div>
           </li>
         </ul>
         <figcaption>
-          <p class="observation"><span>Contrast of D-1042 on white</span><span id="verdict">Meets minimum</span></p>
+          <p class="observation"><span>Contrast of <span class="record">D-1042</span> on white</span><span id="verdict">Meets minimum</span></p>
           <dl class="ratios">
             <div class="original"><dt>Original</dt><dd>2.85:1<code>#999999</code></dd></div>
             <div class="current"><dt>Adjusted</dt><dd><output id="ratio" for="ink" aria-live="off">7.46:1</output><code id="hex">#555555</code></dd></div>
@@ -207,11 +208,11 @@
         <div>
           <h2>Use it on your design</h2>
           <p><strong>Audit what exists.</strong> Quick-check a web address or a page here, then run the full audit on your computer.</p>
-          <a href="audit.html">Audit a design</a>
-          <p><strong>Constrain what’s next.</strong> Another skill or designer chooses the style. Give them the required rules first, then audit the result.</p>
+          <a class="site-action" href="audit.html">Audit a design</a>
+          <p><strong>Constrain what’s next.</strong> A designer or another skill (instructions for an AI agent) chooses the style. Give them the required rules first, then audit the result.</p>
           <a href="https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md">Read the agent skill</a>
           <div class="source">
-            <a class="site-action" href="https://github.com/OpsiClear-Web/DesignVerify">View on GitHub</a>
+            <a class="site-action quiet" href="https://github.com/OpsiClear-Web/DesignVerify">View on GitHub</a>
             <span class="site-note">Free and open source, AGPL-3.0</span>
           </div>
         </div>
@@ -254,6 +255,8 @@
 
     ink.addEventListener('input', measure);
     measure();
+    // Back can restore the slider after the first measurement.
+    addEventListener('pageshow', measure);
     for (const item of document.querySelectorAll('.interactive')) item.hidden = false;
   </script>
 </body>

@@ -5,9 +5,22 @@
   priority: safety
   intent: Apply only the change I approved, once
   symptom: I pressed once and was charged twice.
-  remedy: Separate preview from a named commit button. Show costs and renewal terms up front and put a clear refusal beside each optional offer. Reuse the operation ID on retry. Offer Undo or confirm irreversible loss before acting. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
-  rules: [state-duplicate-submission, state-click-not-hover, state-mode-awareness,
-          state-consequences, state-undo-over-confirm]
+  remedy: Separate preview from a named commit button. Reuse the operation ID on retry. Ignore key repeats until release, and other presses until half a second after the last.
+  rules: [state-duplicate-submission, state-click-not-hover, state-mode-awareness]
+
+- id: informed-agreement
+  priority: safety
+  intent: Know what I agree to and be able to leave
+  symptom: I agreed to something I didn’t expect and can’t cancel it.
+  remedy: Show costs and renewal terms up front and put a clear refusal beside each optional offer. Make cancellation easy to finish, confirm when charges stop and check no renewal charge follows.
+  rules: [state-consequences]
+
+- id: undo-mistakes
+  priority: safety
+  intent: Take back a mistake, or be warned before it is final
+  symptom: I deleted something by accident and can’t get it back.
+  remedy: Offer Undo or confirm irreversible loss before acting.
+  rules: [state-undo-over-confirm]
 
 - id: current-outcome
   priority: safety
@@ -204,7 +217,14 @@
   symptom: Using only the keyboard, I get stuck or lose my place.
   remedy: Provide a keyboard route with a focus ring distinct from selection. Scroll it clear of sticky bars and restore focus by item ID or to a surviving neighbour.
   rules: [state-keyboard, state-bypass-blocks, state-focus-order, state-focus-visible,
-          state-focus-recovery, state-no-focus-stealing]
+          state-focus-recovery]
+
+- id: steady-page
+  priority: access
+  intent: Keep my place while the page updates
+  symptom: The page jumps while I’m reading.
+  remedy: Reserve space for late images, fonts and messages. Queue new items behind a Show updates button, and leave focus where the person put it.
+  rules: [state-no-focus-stealing]
 
 - id: accessible-structure
   priority: access
@@ -226,8 +246,16 @@
   when: overlay
   intent: Inspect or dismiss a layer without losing my place
   symptom: A pop-up gets in the way and won’t close.
-  remedy: Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus. For a modal, make the background inert, contain focus and return it to the opener on close.
-  rules: [depth-elevation, state-hover-content, state-modal-focus]
+  remedy: For a modal, make the background inert, contain focus and return it to the opener on close.
+  rules: [depth-elevation, state-modal-focus]
+
+- id: reachable-previews
+  priority: access
+  when: overlay
+  intent: Reach and dismiss what opens on hover or focus
+  symptom: A menu or tip vanishes before I can reach it.
+  remedy: Keep a clear path from trigger into a dismissible preview. For icon help, try hover and keyboard focus separately. Move the pointer into the help and dismiss it with Escape without activating the button or moving focus.
+  rules: [state-hover-content]
 
 - id: drag-free-action
   priority: access
@@ -392,8 +420,15 @@
   priority: clarity
   intent: Understand every term without leaving the page
   symptom: It’s full of abbreviations I don’t know.
-  remedy: Write the full form first with the short form in brackets. Keep one shared glossary and link the first use on each page to it. In professional notes, leave the original words and add the meaning beside them.
+  remedy: Write the full form first with the short form in brackets. Keep one shared glossary, so that every page gives the same meaning. In professional notes, leave the original words and add the meaning beside them.
   rules: [type-abbreviations]
+
+- id: clear-icons
+  priority: clarity
+  intent: Know what an icon does before I press it
+  symptom: I don’t know what this icon means.
+  remedy: Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available.
+  rules: [shape-icons]
 
 - id: spacing-and-alignment
   priority: consistency
@@ -414,8 +449,8 @@
   priority: expression
   intent: Recognise a coherent family of shapes and symbols
   symptom: The icons and shapes don’t look like one set.
-  remedy: Reuse icons, strokes and corners. Centre by visible ink. Start with visible labels. On compact desktop toolbars with reliable hover, compare fixed text with hover and keyboard focus help for familiar, low-risk actions. Keep the text if people guess or if touch or mixed input is available. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
-  rules: [shape-identity-cue, shape-icons, shape-radius-stroke, shape-single-divider,
+  remedy: Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
+  rules: [shape-identity-cue, shape-radius-stroke, shape-single-divider,
           type-optical-centre, type-glyph-conventions]
 
 # Looks. A brief claims one, or its theme sets it; graph/looks.yaml says what each word means.

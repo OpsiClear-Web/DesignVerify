@@ -236,16 +236,21 @@ class CommandTests(unittest.TestCase):
                       observed="?", reason="field", scheme="light")
         # This is about the page. No element of it was missed.
         note = dict(status="UNKNOWN", rule="color-contrast", where="document", places=["document"], observed="?", reason="resources")
+        styles, scripts = (note | dict(reason=lost) for lost in ("styles", "scripts"))
         for measured, unread, findings, headline in (
                 (0, 28, [fields], "No text could be measured (0 of 28)"), (0, 28, [small, fields], "No text could be measured (0 of 28), 2 to review"),
-                (0, 5, [failed, fields], "1 failed, 3 not measured"), (3, 0, [], "Nothing failed, 180 rules not tested"),
-                (3, 0, [note], "Nothing failed, 180 rules not tested"),
-                (3, 0, [failed | dict(status="REVIEW"), note | dict(reason="styles")], "Nothing failed, 1 to review, some CSS missing"),
-                (3, 0, [fields | dict(reason="styles"), note | dict(reason="styles")], "Nothing failed, 3 not measured, some CSS missing"),
-                (3, 10, [failed, small, fields, fields | dict(scheme="dark"), note], "1 failed, 2 to review, 6 not measured")):
+                (0, 5, [failed, fields], "1 failed, 3 not measured"), (3, 0, [], "Nothing failed"), (3, 0, [note], "Nothing failed"),
+                (3, 0, [failed | dict(status="REVIEW"), styles], "Nothing failed, 1 to review, some CSS missing"),
+                (3, 0, [fields | dict(reason="styles"), styles], "Nothing failed, 3 not measured, some CSS missing"),
+                (3, 10, [failed, small, fields, fields | dict(scheme="dark"), note], "1 failed, 2 to review, 6 not measured"),
+                # A page that scripts build may be an empty shell without them.
+                (3, 0, [scripts, small], "Nothing failed without the page's scripts, 2 to review"),
+                (3, 0, [scripts, styles, failed], "1 failed, some CSS missing, scripts not run"), (0, 0, [scripts], "No text could be measured, scripts not run")):
             with self.subTest(headline):
                 counts = dict(text_runs=measured, text_unmeasured=unread, targets=0, FAIL=0, UNKNOWN=0, REVIEW=0)
-                self.assertEqual(next(cli._observations(dict(scope="", counts=counts, findings=findings, rules_not_tested=180))), headline)
+                # However much was measured, most rules weren't.
+                self.assertEqual(next(cli._observations(dict(scope="", counts=counts, findings=findings, rules_not_tested=180))),
+                                 headline + ", 180 rules not tested")
 
     def test_check_names_the_looks_a_page_has_and_says_nothing_of_the_others(self):
         counts = dict(text_runs=3, targets=0, FAIL=0, UNKNOWN=0, REVIEW=0)
@@ -446,7 +451,7 @@ class FirstAuditTests(unittest.TestCase):
         self.looks = [dict(look="monochrome", says="It is grey.")]
 
         def inspect(page, profile, *, touch=False, root=None, looks=()):
-            self.touch, counts = touch, dict(FAIL=0, REVIEW=0, UNKNOWN=0, text_runs=6, targets=1)
+            self.touch, self.root, counts = touch, root, dict(FAIL=0, REVIEW=0, UNKNOWN=0, text_runs=6, targets=1)
             for row in self.findings:
                 counts[row["status"]] += 1
             return dict(findings=self.findings, looks=self.looks, names={"a": "a “Order”"}, scope="Static page", counts=counts)
@@ -474,7 +479,7 @@ class FirstAuditTests(unittest.TestCase):
     def test_it_leads_with_the_faults_and_ends_with_one_command(self):
         text = self.first()
         lines = text.splitlines()
-        self.assertEqual(lines[0], "5 failed, 1 to review, 1 not measured")
+        self.assertRegex(lines[0], r"^5 failed, 1 to review, 1 not measured, \d+ rules not tested$")
         self.assertIn("    Measured 2.5:1; expected at least 4.5:1. At p:nth-child(2)\n    and 2 more like this\n    Fix: Darken the text.\n", text)
         self.assertIn("At a “Order”", text)
         self.assertIn("What this couldn't measure\n  form field paint. At input\n", text)
@@ -491,7 +496,7 @@ class FirstAuditTests(unittest.TestCase):
         self.assertIn("\n  Files that didn't load, such as pictures, media or frames\n", self.first())
         self.page.write_text('<img src="phone.png"><link rel="stylesheet" href="look/site.css"><img src="https://example.org/a.png">', encoding="utf-8")
         text = self.first()
-        self.assertEqual(text.splitlines()[0], "5 failed, 1 to review, 1 not measured")
+        self.assertRegex(text.splitlines()[0], "^5 failed, 1 to review, 1 not measured, ")
         self.assertIn("What this couldn't measure\n"
                       "  Missing beside the page: look/site.css. Visitors may see the page without some of its styles.\n"
                       "  Missing beside the page: phone.png. Visitors may see a broken picture.\n"
@@ -499,10 +504,56 @@ class FirstAuditTests(unittest.TestCase):
         self.assertNotRegex(text, "resource blocked|Files that didn't load")
         self.assertIn("\nMissing beside the page: phone.png. Visitors may see a broken picture.\n",
                       self.run_command("check", "my site/order form.html", expected=1))
-        # With --root, links that start with / lead there, so the page's own folder doesn't settle what is missing.
-        self.assertNotIn("Missing", self.run_command("check", "my site/order form.html", "--root", ".", expected=1))
+        self.assertIn("\nMissing from the --root folder: my site/phone.png. Visitors may see a broken picture.\n",
+                      self.run_command("check", "my site/order form.html", "--root", ".", expected=1))
         # JSON from `check` never quotes the page.
         self.assertNotIn("phone.png", self.run_command("check", "my site/order form.html", "--json", expected=1))
+
+    def test_a_page_with_scripts_gets_advice_about_them(self):
+        self.findings.append(dict(status="UNKNOWN", rule="color-contrast", where="document", observed="page scripts were not run",
+                                  expected="", next="", reason="scripts"))
+        self.assertIn(f"\n  {cli.ledger.SCRIPTED}\n", self.first())
+
+    def test_files_from_above_the_page_lead_to_commands_with_root(self):
+        site = self.folder / "home" / "site"
+        for name in ("views/cases.html", "assets/app.css", "views/own/app.js", "site.css", "../above.css"):
+            path = site / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("", encoding="utf-8")
+        style = '<link rel="stylesheet" href="%s">'
+        os.chdir(site)
+        with patch("ledger.os.path.expanduser", return_value=str(self.folder / "home")):
+            for markup, root in ((style % "../site.css", "."), (style % "/assets/app.css", "."), (style % "/own/app.js", "views"),
+                                 (style % "/own/app.js" + style % "../site.css" + style % "/assets/app.css", "."),
+                                 (style % "../gone.css", None), (style % "https://example.org/x.css", None), ("<p>See ../site.css</p>", None),
+                                 # A home folder holds too much to suggest.
+                                 (style % "../../above.css", None)):
+                with self.subTest(markup):
+                    (site / "views" / "cases.html").write_text(markup, encoding="utf-8")
+                    text = self.run_command("audit", "views/cases.html", expected=1)
+                    given = [] if root is None else ["--root", root]
+                    self.assertEqual(printed(text), ["designverify", "audit", "views/cases.html", *given, "--for", "brief.yaml", "--start", "evidence.yaml"])
+                    self.assertEqual("which this left out" in text, bool(given))
+                    check = next(line for line in text.splitlines() if " check " in line)
+                    self.assertEqual(shlex.split(check), ["designverify", "check", "views/cases.html", *given])
+        # Someone who gives --root keeps it in every command, and gets no other suggestion.
+        (site / "views" / "cases.html").write_text(style % "../site.css", encoding="utf-8")
+        text = self.run_command("audit", str(site / "views" / "cases.html"), "--root", str(site), expected=1)
+        self.assertEqual(self.root, str(site))
+        self.assertNotIn("left out", text)
+        self.assertEqual(printed(text)[3:5], ["--root", str(site)])
+        with patch("cli.os.open", side_effect=PermissionError):
+            Path("brief.yaml").unlink()
+            text = self.run_command("audit", "views/cases.html", "--root", ".", expected=1)
+        self.assertEqual(printed(text)[2:], [str(site / "views" / "cases.html"), "--root", str(site)])
+
+    def test_every_command_describes_root_in_the_same_words(self):
+        said = set()
+        for command in "check", "audit", "decompose":
+            with redirect_stdout(StringIO()) as shown, self.assertRaises(SystemExit):
+                cli.main([command, "--help"])
+            said.add(re.search(r"--root DIR +(.*?)(?= --|$)", " ".join(shown.getvalue().split()))[1])
+        self.assertEqual(len(said), 1, said)
 
     def test_a_brief_that_says_touch_sets_the_size_limit_from_the_start(self):
         context = dict(platform="mobile", product="form", density="regular", audience="general", theme="light", input=["touch"])
@@ -598,12 +649,15 @@ class FirstAuditTests(unittest.TestCase):
                 cli.main(["audit", "my site/order form.html", option, "evidence.yaml"])
             self.assertEqual(error.exception.code, 2)
             self.assertIn("--for", errors.getvalue().splitlines()[-1])
+        with redirect_stderr(StringIO()) as errors, self.assertRaises(SystemExit):
+            cli.main(["audit", "my site/order form.html", "--for", "brief.yaml", "--recommended"])
+        self.assertIn("--recommended needs --start", errors.getvalue().splitlines()[-1])
 
     def test_json_says_where_the_brief_is_and_gives_no_advice(self):
         report = json.loads(self.first("--json"))
         self.assertEqual((report["brief"], report["written"], report["verdict"]), (str(self.folder / "brief.yaml"), True, "failed"))
         self.assertEqual(len(report["findings"]), len(self.findings))
-        self.assertFalse({"next", "names", "check"} & report.keys())
+        self.assertFalse({"next", "names", "check", "unloaded", "above"} & report.keys())
         self.assertIs(json.loads(self.first("--json"))["written"], False)
 
     def test_the_next_command_is_written_the_way_this_one_was_started(self):

@@ -394,7 +394,8 @@ def card_height(p):
 def proximity(p):
     ratio = need(p, "spacing.outer_gap", interval)[0] / need(p, "spacing.inner_pad", interval)[1]
     minimum = LIMITS["gap_ratio"]
-    return compare(ratio >= minimum, f"smallest outer gap / largest inner padding = {ratio:.3f}x (minimum {minimum:g}x)")
+    return compare(ratio >= minimum, f"smallest outer gap / largest inner padding = {ratio:.3f}x (minimum {minimum:g}x). "
+                   "This compares extremes across the whole profile, which is stricter than the rule’s check of each group.")
 
 
 def targets(p):
@@ -708,6 +709,10 @@ RULE_TOPICS = {
     "expression": "The design works. Now give it a character of its own.",
 }
 OBLIGATIONS = {"must": "Required", "should": "Recommended"}
+# The words that can follow the level of a rule in the directory.
+RULE_LABELS = ("Beside a rule, “House rule” means it’s our own, with no outside source, and “Derivation” that it follows from "
+               "stated assumptions. The rest says which designs it’s for: “Style: utility” means a dense working tool, "
+               "and “Feature: graph” a diagram of linked boxes.")
 # One small drawing per look, all from the same few shapes.
 LOOK_DRAWINGS = {
     "glass": '<circle class="mid" cx="17" cy="14" r="11"/><path class="mid" d="M30 40 46 18l12 22z"/>'
@@ -726,21 +731,19 @@ LOOK_DRAWINGS = {
 }
 NO_LOOK_AUDIT = ("Brutalist, editorial, skeuomorphic, maximalist, high-contrast, gradient-heavy and duotone designs have no audit "
                  "of their own: we found no reliable test for the claim, or no failure that general rules miss.")
-# Each product's failure: the step of its main journey that shows it, the words around
-# that drawing, and the task on its practice page.
+# Each product's failure: the step of its main journey that shows it, and the words beside and under
+# that drawing. The journey's title names the case here, in the reader and on its practice page.
 PRODUCT_CASES = {
-    "ehr": (0, "Two patients share one name.",
-            "You’re recording a call to Mira Bell. Check more than the name before you save the note.",
-            "The open chart belongs to a different Mira Bell.", "Find the right chart"),
-    "rail": (0, "The signal drops mid-\u2060booking.",  # keep the hyphenated word on one line
-             "You want seats 8A and 8B together. Keep the pair, check it again, then pay once.",
-             "Nothing was sent, so neither seat is held.", "Keep two seats together"),
-    "shop": (1, "The payment reply never arrives.",
-             "Two mugs cost $48. Find out whether you paid without paying twice.",
-             "Nobody can say yet whether the $48 was charged.", "Pay once for two mugs"),
-    "studio": (1, "One of two exports fails.",
-               "The full mix stops when its reverb won’t load. Finish it without redoing the dry vocal.",
-               "The full mix was never written. The dry vocal is safe.", "Finish both Nightfall exports"),
+    "ehr": (0, "Two patients share one name. You’re recording a call to one of them, "
+               "so check more than the name before you save the note.",
+            "The open chart belongs to a different Mira Bell."),
+    "rail": (0, "The signal drops while you book seats 8A and 8B. Keep the pair, check it again, then pay once.",
+             "Nothing was sent, so neither seat is held."),
+    "shop": (1, "You pay $48, but no reply arrives. Find out whether it went through without paying twice.",
+             "Nobody can say yet whether the $48 was charged."),
+    "studio": (1, "One of two exports fails: the full mix stops when its reverb won’t load. "
+                  "Finish it without redoing the dry vocal.",
+               "The full mix was never written. The dry vocal is safe. “Hall send” is the level going to the reverb."),
 }
 SCREEN_TOPICS = {
     "economy": ("Visual economy", ("space-common-region", "shape-single-divider")),
@@ -783,6 +786,54 @@ def _reserve_anchor(anchors, anchor, *, heading=False):
         _reserve_anchor(anchors, f"{anchor}-title")
 
 
+# Scripts that a screen reader reads wrongly with an English voice, and the letters that only Vietnamese uses.
+_FOREIGN = re.compile(r"[\u0370-\u1cff\u3040-\ud7ff\uf900-\ufaff\ufe70-\ufeff]+|(\w*[\u1ea0-\u1ef9]\w*)")
+
+
+# The space between a number and the unit after it.
+_UNIT_SPACE = re.compile(r"(?<=\d) (?=(?:CSS )?(?:px|ms|s|em|cm|m|km|mg|kg|mL|dB|LUFS|Hz|kHz|MB|am|pm)\b)|(?<=\d CSS) (?=px\b)")
+
+
+def _unsplit(text):
+    """Escape a sentence. Keep a code such as D-1042 or JP-KYO-0742 on one line, and a number with its unit."""
+    return re.sub(r"\b(?:[A-Z]{1,3}-)+\d+\b", r'<span class="code">\g<0></span>', escape(_UNIT_SPACE.sub("\u00a0", text)))
+
+
+def _prose(record, key):
+    """One of an example's sentences, with its foreign words marked with the language of the drawing."""
+    language = re.search(r'lang="(?!en)([\w-]+)"', str(record))
+
+    def mark(match):
+        if not language:
+            raise ValueError(f"{key}: no drawing names the language of {match[0]}")
+        return f'<span lang="{"vi" if match[1] else language[1]}">{match[0]}</span>'
+
+    return _FOREIGN.sub(mark, _unsplit(record[key]))
+
+
+def _compact(markup):
+    """Leave the indentation of a drawing in its source. A line break still separates words."""
+    return re.sub(r"\n\s+", "\n", markup)
+
+
+# The reader is one file, and all of it must arrive before its search works. It may have 4 MiB, less 50 KB to spare.
+_READER_LIMIT = 4 * 1024 * 1024 - 50_000
+
+
+def _light(content, limit=_READER_LIMIT):
+    size = len(content.encode())
+    if size > limit:
+        raise ValueError(f"examples.html has {size:,} bytes, {size - limit:,} more than it may have ({limit:,}). "
+                         "Shorten what the page repeats, or move a part of it to a page of its own.")
+    return content
+
+
+def _filled(content, where):
+    if found := re.search(r"\{\w+\}", content):
+        raise ValueError(f"{where}: unfilled placeholder {found[0]}")
+    return content
+
+
 class _Sample(HTMLParser):
     """Check the structure of one trusted illustration, not a sanitizer."""
     void = ("br", "hr", "wbr", "col")
@@ -791,6 +842,7 @@ class _Sample(HTMLParser):
         super().__init__()
         self.anchors = anchors
         self.stack = []
+        self.languages = []
         self.content = False
         self.feed(markup)
         self.close()
@@ -820,6 +872,7 @@ class _Sample(HTMLParser):
             self.content = True
         if tag not in self.void:
             self.stack.append(tag)
+            self.languages.append(attributes.get("lang") or (self.languages[-1] if self.languages else None))
         return attributes
 
     def handle_startendtag(self, tag, attrs):
@@ -832,6 +885,7 @@ class _Sample(HTMLParser):
             return
         if not self.stack or self.stack.pop() != tag:
             raise ValueError(f"unexpected </{tag}>")
+        self.languages.pop()
         if not self.stack and not self.content:
             raise ValueError("empty illustration")
 
@@ -839,6 +893,8 @@ class _Sample(HTMLParser):
         if data.strip():
             if not self.stack:
                 raise ValueError("text outside the sample")
+            if (found := _FOREIGN.search(data)) and not self.languages[-1]:
+                raise ValueError(f"foreign text without lang: {found[0]}")
             self.content = True
 
 
@@ -1085,8 +1141,8 @@ def _continuation(anchor):
 
 def _example_pair(record, do, avoid):
     return f"""<div class="pair">
-<figure class="do"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#yes"/></svg>Do</span>{do}</div><figcaption class="site-note">{escape(record["why"])}</figcaption></figure>
-<figure class="avoid"><div class="scene"><span class="verdict"><svg aria-hidden="true"><use href="#no"/></svg>Avoid</span>{avoid}</div><figcaption class="site-note">{escape(record["risk"])}</figcaption></figure>
+<figure class="do"><div class="scene"><span class="verdict">Do</span>{_compact(do)}</div><figcaption class="site-note">{_prose(record, "why")}</figcaption></figure>
+<figure class="avoid"><div class="scene"><span class="verdict">Avoid</span>{_compact(avoid)}</div><figcaption class="site-note">{_prose(record, "risk")}</figcaption></figure>
 </div>"""
 
 
@@ -1101,12 +1157,13 @@ def _screen(record, domain, topic, section):
     except (ValueError, AssertionError) as exc:
         raise ValueError(f"{topic} sample: {exc}") from exc
     anchor, related = section(domain, f"screen-{topic}", record["title"], "Whole screens")
-    return anchor, f"""<section class="screen" id="{anchor}" data-domain="{domain}" data-screen="{escape(topic)}" data-kicker="Whole screens" data-products="{" ".join(EXAMPLE_DOMAINS)}" aria-labelledby="{anchor}-title">
-<span class="kicker site-kicker">Screens · <span class="product">{escape(EXAMPLE_DOMAINS[domain])}</span> · <span class="topic">{escape(label)}</span></span>
+    place = f"{list(SCREEN_TOPICS).index(topic) + 1} of {len(SCREEN_TOPICS)}"
+    return anchor, f"""<section class="screen" id="{anchor}" data-domain="{domain}" data-screen="{escape(topic)}" data-kicker="Whole screens" data-products="{" ".join(EXAMPLE_DOMAINS)}" data-place="{place}" aria-labelledby="{anchor}-title">
+<span class="kicker site-kicker">Whole screens · <span class="product">{escape(EXAMPLE_DOMAINS[domain])}</span> · <span class="topic">{escape(label)}</span></span>
 <h2 id="{anchor}-title" tabindex="-1">{escape(record["title"])}</h2>
-<p class="site-lead">{escape(record["lead"])}</p>
+<p class="site-lead">{_prose(record, "lead")}</p>
 {_example_pair(record, sample, sample)}
-<p class="screen-check"><strong>How to test:</strong> {escape(record["check"])}</p>
+<p class="screen-check"><strong>How to test:</strong> {_prose(record, "check")}</p>
 <details class="screen-source site-note">
 <summary>Related rules and principles</summary>
 {related(rule_ids)}
@@ -1114,7 +1171,7 @@ def _screen(record, domain, topic, section):
 </section>"""
 
 
-def _journey(record, stem, challenge, products, live, section):
+def _journey(record, stem, challenge, products, place, live, section):
     domain, separator, kind = stem.partition("-")
     if domain not in EXAMPLE_DOMAINS:
         raise ValueError(f"unknown journey domain: {domain}")
@@ -1143,10 +1200,11 @@ def _journey(record, stem, challenge, products, live, section):
             except (ValueError, AssertionError) as exc:
                 raise ValueError(f"{where} sample: {exc}") from exc
             title = escape(card["title"])
+            heading = "h3" if group == "steps" else "h4"  # The options have a heading of their own.
             figures.append(f"""<figure>
-<h4><span>{label}</span> {title}</h4>
-{card["sample"]}
-<figcaption class="site-note">{escape(card["why"])}
+<{heading}><span>{label}</span> {title}</{heading}>
+{_compact(card["sample"])}
+<figcaption class="site-note"><span>{_prose(card, "why")}</span>
 <details class="journey-source">
 <summary aria-label="Related rule and principles: {label} {title}">Related rule and principles</summary>
 {related((rid,))}
@@ -1160,20 +1218,20 @@ def _journey(record, stem, challenge, products, live, section):
 
     anchor, related = section(domain, f"journey{separator}{kind}", record["title"], "Journeys")
     title = escape(record["title"])
-    return domain, anchor, f"""<section class="journey" id="{anchor}" data-domain="{domain}" data-kicker="Journeys" data-products="{" ".join(products)}" aria-labelledby="{anchor}-title">
+    return domain, anchor, f"""<section class="journey" id="{anchor}" data-domain="{domain}" data-kicker="Journeys" data-products="{" ".join(products)}" data-place="{place}" aria-labelledby="{anchor}-title">
 <span class="kicker site-kicker">Journeys · <span class="product">{escape(EXAMPLE_DOMAINS[domain])}</span> · <span class="topic">{escape(challenge)}</span></span>
 <h2 id="{anchor}-title" tabindex="-1">{title}</h2>
-<p class="site-lead">{escape(record["lead"])}</p>
+<p class="site-lead">{_prose(record, "lead")}</p>
 <div class="journey-steps">
 {render_cards("steps", ("01", "02", "03"))}
 </div>
-<p class="journey-risk"><strong>What can break:</strong> {escape(record["risk"])}</p>
+<p class="journey-risk"><strong>What can break:</strong> {_prose(record, "risk")}</p>
 <h3>Optional tactics: {escape(record["question"])}</h3>
 <div class="journey-options">
 {render_cards("options", ("A", "B"))}
 </div>
-<p class="journey-choice"><strong>Starting choice:</strong> {escape(record["choice"])}</p>
-<p class="journey-check"><strong>How to test:</strong> {escape(record["check"])}</p>{_continuation(anchor)}
+<p class="journey-choice"><strong>Starting choice:</strong> {_prose(record, "choice")}</p>
+<p class="journey-check"><strong>How to test:</strong> {_prose(record, "check")}</p>{_continuation(anchor)}
 </section>"""
 
 
@@ -1205,9 +1263,8 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
                 rule, entry = live[rid], descriptions[rid]
                 target = domain if rid in examples[domain] else fallbacks[rid]
                 fallback = "" if target == domain else f" · {escape(EXAMPLE_DOMAINS[target])} example"
-                items.append(f'<a class="journey-rule" href="#{_example_anchor(target, rid)}">'
-                             f'{escape(entry["level"])} · {escape(entry["applicability"])} · {escape(rid)}{fallback}</a>\n'
-                             f'<span class="source-kind site-kicker">{escape(entry["basis"])}</span>')
+                items.append(f'<p><a class="journey-rule" href="#{_example_anchor(target, rid)}">{escape(rule["title"])}</a> '
+                             f'{escape(_scoped_level(entry))}{fallback}</p>')
                 # A journey can use the same rule in a step and an optional tactic.
                 applications[target, rid][group][anchor] = (domain, title)
                 for pid in rule["principles"]:
@@ -1248,10 +1305,11 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
 
     _check_guide_files(directory / "journeys", chain.from_iterable(JOURNEY_CHALLENGES.values()))
     journeys, titles = [], set()
-    products = defaultdict(list)
+    products, own = defaultdict(list), defaultdict(list)
     for stem in chain.from_iterable(JOURNEY_CHALLENGES.values()):
         domain, _, kind = stem.partition("-")
         products[kind].append(domain)
+        own[domain].append(stem)
     for challenge, stems in JOURNEY_CHALLENGES.items():
         if not stems:
             raise ValueError(f"{challenge}: missing journeys")
@@ -1259,7 +1317,9 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
             path = directory / "journeys" / f"{stem}.yaml"
             try:
                 record = load(path)
-                domain, anchor, story = _journey(record, stem, challenge, products[stem.partition("-")[2]], live, section)
+                domain, _, kind = stem.partition("-")
+                place = f"{own[domain].index(stem) + 1} of {len(own[domain])}"
+                domain, anchor, story = _journey(record, stem, challenge, products[kind], place, live, section)
                 title = " ".join(record["title"].casefold().split())
                 if title in titles:
                     raise ValueError(f"duplicate journey title: {title}")
@@ -1308,7 +1368,7 @@ def _example_source(ref, source):
     if "scope" in source:
         parts.append(f'<p><strong>Limits:</strong> {escape(source["scope"])}</p>')
     parts.append(f'<p><strong>Source:</strong> <span class="citation">{cite}</span></p>')
-    return _reference("evidence", ref, EVIDENCE_KINDS[source["kind"]], ref, parts)
+    return _reference("evidence", ref, EVIDENCE_KINDS[source["kind"]], _source_name(source), parts)
 
 
 def _example_references(checks, principles, evidence):
@@ -1389,13 +1449,15 @@ def _model_theorems(entry, dependencies, source):
 
 def _model_html(entry, proof_lines, dependencies):
     def source(name):
-        return f"{_reference_link('lean', name, name)} (DesignVerify.lean:{proof_lines[name]})"
+        return (f"{_reference_link('lean', name, name)} "
+                f'<span class="site-note">DesignVerify.lean:{proof_lines[name]}</span>')
 
-    parts = [f"<p><strong>{label}:</strong> {escape(value)}</p>" for label, value in _model_fields(entry)]
-    parts.append(f"<p><strong>{_theorem_heading(dependencies)}</strong></p>")
-    for conclusion, support in _model_theorems(entry, dependencies, source):
-        if support:
-            support = f' <span class="support">{support}</span>'
+    parts = [f"<p><strong>{label}:</strong> {_unsplit(value)}</p>" for label, value in _model_fields(entry)]
+    heading = ("Lean, a program that checks proofs, didn’t run in this build." if dependencies is None else
+               "Proved in Lean, a program that checks proofs:")
+    parts.append(f"<p><strong>{heading}</strong></p>")
+    for name, (conclusion, support) in zip(entry["proofs"], _model_theorems(entry, dependencies, source)):
+        support = f' <span class="support">{support}</span>' if dependencies and dependencies[name] else ""
         parts.append(f'<p class="theorem">{conclusion}{support}</p>')
     parts.append(f"<p>{_MODEL_LIMIT}</p>")
     return "\n".join(parts)
@@ -1413,27 +1475,83 @@ def _scoped_level(entry):
     return _level(entry) + (f" · {scope}" if scope != "Universal" else "")
 
 
-def _example_basis(rule, entry, checks, principles, proof_lines, dependencies):
+# What the words that name a rule's basis mean. rulebook.local_note explains the other two.
+_BASIS_MEANINGS = {
+    "Study": "observations from research",
+    "Derivation": "follows from stated assumptions",
+    "Standard": "a specification or law",
+    "Heuristic": "practical guidance",
+    "Unverified": "a citation nobody has confirmed yet, so it doesn’t count",
+}
+# Names and abbreviations in a rule or its test that a reader can't be expected to know.
+_TERMS = {
+    "size_px": "the text’s font size in CSS px",
+    "size_sans": "the font size of the ordinary text",
+    "size_mono": "the font size of the fixed-width text",
+    "degrees_per_css_px": "how much of the field of view one CSS px covers at the viewing distance, in degrees",
+    "x_height": "the height of a lowercase x divided by the font size",
+    "x_height_sans": "the height of a lowercase x in the ordinary typeface, divided by its font size",
+    "x_height_mono": "the same for the fixed-width typeface",
+    "cap_height": "the height of a capital letter divided by the font size",
+    "stem_ratio": "the width of a letter’s main stroke divided by the font size",
+    "dpr": "device pixel ratio, the number of screen pixels along one CSS px",
+    "nodes_active": "the boxes being moved or selected",
+    "profile": "the list of a product’s own sizes, colours and timings, here our desktop example",
+    "refresh_hz": "how many times a second the screen redraws",
+    "ASCII": "the basic keyboard characters, without accents or curly quotes",
+    "CAPTCHA": "a puzzle meant to tell people from software",
+    "CIELAB": "a colour model in which equal distances look about equally different",
+    "OKLab": "a colour model in which equal distances look about equally different",
+    "OKLCH": "a colour model that gives lightness, strength and hue",
+    "CSS px": "the unit web pages are measured in, whatever the screen’s density",
+    "DOM": "the browser’s list of a page’s elements",
+    "GDPR": "the EU’s data protection law",
+    "IME": "input method editor, for typing scripts with more characters than keys",
+    "LTR": "left to right",
+    "RTL": "right to left",
+    "UI": "user interface",
+    "W3C WAI": "the web standards body’s accessibility group",
+    "WCAG": "the Web Content Accessibility Guidelines",
+}
+
+
+def _example_terms(prose):
+    """Say what the unusual words in this rule and its test mean, beside them."""
+    found = [f"<strong>{term}</strong>: {meaning}" for term, meaning in _TERMS.items()
+             if re.search(rf"(?<!\w){term}s?(?!\w)", prose)]
+    return f'\n<p class="terms site-note">{"; ".join(found)}.</p>' if found else ""
+
+
+def _example_basis(rule, entry, checks, principles, proof_lines, dependencies, applications):
+    """The rule itself, its test, its sources and where to see it applied. The page holds this once for each rule."""
     rid, check = escape(entry["id"]), rule["check"]
     method = checks[check]["name"]
-    verification = _reference_link("check", check, method) + escape(entry["verification"].removeprefix(method))
+    test = render(entry["verification"])
+    verification = _reference_link("check", check, method) + _unsplit(test.removeprefix(method))
+    words = f"{entry['requirement']} {test}"
+    # The details, or captions that quote the profile's numbers, can be the only place that mentions it.
+    if "params" in rule or "profile" in f"{entry['remedy']} {entry.get('model')}":
+        words += " profile"
     questions = ", ".join(_reference_link("principle", pid, principles[pid]["name"]) for pid in rule["principles"])
-    parts = [f"""<p class="basis-meta site-kicker">{escape(_level(entry))} · {escape(entry["applicability"])}</p>
-<p class="rule-statement">{escape(entry["requirement"])}</p>
-<p class="rule-goal"><strong>Goal:</strong> {escape(entry["rationale"])}</p>
+    parts = [f"""<div class="rule-details" id="basis-{rid}">
+<p class="rule-statement">{_unsplit(entry["requirement"])}</p>
+<p class="rule-goal"><strong>Goal:</strong> {_unsplit(entry["rationale"])}</p>
+<p class="verification"><strong>How to test:</strong> {verification}</p>{_example_terms(words)}
 <details class="basis">
-<summary>Test and sources</summary>
-<p class="verification">{verification}</p>
-<p><strong>One way to fix it:</strong> {escape(entry["remedy"])}</p>
+<summary>Fix, reasons and sources</summary>
+<p><strong>One way to fix it:</strong> {_unsplit(entry["remedy"])}</p>
 <p class="rule-principles"><strong>Principles:</strong> {questions}</p>
 <p><button class="rule" type="button" data-rule="{rid}">{rid}</button> <span class="source-kind site-kicker">{escape(entry["basis"])}</span></p>"""]
+    notes = [f"{kind}: {_BASIS_MEANINGS[kind]}." for kind in entry["basis"].split(" + ") if kind in _BASIS_MEANINGS]
     if note := local_note(rule):
-        parts.append(f"<p>{escape(note)}</p>")
+        notes.append(note)
+    if notes:
+        parts.append(f"<p>{escape(' '.join(notes))}</p>")
     if entry["evidence"]:
         parts.append(_example_citations(entry["evidence"], "Rule sources"))
     if "model" in entry:
         parts.append(f'<div class="model">\n{_model_html(entry, proof_lines, dependencies)}\n</div>')
-    parts.append("</details>")
+    parts.append(f"</details>{applications}\n</div>")
     return "\n".join(parts)
 
 
@@ -1468,30 +1586,64 @@ def _variant_nav(cases, index):
     return "".join(links) + "</nav>\n"
 
 
-def _applications(domain, rid, examples, related):
-    def caption(product, title):
-        return f'{escape(EXAMPLE_DOMAINS[product])} · {escape(title)}'
+def _applications(rid, examples, applications):
+    """Every place that shows the rule. The reader leaves out what its tabs already offer or another product uses."""
+    def link(kind, target, anchor, product, title):
+        return f'<a data-{kind}="{target}" href="#{anchor}">{escape(EXAMPLE_DOMAINS[product])} · {escape(title)}</a>'
+
+    def block(name, group, links):
+        return f'<div class="{name}"><h3>{group}</h3>\n' + "\n".join(links) + "\n</div>"
 
     parts = []
-    for product, records in examples.items():
-        if product != domain and rid in records:
-            for case in _cases(records[rid]):
-                anchor = _example_anchor(product, rid, case.get("key"))
-                parts.append(f'<a data-domain="{product}" href="#{anchor}">{caption(product, case["title"])}</a>')
-    if parts:
-        parts.insert(0, '<div class="other-products"><h3>Examples for this rule</h3>')
-        parts.append("</div>")
-    for group, entries in related.items():
-        parts.append(f"<h3>{group}</h3>")
-        for anchor, (product, title) in sorted(entries.items(), key=lambda item: item[1][0] != domain):
-            parts.append(f'<a href="#{anchor}">{caption(product, title)}</a>')
+    cases = [link("domain", product, _example_anchor(product, rid, case.get("key")), product, case["title"])
+             for product, records in examples.items() if rid in records for case in _cases(records[rid])]
+    if len(cases) > 1:
+        parts.append(block("other-products", "Examples for this rule", cases))
+    groups = defaultdict(list)
+    for target in examples:
+        for group, entries in applications.get((target, rid), {}).items():
+            groups[group].extend(link("for", target, anchor, *entry) for anchor, entry in entries.items())
+    parts.extend(block("wider", group, links) for group, links in groups.items())
     if not parts:
         return ""
     return ('\n<nav class="applications" aria-label="See this rule in context">\n'
             + "\n".join(parts) + "\n</nav>")
 
 
-def _directory_page(current, content, *, styles=("site.css", "directories.css"), script=""):
+# Both pages lead into the reader and back.
+_DIRECTORY_SCRIPT = """
+<script src="../examples/demos.js" defer></script>
+<script>
+// A reload, or Back without the browser's page cache, starts afresh. This entry in the history remembers
+// what was open and what was pressed last. The browser restores the scroll position.
+const lists = [...document.querySelectorAll('details')];
+const stops = [...document.querySelectorAll('a, summary')];
+function keep(at = history.state?.at) {
+  history.replaceState({ open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
+}
+function resume() {
+  if (!history.state) return;
+  const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
+  place?.focus({ preventScroll: true });
+}
+if (history.state) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
+resume();
+addEventListener('popstate', resume);
+addEventListener('hashchange', () => keep());
+document.addEventListener('toggle', () => keep(), true);
+document.addEventListener('click', event => {
+  const stop = event.target.closest('a, summary');
+  if (stop) return keep(stops.indexOf(stop));
+  // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
+  // The link beside it does the same for a keyboard or a screen reader.
+  const drawing = event.target.closest('.case :is(.sample, .field-map)');
+  if (drawing && getSelection().isCollapsed)
+    drawing.closest('.case').querySelector('.site-action').dispatchEvent(new MouseEvent('click', event));
+});
+</script>"""
+
+
+def _directory_page(current, content, *, styles=("site.css", "directories.css")):
     links = []
     for label, href in (("Audit", "../audit.html"), ("Rules", "rules.html"), ("Cases", "cases.html")):
         active = ' aria-current="page"' if label == current else ""
@@ -1504,22 +1656,26 @@ def _directory_page(current, content, *, styles=("site.css", "directories.css"),
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{current} · DesignVerify</title>
+<link rel="icon" href="../icon.svg">
 {sheets}
+<script async src="../fonts/roboto.js"></script>
 </head>
 <body class="site">
 <a class="site-skip" href="#main">Skip to content</a>
 <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">DesignVerify</a><nav class="site-links" aria-label="Main">{" ".join(links)}</nav></div></header>
 <main id="main" tabindex="-1">
 {content}
-</main>{script}
+</main>{_DIRECTORY_SCRIPT}
 </body>
 </html>
 """
 
 
-def _directory_row(href, title, meta, anchor=""):
-    """The link target and anchor are already escaped."""
+def _directory_row(href, title, meta, anchor="", symptom=""):
+    """The link target, anchor and symptom are already escaped."""
     identity = f' id="{anchor}" tabindex="-1"' if anchor else ""
+    if symptom:
+        identity += f' data-symptom="{symptom}"'
     return (f'<li{identity}><a href="{href}">{escape(title)}</a> '
             f'<span class="row-meta site-note">{escape(meta)}</span></li>')
 
@@ -1567,18 +1723,6 @@ def _looks_directory(looks, rules, entries, primaries):
 </section>"""
 
 
-# Back reopens a page from disk with every symptom closed, so its address names the rule that was followed.
-_RETURN_TO_RULE = """
-<script>
-const opened = document.getElementById(location.hash.slice(1))?.closest('details');
-if (opened) opened.open = true;
-addEventListener('click', ({ target }) => {
-  const row = target.closest('a') && target.closest('.goal li, .look > div');
-  if (row) history.replaceState(null, '', '#' + row.id);
-});
-</script>"""
-
-
 def _rules_directory(decisions, rules, entries, primaries, looks=()):
     """Lead from a symptom, or from the look a design claims, to each rule's first example."""
     from decisions import PRIORITIES
@@ -1600,7 +1744,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=()):
 <ul class="site-rows" id="goal-{escape(goal["id"])}" tabindex="-1" aria-label="{symptom}">""")
             for rid in goal["rules"]:
                 sections.append(_directory_row(f"examples.html#{primaries[rid]}", rules[rid]["title"],
-                                               _scoped_level(entries[rid]), f"rule-{escape(rid)}"))
+                                               _scoped_level(entries[rid]), f"rule-{escape(rid)}", symptom))
             sections.append("</ul>\n</details>")
         sections.append("</div>\n</section>")
     claims = ""
@@ -1614,11 +1758,12 @@ def _rules_directory(decisions, rules, entries, primaries, looks=()):
 </ul></div>"""
     return _directory_page("Rules", f"""<header class="intro">
 <h1>What’s going wrong?</h1>
-<div><p class="site-lead">Open a symptom, pick a rule and see it broken and fixed.</p>{claims}
-<a href="examples.html?find=rules">Search all rules</a></div>
+<div><p class="site-lead">Open a symptom, pick a rule and see it broken and fixed.</p>
+<a href="examples.html?find=rules">Search all rules</a>{claims}
+<p class="site-note">{RULE_LABELS}</p></div>
 </header>
 {chr(10).join(sections)}
-<footer><a href="../audit.html">Audit a design</a></footer>""", script=_RETURN_TO_RULE)
+<footer><a href="../audit.html">Audit a design</a></footer>""")
 
 
 def _shared_symbols(template, markup):
@@ -1649,23 +1794,27 @@ def _cases_directory(screens, journeys, template):
     """Open each product on the screen where its main journey fails, then list the rest."""
     sections = []
     for domain, product in EXAMPLE_DOMAINS.items():
-        step, headline, summary, caption, task = PRODUCT_CASES[domain]
+        step, summary, caption = PRODUCT_CASES[domain]
         main, key = _example_anchor(domain, "journey"), f"case-{domain}"
         rows = []
         for anchor, record, challenge in journeys[domain]:
             if anchor != main:
                 rows.append(_directory_row(f"examples.html#{anchor}", record["title"], challenge, anchor))
                 continue
+            name = record["title"]
             picture = f"""<figure class="site-panel" id="{main}" tabindex="-1">
 {record["steps"][step]["sample"]}
-<figcaption><strong>{escape(caption)}</strong> <a href="examples.html#{main}" aria-label="Follow all {len(record["steps"])} steps: {escape(task)}">Follow all {len(record["steps"])} steps</a></figcaption>
+<figcaption><strong>{escape(caption)}</strong> <a href="examples.html#{main}">All {len(record["steps"])} steps: {escape(name)}</a></figcaption>
 </figure>"""
-        rows.append(_directory_row(f"examples.html#{screens[domain][0]}", f"Compare {len(screens[domain])} {product} screens",
-                                   "The same facts, laid out well and badly"))
-        action = (f'<a class="site-action" href="../examples/{domain}.html" '
-                  f'aria-label="Practise the recovery: {escape(task)}">Practise the recovery</a>')
+        first = screens[domain][0]
+        topic, _ = SCREEN_TOPICS[first.partition("screen-")[2]]
+        rows.append(_directory_row(f"examples.html#{first}", f"Browse {len(screens[domain])} {product} screens",
+                                   f"One at a time, starting with {topic}"))
+        action = f'<a class="site-action" href="../examples/{domain}.html">Practise: {escape(name)}</a>'
+        # The page says EHR here first.
+        label = product.replace("EHR", "EHR (electronic health record)")
         sections.append(f"""<section class="case" id="{key}" data-domain="{domain}" tabindex="-1" aria-labelledby="title-{key}">
-{_case_band(product, key, headline, picture, summary, action)}
+{_case_band(label, key, name, picture, summary, action)}
 <h3>More from {escape(product)}</h3>
 <ul class="more site-rows">
 {chr(10).join(rows)}
@@ -1681,12 +1830,12 @@ def _cases_directory(screens, journeys, template):
 </figure>"""
     band = _case_band("Field mapping", "case-mapping", "Which way does the money flow?", picture,
                       "Nothing on the lines says. Connect the fields yourself in the corrected version.",
-                      '<a class="site-action" href="../examples/trial-x.html#practice">Try the corrected version</a>')
+                      '<a class="site-action" href="../examples/trial-x.html#practice">Practise: Connect the right amount</a>')
     drawings = "\n".join(sections)
     return _directory_page("Cases", f"""{_shared_symbols(template, drawings)}
 <header class="intro">
 <h1>Cases</h1>
-<p class="site-lead">Follow a failure in one product, then practise the recovery.</p>
+<p class="site-lead">Follow one of five failures, then practise the recovery.</p>
 </header>
 {drawings}
 <section class="case" id="case-mapping" tabindex="-1" aria-labelledby="title-case-mapping">
@@ -1726,7 +1875,8 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
     anchors = set()
     for anchor in re.findall(r'\sid="([^"]+)"', template):
         _reserve_anchor(anchors, anchor)
-    for kind, records in (("check", checks), ("principle", principles), ("evidence", evidence), ("lean", proof_lines)):
+    for kind, records in (("check", checks), ("principle", principles), ("evidence", evidence), ("lean", proof_lines),
+                          ("basis", live)):
         for key in records:
             _reserve_anchor(anchors, f"{kind}-{escape(key)}")
     examples, highlights = _example_sets(directory, live, elements, anchors)
@@ -1773,7 +1923,8 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
     rows, disclosures, primaries, initial = [], {}, {}, None
     for key in order(openers):
         rule, entry = live[key], descriptions[key]
-        disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines, dependencies)
+        disclosures[key] = _example_basis(rule, entry, checks, principles, proof_lines, dependencies,
+                                          _applications(key, examples, applications))
         domain = next(product for product, records in examples.items() if key in records)
         anchor = primaries[key] = _example_anchor(domain, key)
         initial = initial or anchor
@@ -1782,7 +1933,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         scope = escape(entry["applicability"])
         rows.append(f'<li data-element="{group}" data-goal="{escape(ownership[key]["id"])}">'
                     f'<p>{escape(rule["title"])}</p><code>{escape(key)}</code>'
-                    f'<span class="obligation site-note"><strong>{escape(entry["level"])}</strong> · {scope}</span>'
+                    f'<span class="obligation site-note"><strong>{OBLIGATIONS[entry["level"]]}</strong> · {scope}</span>'
                     f'<span class="source-kind site-kicker">{escape(entry["basis"])}</span>'
                     f'<a href="#{anchor}">View example<span>{title}</span></a></li>')
 
@@ -1791,6 +1942,10 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
     for domain, product in EXAMPLE_DOMAINS.items():
         records = examples[domain]
         first = None
+        # Previous and Next follow the index, so an example's place is its place there.
+        reading = [case_id for key in order(openers) if key in records for case_id in
+                   (_example_anchor(domain, key, case.get("key")) for case in _cases(records[key]))]
+        places = {anchor: f"Example {n} of {len(reading)}" for n, anchor in enumerate(reading, 1)}
         for key in order(highlights[domain]):
             if key not in records:
                 continue
@@ -1806,19 +1961,20 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             if kicker in OBLIGATIONS.values():
                 kicker += " rule"
             products = " ".join(other for other, data in examples.items() if key in data)
-            related = _applications(domain, key, examples, applications.get((domain, key), {}))
+            basis_link = f'<a class="basis-link" href="#basis-{rid}">The rule, its test and its sources</a>'
             for i, (anchor, example) in enumerate(cases):
                 variant = f' data-variant="{example["key"]}"' if i else ""
                 marker = " data-first" if anchor == initial else ""
-                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" aria-labelledby="{anchor}-title"{marker}>
+                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
 {origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}" aria-label="Rules by symptom: {rid}">{rid}</a> <span class="kicker site-kicker">Examples · <span class="product">{escape(product)}</span> · <span class="topic">{chapter}</span></span>
 {_variant_nav(cases, i)}<h2 id="{anchor}-title" tabindex="-1">{escape(example["title"])}</h2>
 <p class="rule-title">{escape(live[key]["title"])}</p>
-<p class="site-lead">{escape(example["lead"])}</p>
-{_example_pair(example, example["do"], example["avoid"])}
+<p class="site-lead">{_prose(example, "lead")}</p>
+{_example_pair(example, example["do"], example["avoid"])}{_continuation(anchor)}
 <div class="references">
-{disclosures[key]}
-</div>{_continuation(anchor)}{related}
+<p class="basis-meta site-kicker">{escape(_level(descriptions[key]))} · {escape(descriptions[key]["applicability"])}</p>
+{disclosures[key] if anchor == primaries[key] else basis_link}
+</div>
 </section>""")
         prefix, _, name = escape(product).rpartition(" ")
         label = f"<span>{prefix} </span>{name}" if prefix else name
@@ -1826,7 +1982,10 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         _reserve_anchor(anchors, f"tab-{domain}")
         domains.append(f'<a id="tab-{domain}" data-domain="{domain}" href="#{start}">{label}</a>')
 
-    references = chain(_example_references(checks, principles, evidence), (lean,))
+    references = [*_example_references(checks, principles, evidence)]
+    for where, parts in (("lessons", lessons), ("screens", [screens]), ("journeys", [journeys]), ("references", references)):
+        _filled("\n".join(parts), f"examples.html {where}")
+    references.append(lean)
     return {
         "rules.html": _rules_directory(decisions, live, descriptions, primaries, looks),
         "examples.html": view_examples(template, motion_css, first_screen, domains, goals, rows,
@@ -1853,7 +2012,7 @@ def _rule_entry(rule, decision, principles, evidence, checks, proof_lines, depen
         yield f"- **Applicability:** {entry['applicability']}"
     if entry["verification"]:
         label = _link("rules", "check", rule["check"], "Verification") if "check" in rule else "Verification"
-        yield f"- **{label}:** {escape(entry['verification'], quote=False)}"
+        yield f"- **{label}:** {escape(render(entry['verification']), quote=False)}"
     citations = sources(rule, evidence)
     yield f"- **Evidence:** {entry['basis']}" + (f" · {citations}" if citations else "")
     if entry["remedy"]:
@@ -2093,6 +2252,14 @@ def main():
         "evidence.md": evidence_md,
         "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
     })
+    try:
+        for name, content in views.items():
+            if name != "examples.html":  # Its script has braces. view_directories checks what goes into it.
+                _filled(content, name)
+        _light(views["examples.html"])
+    except ValueError as exc:
+        print(f"Input error: {exc}", file=sys.stderr)
+        return 1
     VIEWS.mkdir(exist_ok=True)
     for name, content in views.items():
         (VIEWS / name).write_text(content, encoding="utf-8", newline="\n")

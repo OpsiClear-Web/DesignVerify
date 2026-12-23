@@ -1,9 +1,9 @@
 - id: state-component-states
   title: "Keep a room conflict on the draft"
-  lead: "Try extending Room 2’s booking to 17:00. The next booking starts at 16:30. Which hours are still on the calendar?"
+  lead: "Try extending Room 7’s booking to 17:00. The next booking starts at 16:30. Which hours are still on the calendar?"
   do: |-
     <div class="sample ui">
-      <b>Room 2 · 16 June</b>
+      <b>Room 7 · 16 June</b>
       <div class="ui-panel ui-stack">
         <div class="ui-row"><b>09:00–16:00</b><span class="ui-tag">Saved</span></div>
         <span>Next booking · 16:30</span>
@@ -18,7 +18,7 @@
   why: "The error sits with the focused end time. The saved booking still ends at 16:00."
   avoid: |-
     <div class="sample ui">
-      <b>Room 2 · 16 June</b>
+      <b>Room 7 · 16 June</b>
       <div class="ui-panel ui-stack">
         <div class="ui-row"><b>09:00–16:00</b><b class="ui-bad">Conflict</b></div>
         <span>Next booking · 16:30</span>
@@ -119,7 +119,7 @@
   lead: "Press Acknowledge on a room closure alert, then slide off and release to reread it before signing off."
   do: |-
     <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Facilities alert</span><b>Room 4 closed · 18 June</b></div>
+      <div class="ui-stack"><span class="ui-label">Facilities alert</span><b>Room 6 closed · 18 June</b></div>
       <svg width="196" height="62" viewBox="0 0 196 62" role="img" aria-label="Press inside Acknowledge, move right and release outside the button.">
         <rect x="2" y="4" width="132" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
         <text x="68" y="28" font-size="16" text-anchor="middle" fill="currentColor">Acknowledge</text>
@@ -136,7 +136,7 @@
   why: "Only a release on the button would acknowledge the closure. Sliding off leaves the alert pending."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Facilities alert</span><b>Room 4 closed · 18 June</b></div>
+      <div class="ui-stack"><span class="ui-label">Facilities alert</span><b>Room 6 closed · 18 June</b></div>
       <svg width="196" height="62" viewBox="0 0 196 62" role="img" aria-label="The press inside Acknowledge is logged before the pointer moves right and releases outside.">
         <rect x="2" y="4" width="132" height="54" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
         <text x="68" y="28" font-size="16" text-anchor="middle" fill="currentColor">Acknowledge</text>
@@ -153,7 +153,7 @@
   risk: "Pressing down creates a permanent entry. Pulling away can’t stop the log from saying the clerk acknowledged the closure."
 
 - id: state-target-placement
-  title: "Give Rotate room beside a scan"
+  title: "Give Rotate room below a scan"
   lead: "Aim for Rotate to straighten page 2 of an intake packet. The ring marks the same tap in each layout."
   do: |-
     <div class="sample ui">
@@ -175,7 +175,7 @@
       </svg>
       <b>Page 2 upright · 3 pages</b>
     </div>
-  why: "Rotate spans the scan area. An off-centre tap still turns the page, with a gap before Remove."
+  why: "Rotate is wide and sits just below the scan. An off-centre tap still turns the page, with a gap before Remove."
   avoid: |-
     <div class="sample ui">
       <b>Intake packet · Page 2 of 3</b>
@@ -368,12 +368,12 @@
     <div class="sample ui">
       <div class="ui-stack">
         <div class="ui-row"><b>Day list · A-64</b><span class="ui-action">Check in</span></div>
-        <span>Arrived · 09:05</span>
+        <span>Nina Holt · D-8833 · Arrived 09:05</span>
         <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>1 ticket · A-64</b></div>
       </div>
       <div class="ui-stack">
         <div class="ui-row"><b>Visit · A-64</b><span class="ui-action">Check in</span></div>
-        <span>Arrived · 09:05</span>
+        <span>Nina Holt · D-8833 · Arrived 09:05</span>
         <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>1 ticket · A-64</b></div>
       </div>
     </div>
@@ -382,12 +382,12 @@
     <div class="sample ui">
       <div class="ui-stack">
         <div class="ui-row"><b>Day list · A-64</b><span class="ui-action">Check in</span></div>
-        <span>Arrived · 09:05</span>
+        <span>Nina Holt · D-8833 · Arrived 09:05</span>
         <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>1 ticket · A-64</b></div>
       </div>
       <div class="ui-stack">
         <div class="ui-row"><b>Visit · A-64</b><span class="ui-action">Check in</span></div>
-        <span>Arrived · 09:05</span>
+        <span>Nina Holt · D-8833 · Arrived 09:05</span>
         <div class="ui-panel ui-stack"><span class="ui-label">Waiting desk</span><b>2 tickets · A-64, A-64</b></div>
       </div>
     </div>

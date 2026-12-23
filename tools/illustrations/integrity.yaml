@@ -4,13 +4,13 @@
   do: |-
     <div class="sample ui" style="gap:8px">
       <div class="ui-row"><b>Kyoto refund</b><span class="ui-tag">Unsaved</span></div>
-      <div class="ui-field"><span style="border-right:2px solid var(--blue)">Missed Hikari 8</span></div>
+      <div class="ui-field"><span style="border-right:2px solid var(--blue)">Missed Nozomi 8</span></div>
       <div class="ui-line"><span class="ui-action">Save</span><u class="ui-bad">Discard draft</u><span class="ui-secondary">Cancel</span></div>
       <span class="ui-bad">Save failed</span>
       <div class="ui-panel ui-stack">
         <span class="ui-label">After restart</span>
         <span>Mika’s private draft restored</span>
-        <b>Missed Hikari 8</b>
+        <b>Missed Nozomi 8</b>
         <span>Re-enter payout PIN</span>
       </div>
     </div>
@@ -18,11 +18,12 @@
   avoid: |-
     <div class="sample ui" style="gap:8px">
       <div class="ui-row"><b>Kyoto refund</b></div>
-      <div class="ui-field"><span style="border-right:2px solid var(--blue)">Missed Hikari 8</span></div>
-      <div class="ui-line" style="gap:6px"><span class="ui-action">Save</span><span>Discard draft</span><span>Cancel</span></div>
-      <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v18m-6-6 6 6 6-6" stroke-width="2"/></svg><span>Save failed → restart</span></div>
+      <div class="ui-field"><span style="border-right:2px solid var(--blue)">Missed Nozomi 8</span></div>
+      <div class="ui-line"><span class="ui-action">Save</span><u class="ui-bad">Discard draft</u><span class="ui-secondary">Cancel</span></div>
+      <span class="ui-bad">Save failed</span>
       <div class="ui-panel ui-stack">
-        <span class="ui-label">Mika’s new request</span>
+        <span class="ui-label">After restart</span>
+        <span>Mika’s new request</span>
         <span class="ui-field" style="background:white;color:var(--muted)">Enter a reason</span>
         <span>Enter payout PIN</span>
       </div>
@@ -31,7 +32,7 @@
 
 - id: state-editing-history
   title: "Undo the move, not the paste"
-  lead: "A planner enters 京都 (Kyoto), pastes Nara, moves Nara to the start and undoes the move."
+  lead: "A planner enters 京都 (Kyoto) with a Japanese input method editor (IME), pastes Nara, moves Nara to the start and undoes the move."
   do: |-
     <div class="sample ui">
       <div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px">
@@ -105,7 +106,7 @@
   lead: "A rider presses Enter twice before a reply, loses the connection and retries the same Hikari booking."
   do: |-
     <div class="sample ui" style="gap:9px">
-      <div class="ui-row"><b>Hikari 8</b><span>1 ticket</span></div>
+      <div class="ui-row"><b>Hikari 512</b><span>1 ticket</span></div>
       <div class="ui-stack">
         <span class="ui-label">Booking history</span>
         <span>First Enter · Booking pending</span>
@@ -114,27 +115,27 @@
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Confirmed after retry</span>
-        <div class="ui-line">Ticket <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#41</b></div>
-        <div class="ui-row"><span>1 charge</span><b class="ui-title">¥12,000</b></div>
+        <div class="ui-line">Ticket <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#71</b></div>
+        <div class="ui-row"><span>1 charge</span><b class="ui-title">¥14,000</b></div>
       </div>
       <span class="ui-action">Book another ticket</span>
     </div>
-  why: "Both key presses and the retry resolve to ticket #41, while a new booking has its own action."
+  why: "Both key presses and the retry resolve to ticket #71, while a new booking has its own action."
   avoid: |-
     <div class="sample ui" style="gap:9px">
-      <div class="ui-row"><b>Hikari 8</b><span>¥12,000 each</span></div>
+      <div class="ui-row"><b>Hikari 512</b><span>¥14,000 each</span></div>
       <div class="ui-stack">
         <div class="ui-row"><span class="ui-key">Enter</span><span>Request sent</span></div>
         <div class="ui-row"><span class="ui-key">Enter</span><span>New request sent</span></div>
-        <div class="ui-row"><span>Reply lost → Retry</span><b>#43</b></div>
+        <div class="ui-row"><span>Reply lost → Retry</span><b>#73</b></div>
       </div>
       <div class="ui-panel ui-stack">
         <div class="ui-line">
-          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#41</b>
-          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#42</b>
-          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#43</b>
+          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#71</b>
+          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#72</b>
+          <b class="ui-mono" style="background:white;border-left:4px solid var(--blue);border-right:1px dashed var(--blue);padding:3px 7px">#73</b>
         </div>
-        <div class="ui-row"><span>Charged</span><b class="ui-title">¥36,000</b></div>
+        <div class="ui-row"><span>Charged</span><b class="ui-title">¥42,000</b></div>
       </div>
       <span class="ui-action">Book another ticket</span>
     </div>
@@ -259,7 +260,7 @@
   lead: "Car 3 ends at row 16, but a rider requests 19B for a companion."
   do: |-
     <div class="sample ui">
-      <div class="ui-row"><b class="ui-title">Hikari 8</b><span class="ui-tag">Car 3</span></div>
+      <div class="ui-row"><b class="ui-title">Hikari 512</b><span class="ui-tag">Car 3</span></div>
       <div class="ui-grid">
         <div class="ui-box ui-stack">
           <span>Rider 1</span>
@@ -278,7 +279,7 @@
   why: "The message gives the valid range for rider 2 while the seat card shows that 12A stays held."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b class="ui-title">Hikari 8</b><span class="ui-tag">Car 3</span></div>
+      <div class="ui-row"><b class="ui-title">Hikari 512</b><span class="ui-tag">Car 3</span></div>
       <div class="ui-grid">
         <div class="ui-box ui-stack">
           <span>Rider 1</span>
@@ -321,22 +322,22 @@
         <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="49" cy="16" r="7"/><circle cx="93" cy="16" r="4"/><circle cx="168" cy="44" r="4"/><circle cx="206" cy="44" r="7"/></g>
       </svg>
       <b>Remove this route?</b>
-      <div class="ui-row"><span>No</span><span class="ui-action">Yes</span></div>
+      <div class="ui-row"><span class="ui-secondary">No</span><span class="ui-action">Yes</span></div>
       <div class="ui-stack" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-label">After activation</span><b>Map cleared · Trip still saved</b></div>
     </div>
   risk: "Yes leaves the rider guessing whether the app will clear the map or delete the saved trip."
 
 - id: state-provenance
   title: "Show how the arrival was estimated"
-  lead: "In a dispatch exercise, a planner estimates Hikari 8’s Kyoto arrival and suggests a shuttle hold."
+  lead: "In a dispatch exercise, a planner estimates Hikari 503’s Kyoto arrival and suggests a shuttle hold."
   do: |-
     <div class="sample ui" style="gap:9px">
       <div class="ui-stack" style="border-left:3px solid var(--blue);padding-left:10px">
-        <span class="ui-label">Observed · Log D8</span>
+        <span class="ui-label">Observed · Dispatch log</span>
         <b>Left Nagoya at 09:12</b>
       </div>
       <div class="ui-stack" style="border-left:3px dashed var(--blue);padding-left:10px">
-        <span class="ui-label">Estimate · Timetable H8</span>
+        <span class="ui-label">Estimate · Timetable</span>
         <span>Kyoto: 09:12 + 36 min = <b>09:48</b></span>
         <span>Assumes no further delays</span>
       </div>

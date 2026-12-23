@@ -40,12 +40,12 @@
       <div class="ui-row"><b class="ui-title">Click sends</b><span class="ui-sub">Nightfall</span></div>
       <div class="ui-stack" style="gap:24px">
         <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
-          <div class="ui-row"><b>A · Drums</b><span class="ui-mono">−6 dB</span></div>
-          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 75%,#d2c9eb 75%)"></div>
+          <div class="ui-row"><b>A · Drums</b><span class="ui-mono">−9 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 62.5%,#d2c9eb 62.5%)"></div>
         </div>
         <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
-          <div class="ui-row"><b>B · Vocals</b><span class="ui-mono">−12 dB</span></div>
-          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 50%,#d2c9eb 50%)"></div>
+          <div class="ui-row"><b>B · Vocals</b><span class="ui-mono">−18 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 25%,#d2c9eb 25%)"></div>
         </div>
       </div>
     </div>
@@ -55,12 +55,12 @@
       <div class="ui-row"><b class="ui-title">Click sends</b><span class="ui-sub">Nightfall</span></div>
       <div class="ui-stack" style="gap:12px">
         <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
-          <div class="ui-row"><b>A · Drums</b><span class="ui-mono">−6 dB</span></div>
-          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 75%,#d2c9eb 75%)"></div>
+          <div class="ui-row"><b>A · Drums</b><span class="ui-mono">−9 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 62.5%,#d2c9eb 62.5%)"></div>
         </div>
         <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
-          <div class="ui-row"><b>B · Vocals</b><span class="ui-mono">−12 dB</span></div>
-          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 50%,#d2c9eb 50%)"></div>
+          <div class="ui-row"><b>B · Vocals</b><span class="ui-mono">−18 dB</span></div>
+          <div aria-hidden="true" style="height:8px;border-radius:4px;background:linear-gradient(90deg,var(--blue) 25%,#d2c9eb 25%)"></div>
         </div>
       </div>
     </div>
@@ -72,7 +72,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-bar">Nightfall · Mixer</div>
-      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center">
+      <div class="ui-grid" style="grid-template-columns:minmax(0,1fr) 60px 60px;gap:8px;align-items:center">
         <b>Guitar</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span>
         <b>Bass</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span>
         <b>Drums</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span>
@@ -83,9 +83,9 @@
     <div class="sample ui">
       <div class="ui-bar">Nightfall · Mixer</div>
       <div class="ui-stack" style="gap:8px">
-        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 48px 48px;gap:8px;align-items:center"><b>Guitar</b><span class="ui-tag" style="width:100%;min-height:32px">Solo</span><span class="ui-tag" style="width:100%;min-height:32px">Mute</span></div>
-        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 48px 48px;gap:8px;align-items:center;margin-right:56px"><b>Bass</b><span class="ui-tag" style="width:100%;min-height:32px">Solo</span><span class="ui-tag" style="width:100%;min-height:32px">Mute</span></div>
-        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 48px 48px;gap:8px;align-items:center"><b>Drums</b><span class="ui-tag" style="width:100%;min-height:32px">Solo</span><span class="ui-tag" style="width:100%;min-height:32px">Mute</span></div>
+        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 60px 60px;gap:8px;align-items:center"><b>Guitar</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span></div>
+        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 60px 60px;gap:8px;align-items:center;margin-right:68px"><b>Bass</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span></div>
+        <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) 60px 60px;gap:8px;align-items:center"><b>Drums</b><span class="ui-toggle">Solo</span><span class="ui-toggle">Mute</span></div>
       </div>
     </div>
   risk: "The offset puts Bass’s Mute directly under Guitar’s Solo, reversing the intended result."
@@ -284,14 +284,14 @@
         <span class="ui-action" style="width:100%;padding-inline:4px">Kick</span><span class="ui-secondary" style="padding-inline:4px">Snare</span><span class="ui-secondary" style="padding-inline:4px">Clap</span>
       </div>
     </div>
-  why: "The bank has an md inset (12 px) and the same sm gap (8 px) between pads in both directions."
+  why: "Both sizes come from the shared scale: 12 px around the bank and 8 px between pads in both directions."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">Drum pads</b><span class="ui-sub">Bank A</span></div>
       <div class="ui-box ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:21px 2px;padding:5px">
-        <span class="ui-tag" style="width:100%;min-height:44px">Hat</span><span class="ui-tag" style="width:100%;min-height:44px">Ride</span><span class="ui-tag" style="width:100%;min-height:44px">Crash</span>
-        <span class="ui-tag" style="width:100%;min-height:44px">Tom 1</span><span class="ui-tag" style="width:100%;min-height:44px">Tom 2</span><span class="ui-tag" style="width:100%;min-height:44px">Tom 3</span>
-        <span class="ui-action" style="width:100%;min-height:44px;padding:8px">Kick</span><span class="ui-tag" style="width:100%;min-height:44px">Snare</span><span class="ui-tag" style="width:100%;min-height:44px">Clap</span>
+        <span class="ui-secondary" style="padding-inline:4px">Hat</span><span class="ui-secondary" style="padding-inline:4px">Ride</span><span class="ui-secondary" style="padding-inline:4px">Crash</span>
+        <span class="ui-secondary" style="padding-inline:4px">Tom 1</span><span class="ui-secondary" style="padding-inline:4px">Tom 2</span><span class="ui-secondary" style="padding-inline:4px">Tom 3</span>
+        <span class="ui-action" style="width:100%;padding-inline:4px">Kick</span><span class="ui-secondary" style="padding-inline:4px">Snare</span><span class="ui-secondary" style="padding-inline:4px">Clap</span>
       </div>
     </div>
   risk: "The kick nearly touches the snare across a 2 px gap, yet the tom above is 21 px away."
@@ -304,33 +304,33 @@
       <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Lyrics</b></div>
       <div class="ui-stack" style="gap:32px">
         <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
-          <span class="ui-tag ui-mono" style="width:100%">00:12</span><span>The city turns blue</span>
-          <span class="ui-tag ui-mono" style="width:100%">00:18</span><span>A porch light burns</span>
-          <span class="ui-tag ui-mono" style="width:100%">00:24</span><span>The stars go out</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:24</span><span>The city turns blue</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:30</span><span>A porch light burns</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:36</span><span>The stars go out</span>
         </div>
         <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
-          <span class="ui-tag ui-mono" style="width:100%">00:30</span><span>Take me home</span>
-          <span class="ui-tag ui-mono" style="width:100%">00:36</span><span>By the river road</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:42</span><span>Take me home</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:48</span><span>By the river road</span>
         </div>
       </div>
     </div>
-  why: "The 32 px break marks the chorus at 00:30. The smaller 8 px gaps hold the three verse lines together and the two chorus lines together."
+  why: "The 32 px break marks the chorus at 00:42. The smaller 8 px gaps hold the three verse lines together and the two chorus lines together."
   avoid: |-
     <div class="sample ui">
       <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b>Nightfall · Lyrics</b></div>
       <div class="ui-stack" style="gap:32px">
         <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
-          <span class="ui-tag ui-mono" style="width:100%">00:12</span><span>The city turns blue</span>
-          <span class="ui-tag ui-mono" style="width:100%">00:18</span><span>A porch light burns</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:24</span><span>The city turns blue</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:30</span><span>A porch light burns</span>
         </div>
         <div class="ui-stack" style="grid-template-columns:60px minmax(0,1fr);gap:8px 12px;align-items:baseline">
-          <span class="ui-tag ui-mono" style="width:100%">00:24</span><span>The stars go out</span>
-          <span class="ui-tag ui-mono" style="width:100%">00:30</span><span>Take me home</span>
-          <span class="ui-tag ui-mono" style="width:100%">00:36</span><span>By the river road</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:36</span><span>The stars go out</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:42</span><span>Take me home</span>
+          <span class="ui-tag ui-mono" style="width:100%">00:48</span><span>By the river road</span>
         </div>
       </div>
     </div>
-  risk: "The same 56 px of space between rows now puts the wide break inside the verse. Does 00:24 look like the cue, six seconds early?"
+  risk: "The same 56 px of space between rows now puts the wide break inside the verse. Does 00:36 look like the cue, six seconds early?"
 
 - id: space-responsive-priority
   title: "Keep Stop in sight while recording"

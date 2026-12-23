@@ -99,9 +99,9 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">Oak bench</b><svg role="img" aria-label="Enlarge measurements" width="28" height="28" viewBox="0 0 28 28" stroke="var(--blue)" stroke-width="2.4" fill="none"><circle cx="11" cy="11" r="8"/><path d="M17 17l8 8M7 11h8m-4-4v8"/></svg></div>
-      <svg class="ui-plot" role="img" aria-label="Visible drawing: bench is 90 cm wide and 45 cm high." viewBox="0 0 260 128">
-        <path d="M76 52h12l-4 66H71ZM214 52h12l5 66h-13Z" fill="#93562e"/><rect x="61" y="38" width="180" height="17" rx="4" fill="#c88448"/><path d="M71 46q37-7 77 0t81-2" fill="none" stroke="#925029" stroke-width="2"/>
-        <path d="M61 23h180M61 16v14m180-14v14M48 38v80m-7-80h14m-14 80h14" fill="none" stroke="#384559" stroke-width="1.6"/><g font-size="16" text-anchor="middle" fill="#263449"><text x="151" y="17">90 cm</text><text transform="translate(35 78) rotate(-90)">45 cm</text></g>
+      <svg class="ui-plot" role="img" aria-label="Visible drawing: bench is 90 cm wide and 45 cm high." viewBox="0 0 260 138">
+        <path d="M76 52h12l-4 76H71ZM214 52h12l5 76h-13Z" fill="#93562e"/><rect x="61" y="38" width="180" height="17" rx="4" fill="#c88448"/><path d="M71 46q37-7 77 0t81-2" fill="none" stroke="#925029" stroke-width="2"/>
+        <path d="M61 23h180M61 16v14m180-14v14M48 38v90m-7-90h14m-14 90h14" fill="none" stroke="#384559" stroke-width="1.6"/><g font-size="16" text-anchor="middle" fill="#263449"><text x="151" y="17">90 cm</text><text transform="translate(35 83) rotate(-90)">45 cm</text></g>
       </svg>
       <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>“Oak bench, image.”</span><span>“Magnifying glass, button.”</span></div>
     </div>
@@ -218,7 +218,7 @@
           <b class="ui-title">Gift options</b>
           <div class="ui-stack">
             <div class="ui-row ui-field"><span>Choose wrap</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 11L8 5L14 11" stroke="var(--blue)" stroke-width="2" fill="none"/></svg></div>
-            <div class="ui-box ui-list" style="position:relative;background:white;box-shadow:0 5px 14px #161c3059;z-index:1">
+            <div class="ui-box ui-list" style="position:relative;margin-bottom:-24px;background:white;box-shadow:0 5px 14px #161c3059;z-index:1">
               <div class="ui-row"><b>Tissue</b><span>Free</span></div><div class="ui-row"><span>Gift box</span><span>+$4</span></div>
             </div>
           </div>
@@ -226,7 +226,7 @@
         </div>
       </div>
     </div>
-  why: "The bag recedes under a scrim, but the raised menu shows both wraps above the dialog’s Save button."
+  why: "The bag recedes under a scrim. The open menu lies over the dialog and the top of its Save button, so both wraps are in view."
   avoid: |-
     <div class="sample ui">
       <div style="position:relative;isolation:isolate;border-radius:10px;background:#f6e3d3;padding:10px 10px 66px">

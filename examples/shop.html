@@ -4,15 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pay once for two mugs · Online shop practice · DesignVerify</title>
+  <link rel="icon" href="../icon.svg">
   <link rel="stylesheet" href="../site.css">
+  <script async src="../fonts/roboto.js"></script>
+  <link rel="preload" href="demos.js" as="script">
   <link rel="stylesheet" href="demos.css">
-  <script defer src="demos.js"></script>
   <style>
-    .mugs { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
-    .mugs svg { max-width: 100%; height: auto; }
-    .branch { border-bottom: 1px solid var(--site-line); padding-bottom: 12px; }
+    .mugs { display: flex; align-items: center; flex-wrap: wrap; gap: var(--site-space-4); }
+    .mugs svg { max-width: 100%; height: auto; border-radius: var(--site-radius); }
+    #branches { container-type: inline-size; }
+    .branch { padding-block: var(--site-space-3); }
     .branch strong, .mugs strong, #store { display: block; }
     #total { font-size: var(--size-large); font-weight: 900; }
+    #decide { row-gap: var(--site-space-6); }
+    /* Every branch puts its button or note below, or none does. */
+    @container (max-width: 24rem) {
+      .branch { flex-direction: column; align-items: start; }
+    }
   </style>
 </head>
 <body class="site" data-product="shop">
@@ -32,15 +40,15 @@
     <div class="brief">
       <p class="site-kicker">Online shop · Practice</p>
       <h1>Pay once for two mugs</h1>
-      <p class="site-lead">Change pickup to <strong>East Market, 20 Oak Street</strong>. If the payment reply goes missing, recover it and check Orders for a single charge.</p>
+      <p class="site-lead">Change the store to <strong>East Market, 20 Oak Street</strong>. If the payment reply goes missing, recover it and check Orders for a single charge.</p>
       <p class="site-note">No real orders or charges. You can even press Enter twice on Pay.</p>
     </div>
     <noscript>Turn on JavaScript to try the checkout, or follow the worked journey.</noscript>
-    <section class="work site-panel" id="checkout" aria-labelledby="stage" hidden>
+    <section class="work site-panel site-wait" id="checkout" aria-labelledby="stage" hidden>
       <h2 id="stage" tabindex="-1"></h2>
       <div class="stack">
         <div class="mugs" data-at="review choose pending paid receipt">
-          <svg aria-hidden="true" width="110" height="84" viewBox="0 0 110 84">
+          <svg aria-hidden="true" width="112" height="84" viewBox="-1 0 112 84">
             <defs>
               <linearGradient id="glaze">
                 <stop stop-color="#b54b2d"/><stop offset=".24" stop-color="#e78958"/>
@@ -59,14 +67,14 @@
                 <path d="M24 35h.1M39 33h.2M44 39h.1M26 48h.3M35 42h.1M49 48h.2M32 53h.1M23 41h.2M41 50h.1" stroke="#77321f" stroke-linecap="round" stroke-width="1.4" opacity=".65"/>
               </g>
             </defs>
-            <rect width="110" height="84" rx="10" fill="#faead7"/>
-            <path d="M0 44 110 26V74Q110 84 100 84H10Q0 84 0 74Z" fill="#efd5b5"/>
+            <rect x="-1" width="112" height="84" fill="#faead7"/>
+            <path d="M-1 44 111 26V84H-1Z" fill="#efd5b5"/>
             <use href="#mug" transform="translate(38 -6) scale(.9)"/>
             <use href="#mug" transform="translate(-5 10)"/>
           </svg>
           <div><strong id="item"></strong><span class="site-note" id="price"></span></div>
         </div>
-        <div id="branches" class="stack" data-at="choose"></div>
+        <ul role="list" id="branches" class="site-rows" data-at="choose"></ul>
         <div class="summary stack" data-at="review pending paid receipt">
           <div class="row"><strong>Free pickup</strong><span id="availability"></span></div>
           <div class="row">
@@ -76,134 +84,148 @@
         </div>
         <div class="row" data-at="review"><strong>Total</strong><strong id="total"></strong></div>
         <div class="row" data-at="receipt"><strong>Paid</strong><strong id="charges"></strong></div>
+        <p class="site-note" id="terms" data-at="review receipt"></p>
         <p class="status" role="status" id="outcome"></p>
-        <div class="row" data-at="review">
+        <div class="row" id="decide" data-at="review">
           <button class="site-action quiet" id="cancel">Cancel checkout</button>
-          <button class="site-action" id="pay" aria-describedby="store address"></button>
+          <button class="site-action" id="pay" aria-describedby="store address terms"></button>
         </div>
-        <div class="actions" data-at="choose pending paid receipt cancelled">
+        <div class="actions">
           <button class="site-action quiet" id="cancel-change" data-at="choose">Cancel store change</button>
           <button class="site-action" id="retry" data-at="pending" aria-describedby="outcome">Retry same payment</button>
           <button class="site-action" id="orders" data-at="paid">Open Orders</button>
-          <button class="site-action quiet" id="restart" data-at="receipt cancelled">Restart practice</button>
+          <button class="site-action" id="reopen" data-at="cancelled">Return to checkout</button>
+          <button class="site-action quiet" id="restart" data-at="receipt">Restart practice</button>
+          <button class="site-action quiet" id="undo-restart">Undo restart</button>
         </div>
+        <p class="site-note">Sold by Example Mugs LLC, a fictional shop, 3 Kiln Lane. To talk to a person, call 555-0100.</p>
       </div>
     </section>
     <a data-return href="../views/examples.html#shop-journey">Follow the worked journey</a>
   </main>
+  <script src="demos.js"></script>
   <script>
     const byId = id => document.getElementById(id);
     const stage = byId('stage');
     const outcome = byId('outcome');
     const panels = document.querySelectorAll('[data-at]');
-    const east = { id: 'east', name: 'East Market', address: '20 Oak Street', stock: 2 };
-    const west = { id: 'west', name: 'West End', address: '7 River Road', stock: 4 };
-    const north = { id: 'north', name: 'North Square', address: '8 Hill Lane', stock: 1 };
+    const stores = {
+      east: { name: 'East Market', address: '20 Oak Street', stock: 2 },
+      west: { name: 'West End', address: '7 River Road', stock: 4 },
+      north: { name: 'North Square', address: '8 Hill Lane', stock: 1 }
+    };
     const quantity = 2;
     const unitPrice = 24;
-    const ledger = new Map();
-    let review;
-    let attempt;
-    let step;
+    const start = () => ({ step: 'review', heading: 'Review order', message: '', store: 'west', ledger: [] });
+    // Everything a reload must bring back: the step, the store, the payment and the shop's own ledger.
+    let state = window.practiceState?.load() ?? start();
 
     // The first request commits a charge but loses its reply. A replay looks up
-    // the original request by identity, even if another basket would cost the same.
+    // the original request by its ID, even if another basket would cost the same.
     function submit(request) {
-      if (ledger.has(request)) return ledger.get(request);
-      ledger.set(request, { number: 482 + ledger.size, ...request });
+      const known = state.ledger.find(order => order.id === request.id);
+      if (known) return known;
+      state.ledger.push({ number: 482 + state.ledger.length, ...request });
     }
 
-    function show(next, heading, message = '') {
-      step = next;
+    function clock(time) {
+      const at = new Date(time);
+      const day = at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace(' ', '\u00a0');
+      return `${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} on ${day}`;
+    }
+
+    function branch([id, store]) {
+      const item = document.createElement('li');
+      item.className = 'branch row';
+      const details = document.createElement('div');
+      details.id = `details-${id}`;
+      const name = document.createElement('strong');
+      name.textContent = store.name;
+      details.append(name, `${store.address} · ${store.stock} in stock`);
+      const usable = id !== state.store && store.stock >= quantity;
+      const choice = document.createElement(usable ? 'button' : 'span');
+      if (usable) {
+        choice.className = 'site-action quiet';
+        choice.id = `use-${id}`;
+        choice.textContent = `Use ${store.name}`;
+        choice.setAttribute('aria-describedby', details.id);
+        choice.onclick = () => show('review', 'Review order', `Store changed to ${store.name}, ${store.address}.`, { store: id });
+      } else {
+        choice.className = 'site-note';
+        choice.textContent = id === state.store ? 'Current store' : 'Not enough for this order';
+      }
+      item.append(details, choice);
+      return item;
+    }
+
+    function render() {
+      const { step, order } = state;
+      const store = stores[order?.store ?? state.store];
+      const total = quantity * unitPrice;
       for (const panel of panels) panel.hidden = !panel.dataset.at.split(' ').includes(step);
-      stage.textContent = heading;
-      outcome.textContent = message;
+      byId('undo-restart').hidden = !state.finished;
+      stage.textContent = state.heading;
+      outcome.textContent = state.message;
+      outcome.classList.toggle('error', Boolean(state.failed));
+      byId('item').textContent = `${quantity} Dune mugs`;
+      byId('price').textContent = `${quantity} × $${unitPrice}`;
+      byId('store').textContent = store.name;
+      byId('address').textContent = store.address;
+      byId('availability').textContent = order ? 'Preparing pickup' : step === 'pending' ? 'Awaiting confirmation' : `${store.stock} in stock`;
+      byId('total').textContent = `$${total}`;
+      byId('pay').textContent = `Pay $${total}`;
+      byId('charges').textContent = order ? `${state.ledger.length} charge · $${order.total}` : '';
+      const paid = order ? new Date(order.sent).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).replace(' ', '\u00a0') + ' · ' : '';
+      byId('terms').textContent = `${paid}Practice card ending 0000 · Full refund for unused mugs returned within 30\u00a0days`;
+      byId('branches').replaceChildren(...Object.entries(stores).map(branch));
+    }
+
+    // A failure or an offer to undo lasts for one step.
+    function show(step, heading, message = '', changes = {}) {
+      state = { ...state, failed: false, finished: null, step, heading, message, ...changes };
+      window.practiceState?.save(state);
+      render();
       // In particular, Enter on Pay must never carry through to Retry.
       stage.focus();
     }
 
-    function showPickup(order) {
-      byId('item').textContent = `${order.quantity} Dune mugs`;
-      byId('price').textContent = `${order.quantity} × $${order.unitPrice}`;
-      byId('store').textContent = order.store.name;
-      byId('address').textContent = order.store.address;
-    }
-
-    function reviewStore(store, message) {
-      review = { store, quantity, unitPrice, total: quantity * unitPrice };
-      showPickup(review);
-      byId('availability').textContent = `${store.stock} in stock`;
-      byId('total').textContent = `$${review.total}`;
-      byId('pay').textContent = `Pay $${review.total}`;
-      show('review', 'Review pickup', message);
-    }
-
-    for (const store of [east, west, north]) {
-      const branch = document.createElement('div');
-      branch.className = 'branch row';
-      const details = document.createElement('div');
-      details.id = `details-${store.id}`;
-      const name = document.createElement('strong');
-      name.textContent = store.name;
-      details.append(name, `${store.address} · ${store.stock} in stock`);
-      branch.append(details);
-      if (store.stock >= quantity) {
-        const use = document.createElement('button');
-        use.className = 'site-action quiet';
-        use.id = `use-${store.id}`;
-        use.textContent = `Use ${store.name}`;
-        use.setAttribute('aria-describedby', details.id);
-        use.onclick = () => reviewStore(store, `Pickup changed to ${store.name}, ${store.address}.`);
-        branch.append(use);
-      } else {
-        const shortage = document.createElement('span');
-        shortage.className = 'site-note';
-        shortage.textContent = 'Not enough for this order';
-        branch.append(shortage);
-      }
-      byId('branches').append(branch);
-    }
-
-    byId('change-store').onclick = () => {
-      for (const store of [east, west]) byId(`use-${store.id}`).hidden = store === review.store;
-      show('choose', 'Change store', `Current pickup: ${review.store.name}.`);
-    };
-    byId('cancel-change').onclick = () => reviewStore(review.store, `Pickup unchanged: ${review.store.name}.`);
-    byId('cancel').onclick = () => show('cancelled', 'Checkout cancelled', 'No order placed. No payment sent.');
+    byId('change-store').onclick = () => show('choose', 'Change store');
+    byId('cancel-change').onclick = () => show('review', 'Review order', `Store unchanged: ${stores[state.store].name}.`);
+    byId('cancel').onclick = () => show('cancelled', 'Checkout cancelled', `Cancelled at ${clock(Date.now())}. No order placed. No payment sent.`);
+    byId('reopen').onclick = () => show('review', 'Review order', `Checkout reopened. Store: ${stores[state.store].name}.`);
     byId('pay').onclick = () => {
-      if (step !== 'review') return;
-      attempt = review;
-      submit(attempt);
-      byId('availability').textContent = 'Awaiting confirmation';
-      show('pending', 'Payment pending', `No reply. The $${attempt.total} charge may have gone through. Retry to check the same payment.`);
-    };
-    stage.onkeydown = event => {
-      if (step === 'pending' && event.key === 'Enter' && !event.repeat) {
-        outcome.textContent = `Repeat ignored. Still no reply for $${attempt.total}. Retry to check the same payment.`;
-      }
+      if (state.step !== 'review') return;
+      const sent = Date.now();
+      const payment = { id: `payment-${sent}`, sent, store: state.store, total: quantity * unitPrice };
+      submit(payment);
+      show('pending', 'Payment pending',
+        `No reply since ${clock(sent)}. The $${payment.total} charge may have gone through. Retry to check the same payment.`, { payment, failed: true });
     };
     byId('retry').onclick = () => {
-      const order = submit(attempt);
-      showPickup(order);
-      byId('availability').textContent = 'Preparing pickup';
-      show('paid', 'Payment confirmed', `Paid $${order.total}. Your mugs aren’t ready yet. Check the receipt in Orders.`);
+      const order = submit(state.payment);
+      show('paid', 'Payment confirmed',
+        `Paid $${order.total} at ${clock(order.sent)}. Your mugs aren’t ready yet. Check the receipt in Orders.`, { order });
     };
     byId('orders').onclick = () => {
-      const order = ledger.get(attempt);
-      showPickup(order);
-      byId('charges').textContent = `${ledger.size} charge · $${order.total}`;
-      const result = order.store === east
-        ? 'Pickup matches your goal. Wait for the ready notice before collecting both mugs.'
-        : `Pickup is at ${order.store.name}, not East Market. Restart practice and change store before paying.`;
-      show('receipt', `Order ${order.number}`, result);
+      const failed = state.order.store !== 'east';
+      show('receipt', `Order ${state.order.number}`, failed
+        ? `The store is ${stores[state.order.store].name}, not East Market. Restart practice and change store before paying.`
+        : 'The store matches your goal. Wait for the ready notice before collecting both mugs.', { failed });
     };
     byId('restart').onclick = () => {
-      ledger.clear();
-      attempt = undefined;
-      reviewStore(west);
+      const finished = state;
+      state = start();
+      show('review', 'Review order', `Practice restarted. Order ${finished.order.number} removed.`, { finished });
     };
-    reviewStore(west);
+    byId('undo-restart').onclick = () => {
+      const { step, heading, message, ...finished } = state.finished;
+      show(step, heading, message, finished);
+    };
+
+    render();
     byId('checkout').hidden = false;
+    byId('checkout').classList.remove('site-wait');
   </script>
 </body>
 </html>

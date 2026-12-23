@@ -55,15 +55,21 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
 `;
 
   const $ = id => document.getElementById(id);
-  const {titles, group, lighthouse, plural} = AuditFindings;
-  const preview = AuditPreview($('page-preview'), 'The audited page');
+  // If a script is missing, this stops here, and the note in place of the form stays.
+  const {titles, group, lighthouse, plural, shorten} = AuditFindings;
+  const {PageError, largest} = AuditFrame, {AddressError, bare} = AuditAddress;
+  void [colourReader, samplePage, judgePage];
+  const preview = AuditPreview($('page-preview'), 'The checked page');
   const [, total] = /of (\d+) rules/.exec($('full-audit').textContent);
-  // The audit in progress, if any: its kind, and how to abort it. Starting another aborts it.
+  // The check in progress, if any: its kind, its timers and how to abort it. Starting another aborts it.
   let work = null;
   // Counts what the reader has started, so that a slow file can't undo something newer.
   let started = 0;
-  // What the findings are about: the HTML that was measured, or a report and its address.
-  let measured = null, saved = null;
+  // What the findings on show are about: its name, with its HTML or its report. It stays until another check succeeds.
+  // They are `old` once anything newer was tried.
+  let shown = null, old = false;
+  // What the last visit left unfinished or couldn't keep. It stays beside the buttons until the next check.
+  let notice = '';
 
   function element(tag, text = '', className = '') {
     const node = document.createElement(tag);
@@ -72,35 +78,58 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     return node;
   }
 
-  function clearError() {
-    $('audit-error').textContent = '';
+  function clearErrors() {
+    $('audit-error').textContent = $('file-error').textContent = '';
     for (const field of $('source').querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
   }
 
+  // Beside the field it is about, if that can be seen.
   function showError(message, field) {
-    $('audit-error').textContent = message;
+    const place = $(field === $('source-file') && chosen() === 'html' ? 'file-error' : 'audit-error');
+    place.textContent = message;
     field?.setAttribute('aria-invalid', 'true');
-    $('audit-error').scrollIntoView({block: 'nearest'});
+    old = true;
+    note();
+    // On a small screen, keep the pressed button and the field in view too, as far as they fit.
+    // Safari doesn't focus a button that is pressed.
+    const pressed = $('source').contains(document.activeElement) ? document.activeElement : $('audit');
+    for (const node of [pressed, field, place]) if (node) node.scrollIntoView({block: 'nearest'});
   }
 
   // Only these errors are written for the reader. Any other can quote the page, so give no more than its kind.
   function explain(error, doing) {
-    return error instanceof AuditFrame.PageError || error instanceof AuditAddress.AddressError ? error.message
-      : `The audit failed while ${doing} (${error.name}). The fault is ours. Run the full audit below instead.`;
+    return error instanceof PageError || error instanceof AddressError ? error.message
+      : `The check failed while ${doing} (${error.name}). The fault is ours. Try again, or run the full audit below.`;
   }
 
-  function select(button, row) {
+  function select(button, row, moved) {
     $('findings').querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
-    for (const {contentDocument} of preview.figure.querySelectorAll('iframe')) AuditFrame.theme(contentDocument, row.dark);
-    preview.show(row.places, row.narrow);
+    for (const spellOut of row.cut) spellOut();
+    for (const {contentDocument} of preview.figure.querySelectorAll('iframe:not(.pending)')) AuditFrame.theme(contentDocument, row.dark);
+    preview.show(row.places, row.narrow, moved);
   }
 
-  // The page's own words. Isolate them, so that text in another direction can't reorder the rest.
-  function words({shown, more}) {
+  // The page's own words, in their own language. Isolate them, so that text in another direction can't reorder the rest.
+  // `cut` collects what spells out each shortened name. Without it, no name is shortened.
+  function words({shown, more}, cut) {
     const line = document.createDocumentFragment();
-    for (const [i, [label, count]] of shown.entries())
-      line.append(i ? ', ' : '', element('bdi', label), count > 1 ? `\u00a0×\u00a0${count}` : '');
+    for (const [i, {label, lang, count}] of shown.entries()) {
+      const name = element('bdi', cut ? shorten(label) : label), [, own, place] = /^([^“ ]+)( in .+)$/s.exec(label) || [];
+      if (own) name.replaceChildren(element('span', own, 'own'), element('span', place, 'site-note'));
+      else {
+        // Empty means unknown, so that it isn't read as English.
+        name.lang = lang || '';
+        if (name.textContent !== label) {
+          name.title = label;
+          cut.push(() => {
+            name.textContent = label;
+            name.removeAttribute('title');
+          });
+        }
+      }
+      line.append(i ? ', ' : '', name, count > 1 ? `\u00a0×\u00a0${count}` : '');
+    }
     if (more) line.append(` and ${more} more`);
     return line;
   }
@@ -108,11 +137,14 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   function finding(row) {
     const item = element('li'), body = element('div'), note = element('p', '', 'site-note');
     const reading = element(row.places.length ? 'button' : 'div', '', 'reading');
+    // Names are spelled out on hover, on focus and when chosen. A row that can't be chosen shows them whole.
+    row.cut = [];
+    const cut = row.places.length ? row.cut : null;
     if (row.rule) {
       reading.append(element('strong', row.value));
       if (row.limit) reading.append(element('span', ` limit ${row.limit}`));
       const where = element('p', row.count ? plural(row.count, 'element') : 'The whole page');
-      if (row.labels.shown.length) where.append(': ', words(row.labels));
+      if (row.labels.shown.length) where.append(': ', words(row.labels, cut));
       body.append(where);
       for (const colour of row.colours || []) {
         const swatch = element('span', '', 'swatch');
@@ -123,21 +155,24 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     } else {
       reading.append(element('strong', String(row.count)), element('span', ' not measured', 'unseen'));
       body.append(element('p', row.reason));
-      note.append(words(row.labels));
+      note.append(words(row.labels, cut));
     }
     if (note.textContent) body.append(note);
     if (row.places.length) {
       reading.type = 'button';
       reading.setAttribute('aria-pressed', 'false');
       reading.append(element('span', '. Show on the page', 'unseen'));
+      reading.addEventListener('focus', () => { for (const spellOut of row.cut) spellOut(); });
       reading.addEventListener('click', () => {
         select(reading, row);
-        const {top, bottom} = preview.figure.getBoundingClientRect();
-        if (top < 0 || bottom > innerHeight + 1) preview.figure.scrollIntoView({block: 'nearest'});
+        // Bring all of the picture into view, but never at the cost of the finding.
+        const room = Math.min(preview.figure.getBoundingClientRect().bottom - innerHeight, reading.getBoundingClientRect().top - 8);
+        if (room > 1) scrollBy({top: room, behavior: 'instant'});
       });
       // The row is a larger target for the same button.
       item.addEventListener('click', event => {
-        if (!event.target.closest('a, button') && getSelection().isCollapsed) reading.click();
+        // The rest of a double press on the button that brought the findings isn't for a row.
+        if (!event.target.closest('a, button') && getSelection().isCollapsed && !window.pressGuard?.stray) reading.click();
       });
     }
     item.append(reading, body);
@@ -151,7 +186,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     return title;
   }
 
-  function showFindings({below, review, missed, facts, looks = []}) {
+  function showFindings({below, review, missed, facts}, view) {
     const host = $('findings');
     host.replaceChildren();
     function section(title, rows, facts = []) {
@@ -163,7 +198,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
           rule = row.rule;
           list = element('ul');
           if (rule) host.append(heading(titles[rule], `views/examples.html#ehr-${rule}`));
-          if (rule === 'state-target-size') host.append(element('p', 'On touch screens the limit is 44 px. A small control can pass if nothing else is close by.', 'site-note'));
+          if (rule === 'state-target-size')
+            host.append(element('p', 'On touch screens the limit is 44 px. A small control can pass if its label takes clicks too, or if nothing else is close by.', 'site-note'));
           host.append(list);
         }
         list.append(finding(row));
@@ -174,133 +210,186 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     section('Failed', below);
     section('To review', review);
     section('Not measured', missed, facts);
-    const row = [...below, ...review, ...missed].find(({places}) => places.length);
-    if (row) select(host.querySelector('button'), row);
+    const rows = [...below, ...review, ...missed].filter(({places}) => places.length);
+    const at = rows[view?.row] ? view.row : 0;
+    if (rows.length) select(host.querySelectorAll('button')[at], rows[at], view?.moved);
     else preview.show([]);
-    // The looks that the page plainly has, in the engine's own words. Each links to its own audit.
-    if (looks.length) host.append(element('h3', 'Looks like'));
-    for (const {look, says} of looks)
-      host.append(heading(look[0].toUpperCase() + look.slice(1), `views/rules.html#look-${look}`), element('p', says, 'site-note'));
   }
 
-  // Never a bare "nothing failed": say in the same breath how much wasn't measured.
-  function headline({below, review, missed, text, unstyled, tested}) {
+  // Never a bare "nothing failed": say in the same breath how much wasn't measured or tested.
+  function headline({below, review, missed, text, unstyled, unscripted, tested}) {
+    const nothing = !below && text;
     return [
-      below ? `${below} failed` : text ? 'Nothing failed' : 'No text could be measured',
+      below ? `${below} failed` : !text ? 'No text could be measured' : unscripted ? 'Nothing failed without the page’s scripts' : 'Nothing failed',
       review && `${review} to review`,
-      missed ? (below || text) && `${missed} not measured` : !unstyled && `${total - tested} rules not tested`,
-      unstyled && 'some CSS missing'
+      missed && (below || text) && `${missed} not measured`,
+      unstyled && 'some CSS missing',
+      unscripted && !nothing && 'scripts not run',
+      `${total - tested} rules not tested`
     ].filter(Boolean).join(', ');
   }
 
-  // Show what was found. Don't pull away a reader who has started on something else meanwhile.
-  function present(result) {
-    $('findings-title').textContent = headline(result.counts);
-    $('unmeasured').textContent = result.unmeasured;
-    showFindings(result);
-    if (document.activeElement !== document.body && !$('source').contains(document.activeElement)) {
-      $('progress').textContent = 'The findings are ready.';
-      return;
+  // Whose findings are these, if the reader has moved on?
+  function note() {
+    $('stale').textContent = !shown ? '' : old ? `These findings are still about ${shown.name}.`
+      : shown.typed && shown.html !== $('source-html').value ? 'You changed the HTML. Check it again to update these findings.' : '';
+  }
+
+  // Keep a report in this tab's history, so that Back and a reload don't cost another check. Browsers write the history
+  // to disk, so keep nothing of a page that was pasted or opened. It may be private. The sample is ours.
+  function keep() {
+    try {
+      history.replaceState(shown?.report ? shown : shown?.sample ? {id: shown.id, sample: true} : null, '');
+    } catch {
+      history.replaceState(null, '');
     }
-    $('findings-title').focus({preventScroll: true});
-    $('results').scrollIntoView({block: 'start'});
+  }
+
+  // Put new findings in place of the old ones. `view` is how the reader left these same findings.
+  function present(source, result, view) {
+    // Nobody is anywhere in particular if the focus is on the page itself, or on `main`. That is where a click on plain
+    // text puts it, and in Safari a press on a button too.
+    const focused = document.activeElement, form = $('source').getBoundingClientRect(), idle = focused.contains($('source'));
+    const next = $('full-audit'), {top} = next.getBoundingClientRect(), {report} = source;
+    // Whoever is at the form, or in the old findings that are about to go, wants the new ones.
+    const waiting = $('results').contains(focused) ||
+      (idle || $('source').contains(focused)) && (form.bottom > 0 && form.top < innerHeight || top >= innerHeight);
+    // Put the reader back where they were, unless they have moved on meanwhile.
+    const still = view && idle && Math.abs(scrollY - view.from) < 2;
+    shown = null;
+    finish();
+    $('findings-title').textContent = headline(result.counts);
+    $('detour').textContent = report ? AuditAddress.detour(source.address, report.final) : '';
+    if (report) {
+      const {final, made, tool, browser, screen} = report;
+      $('measured').replaceChildren(`Microlink’s ${tool} report on `, element('strong', final), `, made in ${browser}${screen ? ` at ${screen} px wide` : ''} on ${
+        made.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'})}. Lighthouse is Google’s own page checker.`);
+    } else {
+      const name = element('strong', source.name);
+      if (source.typed && source.title) name.append(', ', element('bdi', `“${AuditFindings.cut(source.title, 300)}”`));
+      $('measured').replaceChildren('From ', name, `. ${result.measured}`);
+    }
+    $('unmeasured').textContent = result.unmeasured || '';
+    $('page-preview').hidden = result.pictured === false;
+    $('results').hidden = false;
+    showFindings(result, view);
+    shown = source;
+    old = false;
+    note();
+    keep();
+    if (still) {
+      if (arrival === 'back_forward') $('results').querySelectorAll('a, button')[view.focus]?.focus({preventScroll: true});
+      scrollTo({top: view.y, behavior: 'instant'});
+    } else if (waiting && !view) {
+      $('findings-title').focus({preventScroll: true});
+      $('results').scrollIntoView({block: 'start'});
+    } else {
+      // Don't pull away a reader who has started on something else, and keep what they are reading where it is.
+      $('progress').textContent = 'The findings are ready.';
+      if (top < innerHeight) scrollBy({top: next.getBoundingClientRect().top - top, behavior: 'instant'});
+    }
+    history.scrollRestoration = 'auto';
   }
 
   const chosen = () => $('source').elements.source.value;
 
+  // A page can only be measured while it is laid out, so lay out what is hidden, but out of sight.
+  function layOut() {
+    for (const node of [$('results'), $('page-preview')]) if (node.hidden) {
+      node.hidden = false;
+      node.classList.add('measuring');
+    }
+  }
+
   // Put the form back as it was before the wait.
   function finish() {
-    clearTimeout(work?.timer);
-    work = null;
-    $('progress').textContent = '';
+    for (const timer of work?.timers || []) clearTimeout(timer);
+    for (const node of [$('results'), $('page-preview')]) if (node.classList.contains('measuring')) {
+      node.classList.remove('measuring');
+      node.hidden = true;
+    }
+    $('progress').textContent = notice;
     $('audit').ariaDisabled = null;
     $('sample').hidden = false;
+    // A hidden button would drop its focus.
+    if (document.activeElement === $('cancel')) $(work?.kind === 'sample' ? 'sample' : 'audit').focus({preventScroll: true});
     $('cancel').hidden = true;
+    work = null;
   }
 
-  // Stop any audit and forget the last one.
-  function discard() {
+  // Start a check. If it takes longer than a blink, say so and offer a way out. After half a minute, say `later`.
+  function start(kind, text, later) {
     work?.abort();
+    if (kind !== 'last') notice = '';
     finish();
-    measured = null;
-    keep(null);
-    preview.clear();
-    $('results').hidden = true;
-    $('detour').textContent = $('stale').textContent = '';
-  }
-
-  // Start an audit. If it takes longer than a blink, say so and offer a way out.
-  function start(kind, text) {
-    discard();
     started++;
     const controller = new AbortController(), stage = element('span');
     // The stages change too fast to be read out.
     stage.ariaHidden = 'true';
-    const timer = setTimeout(() => {
+    const timers = [setTimeout(() => {
       $('audit').ariaDisabled = chosen() === kind ? 'true' : null;
-      $('sample').hidden = true;
       $('cancel').hidden = false;
+      if (document.activeElement === $('sample')) $('cancel').focus({preventScroll: true});
+      $('sample').hidden = true;
       $('progress').replaceChildren(`${text} `, stage);
-    }, 100);
-    work = {kind, timer, abort: () => controller.abort()};
+      old = true;
+      note();
+    }, 100)];
+    if (later) timers.push(setTimeout(() => { $('progress').textContent = later; }, 30000));
+    work = {kind, timers, abort: () => controller.abort()};
     return {signal: controller.signal, progress: doing => { stage.textContent = `Now ${doing}.`; }};
   }
 
-  // Has the reader changed the HTML since it was measured?
-  function checkStale() {
-    $('stale').textContent = measured === null || measured === $('source-html').value ? ''
-      : 'You changed the HTML. Audit it again to update these findings.';
-  }
-
-  // Do the rest of an audit. If it fails, say so. If it was cancelled or replaced, say nothing.
-  async function attempt(signal, doing, run) {
+  // Do the rest of a check. If it fails, say so beside the field. If it was cancelled or replaced, say nothing.
+  async function attempt(signal, doing, run, field) {
     try {
       await run();
     } catch (error) {
       if (signal.aborted) return;
-      discard();
-      showError(explain(error, doing), error.ours === false ? $('source-html') : null);
-    }
-  }
-
-  function auditHTML() {
-    $('source').elements.source.value = 'html';
-    clearError();
-    const html = $('source-html').value;
-    if (!/<[a-z!]/i.test(html)) {
-      showError(html.trim() ? 'No HTML found. To audit an address, choose Web address above.'
-        : 'Paste a page first, or try the one with faults.', $('source-html'));
-      return;
-    }
-    const options = start('html', 'Auditing your page.');
-    $('findings').replaceChildren();
-    $('measured').textContent = $('unmeasured').textContent = '';
-    $('findings-title').textContent = 'Measuring…';
-    // The page can only be measured while it is laid out.
-    $('results').hidden = $('page-preview').hidden = false;
-    attempt(options.signal, 'listing the findings', async () => {
-      const result = group(await preview.load(html, options));
-      options.signal.throwIfAborted();
+      history.scrollRestoration = 'auto';
       finish();
-      measured = html;
-      checkStale();
-      $('measured').textContent = result.measured;
-      present(result);
-    });
+      if (!shown) $('results').hidden = true;
+      showError(explain(error, doing), error.ours === false ? field : null);
+    }
   }
 
-  // Show the address exactly as it would be sent, before anyone sends it.
+  // Check a page here. `source` has its HTML and its name.
+  function check(kind, source, field, view) {
+    const options = start(kind, `Checking ${source.name}.`);
+    layOut();
+    attempt(options.signal, 'listing the findings', async () => {
+      const {title, ...result} = await preview.load(source.html, options, report => ({...group(report), title: report.title}));
+      present({id: Date.now(), ...source, title}, result, view);
+    }, field);
+  }
+
+  const isHTML = text => /<[a-z!]/i.test(text);
+
+  function checkHTML() {
+    clearErrors();
+    const field = $('source-html'), html = field.value;
+    if (isHTML(html)) check('html', {html, name: 'the page you pasted', typed: true}, field);
+    else showError(html.trim() ? 'No HTML found. To check an address, choose Web address above.'
+      : 'Paste a page first, or try the one with faults.', field);
+  }
+
+  // Show the address exactly as it would be sent, before anyone sends it. A very long one would push the button off a
+  // phone's screen, so say how long it is and offer the rest.
   function showAddress() {
     let address = '';
     try {
       address = AuditAddress.parse($('source-address').value);
     } catch {}
-    $('address-sent').textContent = address || 'The address';
+    const all = $('address-all'), {length} = address, open = all.ariaExpanded === 'true';
+    all.hidden = length <= 300;
+    all.textContent = open ? 'Show less' : `Show all ${length} letters`;
+    $('address-sent').textContent = length > 300 && !open ? `${address.slice(0, 200)}…` : address || 'The address';
     $('address-query').hidden = !address.includes('?');
+    $('address-part').hidden = !address || !/#./.test($('source-address').value);
   }
 
-  function auditAddress() {
-    clearError();
+  function checkAddress() {
+    clearErrors();
     let address;
     try {
       address = AuditAddress.parse($('source-address').value);
@@ -308,35 +397,23 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       showError(error.message, $('source-address'));
       return;
     }
-    const {signal} = start('address', `Microlink is opening ${new URL(address).host}. This can take half a minute.`);
+    const {host} = new URL(address);
+    const {signal} = start('address', `Microlink is opening ${host}. This can take half a minute.`,
+      `Microlink is still opening ${host}, slower than usual. The wait ends after a minute.`);
+    work.address = bare(address);
     attempt(signal, 'reading the report', async () => {
       const report = AuditAddress.read(await AuditAddress.ask(address, signal), address);
       signal.throwIfAborted();
-      // Coming back from a rule must not cost another audit either.
-      keep({report, address});
-      await showReport(signal);
+      report.final = bare(report.final);
+      await showReport({id: Date.now(), name: report.final, report, address: bare(address)}, signal);
     });
   }
 
-  // The report stays in the browser's history, so that Back shows it again.
-  function keep(state) {
-    saved = state;
-    try {
-      history.replaceState(saved, '');
-    } catch {}
-  }
-
-  async function showReport(signal) {
-    const {report, address} = saved, {final, made, tool, browser, screen, picture} = report;
-    const pictured = await preview.paste(picture);
-    signal.throwIfAborted();
-    finish();
-    $('detour').textContent = AuditAddress.detour(address, final);
-    $('measured').replaceChildren(`Microlink’s ${tool} report on `, element('strong', final), `, made in ${browser}${screen ? ` at ${screen} px wide` : ''} on ${
-      made.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'})}.`);
-    $('page-preview').hidden = !pictured;
-    $('results').hidden = false;
-    present(lighthouse(report, pictured));
+  async function showReport(source, signal, view) {
+    const pictured = await preview.paste(source.report.picture, signal);
+    // The picture has changed, so the old findings can't stay.
+    shown = null;
+    present(source, {...lighthouse(source.report, pictured), pictured}, view);
   }
 
   async function copyText({currentTarget: button}) {
@@ -355,77 +432,156 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
 
   $('source').addEventListener('submit', event => {
     event.preventDefault();
-    // Pressing again must not start over, or use up another of the day's audits.
+    // Pressing again must not start over, or use up another of the day's checks.
     if (work?.kind === chosen()) return;
-    if (chosen() === 'address') auditAddress();
-    else auditHTML();
+    if (chosen() === 'address') checkAddress();
+    else checkHTML();
   });
   for (const choice of $('source').elements.source) choice.addEventListener('change', () => {
-    clearError();
-    // Waiting for one kind of audit doesn't stop anyone starting the other.
+    clearErrors();
+    // Waiting for one kind of check doesn't stop anyone starting the other.
     $('audit').ariaDisabled = !$('cancel').hidden && work?.kind === choice.value ? 'true' : null;
   });
   $('source-address').addEventListener('input', () => {
-    clearError();
+    clearErrors();
+    $('address-all').ariaExpanded = 'false';
     showAddress();
   });
-  $('source-html').addEventListener('input', () => {
-    clearError();
-    checkStale();
+  $('address-all').addEventListener('click', ({currentTarget: all}) => {
+    all.ariaExpanded = all.ariaExpanded === 'true' ? 'false' : 'true';
+    showAddress();
   });
+
+  // The code in the box is kept nowhere else, so let the browser ask before it goes. The findings lead to rules and
+  // back, and the browser usually holds this page in memory meanwhile, but not for long. So ask there only about code
+  // that was typed or changed here, which nobody could paste again. Some browsers hold a page only if it doesn't listen
+  // for this event, so otherwise stop listening until the visitor has left.
+  const ask = event => event.preventDefault();
+  let filled = false, edited = false;
+  function guard() {
+    if ($('source-html').value) addEventListener('beforeunload', ask);
+    else removeEventListener('beforeunload', ask);
+  }
+  $('source-html').addEventListener('input', ({target: box, inputType}) => {
+    const whole = !filled && /^insertFrom(?:Paste|Drop)$/.test(inputType);
+    filled = box.value !== '';
+    edited = filled && !whole;
+    clearErrors();
+    note();
+    guard();
+  });
+  $('findings').addEventListener('click', event => {
+    if (edited || !event.target.closest('a') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    removeEventListener('beforeunload', ask);
+    setTimeout(guard, 1000);
+  });
+  // Neither the sample nor a file touches what is in the box.
+  const checkSample = (kind, view) => check(kind, {html: SAMPLE, name: 'the page with faults', sample: true}, null, view);
   $('sample').addEventListener('click', () => {
-    $('source-html').value = SAMPLE;
-    auditHTML();
+    clearErrors();
+    checkSample('sample');
   });
   $('cancel').addEventListener('click', () => {
-    const {kind} = work;
-    discard();
+    const {kind, abort} = work;
+    abort();
+    $('cancel').focus({preventScroll: true});
+    finish();
     $('progress').textContent = kind === 'address' ? 'Cancelled. It may still count as one of today’s 5.' : 'Cancelled.';
-    $('audit').focus();
   });
+  // Let the same file be chosen again after an edit. Until then, its name stays beside the button.
+  $('source-file').addEventListener('click', ({target: input}) => { input.value = ''; });
   // The file chosen last counts. A wrong one changes nothing.
   $('source-file').addEventListener('change', async ({target: input}) => {
-    const [file] = input.files, limit = AuditFrame.largest;
+    const [file] = input.files, MiB = 1024 * 1024;
     if (!file) return;
-    // Let the same file be chosen again after an edit.
-    input.value = '';
-    clearError();
-    if (!/\.html?$/i.test(file.name) || file.size > limit) {
-      showError(`Choose a .html or .htm file up to ${limit / 1024 / 1024} MiB.`, input);
+    clearErrors();
+    if (!/\.html?$/i.test(file.name)) {
+      showError(`${file.name} isn’t a web page. Choose a file that ends in .html or .htm.`, input);
+      return;
+    }
+    if (file.size > largest) {
+      showError(`${file.name} is too large: ${(file.size / MiB).toFixed(1)} MiB. The limit is ${largest / MiB} MiB. Run the full audit below instead.`, input);
       return;
     }
     const mine = ++started;
-    let text;
+    let html, problem;
     try {
-      text = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer());
+      html = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer());
+      if (!isHTML(html)) problem = html.trim() ? 'has no HTML in it. Choose another file.' : 'is empty. Choose another file.';
     } catch {
-      if (mine === started) showError('This file isn’t UTF-8 text. Save it as UTF-8 and try again.', input);
-      return;
+      problem = 'isn’t UTF-8 text. Save it as UTF-8 and try again.';
     }
     if (mine !== started) return;
-    $('source-html').value = text;
-    auditHTML();
+    if (problem) showError(`${file.name} ${problem}`, input);
+    else check('file', {html, name: file.name}, input);
   });
   for (const button of document.querySelectorAll('[data-copy]')) {
     button.hidden = false;
     button.addEventListener('click', copyText);
   }
-  $('source').hidden = false;
-  // A link can fill in the address. Only the button sends it.
-  $('source-address').defaultValue = new URLSearchParams(location.search).get('address') || '';
-  // A link within the page starts a new entry in the history. It needs the report too.
-  addEventListener('hashchange', () => keep(saved));
-  // Going back can restore the form, but not its findings.
+
+  // Without its layout, this page can neither show a page nor measure it.
+  if (getComputedStyle($('source').parentElement).display !== 'grid') {
+    $('source').hidden = true;
+    $('unready').textContent = 'Part of this page didn’t load. Reload it, or run the full audit below.';
+    return;
+  }
+
+  // What may be kept of an address: nothing private, and nothing that wouldn't be sent.
+  function keepable(text) {
+    try {
+      return bare(AuditAddress.parse(text));
+    } catch {
+      return '';
+    }
+  }
+  // What the last visit to this page in this tab left: the address without its private part, and how the findings were
+  // left. Never a page that was pasted or opened, nor anything from it, because browsers write this to disk.
+  const arrival = performance.getEntriesByType('navigation')[0]?.type, again = arrival === 'reload' || arrival === 'back_forward';
+  const left = window.practiceState?.load() || {}, linked = new URLSearchParams(location.search).get('address') || '';
+  // A link can fill in the address, but only the button sends it. None of this changes what was typed as the page loaded.
+  const follow = linked && (!again || !left.address || left.address === keepable(linked));
+  $('source-address').defaultValue = follow ? linked : (left.address || '').replace('?…', '');
+  if (again && left.source) $('source').elements.source.value = left.source;
+  notice = [
+    left.pending && `Your check of ${left.pending} was interrupted. It may still count as one of today’s 5.`,
+    left.lost && 'The page you checked or typed wasn’t saved. Paste it or choose it again.',
+    !follow && left.address?.endsWith('?…') && 'The part after the ? wasn’t saved. Add it again if the page needs it.'
+  ].filter(Boolean).join(' ');
+  $('progress').textContent = notice;
+  // The browser can't scroll to findings that aren't back yet, so `present` does it this once. If they won't come back,
+  // the notice says why, so show that instead.
+  if (history.state || notice) history.scrollRestoration = 'manual';
+  addEventListener('pagehide', () => {
+    const within = selector => Array.from($('results').querySelectorAll(selector));
+    window.practiceState?.save({
+      address: keepable($('source-address').value), source: chosen(), pending: work?.address || '',
+      lost: Boolean($('source-html').value || shown?.html && !shown.sample),
+      view: shown && {id: shown.id, y: scrollY, moved: preview.moved, focus: within('a, button').indexOf(document.activeElement),
+                      row: within('#findings button').findIndex(button => button.ariaPressed === 'true')}
+    });
+  });
+  // A link within the page starts a new entry in the history. It needs the findings too.
+  addEventListener('hashchange', keep);
   addEventListener('pageshow', ({persisted}) => {
     showAddress();
-    if (persisted) return;
+    guard();
     const {state} = history;
-    if (!state?.report) {
-      if ($('source-html').value) auditHTML();
+    if (persisted) return;
+    if (!state) {
+      if (notice) requestAnimationFrame(() => {
+        $('progress').scrollIntoView({block: 'nearest'});
+        history.scrollRestoration = 'auto';
+      });
       return;
     }
-    const {signal} = start('report', 'Opening the last report.');
-    keep(state);
-    attempt(signal, 'showing the report', () => showReport(signal));
+    const view = left.view?.id === state.id ? {...left.view, from: scrollY} : null;
+    if (state.sample) checkSample('last', view);
+    if (!state.report) return;
+    const {signal} = start('last', 'Opening the last report.');
+    attempt(signal, 'showing the report', () => showReport(state, signal, view));
   });
+
+  $('unready').remove();
+  $('source').inert = false;
 })();

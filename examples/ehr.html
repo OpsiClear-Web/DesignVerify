@@ -4,25 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Find the right chart · Medical EHR practice · DesignVerify</title>
+  <link rel="icon" href="../icon.svg">
   <link rel="stylesheet" href="../site.css">
+  <script async src="../fonts/roboto.js"></script>
+  <link rel="preload" href="demos.js" as="script">
   <link rel="stylesheet" href="demos.css">
-  <script defer src="demos.js"></script>
   <style>
     .work { container-type: inline-size; }
-    #status:not(:empty) { margin-top: 12px; }
+    #status:not(:empty) { margin-top: var(--site-space-3); }
     .identity {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px 16px;
+      gap: var(--site-space-2) var(--site-space-4);
     }
     .identity dt { color: var(--site-muted); font-size: var(--size-small); }
     .identity dd { font-weight: 700; }
-    #chart-list li:not([hidden]) + li { padding-top: 12px; border-top: 1px solid var(--site-line); }
+    /* A date or number moves to its own line before it breaks. */
+    .whole { display: inline-block; }
+    #chart-list li:not([hidden]) + li { padding-top: var(--site-space-3); border-top: var(--site-line) solid var(--site-hairline); }
     #chart-list button, .workbench nav a { justify-self: start; }
-    .workbench nav { gap: 0; }
+    .asked { display: none; }
+    /* The request and a chart can't share so short a window. Repeat the request beside each chart. */
+    @media (max-height: 33em) { .asked { display: block; } }
     @container (max-width: 21rem) {
-      .identity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .identity > div:first-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; }
+      .identity { grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr)); }
+      .identity > div:first-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: var(--site-space-2); }
     }
   </style>
 </head>
@@ -41,12 +47,12 @@
   </header>
   <main class="workbench" id="main" tabindex="-1">
     <div class="brief">
-      <p class="site-kicker">Medical EHR · Practice</p>
+      <p class="site-kicker">Electronic health record (EHR) · Practice</p>
       <h1>Find the right chart</h1>
-      <p class="site-lead">You left a voicemail reminder for Mira Bell. Two patients share that name. Check the date of birth and medical record number (MRN) before you record the call.</p>
-      <p class="site-note">These electronic health records are fictional. Nothing is sent, and the note lasts only until you restart or reload.</p>
+      <p class="site-lead">On 15 June at 16:20 you left a voicemail reminder for Mira Bell. Two patients share that name. Check the date of birth and medical record number (MRN) before you record the call.</p>
+      <p class="site-note">These records are fictional and nothing is sent. This tab keeps your step until you close it or restart at the end.</p>
     </div>
-    <section class="work site-panel" aria-labelledby="stage">
+    <section class="work site-panel site-wait" aria-labelledby="stage">
       <div>
         <h2 id="stage" tabindex="-1">Check the open chart</h2>
         <p id="status" class="status" role="status" aria-atomic="true"></p>
@@ -59,7 +65,7 @@
         <dl class="identity">
           <div><dt>Patient</dt><dd class="patient">Mira Bell</dd></div>
           <div><dt>Date of birth</dt><dd class="birth">12 Feb 1988</dd></div>
-          <div><dt>Demo MRN</dt><dd class="mrn">D-1042</dd></div>
+          <div><dt>MRN</dt><dd class="mrn">D-1042</dd></div>
         </dl>
       </div>
       <div class="stack" id="open-chart">
@@ -69,30 +75,32 @@
             <dl class="identity" id="first-record">
               <div><dt>Patient</dt><dd class="patient">Mira Bell</dd></div>
               <div><dt>Date of birth</dt><dd class="birth">3 Nov 1970</dd></div>
-              <div><dt>Demo MRN</dt><dd class="mrn">D-2071</dd></div>
+              <div><dt>MRN</dt><dd class="mrn">D-2071</dd></div>
             </dl>
+            <p class="asked site-note">Request: Mira Bell · <span class="whole">12 Feb 1988</span> · <span class="whole">D-1042</span></p>
             <button class="site-action quiet" id="chart-wrong" aria-describedby="first-record" hidden>Open chart D-2071</button>
           </li>
           <li class="stack" hidden>
             <dl class="identity" id="second-record">
               <div><dt>Patient</dt><dd class="patient">Mira Bell</dd></div>
               <div><dt>Date of birth</dt><dd class="birth">12 Feb 1988</dd></div>
-              <div><dt>Demo MRN</dt><dd class="mrn">D-1042</dd></div>
+              <div><dt>MRN</dt><dd class="mrn">D-1042</dd></div>
             </dl>
+            <p class="asked site-note">Request: Mira Bell · <span class="whole">12 Feb 1988</span> · <span class="whole">D-1042</span></p>
             <button class="site-action quiet" id="chart-match" aria-describedby="second-record" hidden>Open chart D-1042</button>
           </li>
         </ul>
       </div>
       <noscript>
         <div class="summary stack">
-          <h3>Why the check stops here</h3>
-          <p>The name matches, but the date of birth and demo MRN differ. Nothing saved.</p>
-          <p>Open Mira Bell’s chart D-1042, verify 12 Feb 1988, then review the voicemail note for 16 June at 10:30. Only D-1042 should get the note. D-2071 stays unchanged.</p>
+          <h3>This practice needs JavaScript</h3>
+          <p>JavaScript is off, so you can’t check or change charts here. Turn it on and reload, or follow the worked example linked on this page.</p>
+          <p>The open chart has the right name, but another date of birth and MRN. The check would stop here. Nothing saved, and D-2071 stays unchanged.</p>
         </div>
       </noscript>
       <div class="actions" id="chart-actions" hidden>
         <button class="site-action" id="check-chart" aria-describedby="request open-chart">Check chart</button>
-        <button class="site-action" id="choose-chart" hidden>Choose another chart</button>
+        <button class="site-action quiet" id="choose-chart">Choose another chart</button>
       </div>
       <div class="stack" id="review" hidden>
         <div class="summary stack">
@@ -102,19 +110,20 @@
         </div>
         <div class="actions">
           <button class="site-action quiet" id="cancel-note">Cancel note</button>
-          <button class="site-action" id="save-note" aria-describedby="open-chart preview effect">Save contact note</button>
+          <button class="site-action" id="save-note" aria-describedby="open-chart preview effect"><span>Save contact note</span> <small><span class="whole"></span> · <span class="whole"></span> · <span class="whole"></span></small></button>
         </div>
       </div>
       <div class="stack" id="receipt" hidden>
         <div class="summary stack">
           <h3 id="saved-to"></h3>
           <p id="saved-note"></p>
+          <p class="site-note">Saved by you, Dana Reed, on 15 June at 16:24.</p>
         </div>
         <h3>What stopped the error?</h3>
-        <p>The name matched both charts. Checking the date of birth and record number blocked the first chart before the note could be saved there.</p>
+        <p>The name matched both charts. The date of birth and MRN told them apart before the note could be saved in the wrong one.</p>
         <div class="actions">
+          <button class="site-action quiet" id="undo-save"><span>Undo save</span> <small><span class="whole"></span> · <span class="whole"></span> · <span class="whole"></span></small></button>
           <button class="site-action quiet" id="restart">Restart practice</button>
-          <a href="../views/cases.html">Try another task</a>
         </div>
       </div>
     </section>
@@ -123,23 +132,26 @@
       <a href="../views/rules.html#rule-state-record-identity">Rule: keep the person being changed in view</a>
     </nav>
   </main>
+  <script src="demos.js"></script>
   <script>
     (() => {
       const byId = id => document.getElementById(id);
       const request = byId('request');
       const appointment = byId('appointment');
       const charts = document.querySelectorAll('#chart-list li');
+      const details = ['.patient', '.birth', '.mrn'];
       const mrn = chart => chart.querySelector('.mrn').textContent;
       const notes = new Map();
       let active = charts[0];
-      let draft;
+      let draft = null;
 
       function matchesRequest() {
-        return ['.patient', '.birth', '.mrn'].every(field =>
+        return details.every(field =>
           active.querySelector(field).textContent === request.querySelector(field).textContent);
       }
 
-      function show(step, title, message) {
+      function show(step, title, message, focus = true) {
+        window.practiceState?.save({ step, title, message, chart: mrn(active), draft, notes: [...notes] });
         const choosing = step === 'choose';
         byId('chart-label').textContent = choosing ? 'Charts for Mira Bell' : 'Open chart';
         for (const chart of charts) {
@@ -148,31 +160,45 @@
         }
         byId('chart-actions').hidden = step !== 'open' && step !== 'blocked';
         byId('check-chart').hidden = step !== 'open';
-        byId('choose-chart').hidden = step !== 'blocked';
+        byId('choose-chart').classList.toggle('quiet', step === 'open');
         byId('review').hidden = step !== 'review';
         byId('receipt').hidden = step !== 'saved';
         byId('stage').textContent = title;
-        byId('stage').focus();
+        if (focus) byId('stage').focus();
         byId('status').classList.toggle('error', step === 'blocked');
         byId('status').textContent = message;
+        if (step === 'review') {
+          byId('preview').textContent = draft.note;
+          byId('effect').textContent = `Save adds one note to ${draft.mrn} only. It won’t send a message. You can still undo it after saving.`;
+        }
+        // Save and Undo each name the chart they change.
+        for (const line of document.querySelectorAll('.site-action > small')) {
+          line.querySelectorAll('.whole').forEach((part, i) => { part.textContent = active.querySelector(details[i]).textContent; });
+        }
+        if (step === 'saved') {
+          byId('saved-to').textContent = `Contact note · ${mrn(active)}`;
+          byId('saved-note').textContent = notes.get(mrn(active));
+        }
+      }
+
+      function review(message) {
+        draft = {
+          mrn: mrn(active),
+          when: appointment.textContent,
+          note: `Left a voicemail reminder on 15 June at 16:20 for the appointment on ${appointment.textContent}.`
+        };
+        show('review', 'Review the contact note', message);
       }
 
       byId('check-chart').onclick = () => {
         if (!matchesRequest()) {
-          show('blocked', 'Wrong chart', 'The date of birth and demo MRN don’t match the request. Nothing saved.');
+          show('blocked', 'Wrong chart', 'The date of birth and MRN don’t match the request. Nothing saved.');
           return;
         }
-        draft = {
-          mrn: mrn(active),
-          when: appointment.textContent,
-          note: `Left a voicemail reminder for the appointment on ${appointment.textContent}.`
-        };
-        byId('preview').textContent = draft.note;
-        byId('effect').textContent = `Save adds one note to ${draft.mrn} only. It won’t send a message.`;
-        show('review', 'Review the contact note', 'Date of birth and demo MRN match. Nothing saved yet.');
+        review('Date of birth and MRN match. Nothing saved yet.');
       };
       byId('choose-chart').onclick = () => {
-        show('choose', 'Choose a chart', 'Compare both records with the appointment request.');
+        show('choose', 'Choose a chart', 'Compare both charts with the appointment request.');
       };
       for (const chart of charts) {
         chart.querySelector('button').onclick = () => {
@@ -193,16 +219,29 @@
         }
         notes.set(draft.mrn, draft.note);
         draft = null;
-        byId('saved-to').textContent = `Contact note · ${mrn(active)}`;
-        byId('saved-note').textContent = notes.get(mrn(active));
-        show('saved', 'Note saved', `Saved to ${mrn(active)} only. The other chart is unchanged.`);
+        show('saved', 'Note saved', `Saved to ${mrn(active)} only, on 15 June at 16:24. The other chart is unchanged.`);
+      };
+      byId('undo-save').onclick = () => {
+        notes.delete(mrn(active));
+        review(`Save undone. ${mrn(active)} has no note.`);
       };
       byId('restart').onclick = () => {
         notes.clear();
         active = charts[0];
         show('open', 'Check the open chart', 'Practice restarted. Neither chart has a note.');
+        window.practiceState?.clear();
       };
-      byId('chart-actions').hidden = false;
+
+      const kept = window.practiceState?.load();
+      if (kept) {
+        active = [...charts].find(chart => mrn(chart) === kept.chart);
+        draft = kept.draft;
+        for (const [chart, note] of kept.notes) notes.set(chart, note);
+        show(kept.step, kept.title, kept.message, false);
+      } else {
+        byId('chart-actions').hidden = false;
+      }
+      document.querySelector('.site-wait').classList.remove('site-wait');
     })();
   </script>
 </body>

@@ -1,5 +1,7 @@
 """Judge the facts from lookcheck.js again with Python's own arithmetic."""
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
+from itertools import accumulate
 from math import atan2, degrees, hypot, inf, isclose
 
 from measure import contrast_floor
@@ -108,24 +110,27 @@ def _oklab(rgb):
 
 def _strays(facts, limits):
     """The share of the painted area outside the arc of hue that holds the most colour."""
+    total = facts["area"]["seen"] + facts["drawings"]
+
     def tint(rgb):
         _, a, b = _oklab(rgb)
         return hypot(a, b), degrees(atan2(b, a)) % 360
 
-    def kept(ink, on):
-        # Smoothed letters fade into what is under them. Count the part of their pixels that still has a colour.
-        t = 0.05
-        while t < 1:
-            if tint([b + (a - b) * t for a, b in zip(ink, on)])[0] > limits["grey_chroma"]:
-                return 1 - t
-            t += 0.05
-        return 0
-
     painted = [(row["rgb"], row["px"] - row["status"]) for row in facts["colours"]]
-    painted += [(row["ink"], 0 if row["status"] else row["px"] * kept(row["ink"], row["on"])) for row in facts["pairs"]]
+    # Smoothed letters fade into what is under them. Each shade on the way has a hue of its own, until it looks grey.
+    painted += [([b + (a - b) * t / 100 for a, b in zip(row["ink"], row["on"])], row["px"] / 10)
+                for row in facts["pairs"] if not row["status"] for t in range(5, 100, 10)]
     coloured = [(hue, px) for rgb, px in painted for chroma, hue in [tint(rgb)] if chroma > limits["grey_chroma"]]
-    best = max((sum(px for hue, px in coloured if (hue - start) % 360 <= limits["hue_arc"]) for start, _ in coloured), default=0)
-    return (sum(px for _, px in coloured) - best) / facts["area"]["seen"] if facts["area"]["seen"] else 0
+    # A large pale fill counts too, if there is another of a different tint.
+    pale = [(_oklab(row["rgb"])[1:], row) for row in facts["colours"] if row["fill"] >= limits["fill_share"] * total
+            and row["fill"] and limits["fill_chroma"] < tint(row["rgb"])[0] <= limits["grey_chroma"]]
+    coloured += [(tint(row["rgb"])[1], row["px"] - row["status"]) for (a, b), row in pale
+                 if any(hypot(a - c, b - d) >= limits["same_oklab"] for (c, d), _ in pale)]
+    coloured.sort()
+    hues, upto = [hue for hue, _ in coloured], [0, *accumulate(px for _, px in coloured)]
+    best = max((upto[bisect_right(hues, hue + limits["hue_arc"])] - upto[bisect_left(hues, hue)]
+                + upto[bisect_right(hues, hue + limits["hue_arc"] - 360)] for hue in hues), default=0)
+    return (upto[-1] - best) / total if total else 0
 
 
 def _soft(facts, limits):

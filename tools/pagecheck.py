@@ -43,6 +43,8 @@ _LOCAL = _HOST + "files/"
 _SCREENS = 40
 _SECONDS = 120
 _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
+# A section on its own has none of these. examples/audit-frame.js looks for the same.
+_WHOLE = re.compile(r"<(?:!doctype|html|head|title|body)\b", re.I)
 # What findings.js can report on. It observes part of each rule, never the whole.
 RULES = frozenset({"color-contrast", "state-target-size", "type-user-scaling", "type-language", "state-orientation",
                    "state-label-in-name", "state-focus-order", "state-focus-visible", "state-forms", "type-optical-centre",
@@ -54,6 +56,10 @@ _SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js", "bluepri
 _REQUESTS = (("less transparency", "prefers-reduced-transparency", "reduce"), ("more contrast", "prefers-contrast", "more"))
 _DISAGREE = ("Two calculations of this page's findings disagree, so none are reported. "
              "The fault is in DesignVerify, not in the page.")
+
+
+class Refused(ValueError):
+    """Why a page can't be opened, in words for the person who named it. They never repeat the name."""
 
 
 def _https(url):
@@ -77,7 +83,7 @@ def _endpoint(host):
         ip = ip_address(address[0])
         if (not ip.is_global or ip.is_multicast or ip.is_reserved
                 or ip.version == 6 and (ip.ipv4_mapped or ip.sixtofour or ip.teredo or ip.is_site_local)):
-            raise ValueError("Expected a public address")
+            raise Refused("That address isn't public, so this doesn't open it.")
     family, _, _, _, address = min(answers, key=lambda row: row[0] != socket.AF_INET)
     return family, address
 
@@ -108,9 +114,14 @@ def _remote(home):
                     with client.getresponse() as response:
                         kind = response.headers.get_content_type()
                         known = kind == mime or mime == "font/" and (kind.startswith(mime) or kind in _FONT_TYPES)
-                        if (response.status != 200 or not known
-                                or response.getheader("Content-Encoding", "identity") != "identity"):
-                            raise ValueError("Expected a direct, uncompressed HTML, CSS or font response")
+                        if 300 <= response.status < 400:
+                            raise Refused("That address leads on to another one. Open it in a browser and give the address that shows there.")
+                        if response.status != 200:
+                            raise Refused(f"The site answered with error {response.status} instead of a page.")
+                        if not known:
+                            raise Refused("That address gives a file of another kind, not an HTML page.")
+                        if response.getheader("Content-Encoding", "identity") != "identity":
+                            raise Refused("The site insists on compressing the page, which this can't read. Save the page and give its path.")
                         return response.read(limit + 1)
 
         # Socket timeouts alone do not bound DNS or a response trickled a byte at a time.
@@ -172,7 +183,9 @@ def _local(path, root=None):
         # The page's own chain has no links, so a parent of it is a plain directory.
         folder, base = Path(os.path.abspath(root)), _HOST
         if folder not in page.parents:
-            raise ValueError("Expected a page inside the site root")
+            raise Refused("The page isn't in the --root folder, or in a folder below it."
+                          if folder.drive.startswith("\\\\") or folder.is_dir() else
+                          "There is no folder with the name that --root gives.")
         url = _HOST + quote(page.relative_to(folder).as_posix())
 
     def read(url, mime, limit):
@@ -191,22 +204,60 @@ def _local(path, root=None):
     return url, read
 
 
-def _source(target, root=None):
-    try:
-        if target.lower().startswith("https:"):
-            if root is not None:
-                raise ValueError("A site root applies to local files")
+def too_large(size=0):
+    """Say how large a page is, if that is known, and what to do about it."""
+    limit, shown = HTML_LIMIT // 1024 ** 2, f"{size / 1024 ** 2:.1f}"
+    size = f"{shown} MiB" if float(shown) > limit else f"over {limit} MiB"
+    return ValueError(f"The page is {size}; the limit is {limit} MiB. To check one part, copy its element in the browser's inspector "
+                      "(Copy > Copy element). Save it as an .html file in the page's folder, after a copy of the page's <head>.")
+
+
+def _open(target, root):
+    """Return the page's address and a reader for it and its files, or say the one thing that is wrong with it."""
+    if target.lower().startswith("https:"):
+        if root is not None:
+            raise Refused("--root is for a page on this computer, not for an address.")
+        try:
             home = _https(target)
-            url, read = home.geturl(), _remote(home)
-        else:
-            url, read = _local(Path(target), root)
+        except ValueError:
+            raise Refused("That address can't be opened. It has to be a public one, without a port, a user name or a password.") from None
+        return home.geturl(), _remote(home)
+    # A single letter before the colon is a drive.
+    if re.match(r"[a-z][a-z0-9+.-]+:", target, re.I):
+        raise Refused("An address has to start with https://. For a page on this computer, give the path of its file.")
+    if Path(target).suffix.lower() not in (".htm", ".html"):
+        raise Refused("Give the path of an .html or .htm file, or an address that starts with https://.")
+    try:
+        return _local(Path(target), root)
+    except Refused:
+        raise
+    except (OSError, ValueError) as error:
+        if isinstance(error.__context__, FileNotFoundError):
+            raise Refused("There is no such file. Check its name and the folder you are in.") from None
+        raise Refused("That path can't be opened, or it goes through a link, a share or a device. Copy the page to an ordinary "
+                      "folder and give that path.") from None
+
+
+def _source(target, root=None):
+    url, read = _open(target, root)
+    remote = url.startswith("https:") and not url.startswith(_HOST)
+    try:
         body = read(url, "text/html", HTML_LIMIT)
-        if len(body) > HTML_LIMIT:
-            raise ValueError("HTML too large")
-        return url, body.decode("utf-8"), read
+        if len(body) <= HTML_LIMIT:
+            return url, body.decode("utf-8"), read
+    except Refused:
+        raise
+    except UnicodeDecodeError:
+        raise Refused("The page isn't in UTF-8. Save it as UTF-8 and try again.") from None
+    except socket.gaierror:
+        raise Refused("There is no site at that address, or this computer is offline.") from None
+    except ssl.SSLError:
+        raise Refused("That site has no valid certificate, so this doesn't open it.") from None
+    except (TimeoutError, FutureTimeout):
+        raise Refused("The site didn't answer in time. Try again.") from None
     except _READ_ERRORS:
-        raise ValueError("Use a readable local .html/.htm file (inside any --root) or a direct public HTTPS HTML URL "
-                         "(port 443, no credentials or redirects, up to 4 MiB).") from None
+        raise Refused("The site can't be reached." if remote else "That file can't be read.") from None
+    raise too_large(0 if remote else os.path.getsize(target))
 
 
 def limits(targets, *, touch=False):
@@ -283,7 +334,8 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
 
     # Fonts start loading only once layout needs them.
     async def settle():
-        deadline = monotonic() + 3
+        # On a busy computer a font can take a while. One that can't be had fails at once.
+        deadline = monotonic() + 20
         await evaluate("scrollY")
         fonts = "Object.getOwnPropertyDescriptor(Document.prototype, 'fonts').get.call(document).status"
         while await evaluate(fonts) != "loaded" and monotonic() < deadline:
@@ -291,7 +343,8 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
 
     async def look():
         """Read the whole page as it opens. Call it before anything scrolls."""
-        return await evaluate("sampleLook(globalThis)") | dict(unstyled=unstyled)
+        facts = await evaluate("sampleLook(globalThis)")
+        return facts | dict(unstyled=unstyled, unscripted=facts["scripts"] > 0)
 
     async def judge(facts, **options):
         options = json.dumps(options | dict(limits=policy.LIMITS))
@@ -308,9 +361,13 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
         await settle()
 
     async def screens(**options):
-        found = []
+        found, late = [], ["document", "fonts"]
         while True:
             found.append(await sample(floor=bounds["target_px"], **options))
+            # Measuring can lay out more text, whose font only starts to load then. Look again, unless one can't be had at all.
+            if late in found[-1]["missing"] and not any(late in screen["missing"] for screen in found[:-1]):
+                await settle()
+                found[-1] = await sample(floor=bounds["target_px"], **options)
             if not await sample(advance=True):
                 return found
             if len(found) == _SCREENS:
@@ -350,7 +407,7 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
     if night:
         faces.append((night, await judge(night, claims=looks)))
     has = await evaluate(f"pageLooks({', '.join(json.dumps(judged) for _, judged in faces)})")
-    samples = dict(light=light, dark=dark, reflow=reflow)
+    samples = dict(light=light, dark=dark, reflow=reflow, whole=bool(_WHOLE.search(body)))
     report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
     places = sorted({place for found in (report, *(judged for _, judged in faces)) for row in found["findings"]
                      for place in row.get("places") or [row["where"]]})
@@ -390,10 +447,11 @@ def _recheck(samples, report, bounds):
             expected.add(("state-target-size", where, None, "REVIEW"))
         if "label_bounds" in target and not gaps & {"styles", "fonts"} and measure.label_alignment(target)["status"] == "review":
             expected.add(("type-optical-centre", where, None, "REVIEW"))
-    page, status = samples["light"][0]["page"], "REVIEW" if "scripts" in gaps else "FAIL"
-    if not page["language"]:
-        expected.add(("type-language", "html", None, status))
-    if not page["title"]:
+    page, status, whole = samples["light"][0]["page"], "REVIEW" if "scripts" in gaps else "FAIL", samples.get("whole", True)
+    if whole and not page["language"]:
+        # A script could add a language, but one that is there and names none is wrong already.
+        expected.add(("type-language", "html", None, "FAIL" if page["lang_given"] else status))
+    if whole and not page["title"]:
         expected.add(("state-orientation", "document", None, status))
     # Of what the markup shows, only this is a sum.
     links = defaultdict(list)
@@ -403,7 +461,7 @@ def _recheck(samples, report, bounds):
     expected.update(("color-not-alone", places[0], None, "REVIEW" if "styles" in gaps else "FAIL") for places in links.values())
 
     given = {(row["rule"], row["where"], row.get("scheme"), row["status"]) for row in report["findings"]
-             if row["status"] == "FAIL" and "audit" not in row or row["rule"] in ("type-language", "state-orientation")
+             if row["status"] == "FAIL" and "audit" not in row or row.get("audit") in ("html-has-lang", "html-lang-valid", "document-title")
              or "ratio" in row or "offset_px" in row or "w" in row and "count" not in row}
     shown = {(row["scheme"], row["where"]): row["ratio"] for row in report["observations"]["text_runs"]}
     named = {row["rule"] for row in report["findings"]}

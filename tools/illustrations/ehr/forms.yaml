@@ -84,7 +84,7 @@
         <span class="ui-action">Review 3 files</span>
       </div>
     </div>
-  why: "The first filename wraps above Add files. The report names both additions and explains what to do with each omitted file."
+  why: "The first filename shows in full above Add files. The report names both additions and explains what to do with each omitted file."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Packet · 0 of 3</b><span class="ui-secondary">Choose PDFs</span></div>
@@ -108,7 +108,7 @@
       lead: "Jo Lake has four allergies, but the summary only has room for three. A nurse checks it before giving amoxicillin, which is a penicillin."
       do: |-
         <div class="sample ui">
-          <b class="ui-title">Jo Lake · Bed 4</b>
+          <div class="ui-stack"><b class="ui-title">Jo Lake · D-4417</b><span class="ui-sub">Bed 4 · Born 8 May 1951</span></div>
           <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
             <b>4 allergies, 3 shown</b>
             <div class="ui-list"><span>Aspirin</span><span>Latex</span><span>Peanuts</span></div>
@@ -119,7 +119,7 @@
       why: "The heading gives the total and how many are shown. The nurse opens the fourth and stops in time."
       avoid: |-
         <div class="sample ui">
-          <b class="ui-title">Jo Lake · Bed 4</b>
+          <div class="ui-stack"><b class="ui-title">Jo Lake · D-4417</b><span class="ui-sub">Bed 4 · Born 8 May 1951</span></div>
           <div class="ui-box ui-stack" style="gap:8px;border-color:var(--control-edge)">
             <b>Allergies</b>
             <div class="ui-list"><span>Aspirin</span><span>Latex</span><span>Peanuts</span></div>
@@ -257,21 +257,21 @@
   risk: "Escape leaves the first row covered. To check the time, the clerk has to move away from the filter."
 
 - id: state-forms
-  title: "Explain the colon in closing time"
-  lead: "A receptionist types 14.30 as the clinic’s closing time and chooses Review hours."
+  title: "Ask which 2:30 the clinic closes at"
+  lead: "A receptionist types 2:30 as the clinic’s closing time and chooses Review hours."
   do: |-
     <div class="sample ui">
       <div class="ui-panel ui-stack">
         <b>Closing time · Required</b>
-        <span>24-hour time with a colon, like 17:00.</span>
+        <span>24-hour time, like 17:00.</span>
         <span class="ui-field">&nbsp;</span>
         <span class="ui-action">Review hours</span>
       </div>
       <div class="ui-stack" style="gap:var(--sm)">
         <span class="ui-label">After Review hours</span>
         <b>Closing time · Required</b>
-        <span class="ui-field ui-focus">14.30</span>
-        <span class="ui-bad">Closing time uses a dot. Replace it with a colon: 14:30.</span>
+        <span class="ui-field ui-focus">2:30</span>
+        <span class="ui-bad">Closing time 2:30 is at night. For the afternoon, enter 14:30.</span>
         <span class="ui-sub">On focus: field name, required, invalid, then the correction.</span>
         <span class="ui-action">Review hours</span>
       </div>
@@ -285,13 +285,13 @@
       </div>
       <div class="ui-stack" style="gap:var(--sm)">
         <span class="ui-label">After Review hours</span>
-        <span class="ui-field ui-focus">14.30</span>
+        <span class="ui-field ui-focus">2:30</span>
         <span class="ui-bad">Invalid hours.</span>
-        <span class="ui-sub">On focus: 14.30, edit.</span>
+        <span class="ui-sub">On focus: 2:30, edit.</span>
         <span class="ui-action">Review hours</span>
       </div>
     </div>
-  risk: "The label vanishes when typing starts. Invalid hours could mean a problem with the time itself or just its punctuation."
+  risk: "The label vanishes when typing starts. Invalid hours could mean a problem with the time itself or just how it was typed."
 
 - id: state-ime-composition
   title: "Insert the selected character just once"
@@ -303,7 +303,7 @@
         <span class="ui-field" lang="zh-Hans">前<u>tai</u></span>
         <div class="ui-line" lang="zh-Hans"><span class="ui-toggle is-on">✓ 台</span><span class="ui-toggle">太</span><span class="ui-toggle">抬</span></div>
       </div>
-      <div class="ui-line"><span class="ui-key">Space</span> Choose 台</div>
+      <div class="ui-line"><span class="ui-key">Space</span> Choose <span lang="zh-Hans">台</span></div>
       <div class="ui-stack" style="gap:var(--sm)"><span class="ui-field ui-focus" lang="zh-Hans">前台</span><span class="ui-action">Save label</span></div>
       <div class="ui-panel ui-stack"><span class="ui-label">After Save label</span><b lang="zh-Hans">前台</b></div>
     </div>
@@ -315,7 +315,7 @@
         <span class="ui-field" lang="zh-Hans">前<u>tai</u></span>
         <div class="ui-line" lang="zh-Hans"><span class="ui-toggle is-on">✓ 台</span><span class="ui-toggle">太</span><span class="ui-toggle">抬</span></div>
       </div>
-      <div class="ui-line"><span class="ui-key">Space</span> Choose 台</div>
+      <div class="ui-line"><span class="ui-key">Space</span> Choose <span lang="zh-Hans">台</span></div>
       <div class="ui-stack" style="gap:var(--sm)"><span class="ui-field ui-focus" lang="zh-Hans">前台台</span><span class="ui-action">Save label</span></div>
       <div class="ui-panel ui-stack"><span class="ui-label">After Save label</span><b lang="zh-Hans">前台台</b></div>
     </div>
@@ -326,7 +326,7 @@
   lead: "An interpreter enters Muñoz in the staff directory. The clinic already has an interpreter listed as Munoz."
   do: |-
     <div class="sample ui">
-      <b>Interpreter R18 · Family name</b>
+      <b>Interpreter R32 · Family name</b>
       <div class="ui-grid">
         <div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field">Muñoz</span></div>
         <div class="ui-stack"><span class="ui-label">Pasted</span><span class="ui-field">Muñoz</span></div>
@@ -334,14 +334,14 @@
       <div class="ui-row"><span>Submitted either way</span><b>Muñoz</b></div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Directory reopened</span>
-        <div class="ui-row"><span>R12</span><b>Munoz</b></div>
-        <div class="ui-row"><span>R18</span><b>Muñoz</b></div>
+        <div class="ui-row"><span>R31</span><b>Munoz</b></div>
+        <div class="ui-row"><span>R32</span><b>Muñoz</b></div>
       </div>
     </div>
   why: "Typing and pasting both preserve the spelling through submission and reload, so the two directory entries remain distinct."
   avoid: |-
     <div class="sample ui">
-      <b>Interpreter R18 · Family name</b>
+      <b>Interpreter R32 · Family name</b>
       <div class="ui-grid">
         <div class="ui-stack"><span class="ui-label">Typed</span><span class="ui-field">Muñoz</span></div>
         <div class="ui-stack"><span class="ui-label">Pasted</span><span class="ui-field">Muñoz</span></div>
@@ -349,8 +349,8 @@
       <div class="ui-row"><span>Submitted either way</span><b>Muñoz</b></div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Directory reopened</span>
-        <div class="ui-row"><span>R12</span><b>Munoz</b></div>
-        <div class="ui-row"><span>R18</span><b>Munoz</b></div>
+        <div class="ui-row"><span>R31</span><b>Munoz</b></div>
+        <div class="ui-row"><span>R32</span><b>Munoz</b></div>
       </div>
     </div>
   risk: "The spelling looks right at submission, but the directory silently changes ñ to n. Only the staff numbers now distinguish the entries."

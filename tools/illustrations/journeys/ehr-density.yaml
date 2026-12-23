@@ -1,13 +1,13 @@
 title: "Find the last signed form, not the last upload"
-lead: "In demo chart D-3086, open the most recently signed address form. The two files added today are a draft and a scan signed six days ago."
+lead: "In Nina Park’s demo chart, D-3086, open the most recently signed address form. The two files added today are a draft and a scan signed six days ago."
 steps:
   - title: "Narrow the chart to address forms"
     sample: |-
       <div class="sample ui" style="font-variant-numeric:tabular-nums">
-        <div class="ui-stack"><b>D-3086 · 21 June</b><span>Address forms · 5 of 12 files</span></div>
+        <div class="ui-stack"><b>Nina Park · D-3086</b><span>21 June · Address forms · 5 of 12 files</span></div>
         <span class="ui-secondary">Clear address filter</span>
         <div class="ui-stack">
-          <span class="ui-sub">Added newest first · Ties by file A–Z</span>
+          <span class="ui-sub">Added newest first · Ties by file <span style="white-space:nowrap">A–Z</span></span>
           <table class="ui-table">
             <thead><tr><th>File</th><th>Signed</th><th>Added</th></tr></thead>
             <tbody>
@@ -26,10 +26,10 @@ steps:
   - title: "Sort by signature date"
     sample: |-
       <div class="sample ui" style="font-variant-numeric:tabular-nums">
-        <div class="ui-stack"><b>D-3086 · 4 of 12 files</b><span>Address forms · Signed only</span></div>
+        <div class="ui-stack"><b>Nina Park · D-3086</b><span>Address forms · Signed only · 4 of 12 files</span></div>
         <div class="ui-line"><span class="ui-secondary">All types</span><span class="ui-secondary">Include drafts</span></div>
         <div class="ui-stack">
-          <span class="ui-sub">Signed newest first · Ties by file A–Z</span>
+          <span class="ui-sub">Signed newest first · Ties by file <span style="white-space:nowrap">A–Z</span></span>
           <table class="ui-table">
             <thead><tr><th>File</th><th>Signed</th><th>Added</th></tr></thead>
             <tbody>
@@ -47,7 +47,7 @@ steps:
   - title: "Check the file in its chart"
     sample: |-
       <div class="sample ui">
-        <div class="ui-stack"><span class="ui-sub">D-3086 · Address forms</span><b class="ui-title">F35 · Signed</b></div>
+        <div class="ui-stack"><span class="ui-sub">Nina Park · D-3086 · Address forms</span><b class="ui-title">F35 · Signed</b></div>
         <div class="ui-panel ui-stack"><div class="ui-row"><span>Signed</span><b>19&nbsp;June</b></div><div class="ui-row"><span>Added</span><span>19&nbsp;June</span></div></div>
         <div class="ui-stack"><span>1 of 4 · Signed newest first</span><span class="ui-secondary">Back to 4 signed forms</span></div>
       </div>
@@ -59,7 +59,7 @@ options:
   - title: "Line up both dates"
     sample: |-
       <div class="sample ui" style="font-variant-numeric:tabular-nums">
-        <div class="ui-stack"><b>D-3086 · Address forms</b><span>Signed only · Newest signature first</span></div>
+        <div class="ui-stack"><b>Nina Park · D-3086</b><span>Address forms · Signed only · Newest signature first</span></div>
         <table class="ui-table">
           <thead><tr><th>File</th><th>Signed</th><th>Added</th></tr></thead>
           <tbody>
@@ -76,7 +76,7 @@ options:
   - title: "Start with signatures alone"
     sample: |-
       <div class="sample ui" style="font-variant-numeric:tabular-nums">
-        <div class="ui-stack"><b>D-3086 · Address forms</b><span>Signed only · Newest signature first</span></div>
+        <div class="ui-stack"><b>Nina Park · D-3086</b><span>Address forms · Signed only · Newest signature first</span></div>
         <table class="ui-table">
           <thead><tr><th>File</th><th>Signed</th></tr></thead>
           <tbody>

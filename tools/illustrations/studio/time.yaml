@@ -33,36 +33,43 @@
   risk: "The pointer is past the breath, but the trim edge still trails behind it. Dragging farther risks clipping the first word."
 - id: time-command-speed
   title: "Mark the beat while it plays"
-  lead: "A producer taps Add marker on the downbeat at 1:12 while playing Nightfall."
+  lead: "A producer taps Add marker on the downbeat at 1:12.5 while playing Nightfall."
   do: |-
     <div class="sample ui">
       <div class="ui-stack">
         <span class="ui-label">On the downbeat</span>
-        <div class="ui-row"><span class="ui-mono">1:12.000</span><span class="ui-action">Add marker</span></div>
+        <div class="ui-row"><span class="ui-mono">1:12.500</span><span class="ui-action">Add marker</span></div>
       </div>
       <div class="ui-stack">
-        <span class="ui-label">180 ms after the tap</span>
+        <span class="ui-sub">180 ms after the tap</span>
         <div class="ui-panel ui-stack">
           <div class="ui-row"><b>Drums</b><span>Playing</span></div>
           <svg class="ui-plot" viewBox="0 0 280 90" role="img" aria-label="A single marker is planted on the downbeat behind the moving playhead.">
             <use href="#studio-wave" y="30" width="280" height="56"/><path d="M62 4v84M62 5h40l-8 10 8 10H62" stroke="currentColor" fill="currentColor" stroke-width="2"/>
             <text x="72" y="20" fill="white" font-size="16">1</text><path d="M98 30v58" stroke="var(--blue)" stroke-width="3"/>
           </svg>
-          <div class="ui-row"><b>Marker 1</b><span class="ui-mono">1:12.000</span></div>
+          <div class="ui-row"><b>Marker 1</b><span class="ui-mono">1:12.500</span></div>
         </div>
       </div>
     </div>
   why: "The flag is in place after 180 ms, confirming the beat was marked without stopping playback."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><span class="ui-mono">1:12.000</span><span class="ui-action">Add marker</span></div>
-      <div class="ui-panel ui-stack"><div class="ui-row"><b>Drums</b><span>700 ms later</span></div>
-        <svg class="ui-plot" viewBox="0 0 280 90" role="img" aria-label="The playhead has passed the beat and the marker lane is still empty.">
-          <use href="#studio-wave" y="30" width="280" height="56"/><path d="M202 30v58" stroke="var(--blue)" stroke-width="3"/>
-        </svg>
-        <div class="ui-row"><b>No markers</b><span class="ui-mono">1:12.700</span></div>
+      <div class="ui-stack">
+        <span class="ui-label">On the downbeat</span>
+        <div class="ui-row"><span class="ui-mono">1:12.500</span><span class="ui-action">Add marker</span></div>
       </div>
-      <div class="ui-row"><span>Flag appears</span><b>940 ms later</b></div>
+      <div class="ui-stack">
+        <span class="ui-sub">700 ms after the tap</span>
+        <div class="ui-panel ui-stack">
+          <div class="ui-row"><b>Drums</b><span>Playing</span></div>
+          <svg class="ui-plot" viewBox="0 0 280 90" role="img" aria-label="The playhead has passed the beat and the marker lane is still empty.">
+            <use href="#studio-wave" y="30" width="280" height="56"/><path d="M202 30v58" stroke="var(--blue)" stroke-width="3"/>
+          </svg>
+          <div class="ui-row"><b>No markers</b><span class="ui-mono">1:13.200</span></div>
+        </div>
+      </div>
+      <div class="ui-row"><span>Flag appears</span><b>940 ms after the tap</b></div>
     </div>
   risk: "The empty lane lasts almost a second, inviting a second marker on a different beat."
 - id: time-first-glance

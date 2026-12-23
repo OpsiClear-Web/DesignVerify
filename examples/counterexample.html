@@ -3,24 +3,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spot unclear connections · Field mapping · DesignVerify</title>
+<link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="../site.css">
+<script async src="../fonts/roboto.js"></script>
 <link rel="stylesheet" href="demos.css">
 <link rel="stylesheet" href="../samples.css">
 <script defer src="demos.js"></script>
 <style>
-  .opening, .faults { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px clamp(32px, 6vw, 80px) }
+  .opening, .faults { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--site-space-5) clamp(var(--site-space-8), 6vw, var(--site-space-20)) }
   .opening > header { align-self: end }
   .opening > figure { grid-area: 1 / 2 / 3 / 3 }
-  h1 { margin-top: 12px }
-  .faults { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 48px; margin-top: 72px }
-  .faults section { border-top: 1px solid var(--site-line); padding-top: 20px }
-  .faults :is(h2, h2 + p) { margin-block: 8px }
-  .faults a { margin-inline-end: 20px }
-  nav.actions { margin-top: 20px; column-gap: 24px }
+  h1 { margin-top: var(--site-space-3) }
+  .faults { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--site-space-12); margin-top: var(--site-space-16) }
+  .faults section { border-top: var(--site-line) solid var(--site-hairline); padding-top: var(--site-space-5) }
+  .faults :is(h2, h2 + p) { margin-block: var(--site-space-2) }
+  .faults a { margin-inline-end: var(--site-space-5) }
+  nav.actions { margin-top: var(--site-space-5); column-gap: var(--site-space-6) }
   @media (max-width: 760px) {
     .opening, .faults { grid-template-columns: minmax(0, 1fr) }
     .opening > figure { grid-area: auto }
-    .faults { margin-top: 48px }
+    .faults { margin-top: var(--site-space-12) }
   }
 </style>
 <body class="site">
@@ -45,7 +47,7 @@
     <figure>
       <svg class="field-map" viewBox="0 0 300 216" role="img" aria-labelledby="diagram" aria-describedby="details">
         <title id="diagram">Counterexample: two ambiguous connections between Orders and Ledger</title>
-        <desc id="details">A. Orders lists ID, Money, Money. Ledger lists Reference, Money, Money. B. Lines join ID to Reference and the first pair of Money fields, with no arrows. C. Tiny dots are the only drag targets. D. Only the colours of the two linked Money rows distinguish selection from focus.</desc>
+        <desc id="details">A. Orders lists ID, Money, Money. Ledger lists Reference, Money, Money. B. Lines join ID to Reference and the first pair of Money fields, with no arrows. C. Tiny dots are the only places to drag from. D. Only the colours of the two linked Money rows distinguish selection from focus.</desc>
         <defs>
           <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".7" fill="var(--border)" opacity=".45"/></pattern>
         </defs>
@@ -59,63 +61,56 @@
         <path d="M17 117H103 M197 117H283" stroke="var(--selected)" stroke-width="18"/>
         <g font-weight="700" font-size="12"><text x="28" y="72">Orders</text><text x="208" y="72">Ledger</text></g>
         <text x="28" y="103">ID</text><text x="208" y="103">Reference</text>
-        <g fill="#8DDCB4"><text x="28" y="121">Money</text><circle cx="104" cy="117" r="3"/></g>
-        <g fill="#8CCBFF"><text x="208" y="121">Money</text><circle cx="196" cy="117" r="3"/></g>
+        <g fill="var(--from)"><text x="28" y="121">Money</text><circle cx="104" cy="117" r="3"/></g>
+        <g fill="var(--to)"><text x="208" y="121">Money</text><circle cx="196" cy="117" r="3"/></g>
         <text x="28" y="139">Money</text><text x="208" y="139">Money</text>
         <circle cx="104" cy="99" r="3"/><circle cx="196" cy="99" r="3"/>
         <circle cx="104" cy="135" r="3"/><circle cx="196" cy="135" r="3"/>
         <g fill="var(--note)" font-size="12" font-weight="600">
-          <text x="16" y="26">A · Same name</text><text x="180" y="26">B · No arrows</text>
-          <text x="16" y="198">C · Drag only</text><text x="180" y="198">D · Colour only</text>
-          <path d="M21 33H8V126H23 M185 33V43H150V95 M21 181V170H104V141 M185 181V170H172V141L191 122" fill="none" stroke="currentColor" style="color:var(--note)" stroke-dasharray="3 2"/>
+          <text x="8" y="26">A · Same name</text><text x="154" y="26">B · No arrows</text>
+          <text x="8" y="198">C · Drag only</text><text x="154" y="198">D · Colour only</text>
+          <path d="M21 33H8V126H23 M159 33V43H150V95 M21 181V170H104V141 M159 181V170H172V141L191 122" fill="none" stroke="currentColor" style="color:var(--note)" stroke-dasharray="3 2"/>
           <path d="M28 126L22 123V129Z M150 99L147 93H153Z M104 140L101 146H107Z M193 120L187 122L191 126Z"/>
         </g>
       </svg>
     </figure>
     <div class="next">
-      <p class="site-lead">Nothing on the lines says. Four faults are marked A to D. Each has a fix and its rules below.</p>
+      <p class="site-lead">This editor fills a ledger from orders, but its lines don’t say which way. Four faults are marked A to D, each with its fix and rules below.</p>
       <nav class="actions" aria-label="Related pages">
-        <a class="site-action" data-practice href="trial-x.html#practice">Try the corrected version</a>
-        <a data-return href="../views/examples.html#shape-edge-direction">Rule: link direction</a>
+        <a class="site-action" data-practice href="trial-x.html#practice">Practise: Connect the right amount</a>
+        <a data-return href="../views/examples.html#shape-edge-direction" hidden>Rule: link direction</a>
       </nav>
     </div>
   </div>
   <div class="faults">
       <section>
-        <p class="site-kicker">Fault A</p>
+        <p class="site-kicker">Fault A · Same name</p>
         <h2>A type is not a field name</h2>
-        <p>“Money” hides the difference between Total and Tax, and between Amount and Fee. Put the field name first, with its parent and type below: “Total” over “Orders · Money”.</p>
+        <p>“Money” hides the difference between Total and Tax, and between Sales / Amount and Returns / Amount. Put the field name first, with where it belongs and its type below: “Total” over “Orders · Money”.</p>
         <a href="../views/examples.html#shape-label-association">Pair labels with fields</a>
         <a href="../views/examples.html#type-qualified-names">Distinguish similar names</a>
       </section>
       <section>
-        <p class="site-kicker">Fault B</p>
-        <h2>A line works both ways</h2>
-        <p>Left to right is a guess. Mark the destination with an arrowhead. Keep a list navigable by keyboard and screen reader: “From Orders — Total to Ledger — Amount.”</p>
+        <p class="site-kicker">Fault B · No arrows</p>
+        <h2>A plain line works both ways</h2>
+        <p>Left to right is a guess. End each connection with an arrowhead at its destination. Keep a list navigable by keyboard and screen reader: “From Total in Orders to Sales / Amount in Ledger.”</p>
         <a href="../views/examples.html#shape-edge-direction">Show direction</a>
-        <a href="../views/examples.html#state-nonvisual-graph">Describe links in text</a>
+        <a href="../views/examples.html#state-nonvisual-graph">Describe connections in text</a>
       </section>
       <section>
-        <p class="site-kicker">Fault C</p>
-        <h2>One slip can pick the next port</h2>
-        <p>Here the dot is the entire target. Give each port at least 24 × 24 CSS px for a mouse and 44 × 44 for touch. Let people click or use the keyboard to choose a source, then a compatible input.</p>
+        <p class="site-kicker">Fault C · Drag only</p>
+        <h2>One slip can pick the next dot</h2>
+        <p>Here the dot is the entire target. Give each field a target of at least 24 × 24 CSS px for a mouse and 44 × 44 for touch. Let people click or use the keyboard to choose a source, then a compatible input.</p>
         <a href="../views/examples.html#state-target-size">Size the target</a>
         <a href="../views/examples.html#state-drag-alternative">Avoid drag-only actions</a>
         <a href="../views/examples.html#state-keyboard">Support keyboard use</a>
       </section>
       <section>
-        <p class="site-kicker">Fault D</p>
+        <p class="site-kicker">Fault D · Colour only</p>
         <h2>Which field has focus?</h2>
-        <p>The two tints have no key and may disappear together. Keep a “Selected” label on Total and draw a separate outline that follows keyboard focus.</p>
+        <p>The two tints have no key, and some people can’t tell them apart. Keep a “Selected” label on Total and draw a separate outline that follows keyboard focus.</p>
         <a href="../views/examples.html#color-not-alone">Use more than colour</a>
         <a href="../views/examples.html#state-focus-visible">Show keyboard focus</a>
-      </section>
-      <section>
-        <p class="site-kicker">After a slip</p>
-        <h2>Reset would erase both links</h2>
-        <p>In this design, the only way back is to clear everything. Instead, name the edit to undo: “Remove Orders — Total to Ledger — Amount.” Keep ID connected to Reference.</p>
-        <a href="../views/examples.html#state-undo-over-confirm">Offer Undo</a>
-        <a href="../views/examples.html#state-editing-history">Name the edit</a>
       </section>
   </div>
 </main>

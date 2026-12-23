@@ -29,21 +29,21 @@
         </div>
       </div>
       <div class="ui-stack">
-        <div class="ui-row"><b>2 · Referral letter</b><span>1.60:1</span></div>
+        <div class="ui-row"><b>2 · Referral letter</b><span>1.61:1</span></div>
         <div style="position:relative;isolation:isolate;overflow:hidden;display:grid;align-items:end;min-height:112px;padding:8px;border:1px solid var(--control-edge);border-radius:8px">
           <svg aria-hidden="true" viewBox="0 0 280 112" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;z-index:-1"><path fill="#fff" d="M0 0h280v112H0Z"/><path d="M20 16h84M20 34h232M20 46h240M20 58h214" stroke="#8a93a1" stroke-width="4"/></svg>
           <div class="ui-row" style="padding:6px 10px;border-radius:6px;background:rgb(0 0 0/.2);color:#fff"><b>Mira Bell</b><b>D-1042</b></div>
         </div>
       </div>
     </div>
-  risk: "A 20% tag looks fine on the X-ray. On white paper the name drops to 1.60:1, just when the clerk needs to check the match."
+  risk: "A 20% tag looks fine on the X-ray. On white paper the name drops to 1.61:1, just when the clerk needs to check the match."
 
 - id: color-tone-series
   title: "Name each line on a grey chart"
-  lead: "The clinic keeps its charts grey to match the record. Two lines cross here, and one of them is Mira Bell’s pulse. What was it at 06:00?"
+  lead: "The clinic keeps its charts grey to match the record. Two lines cross here, and one of them is Eva Lund’s pulse. What was it at 06:00?"
   do: |-
     <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
-      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">16 June · mmHg and beats a minute</span></div>
+      <div class="ui-stack"><b class="ui-title">Eva Lund · D-5208</b><span class="ui-sub">16 June · mmHg and beats a minute</span></div>
       <svg class="ui-plot" viewBox="0 0 240 176" role="img" aria-label="Systolic 128, 124, 131, 126. Diastolic 84, 76, 82, 80. Pulse 72, 88, 78, 92. Each line ends at its name, and each has its own marker.">
         <path d="M34 22H166M34 54H166M34 86H166M34 118H166M34 150H166" stroke="#d6d6d6"/>
         <path d="M76 14V154" stroke="#1a1a1a" stroke-dasharray="1 3" stroke-linecap="round"/>
@@ -65,7 +65,7 @@
   why: "Each line ends at its own name. Follow Pulse back along the dashes and diamonds, and 06:00 reads 88."
   avoid: |-
     <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
-      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">16 June · mmHg and beats a minute</span></div>
+      <div class="ui-stack"><b class="ui-title">Eva Lund · D-5208</b><span class="ui-sub">16 June · mmHg and beats a minute</span></div>
       <svg class="ui-plot" viewBox="0 0 240 176" role="img" aria-label="Systolic 128, 124, 131, 126. Diastolic 84, 76, 82, 80. Pulse 72, 88, 78, 92. A legend of three grey squares is the only key.">
         <path d="M34 22H166M34 54H166M34 86H166M34 118H166M34 150H166" stroke="#d6d6d6"/>
         <path d="M76 14V154" stroke="#1a1a1a" stroke-dasharray="1 3" stroke-linecap="round"/>
@@ -81,36 +81,36 @@
       </svg>
       <div class="ui-row"><span class="ui-line" style="gap:4px"><span aria-hidden="true" style="width:12px;height:12px;background:#595959"></span>Systolic</span><span class="ui-line" style="gap:4px"><span aria-hidden="true" style="width:12px;height:12px;background:#767676"></span>Diastolic</span><span class="ui-line" style="gap:4px"><span aria-hidden="true" style="width:12px;height:12px;background:#949494"></span>Pulse</span></div>
     </div>
-  risk: "The greys for pulse and diastolic pressure are only 1.49:1 apart. Where the lines cross, it’s easy to swap them and read 76."
+  risk: "The greys for pulse and diastolic pressure are only 1.50:1 apart. Where the lines cross, it’s easy to swap them and read 76."
 
 - id: state-quiet-disabled
   title: "Show that Cancel still works"
-  lead: "Mira Bell can’t come on 18 June. It’s too late to change doctor, but she can still cancel. The page uses only black and grey."
+  lead: "Mira Bell can’t come on 16 June. It’s too late to change doctor, but she can still cancel. The page uses only black and grey."
   do: |-
     <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
-      <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Dr Cole · West Clinic, Room 2</span></div>
+      <div class="ui-stack"><b class="ui-title">16 June, 10:30</b><span>Dr Cole · West Clinic, Room 2</span></div>
       <span class="ui-action" style="width:100%">Add to calendar</span>
       <div class="ui-stack" style="gap:8px">
         <span class="ui-secondary">Cancel appointment</span>
         <div class="ui-secondary" style="color:#767676;border-style:dashed"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Change doctor</div>
-        <span class="ui-sub">Doctor changes closed on 16 June.</span>
+        <span class="ui-sub">Doctor changes closed on 14 June.</span>
       </div>
     </div>
   why: "Cancel has black text and a solid outline. The lock, the dashes and the note belong only to the button that’s switched off."
   avoid: |-
     <div class="sample ui" style="--ink:#1a1a1a;--muted:#595959;--secondary:#404040;--line:#d6d6d6;--blue:#1a1a1a;--panel:#f4f4f4">
-      <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Dr Cole · West Clinic, Room 2</span></div>
+      <div class="ui-stack"><b class="ui-title">16 June, 10:30</b><span>Dr Cole · West Clinic, Room 2</span></div>
       <span class="ui-action" style="width:100%">Add to calendar</span>
       <div class="ui-stack" style="gap:8px">
         <span class="ui-secondary" style="color:#767676">Cancel appointment</span>
         <span class="ui-secondary" style="color:#767676">Change doctor</span>
       </div>
     </div>
-  risk: "Both labels are #767676. At 4.54:1 they’re readable, but nothing shows that one still works. Mira may give up and miss the visit."
+  risk: "Both labels are #767676. At 4.54:1 they’re readable, but nothing shows that one still works. Mira may give up, and nobody else can use the slot."
 
 - id: color-barcode-polarity
-  title: "Leave white around the wristband code"
-  lead: "The band printer is down on the night shift. A clerk shows Mira Bell’s wristband code on a dark ward tablet and scans it at the desk."
+  title: "Leave white around the check-in code"
+  lead: "Mira Bell arrives at the clinic. Her phone shows her check-in code on a dark page, and the clerk scans it at the desk."
   do: |-
     <div class="sample ui" style="background:#121212;color:#e6e6e6">
       <div class="ui-row"><b class="ui-title" style="color:inherit">Mira Bell</b><span class="ui-mono">D-1042</span></div>
@@ -145,11 +145,11 @@
     <div class="sample ui" style="background:#121212;color:#e6e6e6;overflow:hidden">
       <div class="ui-row"><b class="ui-title" style="color:inherit">Ward 4 · Night list</b><span>03:10</span></div>
       <div style="display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:44px;column-gap:6px;align-items:center;isolation:isolate">
-        <span style="grid-column:1;grid-row:1">Bed 3</span><span class="ui-row" style="grid-column:2;grid-row:1;padding-inline:12px">Mira Bell<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
-        <span style="grid-column:1;grid-row:2">Bed 4</span><span class="ui-row" style="grid-column:2;grid-row:2;padding-inline:12px"><b>Jo Lake</b><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
-        <span style="grid-column:1;grid-row:3">Bed 5</span><span class="ui-row" style="grid-column:2;grid-row:3;padding-inline:12px">Sam Day</span>
-        <span style="grid-column:1;grid-row:4">Bed 6</span><span class="ui-row" style="grid-column:2;grid-row:4;padding-inline:12px">Ana Ruiz</span>
-        <span style="grid-column:1;grid-row:5">Bed 7</span><span class="ui-row" style="grid-column:2;grid-row:5;padding-inline:12px">Lee Frost</span>
+        <span style="grid-column:1;grid-row:1">Bed 3</span><span class="ui-row" style="grid-column:2;grid-row:1;padding-inline:12px">Eva Lund · D-5208<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:2">Bed 4</span><span class="ui-row" style="grid-column:2;grid-row:2;padding-inline:12px"><b>Jo Lake · D-4417</b><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:3">Bed 5</span><span class="ui-row" style="grid-column:2;grid-row:3;padding-inline:12px">Ian Roe · D-6458</span>
+        <span style="grid-column:1;grid-row:4">Bed 6</span><span class="ui-row" style="grid-column:2;grid-row:4;padding-inline:12px">Ana Ruiz · D-5290</span>
+        <span style="grid-column:1;grid-row:5">Bed 7</span><span class="ui-row" style="grid-column:2;grid-row:5;padding-inline:12px">Lee Frost · D-3358</span>
         <div style="grid-area:3/2/6/3;z-index:1;align-self:stretch;display:grid;grid-auto-rows:1fr;align-items:center;padding-inline:12px;margin-block:-1px;border-radius:6px;box-shadow:0 12px 16px -6px #000;background:#2b2b2b;border:1px solid #7a7a7a"><span>Move to another bed</span><span>Print wristband</span><span>Discharge</span></div>
       </div>
     </div>
@@ -158,11 +158,11 @@
     <div class="sample ui" style="background:#121212;color:#e6e6e6;overflow:hidden">
       <div class="ui-row"><b class="ui-title" style="color:inherit">Ward 4 · Night list</b><span>03:10</span></div>
       <div style="display:grid;grid-template-columns:auto minmax(0,1fr);grid-auto-rows:44px;column-gap:6px;align-items:center;isolation:isolate">
-        <span style="grid-column:1;grid-row:1">Bed 3</span><span class="ui-row" style="grid-column:2;grid-row:1;padding-inline:12px">Mira Bell<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
-        <span style="grid-column:1;grid-row:2">Bed 4</span><span class="ui-row" style="grid-column:2;grid-row:2;padding-inline:12px"><b>Jo Lake</b><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
-        <span style="grid-column:1;grid-row:3">Bed 5</span><span class="ui-row" style="grid-column:2;grid-row:3;padding-inline:12px">Sam Day</span>
-        <span style="grid-column:1;grid-row:4">Bed 6</span><span class="ui-row" style="grid-column:2;grid-row:4;padding-inline:12px">Ana Ruiz</span>
-        <span style="grid-column:1;grid-row:5">Bed 7</span><span class="ui-row" style="grid-column:2;grid-row:5;padding-inline:12px">Lee Frost</span>
+        <span style="grid-column:1;grid-row:1">Bed 3</span><span class="ui-row" style="grid-column:2;grid-row:1;padding-inline:12px">Eva Lund · D-5208<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:2">Bed 4</span><span class="ui-row" style="grid-column:2;grid-row:2;padding-inline:12px"><b>Jo Lake · D-4417</b><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" role="img" aria-label="Menu"><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/></svg></span>
+        <span style="grid-column:1;grid-row:3">Bed 5</span><span class="ui-row" style="grid-column:2;grid-row:3;padding-inline:12px">Ian Roe · D-6458</span>
+        <span style="grid-column:1;grid-row:4">Bed 6</span><span class="ui-row" style="grid-column:2;grid-row:4;padding-inline:12px">Ana Ruiz · D-5290</span>
+        <span style="grid-column:1;grid-row:5">Bed 7</span><span class="ui-row" style="grid-column:2;grid-row:5;padding-inline:12px">Lee Frost · D-3358</span>
         <div style="grid-area:3/2/6/3;z-index:1;align-self:stretch;display:grid;grid-auto-rows:1fr;align-items:center;padding-inline:12px;margin-block:-1px;border-radius:6px;box-shadow:0 12px 16px -6px #000;background:#121212;border:1px solid #121212"><span>Move to another bed</span><span>Print wristband</span><span>Discharge</span></div>
       </div>
     </div>
@@ -182,8 +182,8 @@
         <div style="display:grid;grid-template-columns:minmax(0,1fr) 12px;border:1px solid #7a7a7a;border-radius:8px;overflow:hidden">
           <div class="ui-stack" style="gap:8px;padding:12px">
             <div class="ui-row"><span>Round on</span><span class="ui-line" style="min-height:44px;padding-inline:12px;border:1px solid #8c8c8c;border-radius:4px;background:#242424">16 June<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></svg></span></div>
-            <div class="ui-row"><span>Bed 3 · Mira Bell</span><span>03:30</span></div>
-            <div class="ui-row"><span>Bed 4 · Jo Lake</span><span>04:00</span></div>
+            <div class="ui-row"><span>Bed 3 · Eva Lund · D-5208</span><span>03:30</span></div>
+            <div class="ui-row"><span>Bed 4 · Jo Lake · D-4417</span><span>04:00</span></div>
           </div>
           <div aria-hidden="true" style="padding:3px;background:#242424"><div style="height:45%;border-radius:3px;background:#8c8c8c"></div></div>
         </div>
@@ -201,8 +201,8 @@
         <div style="display:grid;grid-template-columns:minmax(0,1fr) 12px;border:1px solid #7a7a7a;border-radius:8px;overflow:hidden">
           <div class="ui-stack" style="gap:8px;padding:12px">
             <div class="ui-row"><span>Round on</span><span class="ui-line" style="min-height:44px;padding-inline:12px;border:1px solid #8c8c8c;border-radius:4px;background:#fff;color:#1a1a1a">16 June<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></svg></span></div>
-            <div class="ui-row"><span>Bed 3 · Mira Bell</span><span>03:30</span></div>
-            <div class="ui-row"><span>Bed 4 · Jo Lake</span><span>04:00</span></div>
+            <div class="ui-row"><span>Bed 3 · Eva Lund · D-5208</span><span>03:30</span></div>
+            <div class="ui-row"><span>Bed 4 · Jo Lake · D-4417</span><span>04:00</span></div>
           </div>
           <div aria-hidden="true" style="padding:3px;background:#fff"><div style="height:45%;border-radius:3px;background:#8c8c8c"></div></div>
         </div>
@@ -216,7 +216,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-box ui-stack" style="gap:8px">
-        <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Room 2, West Clinic</span></div>
+        <div class="ui-stack"><b class="ui-title">16 June, 10:30</b><span>Room 2, West Clinic</span></div>
         <span>Bring photo ID and your referral letter.</span>
         <span class="ui-action" style="width:100%">Confirm</span>
         <div class="ui-grid" style="gap:8px"><span class="ui-secondary">New time</span><span class="ui-secondary">Call us</span></div>
@@ -238,7 +238,7 @@
           <path fill="#7fa6b5" d="M74 40h16v12H74ZM98 40h16v12H98ZM150 40h16v12h-16Z"/><path fill="#35564f" d="M124 44h18v32h-18Z"/>
           <path fill="#d9d4c6" d="M0 76h240v16H0Z"/><path fill="#4d7f69" d="M30 40q12 14 0 26-12-12 0-26ZM210 36q14 16 0 30-14-14 0-30Z"/><path stroke="#5b4a3a" stroke-width="3" d="M30 58v18M210 58v18"/>
         </svg>
-        <div class="ui-stack"><b class="ui-title">18 June, 10:30</b><span>Room 2, West Clinic</span></div>
+        <div class="ui-stack"><b class="ui-title">16 June, 10:30</b><span>Room 2, West Clinic</span></div>
         <span class="ui-action" style="width:100%">Confirm</span>
       </div>
       <div class="ui-stack">

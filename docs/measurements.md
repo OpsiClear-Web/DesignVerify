@@ -23,10 +23,10 @@ uv run designverify check record.html --json
 uv run designverify explain color-contrast
 ```
 
-The input is **one static HTML document**, not a crawl or a tour of a running application. Use UTF-8, up to 4 MiB of HTML and at most eight stylesheets of up to 512 KiB and 16 fonts of up to 2 MiB each.
+The input is **one static HTML document**, not a crawl or a tour of a running application. Use UTF-8, up to 4 MiB of HTML and at most 32 stylesheets of up to 512 KiB and 32 fonts of up to 2 MiB each. If a page is larger, save the part you want to check as its own page.
 
 - **Remote:** use a direct public HTTPS URL on port 443. The server must return uncompressed `200` responses: `text/html` for the page, `text/css` for same-origin stylesheets and a font type for same-origin fonts. The page and its files get 15 seconds in total. No credentials, cookies, redirects, private addresses or local servers. Don't put private information in URLs.
-- **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Use relative links to stylesheets and fonts in the same directory or its subdirectories, or name the site's folder with `--root` for links that start with `/`. Symbolic links, junctions and network shares aren't supported.
+- **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Its stylesheets and fonts have to be in the same directory or its subdirectories. If they are in a folder above, or the links start with `/`, name the site's folder with `--root`, for `audit` as well as `check`. Symbolic links, junctions and network shares aren't supported.
 - **Both:** page scripts don't run. Images aren't loaded; stylesheets and fonts load only from the page's own site or folder. The checker doesn't sign in, activate controls or submit forms. For a script-rendered view, inspect a representative static export and test the running interface separately. A blocked dependency can change what renders.
 
 To isolate the text in the [chart review](../README.md#a-worked-example-which-chart), save this fictional record number on opaque white as `record.html`:
@@ -58,7 +58,7 @@ The [page checker](../tools/pagecheck.py) uses a fresh, headless Chrome session.
 
 A page gets two minutes. After that the check stops Chrome and reports an error. If the page itself is locked with `overflow: hidden`, only its first screen is measured.
 
-At 320 × 800 it checks document overflow, text cut off by a box that hides its overflow, and text or controls pushed out of reach past the side. It also checks that the page has a language, a title and a viewport setting. Without `width=device-width`, phones lay the page out about 980 px wide and shrink it. One that switches off or limits zooming is reported too.
+At 320 × 800 it checks document overflow, text cut off by a box that hides its overflow, and text or controls pushed out of reach past the side. It also checks that the page has a language, a title and a viewport setting. Without `width=device-width`, phones lay the page out about 980 px wide and shrink it. One that switches off or limits zooming is reported too. While a stylesheet is missing, the narrow layout isn't judged. A file without `<!doctype>`, `<html>`, `<head>`, `<body>` or `<title>` counts as a section of a page, so its language, title, headings, phone setting and links within the page aren't judged either.
 
 **It also reads the markup once,** for faults that need no judgement and some that do:
 
@@ -67,14 +67,15 @@ At 320 × 800 it checks document overflow, text cut off by a box that hides its 
 - lists, table headers and heading levels that don't fit together
 - links that lead nowhere, say only “here” or “more”, or differ from the words around them only by a faint colour
 - a page that reloads or moves on by itself, a shared access key, blocked pasting and `tabindex` above 0
+- controls that the keyboard reaches out of sight, unless a style shows them on focus, as with a skip link, or a visible label stands in for them, as with a tick box
 
 These findings carry [Lighthouse's](https://developer.chrome.com/docs/lighthouse/accessibility/scoring) id in `audit`, or one of ours: `placeholder-only`, `broken-fragment`, `no-heading`, `focus-hidden` and `autocomplete-missing`. Hidden and inert parts aren't judged. The checker stays silent where it can't be sure, so another tool can report more: inside a shadow root, for a name that only a style hides or draws, for a list with a role of its own, and for an image 1 px wide.
 
-Each screen measures up to 4,096 text runs and targets together and counts the rest. Text and controls that never come into view, for example inside a scrolling panel, are counted too. These, and a page script that wasn't run, leave an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check computed accessible names, screen-reader behaviour and keyboard interaction separately.
+Each screen measures up to 4,096 text runs and targets together and counts the rest. After the page, the checker goes through what scrolls by itself, such as a list in a dialog, in up to 12 steps. Text and controls that never come into view are counted too. These, and a page script that wasn't run, leave an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check computed accessible names, screen-reader behaviour and keyboard interaction separately.
 
-**A control's size** is its box, or that of a picture inside it if that is larger. A small link is exempt if other words share its line, because they set its height ([WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). No control is sized while a stylesheet is missing, nor one that takes its size from a picture. To have that one measured, give the picture a width and a height.
+**A control's size** is its box, or that of a picture inside it if that is larger. For a tick box or a radio button, its label counts too. A small link is exempt if other words share its line, because they set its height ([WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). No control is sized while a stylesheet is missing, nor one that takes its size from a picture. To have that one measured, give the picture a width and a height.
 
-The checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`. The text output of `check` also names files that a local page needs and that aren't there, such as a missing picture. The JSON doesn't.
+The checker loads same-origin stylesheets and fonts, but no pictures or video. Text on a picture is UNKNOWN, as is text across a line or shape of an inline drawing, and so is text that could lie on one once the picture has its real size, such as a title placed over a photo. For a local page, stylesheets and fonts must sit in the page's own folder. If a built site links to them from its root, such as `/assets/site.css`, name that folder: `uv run designverify check dist/docs/index.html --root dist`. The text output of `check` also names files that a local page needs and that aren't there, such as a missing picture. The JSON doesn't.
 
 | Status | What it tells you | Next step |
 | --- | --- | --- |
@@ -89,7 +90,7 @@ The checker loads same-origin stylesheets and fonts, but no pictures or video. T
 - Text hidden from assistive technology, which may be decoration, and text shown only without scripts.
 - Any text while a stylesheet is missing, including one on another host. The same goes for faults in the markup that a style could hide, but not for a missing language or title.
 
-**Hidden text isn't judged.** The checker goes by what Chrome paints, not by styles that only claim to hide something. One REVIEW counts the text in closed menus, notes for screen readers and disabled controls. Check it in the state that shows it.
+**Hidden text isn't judged.** The checker goes by what Chrome paints, not by styles that only claim to hide something. One REVIEW counts the text out of sight, such as in closed menus or notes for screen readers, in folded details and in disabled controls. Check it in the state that shows it. For folded details, check a copy with an `open` attribute on each.
 
 **A button's paint is UNKNOWN only if Chrome draws the button.** Once the page sets a background, a border or a corner radius, its text is measured like any other.
 
@@ -97,7 +98,7 @@ The checker loads same-origin stylesheets and fonts, but no pictures or video. T
 
 Check the label and whose data it requests: `type="email"` fits both your address and an invitee’s. [WCAG 1.3.5](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html) covers listed purposes **about the user** where the technology supports identification. For “Your email”, keeping the associated label and adding [`autocomplete="email"`](https://www.w3.org/WAI/WCAG22/Techniques/html/H98) is one option. This isn't a requirement on every field or a test of autofill or [combobox suggestions](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/).
 
-**The first line counts elements,** in the words of the Audit page: how many failed, need review or weren't measured. An element with two pieces of text counts once under each finding, and so does a fault of the whole page. Each element is named by its tag, its ID or first class and how its text begins, such as `button.x “×” × 3` for three alike. A control without text goes by the `alt` or label of what it holds.
+**The first line counts elements,** in the words of the Audit page: how many failed, need review or weren't measured. Then it gives the number of rules that weren't tested at all. If nothing failed but the page has scripts, it says “without the page's scripts”, because they may build most of the page. An element with two pieces of text counts once under each finding, and so does a fault of the whole page. Each element is named by its tag, its ID or first class and how its text begins, such as `button.x “×” × 3` for three alike. A control without text goes by the `alt` or label of what it holds. A long name ends at a whole word.
 
 With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
 
@@ -114,11 +115,13 @@ With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unv
 
 After its findings, `check` names any [look](guide.md#check-a-claimed-look) that the page plainly has, with what shows it: glass, monochrome, dark or soft. It doesn't guess at the other looks, because a page can be flat or dense by accident. [`audit`](guide.md#verify-with-evidence) holds any look that the brief claims to its rules: a failure counts, and anything it couldn't tell is UNKNOWN.
 
+**When does a colour count?** From an OKLCH chroma of 0.02. Below that, the text and lines that Tailwind, Open Color, Material, Carbon and Radix call grey still have some. A plain fill from 0.01 counts only if it covers at least 1% of the page and another such fill differs from it by 0.02 or more in OKLab. So two pale halves are two colours, and a page that is pale blue all over is one. It is never called grey. A page in a strong colour isn't named dark, nor is a layer named glass that hides more than 90% of what is behind it.
+
 The [look engine](../tools/lookcheck.js) reads the page as it opens at 1280 × 800, without scrolling. It works from styles and boxes, not pixels, and repaints the page in 4 px squares. That tells it what can pass behind a see-through layer, which no screenshot shows. The areas of text, icons and shadows are estimates.
 
-**How well does it tell monochrome?** On 340 rulebook samples that we didn't use to build it, it agreed with a pixel count on 94%. Most misses sat close to the limit of 0.1%, where smoothed text can tip a page either way. So `audit` asks about an unclaimed monochrome look only below half that limit.
+**How well does it tell monochrome?** On 340 rulebook samples drawn at random, it agreed with a pixel count on 94%. Most misses sat close to the limit of 0.1%, where smoothed text can tip a page either way. So `audit` asks about an unclaimed monochrome look only below half that limit.
 
-**It can't see everything.** It doesn't read inside pictures, canvases or embedded pages. Blending, unusual filters and emoji leave their area unknown. Menus and dialogs count only if they are open. It stops after 10,000 elements or 19,200 px. If it read less than half of the page's area, or a stylesheet didn't load, it says nothing about the look of the whole.
+**It can't see everything.** It doesn't read inside pictures, canvases or embedded pages, and says so. It reads the colours of inline drawings and estimates their areas. If the page has scripts, which `check` doesn't run, the sentence starts with “Without its scripts”. Blending, unusual filters and emoji leave their area unknown. Menus and dialogs count only if they are open. It stops after 10,000 elements or 19,200 px. If it read less than half of the page's area, or a stylesheet didn't load, it says nothing about the look of the whole.
 
 ### Adapt a reference
 
@@ -184,7 +187,7 @@ Save this example as `toolbar.json` and run `uv run tools/design.py examples/edi
 
 Read [`type-optical-centre`](../views/rules.md#rule-type-optical-centre) in `layout.metrics`. The top gap is 3 CSS px, the bottom gap 23. `offset_px = (bottom_gap_px − top_gap_px) / 2` is **+10**: positive above the centre, negative below. Change the label’s `y` to `113` and both gaps become 13.
 
-- `tolerance_px` is the larger of **1 CSS px** (a pixel of rounding allowance) and **one eighth of `text_px`** (use label height if the font size is unavailable). This local heuristic scales with the type, not empty space in a tall button. Here it is 2 CSS px, inclusive.
+- `tolerance_px` is the larger of **1 CSS px** (a pixel of rounding allowance) and **one eighth of `text_px`** (use label height if the font size is unavailable). This local heuristic scales with the type, not empty space in a tall button. Here it is 2 CSS px, inclusive. It only prompts you to look: the rule allows the ink itself 1 CSS px, or a twentieth of its height if that is larger.
 - An offset beyond that band or a label extending past **any** edge gives `review` in `layout.findings`. Check for clipping even when the centres coincide. Touching an edge is allowed. Horizontal centring is not required.
 - `within` describes only the supplied geometry. Use measured ink bounds where possible, including marks and descenders. A native line box or browser text fragment is a proxy: inspect the actual rendering at each scale. A centred wrapper or a rectangle already cropped to the button can hide the problem.
 

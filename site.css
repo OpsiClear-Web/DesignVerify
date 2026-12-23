@@ -3,25 +3,53 @@
   font-family: "Roboto";
   src: url("fonts/roboto-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Roboto";
   src: url("fonts/roboto-latin-700-normal.woff2") format("woff2");
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Roboto";
   src: url("fonts/roboto-latin-900-normal.woff2") format("woff2");
   font-weight: 900;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "Roboto Mono";
   src: url("fonts/roboto-mono-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
-  font-display: swap;
+  font-display: optional;
+}
+/* Arial with Roboto's widths and heights, for when Roboto is late. */
+@font-face {
+  font-family: "Roboto Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  font-weight: 400;
+  size-adjust: 99.27%;
+  ascent-override: 93.46%;
+  descent-override: 24.59%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Roboto Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  font-weight: 700;
+  size-adjust: 94%;
+  ascent-override: 98.7%;
+  descent-override: 25.97%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Roboto Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  font-weight: 900;
+  size-adjust: 95.5%;
+  ascent-override: 97.14%;
+  descent-override: 25.56%;
+  line-gap-override: 0%;
 }
 
 :root {
@@ -29,27 +57,64 @@
   --site-muted: #5b696b;
   --site-paper: #fff;
   --site-tint: #f4f6f6;
-  --site-line: #e4e8e8;
+  --site-hairline: #e4e8e8;
   --site-press: #3d4647;
   --site-good: #116847;
   --site-bad: #b02e22;
-  --site-font: "Roboto", Arial, sans-serif;
-  --site-mono: "Roboto Mono", ui-monospace, monospace;
+  --site-space-1: 4px;
+  --site-space-2: 8px;
+  --site-space-3: 12px;
+  --site-space-4: 16px;
+  --site-space-5: 20px;
+  --site-space-6: 24px;
+  --site-space-7: 28px;
+  --site-space-8: 32px;
+  --site-space-10: 40px;
+  --site-space-12: 48px;
+  --site-space-14: 56px;
+  --site-space-16: 64px;
+  --site-space-20: 80px;
+  --site-radius: 2px;
+  --site-line: 1px;
+  --site-line-hover: 2px;
+  --site-line-strong: 3px;
+  --site-font: "Roboto Fallback", Arial, sans-serif;
+  --site-mono: ui-monospace, monospace;
   --size-hero: min(7.45vw, 5.625rem);
   --size-title: clamp(2rem, 3.6vw, 3rem);
   --size-section: clamp(1.5rem, 2.4vw, 2rem);
   --size-large: 1.25rem;
-  --size-small: .875rem;
-  --size-label: .75rem;
-  --site-width: 1080px;
-  --site-gutter: 48px;
+  --size-small: .9375rem;
+  --size-label: .825rem;
+  --site-width: max(1080px, 67.5rem);
+  --site-gutter: var(--site-space-12);
   --site-target: max(48px, 2.75rem);
   --site-fast: .2s;
   --site-ease: cubic-bezier(.65, 0, .35, 1);
 }
 @media (max-width: 760px) {
-  :root { --site-gutter: 16px; --size-hero: min(13.5vw, 5.625rem); }
+  :root { --site-gutter: var(--site-space-4); --size-hero: min(13.5vw, 5.625rem); }
 }
+
+/* fonts/roboto.js decides once per visit. */
+:root[data-font="roboto"] {
+  --site-font: "Roboto", "Roboto Fallback", Arial, sans-serif;
+  --site-mono: "Roboto Mono", ui-monospace, monospace;
+}
+@media (scripting: none) {
+  :root {
+    --site-font: "Roboto", "Roboto Fallback", Arial, sans-serif;
+    --site-mono: "Roboto Mono", ui-monospace, monospace;
+  }
+}
+/* Hide the page until its font is chosen, and .site-wait with all that follows it until its script is ready. After a second,
+   show them anyway. */
+@media screen and (scripting: enabled) {
+  :root:not([data-font]) .site { animation: site-wait 0s var(--font-wait, 1s) backwards; }
+  .site-wait.site-wait, .site-wait ~ * { animation: site-wait 0s 1s backwards; }
+}
+/* Nothing can be pressed before it can be seen. Not visibility: a page that restores the focus on Back would lose it. */
+@keyframes site-wait { from { opacity: 0; pointer-events: none; } }
 
 /* Base elements, inside .site only. They weigh nothing, so any page rule can lay them out. */
 :where(.site) {
@@ -64,14 +129,15 @@
 :where(.site [hidden]) { display: none !important; }
 :where(.site :is(h1, h2, h3, h4, h5, p, ul, ol, dl, dd, figure, pre)) { margin: 0; }
 :where(.site ul) { padding: 0; list-style: none; }
-:where(.site :is(h1, h2, h3)) { font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
+:where(.site :is(h1, h2, h3)) { font-weight: 900; line-height: 1.1; letter-spacing: -.025em; }
 :where(.site h1) { font-size: var(--size-title); }
 :where(.site h2) { font-size: var(--size-section); }
-:where(.site h3) { font-size: var(--size-large); }
+:where(.site h3) { font-size: var(--size-large); letter-spacing: -.015em; }
 :where(.site :is(h4, h5)) { font-size: 1rem; font-weight: 700; }
 :where(.site :is(h1, h2, h3, h4, h5)) { text-wrap: balance; }
 :where(.site :is(p, li, figcaption):not(.sample *)) { text-wrap: pretty; }
 :where(.site :is(code, pre)) { font-family: var(--site-mono); font-size: var(--size-small); font-weight: 400; }
+:where(.site pre) { line-height: 1.4; }
 :where(.site main) {
   width: min(var(--site-width), 100% - 2 * var(--site-gutter));
   margin-inline: auto;
@@ -84,56 +150,66 @@
   max-width: 100%;
   color: var(--site-ink);
   font-weight: 700;
-  text-decoration: underline 1px;
+  line-height: 1.25;
+  text-decoration: underline var(--site-line);
   text-underline-offset: .25em;
 }
-:where(.site p a) { font-weight: inherit; }
-:where(.site a:is(:hover, :active)) { text-decoration-thickness: 2px; }
+:where(.site p a) { font-weight: inherit; line-height: inherit; }
 :where(.site summary) {
+  align-content: center;
   min-height: var(--site-target);
-  padding-block: 12px;
+  padding-block: var(--site-space-2);
   color: var(--site-ink);
   font-size: 1rem;
   font-weight: 700;
+  line-height: 1.25;
   cursor: pointer;
 }
-:where(.site summary:hover) { text-decoration: underline 1px; text-underline-offset: .25em; }
 :where(.site :is(button, input, select, textarea)) {
   max-width: 100%;
   margin: 0;
   color: inherit;
   font: inherit;
+  line-height: 1.25;
   accent-color: var(--site-ink);
 }
 :where(.site :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]))) {
   min-height: var(--site-target);
-  padding: 8px 12px;
-  border: 1px solid;
-  border-radius: 2px;
+  padding: var(--site-space-2) var(--site-space-3);
+  border: var(--site-line) solid;
+  border-radius: var(--site-radius);
   background: var(--site-paper);
 }
+:where(.site textarea) { line-height: 1.5; }
+/* Pointing at a control thickens its line. Pressing it greys the words too. */
+:where(.site :is(a, summary, button:not(:disabled, .site-action, .sample *, .motion-demo *, .toolbar-demo *)):is(:hover, :active)) {
+  text-decoration: underline var(--site-line-hover);
+  text-underline-offset: .25em;
+}
+:where(.site :is(a, summary, button:not(:disabled, .site-action, .sample *, .motion-demo *, .toolbar-demo *)):active) {
+  color: var(--site-muted);
+  text-decoration-thickness: var(--site-line-strong);
+}
 :where(.site) ::placeholder { color: var(--site-muted); opacity: 1; }
-:where(.site) :focus-visible { outline: 3px solid var(--site-ink); outline-offset: 3px; }
-/* A place to land isn't a control. */
-.site [tabindex="-1"]:focus { outline: none; }
+:where(.site) :focus-visible { outline: var(--site-line-strong) solid var(--site-ink); outline-offset: var(--site-line-strong); }
 
 /* Components */
 .site-action, .site-links, .site-label, .site-kicker, .site ::file-selector-button {
-  font: 700 var(--size-label)/1.333 var(--site-font);
+  font: 700 var(--size-label)/1.25 var(--site-font);
   text-transform: uppercase;
-  letter-spacing: .1em;
+  letter-spacing: .08em;
 }
 .site-action, .site ::file-selector-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--site-space-3);
   max-width: 100%;
   min-width: 48px;
   min-height: 48px;
-  padding: 12px 28px;
-  border: 1px solid var(--site-ink);
-  border-radius: 2px;
+  padding: var(--site-space-3) var(--site-space-7);
+  border: var(--site-line) solid var(--site-ink);
+  border-radius: var(--site-radius);
   background: var(--site-ink);
   color: var(--site-paper);
   text-align: center;
@@ -141,11 +217,18 @@
   cursor: pointer;
 }
 .site-action.quiet, .site ::file-selector-button { background: var(--site-paper); color: var(--site-ink); }
-.site-action:is(:hover, :active) { background: var(--site-press); }
-.site-action.quiet:is(:hover, :active), .site ::file-selector-button:hover { background: var(--site-tint); }
-.site-action:disabled {
-  border: 1px dashed var(--site-muted);
+.site-action:hover { background: var(--site-press); }
+.site-action.quiet:hover, .site input:hover::file-selector-button {
+  background: var(--site-paper);
+  box-shadow: inset 0 0 0 var(--site-line-hover) var(--site-ink);
+}
+/* Pressing a button swaps its ink and paper. */
+.site-action:active { background: var(--site-paper); color: var(--site-ink); }
+.site-action.quiet:active, .site input:active::file-selector-button { background: var(--site-ink); color: var(--site-paper); }
+.site-action:is(.quiet, *):disabled {
+  border: var(--site-line) dashed var(--site-muted);
   background: none;
+  box-shadow: none;
   color: var(--site-muted);
   cursor: default;
 }
@@ -154,21 +237,21 @@
 .site-lead { max-width: 40ch; font-size: var(--size-large); }
 .site-note { font-size: var(--size-small); font-weight: 400; }
 :is(.site-lead, .site-note) strong { color: var(--site-ink); font-weight: 400; }
-.site-panel { padding: clamp(12px, 2.5vw, 28px); border-radius: 2px; background: var(--site-tint); }
-.site-rows > li { border-top: 1px solid var(--site-line); }
-.site-rows > li:last-child { border-bottom: 1px solid var(--site-line); }
+.site-panel { padding: clamp(var(--site-space-3), 2.5vw, var(--site-space-7)); border-radius: var(--site-radius); background: var(--site-tint); }
+.site-rows > li { border-top: var(--site-line) solid var(--site-hairline); }
+.site-rows > li:last-child { border-bottom: var(--site-line) solid var(--site-hairline); }
 .site-rows a:not(:hover) { text-decoration: none; }
 
 /* Header, on every page */
 .site-skip, .site-header { background: var(--site-paper); }
 .site-skip {
   position: absolute;
-  inset: 12px auto auto 12px;
+  inset: var(--site-space-3) auto auto var(--site-space-3);
   z-index: 5;
-  max-width: calc(100% - 24px);
-  padding: 8px 16px;
-  border: 1px solid;
-  border-radius: 2px;
+  max-width: calc(100% - 2 * var(--site-space-3));
+  padding: var(--site-space-2) var(--site-space-4);
+  border: var(--site-line) solid;
+  border-radius: var(--site-radius);
 }
 .site-skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 .site-header { container-type: inline-size; }
@@ -176,20 +259,19 @@
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto 1fr;
   align-items: center;
-  column-gap: 16px;
-  width: min(100% - 64px, 1600px);
+  column-gap: var(--site-space-4);
+  width: min(100% - 2 * var(--site-space-8), max(1600px, 100rem));
   min-height: 72px;
-  padding-block: 12px;
+  padding-block: var(--site-space-3);
   margin-inline: auto;
 }
 .site-header a { justify-content: center; min-height: max(44px, 2.75rem); text-decoration: none; }
 .site-header .site-brand {
   position: relative;
   justify-self: start;
-  gap: 8px;
+  gap: var(--site-space-2);
   font-size: min(var(--size-large), 12cqi);
   font-weight: 900;
-  letter-spacing: -.03em;
 }
 .site-brand::before {
   content: "";
@@ -197,7 +279,7 @@
   width: 1.4em;
   height: 1.4em;
   background: var(--site-ink);
-  border-radius: 2px;
+  border-radius: var(--site-radius);
 }
 .site-brand::after {
   content: "";
@@ -215,11 +297,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0 clamp(16px, 2.2vw, 32px);
+  gap: 0 var(--site-space-8);
 }
-.site-links a:is(:hover, :active, [aria-current]) { text-decoration: underline 2px; text-underline-offset: .45em; }
+.site-header a:is(:hover, :active), .site-links [aria-current] { text-decoration: underline var(--site-line-hover); text-underline-offset: .45em; }
+.site-header a:active, .site-links a[aria-current] { text-decoration-thickness: var(--site-line-strong); }
 /* An arrow marks the one link that leaves the site. */
-.site-header .site-source { gap: .4em; }
+.site-header .site-source { gap: var(--site-space-1); }
 .site-source::after {
   content: "";
   flex: none;
@@ -230,24 +313,24 @@
 }
 /* Make room for larger type before a navigation label has to split. */
 @container (max-width: 47.5rem) {
-  .site-bar { width: calc(100% - 2 * var(--site-gutter)); grid-template-columns: 1fr; padding-block: 8px; }
-  .site-links { justify-content: space-between; column-gap: 8px; }
-  .site-links a:focus-visible { outline-offset: 1px; }
+  .site-bar { width: calc(100% - 2 * var(--site-gutter)); grid-template-columns: 1fr; padding-block: var(--site-space-2); }
+  .site-links { justify-content: space-between; column-gap: var(--site-space-2); }
+  .site-links a:focus-visible { outline-offset: var(--site-line); }
 }
 @container (max-width: 16rem) {
   .site-links { letter-spacing: normal; text-transform: none; }
 }
 
 @media (max-width: 440px) {
-  .site-action, .site ::file-selector-button { padding-inline: 16px; }
-}
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  .site-action { transition: background-color var(--site-fast) var(--site-ease); }
+  .site-action, .site ::file-selector-button { padding-inline: var(--site-space-4); }
 }
 @media (forced-colors: active) {
   :where(.site) :focus-visible { outline-color: Highlight; }
-  .site-action:not(.quiet, :disabled) { border: 3px double; }
-  .site-panel { outline: 1px solid CanvasText; }
+  .site-action:not(.quiet, :disabled) { border: var(--site-line-strong) double; }
+  /* A theme drops fills and shadows, so underline a button under the pointer and fill it when pressed. */
+  .site-action:not(:disabled):hover { border-color: Highlight; text-decoration: underline; }
+  .site-action:not(:disabled):active { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  .site-panel { outline: var(--site-line) solid CanvasText; }
   .site-brand::before, .site-brand::after, .site-source::after { forced-color-adjust: none; }
   .site-brand::before, .site-source::after { background: LinkText; }
   .site-brand::after { border-color: Canvas; }

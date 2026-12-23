@@ -3,7 +3,7 @@
   name: Type
   definition: "Words and scripts, typefaces and fallbacks, size, weight, spacing, wrapping and truncation."
 - id: color
-  name: Color
+  name: Colour
   definition: "Hue, saturation, luminance and opacity of ink, surfaces and cues across themes."
 - id: space
   name: Space

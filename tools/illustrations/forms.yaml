@@ -106,11 +106,22 @@
   why: "Add is available even on an empty trip. The full list fits the long name and reports why two import rows were skipped."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><span class="ui-line"><span class="ui-tag">0 / 3</span><span>No stops</span></span></div>
-      <div class="ui-row" style="padding:10px 0;border-block:1px solid var(--line)"><span class="ui-line"><span class="ui-tag">1 / 3</span><span>Tokyo</span></span><b style="color:var(--blue)">+ Add</b></div>
-      <div class="ui-line" style="align-items:flex-start">
-        <span class="ui-tag">3 / 3</span>
-        <div class="ui-stack" style="flex:1;border-left:3px solid var(--blue);padding-left:9px"><span>Tokyo</span><b>Takanawa G…</b><span>Shinagawa</span></div>
+      <div class="ui-list">
+        <div class="ui-stack">
+          <span class="ui-label">New trip</span>
+          <div class="ui-row"><span class="ui-line"><span class="ui-tag">0 / 3</span><span>No stops</span></span></div>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">Single stop</span>
+          <div class="ui-row"><span class="ui-line"><span class="ui-tag">1 / 3</span><span>Tokyo</span></span><b style="color:var(--blue)">+ Add</b></div>
+        </div>
+        <div class="ui-stack">
+          <span class="ui-label">New trip · 5-row import</span>
+          <div class="ui-line" style="align-items:flex-start">
+            <span class="ui-tag">3 / 3</span>
+            <div class="ui-stack" style="flex:1;border-left:3px solid var(--blue);padding-left:9px"><span>Tokyo</span><b>Takanawa G…</b><span>Shinagawa</span></div>
+          </div>
+        </div>
       </div>
     </div>
   risk: "The empty list has no Add action, the long name is cut off and two rows vanish without explanation."
@@ -187,15 +198,15 @@
     <div class="sample ui">
       <div class="ui-stack">
         <div class="ui-row"><span class="ui-label">Hover on time</span><span class="ui-line" style="gap:2px"><b style="color:var(--blue);text-decoration:underline dotted">8 min</b><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div>
-        <div class="ui-bar" style="justify-content:space-between"><span class="ui-stack"><b>North lift</b><span>Tracks 4 → 8</span></span><span style="border:1px solid white;border-radius:4px;padding:2px 5px">Esc ×</span></div>
+        <div class="ui-bar" style="justify-content:space-between"><span class="ui-stack"><b>North lift</b><span>Platforms 4 → 8</span></span><span style="border:1px solid white;border-radius:4px;padding:2px 5px">Esc ×</span></div>
       </div>
       <div class="ui-stack" style="border-top:1px dashed var(--muted);padding-top:10px">
         <div class="ui-row"><span class="ui-label">Move onto tip ↓</span><b style="color:var(--blue);text-decoration:underline dotted">8 min</b></div>
-        <div class="ui-bar" style="display:grid;grid-template-columns:3fr auto 2fr"><span class="ui-stack"><b>North lift</b><span>Tracks 4 → 8</span></span><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg><span style="justify-self:end;border:1px solid white;border-radius:4px;padding:2px 5px">Esc ×</span></div>
+        <div class="ui-bar" style="display:grid;grid-template-columns:3fr auto 2fr"><span class="ui-stack"><b>North lift</b><span>Platforms 4 → 8</span></span><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg><span style="justify-self:end;border:1px solid white;border-radius:4px;padding:2px 5px">Esc ×</span></div>
       </div>
       <div class="ui-stack" style="border-top:1px dashed var(--muted);padding-top:10px">
         <div class="ui-row"><span class="ui-label">After Esc</span><b style="color:var(--blue);text-decoration:underline dotted">8 min</b></div>
-        <div class="ui-row ui-box" style="display:grid;grid-template-columns:3fr auto 2fr"><span class="ui-stack"><b>09:23 · Nara</b><span>Track 8</span></span><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
+        <div class="ui-row ui-box" style="display:grid;grid-template-columns:3fr auto 2fr"><span class="ui-stack"><b>09:23 · Nara</b><span>Platform 8</span></span><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
       </div>
     </div>
   why: "The directions stay open under the pointer. Pressing Esc reveals the next departure without moving the pointer."
@@ -203,18 +214,18 @@
     <div class="sample ui">
       <div class="ui-stack">
         <div class="ui-row"><span class="ui-label">Hover on time</span><span class="ui-line" style="gap:2px"><b style="color:var(--blue);text-decoration:underline dotted">8 min</b><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg></span></div>
-        <div class="ui-bar"><span class="ui-stack"><b>North lift</b><span>Tracks 4 → 8</span></span></div>
+        <div class="ui-bar"><span class="ui-stack"><b>North lift</b><span>Platforms 4 → 8</span></span></div>
       </div>
       <div class="ui-stack" style="border-top:1px dashed var(--muted);padding-top:10px">
         <div class="ui-row"><span class="ui-label">Move onto tip ↓</span><b style="color:var(--blue);text-decoration:underline dotted">8 min</b></div>
-        <div class="ui-row ui-box"><span class="ui-stack"><b>09:23 · Nara</b><span>Track 8</span></span><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
+        <div class="ui-row ui-box" style="display:grid;grid-template-columns:3fr auto 2fr"><span class="ui-stack"><b>09:23 · Nara</b><span>Platform 8</span></span><svg width="19" height="24" viewBox="0 0 19 24" aria-hidden="true"><path d="M2 2v18l5-5 4 8 4-2-4-8h7z" fill="white" stroke="var(--ink)" stroke-width="1.7" stroke-linejoin="round"/></svg></div>
       </div>
     </div>
   risk: "The rider can’t dismiss the tip while staying on the time or move onto the directions to read them."
 
 - id: state-forms
   title: "Name the field and the fix"
-  lead: "A rider enters April 31 and chooses Find trains."
+  lead: "A rider enters 31 April and chooses Find trains."
   do: |-
     <div class="sample ui" style="gap:9px">
       <div class="ui-stack">
@@ -233,11 +244,15 @@
   why: "The required date shows its format up front, keeps its label and gives the valid days beside the error."
   avoid: |-
     <div class="sample ui" style="gap:9px">
-      <div class="ui-row ui-field" style="color:var(--muted)"><span>Travel date</span><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="16" height="14" rx="2"/><path d="M6 1v6m8-6v6M2 9h16"/></svg></div>
-      <div class="ui-line"><span class="ui-action">Find trains</span><b>↓</b></div>
       <div class="ui-stack">
+        <div class="ui-row ui-field" style="color:var(--muted)"><span>Travel date</span><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="16" height="14" rx="2"/><path d="M6 1v6m8-6v6M2 9h16"/></svg></div>
+        <span class="ui-action">Find trains</span>
+      </div>
+      <div class="ui-stack ui-panel">
+        <span class="ui-label">After Find trains</span>
         <b class="ui-bad">Invalid entry</b>
         <div class="ui-row ui-field"><span class="ui-mono">2026-04-31</span><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="16" height="14" rx="2"/><path d="M6 1v6m8-6v6M2 9h16"/></svg></div>
+        <span class="ui-action">Find trains</span>
       </div>
     </div>
   risk: "Typing erases the only label, and “Invalid entry” leaves the rider guessing whether the format or the day is wrong."
@@ -299,6 +314,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-stack">
+        <b>Station</b>
         <div class="ui-row ui-field"><span lang="ja" style="border-bottom:2px solid var(--blue);font-size:1rem">きょうと</span><span class="ui-key">Space</span></div>
         <div class="ui-line ui-box" style="padding:6px 10px;box-shadow:0 3px 8px #151d3014"><span lang="ja">1　教徒</span><span>→</span><b lang="ja" style="background:var(--blue);color:white;padding:4px 8px;border-radius:4px">2　京都</b></div>
       </div>
@@ -345,7 +361,7 @@
         <div class="ui-stack" style="gap:10px"><b class="ui-mono" style="padding:5px 9px">04b</b><b class="ui-mono" style="padding:5px 9px;border-radius:5px;text-align:center;background:var(--blue);color:white">4B</b></div>
       </div>
     </div>
-  risk: "Dropping the zero and capitalizing the letter moves the work order to another track without approval."
+  risk: "Dropping the zero and capitalising the letter moves the work order to another track without approval."
 
 - id: state-accessible-authentication
   title: "Allow paste at the second step"
@@ -433,7 +449,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><span class="ui-label">Requested</span><b>2 seats · Car 4</b></div>
-      <div class="ui-line ui-bad"><svg width="22" height="20" viewBox="0 0 22 20" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11 1 1 19h20zM11 7v6m0 2v2"/></svg><span><b>Offline. Reservation not sent.</b> Reconnect and try again.</span></div>
+      <div class="ui-line ui-bad" style="align-items:flex-start"><svg width="22" height="20" viewBox="0 0 22 20" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M11 1 1 19h20zM11 7v6m0 2v2"/></svg><span style="flex:1"><b>Offline. Reservation not sent.</b> Reconnect and try again.</span></div>
       <div class="ui-grid">
         <div class="ui-stack"><span>Seats</span><span class="ui-field ui-row"><span>—</span><span>▾</span></span></div>
         <div class="ui-stack"><span>Car</span><span class="ui-field ui-row"><span>—</span><span>▾</span></span></div>

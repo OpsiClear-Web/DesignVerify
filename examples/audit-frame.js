@@ -45,7 +45,7 @@ window.AuditFrame = (() => {
     } catch (error) {
       if (error instanceof PageError || signal?.aborted) throw error;
       // The browser's own message can quote the page, so give only its kind.
-      throw new PageError(`The audit failed while ${doing} (${error.name}). The fault is ours. Run the full audit below instead.`, true);
+      throw new PageError(`The check failed while ${doing} (${error.name}). The fault is ours. Try again, or run the full audit below.`, true);
     }
   }
 
@@ -151,9 +151,10 @@ window.AuditFrame = (() => {
     const win = doc.defaultView;
     const template = doc.createElement('template');
     const body = doc.createDocumentFragment(), sheets = [new win.CSSStyleSheet()], roots = new Set(), switches = [];
+    // `whole` is false for a section pasted on its own.
     const left = {stylesheets: 0, scripts: 0, embeds: 0, markup: 0, linked: false, shadow: false, fonts: false,
-                  css: new Set(), unsure: false};
-    const alternatives = [];
+                  css: new Set(), unsure: false, whole: /<(?:!doctype|html|head|title|body)\b/i.test(source)};
+    const alternatives = [], radios = new Map();
     let nodes = 0, rules = 0, frames = 0, inBody = false;
     function limit() {
       throw new PageError('This page is too large to measure here. Paste one section, or run the full audit below.');
@@ -263,8 +264,11 @@ window.AuditFrame = (() => {
       for (const {name, value} of node.attributes) {
         if (attributes.has(name) || /^(?:aria|data)-[\w-]+$/.test(name)) output.setAttribute(name, value);
         else if (name === 'value' && node.matches(`${buttons},li,meter,progress`)) output.setAttribute(name, value);
-        else if (name === 'name' && node.matches('a,input[type=radio i]')) output.setAttribute(name, value);
-        else if (name === 'dv-id') output.id = value;
+        else if (name === 'name' && node.localName === 'a') output.setAttribute(name, value);
+        else if (name === 'name' && node.matches('input[type=radio i]')) {
+          if (!radios.has(value)) radios.set(value, `dv-${radios.size}`);
+          output.setAttribute(name, radios.get(value));
+        } else if (name === 'dv-id') output.id = value;
         else if (name === 'onpaste') output.setAttribute('dv-onpaste', value);
         else if (name === 'alt') alternatives.push([output, value]);
         else if (name === 'style') {
@@ -276,6 +280,9 @@ window.AuditFrame = (() => {
         }
       }
       if (output.localName === 'button') output.type = 'button';
+      // Browsers write the state of form controls to disk: the names of radio buttons and the value of the chosen
+      // option. So groups only get numbers, and no option has its own value.
+      if (output.localName === 'option') output.value = '-';
     }
     // Positions count, both in a page's own selectors and in a finding's address. So something empty takes the
     // place of whatever is left out, except in the head.
@@ -427,9 +434,7 @@ window.AuditFrame = (() => {
     const win = doc.defaultView, change = themes.get(doc), unstyled = left.stylesheets > 0 || left.unsure;
     await work.start('laying out the page');
     await viewport(frame, doc, 1280);
-    await work.start('looking at its style');
-    const look = () => judgeLook({...sampleLook(win), unstyled});
-    const looks = [look()], light = await screens(win, work);
+    const light = await screens(win, work);
     await work.start('measuring it at 320 px wide');
     await viewport(frame, doc, 320);
     const reflow = samplePage(win, {reflow: true});
@@ -442,14 +447,28 @@ window.AuditFrame = (() => {
     if (dark) {
       await work.start('looking at its dark theme');
       change(true);
-      looks.push(look());
       night = await screens(win, work, 'dark ');
       change(false);
     }
-    return {...judgePage({light, dark: night, reflow}, limits), looks: pageLooks(...looks)};
+    return judgePage({light, dark: night, reflow, whole: left.whole}, limits);
   }
 
-  // Name every place that a finding points to: by its words, or else by its tag and what it is in.
+  const spaced = text => (text || '').replace(/\s+/g, ' ').trim();
+  // The sampler gives only the start of long words. Find up to 300 letters of them, so that the list can show the rest.
+  function restore(node, words) {
+    const start = words.slice(1, -2), texts = [];
+    if (node.nodeType === Node.TEXT_NODE) texts.push(node.data);
+    else {
+      const walker = node.ownerDocument.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (texts.length < 100 && walker.nextNode()) texts.push(walker.currentNode.data);
+      texts.splice(0, texts.length, texts.join(' '), node.labels?.[0]?.textContent,
+        ...['value', 'aria-label', 'alt', 'placeholder', 'title'].map(name => node.getAttribute(name)));
+    }
+    const found = texts.map(spaced).find(text => text.startsWith(start));
+    return found ? `“${AuditFindings.cut(found, 300)}”` : words;
+  }
+
+  // Name every place that a finding points to: by its words, or else by its tag and what it is in. Say in which language.
   async function label({findings}, win, work) {
     await work.start('naming what was found');
     const places = ({where, places = [where]}) => places.filter(place => /^html./.test(place));
@@ -457,11 +476,15 @@ window.AuditFrame = (() => {
     for (let i = 0; i < wanted.length; i += 50) {
       if (work.due()) await work.rest();
       const some = wanted.slice(i, i + 50);
-      for (const [n, name] of samplePage(win, {names: some}).entries()) names.set(some[n], name);
+      for (const [n, name] of samplePage(win, {names: some}).entries()) {
+        const [, tag, words] = /^(.*?)(?: (“.*))?$/s.exec(name), node = words && find(win.document, some[n]);
+        names.set(some[n], {tag, words: words?.endsWith('…”') ? restore(node, words) : words,
+                            lang: words && (node.nodeType === Node.TEXT_NODE ? node.parentElement : node).closest('[lang]')?.lang});
+      }
     }
     for (const finding of findings) finding.at = places(finding).map(where => {
-      const [, tag, words] = /^(.*?)(?: (“.*))?$/.exec(names.get(where));
-      return {where, label: 'overflow_px' in finding ? tag : words || tag};
+      const {tag, words, lang} = names.get(where);
+      return 'overflow_px' in finding || !words ? {where, label: tag} : {where, label: words, lang};
     });
   }
 
@@ -485,11 +508,11 @@ window.AuditFrame = (() => {
       if (!report.counts.text_runs && !report.counts.targets && !left.shadow &&
           !report.findings.some(({status, at}) => status === 'UNKNOWN' && at.length))
         throw new PageError(left.scripts
-          ? 'No visible text or controls found. Scripts don’t run here, so paste the page’s rendered HTML.'
-          : 'No visible text or controls found. Paste the HTML of a page that shows some.');
+          ? 'No visible text or controls found. Scripts don’t run here, so use the page’s rendered HTML.'
+          : 'No visible text or controls found. Use the HTML of a page that shows some.');
       // Nothing in the preview can take focus or a click from here on.
       frame.inert = true;
-      return {...report, left};
+      return {...report, left, title: spaced(doc.title)};
     });
   }
 

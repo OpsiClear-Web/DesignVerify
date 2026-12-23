@@ -10,8 +10,8 @@
           <path d="M218 26V116" stroke-dasharray="4 3"/>
           <path d="M118 18H210l-6-6m6 6-6 6"/>
         </g>
-        <g fill="currentColor" font-size="16"><text x="16" y="23">Drag right</text><text x="32" y="81">MRN</text></g>
-        <text x="93 110 127 144 161 178" y="81" font-size="18" font-family="monospace" fill="currentColor">D-1042</text>
+        <g fill="currentColor" font-size="16"><text x="16" y="23">Drag right</text><text x="32" y="64">Record number</text></g>
+        <text x="93 110 127 144 161 178" y="92" font-size="18" font-family="monospace" fill="currentColor">D-1042</text>
         <path d="M208 34H24V116H208Z" fill="none" stroke="var(--blue)" stroke-width="3"/>
         <path d="M208 62V88" stroke="var(--blue)" stroke-width="7"/>
       </svg>
@@ -30,8 +30,8 @@
           <path d="M218 26V116" stroke-dasharray="4 3"/>
           <path d="M118 18H210l-6-6m6 6-6 6"/>
         </g>
-        <g fill="currentColor" font-size="16"><text x="16" y="23">Drag right</text><text x="32" y="81">MRN</text></g>
-        <text x="93 110 127 144 161 178" y="81" font-size="18" font-family="monospace" fill="currentColor">D-1042</text>
+        <g fill="currentColor" font-size="16"><text x="16" y="23">Drag right</text><text x="32" y="64">Record number</text></g>
+        <text x="93 110 127 144 161 178" y="92" font-size="18" font-family="monospace" fill="currentColor">D-1042</text>
         <path d="M158 34H24V116H158Z" fill="none" stroke="var(--blue)" stroke-width="3"/>
         <path d="M158 62V88" stroke="var(--blue)" stroke-width="7"/>
       </svg>
@@ -128,7 +128,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-stack">
-        <b>Appointment · D-1042</b>
+        <b>Mira Bell · D-1042 · Appointment</b>
         <span>Usual reveal: 180&nbsp;ms ease-out</span>
       </div>
       <div class="ui-stack">
@@ -150,7 +150,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-stack">
-        <b>Appointment · D-1042</b>
+        <b>Mira Bell · D-1042 · Appointment</b>
         <span>Usual reveal: 180&nbsp;ms ease-out</span>
       </div>
       <div class="ui-stack">

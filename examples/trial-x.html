@@ -4,158 +4,227 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Field mapping</title>
-<script defer src="demos.js"></script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../site.css">
+<script async src="../fonts/roboto.js"></script>
+<script defer fetchpriority="high" src="demos.js"></script>
+<script defer fetchpriority="high" src="practice.js"></script>
 <style>
 :root {
-  color-scheme: dark;
-  --canvas:#111216; --group:#181A20; --card:#1F222A; --selected:#262B36;
+  color-scheme:dark;
+  --canvas:#111216; --group:#181A20; --card:#1F222A; --selected:#262B36; --hover:#343C4B;
   --ink:#E6EAF0; --muted:#B6BFCE; --edge:#727B8D; --rule:#3B414E;
-  --accent:#8DE4C5; --focus:#A8EAFF;
-  font: 100%/1.45 "Segoe UI", system-ui, sans-serif;
+  --accent:#8DE4C5; --accent-hover:#AFF5E1; --accent-press:#6EC9B3; --on-accent:#10231E; --focus:#A8EAFF;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px;
+  --line:1px; --line-bold:2px; --wire-gap:clamp(6rem,9vw,9rem);
+  --radius-small:4px; --radius-control:8px; --radius:12px;
+  --sans:"Segoe UI", system-ui, sans-serif;
+  --title:600 1.125rem/1.2 var(--sans);
+  --name:600 1rem/1.4 var(--sans);
+  --text:400 1rem/1.5 var(--sans);
+  --label:600 .875rem/1.25 var(--sans);
+  --detail:400 .875rem/1.4 var(--sans);
+  --key:400 .875rem/1.25 Consolas, ui-monospace, monospace;
   color:var(--ink); background:var(--canvas);
 }
+/* In practice the site's frame surrounds the editor. Rules for bare elements leave it alone. */
 * { box-sizing:border-box }
-body, h1, h2, p, ul, ol, dl, dd { margin:0 }
-body { min-height:100vh; display:grid; grid-template-rows:auto 1fr; font-size:.875rem; overflow-wrap:anywhere }
-h1, .inspector h2 { font-size:1.125rem; font-weight:600 }
-h2 { font-size:1rem; font-weight:700 }
+:where(body, h1, h2, p, ul, ol, dl, dd) { margin:0 }
+body { min-height:100vh; display:flex; flex-direction:column; font:var(--text); overflow-wrap:anywhere }
+:where(h1, h2):not(.site *) { font:var(--title) }
 ul, ol { padding:0; list-style:none }
 [hidden] { display:none !important }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
-.icon { width:1.125rem; height:1.125rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
-button {
-  display:inline-flex; justify-content:center; align-items:center; gap:8px; cursor:pointer;
-  min-inline-size:44px; min-block-size:44px; max-width:100%; padding:8px 12px;
+.icon { width:1rem; height:1rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.5px; stroke-linecap:round; stroke-linejoin:round }
+symbol * { vector-effect:non-scaling-stroke }
+:where(button:not(.site *)) {
+  display:inline-flex; justify-content:center; align-items:center; gap:var(--space-2); cursor:pointer;
+  min-inline-size:44px; min-block-size:44px; max-width:100%; padding:var(--space-2) var(--space-3);
   overflow-wrap:anywhere;
-  font:inherit; font-weight:600; background:var(--selected); color:inherit;
-  border:1px solid var(--edge); border-radius:6px;
+  font:var(--label); background:var(--selected); color:inherit;
+  border:var(--line) solid var(--edge); border-radius:var(--radius-control);
 }
-:where(button):hover:not(:disabled) { background:#343C4B; border-color:var(--muted) }
-:where(button):active:not(:disabled) { background:var(--canvas) }
-button:disabled { color:var(--muted); border:1px dashed var(--edge); background:transparent; cursor:default }
-:focus-visible { outline:2px solid var(--focus); outline-offset:3px }
-.toolbar, .title, .views, .node-head, .guide, .panel-title, .field, .type, .state, .kind, #message {
-  display:flex; align-items:center; gap:8px;
+:where(button:not(.site *)):hover:not(:disabled) { background:var(--hover); border-color:var(--muted) }
+:where(button:not(.site *)):active:not(:disabled) { background:var(--canvas) }
+:where(button:not(.site *)):disabled { color:var(--muted); border:var(--line) dashed var(--edge); background:transparent; cursor:default }
+:where(:not(.site *)):focus-visible { outline:var(--line-bold) solid var(--focus); outline-offset:3px }
+.toolbar, .title, .views, .history, .node-head, .guide, .panel-title, .field, .type, .state, .kind, #message, .option {
+  display:flex; align-items:center; gap:var(--space-2);
 }
-.toolbar { flex-wrap:wrap; gap:16px 24px; background:var(--group); border-bottom:1px solid var(--rule); padding:12px 24px }
-.title { gap:12px }
-.title .icon { color:var(--accent); width:28px; height:28px }
-.views { flex-wrap:wrap; max-width:100%; background:var(--canvas); border:1px solid var(--rule); padding:4px; border-radius:8px; gap:4px }
+.toolbar { flex-wrap:wrap; gap:var(--space-4) var(--space-6); background:var(--group); border-bottom:var(--line) solid var(--rule); padding:var(--space-3) var(--space-6) }
+.title { gap:var(--space-3) }
+.title .icon, .node-head .icon { width:1.5rem; height:1.5rem }
+.title .icon, #message .icon { color:var(--accent) }
+.views { flex-wrap:wrap; max-width:100%; background:var(--canvas); border:var(--line) solid var(--rule); padding:var(--space-1); border-radius:var(--radius); gap:var(--space-1) }
 .views button { flex:1 1 auto; background:transparent; border-color:transparent; color:var(--muted) }
-.views [aria-pressed=true] { background:var(--selected); border-color:var(--edge); color:var(--ink); text-decoration:underline 2px var(--accent); text-underline-offset:4px }
-#undo { margin-inline-start:auto }
-main { display:grid; grid-template-columns:minmax(0,1fr) clamp(18rem,23vw,22rem) }
+.views button:active { background:var(--group) }
+.views [aria-pressed=true]:not(:active) { background:var(--selected); border-color:var(--edge); color:var(--ink); text-decoration:underline var(--line-bold) var(--accent); text-underline-offset:4px }
+.history { flex-wrap:wrap; margin-inline-start:auto }
+/* Room for the longest name, so that Redo never slides to where Undo was pressed. */
+.history span { width:10.75em; text-align:left }
+main { flex:1 0 auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(18rem,23vw,22rem) }
+/* From the top, not centred: a longer list of connections beside it must not move the fields. */
 .workspace {
-  display:grid; grid-template-columns:minmax(0,1fr); place-items:center; padding:24px; min-width:0;
+  display:grid; grid-template-columns:minmax(0,1fr); place-items:start center; padding:var(--space-6); min-width:0;
 }
 .sheet { width:min(100%,64rem); min-width:0 }
 .guide {
-  flex-wrap:wrap; gap:12px; margin-block-end:24px; padding:8px 12px;
-  background:var(--group); border:1px solid var(--rule); border-radius:8px;
+  flex-wrap:wrap; gap:var(--space-2) var(--space-3); margin-block-end:var(--space-6); padding:var(--space-2) var(--space-3);
+  background:var(--group); border:var(--line) solid var(--rule); border-radius:var(--radius-control);
 }
-#message { flex:1 1 24rem; min-width:0; min-height:44px; font-weight:600 }
-#message .icon { color:var(--accent) }
+/* While you choose, the message and Cancel stay above the fields. The script takes .pinned away when they would leave no
+   room for a whole field; then they scroll with the page. --strip is their height. */
+:where(.pinned .guide:has(#cancel:not([hidden]))) { position:sticky; top:0; z-index:1 }
+:where(.pinned:has(#cancel:not([hidden]))) { scroll-padding-block-start:calc(var(--strip) + var(--space-3)) }
+#message { flex:1 1 14rem; min-width:0; min-height:3rem; font-weight:600 }
+/* Every message for this choice takes up its room, so that pointing at an input never resizes the bar. */
+#message:has(.option) { display:grid }
+.option { grid-area:1 / 1 }
+.option:not(.shown) { visibility:hidden }
 #cancel { margin-inline-start:auto; flex-wrap:wrap }
-kbd { padding:0 4px; font:400 .75rem/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); border:1px solid var(--edge); border-radius:4px }
-.nodes { display:grid; position:relative; grid-template-columns:minmax(0, .93fr) minmax(0, 1.07fr); gap:clamp(5rem,9vw,9rem); align-items:start }
-.node { position:relative; background:var(--card); border:1px solid var(--edge); border-radius:12px }
-.node-head { flex-wrap:wrap; padding:12px 16px; min-height:56px; gap:4px 12px; background:var(--group); border-radius:11px 11px 0 0 }
-.node-head .icon { color:var(--muted); width:24px; height:24px }
-.eyebrow { margin-inline-start:auto; font-size:.75rem; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--muted) }
-.field { position:relative; flex-wrap:wrap; gap:8px 12px; padding:12px 16px; min-height:72px; border-block-start:1px solid var(--rule) }
-.field:last-child { border-radius:0 0 11px 11px }
+kbd { flex:none; white-space:nowrap; padding:0 var(--space-1); font:var(--key); color:var(--muted); border:var(--line) solid var(--edge); border-radius:var(--radius-small) }
+.nodes { display:grid; position:relative; grid-template-columns:minmax(0, .93fr) minmax(0, 1.07fr); gap:var(--wire-gap); align-items:start }
+.node { position:relative; background:var(--card); border:var(--line) solid var(--edge); border-radius:var(--radius) }
+.node-head { flex-wrap:wrap; padding:var(--space-3) var(--space-4); min-height:56px; gap:var(--space-1) var(--space-3); background:var(--group); border-radius:var(--radius) var(--radius) 0 0 }
+.node-head .icon { color:var(--muted) }
+.side { margin-inline-start:auto; font:var(--detail); color:var(--muted) }
+.node ul { display:grid; grid-auto-rows:1fr }
+.field { position:relative; flex-wrap:wrap; gap:var(--space-2) var(--space-3); padding:var(--space-3) var(--space-4); min-height:72px; border-block-start:var(--line) solid var(--rule) }
+.field:last-child { border-radius:0 0 var(--radius) var(--radius) }
 .field:focus-visible { outline-offset:-4px }
 .info { flex:1 1 7rem; min-width:0 }
-.destination .info { flex-basis:11rem }
-.path { font-weight:600 }
-.root, .type, .state, dt { color:var(--muted); font-weight:400 }
-.type { margin-block-start:4px }
-.type .icon, .state .icon, .kind .icon { width:16px; height:16px }
+.path { font:var(--name) }
+.root { color:var(--muted); font-weight:400 }
+.type, .state, dt { color:var(--muted); font:var(--detail) }
+.type { margin-block-start:var(--space-1) }
 .state, .field button { margin-inline-start:auto }
-.field button::after { content:""; position:absolute; inset:0 -9px 0 0 }
-.destination button::after { inset:0 0 0 -9px }
+.field button::after { content:""; position:absolute; inset:0 -8px 0 0 }
+.destination button::after { inset:0 0 0 -8px }
 .field:has(button:hover:not([hidden])), .field:has(button:focus-visible), .chosen { background:var(--selected) }
-.chosen { box-shadow:inset 4px 0 var(--accent) }
+.chosen { box-shadow:inset var(--space-1) 0 var(--accent) }
 .chosen .state, .connected .state { font-weight:600 }
 .connected .state, .chosen .state, .kind { color:var(--accent) }
-.destination .field button { color:#10231E; background:var(--accent); border-color:var(--accent) }
-.destination .field button:hover:not(:disabled) { background:#AFF5E1; border-color:#AFF5E1 }
-.destination .field button:active:not(:disabled) { background:#6EC9B3 }
-body:has(> .practice-shell) { grid-template-rows:auto auto 1fr auto }
-#practice-footer { display:flex; flex-wrap:wrap; gap:0 24px; padding:12px clamp(12px, 3vw, 24px) }
-.site { color-scheme:light }
-.practice-shell .exercise { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; padding:12px clamp(12px, 3vw, 24px) 24px }
-.practice-shell p { flex:1 1 24rem }
-/* The editor is taller than a phone. Keep the next instruction in sight of it. */
-@media (max-width:50rem) and (min-height:32rem) {
-  :root:has(.practice-shell) { scroll-padding-block-end:8rem }
-  #practice-footer { padding-block-end:8rem }
-  #practice-progress { position:fixed; inset:auto 0 0; z-index:1; padding:12px; background:var(--site-paper); border-top:1px solid var(--site-line) }
+.destination .field button { color:var(--on-accent); background:var(--accent); border-color:var(--accent) }
+.destination .field button:hover:not(:disabled) { background:var(--accent-hover); border-color:var(--accent-hover) }
+.destination .field button:active:not(:disabled) { background:var(--accent-press) }
+/* Without scripts, the address alone shows the frame and its way back. */
+:root:not(.practicing, :has(#practice:target)) .practice-only { display:none !important }
+.site-skip { min-height:44px }
+.site { color-scheme:light; background:var(--site-paper, #fff); color:var(--site-ink, #000) }
+/* The exercise, the toolbar and the links below line up with the site's logo. */
+.exercise, .practicing .toolbar, #practice-footer { padding-inline:max(var(--site-space-8), (100% - 1600px) / 2) }
+#practice-footer { display:flex; flex-wrap:wrap; gap:0 var(--site-space-6); padding-block:var(--site-space-3) }
+/* Restart practice joins later, and messages differ in length. Both have their room from the start. */
+.exercise { display:grid; grid-template-columns:minmax(0,1fr) 13rem; align-items:center; gap:var(--site-space-2) var(--site-space-6); padding-block:var(--site-space-3) var(--site-space-6) }
+.exercise h1 { grid-column:1 / -1; font-size:var(--size-large); letter-spacing:-.015em }
+.exercise p { min-height:4.5rem }
+#restart { justify-self:end }
+@media (min-width:80rem) {
+  .exercise { grid-template-columns:auto minmax(0,1fr) 13rem }
+  .exercise h1 { grid-column:auto }
+  .exercise p { min-height:3rem }
 }
-#reorder { display:flex; margin:12px 12px 12px auto; max-width:calc(100% - 24px) }
-.pin { position:absolute; width:14px; height:14px; top:50%; right:-8px; transform:translateY(-50%); border-radius:50%; border:2px solid var(--muted); background:var(--card); pointer-events:none }
+#practice-progress:focus-visible { outline-offset:4px }
+#reorder { display:flex; margin:var(--space-3) var(--space-4) var(--space-3) auto; max-width:calc(100% - 2 * var(--space-4)) }
+.pin { position:absolute; width:16px; height:16px; top:50%; right:-8px; transform:translateY(-50%); border-radius:50%; border:var(--line-bold) solid var(--muted); background:var(--card); pointer-events:none }
 .destination .pin { left:-8px; right:auto }
-.fixed .pin { background:var(--muted); border-radius:4px }
+.fixed .pin { background:var(--muted); border-radius:var(--radius-small) }
 .connected .pin, .chosen .pin { background:var(--accent); border-color:var(--accent) }
 .ready .pin { border-color:var(--accent) }
 #wires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-width:2.5; stroke:var(--accent) }
 #wires .locked { stroke:var(--muted) }
+#wires .traced { stroke-width:4 }
 #wires .gap { stroke:var(--canvas); stroke-width:8 }
 #wires .preview { stroke-dasharray:5 6 }
 .text .sheet { max-width:48rem }
-.text .nodes { grid-template-columns:minmax(0,1fr); gap:24px; padding:0 }
+.text .nodes { grid-template-columns:minmax(0,1fr); gap:var(--space-6); padding:0 }
 .text .pin, .text #wires { display:none }
 .text .field { min-height:56px }
 .text .field button::after { inset:0 }
-.inspector { min-width:0; background:var(--group); padding:24px 16px; border-inline-start:1px solid var(--rule) }
-.panel-title { flex-wrap:wrap; justify-content:space-between; gap:4px 12px }
-#count { color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums }
-.inspector p { margin:4px 0 24px; color:var(--muted) }
-#connections { display:grid; gap:16px; align-items:start }
-.link { padding:16px; background:var(--card); border:1px solid var(--rule); border-radius:8px }
-.kind { font-weight:600; margin-block-end:12px; padding-block-end:8px; border-bottom:1px solid var(--rule) }
+.inspector { min-width:0; background:var(--group); padding:var(--space-6) var(--space-4); border-inline-start:var(--line) solid var(--rule) }
+.panel-title { flex-wrap:wrap; justify-content:space-between; gap:var(--space-1) var(--space-3) }
+#count { color:var(--muted); font:var(--label); font-variant-numeric:tabular-nums }
+.inspector p { margin:var(--space-1) 0 var(--space-6); color:var(--muted); font:var(--detail) }
+#connections { display:grid; gap:var(--space-6); align-items:start }
+.link { padding:var(--space-4); background:var(--card); border:var(--line) solid var(--rule); border-radius:var(--radius-control) }
+.kind { font:var(--label); margin-block-end:var(--space-3); padding-block-end:var(--space-2); border-bottom:var(--line) solid var(--rule) }
 .link:first-child .kind { color:var(--muted) }
-dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px }
+dl { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; gap:var(--space-2) var(--space-3) }
+dd { font:var(--name) }
+noscript p { margin-block-end:var(--space-6) }
+@media (scripting:none) {
+  #reorder { display:none }
+}
 @media (min-width:40rem) {
-  .text .field { display:grid; grid-template-columns:minmax(0,1fr) 7rem minmax(8rem,auto) }
+  .text .field { display:grid; grid-template-columns:minmax(0,1fr) 9rem minmax(8rem,auto) }
   .text .info { display:contents }
   .text .type { margin:0 }
 }
 @media (max-width:72rem) {
   main { grid-template-columns:minmax(0,1fr); grid-template-rows:1fr auto }
-  .inspector { border-inline-start:0; border-block-start:1px solid var(--rule); padding:16px 24px }
+  .inspector { border-inline-start:0; border-block-start:var(--line) solid var(--rule); padding:var(--space-4) var(--space-6) }
   #connections { grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr)) }
 }
 @media (max-width:50rem) {
-  .nodes { grid-template-columns:minmax(0,1fr); padding-inline-end:68px; gap:24px }
+  .workspace { padding:var(--space-4) }
+  .nodes { grid-template-columns:minmax(0,1fr); padding-inline-end:68px; gap:var(--space-6) }
+  .node ul { grid-auto-rows:minmax(6.5rem,1fr) }
+  .text .node ul { grid-auto-rows:auto }
   .destination .pin { right:-8px; left:auto }
-  .destination button::after { inset:0 -9px 0 0 }
-  .workspace { padding:16px }
+  .destination button::after { inset:0 -8px 0 0 }
+  /* A line can run off this screen, so its row says where it goes. */
+  .workspace:not(.text) .state[data-end] { flex-basis:100%; flex-wrap:wrap; margin:0 }
+  .workspace:not(.text) .state[data-end]::after { content:attr(data-end) }
+  .guide { display:grid; grid-template-columns:minmax(0,1fr) auto }
+  .history button { flex:1 1 17rem }
+  #message { min-height:4.5rem }
+}
+/* The editor is taller than a phone. Keep the next step, and the way back from it, in sight at the bottom. */
+@media (max-width:50rem) and (min-height:32rem) {
+  .pinned { scroll-padding-block:0 calc(var(--strip) + var(--space-3)) }
+  .pinned:not(.practicing) .inspector, .pinned #practice-footer { padding-block-end:calc(var(--strip) + var(--space-3)) }
+  .pinned .guide { position:fixed; inset:auto 0 0; z-index:1; margin:0; border-width:var(--line) 0 0; border-radius:0 }
+  .guide #practice-progress, .exercise p { grid-column:1 / -1 }
+  .exercise { min-height:6.5rem }
+  .exercise h1 { grid-column:auto }
+  .guide .history { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 }
+  .guide .history button { flex-wrap:wrap }
+  .guide .history span { flex:1 1 6em; display:grid; align-items:center; min-height:2.5em }
+  #message { min-height:3rem }
+}
+@media (max-width:47.5rem) {
+  .exercise, .practicing .toolbar, #practice-footer { padding-inline:var(--site-space-4) }
 }
 @media (max-width:36rem) {
-  .toolbar, .inspector { gap:12px; padding:12px }
-  .title { width:100% }
+  .exercise { grid-template-columns:minmax(0,1fr) 8.5rem; column-gap:var(--site-space-4) }
+  .toolbar, .inspector { gap:var(--space-3); padding-block:var(--space-3); padding-inline:var(--space-3) }
+  .title, .toolbar .history { width:100% }
   .views { flex:1 1 auto }
-  .views button, #undo { padding-inline:8px }
-  .workspace, .guide, .node-head, .field, .link { padding:12px }
-  #message:has(span) { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 8px }
-  #message span:first-child { grid-column:1 / -1 }
-  .node-head { display:grid; grid-template-columns:24px minmax(0,1fr); column-gap:8px }
-  .eyebrow { grid-column:2; margin:0 }
+  .views button, .history button { padding-inline:var(--space-2) }
+  .node-head, .field, .link { padding:var(--space-3) }
+  #reorder { margin-inline-end:var(--space-3) }
+  .option { display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; gap:0 var(--space-2) }
+  .option span:first-child { grid-column:1 / -1 }
+}
+@media (max-width:24rem) {
+  .node ul { grid-auto-rows:minmax(8rem,1fr) }
   .info { flex-basis:100% }
   .state { margin-inline-start:0 }
   .field button { width:100% }
+  dl { grid-template-columns:minmax(0,1fr); gap:var(--space-1) }
+  dd + dt { margin-block-start:var(--space-2) }
 }
-@media (max-width:24rem) {
-  dl { grid-template-columns:minmax(0,1fr); gap:4px }
-  dd + dt { margin-block-start:8px }
+@media (hover:none) and (pointer:coarse) {
+  kbd { display:none }
 }
 @media (forced-colors:active) {
-  :focus-visible { outline-color:Highlight }
-  .chosen, .views [aria-pressed=true] { outline:2px dashed CanvasText; outline-offset:-3px }
-  .views [aria-pressed=true]:focus-visible, .chosen:focus-visible { outline:2px solid Highlight; outline-offset:2px }
+  /* A drawing would keep its own colour here. Its words get the system's, so take that. */
+  .icon { color:inherit !important }
+  :where(:not(.site *)):focus-visible { outline-color:Highlight }
+  .chosen, .views [aria-pressed=true] { outline:var(--line-bold) dashed CanvasText; outline-offset:-3px }
+  .views [aria-pressed=true]:focus-visible, .chosen:focus-visible { outline:var(--line-bold) solid Highlight; outline-offset:2px }
   .views [aria-pressed=true] { text-decoration-color:ButtonText }
-  button:disabled { border-color:GrayText; color:GrayText }
+  :where(button:not(.site *)):disabled { border-color:GrayText; color:GrayText }
   .pin, #wires { forced-color-adjust:none }
   .pin { border-color:CanvasText; background:Canvas }
   .ready .pin { border-color:Highlight }
@@ -164,42 +233,37 @@ dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px }
   #wires .gap { stroke:Canvas }
 }
 </style>
+<script>
+  // The exercise's frame belongs to #practice alone. Decide before the first paint.
+  document.documentElement.classList.toggle('practicing', location.hash === '#practice');
+</script>
 </head>
 <body>
-<template data-practice-nav>
-  <div class="practice-shell site">
-    <link rel="stylesheet" href="../site.css">
-    <button class="site-skip">Skip to main content</button>
-    <header class="site-header">
-      <div class="site-bar">
-        <a class="site-brand" href="../index.html">DesignVerify</a>
-        <nav class="site-links" aria-label="Main">
-          <a href="../audit.html">Audit</a>
-          <a href="../views/rules.html">Rules</a>
-          <a href="../views/cases.html" aria-current="location">Cases</a>
-          <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
-        </nav>
-      </div>
-    </header>
-    <div class="exercise">
-      <strong>Swap practice</strong>
-      <p id="practice-progress" class="status" role="status" aria-atomic="true" data-step="start">Connect Orders Total to Ledger Sales / Amount, not Returns / Amount. Swap the amount rows, then undo just your link. Keep ID connected to Reference.</p>
-      <button class="site-action quiet" id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
+<div class="practice-shell practice-only site site-wait" id="practice">
+  <button class="site-skip">Skip to main content</button>
+  <header class="site-header">
+    <div class="site-bar">
+      <a class="site-brand" href="../index.html">DesignVerify</a>
+      <nav class="site-links" aria-label="Main">
+        <a href="../audit.html">Audit</a>
+        <a href="../views/rules.html">Rules</a>
+        <a href="../views/cases.html" aria-current="location">Cases</a>
+        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
+      </nav>
     </div>
+  </header>
+  <div class="exercise">
+    <h1>Connect the right amount</h1>
+    <p class="practice-only" id="practice-progress" role="status" aria-atomic="true" tabindex="-1" data-step="start">Connect Total in Orders to Sales / Amount in Ledger, not Returns / Amount. Swap the amount rows, then undo just your connection. Keep ID in Orders connected to Reference in Ledger.</p>
+    <button class="site-action quiet" id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
   </div>
-  <button id="reorder" aria-describedby="practice-progress">Swap amount rows</button>
-  <footer class="site">
-    <nav id="practice-footer" aria-label="More field mapping">
-      <a data-practice href="counterexample.html">See the four faults</a>
-      <a data-return href="../views/examples.html#shape-identity-stability">Rule: stable connections</a>
-    </nav>
-  </footer>
-</template>
+</div>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
   <symbol id="map" viewBox="0 0 24 24"><rect x="2" y="3" width="7" height="7" rx="2"/><rect x="15" y="14" width="7" height="7" rx="2"/><path d="M9 6.5h6a3.5 3.5 0 0 1 3.5 3.5v4M15 17.5H9A3.5 3.5 0 0 1 5.5 14v-4"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="10" rx="1"/><rect x="15" y="10" width="6" height="10" rx="1"/><path d="M9 9c4 0 2 6 6 6"/></symbol>
   <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h1m-1 7h1m-1 7h1"/></symbol>
   <symbol id="back" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h12a6 6 0 0 1 6 6v3"/></symbol>
+  <symbol id="forward" viewBox="0 0 24 24"><path d="m15 4 6 6-6 6M21 10H9a6 6 0 0 0-6 6v3"/></symbol>
   <symbol id="orders" viewBox="0 0 24 24"><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h4"/></symbol>
   <symbol id="ledger" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18m4-13h4m-4 4h4"/></symbol>
   <symbol id="Text" viewBox="0 0 24 24"><path d="M5 8V5h14v3m-7-3v14m-3 0h6"/></symbol>
@@ -208,72 +272,86 @@ dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px }
   <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
 </svg>
-<header class="toolbar">
-  <div class="title"><svg class="icon" aria-hidden="true"><use href="#map"/></svg><h1>Field mapping</h1></div>
+<div class="toolbar" id="toolbar">
+  <div class="title"><svg class="icon" aria-hidden="true"><use href="#map"/></svg><h1 id="editor-title">Field mapping</h1></div>
   <div class="views" role="group" aria-label="View">
     <button id="canvas" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#grid"/></svg>Canvas</button>
     <button id="text" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#list"/></svg>Text view</button>
   </div>
-  <button id="undo" disabled aria-describedby="undo-info"><svg class="icon" aria-hidden="true"><use href="#back"/></svg>Undo</button>
-  <span class="sr" id="undo-info"></span>
-</header>
+  <div class="history" id="history">
+    <button id="undo" aria-keyshortcuts="Control+z Meta+z" disabled><svg class="icon" aria-hidden="true"><use href="#back"/></svg><span>Undo</span><kbd aria-hidden="true">Ctrl Z</kbd></button>
+    <button id="redo" aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z" disabled><svg class="icon" aria-hidden="true"><use href="#forward"/></svg><span>Redo</span><kbd aria-hidden="true">Ctrl Y</kbd></button>
+  </div>
+</div>
 <main>
   <section class="workspace" id="workspace" aria-label="Field editor">
     <div class="sheet">
-      <div class="guide">
+      <noscript><p>This editor needs JavaScript. Turn it on in your browser, then reload the page.</p></noscript>
+      <div class="guide" id="guide">
         <div id="message"></div>
         <button id="cancel" aria-keyshortcuts="Escape" hidden>Cancel <kbd aria-hidden="true">Esc</kbd></button>
       </div>
       <div class="nodes" id="nodes">
         <svg id="wires" aria-hidden="true"></svg>
         <section class="node" aria-labelledby="source-head">
-          <div class="node-head" id="source-head"><svg class="icon" aria-hidden="true"><use href="#orders"/></svg><h2>Orders</h2><span class="eyebrow">Outputs</span></div>
+          <div class="node-head" id="source-head"><svg class="icon" aria-hidden="true"><use href="#orders"/></svg><h2>Orders</h2><span class="side">Outputs</span></div>
           <ul id="outputs"></ul>
         </section>
         <section class="node destination" aria-labelledby="destination-head">
-          <div class="node-head" id="destination-head"><svg class="icon" aria-hidden="true"><use href="#ledger"/></svg><h2>Ledger</h2><span class="eyebrow">Inputs</span></div>
+          <div class="node-head" id="destination-head"><svg class="icon" aria-hidden="true"><use href="#ledger"/></svg><h2>Ledger</h2><span class="side">Inputs</span></div>
           <ul id="inputs"></ul>
+          <button class="practice-only" id="reorder" aria-describedby="practice-progress">Swap amount rows</button>
         </section>
       </div>
     </div>
   </section>
   <aside class="inspector" aria-labelledby="connections-title">
     <div class="panel-title"><h2 id="connections-title">Connections</h2><span id="count"></span></div>
-    <p>One connection per field.</p>
+    <p>One connection per field.<span class="practice-only"> Kept until you close this tab.</span></p>
     <ol id="connections"></ol>
   </aside>
 </main>
+<footer class="practice-only site">
+  <nav id="practice-footer" aria-label="More field mapping">
+    <a data-practice href="counterexample.html">See the four faults</a>
+    <a data-return href="../views/examples.html#shape-identity-stability">Rule: stable connections</a>
+  </nav>
+</footer>
 <div class="sr" id="origin"></div>
 <div class="sr" id="status" role="status" aria-atomic="true"></div>
-<script src="practice.js"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
-const undo = byId('undo'), cancel = byId('cancel'), wires = byId('wires');
+const undo = byId('undo'), redo = byId('redo'), cancel = byId('cancel'), wires = byId('wires');
 const workspace = byId('workspace'), message = byId('message'), statusLine = byId('status');
 const links = [{from:'order-id', to:'ledger-reference'}]; // Fixed first, then additions in edit order.
-let draft = null, preview = null;
+const undone = [];
+let draft = null, preview = null, traced = null;
 let practice = null;
 
 function fields(list, root, entries, action) {
   const group = new Map();
   for (const [id, name, type] of entries) {
-    const path = `${root} / ${name}`;
+    const path = `${name} in ${root}`;
     const row = document.createElement('li');
     const typeId = `${id}-type`;
     row.id = id;
     row.tabIndex = -1;
+    row.onpointerenter = () => trace(id);
+    row.onpointerleave = () => trace(null);
+    row.addEventListener('focusin', () => { if (row.matches(':focus-visible, :has(:focus-visible)')) trace(id); });
+    row.addEventListener('focusout', () => trace(null));
     row.innerHTML = `<div class="info">
-        <div class="path"><span class="root">${root} / </span>${name}</div>
-        <div class="type" id="${typeId}">${icon(type)}${type}</div>
+        <div class="path">${name}</div>
+        <div class="type" id="${typeId}">${icon(type)}${root} · ${type}</div>
       </div>
       <span class="state"></span>
       <button aria-label="${action} ${path}" aria-describedby="${typeId}${list === 'inputs' ? ' origin' : ''}">${action}</button>
       <span class="pin" aria-hidden="true"></span>`;
     byId(list).append(row);
     group.set(id, {
-      path, type, row, lane:group.size,
+      name, root, path, type, row, lane:group.size,
       button:row.querySelector('button'), state:row.querySelector('.state'), pin:row.querySelector('.pin')
     });
   }
@@ -305,25 +383,43 @@ function updateFields() {
       field.button.hidden = state !== 'start' && state !== 'ready';
       field.state.hidden = !field.button.hidden;
       field.state.innerHTML = labels[state] || '';
+      field.row.title = used === -1 ? '' : `${used === 0 ? 'Fixed' : 'Connected'}: ${route(links[used])}`;
+      if (used === -1) delete field.state.dataset.end;
+      else field.state.dataset.end = side === 'from' ? `→ ${inputs.get(links[used].to).name}` : `← ${outputs.get(links[used].from).name}`;
     });
   }
   cancel.hidden = draft === null;
+  updateHistory();
   byId('origin').textContent = draft === null ? '' : `From ${outputs.get(draft).path}`;
   draw();
 }
 
 function route({from, to}) {
-  return `from ${outputs.get(from).path} to ${inputs.get(to).path}`;
+  return `${outputs.get(from).path} to ${inputs.get(to).path}`;
+}
+function placed({name, root}) {
+  return `${name} <span class="root">in ${root}</span>`;
 }
 function updateConnections() {
   byId('count').textContent = `${links.length} of ${outputs.size}`;
   byId('connections').innerHTML = links.map(({from, to}, i) => {
     const kind = i === 0 ? icon('lock') + 'Fixed' : icon('check') + (i === links.length - 1 ? 'Last added' : 'Added');
     return `<li class="link"><div class="kind">${kind}</div>
-      <dl><dt>From</dt><dd>${outputs.get(from).path}</dd><dt>To</dt><dd>${inputs.get(to).path}</dd></dl></li>`;
+      <dl><dt>From</dt><dd>${placed(outputs.get(from))}</dd><dt>To</dt><dd>${placed(inputs.get(to))}</dd></dl></li>`;
   }).join('');
-  undo.disabled = links.length === 1;
-  byId('undo-info').textContent = undo.disabled ? 'No additions to undo.' : `Remove the connection ${route(links.at(-1))}.`;
+  // Nothing is stored in a trial, so ask before a reload or close drops an added connection. Practice keeps its place.
+  window.onbeforeunload = links.length > 1 && !practice ? event => event.preventDefault() : null;
+}
+function updateHistory() {
+  for (const [button, verb, link] of [[undo, 'Undo', links.slice(1).at(-1)], [redo, 'Redo', undone.at(-1)]]) {
+    button.disabled = !link || draft !== null;
+    button.querySelector('span').textContent = link ? `${verb} ${outputs.get(link.from).name} connection` : verb;
+    button.title = !link ? `Nothing to ${verb.toLowerCase()}` : draft !== null ? 'Cancel the unfinished connection first' : `${verb} ${route(link)}`;
+  }
+}
+function trace(id) {
+  traced = id;
+  for (const line of wires.children) line.classList.toggle('traced', line.dataset.from === id || line.dataset.to === id);
 }
 
 function draw() {
@@ -339,15 +435,16 @@ function draw() {
     const across = u > x + 16;
     let path;
     if (across) {
-      const mid = (x + u) / 2;
-      path = `M${x} ${y} C${mid} ${y} ${mid} ${v} ${u-22} ${v} H${u-10}`;
+      // Two curves that trade neighbouring rows cross at about a right angle.
+      const bend = Math.max(4, u - 22 - x - Math.abs(v - y));
+      path = `M${x} ${y} C${x+bend} ${y} ${u-22-bend} ${v} ${u-22} ${v} H${u-10}`;
     } else {
       // In a stacked canvas each output gets a separate track in the right gutter.
       const track = x + 60 - source.lane * 16;
       path = `M${x} ${y} H${track-8} q8 0 8 8 V${v-8} q0 8 -8 8 H${u+10}`;
     }
     const sign = across ? 1 : -1;
-    return `<g class="${from === links[0].from ? 'locked' : ''}"><path class="gap" d="${path}"/>
+    return `<g data-from="${from}" data-to="${to}" class="${from === links[0].from ? 'locked' : ''}"><path class="gap" d="${path}"/>
       <path class="${pending ? 'preview' : ''}" d="${path}"/>
       <path d="M${u-sign*17} ${v-5} l${sign*7} 5 ${-sign*7} 5"/></g>`;
   }
@@ -355,27 +452,33 @@ function draw() {
   for (const {from, to} of links) lines += wire(from, to, false);
   if (preview !== null) lines += wire(draft, preview, true);
   wires.innerHTML = lines;
+  trace(traced);
 }
 
 function guide() {
   if (draft === null) {
-    message.innerHTML = `${icon('arrow')}Choose an output, then an input of the same type.`;
+    message.innerHTML = `${icon('arrow')}Choose an output, then an input of the same type. Click, don’t drag.`;
     return;
   }
   const source = outputs.get(draft);
-  const target = preview === null ? `Choose a ${source.type.toLowerCase()} input` : inputs.get(preview).path;
-  message.innerHTML = `<span>${preview === null ? 'From' : 'Preview:'} ${source.path}</span>${icon('arrow')}<span>${target}</span>`;
+  const option = (id, verb, target) => `<div class="option" data-id="${id}"><span>${verb} ${source.path}</span>${icon('arrow')}<span>${target}</span></div>`;
+  message.innerHTML = option('', 'From', `Choose a ${source.type.toLowerCase()} input`) +
+    [...inputs].filter(([, input]) => input.type === source.type).map(([id, input]) => option(id, 'Preview:', input.path)).join('');
+  showOption();
+}
+function showOption() {
+  for (const option of message.children) option.classList.toggle('shown', option.dataset.id === (preview ?? ''));
 }
 function showPreview(id) {
   if (draft === null || preview === id) return;
   preview = id;
-  guide();
+  showOption();
   draw();
 }
 outputs.forEach(({button, row, path}, id) => {
   button.onclick = () => {
     draft = id;
-    practice?.();
+    practice?.update();
     guide();
     updateFields();
     row.focus({preventScroll:true});
@@ -386,17 +489,21 @@ inputs.forEach(({button, row}, id) => {
   button.onpointerenter = button.onfocus = () => showPreview(id);
   button.onpointerleave = button.onblur = () => { if (preview === id) showPreview(null); };
   button.onclick = () => {
-    links.push({from:draft, to:id});
-    draft = preview = null;
-    const confirmation = `Connected ${route(links.at(-1))}.`;
-    message.innerHTML = icon('check') + confirmation;
-    updateConnections();
-    updateFields();
+    undone.length = 0;
+    add({from:draft, to:id});
     row.focus({preventScroll:true});
-    statusLine.textContent = confirmation;
-    practice?.();
   };
 });
+function add(link) {
+  links.push(link);
+  draft = preview = null;
+  const confirmation = `Connected from ${route(link)}.`;
+  message.innerHTML = icon('check') + confirmation;
+  updateConnections();
+  updateFields();
+  statusLine.textContent = confirmation;
+  practice?.update();
+}
 cancel.onclick = () => {
   const source = outputs.get(draft).button;
   draft = preview = null;
@@ -404,17 +511,31 @@ cancel.onclick = () => {
   updateFields();
   source.focus();
   statusLine.textContent = 'Connection cancelled.';
+  practice?.save();
 };
 undo.onclick = () => {
   const removed = links.pop();
-  preview = null;
+  undone.push(removed);
   guide();
   updateConnections();
   updateFields();
-  const complete = practice?.(removed);
-  if (undo.disabled && !complete) (draft === null ? outputs.get(removed.from).button : outputs.get(draft).row).focus();
-  statusLine.textContent = `Undid the connection ${route(removed)}.`;
+  const complete = practice?.update(removed);
+  if (undo.disabled && !complete) outputs.get(removed.from).button.focus();
+  statusLine.textContent = `Undid the connection from ${route(removed)}.`;
 };
+redo.onclick = () => {
+  const link = undone.pop(), held = document.activeElement;
+  add(link);
+  if (held.disabled || held.hidden) inputs.get(link.to).row.focus({preventScroll:true});
+};
+// The second press of a double click isn't a new choice, nor is a quick second Enter or Space. It would undo the first.
+let keyed = {};
+document.addEventListener('click', event => {
+  const byKey = event.isTrusted && event.detail === 0;
+  const again = byKey && event.target === keyed.target && event.timeStamp - keyed.time < 500;
+  if (byKey) keyed = {target:event.target, time:event.timeStamp};
+  if (event.detail > 1 || again) event.stopPropagation();
+}, true);
 function setView(text) {
   workspace.classList.toggle('text', text);
   byId('canvas').setAttribute('aria-pressed', !text);
@@ -424,22 +545,40 @@ for (const view of [byId('canvas'), byId('text')]) {
   view.onclick = () => {
     setView(view.id === 'text');
     draw();
+    practice?.save();
   };
 }
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || draft === null || event.defaultPrevented || event.isComposing ||
-      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.isContentEditable ||
-      event.target.closest('input, textarea, select, [role="textbox"]')) return;
-  event.preventDefault();
-  cancel.click();
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey) return;
+  if (event.key === 'Escape' && draft !== null && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+    event.preventDefault();
+    cancel.click();
+  } else if (event.ctrlKey !== event.metaKey) {
+    const key = event.key.toLowerCase();
+    const edit = key === 'z' ? (event.shiftKey ? redo : undo) : key === 'y' && event.ctrlKey && !event.shiftKey ? redo : null;
+    if (!edit || edit.disabled) return;
+    event.preventDefault();
+    if (!event.repeat) edit.click();
+  }
 });
 
-function resetEditor() {
+function rowsMoved() {
+  return inputs.get('ledger-sales').row.nextElementSibling === inputs.get('ledger-returns').row;
+}
+function swapRows() {
+  const pair = [inputs.get('ledger-sales'), inputs.get('ledger-returns')];
+  if (rowsMoved()) pair.reverse();
+  pair[1].row.before(pair[0].row);
+  return pair;
+}
+function resetEditor({added = [], redoable = [], moved = false, text = false, chosen = null} = {}) {
   links.length = 1;
-  draft = preview = null;
-  const sales = inputs.get('ledger-sales').row, returns = inputs.get('ledger-returns').row;
-  if (sales.nextElementSibling === returns) sales.before(returns);
-  setView(false);
+  links.push(...added);
+  undone.splice(0, Infinity, ...redoable);
+  draft = chosen;
+  preview = null;
+  if (rowsMoved() !== moved) swapRows();
+  setView(text);
   statusLine.textContent = '';
   guide();
   updateConnections();
@@ -447,53 +586,88 @@ function resetEditor() {
 }
 
 // The same document can switch between an exercise and an unhinted session.
-const trialTitle = document.title;
+const trialTitle = document.title, main = document.querySelector('main');
+let exercise;
+const startExercise = () => window.mappingPractice?.({
+  links,
+  fixed: link => link.from === 'order-id' && link.to === 'ledger-reference',
+  target: link => link.from === 'order-total' && link.to === 'ledger-sales',
+  rowsMoved,
+  state: () => ({added:links.slice(1), redoable:undone, moved:rowsMoved(), text:workspace.classList.contains('text'), chosen:draft}),
+  restart() {
+    // Redo brings back the connections that a restart removes.
+    resetEditor({redoable:links.slice(1).reverse()});
+    byId('canvas').focus();
+  },
+  swap() {
+    const [first, second] = swapRows();
+    draw();
+    if (draft === null) message.innerHTML = `${icon('check')}Rows swapped. Undo skips this step: to go back, choose Swap amount rows again.`;
+    statusLine.textContent = `Amount rows swapped. ${first.path} is now before ${second.path}. Connections unchanged.`;
+  }
+});
+// A fragment link here would leave #practice and reset the exercise.
+document.querySelector('.site-skip').onclick = () => main.focus();
 function syncPractice(event) {
   const active = location.hash === '#practice';
   if (event && active === Boolean(practice)) return;
-  const main = document.querySelector('main');
-  document.title = active ? 'Swap amount rows · Field mapping practice · DesignVerify' : trialTitle;
-  if (active) {
-    const controls = document.querySelector('template[data-practice-nav]').content.cloneNode(true);
-    // A fragment link here would leave #practice and reset the exercise.
-    main.tabIndex = -1;
-    main.setAttribute('aria-describedby', 'practice-progress');
-    controls.querySelector('.site-skip').onclick = () => main.focus();
-    byId('inputs').after(controls.querySelector('#reorder'));
-    main.after(controls.querySelector('footer'));
-    document.body.prepend(controls.firstElementChild);
-    practice = mappingPractice({
-      links,
-      fixed: link => link.from === 'order-id' && link.to === 'ledger-reference',
-      target: link => link.from === 'order-total' && link.to === 'ledger-sales',
-      rowsMoved: () => inputs.get('ledger-sales').row.nextElementSibling === inputs.get('ledger-returns').row,
-      restart() {
-        resetEditor();
-        byId('canvas').focus();
-      },
-      swap() {
-        const sales = inputs.get('ledger-sales'), returns = inputs.get('ledger-returns');
-        const [first, second] = sales.row.nextElementSibling === returns.row ? [returns, sales] : [sales, returns];
-        second.row.before(first.row);
-        draw();
-        statusLine.textContent = `Amount rows swapped. ${first.path} is now before ${second.path}. Connections unchanged.`;
-      }
-    });
-  } else if (practice) {
-    main.removeAttribute('tabindex');
-    main.removeAttribute('aria-describedby');
-    document.querySelector('.practice-shell').remove();
-    document.querySelector('footer').remove();
-    byId('reorder').remove();
-    practice = null;
+  document.documentElement.classList.toggle('practicing', active);
+  document.title = active ? 'Connect the right amount · Field mapping practice · DesignVerify' : trialTitle;
+  document.querySelector('[rel="icon"]').href = active ? '../icon.svg' : 'data:,';
+  byId('editor-title').ariaLevel = active ? 2 : null;
+  main.toggleAttribute('tabindex', active);
+  if (active) main.tabIndex = -1;
+  practice = active && exercise ? exercise : null;
+  const saved = practice && window.practiceState?.load();
+  if (event || saved) resetEditor(saved?.editor);
+  practice?.resume(saved);
+  if (active && !exercise) {
+    byId('practice-progress').textContent = 'The exercise didn’t load completely. Reload the page to try again.';
+    byId('reorder').hidden = true;
   }
-  resetEditor();
   if (event) byId('canvas').focus();
 }
-syncPractice();
-window.addEventListener('hashchange', syncPractice);
+// On a phone the next step, the current message and Cancel or Undo share the strip at the bottom.
+const phone = matchMedia('(max-width:50rem) and (min-height:32rem)');
+function placeStrip() {
+  const progress = byId('practice-progress'), history = byId('history'), held = document.activeElement;
+  if (phone.matches) {
+    byId('guide').prepend(progress);
+    byId('guide').append(history);
+  } else {
+    document.querySelector('.exercise h1').after(progress);
+    byId('toolbar').append(history);
+  }
+  // Moving an element drops its focus.
+  if (held !== document.activeElement) held.focus({preventScroll:true});
+}
+phone.onchange = placeStrip;
+placeStrip();
+resetEditor();
+// The editor works without the two deferred files. Only the exercise needs them, and they have run by now or failed.
+addEventListener('DOMContentLoaded', () => {
+  exercise = startExercise();
+  syncPractice();
+  byId('practice').classList.remove('site-wait');
+  addEventListener('hashchange', syncPractice);
+});
 const layout = new ResizeObserver(draw);
 layout.observe(byId('nodes'));
+// Once the bar has been too tall for this window it stays in the page, so that it can't come and go.
+const root = document.documentElement;
+function measureBar() {
+  const bar = byId('guide').offsetHeight;
+  const field = Math.max(...[...outputs.values(), ...inputs.values()].map(({row}) => row.offsetHeight));
+  if (innerHeight - bar < field + 24) root.classList.remove('pinned');
+  root.style.setProperty('--strip', `${bar}px`);
+}
+function pinBar() {
+  root.classList.add('pinned');
+  measureBar();
+}
+pinBar();
+addEventListener('resize', pinBar);
+new ResizeObserver(measureBar).observe(byId('guide'));
 for (const group of [outputs, inputs]) {
   for (const field of group.values()) layout.observe(field.row);
 }

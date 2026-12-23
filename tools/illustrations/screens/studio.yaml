@@ -130,16 +130,16 @@
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">Nightfall</b><span class="ui-sub distraction">96&nbsp;BPM</span></div>
       <div class="ui-row"><span class="ui-label">Band cues</span><span class="ui-sub distraction">Take 4</span></div>
-      <div class="ui-row"><span>Piano</span><span>00:00</span></div>
+      <div class="ui-row"><span>Bass</span><span>00:00</span></div>
       <div class="ui-row"><span>Lead vocal</span><span>00:20</span></div>
       <div class="ui-panel update">
-        <div class="ui-row"><b>Guitar</b><span class="ui-label">New time</span></div>
+        <div class="ui-row"><b>Trumpet</b><span class="ui-label">New time</span></div>
         <div class="ui-row"><span class="ui-sub">Was 01:10</span><b class="ui-value">01:15</b></div>
       </div>
       <div class="ui-row"><span>Strings</span><span>01:35</span></div>
       <span class="ui-action">Start rehearsal</span>
     </div>
-  why: "Only Guitar gets a cue on replay, and the tinted panel still says New time at rest."
+  why: "Only the Trumpet panel moves on replay, and it still says New time at rest."
   risk: "Accenting the tempo and take number too suggests they also changed."
   check: "With and without motion, ask players to call out the change and tally wrong instruments or times."
 
@@ -169,7 +169,7 @@
 
 - id: comparison
   title: "Test the alignment, not the highlight"
-  lead: "A and B show the same reverb settings. Does lining up the levels change how quickly you can find the track set to −12 dB?"
+  lead: "A and B show the same reverb settings. Does lining up the levels change how quickly you can find the track set to −12 dB?"
   sample: |-
     <div class="sample ui">
       <div class="ui-bar">Nightfall · Hall reverb</div>
@@ -190,4 +190,4 @@
     </div>
   why: "A puts each level beside its label; B changes only the alignment of the numbers."
   risk: "Tint and heavier type favour B, so a faster answer wouldn’t isolate the effect of alignment."
-  check: "Randomly show each mixer just A or B and record time and errors finding the −12 dB setting."
+  check: "Randomly show each mixer just A or B and record time and errors finding the −12 dB setting."

@@ -28,8 +28,11 @@
         <path d="M160 36l22 9-10 3-4 10Z" stroke="white" stroke-width="1.5" fill="currentColor"/>
         <g font-size="15" fill="currentColor"><text x="10" y="67">$0</text><text x="230" y="67" text-anchor="end">$100</text></g>
       </svg>
-      <div class="ui-box">No floor lamps under $58</div>
-      <div class="ui-row ui-sub"><span>Frame: 29 ms</span><span>Input to screen: 120 ms</span></div>
+      <div class="ui-box">Arc lamp not listed</div>
+      <div class="ui-stack">
+        <div class="ui-row"><span>Draw frame</span><b class="ui-mono">29 ms</b></div>
+        <div class="ui-row"><span>Input to screen</span><b class="ui-mono">120 ms</b></div>
+      </div>
     </div>
   risk: "The pointer has reached $70 but the lagging filter still excludes the lamp."
 - id: time-command-speed
@@ -54,8 +57,8 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · $24 each</b></div>
-      <div class="ui-row"><span class="ui-mono">0 ms</span><span class="ui-line">−　1 <span class="ui-action">+</span></span><b>$24</b></div>
-      <div class="ui-row"><span class="ui-mono">650 ms</span><span class="ui-line">−　1 <span class="ui-action">+</span></span><b>$24</b></div>
+      <div class="ui-row"><span class="ui-mono">0 ms</span><span class="ui-line" style="flex-wrap:nowrap"><span>−</span><span>1</span><span class="ui-action">+</span></span><b>$24</b></div>
+      <div class="ui-row"><span class="ui-mono">650 ms</span><span class="ui-line" style="flex-wrap:nowrap"><span>−</span><span>1</span><span class="ui-action">+</span></span><b>$24</b></div>
       <div class="ui-panel ui-row"><span class="ui-mono">1.5 s</span><span>3 mugs</span><b>$72</b></div>
     </div>
   risk: "At 650 ms the old total invites another tap, adding an unwanted third mug."

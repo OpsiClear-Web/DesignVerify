@@ -16,7 +16,7 @@
   why: "The default profile’s 4 CSS px step spans five device pixels here and stays whole at its other supported scales."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Map zoom</b><span class="ui-tag">125%</span></div>
+      <div class="ui-row"><b>Map zoom</b><span class="ui-tag">Display · 125%</span></div>
       <svg class="ui-plot" viewBox="0 0 200 90" role="img" aria-label="Magnified pixel grid: the plus control starts halfway through the eighth cell of the gap.">
         <rect width="200" height="90" fill="#edf3ff"/>
         <rect x="140" width="10" height="90" fill="#ffcf80"/>
@@ -117,18 +117,20 @@
   do: |-
     <div class="sample ui" style="grid-template-columns:minmax(0,1fr) auto;gap:4px 8px">
       <span class="ui-label" style="grid-column:1/-1">Before</span>
-      <div class="ui-stack ui-panel"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 8 · 12A</b></div>
+      <div class="ui-stack ui-panel"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 6 · 12A</b></div>
       <div style="display:grid;align-items:center;border:1px solid #7892c8;border-right:0;padding-left:6px"><span class="ui-mono">68 px</span></div>
       <span class="ui-label" style="grid-column:1/-1;margin-top:12px">After adding a preference</span>
-      <div class="ui-stack ui-panel"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 8 · 12A<br>Window seat</b></div>
+      <div class="ui-stack ui-panel"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 6 · 12A<br>Window seat</b></div>
       <div style="display:grid;align-items:center;border:1px solid #7892c8;border-right:0;padding-left:6px"><span class="ui-mono">92 px</span></div>
     </div>
   why: "The extra 24 px line brings the default card from 68 to 92 px without taking space from its padding."
   avoid: |-
-    <div class="sample ui" style="grid-template-columns:minmax(0,1fr) auto;gap:16px 8px">
-      <div class="ui-stack ui-panel"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 8 · 12A</b></div>
+    <div class="sample ui" style="grid-template-columns:minmax(0,1fr) auto;gap:4px 8px">
+      <span class="ui-label" style="grid-column:1/-1">Before</span>
+      <div class="ui-stack ui-panel"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 6 · 12A</b></div>
       <div style="display:grid;align-items:center;border:1px solid #7892c8;border-right:0;padding-left:6px"><span class="ui-mono">68 px</span></div>
-      <div class="ui-stack ui-panel" style="height:68px;align-content:start;overflow:hidden"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 8 · 12A<br>Window seat</b></div>
+      <span class="ui-label" style="grid-column:1/-1;margin-top:12px">After adding a preference</span>
+      <div class="ui-stack ui-panel" style="height:68px;align-content:start;overflow:hidden"><span class="ui-label" style="line-height:1rem">Hikari 507</span><b style="font-size:1rem;line-height:1.5rem">Car 6 · 12A<br>Window seat</b></div>
       <div style="display:grid;align-items:center;border:1px solid #7892c8;border-right:0;padding-left:6px"><span class="ui-mono">68 px</span></div>
     </div>
   risk: "Locking the card to its original height cuts through the window preference."
@@ -195,13 +197,15 @@
     </div>
   why: "The map stays between the tools and track details, with service status below."
   avoid: |-
-    <div class="sample ui">
+    <div class="sample ui" style="gap:4px">
+      <span class="ui-label">Before</span>
       <div style="display:grid;grid-template-columns:2rem minmax(0,1fr) 4rem;border:1px solid var(--line);border-radius:8px;overflow:hidden">
         <div style="display:grid;place-items:center;background:var(--ink);color:white"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5H21M3 12H21M3 19H21" stroke-width="2"/></svg></div>
         <div class="ui-stack" style="align-content:center;text-align:center"><b>Nara</b><svg class="ui-plot" viewBox="0 0 120 24" aria-hidden="true"><path d="M0 18H40L64 6H120" fill="none" stroke="#234ecc" stroke-width="4"/><circle cx="84" cy="6" r="5" fill="white" stroke="#234ecc" stroke-width="2"/></svg></div>
         <div class="ui-stack" style="text-align:center;background:#edf3ff;padding:8px 4px"><span>Track</span><b class="ui-title">4</b></div>
         <span style="grid-column:1/-1;background:var(--well);padding:4px 8px">09:33 · On time</span>
       </div>
+      <span class="ui-label" style="margin-top:12px">After switching services</span>
       <div style="display:grid;grid-template-columns:4rem minmax(0,1fr) 2rem;border:1px solid var(--line);border-radius:8px;overflow:hidden">
         <span style="grid-column:1/-1;background:var(--well);padding:4px 8px">09:56 · Delayed</span>
         <div class="ui-stack" style="text-align:center;background:#edf3ff;padding:8px 4px"><span>Track</span><b class="ui-title">7</b></div>
@@ -340,8 +344,7 @@
       <div class="ui-stack" style="width:15rem">
         <span class="ui-label">Medium</span>
         <div class="ui-row ui-panel" style="padding:6px;gap:4px">
-          <span class="ui-action">Search trains</span><u>Edit filters</u>
-          <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Route map"><path d="M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22" stroke-width="1.8"/></svg>
+          <span class="ui-action">Search trains</span><u>Edit filters</u><b>More ▾</b>
         </div>
       </div>
       <div class="ui-stack" style="width:11rem">
@@ -352,21 +355,30 @@
         </div>
       </div>
     </div>
-  why: "Each item folds away only once it no longer fits. Route map shrinks to an icon, then joins Edit filters under More. Search trains stays visible."
+  why: "Each item folds away only once it no longer fits. Route map moves under More first, then Edit filters joins it. Search trains stays visible."
   avoid: |-
-    <div class="sample ui" style="gap:8px;justify-items:center">
+    <div class="sample ui" style="justify-items:center">
       <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
-      <div class="ui-row ui-panel" style="width:100%;padding:6px;gap:4px"><span class="ui-action">Search trains</span><span>Edit filters</span><span>Route map</span></div>
-      <div class="ui-row ui-panel" style="width:15rem;padding:6px;gap:4px">
-        <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Search trains"><circle cx="10" cy="10" r="7" stroke-width="2"/><path d="M15 15L22 22" stroke-width="2"/></svg>
-        <span class="ui-action">Edit filters</span><span>Route map</span>
+      <div class="ui-stack" style="width:100%">
+        <span class="ui-label">Wide</span>
+        <div class="ui-row ui-panel" style="padding:6px;gap:4px"><span class="ui-action">Search trains</span><u>Edit filters</u><u>Route map</u></div>
       </div>
-      <div class="ui-stack ui-panel" style="width:11rem;padding:6px">
-        <div class="ui-row" style="gap:4px"><span class="ui-action">Edit filters</span><b>More ▴</b></div>
-        <div class="ui-row" style="padding:6px 8px;border-radius:4px;background:white"><span>Route map</span></div>
+      <div class="ui-stack" style="width:15rem">
+        <span class="ui-label">Medium</span>
+        <div class="ui-row ui-panel" style="padding:6px;gap:4px">
+          <svg class="icon" viewBox="0 0 24 24" role="img" aria-label="Search trains"><circle cx="10" cy="10" r="7" stroke-width="2"/><path d="M15 15L22 22" stroke-width="2"/></svg>
+          <span class="ui-action">Edit filters</span><u>Route map</u>
+        </div>
+      </div>
+      <div class="ui-stack" style="width:11rem">
+        <span class="ui-label">Narrow</span>
+        <div class="ui-stack ui-panel" style="padding:6px">
+          <div class="ui-row" style="gap:4px"><span class="ui-action">Edit filters</span><b>More ▴</b></div>
+          <div class="ui-row" style="padding:6px 8px;border-radius:4px;background:white"><u>Route map</u></div>
+        </div>
       </div>
     </div>
-  risk: "At the narrowest width, even More has no Search option. The rider can set filters but can’t search for trains."
+  risk: "Search trains shrinks to an icon, then disappears. At the narrowest width even More doesn’t offer it, so the rider can set filters but can’t search."
 
 - id: space-device-orientation
   title: "Open tickets either way up"

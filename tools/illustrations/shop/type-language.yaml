@@ -4,13 +4,13 @@
   do: |-
     <div class="sample ui">
       <div class="ui-line"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span class="ui-label" style="letter-spacing:.06em">Lighting</span></div>
-      <div class="ui-stack"><b style="font-size:30px;letter-spacing:-.02em">Arc lamp</b><span style="letter-spacing:normal">Brushed brass · $68</span></div>
+      <div class="ui-stack"><b style="font-size:30px;letter-spacing:-.02em">Arc lamp</b><span style="letter-spacing:normal">Forest green · $68</span></div>
     </div>
   why: "The letters in LIGHTING stay separate, the large name holds together and the finish reads like ordinary text."
   avoid: |-
     <div class="sample ui">
       <div class="ui-line"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><span class="ui-label" style="letter-spacing:-.09em">Lighting</span></div>
-      <div class="ui-stack"><b style="font-size:30px;letter-spacing:.14em">Arc lamp</b><span style="letter-spacing:.12em">Brushed brass · $68</span></div>
+      <div class="ui-stack"><b style="font-size:30px;letter-spacing:.14em">Arc lamp</b><span style="letter-spacing:.12em">Forest green · $68</span></div>
     </div>
   risk: "The letters in LIGHTING crowd together while the gaps in Arc lamp compete with the space between words."
 
@@ -71,7 +71,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Wax candles</b><span class="ui-tag">10% off</span></div>
-      <p class="ui-panel" style="font-size:20px;font-size-adjust:.5">Use <span style="font-family:var(--mono);font-size:20px;font-size-adjust:.4;color:var(--blue)">wax10</span> at checkout.</p>
+      <p class="ui-panel" style="font-size:20px;font-size-adjust:.5">Save on wax with <span style="font-family:var(--mono);font-size:20px;font-size-adjust:.4;color:var(--blue)">wax10</span>.</p>
       <svg class="ui-plot" viewBox="0 0 240 48" role="img" aria-label="Magnified x: 10 pixels high in the offer, only 8 in the code before magnification.">
         <path d="M0 6H240M0 42H240" stroke="#8391a5" stroke-dasharray="4 3"/><path fill="currentColor" d="M39 6h9l8 12 8-12h9L61 24l12 18h-9l-8-12-8 12h-9l12-18Z"/><path fill="var(--blue)" transform="translate(36 8.4) scale(.8)" d="M161 6h9l9 12 9-12h9l-13 18 13 18h-9l-9-12-9 12h-9l13-18Z"/>
       </svg>
@@ -83,19 +83,22 @@
   lead: "A shopper picks one of two Dune pieces from a compact favourites list."
   do: |-
     <div class="sample ui">
-      <div class="ui-bar">Favourites · 2 items</div>
-      <div class="ui-stack" style="gap:var(--sm)">
+      <div class="ui-stack" style="gap:var(--sm);width:13.5rem;max-width:100%">
+        <div class="ui-bar">Favourites · 2 items</div>
         <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Dune mug</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Autumn collection</span></div>
         <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Dune bowl</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Autumn collection</span></div>
       </div>
       <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Dune mug · Autumn collection</b></div>
     </div>
-  why: "Both product names survive on one line, and the shopper can reveal the full collection name."
+  why: "Both product names stay whole while the collection name shortens, and the shopper can reveal it in full."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-bar">Favourites · 2 items</div>
-      <div class="ui-stack"><div class="ui-box ui-focus"><b>Dune…</b> · Autumn set</div><div class="ui-box"><b>Dune…</b> · Autumn set</div></div>
-      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Dune… · Autumn set</b></div>
+      <div class="ui-stack" style="gap:var(--sm);width:13.5rem;max-width:100%">
+        <div class="ui-bar">Favourites · 2 items</div>
+        <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none">Dune…</b><span class="ui-sub" style="white-space:nowrap">Autumn collection</span></div>
+        <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none">Dune…</b><span class="ui-sub" style="white-space:nowrap">Autumn collection</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Dune… · Autumn collection</b></div>
     </div>
   risk: "Both rows say Dune, and even opening the first label fails to reveal which piece it is."
 
@@ -260,7 +263,7 @@
       <div class="ui-stack"><b>Acompte en euros</b><div class="ui-field">1250,50</div></div>
       <div class="ui-panel ui-stack"><span class="ui-value">€1,250.50</span><b>Retrait du canapé</b><span>08/07/2026 · 2:30 PM</span></div>
     </div>
-  risk: "The separators change after entry, and a French shopper could read the unlabelled pickup date as 8 July."
+  risk: "The separators change after entry, and a French shopper would read the pickup date as 8 July. Nothing says that 2:30 PM is Paris time."
 
 - id: type-bidirectional
   title: "Keep the parcel prefix at the front"
@@ -286,15 +289,15 @@
   do: |-
     <div class="sample ui">
       <div class="ui-stack"><span class="ui-label">Text · 200%</span><div class="ui-panel ui-stack" style="font-size:28px"><b>2 mugs · $48</b><span class="ui-action" style="font-size:inherit">Edit bag</span></div></div>
-      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box ui-stack"><div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 mugs · $48</b></div><span class="ui-action">Edit bag</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box ui-stack" style="width:286px;max-width:100%"><div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 mugs · $48</b></div><span class="ui-action">Edit bag</span></div></div>
     </div>
   why: "At double text size the total and Edit bag both grow; in the narrow view the action moves below the mugs."
   avoid: |-
     <div class="sample ui">
       <div class="ui-stack"><span class="ui-label">Text · 200%</span><div class="ui-panel" style="font-size:28px;height:54px;overflow:hidden"><b>2 mugs · $48</b><div><span class="ui-action" style="font-size:inherit">Edit bag</span></div></div></div>
-      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box" style="overflow:hidden"><div class="ui-line" style="flex-wrap:nowrap;width:max-content;gap:32px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 mugs · $48</b><span class="ui-action">Edit bag</span></div></div></div>
+      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box" style="overflow:hidden;width:286px;max-width:100%"><div class="ui-line" style="flex-wrap:nowrap;width:max-content;gap:56px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>2 mugs · $48</b><span class="ui-action">Edit bag</span></div></div></div>
     </div>
-  risk: "A fixed height hides Edit bag at double size. The unbreakable row can also push the button out of view as the screen narrows."
+  risk: "A fixed height hides Edit bag at double size. On the narrow screen, the unbreakable row pushes half the button out of view."
   variants:
     - key: price-list
       title: "Write the price list as text, not a picture"

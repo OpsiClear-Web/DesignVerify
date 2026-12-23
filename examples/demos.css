@@ -1,26 +1,37 @@
-html { scroll-padding-block: 8px; }
-main { padding-block: 56px 96px; }
+/* Without site.css, a display rule below would reveal the steps still to come. */
+[hidden] { display: none !important; }
+html { scroll-padding-block: var(--site-space-2); }
+main { padding-block: var(--site-space-14) calc(2 * var(--site-space-12)); }
 .workbench {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(26rem, 6fr);
   grid-template-rows: auto 1fr;
   align-items: start;
-  gap: 8px clamp(2rem, 6vw, 5rem);
+  gap: var(--site-space-2) clamp(var(--site-space-8), 6vw, var(--site-space-20));
 }
 .workbench > [data-return] { justify-self: start; }
-.brief, .work, .stack { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
+.brief, .work, .stack { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--site-space-4); }
 .brief { justify-items: start; max-width: 42ch; }
-.brief .site-lead { margin-top: 8px; }
+.brief .site-lead { margin-top: var(--site-space-2); }
 .work { grid-column: 2; grid-row: 1 / span 2; }
-.stack { gap: 12px; }
-.row, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.row { justify-content: space-between; gap: 8px 16px; }
-.summary { padding-block: 12px; border-block: 1px solid var(--site-line); }
+.stack { gap: var(--site-space-3); }
+.row, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-3); }
+.row { justify-content: space-between; gap: var(--site-space-2) var(--site-space-4); }
+.summary { padding-block: var(--site-space-3); border-block: var(--site-line) solid var(--site-hairline); }
+/* The exercise and the links after it wait for the first step, so that nothing moves under a finger. If it is still missing
+   after five seconds, say so and show them. */
+@media screen and (scripting: enabled) {
+  .brief:has(~ .site-wait)::after { content: "The exercise hasn’t loaded. Reload the page to try again."; color: var(--site-bad); font-weight: 700; }
+  .brief:has(~ .site-wait)::after, .site-wait.site-wait, .site-wait ~ * { animation: site-wait 0s 5s backwards; }
+}
 .status, .error { font-weight: 700; }
 .error { color: var(--site-bad); }
+/* What the button acts on, inside it, so that no scroll position separates them. */
+.site-action:has(> small) { flex-direction: column; gap: var(--site-space-1); }
+.site-action > small { font-size: var(--size-small); font-weight: 400; letter-spacing: normal; text-transform: none; }
 @media (max-width: 50rem) {
-  main { padding-block: 40px 64px; }
-  .workbench { grid-template-columns: minmax(0, 1fr); max-width: 36rem; gap: 24px; }
+  main { padding-block: var(--site-space-10) var(--site-space-16); }
+  .workbench { grid-template-columns: minmax(0, 1fr); max-width: 36rem; gap: var(--site-space-8); }
   .work { grid-area: auto; }
-  .brief { max-width: none; gap: 12px; }
+  .brief { max-width: none; gap: var(--site-space-3); }
 }

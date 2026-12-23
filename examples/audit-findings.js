@@ -118,11 +118,11 @@ window.AuditFindings = (() => {
   const faults = {
     ...failures, ...reviews,
     // What Lighthouse doesn't look for.
-    'placeholder-only': [forms, 'No label', 'Only a placeholder names it, and that disappears once someone types'],
-    'autocomplete-missing': [forms, 'No hint', 'Nothing tells the browser what to fill in here'],
+    'placeholder-only': [forms, 'No label', 'No label is linked to it, and its placeholder disappears once someone types'],
+    'autocomplete-missing': [forms, 'No hint', 'No autocomplete attribute says what to fill in here'],
     'no-heading': [structure, 'No heading', 'Nothing on the page is marked as a heading'],
     'broken-fragment': [links, 'Broken', 'It points to a place that isn’t on the page'],
-    'focus-hidden': ['state-focus-order', 'Hidden', 'The keyboard reaches it, but nobody can see it. A skip link must appear on focus']
+    'focus-hidden': ['state-focus-order', 'Out of sight', 'The keyboard reaches it, but it’s out of sight here. Tab to it and check that you can see where you are']
   };
 
   // What wasn't measured, by the engine's code for the reason.
@@ -148,24 +148,14 @@ window.AuditFindings = (() => {
     overlap: 'Text overlapped by another painted box',
     outside: 'Text outside the measured area'
   };
-  // The same in a few words. Any reason not here is about text.
-  const brief = {
-    text: n => plural(n, 'piece of text', 'pieces of text'),
-    skipped: n => plural(n, 'hidden or disabled piece of text', 'hidden or disabled pieces of text'),
-    field: n => `the text inside ${plural(n, 'form field')}`,
-    media: n => plural(n, 'picture'),
-    target: n => plural(n, 'covered or cut-off control'),
-    unseen: n => `${plural(n, 'control')} out of view`,
-    picture: n => `${plural(n, 'control')} without ${n === 1 ? 'its picture' : 'their pictures'}`,
-    styles: n => `the size of ${plural(n, 'control')}`
-  };
   // Facts about the whole page, without a number.
   const facts = {
     resources: 'Linked files not loaded, such as images',
     fonts: 'Web fonts not loaded, so text may wrap differently',
     shadow: 'Content in a shadow root left out',
     length: 'The page is too long to measure all of it. Paste one section at a time.',
-    empty: 'No visible text found'
+    empty: 'No visible text found',
+    section: 'This is a section of a page, so its title, language, phone settings and links within the page weren’t checked.'
   };
   // Why text below the limit may still be fine.
   const doubts = {
@@ -220,12 +210,33 @@ window.AuditFindings = (() => {
     return [...first.values()];
   }
 
+  // At most so many letters. Never a part of an emoji or an accented letter, and never a part of a number or its unit.
+  const letters = new Intl.Segmenter('en', {granularity: 'grapheme'});
+  const figures = /[$€£¥]?\d(?:[ .,:/-]?\d)*(?: ?(?:[%°]|[\p{L}/]{1,5}(?!\p{L})))?/gu;
+  function cut(text, most) {
+    let count = 0, end = 0;
+    for (const {index} of letters.segment(text)) {
+      if (count === most - 1) end = index;
+      if (++count > most) break;
+    }
+    if (count <= most) return text;
+    // A number at the very start stays whole.
+    for (const {index, 0: number} of text.slice(0, end + 60).matchAll(figures))
+      if (index < end && index + number.length > end) end = index || number.length;
+    return `${text.slice(0, end).trimEnd()}…`;
+  }
+  // A name for the list, inside its quotation marks if it has any.
+  const shorten = name => name.startsWith('“') ? `“${cut(name.slice(1, -1), 40)}”` : cut(name, 40);
+
   // The first few names. Repeated wording is named once: “Approve” × 3.
   function labels(places) {
-    const counts = new Map();
-    for (const {label} of places) if (label) counts.set(label, (counts.get(label) || 0) + 1);
-    const shown = [...counts].slice(0, 3);
-    return {shown, more: places.length - shown.reduce((sum, [, count]) => sum + count, 0)};
+    const names = new Map();
+    for (const {label, lang} of places) if (label) {
+      if (!names.has(label)) names.set(label, {label, lang, count: 0});
+      names.get(label).count++;
+    }
+    const shown = [...names.values()].slice(0, 3);
+    return {shown, more: places.length - shown.reduce((sum, {count}) => sum + count, 0)};
   }
 
   function add(rows, key, row, places) {
@@ -257,7 +268,7 @@ window.AuditFindings = (() => {
   }
 
   // What the engine found on a pasted page.
-  function group({findings, observations: {targets, text_runs}, counts, left, looks}) {
+  function group({findings, observations: {targets, text_runs}, counts, left}) {
     const missed = new Map(), notes = new Set(), unstyled = left.stylesheets > 0 || left.unsure;
     for (const {reason, scheme, at} of findings) {
       const night = scheme === 'dark' ? ', in the dark theme' : '';
@@ -278,30 +289,30 @@ window.AuditFindings = (() => {
     if (findings.some(({rule}) => rule === 'state-focus-visible'))
       notes.add('Keyboard focus not tested. Tab through the page and check that you can always see where you are.');
 
-    const rows = finish(missed), sums = Object.fromEntries(Object.keys(brief).map(kind => [kind, 0]));
-    for (const {code, count} of rows) sums[code in brief ? code : 'text'] += count;
-    const skipped = Object.entries(sums).filter(([, n]) => n).map(([kind, n]) => brief[kind](n));
+    const narrow = !findings.some(({rule, reason}) => rule === 'type-user-scaling' && reason === 'styles');
+    if (!narrow) notes.add('The page at 320 px wide, because some CSS is missing');
+    const rows = finish(missed), covered = total(rows.filter(({code}) => code === 'target'));
     return {
-      below, review, missed: rows, facts: [...notes], looks,
-      counts: {below: total(below), review: total(review), missed: total(rows), text: counts.text_runs > 0, tested: Object.keys(rules).length, unstyled},
-      measured: `Measured: ${brief.text(elements(text_runs).length)}, ${plural(targets.length - sums.target, 'control')} and the width at 320 px.`,
-      unmeasured: skipped.length ? `Not measured: ${skipped.join(', ')}.` : ''
+      below, review, missed: rows, facts: [...notes],
+      counts: {below: total(below), review: total(review), missed: total(rows), text: counts.text_runs > 0, tested: Object.keys(rules).length, unstyled, unscripted: left.scripts > 0},
+      measured: `Measured at 1280 px wide: ${plural(elements(text_runs).length, 'piece of text', 'pieces of text')} and ${
+        plural(targets.length - covered, 'control')}.${narrow ? ' Measured at 320 px: whether the page still fits.' : ''}`
     };
   }
 
   // The same for a report that audit-address.js has read. Without its picture there is nowhere to show an element.
   function lighthouse({findings, tested, untested, cut, text}, pictured) {
-    const {below, review} = collect(findings);
+    const {below, review} = collect(findings), wide = findings.some(({wide_px}) => wide_px);
     for (const row of [...below, ...review]) row.places = pictured ? row.places.filter(({box}) => box) : [];
     return {
-      below, review, missed: [], looks: [],
+      below, review, missed: [],
       facts: ['Text that Lighthouse couldn’t judge, such as text over a picture. It doesn’t say how much.',
               ...untested.map(rule => `Lighthouse didn’t finish checking this: ${titles[rule]}`),
               ...cut ? ['Only the first 1000 elements of each check were read.'] : []],
       counts: {below: total(below), review: total(review), missed: 0, text, tested},
-      unmeasured: 'Not a pass. Not tested: keyboard use, other widths, a dark theme and anything that opens on a tap or click.'
+      unmeasured: `Not a pass. Not tested: keyboard use, ${wide ? '' : 'sideways scrolling, '}other widths, a dark theme and anything that opens on a tap or click.`
     };
   }
 
-  return {rules, titles, failures, reviews, faults, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, plural};
+  return {rules, titles, failures, reviews, faults, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, plural, cut, shorten};
 })();

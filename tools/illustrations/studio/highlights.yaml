@@ -109,8 +109,8 @@
       <div class="ui-title">Drum mixer</div>
       <div class="ui-panel ui-stack" style="padding:10px;gap:8px">
         <div class="ui-row">
-          <div class="ui-stack" style="justify-items:center;gap:8px"><strong>Live</strong><span class="ui-action" style="padding:5px 8px">Mute</span></div>
-          <div class="ui-stack" style="justify-items:center;gap:8px"><strong>Loop</strong><span class="ui-action" style="padding:5px 8px">Mute</span></div>
+          <div class="ui-stack" style="justify-items:center;gap:8px"><strong>Live</strong><span class="ui-toggle">Mute</span></div>
+          <div class="ui-stack" style="justify-items:center;gap:8px"><strong>Loop</strong><span class="ui-toggle">Mute</span></div>
         </div>
         <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">
           <div class="ui-stack" style="justify-items:center">

@@ -10,6 +10,11 @@
   claim: "A centred physical height h viewed head-on at distance d subtends 2 * atan(h / (2d)). The profile converts this angle for one CSS pixel to degrees and scales it linearly for small text angles."
   scope: "A model, not a device measurement. CSS reference pixels do not establish physical pixel size, zoom, viewing distance or actual glyph height."
   cite: "Geometry; [W3C CSS Values, reference pixel](https://www.w3.org/TR/css-values-4/#reference-pixel)"
+- id: office-viewing-distance
+  kind: standard
+  claim: "ISO 9241-306 gives about 60 cm as the optimum viewing distance for office work at a desktop screen. Individual users tend to prefer 40 to 75 cm, and most people then need characters that subtend 20 to 22 minutes of arc (0.33–0.37°)."
+  scope: "Seated office work, not phones or wall displays. One study measured a mean of 68 cm, and the CSS reference pixel assumes 71 cm. At those distances the same text looks smaller. ISO bases its longest viewing distance on characters 16 minutes of arc high, about 0.27°, so the rulebook’s 0.2° for capitals may be too low."
+  cite: "[ISO 9241-306:2018, 5.1.1](https://cdn.standards.iteh.ai/samples/65063/8297c87918d949e4878146c5e9252687/ISO-9241-306-2018.pdf): “The optimum viewing distance for desktop office work in a seated position is about 600 mm.” and “Viewing distances in this range for most people require character heights that subtend between 20′ to 22′ of arc”; [Charness et al. (2008), abstract](https://journals.sagepub.com/doi/abs/10.1177/154193120805201965)"
 - id: legge-bigelow-2011
   kind: empirical
   claim: "Reading rate varied with angular print size in scanned text. The later review places fluent reading for normally sighted readers at roughly 0.2–2° of x-height."
@@ -438,9 +443,9 @@
   cite: "[CSS Transitions Level 1, §6.2](https://drafts.csswg.org/css-transitions-1/#transition-events); [MDN, transitionend](https://developer.mozilla.org/en-US/docs/Web/API/Element/transitionend_event): “If the transitioncancel event is fired, the transitionend event will not fire.”"
 - id: css-forced-colors
   kind: standard
-  claim: "In forced colours mode with automatic adjustment, browsers substitute the user's palette for author colours, remove box and text shadows and suppress background images without URLs."
+  claim: "In forced colours mode with automatic adjustment, browsers substitute the user's palette for author colours, remove box and text shadows and suppress background images without URLs. When printing, they may ignore backgrounds and darken text to save ink."
   scope: "W3C Candidate Recommendation describing browser behaviour, not a WCAG test or a guarantee that author-defined cues survive."
-  cite: "[W3C CSS Color Adjustment Level 1, §§3–3.1 Forced Color Palettes](https://www.w3.org/TR/css-color-adjust-1/#forced)"
+  cite: "[W3C CSS Color Adjustment Level 1, §§3–3.1 Forced Color Palettes](https://www.w3.org/TR/css-color-adjust-1/#forced) and [§4.1 Ink Economy](https://www.w3.org/TR/css-color-adjust-1/#print-color-adjust): “a user agent might ignore any backgrounds”."
 - id: wcag-1.1.1
   kind: standard
   claim: "Non-text content needs a text alternative serving the same purpose. Controls and inputs need a name describing their purpose."
@@ -559,8 +564,8 @@
 - id: wcag-2.4.7
   kind: standard
   claim: "At AA, a keyboard operation mode shows the focus indicator (2.4.7), and author-created content does not entirely hide a component when it receives keyboard focus (2.4.11)."
-  scope: "For 2.4.11, use initial positions of movable content; user-opened content may obscure if reveal needs no focus advance. No part hidden is AAA (2.4.12). Sampling same-pixel change alone cannot establish AAA indicator area and contrast (2.4.13)."
-  cite: "WCAG 2.2 [SC 2.4.7 (AA)](https://www.w3.org/TR/WCAG22/#focus-visible), [SC 2.4.11 (AA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), [SC 2.4.12 (AAA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-enhanced), [SC 2.4.13 (AAA)](https://www.w3.org/TR/WCAG22/#focus-appearance)"
+  scope: "For 2.4.11, use initial positions of movable content; user-opened content may obscure if reveal needs no focus advance. No part hidden is AAA (2.4.12). Sampling same-pixel change alone cannot establish AAA indicator area and contrast (2.4.13). W3C leaves headings that take focus out of 2.4.13, so covering them here is a local choice."
+  cite: "WCAG 2.2 [SC 2.4.7 (AA)](https://www.w3.org/TR/WCAG22/#focus-visible), [SC 2.4.11 (AA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), [SC 2.4.12 (AAA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-enhanced), [SC 2.4.13 (AAA)](https://www.w3.org/TR/WCAG22/#focus-appearance) and [its limit to operable elements](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)"
 - id: wcag-2.5.1
   kind: standard
   claim: "Functions using multipoint or path-based gestures must work with a single pointer without a path-based gesture unless the original gesture is essential."
@@ -992,6 +997,11 @@
   claim: "Amazon describes binding a request ID to the caller’s intent, recording it atomically and durably with mutations, and returning a semantically equivalent result on retry."
   scope: "Service design guidance, not a guarantee of eventual completion, indefinite retention or atomicity across independent systems."
   cite: "[Amazon Builders’ Library, Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)"
+- id: double-click-time
+  kind: heuristic
+  claim: "Windows treats two clicks within 500 ms as one double-click unless the user changes the setting."
+  scope: "A system default, not a study of double taps, held keys or tremor. Ignoring a second press for that long is a local choice."
+  cite: "[Microsoft, SetDoubleClickTime](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdoubleclicktime): “the default double-click time of 500 milliseconds”."
 - id: shneiderman-1996
   kind: heuristic
   claim: "Overview first, zoom and filter, then details on demand."
@@ -1130,7 +1140,7 @@
   kind: heuristic
   claim: "US Federal Trade Commission staff say that adding charges late hinders price comparison and that adverts dressed as independent content deceive, including neutral-looking comparison sites that rank companies by payment."
   scope: "A staff report, not a rule for every sector or a measure of how common these practices are."
-  cite: "[FTC (2022), Bringing Dark Patterns to Light](https://www.ftc.gov/system/files/ftc_gov/pdf/P214800%20Dark%20Patterns%20Report%209.14.2022%20-%20FINAL.pdf)"
+  cite: "[FTC (2022), Bringing Dark Patterns to Light](https://www.ftc.gov/system/files/ftc_gov/pdf/P214800%20Dark%20Patterns%20Report%209.14.2022%20-%20FINAL.pdf), [archive copy](https://web.archive.org/web/20261214110143/https://www.ftc.gov/system/files/ftc_gov/pdf/P214800%20Dark%20Patterns%20Report%209.14.2022%20-%20FINAL.pdf)"
 - id: mathur-2019
   kind: empirical
   claim: "A crawl of about 11,000 shopping sites found 234 deceptive dark patterns on 183 of them. Its examples include countdown offers still valid after the timer ran out."
@@ -1191,7 +1201,7 @@
 - id: wcag-3.1.4
   kind: standard
   claim: "A mechanism is available for identifying the expanded form or meaning of abbreviations."
-  scope: "AAA. It covers abbreviations, not all specialist terms, and does not ask for the explanation on first use."
+  scope: "AAA. It covers abbreviations, not all specialist terms, does not ask for the explanation on first use and accepts a link to a definition."
   cite: "[WCAG 2.2 SC 3.1.4 (AAA)](https://www.w3.org/TR/WCAG22/#abbreviations)"
 - id: govuk-abbreviations
   kind: heuristic

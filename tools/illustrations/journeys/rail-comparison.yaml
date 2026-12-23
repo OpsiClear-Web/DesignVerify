@@ -1,10 +1,10 @@
 title: "Find the cheapest train that makes it by noon"
-lead: "Two adults need to reach Kyoto by 12:00 on 14 May. They want the lowest total from Tokyo, including reserved seats. The cheapest train arrives five minutes too late."
+lead: "Two adults need to reach Kyoto by 12:00 on Saturday 16 May. They want the lowest total from Tokyo, including reserved seats. The cheapest train arrives five minutes too late."
 steps:
   - title: "Check the arrival cutoff"
     sample: |-
       <div class="sample ui">
-        <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
+        <div class="ui-bar">Tokyo → Kyoto · 16 May</div>
         <div class="ui-stack"><b>Arrive by 12:00</b><span class="ui-sub">Total for 2 · Seats included</span></div>
         <div class="ui-list">
           <div class="ui-stack"><div class="ui-row"><b>08:30 → 11:10</b><span>¥28,000</span></div><span class="ui-good">50 min early</span></div>
@@ -36,7 +36,7 @@ steps:
   - title: "Check the fare before paying"
     sample: |-
       <div class="sample ui">
-        <div class="ui-bar">Tokyo → Kyoto · 14 May</div>
+        <div class="ui-bar">Tokyo → Kyoto · 16 May</div>
         <div class="ui-stack"><b class="ui-title">08:52 → 11:50</b><span>10&nbsp;min before 12:00</span><u>Change train</u></div>
         <div class="ui-panel ui-stack">
           <div class="ui-row"><span>2 adult fares</span><span>¥25,400</span></div>
@@ -46,7 +46,7 @@ steps:
         <b>No refunds after payment</b>
         <div class="ui-row"><span class="ui-secondary">Cancel</span><span class="ui-action">Pay ¥26,400</span></div>
       </div>
-    why: "The two seat fees are part of the quoted total, not an extra charge. The riders can still change trains or cancel before buying nonrefundable tickets."
+    why: "The two seat fees are part of the quoted total, not an extra charge. The riders can still change trains or cancel before buying non-refundable tickets."
     rule: "state-consequences"
 risk: "A rider sorting by price could pick the 09:00 and miss the deadline. Hiding it entirely makes it hard to tell what a later cutoff would save."
 question: "Should the comparison include the train that misses noon?"

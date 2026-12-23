@@ -53,7 +53,7 @@
         <span class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></g></svg><span lang="ja">きっぷを買う</span></span><b>1 match</b>
       </div>
     </div>
-  why: "The name starts with the exact words on the button and adds the destination afterward."
+  why: "The name starts with the exact words on the button and adds the destination afterwards."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title" lang="ja">東京 → 京都</b><span class="ui-mono">09:03</span></div>
@@ -75,20 +75,20 @@
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">Kyoto</b><span class="ui-secondary ui-focus">Refresh</span></div>
       <div class="ui-stack" style="background:var(--ink);color:white;border-radius:8px;padding:12px;gap:8px">
-        <div class="ui-row"><b>Hikari 504 to Tokyo</b><span class="ui-mono">09:43</span></div>
+        <div class="ui-row"><b>Hikari 508 to Tokyo</b><span class="ui-mono">09:43</span></div>
         <div class="ui-row" style="border-top:1px dashed #768196;padding-top:7px"><span>Platform</span><span class="ui-line ui-mono" style="color:#ffdc87"><span style="text-decoration:line-through">11</span><span>→</span><b style="font-size:1.375rem">12</b></span></div>
       </div>
       <div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center">
         <svg class="ui-plot" viewBox="0 0 44 36" aria-hidden="true"><path d="M2 16v4m5-10v16m5-22v28m5-19v10m5-16v22m5-15v8m5-13v18m5-15v12m5-8v4" stroke="var(--blue)" stroke-width="3" stroke-linecap="round"/></svg>
-        <div class="ui-stack"><span class="ui-label">Screen reader</span><b>“Hikari 504 now leaves from platform 12.”</b></div>
+        <div class="ui-stack"><span class="ui-label">Screen reader</span><b>“Hikari 508 now leaves from platform 12.”</b></div>
       </div>
     </div>
   why: "The rider hears the new platform while keyboard focus stays on Refresh."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b class="ui-title">Kyoto</b><span class="ui-tag ui-focus">Refresh</span></div>
+      <div class="ui-row"><b class="ui-title">Kyoto</b><span class="ui-secondary ui-focus">Refresh</span></div>
       <div class="ui-stack" style="background:var(--ink);color:white;border-radius:8px;padding:12px;gap:8px">
-        <div class="ui-row"><b>Hikari 504</b><span class="ui-mono">09:43</span></div>
+        <div class="ui-row"><b>Hikari 508 to Tokyo</b><span class="ui-mono">09:43</span></div>
         <div class="ui-row" style="border-top:1px dashed #768196;padding-top:7px"><span>Platform</span><span class="ui-line ui-mono" style="color:#ffdc87"><span style="text-decoration:line-through">11</span><span>→</span><b style="font-size:1.375rem">12</b></span></div>
       </div>
       <div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center">
@@ -104,7 +104,7 @@
   do: |-
     <div class="sample ui" style="padding-bottom:0;gap:var(--sm)">
       <div class="ui-row"><b class="ui-route">Tokyo → Kyoto</b><span class="ui-key">Tab</span></div>
-      <div class="ui-box ui-row"><span class="ui-mono">08:48</span><b>Nozomi 17</b><span>→</span></div>
+      <div class="ui-box ui-row"><span class="ui-mono">08:48</span><b>Nozomi 13</b><span>→</span></div>
       <div class="ui-box ui-row ui-focus"><span class="ui-mono">09:03</span><b>Hikari 507</b><span>→</span></div>
       <div class="ui-row" style="position:relative;margin:var(--xs) var(--bleed) 0;padding:var(--md) var(--ui-inset);background:#f4f7fc;border-radius:0 0 14px 14px;border-top:1px solid var(--line);box-shadow:0 -4px 10px #152f5614">
         <b>1 adult · Ordinary</b><u style="color:var(--blue)">Edit</u>
@@ -112,13 +112,13 @@
     </div>
   why: "The list scrolls far enough to show the entire 09:03 row and its blue focus ring."
   avoid: |-
-    <div class="sample ui" style="padding-bottom:0;gap:9px">
+    <div class="sample ui" style="padding-bottom:0;gap:var(--sm)">
       <div class="ui-row"><b class="ui-route">Tokyo → Kyoto</b><span class="ui-key">Tab</span></div>
       <div class="ui-box ui-row"><span class="ui-mono">08:33</span><b>Hikari 505</b><span>→</span></div>
-      <div class="ui-box ui-row"><span class="ui-mono">08:48</span><b>Nozomi 17</b><span>→</span></div>
+      <div class="ui-box ui-row"><span class="ui-mono">08:48</span><b>Nozomi 13</b><span>→</span></div>
       <div class="ui-box ui-row ui-focus"><span class="ui-mono">09:03</span><b>Hikari 507</b><span>→</span></div>
-      <div class="ui-row" style="position:relative;margin:-37px -16px 0;padding:12px 16px;background:#f4f7fc;border-radius:0 0 14px 14px;border-top:1px solid var(--line);box-shadow:0 -4px 10px #152f5614">
-        <b>1 adult · Ordinary</b><span class="ui-tag" style="background:white">Edit</span>
+      <div class="ui-row" style="position:relative;margin:-37px var(--bleed) 0;padding:var(--md) var(--ui-inset);background:#f4f7fc;border-radius:0 0 14px 14px;border-top:1px solid var(--line);box-shadow:0 -4px 10px #152f5614">
+        <b>1 adult · Ordinary</b><u style="color:var(--blue)">Edit</u>
       </div>
     </div>
   risk: "The fare bar covers the focused departure even though the top of its ring is visible."
@@ -177,8 +177,8 @@
       <div class="ui-box" style="display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:10px">
         <svg width="16" height="74" viewBox="0 0 16 74" aria-hidden="true"><path d="M8 11v52" stroke="var(--blue)" stroke-width="3"/><circle cx="8" cy="11" r="5" fill="white" stroke="var(--blue)" stroke-width="3"/><rect x="2" y="57" width="12" height="12" rx="2" fill="var(--blue)"/></svg>
         <div class="ui-stack" style="gap:8px">
-          <div class="ui-row"><span class="ui-stack"><span class="ui-label">From</span><span>Not set</span></span><span class="ui-tag">Choose</span></div>
-          <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-stack"><span class="ui-label">To</span><span>Not set</span></span><span class="ui-tag">Choose</span></div>
+          <div class="ui-row"><span class="ui-stack"><span class="ui-label">From</span><span>Not set</span></span><u style="color:var(--blue)">Choose</u></div>
+          <div class="ui-row" style="border-top:1px solid var(--line);padding-top:8px"><span class="ui-stack"><span class="ui-label">To</span><span>Not set</span></span><u style="color:var(--blue)">Choose</u></div>
         </div>
       </div>
       <span class="ui-action" style="width:100%;justify-content:center;background:#e6eaf1;color:var(--muted)">Find departures</span>
@@ -207,15 +207,15 @@
     <div class="sample ui">
       <div class="ui-panel ui-stack" style="gap:8px">
         <span class="ui-label">Segment details</span>
-        <div class="ui-row"><b>Kyoto → Tokyo</b><span class="ui-tag" style="background:white">Void segment</span></div>
+        <div class="ui-row"><b>Kyoto → Tokyo</b><u class="ui-bad">Void segment</u></div>
       </div>
       <div class="ui-stack">
-        <span class="ui-label">My bookings</span>
+        <span class="ui-label">Or in My bookings</span>
         <div class="ui-list">
           <div class="ui-row"><b>Tokyo → Kyoto</b></div>
           <div class="ui-row"><b>Kyoto → Tokyo</b></div>
         </div>
-        <span class="ui-tag" style="justify-self:end">Cancel</span>
+        <u class="ui-bad" style="justify-self:end">Cancel</u>
       </div>
     </div>
   risk: "“Void segment” becomes a single “Cancel” below both journeys, so the rider can’t tell what would be lost."
@@ -304,19 +304,19 @@
   variants:
     - key: automatic-stops
       title: "Say when automatic control stops"
-      lead: "A signaller lets the system set each train’s route. At 09:02 it loses its link and switches itself off."
+      lead: "A signaller lets the system set each train’s route. At 09:02 it loses the timetable and switches itself off."
       do: |-
         <div class="sample ui">
           <div class="ui-row"><b class="ui-title">Routes · Kyoto</b><span class="ui-tag">Manual</span></div>
-          <div class="ui-panel ui-stack" role="status"><b>Automatic routing stopped at 09:02</b><span>It lost its link to the signals. You set the routes now.</span></div>
-          <div class="ui-row ui-box"><span><b>Hikari 511</b> · No route set</span><span class="ui-secondary">Set route</span></div>
-          <div class="ui-stack"><span class="ui-label">09:04</span><b>Route set · Hikari 511 on time</b></div>
+          <div class="ui-panel ui-stack" role="status"><b>Automatic routing stopped at 09:02</b><span>It lost its link to the timetable. You set the routes now. You can turn automatic routing back on when the link returns.</span></div>
+          <div class="ui-row ui-box"><span><b>Hikari 501</b> · No route set</span><span class="ui-secondary">Set route</span></div>
+          <div class="ui-stack"><span class="ui-label">09:04</span><b>Route set · Hikari 501 on time</b></div>
         </div>
-      why: "The message says what stopped, why, and who is in control now. The signaller sets the route in time."
+      why: "The message says what stopped, why, who is in control now and how to go back. The signaller sets the route in time."
       avoid: |-
         <div class="sample ui">
           <div class="ui-row"><b class="ui-title">Routes · Kyoto</b><span class="ui-tag">Manual</span></div>
-          <div class="ui-row ui-box"><span><b>Hikari 511</b> · No route set</span><span class="ui-secondary">Set route</span></div>
-          <div class="ui-stack"><span class="ui-label">09:04</span><b class="ui-bad">Hikari 511 stopped at a red signal</b></div>
+          <div class="ui-row ui-box"><span><b>Hikari 501</b> · No route set</span><span class="ui-secondary">Set route</span></div>
+          <div class="ui-stack"><span class="ui-label">09:04</span><b class="ui-bad">Hikari 501 stopped at a red signal</b></div>
         </div>
       risk: "Automatic turned to Manual in the corner without a word. The signaller was still waiting for the system to act."

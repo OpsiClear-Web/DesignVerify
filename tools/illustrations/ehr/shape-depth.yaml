@@ -3,7 +3,7 @@
   lead: "Before calling again, a scheduler needs to read the note under the latest attempt. Call history is in date order and can’t be rearranged."
   do: |-
     <div class="sample ui">
-      <b class="ui-title">Call history · D-1042</b>
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">Call history</span></div>
       <div class="ui-box ui-list">
         <div class="ui-row" style="min-height:var(--target)">
           <div class="ui-stack"><b>16 June</b><span>Voicemail left</span></div>
@@ -18,7 +18,7 @@
   why: "The downward arrows suggest each entry opens in place. The scheduler can go straight to the 16 June note without hovering."
   avoid: |-
     <div class="sample ui">
-      <b class="ui-title">Call history · D-1042</b>
+      <div class="ui-stack"><b class="ui-title">Mira Bell · D-1042</b><span class="ui-sub">Call history</span></div>
       <div class="ui-box ui-list">
         <div class="ui-row" style="min-height:var(--target)">
           <div class="ui-stack"><b>16 June</b><span>Voicemail left</span></div>
@@ -30,7 +30,7 @@
         </div>
       </div>
     </div>
-  risk: "The grips invite a drag that won’t work. Nothing suggests tapping Voicemail left will reveal what the caller said."
+  risk: "The grips invite a drag that won’t work. Nothing suggests tapping Voicemail left will open the note."
 
 - id: shape-single-divider
   title: "Reserve the heavier line for a change of desk"
@@ -97,7 +97,7 @@
   risk: "The handset on R-14 suggests a third callback. The coordinator has to read every task to rule out the returned letter."
 
 - id: shape-icons
-  title: "Say when a check mark saves a note"
+  title: "Say when a tick saves a note"
   lead: "Two charts share the name Mira Bell. After verifying the chart, a scheduler reviews the voicemail entry. Which action writes it to the record?"
   do: |-
     <div class="sample ui">
@@ -112,7 +112,7 @@
       <div class="ui-stack"><b>Review · 16 June at 10:30</b><span>Left voicemail reminder.</span><span class="ui-sub">1 contact note · No message sent</span></div>
       <span class="ui-action" style="width:100%"><svg role="img" aria-label="Save note to D-1042" width="24" height="24" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
-  risk: "The check mark could mean ‘I verified this chart’. A scheduler expecting another review can save the note by mistake."
+  risk: "The tick could mean ‘I verified this chart’. A scheduler expecting another review can save the note by mistake."
   variants:
     - key: compact-toolbar
       title: "Name the appointment filter on focus as well as hover"
@@ -333,14 +333,14 @@
 
 - id: depth-elevation
   title: "Keep the desk list above the Assign button"
-  lead: "An address correction in request R-28 belongs with Records. The clerk opens the desk list in the assignment dialog."
+  lead: "An address correction in request R-36 belongs with Records. The clerk opens the desk list in the assignment dialog."
   do: |-
     <div class="sample ui">
       <div class="ui-panel" style="position:relative;isolation:isolate">
         <div class="ui-row" style="padding-bottom:var(--sm)"><b>Inbox</b><span>6 requests</span></div>
         <div aria-hidden="true" style="position:absolute;inset:0;border-radius:inherit;background:#14203540"></div>
         <div class="ui-stack" style="position:relative;background:white;padding:var(--md);border-radius:var(--radius);box-shadow:0 6px 16px #1420354d">
-          <b class="ui-title">Assign R-28</b>
+          <b class="ui-title">Assign R-36</b>
           <div class="ui-field ui-row"><span>Choose desk</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M4 13l6-6 6 6" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg></div>
           <div class="ui-stack" style="grid-template-rows:auto auto;gap:0">
             <span class="ui-action" style="grid-area:1/1;width:100%;border-radius:0">Assign</span>
@@ -359,7 +359,7 @@
         <div class="ui-row" style="padding-bottom:var(--sm)"><b>Inbox</b><span>6 requests</span></div>
         <div aria-hidden="true" style="position:absolute;inset:0;border-radius:inherit;background:#14203540"></div>
         <div class="ui-stack" style="position:relative;background:white;padding:var(--md);border-radius:var(--radius);box-shadow:0 6px 16px #1420354d">
-          <b class="ui-title">Assign R-28</b>
+          <b class="ui-title">Assign R-36</b>
           <div class="ui-field ui-row"><span>Choose desk</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M4 13l6-6 6 6" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg></div>
           <div class="ui-stack" style="grid-template-rows:auto auto;gap:0">
             <span class="ui-action" style="grid-area:1/1;width:100%;border-radius:0;z-index:2">Assign</span>

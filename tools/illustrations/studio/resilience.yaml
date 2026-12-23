@@ -83,7 +83,7 @@
     <div class="sample ui">
       <div class="ui-row"><b>Nightfall · Edit</b><span class="ui-tag">Fit song</span></div>
       <div class="ui-panel ui-stack">
-        <div class="ui-row ui-mono"><span>1</span><span>48</span><span>96</span></div>
+        <div class="ui-row ui-mono"><span>1</span><span>32</span><span>64</span></div>
         <svg role="img" aria-label="Full arrangement with tiny clips on four tracks and no selection" class="ui-plot" viewBox="0 0 280 82"><path d="M4 12H165M180 12H264M22 32H118M125 32H132M135 32H140M156 32H250M3 52H274M50 72H229" stroke="var(--blue)" stroke-width="13"/></svg>
         <span class="ui-sub">4 tracks · Nothing selected</span>
       </div>
@@ -239,7 +239,7 @@
   lead: "A producer wants two singers to hear a rough mix without giving anyone a downloadable file."
   do: |-
     <div class="sample ui">
-      <div class="ui-line"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 4</b><span class="ui-sub">Rough mix · 03:26</span></div></div>
+      <div class="ui-line"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 4</b><span class="ui-sub">Rough mix · 02:38</span></div></div>
       <div class="ui-box ui-stack"><span class="ui-label">Initial draft · Not sent</span><b>Anyone with the link</b><span>Downloads on. Turning off the link won’t erase saved copies.</span></div>
       <div class="ui-panel ui-stack"><span class="ui-label">Revised preview</span><b>Jo and Ari only</b><span>Stream only · Downloads off</span><u>Edit access</u><div class="ui-row"><span class="ui-action">Invite 2 people</span><u>Cancel</u></div></div>
       <div class="ui-stack"><span class="ui-label">Invitation receipt</span><b>Jo and Ari invited</b><span>Access effective 14 June 2026</span><span>Downloads off · No public link</span></div>
@@ -247,7 +247,7 @@
   why: "The producer can cancel or narrow access before sending, then check the two recipients and download setting."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-line"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 4</b><span class="ui-sub">Rough mix · 03:26</span></div></div>
+      <div class="ui-line"><svg aria-hidden="true" width="56" height="56" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><div class="ui-stack"><b>Nightfall · Mix 4</b><span class="ui-sub">Rough mix · 02:38</span></div></div>
       <div class="ui-panel ui-stack"><span class="ui-label">Send to</span><div class="ui-field">Jo, Ari</div><span class="ui-action">Share mix</span></div>
       <div class="ui-box ui-stack"><b>Link sent</b><span>Anyone with the link can download.</span><span class="ui-bad">1 copy already downloaded</span><span class="ui-tag">Disable link</span></div>
     </div>
@@ -258,7 +258,7 @@
   lead: "An editor applies a 3 dB boost to selected clips after hiding the backing tracks."
   do: |-
     <div class="sample ui">
-      <div class="ui-panel ui-stack"><span class="ui-label">Gain preview · +3 dB</span><b>5 clips selected</b><span>2 hidden backing clips excluded</span><span>3 visible · 1 locked</span><b>2 clips to boost</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Gain preview · +3 dB</span><b>5 clips selected</b><span>2 hidden backing clips excluded</span><span>3 visible · 1 locked</span><b>2 clips to boost</b></div>
       <div class="ui-stack">
         <span class="ui-label">Results · Visible clips</span>
         <div class="ui-list">

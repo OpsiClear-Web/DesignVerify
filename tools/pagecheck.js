@@ -19,9 +19,10 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     }
     const [parentOf, nodesOf, textOf, contains] = ['parentElement', 'childNodes', 'textContent', 'contains'].map(name => own(Node, name));
     const [childrenOf, shadowOf, tagOf, attributeNames, attribute, setAttribute, removeAttribute, matches, closest, boxOf, fragmentsOf, shown,
-           leftEdge, topEdge, scrolledLeft, scrolledTop] =
+           leftEdge, topEdge, scrolledLeft, scrolledTop, scrollHeight, clientHeight, scrollInside, scrollIntoView] =
         ['children', 'shadowRoot', 'localName', 'getAttributeNames', 'getAttribute', 'setAttribute', 'removeAttribute', 'matches', 'closest', 'getBoundingClientRect',
-         'getClientRects', 'checkVisibility', 'clientLeft', 'clientTop', 'scrollLeft', 'scrollTop'].map(name => own(Element, name));
+         'getClientRects', 'checkVisibility', 'clientLeft', 'clientTop', 'scrollLeft', 'scrollTop', 'scrollHeight', 'clientHeight',
+         'scrollTo', 'scrollIntoView'].map(name => own(Element, name));
     const [offsetParent, offsetWidth, tabIndex, styleOf, shownText] =
         ['offsetParent', 'offsetWidth', 'tabIndex', 'style', 'innerText'].map(name => own(HTMLElement, name));
     const page = name => own(Document, name).bind(null, win.document);
@@ -30,6 +31,8 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     const [root, body, fonts] = ['documentElement', 'body', 'fonts'].map(name => page(name)());
     const scroller = page('scrollingElement')() || root;
 
+    // Set while something that scrolls by itself is gone through, after the page.
+    let panels = samplePage.panels.get(win);
     const runs = [], targets = [], missing = [], unread = [], unseen = [], concealed = [];
     const range = page('createRange')(), boxes = [], samples = [], generated = new WeakSet();
     const labelParts = new WeakMap(), buttons = new WeakMap();
@@ -37,6 +40,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                      '[role=switch],[role=radio],[role=tab],[role=menuitem],[role=slider]';
     const fields = 'input,textarea,select,[contenteditable]';
     const media = 'iframe,frame,object,embed,img,video,canvas,svg,math,input[type=image i]';
+    const toggle = 'input:is([type=checkbox i],[type=radio i])';
     const wordless = `head,script,style,template,datalist,audio,progress,meter,${media},${fields}`;
     const purposeTokens = {
         email: ['email', 'username'],
@@ -110,7 +114,8 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         if (el === root || el === body) return everywhere;
         const s = getComputedStyle(el), outer = frame(holder(el)) || everywhere;
         if (s.display === 'inline') return outer;
-        const [x, y] = [s.overflowX, s.overflowY].map(flow => /hidden|auto|scroll/.test(flow) ? boxOf(el) : everywhere);
+        const [x, y] = [s.overflowX, s.overflowY].map(flow => /hidden|auto|scroll/.test(flow) ? boxOf(el) :
+            flow === 'clip' ? shrink(boxOf(el), -parseFloat(/[\d.]+(?=px)/.exec(s.overflowClipMargin)?.[0] || 0)) : everywhere);
         return common(outer, plain({x: x.x, y: y.y, width: x.width, height: y.height}));
     });
     // Clipped to nothing until focused, as a skip link or a note for screen readers is. `clip` works only on
@@ -164,14 +169,19 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             yield* rules(inner, selector);
         }
     }
-    let styled, counters;
+    let styled, counters, focusing;
+    const FOCUS = /(?<!\\):focus(?:-visible|-within)?(?![\w-])/g;
     function readRules() {
         const drawn = /^(?:background-(?:color|image|position|size|clip|origin|attachment)|border-(?!collapse|spacing))/;
         const draws = style => Array.prototype.some.call(style, name => drawn.test(name) && style.getPropertyValue(name) !== 'revert');
+        const reveals = /^(?:position|inset|top|right|bottom|left|clip|transform|translate|scale|opacity|visibility|display|(?:min-|max-)?(?:width|height|inline|block)|margin|overflow)/;
         const selectors = [];
         counters = new Set();
+        focusing = [];
         for (const {rule, selector} of rules([...page('styleSheets')(), ...page('adoptedStyleSheets')()])) {
             if (rule.style && draws(rule.style)) selectors.push(selector);
+            if (rule.style?.length && selector.search(FOCUS) >= 0)
+                focusing.push({selector, reveals: Array.prototype.some.call(rule.style, name => reveals.test(name))});
             if (rule.constructor.name === 'CSSCounterStyleRule') counters.add(rule.name);
         }
         const list = `:is(${selectors.join()})`;
@@ -183,6 +193,37 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         if (el.localName !== 'button' || s.appearance === 'none') return false;
         if (!styled) readRules();
         return !styled(el);
+    }
+    // Whether a style brings something that is out of sight into view once it has focus, as with a skip link, or marks
+    // something beside it, as with a switch drawn over its own checkbox.
+    function shownOnFocus(el) {
+        if (!focusing) readRules();
+        const split = /^(.*?)(?<!\\):focus(-visible|-within)?(?![\w-])([^\s>+~]*)(.*)$/s;
+        const fits = (find, selector) => {
+            try {
+                return !!find(el, selector);
+            } catch {
+                // Such as a pseudo-class that can't follow ::part().
+                return false;
+            }
+        };
+        return focusing.some(({selector, reveals}) => {
+            if (reveals && fits(matches, selector.replace(FOCUS, ':where(*)')) !== fits(matches, selector.replace(FOCUS, ':not(*)'))) return true;
+            return selector.split(/,(?![^(]*\))/).some(one => {
+                const [, before, kind, more, rest] = split.exec(one.trim()) || [];
+                // Inside brackets, the first test has settled it.
+                if (before === undefined || before.split('(').length !== before.split(')').length || !rest && kind !== '-within') return false;
+                return fits(kind === '-within' ? (at, focused) => closest(parentOf(at), focused) : matches, `${before}:where(*)${more.replace(FOCUS, '')}`);
+            });
+        });
+    }
+    // A label stands in for its tick box or radio button, and for a button that chooses a file.
+    function lost(el) {
+        const labels = matches(el, `${toggle},input[type=file i]`) ? Array.from(el.labels || []) : [];
+        return !labels.some(label => {
+            const box = plain(boxOf(label));
+            return box.width > 1 && box.height > 1 && visible(label) && !hidden(label, box);
+        }) && !shownOnFocus(el);
     }
     const still = s => s.transform === 'none' && s.translate === 'none' && !transformed(s);
     // Moving something changes none of its colours. Turning, stretching or animating it can.
@@ -246,18 +287,19 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (accept(parentOf(node), node)) found.push(node.data);
         return found.join(' ');
     }
-    // Compare wording inside the page; report only whether it matched. One-letter
-    // tokens are more likely key hints or icons than words.
+    // Compare wording inside the page; report only whether it matched. A one-letter
+    // word is more likely a key hint or an icon, so the name may leave it out.
     function nameIssue(el) {
         const ids = (attribute(el, 'aria-labelledby') || '').split(/\s+/).filter(Boolean);
         const parts = ids.map(id => elementById(id)).filter(Boolean);
         const name = parts.length ? parts.map(textOf).join(' ') : attribute(el, 'aria-label') || '';
         if (!name.trim()) return false;
-        const label = words(textIn(el, (e, node) => {
+        const label = textIn(el, (e, node) => {
             range.selectNodeContents(node);
             return visible(e) && !hidden(e, range.getBoundingClientRect());
-        })).filter(word => word.length > 1);
-        return label.length > 0 && !words(name).join(' ').includes(label.join(' '));
+        });
+        const long = (text, least) => words(text).filter(word => word.length >= least).join(' ');
+        return long(label, 2) !== '' && ![1, 2].some(least => long(name, least).includes(long(label, least)));
     }
     // WCAG 2.5.8 excepts a link in a sentence, where the words beside it set the height of the line. Words on one of its own
     // lines settle that. Three elsewhere in its block only suggest it, and a separator between menu links does neither.
@@ -279,14 +321,20 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         });
         return beside ? 'sure' : words(around).length >= 3 && 'maybe';
     }
-    // A link has a box for each of its lines, only as high as the text. What it holds, such as a picture, takes clicks too.
-    // Return the box with the longest short side.
+    // A link has a box for each of its lines, only as high as the text. What it holds, such as a picture, takes clicks too,
+    // and so does the label of a tick box or a radio button. Return the box with the longest short side.
     function largest(el) {
         const short = box => Math.min(box.width, box.height), larger = (a, b) => short(b) > short(a) ? b : a;
         const best = Array.from(fragmentsOf(el), plain).reduce(larger);
         if (short(best) >= floor) return best;
         const held = Array.prototype.slice.call(el.querySelectorAll('*'), 0, 50);
-        return held.filter(child => visible(child) && getComputedStyle(child).pointerEvents !== 'none').map(child => plain(boxOf(child))).reduce(larger, best);
+        if (matches(el, toggle)) held.push(...el.labels || []);
+        return held.filter(child => visible(child) && getComputedStyle(child).pointerEvents !== 'none')
+            .flatMap(child => Array.from(fragmentsOf(child), plain)).reduce(larger, best);
+    }
+    // Whether a click on `top` works this control. A link inside a label goes its own way.
+    function reaches(top, el) {
+        return !!top && (contains(el, top) || closest(top, 'label')?.control === el && !contains(closest(top, 'label'), closest(top, controls)));
     }
     // Enlarged hit areas (padding on a pseudo-element, an associated label) aren't
     // in the box. Probe a centred square, at most 4 px between points.
@@ -295,7 +343,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const steps = Math.ceil((side - 1) / 4), at = i => -side / 2 + .5 + i * (side - 1) / steps;
         for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps; j++) {
             const top = elementFromPoint(cx + at(i), cy + at(j));
-            if (!top || !(contains(el, top) || closest(top, 'label')?.control === el)) return false;
+            if (!reaches(top, el)) return false;
         }
         return true;
     }
@@ -529,18 +577,55 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     // Overlap screens so that a control on one edge is whole on the next. A locked
     // page can't be scrolled by its reader, so don't scroll it here.
     function nextScreen() {
-        if (/hidden|clip/.test(getComputedStyle(scroller).overflowY)) return false;
-        scroller.style.scrollSnapType = 'none';
-        win.scrollTo({top: scrollY + innerHeight - 100, behavior: 'instant'});
-        return win.scrollY > scrollY;
+        const locked = /hidden|clip/.test(getComputedStyle(scroller).overflowY);
+        if (!locked && !panels) {
+            scroller.style.scrollSnapType = 'none';
+            win.scrollTo({top: scrollY + innerHeight - 100, behavior: 'instant'});
+            if (win.scrollY > scrollY) return true;
+        }
+        return nextPanel(locked ? 1 : Math.ceil((scrollY + innerHeight) / (innerHeight - 100)));
+    }
+    // After the page, go on through what scrolls by itself, such as a list in a dialog, for up to 12 screens. Then put it back.
+    function nextPanel(screens) {
+        const scrolls = el => /auto|scroll/.test(getComputedStyle(el).overflowY) && clientHeight(el) >= 60 &&
+            scrollHeight(el) > clientHeight(el) + 1 && !matches(el, fields) && visible(el);
+        if (!panels) samplePage.panels.set(win, panels = {
+            left: Math.min(12, 39 - screens), moved: new Map(),
+            list: Array.from(page('querySelectorAll')('*')).filter(el => el !== root && el !== body && scrolls(el))
+        });
+        while (panels.left > 0 && panels.list.length) {
+            const [el] = panels.list, at = scrolledTop(el);
+            if (!panels.moved.has(el)) {
+                panels.moved.set(el, at);
+                if (!onscreen(boxOf(el))) scrollIntoView(el, {block: 'center', behavior: 'instant'});
+            }
+            scrollInside(el, {top: at + clientHeight(el) * .85, behavior: 'instant'});
+            if (scrolledTop(el) > at) {
+                panels.left--;
+                return true;
+            }
+            panels.list.shift();
+        }
+        for (const [el, top] of panels.moved) scrollInside(el, {top, behavior: 'instant'});
+        samplePage.panels.delete(win);
+        return false;
     }
     // The tag, the ID or first class, and how the text begins. Without either, what it is in. Never what someone typed.
     function nameOf(place) {
         const [path, child] = place.split(' [childNodes['), el = /^html/.test(path) && page('querySelector')(path);
         if (!el || el === root) return path;
+        // Never cut through a word or a number, or through an emoji or a flag if there is only one long word.
+        const begin = (line, granularity) => {
+            let kept = '';
+            for (const {segment} of new Intl.Segmenter(undefined, {granularity}).segment(line)) {
+                if (kept.length + segment.length > 39) break;
+                kept += segment;
+            }
+            return kept.trimEnd();
+        };
         const brief = text => {
             const line = (text || '').replace(/\s+/g, ' ').trim();
-            return line.length > 40 ? `${line.slice(0, 39).trimEnd()}…` : line;
+            return line.length > 40 ? `${begin(line, 'word') || begin(line, 'grapheme')}…` : line;
         };
         const mark = of => {
             const id = brief(attribute(of, 'id')), kind = brief((attribute(of, 'class') || '').trim().split(/\s/)[0]);
@@ -764,6 +849,39 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const seen = common(common(rect, region || everywhere), screen);
         if (seen.width > 0 && seen.height > 0) boxes.push({el, rect: seen, ...kind});
     }
+    // An inline drawing paints only its shapes, so the lines of a diagram leave most of the text beside them alone. Return a
+    // box for each shape, and short ones along a line, or one for the whole drawing if that isn't certain.
+    function shapesOf(svg, r) {
+        const all = Array.from(svg.querySelectorAll('*')), s = getComputedStyle(svg), found = [];
+        if (Math.min(r.width, r.height) < 48 || all.length > 1000 || painted(s)) return [r];
+        for (const shape of all) {
+            const its = getComputedStyle(shape), box = plain(boxOf(shape));
+            if (its.filter !== 'none' || its.maskImage !== 'none' || /^(?:foreignObject|animate|animateTransform|animateMotion|set)$/.test(tagOf(shape))) return [r];
+            if (!matches(shape, 'path,line,polyline,polygon,rect,circle,ellipse,text,image,use') || !visible(shape) ||
+                closest(shape, 'defs,symbol,clipPath,mask,pattern,marker')) continue;
+            const none = /^(?:none|rgba\(0, 0, 0, 0\))$/, wide = none.test(its.stroke) ? 0 : parseFloat(its.strokeWidth) || 0;
+            const hollow = none.test(its.fill) && !matches(shape, 'image,use');
+            if (hollow && !wide) continue;
+            const open = hollow && matches(shape, 'path,line,polyline') && shape.getScreenCTM?.();
+            const length = open ? shape.getTotalLength() : 0, scale = open ? Math.sqrt(Math.abs(open.a * open.d - open.b * open.c)) : 1;
+            const reach = wide * scale / 2 + 1, steps = Math.min(400, Math.ceil(length * scale / 8));
+            if (!steps) {
+                if (box.width || box.height) found.push(shrink(box, -reach));
+                continue;
+            }
+            // An arrowhead can stick out as far as its line is wide, several times over.
+            const marked = [its.markerStart, its.markerMid, its.markerEnd].some(marker => marker !== 'none') ? 10 * reach : reach;
+            let last = shape.getPointAtLength(0).matrixTransform(open);
+            for (let step = 1; step <= steps; step++) {
+                const next = shape.getPointAtLength(length * step / steps).matrixTransform(open);
+                const x = Math.min(last.x, next.x), y = Math.min(last.y, next.y);
+                found.push(shrink({x, y, width: Math.max(last.x, next.x) - x, height: Math.max(last.y, next.y) - y}, -marked));
+                last = next;
+            }
+            if (found.length > 4000) return [r];
+        }
+        return s.overflow === 'visible' ? found : found.map(part => common(part, r)).filter(part => part.width > 0 && part.height > 0);
+    }
     // If it isn't certain where ::before or ::after of an element lies, nothing in the element is.
     function add(el, rect) {
         const added = extras(el);
@@ -778,7 +896,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     }
 
     // The first screen accounts for the whole page. Later ones look only at what has come into view, or nearly.
-    const first = !scrollY, near = r => r.right >= -innerWidth && r.left <= 2 * innerWidth && r.bottom >= -innerHeight && r.top <= 2 * innerHeight;
+    const first = !scrollY && !panels, near = r => r.right >= -innerWidth && r.left <= 2 * innerWidth && r.bottom >= -innerHeight && r.top <= 2 * innerHeight;
     // Pictures often aren't loaded here. One that takes its size from its file then has no height, but in use it can lie
     // behind text that looks clear of it now. For each box around such a picture: the child that holds it, and how far
     // that child reaches over its neighbours.
@@ -814,7 +932,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 const s = getComputedStyle(el);
                 if (closed || s.display !== 'contents' || s.visibility !== 'visible' || faded(el)) {
                     // Without scripts, only scrolling could show it later. One screen's record is enough.
-                    if (first) skip('hidden');
+                    if (first) skip(closest(el, 'details:not([open])') ? 'folded' : 'hidden');
                     continue;
                 }
             }
@@ -843,7 +961,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const stop = control && stops(node);
         if (!visible(node)) {
             // Keyboard focus still reaches a control that is only transparent.
-            if (stop && shown(node, {checkVisibilityCSS: true, contentVisibilityAuto: true})) concealed.push(where(node));
+            if (stop && shown(node, {checkVisibilityCSS: true, contentVisibilityAuto: true}) && lost(node)) concealed.push(where(node));
             continue;
         }
         const away = r.right + scrollX <= 0 || r.bottom + scrollY <= 0;
@@ -851,7 +969,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const tiny = r.width <= 1 || r.height <= 1;
         if (tiny) range.selectNodeContents(node);
         if (away || (tiny || onscreen(r)) && hidden(node, tiny ? plain(range.getBoundingClientRect()) : r)) {
-            if (stop) concealed.push(where(node));
+            if (stop && lost(node)) concealed.push(where(node));
             // What ::before adds can be placed elsewhere.
             if (add(node, r).some(({loose}) => loose)) gap('generated', node);
             continue;
@@ -865,7 +983,8 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             continue;
         }
         const style = getComputedStyle(node), field = matches(node, fields), embedded = matches(node, media) || shadowOf(node);
-        if (field || embedded) note(node, r, frame(holder(node)));
+        if (tagOf(node) === 'svg') for (const part of shapesOf(node, r)) note(node, part, frame(holder(node)));
+        else if (field || embedded) note(node, r, frame(holder(node)));
         else if (painted(style)) for (const rect of Array.from(fragmentsOf(node), plain))
             for (const part of parts(style, rect, pictureOf(node, style, rect))) note(node, part, frame(holder(node)));
         if (embedded) gap('media', node);
@@ -877,7 +996,9 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         if (!control) continue;
         if (full) { unseen.push(where(node)); continue; }
         const area = largest(node);
-        const hit = covers(screen, area) && contains(node, elementFromPoint(area.x + area.width / 2, area.y + area.height / 2));
+        // A link can sit in the middle of a label.
+        const hit = covers(screen, area) && (matches(node, toggle) ? [.5, .1, .3, .7, .9] : [.5])
+            .some(share => reaches(elementFromPoint(area.x + area.width * share, area.y + area.height / 2), node));
         const target = {where: where(node), ...placed(area), hit};
         if (Math.min(area.width, area.height) < floor) {
             target.square = hit && hitSquare(node, area, floor) ? floor : null;
@@ -924,11 +1045,12 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     const phone = {};
     for (const meta of page('querySelectorAll')('meta[name=viewport i]'))
         for (const [, key, value] of (attribute(meta, 'content') || '').toLowerCase().matchAll(/([a-z-]+)\s*=\s*([^\s,;]+)/g)) phone[key] = value;
-    const zoom = phone['user-scalable'];
+    const zoom = phone['user-scalable'], lang = (attribute(root, 'lang') || '').trim();
     return {runs, targets, unread, unseen, missing, concealed, markup: first && captions ? markup() : [], page: {
-        language: /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test((attribute(root, 'lang') || '').trim()),
+        language: /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(lang), lang_given: lang !== '',
         title: page('title')().trim() !== '',
         phone_px: phone.width || phone['initial-scale'] ? parseFloat(phone.width) || null : 'unset',
         zoom_locked: zoom === 'no' || Math.abs(parseFloat(zoom)) < 1 || parseFloat(phone['maximum-scale']) < 2
     }};
 }
+samplePage.panels = new WeakMap();

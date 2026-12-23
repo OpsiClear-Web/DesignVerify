@@ -4,15 +4,15 @@
   do: |-
     <div class="sample ui" style="text-align:center;justify-items:center">
       <svg aria-hidden="true" width="76" height="76" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
-      <div class="ui-stack"><span class="ui-label" style="letter-spacing:.07em">Live single</span><b style="font-size:32px;line-height:1.2;letter-spacing:-.02em">Nightfall</b><span style="letter-spacing:normal">Mira Lee · 3:28</span></div>
+      <div class="ui-stack"><span class="ui-label" style="letter-spacing:.07em">Live single</span><b style="font-size:32px;line-height:1.2;letter-spacing:-.02em">Nightfall</b><span style="letter-spacing:normal">Mira Sol · 2:38</span></div>
     </div>
   why: "The all-caps label has space between strokes, the large title pulls together and the credit keeps its ordinary spacing."
   avoid: |-
     <div class="sample ui" style="text-align:center;justify-items:center">
       <svg aria-hidden="true" width="76" height="76" viewBox="0 0 80 80"><use href="#studio-cover"/></svg>
-      <div class="ui-stack"><span class="ui-label" style="letter-spacing:-.1em">Live single</span><b style="font-size:32px;line-height:1.2;letter-spacing:.12em">Nightfall</b><span style="letter-spacing:-.08em">Mira Lee · 3:28</span></div>
+      <div class="ui-stack"><span class="ui-label" style="letter-spacing:-.1em">Live single</span><b style="font-size:32px;line-height:1.2;letter-spacing:.12em">Nightfall</b><span style="letter-spacing:-.08em">Mira Sol · 2:38</span></div>
     </div>
-  risk: "The narrow strokes in LIVE SINGLE and Mira Lee crowd together while the song title spreads apart."
+  risk: "The narrow strokes in LIVE SINGLE and Mira Sol crowd together while the song title spreads apart."
 
 - id: type-glyph-conventions
   title: "Separate patch code from the signal path"
@@ -45,7 +45,7 @@
   why: "As the meter falls, the tenths stay in the same place so the engineer can follow just that digit."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Vocals</b><span class="ui-label">Peak · dBFS</span></div>
+      <div class="ui-row"><b>Vocals</b><span class="ui-sub">Peak history · dBFS</span></div>
       <svg class="ui-plot" viewBox="0 0 260 126" role="img" aria-label="The same three vocal peaks, minus 11.1, minus 18.8 and minus 28.6 dBFS, with the decimal shifting right as narrow ones disappear.">
         <rect width="260" height="126" rx="9" fill="var(--ink)"/><path d="M209 5V121" stroke="#675395" stroke-width="9"/>
         <path d="M16 24H141M16 63H141M16 102H141" stroke="#41506b" stroke-width="10"/><path d="M16 24H118M16 63H102M16 102H81" stroke="#c7afff" stroke-width="10"/>
@@ -79,19 +79,22 @@
     <div class="sample ui">
       <div class="ui-row"><b>Room mics</b><span class="ui-tag">Stereo pair</span></div>
       <div class="ui-stack" style="gap:var(--sm)">
-        <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Room left</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Take 7 · Concert hall</span></div>
-        <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Room right</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Take 7 · Concert hall</span></div>
+        <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline;max-width:18rem"><b class="ui-title" style="flex:none">Room left</b><span class="ui-sub" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Take 7 · Riverside concert hall</span></div>
+        <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline;max-width:18rem"><b class="ui-title" style="flex:none">Room right</b><span class="ui-sub" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Take 7 · Riverside concert hall</span></div>
       </div>
-      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Room right · Take 7 · Concert hall</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Room right · Take 7 · Riverside concert hall</b></div>
     </div>
-  why: "The strip keeps the microphone side and take number visible. If space runs out, only the venue shortens, and the full title reveals it."
+  why: "The strip keeps the microphone side and take number visible. Only the venue shortens, and the full title reveals it."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Room mics</b><span class="ui-tag">Stereo pair</span></div>
-      <div class="ui-stack"><div class="ui-box"><b>Room…</b> · Take 7</div><div class="ui-box ui-focus"><b>Room…</b> · Take 7</div></div>
-      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Room… · Take 7</b></div>
+      <div class="ui-stack" style="gap:var(--sm)">
+        <div class="ui-box ui-line" style="flex-wrap:nowrap;align-items:baseline;max-width:18rem"><b class="ui-title" style="flex:none">Room…</b><span class="ui-sub" style="white-space:nowrap">Take 7 · Riverside concert hall</span></div>
+        <div class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline;max-width:18rem"><b class="ui-title" style="flex:none">Room…</b><span class="ui-sub" style="white-space:nowrap">Take 7 · Riverside concert hall</span></div>
+      </div>
+      <div class="ui-panel ui-stack"><span class="ui-sub">Focus, hover or tap</span><b>Room… · Take 7 · Riverside concert hall</b></div>
     </div>
-  risk: "The shared take number survives but neither strip reveals which microphone is on the right."
+  risk: "The take and venue survive, but neither strip reveals which microphone is on the right."
 
 - id: type-path-truncation
   title: "Tell two takes named 06.wav apart"
@@ -152,16 +155,16 @@
   lead: "A producer tries to export a range just past the end of Nightfall."
   do: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Export range</b><span class="ui-tag">03:29 – 03:38</span></div>
+      <div class="ui-row"><b>Export range</b><span class="ui-tag">02:39 – 02:48</span></div>
       <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="The waveform ends to the left of the shaded export range."><use href="#studio-wave" width="170" height="56"/><path d="M170 28H280" stroke="var(--muted)"/><rect x="180" y="3" width="96" height="52" fill="var(--blue)" fill-opacity=".12" stroke="var(--blue)" stroke-width="2"/></svg>
-      <div class="ui-box ui-stack"><b class="ui-bad">No audio in range</b><p>Nightfall ends at 03:28. Move the start before 03:28 or choose Entire mix.</p></div>
+      <div class="ui-box ui-stack"><b class="ui-bad">No audio in range</b><p>Nightfall ends at 02:38. Move the start before 02:38 or choose Entire mix.</p></div>
     </div>
   why: "The wrapped message gives the exact end time and two ways to include audio."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Export range</b><span class="ui-tag">03:29 – 03:38</span></div>
+      <div class="ui-row"><b>Export range</b><span class="ui-tag">02:39 – 02:48</span></div>
       <svg class="ui-plot" viewBox="0 0 280 62" role="img" aria-label="The waveform ends to the left of the shaded export range."><use href="#studio-wave" width="170" height="56"/><path d="M170 28H280" stroke="var(--muted)"/><rect x="180" y="3" width="96" height="52" fill="var(--blue)" fill-opacity=".12" stroke="var(--blue)" stroke-width="2"/></svg>
-      <div class="ui-box ui-stack"><b class="ui-bad">No audio in range</b><p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nightfall ends at 03:28. Move the start before 03:28 or choose Entire mix.</p></div>
+      <div class="ui-box ui-stack"><b class="ui-bad">No audio in range</b><p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nightfall ends at 02:38. Move the start before 02:38 or choose Entire mix.</p></div>
     </div>
   risk: "The end time is visible, but the one-line message cuts off the recovery instructions."
 
@@ -172,20 +175,20 @@
     <div class="sample ui">
       <div class="ui-stack"><b>Ruler sizes (px)</b><span class="ui-mono">14 · 18 · 22 · 28 · 36</span></div>
       <div class="ui-stack" style="gap:10px">
-        <div class="ui-row"><span class="ui-sub">Start</span><b style="font-size:14px;border-left:2px solid var(--blue);padding-left:6px">01:12</b></div>
-        <div class="ui-row"><span class="ui-sub">Zoom in</span><b style="font-size:18px;border-left:2px solid var(--blue);padding-left:6px">01:12</b></div>
-        <div class="ui-row"><span class="ui-sub">Zoom in again</span><b style="font-size:22px;border-left:2px solid var(--blue);padding-left:6px">01:12</b></div>
+        <div class="ui-row"><span class="ui-sub">Start</span><b style="font-size:14px;border-left:2px solid var(--blue);padding-left:6px">01:18</b></div>
+        <div class="ui-row"><span class="ui-sub">Zoom in</span><b style="font-size:18px;border-left:2px solid var(--blue);padding-left:6px">01:18</b></div>
+        <div class="ui-row"><span class="ui-sub">Zoom in again</span><b style="font-size:22px;border-left:2px solid var(--blue);padding-left:6px">01:18</b></div>
       </div>
       <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
     </div>
   why: "The time label steps from 14 to 18 to 22 px, with two larger stops still available."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Ruler · px</b><span class="ui-mono">14 · 23 · 24 · 25 · 36</span></div>
+      <div class="ui-stack"><b>Ruler sizes (px)</b><span class="ui-mono">14 · 23 · 24 · 25 · 36</span></div>
       <div class="ui-stack" style="gap:10px">
-        <div class="ui-row"><span class="ui-sub">Start</span><b style="font-size:14px;border-left:2px solid var(--blue);padding-left:6px">01:12</b></div>
-        <div class="ui-row"><span class="ui-sub">Zoom in</span><b style="font-size:23px;border-left:2px solid var(--blue);padding-left:6px">01:12</b></div>
-        <div class="ui-row"><span class="ui-sub">Zoom in again</span><b style="font-size:24px;border-left:2px solid var(--blue);padding-left:6px">01:12</b></div>
+        <div class="ui-row"><span class="ui-sub">Start</span><b style="font-size:14px;border-left:2px solid var(--blue);padding-left:6px">01:18</b></div>
+        <div class="ui-row"><span class="ui-sub">Zoom in</span><b style="font-size:23px;border-left:2px solid var(--blue);padding-left:6px">01:18</b></div>
+        <div class="ui-row"><span class="ui-sub">Zoom in again</span><b style="font-size:24px;border-left:2px solid var(--blue);padding-left:6px">01:18</b></div>
       </div>
       <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
     </div>
@@ -290,14 +293,14 @@
   lead: "An engineer solos Vocals with text doubled, then tries the same task in a separate narrow view."
   do: |-
     <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Text · 200%</span><div class="ui-panel ui-line" style="font-size:28px"><b>Vocals</b><span class="ui-toggle" style="font-size:inherit">Solo</span></div></div>
-      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box ui-stack"><div class="ui-row"><b>Vocals</b><span class="ui-toggle">Solo</span></div><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
+      <div class="ui-stack"><span class="ui-sub">Text · 200%</span><div class="ui-panel ui-line" style="font-size:28px"><b>Vocals</b><span class="ui-toggle" style="font-size:inherit">Solo</span></div></div>
+      <div class="ui-stack"><span class="ui-sub">Width · 320 CSS px</span><div class="ui-box ui-stack"><div class="ui-row"><b>Vocals</b><span class="ui-toggle">Solo</span></div><svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div></div>
     </div>
   why: "Solo grows with the track name, and in the narrow view both sit above the timeline within reach."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Text · 200%</span><div class="ui-panel ui-line" style="font-size:28px;height:44px;overflow:hidden;align-items:flex-start"><b>Vocals</b><span class="ui-action" style="font-size:inherit">Solo</span></div></div>
-      <div class="ui-stack"><span class="ui-label">Width · 320 CSS px</span><div class="ui-box" style="overflow:hidden"><div class="ui-line" style="flex-wrap:nowrap;width:max-content"><b>Vocals</b><svg aria-hidden="true" width="214" height="46" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span class="ui-action">Solo</span></div></div></div>
+      <div class="ui-stack"><span class="ui-sub">Text · 200%</span><div class="ui-panel ui-line" style="font-size:28px;height:44px;overflow:hidden;align-items:flex-start"><b>Vocals</b><span class="ui-toggle" style="font-size:inherit">Solo</span></div></div>
+      <div class="ui-stack"><span class="ui-sub">Width · 320 CSS px</span><div class="ui-box" style="overflow:hidden"><div class="ui-line" style="flex-wrap:nowrap;width:max-content"><b>Vocals</b><svg aria-hidden="true" width="280" height="56" viewBox="0 0 280 56"><use href="#studio-wave"/></svg><span class="ui-toggle">Solo</span></div></div></div>
     </div>
   risk: "The short strip clips the enlarged text, and the wide timeline pushes Solo off the narrow screen."
 
@@ -313,8 +316,8 @@
   why: "Selection gives the name at 14 px, both titles appear at the first usable slot of 18 px and they stay visible at 22 px."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">14 px · Overview</span><div class="ui-panel ui-row"><span style="font-size:14px">2 clips</span><svg aria-hidden="true" width="104" height="28" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><span>Selected: <b>Clip 1</b></span></div>
-      <div class="ui-stack"><span class="ui-label">18 px · Clip view</span><div class="ui-box ui-stack"><b style="font-size:18px">Clip 1</b><b style="font-size:18px">Clip 2</b></div></div>
-      <div class="ui-stack"><span class="ui-label">22 px · Clip view</span><b style="font-size:22px">High harmony</b><b style="font-size:22px">Low harmony</b></div>
+      <div class="ui-stack"><span class="ui-sub">14 px · Overview</span><div class="ui-panel ui-row"><span style="font-size:14px">2 clips</span><svg aria-hidden="true" width="104" height="28" viewBox="0 0 280 56"><use href="#studio-wave"/></svg></div><span>Selected: <b>Clip 1</b></span></div>
+      <div class="ui-stack"><span class="ui-sub">18 px · Clip view</span><div class="ui-box ui-stack"><b style="font-size:18px">Clip 1</b><b style="font-size:18px">Clip 2</b></div></div>
+      <div class="ui-stack"><span class="ui-sub">22 px · Clip view</span><b style="font-size:22px">High harmony</b><b style="font-size:22px">Low harmony</b></div>
     </div>
   risk: "Selection gives only a number and the titles stay hidden until 22 px, one step later than needed."

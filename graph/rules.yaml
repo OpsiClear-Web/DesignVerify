@@ -24,12 +24,12 @@
     computed: "Uses viewing distance and CSS pixel density to derive the size floor for {angle_deg}° and compares the configured body size before rounding."
     assumes: "Positive sans x-height fraction and positive supplied degrees per CSS pixel."
     open: "Physical viewing geometry, rendered glyphs and actual reading."
-  metric: "Record the body x-height in degrees from the profile’s CSS font size, x-height fraction and viewing geometry."
+  metric: "Record the body x-height in degrees from the profile’s CSS font size, x-height fraction and viewing geometry. Ask the makers for the viewing distance and pixel density. If nobody knows them, work out a desktop page at both 60 and 71 cm, at 96 CSS px per inch. Pass only if both reach the target, fail if neither does, and otherwise leave it unverified. For other devices, leave it unverified."
   rule: "For body text, use a local target of at least {angle_deg}° of x-height in the profile model: size_px >= {angle_deg} / (degrees_per_css_px * x_height). Check actual reading separately."
   level: should
   elements: [type]
   principles: [proportion, legibility]
-  evidence: [visual-angle, legge-bigelow-2011]
+  evidence: [visual-angle, legge-bigelow-2011, office-viewing-distance]
   chosen: true
   params: [viewing.distance_cm, viewing.css_px_per_inch, fonts.sans.x_height, type_roles]
   check: auto
@@ -41,12 +41,12 @@
     computed: "Selects uppercase roles and compares each size with the floor for {angle_deg}° derived from viewing geometry and cap height."
     assumes: "At least one uppercase role, a positive sans cap fraction and positive supplied degrees per CSS pixel."
     open: "Viewing geometry, rendered capitals and label recognition."
-  metric: "Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials."
+  metric: "Record modelled cap height in degrees per uppercase role and misread or unanswered labels / all recognition trials. Ask the makers for the viewing distance and pixel density. If nobody knows them, work out a desktop page at both 60 and 71 cm, at 96 CSS px per inch. Pass only if both reach the target, fail if neither does, and otherwise leave it unverified. For other devices, leave it unverified."
   rule: "For uppercase roles, use a local cap-height target of {angle_deg}°: size_px >= {angle_deg} / (degrees_per_css_px * cap_height). Test label recognition at the intended size."
   level: should
   elements: [type]
   principles: [proportion, legibility]
-  evidence: [visual-angle, font-metrics, arditi-cho-2007]
+  evidence: [visual-angle, font-metrics, arditi-cho-2007, office-viewing-distance]
   chosen: true
   params: [viewing.distance_cm, viewing.css_px_per_inch, fonts.sans.cap_height, type_roles]
   check: auto
@@ -131,7 +131,7 @@
     assumes: "Separate sans and mono declarations with role weights requested only of sans."
     open: "CSS weight validity, font bytes, actual loading, fallback, glyphs and synthesis."
   metric: "Count rendered UI and monospace families separately from script fallbacks, plus text runs using synthetic bold or missing glyphs."
-  rule: "Use a primary UI sans and a monospace family, with fallbacks for script coverage. Use supplied weights, not synthetic bold."
+  rule: "Use a primary UI sans, with fallbacks for script coverage. If the design shows code, or IDs that people compare or copy character by character, set those in a monospace family. Use supplied weights, not synthetic bold."
   level: must
   elements: [type]
   principles: [repetition, unity]
@@ -424,7 +424,7 @@
     assumes: "Shared baseline, upward axis, em metrics and positive descent magnitude."
     open: "Rendered ink centres, icon alignment and optical judgement."
   metric: "Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate."
-  rule: "Centre single-line labels and icons on their ink. Estimate the cap centre's offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result."
+  rule: "Centre single-line labels and icons on their ink, to within 1 CSS px, or a twentieth of the ink’s height if that is larger. Estimate the cap centre's offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result."
   level: should
   elements: [type, shape]
   principles: [alignment, balance]
@@ -534,7 +534,7 @@
   check: auto
 - id: type-abbreviations
   title: Explain abbreviations and jargon on the page
-  metric: "Before looking at the page, agree the words its intended readers know. List every other abbreviation and specialist term. Count those with no full form or meaning at first use, in help that also opens by keyboard and touch, or one link away / terms listed. Then ask readers what each one means."
+  metric: "Before looking at the page, agree the words its intended readers know. List every other abbreviation and specialist term. Count those with no full form or meaning at first use, either in the text or in help on the same page that also opens by keyboard and touch / terms listed. A link to another page is not enough. Then ask readers what each one means."
   rule: "At first use on each page, give the full form or a short meaning for every abbreviation and specialist term that some intended readers may not know. Agree the list of known words before the audit. Where a professional’s exact words must stand, add the meaning beside them rather than changing them."
   level: should
   elements: [type]
@@ -612,9 +612,9 @@
     via: projection
     claim: "If the projection passes, reported cue IDs match the expected set for each forced palette without shadows."
     assumes: "All required cues, none hidden, and observed visible IDs per palette and component state."
-    open: "Enable real system palettes and assess legibility and distinguishability."
-  metric: "Count unreadable or indistinguishable cues / cues inspected by type under each forced palette with shadows disabled."
-  rule: "Enable system forced colours on supported platforms. With the user palette in effect and shadows removed, check that text, icons, control boundaries, keyboard focus, selection, errors and data cues remain distinguishable."
+    open: "Enable real system palettes, print pages meant for paper, and assess legibility and distinguishability."
+  metric: "Count unreadable or indistinguishable cues / cues inspected by type under each forced palette with shadows disabled. If the brief or the page invites printing, repeat the count in the print preview with background graphics off. Record a cue lost only on paper here, not under color-not-alone too."
+  rule: "Enable system forced colours on supported platforms. With the user palette in effect and shadows removed, check that text, icons, control boundaries, keyboard focus, selection, errors and data cues remain distinguishable. If the brief or the page invites printing, check that its cues also survive on paper without background fills."
   level: must
   elements: [color, state, shape]
   principles: [contrast, legibility, feedback]
@@ -660,7 +660,7 @@
     assumes: "A nonempty set of declared roles. Each theme lists every role exactly once and no others."
     open: "Compare actual ink, surface, border and interaction role inventories across themes."
   metric: "Divide roles missing from either theme by the number of distinct roles across both themes, by role family."
-  rule: "Match light and dark theme roles for ink, surface levels, borders and interaction states. Flag any missing counterparts."
+  rule: "If a design has both a light and a dark theme, match their roles for ink, surface levels, borders and interaction states. Flag any missing counterparts."
   level: should
   elements: [color, depth]
   principles: [unity, repetition]
@@ -692,7 +692,7 @@
     assumes: "Positive integer unit and positive rational factor in the model. A fractional CSS unit contributes its denominator to the factor."
     open: "Check captured scales, origins and actual grid multiples. Separately, try modular alignment, a golden rectangle or rule-of-thirds placement one at a time. Compare clipping and wrong first choices with a layout fitted to the content."
   metric: "Record maximum deviation from a grid multiple (CSS px) and grid pitch minus the nearest whole device pixel per effective scale. Check exact products before rounding for display."
-  rule: "Use grid multiples for fixed layout dimensions and spacing tokens. At each supported effective scale the grid pitch must span whole device pixels. Let text boxes grow off-grid."
+  rule: "Use grid multiples for fixed layout dimensions and spacing tokens. If the design declares no grid unit, test 4 CSS px. At each supported effective scale the grid pitch must span whole device pixels. Line heights may fall off the grid, and text boxes may grow off it."
   level: must
   elements: [space, type]
   principles: [rhythm, alignment]
@@ -707,8 +707,8 @@
     claim: "The shorter of two axis gaps stays shorter after bounded endpoint movement."
     assumes: "The original gap difference exceeds four times the per-coordinate error bound."
     open: "Check the outer-to-inner token ratio, zero padding and perceived grouping separately."
-  metric: "Record smallest outer gap and largest inner padding in CSS px and divide the former by the latter, flagging zero denominators."
-  rule: "Set the smallest outer gap to at least {gap_ratio}× the largest inner padding. This local ratio compares spacing tokens, not perceived group membership."
+  metric: "For each group, at each layout width, record the smallest gap to its neighbours and its largest inner padding in CSS px. Divide the former by the latter and report the lowest result, flagging zero denominators."
+  rule: "Set the smallest gap around each group to at least {gap_ratio}× the group’s largest inner padding. This local ratio compares spacing tokens, not perceived group membership."
   level: should
   elements: [space]
   principles: [proximity]
@@ -1050,7 +1050,7 @@
     assumes: "Approved events and transitions encoding link status, direction, authorised endpoint and return view."
     open: "Check actual access, marker interpretation and successful navigation to the intended endpoint."
   metric: "Record mistaken link states, directions or endpoints and failed reveal-and-return attempts / attempts per authorised offscreen destination."
-  rule: "Pan until an edge leaves the viewport. Mark its continuation and direction where applicable, identify the authorised offscreen endpoint and let users reveal it and return. Distinguish clipping from a filtered or missing link."
+  rule: "Pan or scroll the area that holds the diagram until an edge leaves it. Scrolling the whole page counts if, at any supported window size or zoom, a link’s two ends can’t be seen together. Mark its continuation and direction where applicable, identify the authorised offscreen endpoint and let users reveal it and return. Distinguish clipping from a filtered or missing link."
   level: must
   elements: [shape, state]
   principles: [movement, feedback]
@@ -1272,7 +1272,7 @@
     assumes: "Waits classified by measured seconds, with known estimates and safe cancellation identified."
     open: "Verify timing, progress accuracy, background availability and whether cancellation is safe. When comparing cues, match delays and ask about satisfaction with the wait separately after success, failure or cancellation."
   metric: "By elapsed tier, count waits with missing or late cues and waits with unsupported estimates per visible wait. Beyond 10 s, count blocked background work / waits and unavailable safe cancellations / waits safe to cancel."
-  rule: "For visible waits, use local tiers: a busy cue under 1 s if still waiting after the indicator delay, labelled progress from 1 s and background work with cancellation where safe beyond 10 s. Show percentages and estimates only when known."
+  rule: "For visible waits, including while controls already on screen can’t be used yet, use local tiers: a busy cue under 1 s if still waiting after the indicator delay, labelled progress from 1 s and background work with cancellation where safe beyond 10 s. Show percentages and estimates only when known. Test on the slowest connection you support, and name it."
   level: must
   elements: [time, state]
   principles: [feedback]
@@ -1340,7 +1340,7 @@
     assumes: "Independently detected general and red flashes and simultaneous union area for the same window of the final picture."
     open: "Verify detection, full window and visual field coverage, viewing geometry, loop boundaries and any fine, balanced pattern exception."
   metric: "Per rolling one-second window record separate general and red counts and the largest simultaneous union of flashing areas across all effects and both types in any 10° field at typical viewing distance (steradians). Count overlapping pixels once."
-  rule: "Analyse the whole rendered sequence, including video, loops and simultaneous effects. In every rolling second, require at most {flash_count} general flashes and at most {flash_count} red flashes, or a combined flashing area no greater than {flash_area_sr} steradians in any 10° field."
+  rule: "Analyse the whole rendered sequence, including video, loops, scrolling that a script performs and simultaneous effects. In every rolling second, require at most {flash_count} general flashes and at most {flash_count} red flashes, or a combined flashing area no greater than {flash_area_sr} steradians in any 10° field."
   level: must
   elements: [time, color]
   principles: [forgiveness]
@@ -1430,8 +1430,8 @@
     computed: "Compares each reported Tab stop’s focused box with its baseline box and checks the reported layout shifts."
     assumes: "Paired CSS boxes for each recorded Tab stop."
     open: "Other states, intermediate movement, perceptual distinctions and which version each cue describes."
-  metric: "Count missing applicable states, indistinguishable selection combinations, unrelated targets appearing focused at once and draft errors attributed to saved items. Measure maximum target-edge displacement (CSS px) during transient changes."
-  rule: "Define default, hover, active, focus-visible, selected, disabled, loading and error states where applicable. Make the keyboard focus target clear. Distinguish selection from focus and hover even when combined. Keep targets stable through transient changes. Show draft feedback without changing the saved item’s status."
+  metric: "Count missing applicable states, pressed controls other than text links that look the same as hovered ones, indistinguishable selection combinations, unrelated targets appearing focused at once and draft errors attributed to saved items. Measure maximum target-edge displacement (CSS px) during transient changes."
+  rule: "Define default, hover, active, focus-visible, selected, disabled, loading and error states where applicable. While pressed, a control other than a text link must look different from when the pointer only rests on it. Make the keyboard focus target clear. Distinguish selection from focus and hover even when combined. Keep targets stable through transient changes. Show draft feedback without changing the saved item’s status."
   level: must
   elements: [state, shape]
   principles: [feedback, repetition]
@@ -1753,7 +1753,7 @@
     assumes: "A surviving ID list and an available fallback after a change or modal dismissal."
     open: "Test recycled rows, deletion, view return, fallback choice and onward navigation."
   metric: "Count lost focus, wrong focused item IDs and failed onward navigation by mutation, row recycling and view return."
-  rule: "Scroll a virtualised list: keep focus tied to the item, not a recycled row. Delete, filter out or collapse a focused object, including the last item. On change or return to the view, verify focus moves to the documented surviving neighbour, enclosing control or empty-state action. Continue keyboard navigation there."
+  rule: "Scroll a virtualised list: keep focus tied to the item, not a recycled row. Delete, filter out or collapse a focused object, including the last item. On change or return to the view, verify focus moves to the documented surviving neighbour, enclosing control or empty-state action or, only when the whole view was replaced, the new view’s heading. If that is a control, state-duplicate-submission covers a second press landing on it. Continue keyboard navigation there."
   level: must
   elements: [state]
   principles: [movement, predictability, forgiveness]
@@ -1828,8 +1828,8 @@
     computed: "Checks the outline extent against the scaled viewport. Separately samples the rendered indicator, its neighbours and the focused control’s paint."
     assumes: "Stable rectangular CSS boxes, positive stroke, nonnegative offset and captured scale."
     open: "Inspect occlusion, complete outline paint and the focused label and cues beyond sampled points."
-  metric: "Count stops without visible focus and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately. For a two-colour ring record the contrast between its colours."
-  rule: "Keep keyboard focus visible and focused controls fully clear of overlays. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Where a photo, gradient or glass can change what is beside the ring, draw it in two touching colours at least 9:1 apart. Recheck focused labels and essential cues under color-contrast."
+  metric: "Count stops without visible focus, including headings and messages that a script focuses after a key press, and measure maximum overlay overlap (CSS px²). Record minimum focused indicator-to-adjacent contrast, same-pixel change from baseline and focused label contrast separately. For a two-colour ring record the contrast between its colours."
+  rule: "Keep keyboard focus visible and focused controls fully clear of overlays. This includes a heading or message that a script focuses after a key press. Check custom indicators against adjacent colours while focused; a large change from the unfocused state is no substitute. Where a photo, gradient or glass can change what is beside the ring, draw it in two touching colours at least 9:1 apart. Recheck focused labels and essential cues under color-contrast."
   level: must
   elements: [state, color]
   principles: [emphasis, contrast]
@@ -1904,7 +1904,7 @@
     assumes: "Approved endpoints and transitions encoding active mode, pending work, commits and input effects."
     open: "Inspect mode cues and test actual keyboard and pointer exits without unintended commits."
   metric: "By mode and input method, count missing cues, failed exits, unintended commits and inputs still acting in the previous mode. Force each automatic change, such as a lost sensor or connection, and count those not announced."
-  rule: "Enter each persistent interaction mode. Keep its name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect. When the system enters or leaves a mode by itself, say so and show whether the person or the system is now in control."
+  rule: "Enter each persistent interaction mode, in which the same input, or the system itself, behaves differently. A filter alone is not a mode unless actions such as Select all or Delete change with it; state-active-filters covers the rest. Keep each mode’s name, effect and exit visible and accessible while active. Exit by keyboard and pointer without committing unfinished work; verify that the same input now has its normal effect. When the system enters or leaves a mode by itself, say so and show whether the person or the system is now in control."
   level: must
   elements: [state]
   principles: [feedback, predictability, forgiveness]
@@ -1959,7 +1959,7 @@
     assumes: "Matched workspace snapshots with retention chosen by transition, sensitivity, survival and access."
     open: "Verify restoration, current permissions and keyboard focus. Observe whether people can resume the task, not just whether they return. A one-off task may need no repeat visit."
   metric: "By transition, count changed or lost eligible settings / all eligible settings and failed resumptions / planned returns. Compare selected and focused item IDs before and after. If repeat use matters, report separately what share of prior users with another opportunity in the stated window returned."
-  rule: "Preserve non-sensitive filters, query, sort, scroll position, collapsed groups and manual layout across theme changes, refreshes and returns from detail in the same workspace. On return also restore zoom, pan, selection and keyboard focus for surviving items the user can still access."
+  rule: "Preserve non-sensitive filters, query, sort, scroll position, collapsed groups and manual layout across theme changes, refreshes and returns from detail in the same workspace, including with the browser’s Back. On return also restore zoom, pan, selection and keyboard focus for surviving items the user can still access."
   level: must
   elements: [state]
   principles: [unity, forgiveness]
@@ -2122,7 +2122,7 @@
     assumes: "Planned endpoints and transitions encoding run boundaries, next command names and document versions."
     open: "Inspect actual command grouping, labels and unrelated edits in mixed editing sessions."
   metric: "Compare named and actual commands; count mislabelled, split or merged steps and unrelated changes per Undo and Redo sequence."
-  rule: "Name the next Undo and Redo. End a typing run on a caret move, field change or different command. Undo and redo a mixed sequence: each run, paste, IME commit or layout drag is one step, leaving unrelated edits intact."
+  rule: "Offer both Undo and Redo, and name the next of each. In a plain text field the browser’s own commands are enough where people can reach them on every supported device, and no script or button breaks them. End a typing run on a caret move, field change or different command. Undo and redo a mixed sequence: each run, paste, IME commit or layout drag is one step, leaving unrelated edits intact."
   level: must
   elements: [state]
   principles: [predictability, forgiveness]
@@ -2149,13 +2149,13 @@
     via: model
     claim: "Each intent commits at most once. Retry preserves committed rows and can recover the first result after a lost reply. A fresh key can commit separately."
     assumes: "Events serialised per intent. The key, committed effect and saved result are atomic and durable across retries. Failure precedes commit; a lost reply need not."
-    open: "Verify that coupling across real services, concurrent requests, crashes and restarts. At most once does not prove eventual success."
-  metric: "Count actual committed effects per intent, including zero, missing or inconsistent results and premature success reports. Compare concurrent retries, restart after a lost reply and deliberate resubmission."
-  rule: "Activate twice while pending, including by keyboard. Show pending status. Lose the reply after commit, restart and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately."
+    open: "Verify that coupling across real services, concurrent requests, crashes and restarts, and where a quick second press lands. At most once does not prove eventual success."
+  metric: "Count actual committed effects per intent, including zero, missing or inconsistent results and premature success reports. Compare concurrent retries, reload and service restart after a lost reply, and deliberate resubmission. On every control that moves, changes or disappears when used, click or tap twice within half a second at each layout width. In fresh runs, press Enter twice, press Space twice and hold Enter for 2 seconds. Count everything set off by another control, or by the same one after its meaning changed."
+  rule: "Activate twice while pending, including by keyboard. When a press moves or replaces its control, a quick second press or a held key must not send, change, discard or open anything the person didn’t choose. Following an ordinary link twice doesn’t count. Show pending status. Lose the reply after commit. Reload the page or reopen the app, restart the service where you can, and retry the same intent. Verify one effect and the same result, not just reuse of a key. A deliberate new submission has a fresh key and can commit separately."
   level: must
   elements: [state, time]
   principles: [forgiveness, feedback]
-  evidence: [idempotent-retry]
+  evidence: [idempotent-retry, double-click-time]
   chosen: true
   check: auto
 - id: state-clipboard
@@ -2194,8 +2194,8 @@
     claim: "If the projection passes, reported exposed value IDs equal the channel inventory minus those designated hidden for that state."
     assumes: "Opaque IDs only and independent disclosure decisions per channel, actor and reveal or hide state."
     open: "Verify necessity, authorisation, deliberate disclosure, actual remasking across outputs and deletion when due."
-  metric: "By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Leave out what someone is still typing, then check it again once submitted. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline."
-  rule: "Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask stored or displayed sensitive values by default, including in assistive output, errors, previews, receipts, clipboard formats and export metadata. What someone is typing may stay visible until submitted. Require deliberate, authorised disclosure for each reveal, copy or export, limited to that output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and how long. Verify deletion when due."
+  metric: "By channel, count unintended or unauthorised disclosures per sensitive value checked and failed remasks per hide or exit. Leave out only the identifiers that this rule lets stay visible. Leave out what someone is still typing, then check it again once submitted. Per account, compare fields collected and retained with stated needs and documented grounds at sign-up, after EU GDPR consent withdrawal, at closure and at each deletion deadline."
+  rule: "Collect only data needed for the stated purpose, including when recording a choice or closing an account. Mask stored or displayed sensitive values by default, including in assistive output, errors, previews, receipts, clipboard formats and export metadata. What someone is typing may stay visible until submitted. So may the fewest, least sensitive identifiers that someone authorised needs to choose or change the right record, such as name, birth date and record number, but never a full card, bank account or national ID number. Where other people can see the screen, keep only what state-record-identity requires. Require deliberate, authorised disclosure for each reveal, copy or export, limited to that output. Let users hide values again and remask on exit. At closure, explain what is deleted, what remains, why and how long. Verify deletion when due."
   level: must
   elements: [state, type]
   principles: [forgiveness, predictability]
@@ -2339,7 +2339,7 @@
     assumes: "Approved control records, captured ordered DOM references and positive description codes for nonblank text only."
     open: "Label links do not establish input purpose or autocomplete validity. Review omitted links, label visibility, validation timing and corrective guidance."
   metric: "Manually count missing or incorrect programmatic purposes / eligible fields. If using HTML technique H98, check autocomplete syntax and match tokens to the labelled purpose, e.g. given-name versus family-name. Record seconds and retries per form attempt, and completed, abandoned and blocked attempts by field and validation error. For tick boxes, press every option once, first to last, then clear the group and press them last to first: all stay on both times, apart from a labelled “None of these”. For radio buttons, only one is on after each press. Count mismatches and tick boxes where ticking means no."
-  rule: "Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance beside it, linked programmatically. Make choices behave as they look: one option from radio buttons, any number from tick boxes, and a tick that means yes. Where that may be unclear, say “Select one” or “Select all that apply”."
+  rule: "Keep labels visible and associated with inputs. For fields about the user, expose each WCAG-listed purpose programmatically where the technology supports it. Before entry, identify required fields and explain non-obvious formats, limits and dependencies. Validate at a defined event. Name the affected field, describe its error in text and give safe correction guidance directly beside or below it, with no other field or form button between them, linked programmatically. Make choices behave as they look: one option from radio buttons, any number from tick boxes, and a tick that means yes. Where that may be unclear, say “Select one” or “Select all that apply”."
   level: must
   elements: [state, type]
   principles: [feedback, forgiveness]
@@ -2442,7 +2442,7 @@
     assumes: "Each form shows the record it was opened on and isn’t reopened on another. Numbers of up to ten digits, weighted from ten down to one."
     open: "Whether people look at the identifiers. A valid number can still be someone else’s, so check that its owner is shown."
   metric: "Open record A’s form. After scrolling and in each dialog, count views with fewer than two identifiers. Open record B in another tab, return and save: count writes to B. For typed IDs change one digit, swap two neighbours and enter someone else’s valid ID. Count slips the check digit should have caught and owners not shown before saving."
-  rule: "While someone works on one person’s or account’s record, keep at least two identifiers in view, including after scrolling, in dialogs and beside Save. Save only to the record shown on that form, even if another is opened elsewhere. When an ID is typed, verify any check digit, then show whose it is before saving or sending. On shared screens, state-sensitive-data decides what to mask. Exempt views with only one possible record."
+  rule: "While someone works on one person’s or account’s record, keep at least two identifiers in view, including after scrolling, in dialogs and beside Save. Save only to the record shown on that form, even if another is opened elsewhere. When an ID is typed, verify any check digit, then show whose it is before saving or sending. Where other people can see the screen, state-sensitive-data decides what to mask, but keep two identifiers for the record in use unless showing them puts that person at risk. Exempt views with only one possible record."
   level: must
   elements: [state]
   principles: [feedback, predictability, forgiveness]
@@ -2512,7 +2512,7 @@
 - id: state-seller-identity
   title: Say who is selling and how to reach a person
   metric: "From a product page, the checkout and an error page, count missing items among the legal name, postal address and contact route, and the steps to reach each. Use the contact route. Record whether a person replied and after how long."
-  rule: "Within one step of every page that sells or takes payment, give the seller’s legal name, a postal address and a contact route that reaches a person, not only an automated assistant. On a marketplace, name the trader behind each offer. If a postal address would put someone at risk, give another safe route."
+  rule: "Within one step of every page that sells or takes payment, give the seller’s legal name, a postal address and a contact route that reaches a person, not only an automated assistant. On a marketplace, name the trader behind each offer. If a postal address would put someone at risk, give another safe route. A simulation that takes no money, orders or real payment details is exempt, but only if every step that asks for payment or reports one says so."
   level: must
   elements: [state, type]
   principles: [feedback, forgiveness]
@@ -2581,8 +2581,8 @@
     claim: "The bottom edge cuts the next block on every screen exactly when the strip left below the first section is taller than the gap and shorter than gap plus block. In a row of equal items, gap + 1 widths in every item + gap cut none, such as 9 in 168 for 160 px cards 8 px apart."
     assumes: "A first section as tall as the screen less a fixed strip. Items of one width and gap repeating from the edge, in whole CSS px."
     open: "Whether people notice and understand the cue, including where scrollbars hide until used."
-  metric: "Open each page at every supported width and at heights of 600, 680, 768, 800, 900 and 1080 px. Without scrolling, list pages and panels whose content continues. Count a page or panel only if none of these sizes shows a cue on that side: a cut-off item, a count, an arrow, a visible scrollbar or a link to what follows. A background that fills the screen is no cue. Separately count cuts that run through a number."
-  rule: "When a page, list, table or panel holds more than it shows, say so in the visible part, on the side where it continues, with a cut-off item, a count, an arrow or a scrollbar that stays visible. Never cut through a number: use another cue there. Check several window sizes: at any one of them the edge can fall between items by chance."
+  metric: "Open each page at every supported width and at heights of 600, 680, 768, 800, 900 and 1080 px. Without scrolling, list pages and panels whose content continues. Count a page or panel only if none of these sizes shows a cue on that side: a cut-off item, a count, an arrow, a scrollbar or a link to what follows. Count a scrollbar only if it also stays visible on systems that hide unused ones, such as macOS and tablets. If you can’t check that, don’t count it. A background that fills the screen is no cue. Separately count cuts that run through a number, except at the bottom edge of the window when the whole page scrolls."
+  rule: "When a page, list, table or panel holds more than it shows, say so in the visible part, on the side where it continues, with a cut-off item, a count, an arrow or a scrollbar that stays visible. Never cut through a number at a side or at the edge of a table, list or panel: use another cue there. The bottom edge of the window is exempt when the whole page scrolls, but not the edge of a fixed bar. Check several window sizes: at any one of them the edge can fall between items by chance."
   level: should
   elements: [state, space]
   principles: [feedback, predictability]
@@ -2627,9 +2627,9 @@
     via: model
     claim: "Turn any arc of hues forward until it starts at a hue on the page, and it still holds every hue it held. So trying each hue as the start finds the arc that holds the most."
     assumes: "Hues in whole tenths of a degree around a circle, and an arc of fixed width."
-    open: "This finds the arc. When people start to see a second hue is a matter of perception, so 30° and the 0.02 cut-off are local choices."
-  metric: "Capture the whole page at rest at 390 and 1280 px wide with greyscale text smoothing. Leave out photographs, video, logos and what users add. In OKLCH take pixels with chroma above 0.02 and find the 30° arc of hue that holds the most. Report the share of all measured pixels that are above 0.02 and outside that arc (local limit 0.1%), and list what they belong to."
-  rule: "If a design claims one colour, draw its text, controls, charts, borders and backgrounds in greys and shades of one hue. Name the exceptions, such as status colours or a focus ring, and keep them out of everything else. If other colour remains, recolour it or drop the claim. The page may be fine; its label isn’t."
+    open: "This finds the arc. When people start to see a second hue is a matter of perception, so 30° and the 0.01 and 0.02 cut-offs are local choices."
+  metric: "Capture the whole page at rest at 390 and 1280 px wide with greyscale text smoothing. Leave out photographs, video, logos, what users add and any pictures of other products that the claim names as an exception. In OKLCH, count every pixel with chroma above 0.02. Count a plain fill from 0.01 to 0.02 only if it covers at least 1% of the page and its OKLab a and b are at least 0.02 from another such fill. Find the 30° arc of hue that holds the most of these coloured pixels. Report the share of all measured pixels that are coloured and outside that arc (local limit 0.1%), and list what they belong to. If you left out pictures of other products, report the share with them too."
+  rule: "If a design claims one colour, draw its text, controls, charts, borders and backgrounds in greys and shades of one hue. Name the exceptions, such as status colours or a focus ring, and keep them out of everything else. A screenshot or drawing of another product counts unless the claim names it. Working controls are not pictures. If other colour remains, recolour it or drop the claim. The page may be fine; its label isn’t."
   level: should
   elements: [color]
   principles: [unity, repetition]
@@ -2653,7 +2653,7 @@
   check: visual
 - id: state-quiet-disabled
   title: Don’t give quiet controls the disabled look
-  metric: "In each theme pair every quiet working control with a disabled one of the same kind. Count pairs whose text, fill and border each differ by less than 0.02 in OKLab and that have no other visible difference / pairs. Separately count working controls that people say they can’t use / controls shown."
+  metric: "In each theme pair every quiet working control with a disabled one of the same kind. Count pairs whose text, fill and border each differ by less than 0.02 in OKLab and that have no other visible difference / pairs. If disabled text is greyed, also count working controls whose text is within 0.02 of that grey, unless an underline, solid border or icon sets them apart. Separately count working controls that people say they can’t use / controls shown."
   rule: "Keep the grey of disabled text, fills and borders for controls that don’t work. Give each quiet working control something a disabled one lacks, such as full-strength text, an underline or a solid border. A quieter button and an unavailable one must not look the same."
   level: should
   elements: [state, color]
@@ -2729,7 +2729,7 @@
     assumes: "A complete list of needs, how many separate ways each must be met and which elements meet it. The page meets every need before anything is hidden, and adding an element never breaks one."
     open: "Check the list against observed tasks and the marks against what people do with only those elements. Elements that compete for attention are outside the model."
   metric: "Count needs met too few times / needs listed and elements that can be hidden without breaking a need / elements. Record who listed the needs, whether they had seen the page and where two people marking independently disagreed."
-  rule: "For a design that claims to be minimal, have someone who has not seen the page list what people must find, decide, do, check and undo on it. Meet each need at least once, or twice where a standard or hazard calls for a backup. Then hide each element once, keeping its space. If every need is still met, leave it out. Listed needs can include recognising the brand or feeling welcome."
+  rule: "For a design that claims to be minimal, have someone who has not seen the page list what people must find, decide, do, check and undo on it. Meet each need at least once, or twice where a standard or hazard calls for a backup. Then hide each element once, keeping its space. If every need is still met, leave it out or drop the claim. Listed needs can include recognising the brand or feeling welcome."
   level: should
   elements: [space]
   principles: [hierarchy, unity]

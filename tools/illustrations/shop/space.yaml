@@ -66,7 +66,7 @@
   title: "Leave a clear break between deliveries"
   lead: "Check whether the lamp arrives on the same day as the mugs."
   do: |-
-    <div class="sample ui">
+    <div class="sample ui" style="gap:24px">
       <div class="ui-row"><b>Delivery</b><span class="ui-sub">2 parcels</span></div>
       <div class="ui-stack" style="gap:24px">
         <div class="ui-panel ui-line" style="padding:16px;gap:8px">
@@ -340,11 +340,11 @@
       <div class="ui-panel ui-stack" style="padding:13px;gap:11px">
         <div class="ui-stack" style="gap:2px">
           <span class="ui-label">Colour</span>
-          <div class="ui-line" style="gap:3px"><span class="ui-action">Sand</span><span class="ui-field" style="padding:8px 12px">Sage</span></div>
+          <div class="ui-line" style="gap:3px"><span class="ui-toggle is-on" style="padding:8px 12px">✓ Sand</span><span class="ui-toggle" style="padding:8px 12px">Sage</span></div>
         </div>
         <div class="ui-stack" style="gap:19px">
           <span class="ui-label">Size</span>
-          <div class="ui-line" style="gap:21px"><span class="ui-field" style="padding:8px 12px">S</span><span class="ui-action">M</span><span class="ui-field" style="padding:8px 12px">L</span></div>
+          <div class="ui-line" style="gap:21px"><span class="ui-toggle" style="padding:8px 12px">S</span><span class="ui-toggle is-on" style="padding:8px 12px">✓ M</span><span class="ui-toggle" style="padding:8px 12px">L</span></div>
         </div>
       </div>
     </div>
@@ -415,7 +415,7 @@
 
 - id: space-device-orientation
   title: "Let shoppers check in with the phone sideways"
-  lead: "At curbside pickup, show the collection code and tell the store you’ve arrived."
+  lead: "At kerbside pickup, show the collection code and tell the store you’ve arrived."
   do: |-
     <div class="sample ui">
       <div class="ui-box ui-stack" style="width:138px;max-width:100%;min-height:174px;justify-self:center;place-items:center;align-content:space-evenly;border:3px solid var(--ink);border-radius:16px">

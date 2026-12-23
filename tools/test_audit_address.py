@@ -29,7 +29,9 @@ def setUpModule():
     from playwright.sync_api import expect, sync_playwright
     api = sync_playwright().start()
     unittest.addModuleCleanup(api.stop)
-    BROWSER = api.chromium.launch(channel="chrome", chromium_sandbox=True)
+    # Whatever a test forgets to answer, this Chrome can't find the service.
+    BROWSER = api.chromium.launch(channel="chrome", chromium_sandbox=True, args=[
+        "--host-resolver-rules=MAP microlink.io ~NOTFOUND, MAP *.microlink.io ~NOTFOUND"])
     unittest.addModuleCleanup(BROWSER.close)
     expect.set_options(timeout=60_000)
     unittest.addModuleCleanup(expect.set_options, timeout=5_000)
@@ -160,7 +162,8 @@ class ReportTests(Page):
                 ("FAILED_DOCUMENT_REQUEST", "(Details: net::ERR_CONNECTION_REFUSED)", "didn’t answer"),
                 ("FAILED_DOCUMENT_REQUEST", "(Details: net::ERR_ABORTED)", "a file, not a web page"),
                 ("PAGE_HUNG", "", "didn’t finish loading"), ("NOT_HTML", "", "a file, not a web page"),
-                ("INSECURE_DOCUMENT_REQUEST", "", "certificate"), ("NO_FCP", {"toString": 1}, "couldn’t audit")):
+                ("INSECURE_DOCUMENT_REQUEST", "", "certificate"), ("ERRORED_DOCUMENT_REQUEST", "(Status code: 503)", "error of its own (503). Try again later"),
+                ("NO_FCP", {"toString": 1}, "couldn’t check")):
             with self.subTest(code=code, message=message):
                 self.assertIn(expected, self.read(lambda r: r.update(runtimeError=dict(code=code, message=message))))
 
@@ -188,7 +191,7 @@ class ReportTests(Page):
                     const {width, height} = picture || {};
                     for (const {rule, at} of findings) for (const {where, label, box} of at) {
                         const {x, y, width: w, height: h} = box || {};
-                        if (!AuditFindings.titles[rule] || typeof where !== 'string' || typeof label !== 'string' || label.length > 42 ||
+                        if (!AuditFindings.titles[rule] || typeof where !== 'string' || typeof label !== 'string' || label.length > 302 ||
                             (box && !(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width + 1 && y + h <= height + 1)))
                             problems.push([name, value, rule, label, box]);
                     }
@@ -234,12 +237,13 @@ class ReportTests(Page):
         }"""
         for typed, sent in (("example.com", "https://example.com/"), (" EXAMPLE.com:8443/a b ", "https://example.com:8443/a%20b"),
                             ("https://example.com/?q=a|b&x={1}#private", "https://example.com/?q=a%7Cb&x=%7B1%7D"),
+                            ("sub_domain.example.com", "https://sub_domain.example.com/"), ("https://www.example.com./a", "https://www.example.com/a"),
                             ("münchen.de/größe", "https://xn--mnchen-3ya.de/gr%C3%B6%C3%9Fe")):
             with self.subTest(typed=typed):
                 self.assertEqual(self.page.evaluate(parse, typed), sent)
         for typed, reason in (
                 ("", "Enter a web address"), ("<p>Hello</p>", "Choose Page HTML"), ("http://example.com/", "https address"),
-                ("https://someone:secret@example.com/", "user name or password"), ("ftp://example.com/", "isn’t a web address"),
+                ("https://someone:secret@example.com/", "user name or password"), ("me@example.com", "email address"), ("ftp://example.com/", "isn’t a web address"),
                 ("javascript:alert(1)", "isn’t a web address"), ("two words", "isn’t a web address"),
                 ("https://example.com/" + "a" * 2048, "too long to send"), ("https://example.com/%0d%0a", "can’t be sent"),
                 *((private, "only open public sites") for private in (
@@ -321,10 +325,11 @@ class PageTests(Page):
         self.expect("#source-address").to_have_value(secret)
         self.expect("#address-note").to_contain_text(secret.partition("#")[0] + " goes to Microlink")
         self.expect("#address-note").to_contain_text("may be private, or work only once")
-        self.assertEqual(self.page.locator("#audit").inner_text().lower(), "audit with microlink")
+        self.assertEqual(self.page.locator("#audit").inner_text().lower(), "check with microlink")
         self.page.locator("#source-address").fill("example.com/page#part")
         self.expect("#address-note").to_contain_text("https://example.com/page goes to Microlink")
         self.expect("#address-query").to_be_hidden()
+        self.expect("#address-note").to_contain_text("The part after the # isn’t sent")
         self.page.reload()
         self.page.goto(AUDIT)
         self.page.go_back()
@@ -346,7 +351,7 @@ class PageTests(Page):
         self.page.goto(AUDIT)
         self.page.get_by_role("radio", name="Page HTML").check(force=True)
         self.page.locator("#source-html").fill("<p style='color: #999; background: #fff'>private words</p>")
-        self.assertEqual(self.page.locator("#audit").inner_text().lower(), "audit this page")
+        self.assertEqual(self.page.locator("#audit").inner_text().lower(), "check this page")
         self.page.locator("#audit").press("Enter")
         self.expect("#findings-title").to_be_focused()
         self.page.get_by_role("radio", name="Web address").check(force=True)
@@ -399,18 +404,19 @@ class PageTests(Page):
         soon = {"x-rate-limit-reset": str(int(time()) + 3600)}
         self.open()
         for reply, *parts in (
-                (fail("ERATE", 429, **soon), "5 audits for today", "resets at", "paste"),
+                (fail("ERATE", 429, **soon), "5 checks for today", "resets at", "paste"),
                 (fail("ERATE", 429), "within a day", "full audit below"),
                 (fail("ERATE", 429, **{"x-rate-limit-reset": "soon"}), "within a day"),
                 (fail("ECONCURRENCY", 429), "Wait a few seconds"),
                 (dict(status=429, body="<h1>Slow down</h1>"), "within a day"),
-                (fail("EFATAL", 500), "couldn’t audit www.w3.org", "try again", "paste"),
+                (fail("EFATAL", 500), "couldn’t check www.w3.org", "try again", "paste"),
                 (dict(status=500, body="<h1>Internal error</h1>"), "isn’t working", "Try again later", "paste"),
                 (fail("EBRWSRTIMEOUT", 504), "www.w3.org didn’t finish loading", "paste"),
                 (fail("EUNREACHABLE", 424), "www.w3.org didn’t answer", "paste"),
                 (fail("EPROXYNEEDED", 403), "automated visits", "paste"),
                 (fail("EFORBIDDENURL"), "only open public sites", "full audit below"),
-                (fail("constructor"), "couldn’t audit"),
+                (fail("EINVALURL"), "doesn’t accept this address"),
+                (fail("constructor"), "couldn’t check"),
                 ("unreachable", "Couldn’t reach Microlink", "Paste"),
                 (dict(status=302, body="", Location="https://elsewhere.invalid/"), "Couldn’t reach Microlink"),
                 (dict(body="not json"), "usable report"), (dict(body="null"), "usable report"), (dict(body=""), "usable report"),
@@ -440,10 +446,28 @@ class PageTests(Page):
         self.page.clock.install()
         self.ask()
         self.expect("#progress").to_contain_text("Microlink is opening www.w3.org")
-        self.page.clock.fast_forward(59_000)
+        self.page.clock.fast_forward(31_000)
+        self.expect("#progress").to_contain_text("slower than usual")
+        self.page.clock.fast_forward(28_000)
         self.expect("#cancel").to_be_visible()
         self.page.clock.fast_forward(2_000)
-        self.refused("www.w3.org didn’t finish loading in time", "paste")
+        # Nobody knows whether the page or the service was slow, so don't blame the page.
+        self.refused("Microlink didn’t answer within a minute", "paste")
+
+    def test_a_refusal_keeps_the_last_report_and_the_place_of_the_focus(self):
+        self.show()
+        found = self.page.locator("#findings").inner_text()
+        self.reply = None
+        self.page.locator("#source-address").fill("example.com")
+        self.page.locator("#audit").press("Enter")
+        self.expect("#cancel").to_be_visible()
+        self.page.locator("#cancel").focus()
+        self.send(self.held.pop(), status=429, body='{"code": "ERATE"}')
+        self.expect("#audit-error").to_contain_text("5 checks for today")
+        self.expect("#audit").to_be_focused()
+        self.expect("#stale").to_have_text(f"These findings are still about {ADDRESS}.")
+        self.assertEqual(self.page.locator("#findings").inner_text(), found)
+        self.expect("#page-preview img").to_have_count(2)
 
     def test_an_oversized_answer_is_given_up(self):
         self.reply = dict(body=answer(padding="x" * (16 * 1024 * 1024)))
@@ -465,6 +489,7 @@ class PageTests(Page):
         self.expect("#audit-error").to_be_empty()
         self.expect("#results").to_be_hidden()
 
+        self.page.wait_for_timeout(500)  # The page moved the focus. A press before this counts as a double press.
         # Another audit replaces the one being waited for, even if its answer still arrives.
         self.page.evaluate("""() => {
             const real = window.fetch;
@@ -487,14 +512,16 @@ class PageTests(Page):
     def test_another_page_than_the_one_asked_for_is_named(self):
         for final, *parts in (("https://news.example.org/", "www.w3.org sent Chrome to news.example.org"),
                               ("https://www.w3.org/users/sign_in?next=home", "sign-in page at www.w3.org", "paste its HTML"),
+                              ("https://www.w3.org/login.php", "sign-in page at www.w3.org"),
                               ("https://login.example.org/start", "sign-in page at login.example.org")):
             with self.subTest(final=final):
                 self.show(lambda report: report.update(finalDisplayedUrl=final))
                 for part in parts:
                     self.expect("#detour").to_contain_text(part)
-                self.expect("#measured").to_contain_text(final)
-        self.show(lambda report: report.update(finalDisplayedUrl="https://w3.org/WAI/"))
-        self.expect("#detour").to_be_empty()
+                self.expect("#measured").to_contain_text(final.replace("?next=home", "?…"))
+        for final in ("https://w3.org/WAI/", "https://www.w3.org/how-to-log-in-safely"):
+            self.show(lambda report: report.update(finalDisplayedUrl=final))
+            self.expect("#detour").to_be_empty()
 
     def test_what_the_audited_page_wrote_stays_text(self):
         script = "<img src=x onerror=\"document.documentElement.dataset.executed = 'yes'\"><script>alert(1)</script>"
@@ -533,6 +560,49 @@ class PageTests(Page):
         self.assertEqual(self.page.locator("#findings").inner_text(), found)
         self.expect("#page-preview img").to_have_count(2)
         self.assertEqual(sum(request.url.startswith(SERVICE) for request in self.outside), 1)
+
+    def test_no_private_part_of_an_address_is_shown_or_kept_after_the_check(self):
+        self.reply = dict(body=answer(lambda report: report.update(finalDisplayedUrl="https://www.w3.org/visit?token=secret")))
+        self.ask("https://www.w3.org/visit?token=secret#secret")
+        self.expect("#findings-title").to_be_focused()
+        self.expect("#measured").to_contain_text("https://www.w3.org/visit?…")
+        self.page.reload()
+        self.expect("#findings").to_contain_text("No text alternative")
+        self.expect("#source-address").to_have_value("https://www.w3.org/visit")
+        self.expect("#progress").to_contain_text("The part after the ? wasn’t saved")
+        self.assertNotIn("secret", self.page.evaluate("() => JSON.stringify([history.state, {...sessionStorage}])") + self.page.locator("body").inner_text())
+        # A name and password would never be sent, so they aren't kept either.
+        self.page.locator("#source-address").fill("https://someone:secret@example.com/")
+        self.page.reload()
+        self.expect("#findings").to_contain_text("No text alternative")
+        self.assertNotIn("secret", self.page.evaluate("() => JSON.stringify({...sessionStorage})"))
+
+    def test_a_check_cut_off_by_a_reload_may_have_counted(self):
+        self.reply = None
+        self.ask("https://www.w3.org/visit?token=secret")
+        self.expect("#cancel").to_be_visible()
+        self.page.reload()
+        self.expect("#progress").to_contain_text("Your check of https://www.w3.org/visit?… was interrupted. It may still count as one of today’s 5.")
+        self.assertEqual(len(self.outside), 1)
+        self.page.reload()
+        self.expect("#progress").not_to_contain_text("interrupted")
+
+    def test_all_of_a_long_address_can_be_read_before_it_is_sent(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        usual, long = "https://example.com/visit?" + "a" * 230 + "&token=secret", "https://example.com/visit?" + "a" * 1900 + "&token=secret"
+        self.open(usual)
+        self.expect("#address-sent").to_have_text(usual)
+        self.expect("#address-all").to_be_hidden()
+        self.page.locator("#source-address").fill(long)
+        self.expect("#address-sent").to_have_text(long[:200] + "…")
+        self.expect("#audit").to_be_in_viewport()
+        show = self.page.get_by_role("button", name=f"Show all {len(long)} letters")
+        show.press("Enter")
+        self.expect("#address-sent").to_have_text(long)
+        # Nothing cuts it off.
+        self.assertEqual(self.page.locator("#address-sent").evaluate("node => node.scrollHeight - node.clientHeight"), 0)
+        self.expect("#address-all").to_be_focused()
+        self.expect("#address-all").to_have_attribute("aria-expanded", "true")
 
     def test_the_policy_blocks_other_hosts_and_nothing_the_page_needs(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(ROOT.parent)))

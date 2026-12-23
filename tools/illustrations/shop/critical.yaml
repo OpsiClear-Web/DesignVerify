@@ -7,11 +7,11 @@
       <div class="ui-stack"><span class="ui-label">Directions</span><b class="ui-value">Give 0.5 mL</b><span>Once a day, with the syringe in the box</span></div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">What the parent draws up</span>
-        <svg class="ui-plot" role="img" aria-label="An oral syringe marked from 0 to 5 mL, filled to 0.5 mL." viewBox="0 0 290 66">
+        <svg class="ui-plot" role="img" aria-label="An oral syringe marked every 0.5 mL from 0 to 5 mL, filled to the 0.5 mL mark." viewBox="0 0 290 66">
           <path d="M42 24H176" stroke="#78818d" stroke-width="8"/><path d="M176 8v32" stroke="#78818d" stroke-width="7"/>
           <path d="M30 10h134v28H30Z" fill="#fff" fill-opacity=".6" stroke="var(--ink)" stroke-width="2"/><path d="M12 20h18v8H12Z" fill="#fff" stroke="var(--ink)" stroke-width="2"/>
           <path d="M31 11h11v26H31Z" fill="#e39a35"/><path d="M42 11h6v26h-6Z" fill="var(--ink)"/>
-          <path d="M30 38v7M54 38v7M78 38v7M102 38v7M126 38v7M150 38v7" stroke="var(--ink)" stroke-width="1.5"/>
+          <path d="M30 38v7M42 38v4M54 38v7M66 38v4M78 38v7M90 38v4M102 38v7M114 38v4M126 38v7M138 38v4M150 38v7" stroke="var(--ink)" stroke-width="1.5"/>
           <g font-size="14" text-anchor="middle" fill="var(--ink)"><text x="30" y="60">0</text><text x="54" y="60">1</text><text x="78" y="60">2</text><text x="102" y="60">3</text><text x="126" y="60">4</text><text x="150" y="60">5</text><text x="178" y="60">mL</text></g>
         </svg>
         <div class="ui-row"><b>0.5 mL</b><b class="ui-good">✓ One dose</b></div>
@@ -28,7 +28,7 @@
           <path d="M150 24H284" stroke="#78818d" stroke-width="8"/><path d="M284 8v32" stroke="#78818d" stroke-width="7"/>
           <path d="M30 10h134v28H30Z" fill="#fff" fill-opacity=".6" stroke="var(--ink)" stroke-width="2"/><path d="M12 20h18v8H12Z" fill="#fff" stroke="var(--ink)" stroke-width="2"/>
           <path d="M31 11h119v26H31Z" fill="#e39a35"/><path d="M150 11h6v26h-6Z" fill="var(--ink)"/>
-          <path d="M30 38v7M54 38v7M78 38v7M102 38v7M126 38v7M150 38v7" stroke="var(--ink)" stroke-width="1.5"/>
+          <path d="M30 38v7M42 38v4M54 38v7M66 38v4M78 38v7M90 38v4M102 38v7M114 38v4M126 38v7M138 38v4M150 38v7" stroke="var(--ink)" stroke-width="1.5"/>
           <g font-size="14" text-anchor="middle" fill="var(--ink)"><text x="30" y="60">0</text><text x="54" y="60">1</text><text x="78" y="60">2</text><text x="102" y="60">3</text><text x="126" y="60">4</text><text x="150" y="60">5</text><text x="178" y="60">mL</text></g>
         </svg>
         <div class="ui-row"><b>5 mL</b><b class="ui-bad">✗ Ten doses</b></div>
@@ -477,7 +477,7 @@
         <div style="height:3rem;padding:.75rem;background:var(--panel)"><b>Choose delivery</b></div>
         <div class="ui-row" style="height:4rem;padding:.6rem .75rem;align-items:start"><div><b>Today</b><div class="ui-sub">By 8 pm</div></div><b>$12</b></div>
         <div class="ui-row" style="height:4rem;padding:.6rem .75rem;align-items:start;border-top:1px solid #78818d"><div><b>Tomorrow</b><div class="ui-sub">By noon</div></div><b>$8</b></div>
-        <div class="ui-row" style="height:4rem;padding:.6rem .75rem;align-items:start;border-top:1px solid #78818d"><div><b>Friday</b><div class="ui-sub">By 6 pm</div></div><b>$4</b></div>
+        <div class="ui-row" style="height:4rem;padding:.6rem .75rem;align-items:start;border-top:1px solid #78818d"><div><b>Friday</b><div class="ui-sub">By evening</div></div><b>$4</b></div>
       </div>
       <div class="ui-panel ui-stack"><span class="ui-label">What the shopper does</span><div class="ui-row"><b>Scrolls and picks Friday</b><b>$4</b></div></div>
     </div>

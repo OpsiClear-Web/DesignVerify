@@ -1,4 +1,4 @@
-// Audit a public page by its address. A static page can't open other sites, so Microlink
+// Check a public page by its address. A static page can't open other sites, so Microlink
 // opens the address in Chrome and returns a Lighthouse report. Only `ask` contacts it.
 // `read` takes any Lighthouse result, such as one from Google's PageSpeed service.
 window.AuditAddress = (() => {
@@ -11,21 +11,22 @@ window.AuditAddress = (() => {
 
   const paste = 'Open the page yourself and paste its HTML.';
   const slow = host => `${host} didn’t finish loading in time. Try again, or paste the page’s HTML.`;
+  const late = 'Microlink didn’t answer within a minute. Try again later, or paste the page’s HTML.';
   const silent = host => `${host} didn’t answer. Check the address. If it opens for you, paste the page’s HTML.`;
   const outside = host => `Microlink can only open public sites, so not ${host}. Paste the page’s HTML, or save the page and run the full audit below.`;
   const invalid = 'This isn’t a web address. Use one like https://example.com/page.';
   const blocked = host => `${host} turns automated visits away. ${paste}`;
-  const unusable = 'The answer wasn’t a usable report, so nothing was audited. Try again, or paste the page’s HTML.';
+  const unusable = 'The answer wasn’t a usable report, so nothing was checked. Try again, or paste the page’s HTML.';
 
   // Syntax only: no DNS lookup. Reject credentials, IP literals (including alternate
   // numeric spellings), private suffixes and addresses the browser would reinterpret.
   function publicHTTPS(value) {
-    const url = /^https:\/\/([a-z0-9.-]+)(?::([1-9]\d{0,4}))?(?:[/?#][a-z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?$/i.exec(value);
+    const url = /^https:\/\/([a-z0-9._-]+)(?::([1-9]\d{0,4}))?(?:[/?#][a-z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?$/i.exec(value);
     if (!url || url[1].length > 253 || Number(url[2]) > 65535) return false;
     const host = url[1].toLowerCase(), labels = host.split('.');
     if (labels.length < 2 || !/^(?:[a-z]{2,}|xn--[a-z0-9-]+)$/.test(labels.at(-1)) ||
         /\.(?:localhost|local|localdomain|internal|lan|home|corp|intranet|arpa|onion|invalid|test|example)$/.test(host) ||
-        !labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return false;
+        !labels.every(label => /^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$/.test(label))) return false;
     try {
       return new URL(value).hostname === host && !/[\x00-\x1f\x7f-\x9f\\]/.test(decodeURIComponent(value));
     } catch {
@@ -37,7 +38,8 @@ window.AuditAddress = (() => {
   function parse(text) {
     text = text.trim();
     if (!text) throw new AddressError('Enter a web address first, or try the page with faults.');
-    if (text.startsWith('<')) throw new AddressError('This is HTML, not an address. Choose Page HTML to audit it.');
+    if (text.startsWith('<')) throw new AddressError('This is HTML, not an address. Choose Page HTML to check it.');
+    if (/^[^\s/:@]+@[^\s/:@]+$/.test(text)) throw new AddressError('This looks like an email address. Use the address of a page, like https://example.com/page.');
     if (/^http:/i.test(text))
       throw new AddressError('This address starts with http, which anyone on the way can read or change. Use its https address, or paste the page’s HTML.');
     let url;
@@ -48,13 +50,20 @@ window.AuditAddress = (() => {
     if (url?.protocol !== 'https:' || /[%\s]/.test(url.host)) throw new AddressError(invalid);
     if (url.username || url.password)
       throw new AddressError('This address contains a user name or password. Take it out, so that Microlink doesn’t get it.');
-    if (!publicHTTPS(`https://${url.host}/`)) throw new AddressError(outside(url.host));
-    // A site never sees what follows the #, so Microlink needn't either.
+    // A site never sees what follows the #, so Microlink needn't either. A closing dot changes nothing.
     url.hash = '';
+    url.hostname = url.hostname.replace(/\.$/, '');
+    if (!publicHTTPS(`https://${url.host}/`)) throw new AddressError(outside(url.host));
     const address = url.href.replace(/[{}|^`]/g, encodeURIComponent);
     if (address.length > 2048) throw new AddressError(`This address is too long to send. ${paste}`);
     if (!publicHTTPS(address)) throw new AddressError(`This address contains characters that can’t be sent. ${paste}`);
     return address;
+  }
+
+  // An address without the part after its ?, which may be private. This is all that is shown or kept after a check.
+  function bare(address) {
+    const {origin, pathname, search} = new URL(address);
+    return origin + pathname + (search && '?…');
   }
 
   // When the limit resets, if the service says so: today or tomorrow, in the visitor's own time.
@@ -66,17 +75,18 @@ window.AuditAddress = (() => {
   }
 
   function refusal(response, code, host) {
-    if (code === 'ECONCURRENCY') return 'Microlink is still busy with another audit from your network. Wait a few seconds, then try again.';
+    if (code === 'ECONCURRENCY') return 'Microlink is still busy with another check from your network. Wait a few seconds, then try again.';
     if (response.status === 429)
-      return `Your network has used its 5 audits for today. The limit resets ${reset(response.headers.get('x-rate-limit-reset'))}. ` +
+      return `Your network has used its 5 checks for today. The limit resets ${reset(response.headers.get('x-rate-limit-reset'))}. ` +
         'Until then, paste the page’s HTML or run the full audit below.';
     if (code === 'EBRWSRTIMEOUT' || code === 'ETIMEOUT') return slow(host);
     if (code === 'EUNREACHABLE') return silent(host);
     if (code === 'EPROXYNEEDED') return blocked(host);
     if (code === 'EMAXREDIRECTS') return `${host} kept sending Chrome to another address. ${paste}`;
-    if (code === 'EFORBIDDENURL' || code === 'EINVALURL') return outside(host);
+    if (code === 'EFORBIDDENURL') return outside(host);
+    if (code === 'EINVALURL') return 'Microlink doesn’t accept this address. Check it, or paste the page’s HTML.';
     if (response.ok) return unusable;
-    return code ? `Microlink couldn’t audit ${host}. Check the address, then try again or paste the page’s HTML.`
+    return code ? `Microlink couldn’t check ${host}. Check the address, then try again or paste the page’s HTML.`
       : 'Microlink isn’t working at the moment. Try again later, or paste the page’s HTML.';
   }
 
@@ -96,7 +106,7 @@ window.AuditAddress = (() => {
   // Send one address, and nothing else. The signal cancels the wait.
   async function ask(address, signal) {
     const {host} = new URL(address), limit = new AbortController(), either = AbortSignal.any([signal, limit.signal]);
-    const late = setTimeout(() => limit.abort(new AddressError(slow(host))), WAIT);
+    const timer = setTimeout(() => limit.abort(new AddressError(late)), WAIT);
     try {
       const query = new URLSearchParams({url: address, meta: false, force: true,
                                          'insights.lighthouse': true, 'insights.technologies': false});
@@ -118,7 +128,7 @@ window.AuditAddress = (() => {
         ? 'Couldn’t reach Microlink. It may be down, or blocked on your network. Paste the page’s HTML instead.'
         : 'You’re offline. Connect and try again, or paste the page’s HTML, which works offline.');
     } finally {
-      clearTimeout(late);
+      clearTimeout(timer);
     }
   }
 
@@ -130,10 +140,6 @@ window.AuditAddress = (() => {
   const list = value => Array.isArray(value) ? value.filter(record) : [];
   const between = (n, least, most) => typeof n === 'number' && n >= least && n <= most;
   const clean = value => string(value).slice(0, 1000).replace(/[\s\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+/gu, ' ').trim();
-  function short(words) {
-    const letters = Array.from(words);
-    return letters.length > 40 ? `${letters.slice(0, 39).join('').trimEnd()}…` : words;
-  }
   function web(address) {
     try {
       const url = new URL(string(address));
@@ -146,8 +152,9 @@ window.AuditAddress = (() => {
   // What to say if Chrome ended up somewhere other than the page that was asked for.
   function detour(asked, final) {
     const from = new URL(asked), to = new URL(final), site = ({host}) => host.replace(/^www\./, '');
-    const door = ({host, pathname}) =>
-      /(?:^|[./_-])(?:(?:log|sign)[-_]?[io]n|sso|o?auth2?|authorize|saml2?)(?=$|[./_-])/i.test(host + pathname);
+    // A whole part of the address, as in /login.php. An article can be called how-to-log-in.
+    const door = ({host, pathname}) => [...host.split('.'), ...pathname.split('/')].some(part =>
+      /^(?:wp-)?(?:(?:log|sign)[-_]?[io]n|sso|o?auth2?|authorize|saml2?)(?:\.\w+)?$/i.test(part));
     if (door(to) && !door(from)) return `This looks like the sign-in page at ${to.host}, not the page you asked for. ${paste}`;
     return site(from) === site(to) ? '' : `${from.host} sent Chrome to ${to.host}. These findings are about that page.`;
   }
@@ -157,6 +164,7 @@ window.AuditAddress = (() => {
     status ??= /Status code: (\d{3})/.exec(string(message))?.[1];
     if (status === '401' || status === '403') return `${host} wants a sign-in, or turns automated visits away. ${paste}`;
     if (status === '429') return blocked(host);
+    if (status >= 500) return `${host} answered with an error of its own (${status}). Try again later, or paste the page’s HTML.`;
     if (status) return `${host} answered with an error (${status}). Check the address.`;
     if (code === 'PAGE_HUNG' || code === 'PROTOCOL_TIMEOUT') return slow(host);
     // Chrome gives up on a page when it turns out to be a download.
@@ -164,16 +172,16 @@ window.AuditAddress = (() => {
       return 'This address leads to a file, not a web page. Use the address of a page.';
     if (code === 'DNS_FAILURE' || code === 'FAILED_DOCUMENT_REQUEST' || code === 'NO_DOCUMENT_REQUEST') return silent(host);
     if (code === 'INSECURE_DOCUMENT_REQUEST') return `Chrome doesn’t accept the security certificate of ${host}. ${paste}`;
-    return `Lighthouse couldn’t audit ${host}. Try again, or paste the page’s HTML.`;
+    return `Lighthouse couldn’t check ${host}. Try again, or paste the page’s HTML.`;
   }
 
   // The element's own words, or else its file, ID or class. Lighthouse repeats the selector if it has no words.
   function label(node) {
     const words = clean(node.nodeLabel), selector = clean(node.selector);
-    if (words && words !== selector) return `“${short(words)}”`;
+    if (words && words !== selector) return `“${AuditFindings.cut(words, 300)}”`;
     const [, file] = /\ssrc="(?!data:)(?:[^"?#]*\/)?([^"/?#]+)/.exec(clean(node.snippet)) || [];
     const own = file || selector.split(' > ').at(-1);
-    return file || /[.#]/.test(own) ? `“${short(own)}”` : '';
+    return file || /[.#]/.test(own) ? `“${AuditFindings.cut(own, 300)}”` : '';
   }
 
   // Lighthouse gives colours and sizes only in a sentence. Use them if the page's own engine agrees.
@@ -262,5 +270,5 @@ window.AuditAddress = (() => {
             browser: chrome ? `Chrome ${chrome}` : 'Chrome', made, final: final.href};
   }
 
-  return {AddressError, parse, ask, read, detour};
+  return {AddressError, parse, bare, ask, read, detour};
 })();

@@ -16,7 +16,7 @@ Start at the [published introduction](https://opsiclear-web.github.io/DesignVeri
 You left a voicemail reminder for Mira Bell’s appointment on **16 June at 10:30**. The request says **12 Feb 1988 · D-1042**. Another Mira Bell’s chart is open. How would you catch the mistake?
 
 1. **Read the number.** In the [home example](../index.html#sample), compare `#999999` and `#555555` on opaque white. With JavaScript, move **Darken the record number** across the minimum. `#777777` still falls short of **4.5:1** for ordinary text; `#767676` meets it. Compare before rounding. [Reproduce the check](measurements.md#inspect-one-page) and retest if the background changes.
-2. **Find the reason.** Choose [Read the contrast rule](../views/examples.html#ehr-color-contrast). Compare **Do** and **Avoid**. Under **Test and sources**, follow **WCAG 2.2 SC 1.4.3 (AA)** in **Rule sources** for size conditions and exceptions. Use **Back** to return to the comparison.
+2. **Find the reason.** Choose [Read the contrast rule](../views/examples.html#ehr-color-contrast). Compare **Do** and **Avoid**. Under **Fix, reasons and sources**, follow **WCAG 2.2 SC 1.4.3 (AA)** in **Rule sources** for size conditions and exceptions. Use **Back** to return to the comparison.
 3. **Check the whole task.** Follow **Chart review**, not **Previous** or **Next**, which browse neighbouring examples. On the [screen with two charts](../views/examples.html#ehr-screen-economy), can you match both date of birth and medical record number (MRN) to the request? In the [journey](../views/examples.html#ehr-journey), look for what happens when they differ.
 4. **Practise the recovery.** In [Cases](../views/cases.html#ehr-journey), choose the [Medical EHR task](../examples/ehr.html). **Check chart** should stop at **3 Nov 1970 · D-2071** with nothing saved. **Choose another chart** → **Open chart D-1042**, then [check the match](../views/rules.md#rule-state-direct-links). Review the note, cancel and check again. [Save the contact note](../views/rules.md#rule-state-consequences). Expect one note on D-1042, none on D-2071 and no outgoing message. **See how the chart check prevents a mix-up** returns to the journey.
 
@@ -50,16 +50,16 @@ A shopper tried to pay for two mugs but got no reply. Can they check what happen
 
 Every adopted rule has a primary example in at least one product, and most have one in each. These illustrate how to use the rules, not a requirement to apply every rule to your task. Check [when the rule applies](#read-a-rule-critically).
 
-- **Quick find** on Rules opens the reader's search. You can also open it from any example. Try a symptom such as `wrong button`, or `stockroom pick list`, or narrow by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once. A rule ID button limits the search to that rule. **Show all** resets the search and filters.
-- **Previous** and **Next** step through the examples of the product you're reading, starting with [Medical EHR](../views/examples.html#ehr-type-qualified-names). One product can have several examples of a rule, like [mixed input](../views/examples.html#shop-state-target-size--mixed-input) and [an inline link](../views/examples.html#shop-state-target-size--inline-link).
-- **Compare the same topic** using the product tabs under the rule’s name. Switching tab keeps the rule and moves **Previous** and **Next** to that product. From the keyboard, use the arrow keys. A product with no example of the rule has no tab. Compare how names work in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
+- **Search all rules** opens the reader's search, from Rules or from any example. Try a symptom such as `wrong button`, or `stockroom pick list`, or narrow by **Proportion** and **Hit the intended control and cancel a slip**. Each rule appears once, the best match first. British and American spellings both work. A rule ID button limits the search to that rule. **Show all** resets the search and filters.
+- **Previous** and **Next** step through the examples, screens or journeys of the product you're reading, starting with [Medical EHR](../views/examples.html#ehr-type-qualified-names). One product can have several examples of a rule, like [mixed input](../views/examples.html#shop-state-target-size--mixed-input) and [an inline link](../views/examples.html#shop-state-target-size--inline-link).
+- **Compare the same topic** using the product tabs under the rule’s name. Switching tab keeps the rule and moves **Previous** and **Next** to that product. From the keyboard, move between the tabs with the arrow keys and press Enter to open one. A product with no example of the rule has no tab. Compare how names work in [Rail](../views/examples.html#type-qualified-names), [Online shop](../views/examples.html#shop-type-qualified-names) and [Audio studio](../views/examples.html#studio-type-qualified-names).
 - **Share the relevant example directly.** Send the appointments team to [the list filter](../views/examples.html#ehr-shape-icons--compact-toolbar) or the records team to [the chart comparison](../views/examples.html#ehr-screen-economy). Each product has eight screen topics and six journeys; [browse them by product](../views/cases.html).
 
-Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/principles.md) describe questions and diagnostics, not more requirements. With tab storage available, a same-tab reload restores filters, a matching query and scroll position, reopening Quick find only if it was open. Searches with no matches aren't restored.
+Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Principles](../views/principles.md) describe questions and diagnostics, not more requirements. With tab storage available, going back or reloading restores your place on the page, the open details, the filters and a matching query. The search reopens only if it was open. Searches with no matches aren't restored.
 
 **Try motion.** With JavaScript on, expand the [appointment summary](../views/examples.html#ehr-time-motion) with **Details** and activate it again mid-transition. Does the latest action take effect immediately? Compare focus and state with **Skip animation**. Try Space or Enter on the [ticket](../views/examples.html#time-motion), [shopping bag](../views/examples.html#shop-time-motion) and [pitch guide](../views/examples.html#studio-time-motion). Consider [purpose and frequency](https://github.com/emilkowalski/skills/blob/main/skills/emil-design-eng/SKILL.md) as Emil Kowalski suggests: does the movement still help on repeated use? Reduced motion and forced colours also skip transitions. On [screens](../views/examples.html#studio-screen-restraint), **Replay cues** shows competing motion when settings allow. Direct links and stills work without JavaScript.
 
-**More practice.** [Resume a mix](../examples/studio.html) or [see four faults marked in a field mapping](../examples/counterexample.html), then [try the corrected version](../examples/trial-x.html#practice). These JavaScript simulations make no real bookings or charges. Launch a task from an example to use **Back to the example**.
+**More practice.** [Resume a mix](../examples/studio.html) or [see four faults marked in a field mapping](../examples/counterexample.html), then [connect the right amount](../examples/trial-x.html#practice). These JavaScript simulations make no real bookings or charges. Launch a task from an example to use **Back to the example**.
 
 ### Audit a page in your browser
 
@@ -67,11 +67,11 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 
 1. Choose what to check:
    - **Web address**, for a public page. The address goes to [Microlink](https://microlink.io/), which opens it in Chrome and returns a [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) report. You get 5 a day. Never send a private or one-time link: Microlink [keeps its logs for 15 days](https://microlink.io/privacy).
-   - **Page HTML**, for a page that is private, local or behind a sign-in. Paste it with its CSS inline, open a file or try the page with faults. Linked files aren't fetched. Nothing is uploaded.
-2. Press the audit button. Equal problems share one row, with what was found, any limit and a link to the rule. Select a row to highlight the element.
-3. Read what wasn't measured as well as what failed. **Looks like** names any [looks](#check-a-claimed-look) that the page plainly has.
+   - **Page HTML**, for a page that is private, local or behind a sign-in. Paste it with its CSS inline, open a file or try the page with faults. Linked files aren't fetched. Nothing is uploaded or saved, so a reload loses your page. The browser asks first if you typed or pasted it.
+2. Press the check button. Equal problems share one row, with what was found, any limit and a link to the rule. Select a row to highlight the element.
+3. Read what wasn't measured as well as what failed. It doesn't check [claimed looks](#check-a-claimed-look). The full audit does.
 
-Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`designverify audit`](#verify-with-evidence) either.
+Lighthouse opens the page on a phone-sized screen and tests part of some rules. A check it passes isn't shown, because passing it doesn't verify the rule. Its report isn't evidence for [`designverify audit`](#verify-with-evidence) either. The report stays in its tab, so that a reload doesn't cost another check. The part of the address after the `?` isn't shown with it or kept.
 
 To share an address, link to `audit.html?address=https://example.com/`. That fills in the box. Nothing is sent until someone presses the button.
 
@@ -79,7 +79,7 @@ To make a corrected copy of a page, use [`decompose` and `compose`](measurements
 
 ### Read a rule critically
 
-Expand **Test and sources** in an example or read the [rule book](../views/rules.md). To look up one adopted rule without describing a product, run `uv run designverify explain color-contrast`. Add `--json` to get the same record with its ID, level, direct sources and any linked model and theorem names. If you don't know the ID, try a word such as `contrast` for close matches or run `uv run designverify rules` for the full list.
+Expand **Fix, reasons and sources** in an example or read the [rule book](../views/rules.md). To look up one adopted rule without describing a product, run `uv run designverify explain color-contrast`. Add `--json` to get the same record with its ID, level, direct sources and any linked model and theorem names. If you don't know the ID, try a word such as `contrast` for close matches or run `uv run designverify rules` for the full list.
 
 | Question | How to read the answer |
 | --- | --- |
@@ -107,10 +107,16 @@ uv run designverify audit refill.html --for brief.yaml --evidence evidence.yaml
 ```
 
 1. **Measure the page.** This shows what is wrong and writes a blank `brief.yaml`, with the choices or the question beside each field. Fix what you can now, because evidence counts only for the exact page it was recorded on. Then fill in the brief. A later yes to a feature, `style` or `look` keeps your evidence and adds rules: start a second file and fill in only those.
-2. **Start the evidence.** This writes a blank record for each required rule, with what it takes to pass and how to test it. Someone who didn't make the design fills it in, or their coding agent. Records are ordered by kind of harm, so begin with what could do most harm on your page. Give it your earlier files with `--evidence`, and it shows each old answer above its record, failures first. An old pass doesn't count until someone checks it again.
+2. **Start the evidence.** This writes a blank record for each required rule, with what it takes to pass and how to test it. Someone who didn't make the design fills it in, or their coding agent. Records are ordered by kind of harm, so begin with what could do most harm on your page. Recommended rules don't change the verdict, so they are left out. Add `--recommended` for a record of each. Give it your earlier files with `--evidence`, and it shows each old answer above its record, failures first. An old pass doesn't count until someone checks it again.
 3. **Get the verdict.** This measures the page and reads the evidence. Run it whenever you want to see what is still open. Repeat `--evidence` for every file you have, old ones included.
 
-Page scripts don't run. Save a script-built page as rendered, or it measures as almost empty. Leave `result` blank for an unfinished test or behaviour that isn't connected yet.
+**Does the page use files from above its own folder,** such as `../site.css`, or links that start with `/`? Add the site's folder: `audit views/cases.html --root .`. That covers what the page uses in there, and names files from there. The first command suggests the folder, and each command after it keeps it. Evidence recorded with `--root` can cover other files than evidence without it, so one never counts for the other.
+
+**Do scripts build or change the page?** Audit the HTML file that the browser gets, such as `dist/index.html`, not a saved copy. The evidence then covers that file, its styles and its scripts, and expires when one of them changes. `audit` and `check` don't run scripts, so they measure the page without them. Test the running page yourself. To measure it too, save it as HTML beside the original, in each state that matters, and run `check` on each copy. Record what you find in the evidence for the original.
+
+Audit a saved copy only if there is no such file, for example because a server builds the page. That evidence doesn't expire when the app changes, so save the page again and start new evidence for each release.
+
+Leave `result` blank for an unfinished test or behaviour that isn't connected yet.
 
 | Verdict | Exit | Meaning |
 | --- | --- | --- |
@@ -210,7 +216,7 @@ It looks sparse, but three needs are missing and the photo is spare. Add the fac
 ```yaml
 - uses: actions/checkout@v4
 - uses: astral-sh/setup-uv@v6
-- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.1.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
+- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
 ```
 
 The runner needs Google Chrome. Keep the release in the address, so that new code and rules arrive only when you choose. A tag can be moved; use a full commit ID to rule that out. The version covers exact bytes, so check out the same line endings that you audited.
@@ -221,7 +227,7 @@ The runner needs Google Chrome. Keep the release in the address, so that new cod
 - **The rules:** the cited sources and the limits we chose ourselves.
 - **The brief:** that it describes the real product.
 - **The people and agents:** that they recorded what they really saw, for the version they name, and that you were given every evidence file. Names are declared, not authenticated.
-- **What isn't covered:** the audit reads only files in the page's own folder and below, up to 16 MiB each and 64 MiB together. It never opens or follows links, junctions, shares or paths outside that folder. It lists these, and remote and missing files, when the page loads them. It can't see addresses that a script hides or builds as it runs, so changing such a file doesn't expire your evidence.
+- **What isn't covered:** the audit reads only files in the page's own folder and below, or in the folder that `--root` names, up to 16 MiB each and 64 MiB together. It never opens or follows links, junctions, shares or paths outside that folder. It lists these, and remote and missing files, when the page loads them. With `--root`, it also lists other pages that are only named in a script or in text, because those are usually links. To suggest a `--root`, the first command looks for those names in the folders above the page, but opens nothing there. It can't see addresses that a script hides or builds as it runs, so changing such a file doesn't expire your evidence.
 - **What `check` saw:** it measures a static page, without its scripts, at the sizes and themes in its `Scope:` line, not those in your brief. It stops partway down a very long page, and stays on the first screen of a page that can't scroll as a whole. Media queries and closed shadow roots can show Chrome something visitors don't see. The audit names scripts, `noscript`, `<base>`, redirects and similar features that can do the same, but can't tell whether they matter.
 - **The wording:** the audit catches blank and copied observations, not invented ones. Other rules may need people too, even where it doesn't ask for `people`.
 
@@ -307,7 +313,7 @@ For instance, compare `--explain space-soft-keyboard` on the form and editor. Wh
 
 ## Choose a profile
 
-Context describes the task. A profile supplies the design values and physical assumptions. When a requirement mentions “the profile”, read it as your project's own type, spacing and colour scales. The [default](../profiles/default.yaml) is a **desktop reference**, not mobile validation. It assumes 55 cm viewing distance and 96 CSS px per inch. For the dense editor it suggests 14 CSS px body text, 12 px inner padding and 24 px between groups. High density takes the lower spacing bounds; regular takes the upper. CSS px aren't native pt or dp. Check actual displays, fonts, distance and user scaling.
+Context describes the task. A profile supplies the design values and physical assumptions. When a requirement mentions “the profile”, read it as your project's own type, spacing and colour scales. The [default](../profiles/default.yaml) is a **desktop reference**, not mobile validation. Its desk has a 55 cm viewing distance and 96 CSS px per inch. If nobody knows yours, the [text size rules](../views/rules.md#rule-type-body-size) work out a desktop page at both 60 and 71 cm. Where the two disagree, or for any other device, text size stays unverified. For the dense editor it suggests 14 CSS px body text, 12 px inner padding and 24 px between groups. High density takes the lower spacing bounds; regular takes the upper. CSS px aren't native pt or dp. Check actual displays, fonts, distance and user scaling.
 
 Copy `profiles/default.yaml` to `profiles/product.yaml`, set `name: product` and replace the assumptions. Keep `depth.z_order` names back to front. Use `--profile product` with `design.py` and `measure.py`. For a [strict profile build](authoring.md#build-and-check), run `uv run tools/build.py product --strict`.
 

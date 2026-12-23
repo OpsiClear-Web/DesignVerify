@@ -64,7 +64,7 @@
     <div class="sample ui">
       <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
       <div class="ui-row">
-        <span class="ui-field">☆ Save</span><span>→</span><b style="color:var(--blue)">★ Saved</b>
+        <span class="ui-toggle">☆ Save</span><span>→</span><span class="ui-toggle is-on">★ Saved</span>
       </div>
       <div class="ui-stack">
         <div class="ui-row"><span>Tap to saved</span><b class="ui-value">560 ms</b></div>
@@ -173,26 +173,26 @@
 
 - id: time-choreography
   title: "Mark the platform that changed"
-  lead: "A rider refreshes the departures board. Hikari 507 has moved from platform 11 to 12; Nozomi 8 still leaves from 14."
+  lead: "A rider refreshes the departures board. Hikari 508 has moved from platform 11 to 12; Nozomi 7 still leaves from 14."
   do: |-
     <div class="sample ui">
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg>Kyoto · Departures</div>
       <div class="ui-stack" role="group" aria-labelledby="rail-board-do-before" style="padding-inline:var(--md)">
         <b id="rail-board-do-before">1 · Before refresh</b>
-        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 11</span></div>
-        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+        <div class="ui-row"><span>Hikari 508</span><span class="ui-mono">Plat. 11</span></div>
+        <div class="ui-row"><span>Nozomi 7</span><span class="ui-mono">Plat. 14</span></div>
       </div>
       <div class="ui-stack ui-panel" role="group" aria-labelledby="rail-board-do-cue">
         <b id="rail-board-do-cue">2 · As the board updates</b>
-        <div class="ui-row"><span>Hikari 507</span><b class="ui-line ui-mono" style="color:var(--blue);border-bottom:2px solid">
+        <div class="ui-row"><span>Hikari 508</span><b class="ui-line ui-mono" style="color:var(--blue);border-bottom:2px solid">
           <svg width="24" height="16" viewBox="0 0 24 16" role="img" aria-label="Slides into view"><path id="rail-platform-cue" d="M0 8H22M7 2H14M7 14H14M17 3L22 8L17 13" fill="none" stroke="currentColor" stroke-width="2"/></svg>Plat. 12
         </b></div>
-        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+        <div class="ui-row"><span>Nozomi 7</span><span class="ui-mono">Plat. 14</span></div>
       </div>
       <div class="ui-stack" role="group" aria-labelledby="rail-board-do-end" style="padding-inline:var(--md)">
         <b id="rail-board-do-end">3 · At rest</b>
-        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 12</span></div>
-        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+        <div class="ui-row"><span>Hikari 508</span><span class="ui-mono">Plat. 12</span></div>
+        <div class="ui-row"><span>Nozomi 7</span><span class="ui-mono">Plat. 14</span></div>
       </div>
     </div>
   why: "Only the new 12 slides into place. The train names stay put, so the rider can follow the change along the Hikari row."
@@ -201,20 +201,20 @@
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg>Kyoto · Departures</div>
       <div class="ui-stack" role="group" aria-labelledby="rail-board-avoid-before" style="padding-inline:var(--md)">
         <b id="rail-board-avoid-before">1 · Before refresh</b>
-        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 11</span></div>
-        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+        <div class="ui-row"><span>Hikari 508</span><span class="ui-mono">Plat. 11</span></div>
+        <div class="ui-row"><span>Nozomi 7</span><span class="ui-mono">Plat. 14</span></div>
       </div>
       <div class="ui-stack ui-panel" role="group" aria-labelledby="rail-board-avoid-cue">
         <b id="rail-board-avoid-cue">2 · As the board updates</b>
-        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 12</span></div>
-        <div class="ui-row"><span>Nozomi 8</span><b class="ui-line ui-mono" style="color:var(--blue);border-bottom:2px solid">
+        <div class="ui-row"><span>Hikari 508</span><span class="ui-mono">Plat. 12</span></div>
+        <div class="ui-row"><span>Nozomi 7</span><b class="ui-line ui-mono" style="color:var(--blue);border-bottom:2px solid">
           <svg width="24" height="16" viewBox="0 0 24 16" role="img" aria-label="Slides into view"><use href="#rail-platform-cue"/></svg>Plat. 14
         </b></div>
       </div>
       <div class="ui-stack" role="group" aria-labelledby="rail-board-avoid-end" style="padding-inline:var(--md)">
         <b id="rail-board-avoid-end">3 · At rest</b>
-        <div class="ui-row"><span>Hikari 507</span><span class="ui-mono">Plat. 12</span></div>
-        <div class="ui-row"><span>Nozomi 8</span><span class="ui-mono">Plat. 14</span></div>
+        <div class="ui-row"><span>Hikari 508</span><span class="ui-mono">Plat. 12</span></div>
+        <div class="ui-row"><span>Nozomi 7</span><span class="ui-mono">Plat. 14</span></div>
       </div>
     </div>
   risk: "The same board settles on the right numbers, but the slide draws the rider to the unchanged 14 just as 12 replaces 11."
@@ -395,14 +395,16 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Nara</span></div>
-      <div style="display:grid;grid-template-columns:auto 1fr auto;column-gap:8px;align-items:center;text-align:center">
-        <span class="ui-label">Time</span><span class="ui-label">Fare</span><span class="ui-label">Indicator</span>
-        <span class="ui-mono">0 ms</span><span>—</span><span style="padding:5px;background:#edf3ff;color:var(--blue);border-radius:6px 6px 0 0">Loading</span>
-        <span class="ui-mono">100 ms</span><span>—</span><span style="padding:5px;background:#edf3ff;color:var(--blue)">Loading</span>
-        <b class="ui-mono">180 ms</b><span>—</span><span style="padding:5px;background:#edf3ff;color:var(--blue);border-radius:0 0 6px 6px">Loading</span>
-        <span class="ui-mono">300 ms</span><b>¥720</b><span style="padding:5px">Off</span>
-        <span class="ui-mono">400 ms</span><b>¥720</b><span style="padding:5px">Off</span>
-      </div>
+      <table class="ui-table" aria-label="Fare and indicator over time">
+        <thead><tr><th scope="col" class="ui-num">Time</th><th scope="col" class="ui-num">Fare</th><th scope="col">Indicator</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" class="ui-num">0 ms</th><td class="ui-num">—</td><td class="ui-highlight">Loading</td></tr>
+          <tr><th scope="row" class="ui-num">100 ms</th><td class="ui-num">—</td><td class="ui-highlight">Loading</td></tr>
+          <tr><th scope="row" class="ui-num"><b>180 ms</b></th><td class="ui-num">—</td><td class="ui-highlight"><b>Loading</b></td></tr>
+          <tr><th scope="row" class="ui-num">300 ms</th><td class="ui-num"><b>¥720</b></td><td>Off</td></tr>
+          <tr><th scope="row" class="ui-num">400 ms</th><td class="ui-num"><b>¥720</b></td><td>Off</td></tr>
+        </tbody>
+      </table>
     </div>
   risk: "Loading appears immediately and then hides an available fare for another 120 ms."
   variants:
@@ -472,12 +474,14 @@
         <svg class="ui-plot" viewBox="0 0 200 18" role="img" aria-label="Osaka starts last and finishes first."><circle cx="80" cy="9" r="5" fill="#234ecc"/><path d="M80 9H132L125 2M132 9L125 16" fill="none" stroke="#234ecc" stroke-width="3"/></svg>
       </div>
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto → Osaka</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;align-items:center">
-        <span class="ui-label">Incoming</span><span class="ui-label">On screen</span>
-        <span>Osaka ready</span><b>09:05 Osaka</b>
-        <span>Kobe fails</span><b class="ui-bad">Kobe error</b>
-        <span>Nara 80%</span><b style="background:#e5edff;border-bottom:3px solid var(--blue);width:80%">80%</b>
-        <span>Nara ready</span><b>09:32 Nara</b>
-      </div>
+      <table class="ui-table" aria-label="Search replies in arrival order">
+        <thead><tr><th scope="col">Incoming</th><th scope="col">On screen</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Osaka ready</th><td><b>09:05 Osaka</b></td></tr>
+          <tr><th scope="row">Kobe fails</th><td><b class="ui-bad">Kobe error</b></td></tr>
+          <tr><th scope="row">Nara 80%</th><td><b style="display:block;width:80%;background:#e5edff;border-bottom:3px solid var(--blue)">80%</b></td></tr>
+          <tr><th scope="row">Nara ready</th><td><b>09:32 Nara</b></td></tr>
+        </tbody>
+      </table>
     </div>
   risk: "Old messages replace the Osaka train with an error, a progress bar and finally a train to the wrong city."

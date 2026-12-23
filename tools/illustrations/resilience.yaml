@@ -171,9 +171,9 @@
     </div>
   why: "The platform changes below the note without moving the field or its caret."
   avoid: |-
-    <div class="sample ui" style="background:var(--well)">
+    <div class="sample ui">
       <b>Pickup note</b>
-      <div class="ui-field" style="min-height:5rem;background:white">Meet at the east gate</div>
+      <div class="ui-field" style="min-height:5rem">Meet at the east gate</div>
       <div class="ui-box ui-stack" style="position:relative;margin:-2rem 6px 0;background:white;box-shadow:0 6px 18px #151d3033;gap:8px">
         <span class="ui-label">Kyoto departure</span>
         <b>Platform 6 → 8</b>
@@ -201,13 +201,18 @@
     </div>
   why: "Only Nara reports a confirmed zero; Osaka’s count is incomplete and Tokyo’s is old."
   avoid: |-
-    <div class="sample ui" style="background:var(--ink);color:white;gap:10px">
-      <div class="ui-row" style="border-bottom:1px solid #60728e;padding-bottom:8px"><b>Departures</b><span class="ui-mono">09:00</span></div>
-      <div class="ui-row"><span>Kyoto</span><b>0 trains</b></div>
-      <div class="ui-row"><span>Nara</span><b>0 trains</b></div>
-      <div class="ui-row"><span>Osaka</span><b>3 trains</b></div>
-      <div class="ui-row"><span>Tokyo</span><b>6 trains</b></div>
-      <div class="ui-row"><span>Nagoya</span><b>0 trains</b></div>
+    <div class="sample ui">
+      <div class="ui-bar ui-row"><b>Departures</b><span class="ui-mono">09:00</span></div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Station</th><th scope="col" class="ui-num">Trains</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Kyoto</th><td class="ui-num">0</td></tr>
+          <tr><th scope="row">Nara</th><td class="ui-num">0</td></tr>
+          <tr><th scope="row">Osaka</th><td class="ui-num">3</td></tr>
+          <tr><th scope="row">Tokyo</th><td class="ui-num">6</td></tr>
+          <tr><th scope="row">Nagoya</th><td class="ui-num">0</td></tr>
+        </tbody>
+      </table>
     </div>
   risk: "Nagoya’s failed feed and Kyoto’s unfinished request look just like Nara’s empty schedule."
 
@@ -341,17 +346,16 @@
   avoid: |-
     <div class="sample ui" style="gap:9px;font-variant-numeric:tabular-nums">
       <div class="ui-row"><b>Kyoto entries</b><span class="ui-mono">08:00–09:00</span></div>
-      <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;align-items:baseline">
-        <span class="ui-label">Gate</span><span class="ui-label">Entries</span><span class="ui-label">Lanes</span>
-        <b>A</b><span>0</span><span>1</span>
-        <b>B</b><span>0</span><span>1</span>
-        <b>C</b><span>52</span><span>1</span>
-        <b>D</b><span>30</span><span>3</span>
-      </div>
-      <div class="ui-panel ui-row" style="padding:8px 10px">
-        <div class="ui-stack"><b>Station total</b><span>6 lanes</span></div>
-        <span class="ui-value">82</span>
-      </div>
+      <table class="ui-table">
+        <thead><tr><th scope="col">Gate</th><th scope="col" class="ui-num">Entries</th><th scope="col" class="ui-num">Lanes</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">A</th><td class="ui-num">0</td><td class="ui-num">1</td></tr>
+          <tr><th scope="row">B</th><td class="ui-num">0</td><td class="ui-num">1</td></tr>
+          <tr><th scope="row">C</th><td class="ui-num">52</td><td class="ui-num">1</td></tr>
+          <tr><th scope="row">D</th><td class="ui-num">30</td><td class="ui-num">3</td></tr>
+          <tr class="ui-highlight"><th scope="row"><b>Total</b></th><td class="ui-num"><b>82</b></td><td class="ui-num">6</td></tr>
+        </tbody>
+      </table>
     </div>
   risk: "An exact-looking 82 hides two missing lanes and treats the midpoint of Gate C’s estimate as a count."
 
@@ -426,4 +430,4 @@
       </div>
       <span class="ui-action" style="justify-self:end">Retry all</span>
     </div>
-  risk: "The two visible checks hide a four-slip job, and retrying everything could print two duplicates."
+  risk: "The two visible ticks hide a four-slip job, and retrying everything could print two duplicates."

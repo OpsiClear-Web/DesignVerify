@@ -1,9 +1,10 @@
-// The measured page with the selected elements outlined, and a close-up of the
-// first one. Only the presentation scales; each frame keeps its real viewport.
+// The measured page with the selected elements outlined, and a close-up of one of them. Only the
+// presentation scales; each frame keeps its real viewport. Where there is no room for both, the
+// stylesheet hides the whole page, and Up and Down go from one element to the next.
 // A page opened elsewhere arrives as a picture, with the elements as boxes on it.
 window.AuditPreview = function (figure, title) {
   'use strict';
-  const HEIGHT = 800;
+  const HEIGHT = 800, MOST = 1000;
 
   function element(tag, className, text = '') {
     const node = document.createElement(tag);
@@ -21,36 +22,37 @@ window.AuditPreview = function (figure, title) {
     let frame = null, height = HEIGHT;
 
     function rects(places) {
-      if (!frame) return places.slice(0, 200).map(({box}) => box);
+      if (!frame) return places.map(({box}) => box);
       const doc = frame.contentDocument, range = doc.createRange();
-      return places.slice(0, 200).map(({where}) => {
+      return places.map(({where}) => {
         range.selectNode(AuditFrame.find(doc, where));
         return range.getBoundingClientRect();
       });
-    }
-    function show(node) {
-      marks.replaceChildren();
-      host.replaceChildren(...node ? [node] : []);
     }
     return {
       sheet, rects,
       // A picture has its full length on the stage, so nothing in it scrolls.
       get page() { return frame ? frame.contentDocument.scrollingElement : {scrollHeight: 0, scrollTop: 0, scrollTo() {}}; },
+      // A new frame beside what is shown now, out of sight until `take` puts it in its place.
       mount() {
-        frame = document.createElement('iframe');
-        frame.title = title;
+        const next = element('iframe', 'pending');
+        next.title = title;
+        host.append(next);
+        return next;
+      },
+      // Moving a frame would empty it, so remove everything else.
+      take(next) {
+        frame = next;
         height = HEIGHT;
-        show(frame);
-        return frame;
+        next.className = '';
+        marks.replaceChildren();
+        for (const node of [...host.children]) if (node !== next) node.remove();
       },
       paste(image, tall) {
         frame = null;
         height = tall;
-        show(image);
-      },
-      clear() {
-        frame = null;
-        show();
+        marks.replaceChildren();
+        host.replaceChildren(image);
       },
       resize(width) { if (frame) frame.style.width = `${width}px`; },
       // Scroll the page first, then slide the frame over what it can't scroll to.
@@ -84,27 +86,46 @@ window.AuditPreview = function (figure, title) {
   figure.replaceChildren(whole.sheet, close.sheet, caption);
   // The page's own width, and how far it can be enlarged before a picture of it blurs.
   let full = 1280, sharp = 2;
-  let places = [], narrow = false, ready = false, position = 0;
+  // What is outlined, how many there are, which one the close-up shows if it is alone, and how far down the whole page is.
+  // `held` is where the reader has moved it, if they have.
+  let places = [], count = 0, chosen = 0, narrow = false, ready = false, position = 0, held = null;
   const width = () => narrow ? 320 : full;
   // A phone's page sits in the middle, large enough to read.
   const span = () => width() <= 640 ? 2 * width() : Math.max(1280, width());
+  const alone = () => !close.sheet.hidden && getComputedStyle(whole.sheet).visibility === 'hidden';
+
+  // They keep their focus at either end, so they can't be disabled.
+  function steps(needed, atTop, atEnd) {
+    up.hidden = down.hidden = !needed;
+    up.ariaDisabled = atTop ? 'true' : null;
+    down.ariaDisabled = atEnd ? 'true' : null;
+  }
 
   function moveTo(top) {
     const {y, last} = whole.moveTo(0, top, whole.sheet.clientWidth / span(), width(), places);
     position = y;
-    up.hidden = down.hidden = last < 1;
-    up.disabled = y <= 0;
-    down.disabled = y >= last - 1;
+    if (!alone()) steps(last >= 1, y <= 0, y >= last - 1);
+  }
+
+  function describe(single) {
+    const words = [];
+    if (single && places.length > 1) words.push(`Place ${chosen + 1} of ${count}.`);
+    if (count > places.length) words.push(`Only the first ${places.length} of ${count} are outlined.`);
+    // It is read out when it changes.
+    if (status.textContent !== words.join(' ')) status.textContent = words.join(' ');
+    caption.hidden = !words.length && up.hidden;
   }
 
   function draw() {
     if (!ready || !whole.sheet.clientWidth) return;
     whole.resize(width());
     close.sheet.hidden = narrow || !places.length;
-    const [first] = whole.rects(places);
+    const single = alone(), place = places[single ? chosen : 0], [first] = whole.rects(place ? [place] : []);
     const seen = whole.sheet.clientHeight / whole.sheet.clientWidth * span();
     const top = first ? first.y + whole.page.scrollTop : 0;
-    moveTo(top < seen * .8 ? 0 : top - seen / 3);
+    moveTo(held ?? (top < seen * .8 ? 0 : top - seen / 3));
+    if (single) steps(places.length > 1, !chosen, chosen === places.length - 1);
+    describe(single);
     if (close.sheet.hidden) return;
     const scale = Math.min(sharp, close.sheet.clientWidth / 240);
     const seenX = close.sheet.clientWidth / scale, seenY = close.sheet.clientHeight / scale;
@@ -112,54 +133,67 @@ window.AuditPreview = function (figure, title) {
                  top + Math.min(first.height, seenY - 24) / 2 - seenY / 2, scale, full, places);
   }
 
-  const step = direction => moveTo(position + direction * .85 * whole.sheet.clientHeight * span() / whole.sheet.clientWidth);
+  function step(direction) {
+    if (alone()) {
+      chosen = Math.max(0, Math.min(chosen + direction, places.length - 1));
+      draw();
+    } else {
+      moveTo(position + direction * .85 * whole.sheet.clientHeight * span() / whole.sheet.clientWidth);
+      held = position;
+    }
+  }
   up.addEventListener('click', () => step(-1));
   down.addEventListener('click', () => step(1));
   new ResizeObserver(draw).observe(figure);
 
   return {
     figure,
-    async load(html, options) {
-      ready = false;
-      status.textContent = '';
-      up.hidden = down.hidden = close.sheet.hidden = true;
-      close.clear();
-      const report = await AuditFrame.inspect(whole.mount(), html, options);
-      await AuditFrame.render(close.mount(), html, options);
-      [full, sharp] = [1280, 2];
-      ready = true;
-      return report;
+    // Measure a page and give the report to `read`. The page now shown stays until all of that has worked.
+    async load(html, options, read) {
+      const frames = [whole.mount(), close.mount()];
+      try {
+        const report = await AuditFrame.inspect(frames[0], html, options);
+        await AuditFrame.render(frames[1], html, options);
+        const result = read(report);
+        options.signal.throwIfAborted();
+        whole.take(frames[0]);
+        close.take(frames[1]);
+        [full, sharp, ready] = [1280, 2, true];
+        return result;
+      } catch (error) {
+        for (const frame of frames) frame.remove();
+        throw error;
+      }
     },
     // Show a picture of a page, given the page's size in CSS px. False if there is nothing fit to show.
-    async paste(picture) {
-      if (!picture) return false;
+    async paste(picture, signal) {
       const image = new Image();
       image.alt = title;
-      await new Promise(resolve => {
+      if (picture) await new Promise(resolve => {
         image.onload = image.onerror = resolve;
         image.src = picture.data;
       });
+      signal.throwIfAborted();
       // A small file can unpack into a picture that fills the memory.
       const pixels = image.naturalWidth * image.naturalHeight;
-      if (!pixels || pixels > 5e7) return false;
+      ready = pixels > 0 && pixels <= 5e7;
+      if (!ready) return false;
       const copy = image.cloneNode();
       copy.alt = '';
       whole.paste(image, picture.height);
       close.paste(copy, picture.height);
       full = picture.width;
       sharp = Math.min(2, 2.5 * image.naturalWidth / full);
-      return ready = true;
+      return true;
     },
-    clear() {
-      ready = false;
-      whole.clear();
-      close.clear();
-    },
-    show(selection, small = false) {
-      places = selection;
+    // How the reader has moved the picture. `show` can put it back like that.
+    get moved() { return {chosen, held}; },
+    show(selection, small = false, moved = {}) {
+      places = selection.slice(0, MOST);
+      count = selection.length;
+      chosen = Math.min(moved.chosen || 0, Math.max(0, places.length - 1));
+      held = moved.held ?? null;
       narrow = small;
-      status.textContent = `At ${Math.round(width())} px wide`;
-      if (places.length && !narrow) status.append(element('span', 'both', ', with a close-up'));
       draw();
     }
   };

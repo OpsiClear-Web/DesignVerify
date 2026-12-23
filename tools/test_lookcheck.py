@@ -128,6 +128,13 @@ class LookTests(unittest.TestCase):
         self.assertEqual(self.found(self.look(self.bar(f"background:rgba(255,255,255,{needed});color:#222")),
                                     "color-glass-backdrops"), [])
 
+    def test_a_layer_that_hides_nearly_all_behind_it_is_not_named_glass(self):
+        for opacity, clear in ((.96, False), (.92, False), (.9, True), (.7, True)):
+            with self.subTest(opacity=opacity):
+                row = self.look(self.bar(f"background:rgba(255,255,255,{opacity})"))["by"]["glass"]
+                # It still is see-through, for a design that claims so.
+                self.assertEqual((row["fits"], row["clear"]), ("yes", clear))
+
     def test_ink_between_the_two_results_is_hidden_by_some_background(self):
         # #777 is at least 4.4:1 from both ends of clear glass, yet a mid grey behind hides it.
         status, observed = self.found(self.look(self.bar("backdrop-filter:blur(8px);color:#777;font-size:30px")),
@@ -239,6 +246,78 @@ class LookTests(unittest.TestCase):
         self.assertIn("marks errors or status", row["says"])
         self.assertIn("#dc2626", row["breaks"][0]["observed"])
 
+    def test_a_large_pale_fill_has_a_hue_and_grey_text_has_none(self):
+        body = "<h1>Our clinic</h1><p>We are open from Monday to Friday.</p>"
+        says = lambda html, css="": (row := self.look(html, css=css)["by"]["monochrome"])["fits"] + ": " + row["says"]
+        # Greys and the palest tints of Tailwind, Open Color, Material, Carbon and Radix part at a chroma of about 0.01.
+        for fill, hue in (("#e9f3ff", True), ("#fdf6ec", True), ("#fff0f0", True), ("#f0f9ff", True), ("#f1f5f9", False), ("#d1d5db", False), ("#f3f2f1", False)):
+            with self.subTest(fill=fill):
+                self.assertEqual(says(body, f"body{{background:{fill}}}"), f"yes: The page is {'one hue' if hue else 'grey, black and white'}.")
+        half = '<div style="height:300px;background:%s"></div>'
+        self.assertRegex(says(body + half % "#e9f3ff" + half % "#fff3ee"), "^no: .* falls outside one range of hue")
+        # Two tints that nobody can tell apart are one, and a pale page with one strong colour has that colour.
+        self.assertEqual(says(body + half % "#e6f0ee" + half % "#eceee6"), "yes: The page is one hue.")
+        row = self.look(body + half % "#e9f3ff" + '<button style="background:#ea580c;color:#fff;border:0;padding:12px">Book</button>')["by"]["monochrome"]
+        self.assertRegex(row["says"], "^The page is one hue, apart from faintly tinted fills on 3[0-9]%.$")
+        self.assertEqual((row["fits"], row["clear"]), ("yes", False))
+        # What a palette calls grey stays grey in text, beside any other colour.
+        self.assertEqual(says(body, "p{color:#5b696b}"), "yes: The page is grey, black and white.")
+        self.assertEqual(says(body + '<button style="background:#ea580c;color:#fff;border:0;padding:12px">Book</button>', "p{color:#71717a}"),
+                         "yes: The page is one hue.")
+        # Many small cards add up. A single one is too small to give the page a hue, but it is mentioned.
+        card = '<i style="display:inline-block;width:40px;height:%dpx;margin:4px;background:#e9f3ff"></i>'
+        self.assertEqual(says(body + card % 20 * 40), "yes: The page is one hue.")
+        self.assertRegex(says(body + card % 40), "^yes: The page is grey, black and white, with 0.1[0-9]% in faint tints.$")
+
+    def test_pictures_are_left_out_aloud_and_drawings_are_read(self):
+        says = lambda html, *claims: (row := self.look(html, *claims)["by"]["monochrome"])["fits"] + ": " + row["says"]
+        for picture in "<img src=x.jpg width=500 height=300>", "<img src=x.jpg>", '<div style="height:200px;background:url(x.jpg)"></div>':
+            self.assertEqual(says("<p>Words</p>" + picture), "yes: Apart from its pictures, the page is grey, black and white.")
+        # Two orange mugs, one of them a copy, with a gradient for their glaze.
+        mugs = """<svg width=112 height=84 viewBox="0 0 112 84"><defs><linearGradient id=glaze><stop stop-color="#ca603a"/><stop offset=1 stop-color="#923921"/>
+            </linearGradient><g id=mug><rect width=50 height=60 fill="url(#glaze)"/><path d="M5 55h40v5H5z" fill="%s"/></g></defs><use href="#mug"/><use href="#mug" x=56 /></svg>"""
+        self.assertRegex(says(mugs % "#cb915f"), "^yes: The page is one hue.$")
+        blue = '<h1 style="background:#2563eb;color:#fff">Blue</h1>'
+        self.assertRegex(says(blue + mugs % "#cb915f"), "^no: ")
+        # Nor does a label over its middle hide the whole drawing, or a bar over one side of a ring the ring.
+        label = '<div style="position:relative;width:200px;height:120px"><svg width=200 height=120><rect width=200 height=120 fill="#16a34a"/></svg>' \
+                '<b style="position:absolute;inset:40px;background:#fff">Exit</b></div>'
+        self.assertRegex(says(blue + label), "^no: ")
+        ring = '<p style="margin:20px;height:40px;background:#fff;box-shadow:0 0 0 4px #dc2626">Express</p><p style="position:relative;margin:-20px 0 0;height:40px;background:#fff">Total</p>'
+        self.assertRegex(says(blue + ring), "^no: ")
+        self.assertRegex(says(blue + '<p style="margin:20px;height:40px;outline:3px dashed #dc2626">Seat 4B</p>'), "^no: ")
+        # A copy takes its colour from where it stands, unless the original has one.
+        icon = '<svg hidden><symbol id=dot><path d="M0 0h80v80H0z"%s/></symbol></svg>' + blue + '<svg width=90 height=90 style="fill:%s;color:%s"><use href="#dot"/></svg>'
+        for paint, fill, color, fits in (("", "#dc2626", "#000", "no"), ("", "#2563eb", "#dc2626", "yes"), (' fill="currentColor"', "#000", "#dc2626", "no"), (' fill="#dc2626"', "#000", "#000", "no")):
+            with self.subTest(paint=paint, fill=fill):
+                self.assertEqual(says(icon % (paint, fill, color))[:len(fits)], fits)
+        # Two pale halves are two hues in a drawing as well, and a stroke is as large as it is shown.
+        self.assertRegex(says('<svg width=900 height=400><path d="M0 0h450v400H0z" fill="#f3f4eb"/><path d="M450 0h450v400H450z" fill="#e9f3ff"/></svg>'), "^no: ")
+        for stroke, px in (('d="M1 5H9" stroke-width="1"', 240 * 30), ('d="M1 5H9" stroke-width="1" stroke-dasharray="3 1"', 180 * 30),
+                           ('d="M1 1L9 9" stroke-width="20" vector-effect="non-scaling-stroke"', 339.4 * 20)):
+            with self.subTest(stroke=stroke):
+                numbers = self.look(f'<p>Words</p><svg viewBox="0 0 10 10" width=300 height=300><path {stroke} stroke="#dc2626"/></svg>')["by"]["monochrome"]["numbers"]
+                share = next(row["value"] for row in numbers if row["name"] == "coloured share")
+                self.assertAlmostEqual(share, px / (1280 * 800), delta=.0001)
+        # Nobody has seen what a pattern paints, so it can't meet the claim.
+        report = self.look('<p>Words</p><svg width=200 height=200><rect width=200 height=200 fill="url(#none)"/></svg>', "monochrome")
+        self.assertEqual([(row["status"], row["rule"]) for row in report["findings"]], [("UNKNOWN", "color-one-hue")])
+        self.assertIn("drawing at html > :nth-child(2) > :nth-child(2)", report["findings"][0]["next"])
+
+    def test_the_edges_of_smoothed_text_have_a_hue_of_their_own(self):
+        # Teal and slate lie 27° apart. On white, the edges of teal letters look greener than their middle.
+        page = '<h1 style="font-size:24px;color:%s">Medication round for today</h1>' + '<p style="color:#4e5c70">Lisinopril 20 mg, once daily</p>' * 9
+        for ink, fits in (("#005a78", "no"), ("#1e4f8f", "yes")):
+            with self.subTest(ink=ink):
+                self.assertEqual(self.look(page % ink)["fits"]["monochrome"], fits)
+        finding, = self.look(page % "#005a78", "monochrome")["findings"]
+        self.assertIn("html > :nth-child(2) > :nth-child(1)", [finding["where"], *finding.get("places", [])])
+
+    def test_a_broken_claim_names_every_element(self):
+        block = '<i style="display:block;height:40px;background:%s"></i>'
+        finding, = self.look('<h1 style="background:#2563eb;color:#fff">Blue</h1>' + block % "#16a34a" + block % "#dc2626", "monochrome")["findings"]
+        self.assertEqual(finding["places"], [f"html > :nth-child(2) > :nth-child({n})" for n in (2, 3)])
+
     def test_grey_pages_and_filtered_pages_are_one_hue(self):
         self.assertIn("grey", self.look("<h1>Grey</h1><p style='color:#555'>Words</p>")["by"]["monochrome"]["says"])
         page = '<div style="background:red;height:300px">Words</div>'
@@ -287,6 +366,10 @@ class LookTests(unittest.TestCase):
                 ("most letters over a picture", band % (600, "word") + f'<p style="background:url(x)">{"word " * 9}</p>', UNSURE)):
             with self.subTest(name):
                 self.assertEqual(self.look(html)["fits"]["dark"], fits)
+        # People call a strong red or blue page red or blue.
+        for colour, clear in (("#b3261e", False), ("#1e40af", False), ("#5c1a1a", True), ("#0f172a", True), ("#444", True)):
+            with self.subTest(colour=colour):
+                self.assertEqual(self.look(band % (800, "word " * 30) , css=f"div{{background:{colour}!important}}")["by"]["dark"]["clear"], clear)
         # #757575 is the lightest grey on which white text beats black text.
         page = '<div style="background:%s;color:#fff;height:800px">Words</div>'
         self.assertEqual([self.look(page % grey)["fits"]["dark"] for grey in ("#757575", "#767676")], ["yes", "no"])
@@ -460,6 +543,10 @@ class LookTests(unittest.TestCase):
         self.assertEqual(seen(day), [("glass", "It shows.")])
         self.assertEqual(seen(day, night), [("glass", "It shows."), ("dark", "In its dark scheme, 96% is dark.")])
         self.assertEqual(seen(night, night), [("soft", "It shows."), ("dark", "96% is dark.")])
+        # Scripts can draw the rest of a page, and in any colour.
+        says = self.evaluate(f"pageLooks({json.dumps(dict(looks=day, unscripted=True))})")
+        self.assertEqual(says, [dict(look="glass", says="Without its scripts: It shows.")])
+        self.assertEqual([self.sample(html)["scripts"] for html in ("<p>Words</p><script type='application/ld+json'>{}</script>", "<script>1</script><p>Words</p>")], [0, 1])
 
     def test_a_page_that_was_mostly_not_read_has_no_look(self):
         photo = '<div style="height:%dpx;background:url(sea.jpg)"></div><p>Words</p>'

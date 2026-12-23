@@ -110,7 +110,7 @@
   sample: |-
     <div class="sample ui">
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Kyoto Station</span></div>
-      <div class="ui-row"><b>Walking routes</b><span class="ui-sub">From track 4</span></div>
+      <div class="ui-row"><b>Walking routes</b><span class="ui-sub">From platform 4</span></div>
       <div class="ui-list">
         <div class="ui-stack">
           <span class="ui-label">Wide view</span>
@@ -156,7 +156,7 @@
 
 - id: density
   title: "Give the timetable room to breathe"
-  lead: "You’ll reach Kyoto Station at 08:25. Which train gets you to Nara soonest, and which track does it leave from?"
+  lead: "You’ll reach Kyoto Station at 08:25. Which train gets you to Nara soonest, and which platform does it leave from?"
   sample: |-
     <div class="sample ui">
       <div class="ui-row">
@@ -165,7 +165,7 @@
       </div>
       <div class="ui-panel ui-stack overview"><b class="ui-title">Kyoto → Nara</b><span>Direct trains · Local time</span></div>
       <table class="ui-table" aria-label="Direct trains from Kyoto to Nara">
-        <thead><tr><th class="ui-num" scope="col">Leaves</th><th scope="col">Train</th><th class="ui-num" scope="col">Arrives</th><th class="ui-num" scope="col">Track</th></tr></thead>
+        <thead><tr><th class="ui-num" scope="col">Leaves</th><th scope="col">Train</th><th class="ui-num" scope="col">Arrives</th><th class="ui-num" scope="col">Platform</th></tr></thead>
         <tbody>
           <tr><th class="ui-num" scope="row">08:07</th><td>Local</td><td class="ui-num">09:19</td><td class="ui-num">9</td></tr>
           <tr><th class="ui-num" scope="row">08:18</th><td>Rapid</td><td class="ui-num">09:03</td><td class="ui-num">8</td></tr>
@@ -177,12 +177,12 @@
       </table>
       <span class="ui-action">Later departures</span>
     </div>
-  why: "A short route heading leaves room to follow the 08:48 across to its arrival and track."
-  risk: "The tall heading leaves the rows crowded together, making it easier to pick up a neighboring track number."
+  why: "A short route heading leaves room to follow the 08:48 across to its arrival and platform."
+  risk: "The tall heading leaves the rows crowded together, making it easier to pick up a neighbouring platform number."
   check: "Ask for all three values in one pass; count answers that mix the 08:48 Rapid with the Local above or below it."
 
 - id: comparison
-  title: "Test alignment without favoring a fare layout"
+  title: "Test alignment without favouring a fare layout"
   lead: "How quickly can a rider find the express fee? Compare A and B within each screen and look for anything else that changes."
   sample: |-
     <div class="sample ui">

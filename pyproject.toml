@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "designverify"
-version = "1.1.0"
+version = "1.2.0"
 description = "Zero-trust audits for interface design: measure a page, track evidence for every rule, and see what is still unverified."
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -22,8 +22,8 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 designverify = [
-    "index.html", "audit.html", "*.css", "views/*.html",
-    "fonts/*.woff2", "fonts/*-OFL.txt",
+    "index.html", "audit.html", "icon.svg", "*.css", "views/*.html",
+    "fonts/*.woff2", "fonts/roboto.js", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
     "graph/*.yaml", "profiles/default.yaml", "DesignVerify.lean",
     "tools/*.py", "tools/*.js", "tools/verification/*.py",

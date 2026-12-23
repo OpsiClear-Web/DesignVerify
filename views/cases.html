@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cases · DesignVerify</title>
+<link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="../samples.css">
 <link rel="stylesheet" href="../directories.css">
+<script async src="../fonts/roboto.js"></script>
 </head>
 <body class="site">
 <a class="site-skip" href="#main">Skip to content</a>
@@ -38,21 +40,21 @@
 </defs></svg>
 <header class="intro">
 <h1>Cases</h1>
-<p class="site-lead">Follow a failure in one product, then practise the recovery.</p>
+<p class="site-lead">Follow one of five failures, then practise the recovery.</p>
 </header>
 <section class="case" id="case-ehr" data-domain="ehr" tabindex="-1" aria-labelledby="title-case-ehr">
 <div class="band">
-<header><p class="product site-kicker">Medical EHR</p><h2 id="title-case-ehr">Two patients share one name.</h2></header>
+<header><p class="product site-kicker">Medical EHR (electronic health record)</p><h2 id="title-case-ehr">Find the right chart</h2></header>
 <figure class="site-panel" id="ehr-journey" tabindex="-1">
 <div class="sample ui">
-  <div class="ui-stack"><b>Request · Mira Bell</b><span>Born 12&nbsp;Feb&nbsp;1988</span><span>Demo MRN D-1042</span></div>
-  <div class="ui-panel ui-stack"><b>Open chart · Mira Bell</b><span>Born 3&nbsp;Nov&nbsp;1970</span><span>Demo MRN D-2071</span></div>
-  <div class="ui-stack"><b class="ui-bad">Wrong chart · Nothing saved</b><span>The date of birth and medical record number (MRN) don’t match.</span></div>
+  <div class="ui-stack"><b>Request · Mira Bell</b><span>Born 12&nbsp;Feb&nbsp;1988</span><span>Medical record number (MRN) <span style="white-space:nowrap">D-1042</span></span></div>
+  <div class="ui-panel ui-stack"><b>Open chart · Mira Bell</b><span>Born 3&nbsp;Nov&nbsp;1970</span><span>MRN D-2071</span></div>
+  <div class="ui-stack"><b class="ui-bad">Wrong chart · Nothing saved</b><span>The date of birth and MRN don’t match.</span></div>
   <span class="ui-action">Choose another chart</span>
 </div>
-<figcaption><strong>The open chart belongs to a different Mira Bell.</strong> <a href="examples.html#ehr-journey" aria-label="Follow all 3 steps: Find the right chart">Follow all 3 steps</a></figcaption>
+<figcaption><strong>The open chart belongs to a different Mira Bell.</strong> <a href="examples.html#ehr-journey">All 3 steps: Find the right chart</a></figcaption>
 </figure>
-<div class="next"><p class="site-lead">You’re recording a call to Mira Bell. Check more than the name before you save the note.</p><a class="site-action" href="../examples/ehr.html" aria-label="Practise the recovery: Find the right chart">Practise the recovery</a></div>
+<div class="next"><p class="site-lead">Two patients share one name. You’re recording a call to one of them, so check more than the name before you save the note.</p><a class="site-action" href="../examples/ehr.html">Practise: Find the right chart</a></div>
 </div>
 <h3>More from Medical EHR</h3>
 <ul class="more site-rows">
@@ -61,12 +63,12 @@
 <li id="ehr-journey-accessibility" tabindex="-1"><a href="examples.html#ehr-journey-accessibility">Move the map ahead of the checklist without dragging</a> <span class="row-meta site-note">Accessible alternatives</span></li>
 <li id="ehr-journey-change" tabindex="-1"><a href="examples.html#ehr-journey-change">Cancel a move without cancelling the appointment</a> <span class="row-meta site-note">Change and undo</span></li>
 <li id="ehr-journey-handoff" tabindex="-1"><a href="examples.html#ehr-journey-handoff">Recover a missing page without a second request</a> <span class="row-meta site-note">Handoff</span></li>
-<li><a href="examples.html#ehr-screen-economy">Compare 8 Medical EHR screens</a> <span class="row-meta site-note">The same facts, laid out well and badly</span></li>
+<li><a href="examples.html#ehr-screen-economy">Browse 8 Medical EHR screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
 </ul>
 </section>
 <section class="case" id="case-rail" data-domain="rail" tabindex="-1" aria-labelledby="title-case-rail">
 <div class="band">
-<header><p class="product site-kicker">Rail</p><h2 id="title-case-rail">The signal drops mid-⁠booking.</h2></header>
+<header><p class="product site-kicker">Rail</p><h2 id="title-case-rail">Keep two seats together</h2></header>
 <figure class="site-panel" id="journey" tabindex="-1">
 <div class="sample ui">
   <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
@@ -77,9 +79,9 @@
   </div>
   <div class="ui-stack"><b>Pass PIN not saved</b><span>When you’re back online, re-enter your PIN to check both seats.</span></div>
 </div>
-<figcaption><strong>Nothing was sent, so neither seat is held.</strong> <a href="examples.html#journey" aria-label="Follow all 3 steps: Keep two seats together">Follow all 3 steps</a></figcaption>
+<figcaption><strong>Nothing was sent, so neither seat is held.</strong> <a href="examples.html#journey">All 3 steps: Keep two seats together</a></figcaption>
 </figure>
-<div class="next"><p class="site-lead">You want seats 8A and 8B together. Keep the pair, check it again, then pay once.</p><a class="site-action" href="../examples/rail.html" aria-label="Practise the recovery: Keep two seats together">Practise the recovery</a></div>
+<div class="next"><p class="site-lead">The signal drops while you book seats 8A and 8B. Keep the pair, check it again, then pay once.</p><a class="site-action" href="../examples/rail.html">Practise: Keep two seats together</a></div>
 </div>
 <h3>More from Rail</h3>
 <ul class="more site-rows">
@@ -88,12 +90,12 @@
 <li id="journey-responsive" tabindex="-1"><a href="examples.html#journey-responsive">Turn the phone without losing a lunch order</a> <span class="row-meta site-note">Responsive adaptation</span></li>
 <li id="journey-change" tabindex="-1"><a href="examples.html#journey-change">Undo a gate change without losing a new meeting time</a> <span class="row-meta site-note">Change and undo</span></li>
 <li id="journey-handoff" tabindex="-1"><a href="examples.html#journey-handoff">Share a pickup plan, not a ticket</a> <span class="row-meta site-note">Handoff</span></li>
-<li><a href="examples.html#screen-economy">Compare 8 Rail screens</a> <span class="row-meta site-note">The same facts, laid out well and badly</span></li>
+<li><a href="examples.html#screen-economy">Browse 8 Rail screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
 </ul>
 </section>
 <section class="case" id="case-shop" data-domain="shop" tabindex="-1" aria-labelledby="title-case-shop">
 <div class="band">
-<header><p class="product site-kicker">Online shop</p><h2 id="title-case-shop">The payment reply never arrives.</h2></header>
+<header><p class="product site-kicker">Online shop</p><h2 id="title-case-shop">Pay once for two mugs</h2></header>
 <figure class="site-panel" id="shop-journey" tabindex="-1">
 <div class="sample ui">
   <div class="ui-line"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b>2 Dune mugs</b><span>East Market</span><span>20 Oak Street</span></div></div>
@@ -104,9 +106,9 @@
   </div>
   <div class="ui-box ui-stack"><b class="ui-bad">Now · No reply</b><span>The $48 charge may have gone through.</span><span class="ui-action">Retry same payment</span></div>
 </div>
-<figcaption><strong>Nobody can say yet whether the $48 was charged.</strong> <a href="examples.html#shop-journey" aria-label="Follow all 3 steps: Pay once for two mugs">Follow all 3 steps</a></figcaption>
+<figcaption><strong>Nobody can say yet whether the $48 was charged.</strong> <a href="examples.html#shop-journey">All 3 steps: Pay once for two mugs</a></figcaption>
 </figure>
-<div class="next"><p class="site-lead">Two mugs cost $48. Find out whether you paid without paying twice.</p><a class="site-action" href="../examples/shop.html" aria-label="Practise the recovery: Pay once for two mugs">Practise the recovery</a></div>
+<div class="next"><p class="site-lead">You pay $48, but no reply arrives. Find out whether it went through without paying twice.</p><a class="site-action" href="../examples/shop.html">Practise: Pay once for two mugs</a></div>
 </div>
 <h3>More from Online shop</h3>
 <ul class="more site-rows">
@@ -115,12 +117,12 @@
 <li id="shop-journey-storytelling" tabindex="-1"><a href="examples.html#shop-journey-storytelling">Will the books stay in this tote?</a> <span class="row-meta site-note">Visual storytelling</span></li>
 <li id="shop-journey-change" tabindex="-1"><a href="examples.html#shop-journey-change">Put the lamp back without losing a mug</a> <span class="row-meta site-note">Change and undo</span></li>
 <li id="shop-journey-handoff" tabindex="-1"><a href="examples.html#shop-journey-handoff">Hand over a return, not the whole order</a> <span class="row-meta site-note">Handoff</span></li>
-<li><a href="examples.html#shop-screen-economy">Compare 8 Online shop screens</a> <span class="row-meta site-note">The same facts, laid out well and badly</span></li>
+<li><a href="examples.html#shop-screen-economy">Browse 8 Online shop screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
 </ul>
 </section>
 <section class="case" id="case-studio" data-domain="studio" tabindex="-1" aria-labelledby="title-case-studio">
 <div class="band">
-<header><p class="product site-kicker">Audio studio</p><h2 id="title-case-studio">One of two exports fails.</h2></header>
+<header><p class="product site-kicker">Audio studio</p><h2 id="title-case-studio">Finish both Nightfall exports</h2></header>
 <figure class="site-panel" id="studio-journey" tabindex="-1">
 <div class="sample ui">
   <div class="ui-bar">Nightfall · Mix 12</div>
@@ -133,9 +135,9 @@
     <span>Resumes Full mix.wav only.</span>
   </div>
 </div>
-<figcaption><strong>The full mix was never written. The dry vocal is safe.</strong> <a href="examples.html#studio-journey" aria-label="Follow all 3 steps: Finish both Nightfall exports">Follow all 3 steps</a></figcaption>
+<figcaption><strong>The full mix was never written. The dry vocal is safe. “Hall send” is the level going to the reverb.</strong> <a href="examples.html#studio-journey">All 3 steps: Finish both Nightfall exports</a></figcaption>
 </figure>
-<div class="next"><p class="site-lead">The full mix stops when its reverb won’t load. Finish it without redoing the dry vocal.</p><a class="site-action" href="../examples/studio.html" aria-label="Practise the recovery: Finish both Nightfall exports">Practise the recovery</a></div>
+<div class="next"><p class="site-lead">One of two exports fails: the full mix stops when its reverb won’t load. Finish it without redoing the dry vocal.</p><a class="site-action" href="../examples/studio.html">Practise: Finish both Nightfall exports</a></div>
 </div>
 <h3>More from Audio studio</h3>
 <ul class="more site-rows">
@@ -144,7 +146,7 @@
 <li id="studio-journey-accessibility" tabindex="-1"><a href="examples.html#studio-journey-accessibility">Send talkback only to the booth</a> <span class="row-meta site-note">Accessible alternatives</span></li>
 <li id="studio-journey-change" tabindex="-1"><a href="examples.html#studio-journey-change">Bring back the first guitar note</a> <span class="row-meta site-note">Change and undo</span></li>
 <li id="studio-journey-handoff" tabindex="-1"><a href="examples.html#studio-journey-handoff">Send just eight seconds to a singer</a> <span class="row-meta site-note">Handoff</span></li>
-<li><a href="examples.html#studio-screen-economy">Compare 8 Audio studio screens</a> <span class="row-meta site-note">The same facts, laid out well and badly</span></li>
+<li><a href="examples.html#studio-screen-economy">Browse 8 Audio studio screens</a> <span class="row-meta site-note">One at a time, starting with Visual economy</span></li>
 </ul>
 </section>
 <section class="case" id="case-mapping" tabindex="-1" aria-labelledby="title-case-mapping">
@@ -153,7 +155,7 @@
 <figure class="site-panel">
 <svg class="field-map" viewBox="0 0 300 216" role="img" aria-labelledby="diagram" aria-describedby="details">
         <title id="diagram">Counterexample: two ambiguous connections between Orders and Ledger</title>
-        <desc id="details">A. Orders lists ID, Money, Money. Ledger lists Reference, Money, Money. B. Lines join ID to Reference and the first pair of Money fields, with no arrows. C. Tiny dots are the only drag targets. D. Only the colours of the two linked Money rows distinguish selection from focus.</desc>
+        <desc id="details">A. Orders lists ID, Money, Money. Ledger lists Reference, Money, Money. B. Lines join ID to Reference and the first pair of Money fields, with no arrows. C. Tiny dots are the only places to drag from. D. Only the colours of the two linked Money rows distinguish selection from focus.</desc>
         <defs>
           <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".7" fill="var(--border)" opacity=".45"/></pattern>
         </defs>
@@ -167,23 +169,52 @@
         <path d="M17 117H103 M197 117H283" stroke="var(--selected)" stroke-width="18"/>
         <g font-weight="700" font-size="12"><text x="28" y="72">Orders</text><text x="208" y="72">Ledger</text></g>
         <text x="28" y="103">ID</text><text x="208" y="103">Reference</text>
-        <g fill="#8DDCB4"><text x="28" y="121">Money</text><circle cx="104" cy="117" r="3"/></g>
-        <g fill="#8CCBFF"><text x="208" y="121">Money</text><circle cx="196" cy="117" r="3"/></g>
+        <g fill="var(--from)"><text x="28" y="121">Money</text><circle cx="104" cy="117" r="3"/></g>
+        <g fill="var(--to)"><text x="208" y="121">Money</text><circle cx="196" cy="117" r="3"/></g>
         <text x="28" y="139">Money</text><text x="208" y="139">Money</text>
         <circle cx="104" cy="99" r="3"/><circle cx="196" cy="99" r="3"/>
         <circle cx="104" cy="135" r="3"/><circle cx="196" cy="135" r="3"/>
         <g fill="var(--note)" font-size="12" font-weight="600">
-          <text x="16" y="26">A · Same name</text><text x="180" y="26">B · No arrows</text>
-          <text x="16" y="198">C · Drag only</text><text x="180" y="198">D · Colour only</text>
-          <path d="M21 33H8V126H23 M185 33V43H150V95 M21 181V170H104V141 M185 181V170H172V141L191 122" fill="none" stroke="currentColor" style="color:var(--note)" stroke-dasharray="3 2"/>
+          <text x="8" y="26">A · Same name</text><text x="154" y="26">B · No arrows</text>
+          <text x="8" y="198">C · Drag only</text><text x="154" y="198">D · Colour only</text>
+          <path d="M21 33H8V126H23 M159 33V43H150V95 M21 181V170H104V141 M159 181V170H172V141L191 122" fill="none" stroke="currentColor" style="color:var(--note)" stroke-dasharray="3 2"/>
           <path d="M28 126L22 123V129Z M150 99L147 93H153Z M104 140L101 146H107Z M193 120L187 122L191 126Z"/>
         </g>
       </svg>
 <figcaption><strong>Four faults, marked A to D.</strong> <a href="../examples/counterexample.html">See each fault and its fix</a></figcaption>
 </figure>
-<div class="next"><p class="site-lead">Nothing on the lines says. Connect the fields yourself in the corrected version.</p><a class="site-action" href="../examples/trial-x.html#practice">Try the corrected version</a></div>
+<div class="next"><p class="site-lead">Nothing on the lines says. Connect the fields yourself in the corrected version.</p><a class="site-action" href="../examples/trial-x.html#practice">Practise: Connect the right amount</a></div>
 </div>
 </section>
 </main>
+<script src="../examples/demos.js" defer></script>
+<script>
+// A reload, or Back without the browser's page cache, starts afresh. This entry in the history remembers
+// what was open and what was pressed last. The browser restores the scroll position.
+const lists = [...document.querySelectorAll('details')];
+const stops = [...document.querySelectorAll('a, summary')];
+function keep(at = history.state?.at) {
+  history.replaceState({ open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
+}
+function resume() {
+  if (!history.state) return;
+  const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
+  place?.focus({ preventScroll: true });
+}
+if (history.state) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
+resume();
+addEventListener('popstate', resume);
+addEventListener('hashchange', () => keep());
+document.addEventListener('toggle', () => keep(), true);
+document.addEventListener('click', event => {
+  const stop = event.target.closest('a, summary');
+  if (stop) return keep(stops.indexOf(stop));
+  // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
+  // The link beside it does the same for a keyboard or a screen reader.
+  const drawing = event.target.closest('.case :is(.sample, .field-map)');
+  if (drawing && getSelection().isCollapsed)
+    drawing.closest('.case').querySelector('.site-action').dispatchEvent(new MouseEvent('click', event));
+});
+</script>
 </body>
 </html>

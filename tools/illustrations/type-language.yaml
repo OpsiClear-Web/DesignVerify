@@ -101,22 +101,22 @@
   risk: "The same nominal size gives the code only 6.4 px of lowercase height beside 8 px of prose."
 
 - id: type-title-priority
-  title: "Shorten the weekday before the destination"
+  title: "Shorten the trip details before the destination"
   lead: "Two saved trips leave Kyoto on the same Saturday."
   do: |-
     <div class="sample ui">
       <span class="ui-label">Saved trips</span>
-      <p class="ui-box ui-focus ui-line" style="flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nara</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 April · Saturday</span></p>
-      <p class="ui-line" style="padding-inline:var(--md);flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nagoya</b><span class="ui-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 April · Saturday</span></p>
-      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → Nara · 4 April · Saturday</b></div>
+      <p class="ui-box ui-focus ui-line" style="max-width:18rem;flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nara</b><span class="ui-sub" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 April · Saturday night</span></p>
+      <p class="ui-line" style="max-width:18rem;padding-inline:var(--md);flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none;max-width:100%">Kyoto → Nagoya</b><span class="ui-sub" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">4 April · Saturday night</span></p>
+      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → Nara · 4 April · Saturday night</b></div>
     </div>
-  why: "Only the weekday shortens when space runs out, never the destination or the day number. The preview shows the highlighted trip in full."
+  why: "Only the words after the date shorten in this narrow list, never the destination or the day number. The preview shows the highlighted trip in full."
   avoid: |-
     <div class="sample ui">
       <span class="ui-label">Saved trips</span>
-      <p class="ui-box ui-focus"><b>Kyoto → N…</b> · Sat 4 Apr</p>
-      <p style="padding:0 10px"><b>Kyoto → N…</b> · Sat 4 Apr</p>
-      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → N… · Sat 4 Apr</b></div>
+      <p class="ui-box ui-focus ui-line" style="max-width:18rem;flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none">Kyoto → N…</b><span class="ui-sub" style="white-space:nowrap">4 April · Saturday night</span></p>
+      <p class="ui-line" style="max-width:18rem;padding-inline:var(--md);flex-wrap:nowrap;align-items:baseline"><b class="ui-title" style="flex:none">Kyoto → N…</b><span class="ui-sub" style="white-space:nowrap">4 April · Saturday night</span></p>
+      <div class="ui-panel ui-stack"><span class="ui-label">On focus, hover or tap</span><b>Kyoto → N… · 4 April · Saturday night</b></div>
     </div>
   risk: "The trips look identical, and opening the preview still cannot tell Nara from Nagoya."
 
@@ -287,9 +287,9 @@
   avoid: |-
     <div class="sample ui" lang="en">
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke-width="2" stroke-linecap="round"/></svg><span>Reader language</span></div>
-      <div class="ui-row"><b>Train to Nara</b><span class="ui-key">en</span></div>
-      <div class="ui-row"><span lang="fr">Départ voie 4.</span><span class="ui-key">fr</span></div>
-      <div class="ui-panel ui-stack"><span class="ui-label">Live update</span><div class="ui-row"><b lang="fr">Départ voie 6.</b><span class="ui-key">en</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Page default</span><div class="ui-row"><b>Train to Nara</b><span class="ui-mono">en</span></div></div>
+      <div class="ui-stack"><span class="ui-label">Previous notice</span><div class="ui-row"><span lang="fr">Départ voie 4.</span><span class="ui-mono">fr</span></div></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Live update</span><div class="ui-row"><b lang="fr">Départ voie 6.</b><b class="ui-mono ui-bad">en</b></div></div>
     </div>
   risk: "The inspector shows an English code for the replacement notice even though the words are still French."
 

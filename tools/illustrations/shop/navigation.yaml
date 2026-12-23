@@ -143,26 +143,26 @@
           <thead><tr><th scope="col">Item</th><th scope="col" class="ui-num">Standard</th><th scope="col" class="ui-num">Express</th></tr></thead>
           <tbody>
             <tr><th scope="row">Mug</th><td class="ui-num">$4</td><td class="ui-num">$8</td></tr>
-            <tr><th scope="row">Lamp</th><td class="ui-num">$9</td><td class="ui-num ui-highlight"><b>$15</b></td></tr>
+            <tr><th scope="row">Lamp</th><td class="ui-num">$6</td><td class="ui-num ui-highlight"><b>$12</b></td></tr>
           </tbody>
         </table>
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Screen reader · excerpt</span>
         <span>Checkout, region</span><span>Delivery fees, heading 2</span>
-        <span>Lamp, Standard, $9</span><b>Lamp, Express, $15</b>
+        <span>Lamp, Standard, $6</span><b>Lamp, Express, $12</b>
       </div>
     </div>
-  why: "The shopper hears the product and speed with each fee, so it’s clear which lamp delivery costs $15 and which costs $9."
+  why: "The shopper hears the product and speed with each fee, so it’s clear which lamp delivery costs $12 and which costs $6."
   avoid: |-
     <div class="sample ui">
       <div class="ui-stack">
         <span class="ui-label">Checkout</span><b class="ui-title">Delivery fees</b>
-        <div style="display:grid;grid-template-columns:auto 1fr 1fr;text-align:right;align-items:center;gap:5px;font-size:.875rem"><span></span><b>Standard</b><b>Express</b><b style="text-align:left">Mug</b><span>$4</span><span>$8</span><b style="text-align:left">Lamp</b><span>$9</span><span><b class="ui-tag">$15</b></span></div>
+        <div style="display:grid;grid-template-columns:auto 1fr 1fr;text-align:right;align-items:center;gap:5px;font-size:.875rem"><span></span><b>Standard</b><b>Express</b><b style="text-align:left">Mug</b><span>$4</span><span>$8</span><b style="text-align:left">Lamp</b><span>$6</span><span><b class="ui-tag">$12</b></span></div>
       </div>
-      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>Standard, Express</span><span>Mug, Lamp</span><b>$4, $9, $8, $15</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Screen reader</span><span>Standard, Express</span><span>Mug, Lamp</span><b>$4, $6, $8, $12</b></div>
     </div>
-  risk: "Reading the labels first and prices by column leaves the shopper guessing which service costs $9."
+  risk: "Reading the labels first and prices by column leaves the shopper guessing which service costs $6."
 
 - id: state-bypass-blocks
   title: "Skip the aisles and track a parcel"
@@ -244,7 +244,7 @@
           </div>
         </div>
         <div class="ui-row ui-sub"><span>$20</span><span>$100</span></div>
-        <span class="ui-action">Add $45 to Bag</span>
+        <span class="ui-action">Add $45 to bag</span>
       </div>
     </div>
   why: "One right arrow changes the value by $5, with no need to hold a key or drag a handle."
@@ -311,14 +311,14 @@
         <div class="ui-row">Dune mug <span class="ui-secondary ui-bad ui-focus">Remove</span></div>
         <div class="ui-row">Arc lamp <span class="ui-secondary ui-bad">Remove</span></div>
       </div>
-      <div class="ui-box ui-stack"><span class="ui-sub">After removing Dune mug</span><div class="ui-row">Arc lamp <span class="ui-secondary ui-bad ui-focus">Remove</span></div></div>
+      <div class="ui-box ui-stack" style="gap:8px"><span class="ui-sub">After removing Dune mug</span><div class="ui-row ui-focus">Arc lamp <span class="ui-secondary ui-bad">Remove</span></div></div>
       <div class="ui-panel ui-stack" style="gap:8px">
         <span class="ui-sub">After removing Arc lamp</span>
-        <b>No favourites left</b><span class="ui-action ui-focus">Browse lighting</span>
-        <div class="ui-line"><span class="ui-key">Tab</span> → All departments</div>
+        <b class="ui-focus" style="justify-self:start">No favourites left</b><span class="ui-action">Browse lighting</span>
+        <div class="ui-line"><span class="ui-key">Tab</span> → Browse lighting</div>
       </div>
     </div>
-  why: "Focus follows the remaining lamp, then lands on a useful way out of the empty list."
+  why: "Focus moves to the lamp’s row, then to the empty-list message. Neither is a button, so a second Enter removes nothing. Tab carries on from there."
   avoid: |-
     <div class="sample ui">
       <div class="ui-stack"><b>Favourites · 2</b><div class="ui-row">Dune mug <span class="ui-tag ui-focus">Remove</span></div><div class="ui-row">Arc lamp <span class="ui-tag">Remove</span></div></div>

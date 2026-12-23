@@ -94,15 +94,15 @@
       do: |-
         <div class="sample ui">
           <b class="ui-title">Visits · 18 June</b>
-          <div class="ui-stack"><span class="ui-label">10:02</span><div class="ui-panel ui-stack"><b>Mira Bell’s 14:30 visit cancelled</b><div class="ui-line"><span class="ui-secondary">Undo</span><span class="ui-secondary">Dismiss</span></div></div></div>
-          <div class="ui-stack"><span class="ui-label">10:04 · After the call</span><div class="ui-panel ui-stack"><b>Mira Bell’s 14:30 visit cancelled</b><div class="ui-line"><span class="ui-secondary">Undo</span><span class="ui-secondary">Dismiss</span></div></div></div>
-          <div class="ui-box ui-stack"><span>After Undo</span><b>14:30 · Mira Bell · Booked</b></div>
+          <div class="ui-stack"><span class="ui-label">10:02</span><div class="ui-panel ui-stack"><b>Omar Hale’s 14:30 visit cancelled</b><span>D-2754</span><div class="ui-line"><span class="ui-secondary">Undo</span><span class="ui-secondary">Dismiss</span></div></div></div>
+          <div class="ui-stack"><span class="ui-label">10:04 · After the call</span><div class="ui-panel ui-stack"><b>Omar Hale’s 14:30 visit cancelled</b><span>D-2754</span><div class="ui-line"><span class="ui-secondary">Undo</span><span class="ui-secondary">Dismiss</span></div></div></div>
+          <div class="ui-box ui-stack"><span>After Undo</span><b>14:30 · Omar Hale · D-2754 · Booked</b></div>
         </div>
       why: "The message is still there after the call, so the clerk can put the visit back."
       avoid: |-
         <div class="sample ui">
           <b class="ui-title">Visits · 18 June</b>
-          <div class="ui-stack"><span class="ui-label">10:02</span><div class="ui-panel ui-stack"><b>Mira Bell’s 14:30 visit cancelled</b><div class="ui-line"><span class="ui-secondary">Undo</span></div></div></div>
+          <div class="ui-stack"><span class="ui-label">10:02</span><div class="ui-panel ui-stack"><b>Omar Hale’s 14:30 visit cancelled</b><span>D-2754</span><div class="ui-line"><span class="ui-secondary">Undo</span></div></div></div>
           <div class="ui-stack"><span class="ui-label">10:04 · After the call</span><div class="ui-box ui-stack"><b class="ui-bad">14:30 · Open</b><span>No message and no Undo</span></div></div>
         </div>
       risk: "The message went after five seconds. It was the only place to undo the change or see whose visit had gone."
@@ -132,7 +132,7 @@
   lead: "A caller needs a Spanish interpreter at an existing visit. Reception should be able to arrange support without rescheduling."
   do: |-
     <div class="sample ui">
-      <div class="ui-stack"><b>Visit A-53 · Booked</b><span>18 June · 09:00</span></div>
+      <div class="ui-stack"><b>Luz Vega · D-6934</b><span>Visit A-53 · Booked · 18 June, 09:00</span></div>
       <div class="ui-panel ui-stack">
         <b>Visit support</b>
         <span class="ui-secondary">Request interpreter</span>
@@ -144,7 +144,7 @@
   why: "The route follows the call: find the booked visit, ask for an interpreter and check the language against the same visit."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-stack"><b>Visit A-53 · Booked</b><span>18 June · 09:00</span></div>
+      <div class="ui-stack"><b>Luz Vega · D-6934</b><span>Visit A-53 · Booked · 18 June, 09:00</span></div>
       <div class="ui-panel ui-stack">
         <b>Related records</b>
         <span class="ui-secondary">Resource directory</span>
@@ -212,7 +212,7 @@
       lead: "A doctor types “hydr” to order hydralazine for Jo Lake’s high blood pressure. Two medicines come up."
       do: |-
         <div class="sample ui">
-          <b class="ui-title">New order · Jo Lake</b>
+          <div class="ui-stack"><b class="ui-title">New order · Jo Lake</b><span class="ui-sub">D-4417 · Born 8 May 1951</span></div>
           <div class="ui-stack"><b>Medicine</b><span class="ui-field ui-focus">hydr<span style="border-left:2px solid currentColor"></span></span></div>
           <div class="ui-box ui-list">
             <div class="ui-row"><div class="ui-stack"><b>Hydralazine 25 mg</b><span>For high blood pressure</span></div><span class="ui-secondary">Choose</span></div>
@@ -223,7 +223,7 @@
       why: "The use beside each name tells the two apart, in the list and again in the order."
       avoid: |-
         <div class="sample ui">
-          <b class="ui-title">New order · Jo Lake</b>
+          <div class="ui-stack"><b class="ui-title">New order · Jo Lake</b><span class="ui-sub">D-4417 · Born 8 May 1951</span></div>
           <div class="ui-stack"><b>Medicine</b><span class="ui-field ui-focus">hydr<span style="border-left:2px solid currentColor"></span></span></div>
           <div class="ui-box ui-list">
             <div class="ui-row"><div class="ui-stack"><b>Hydralazine 25 mg</b></div><span class="ui-secondary">Choose</span></div>

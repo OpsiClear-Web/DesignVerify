@@ -48,7 +48,7 @@
   evidence: [nng-minimalism, nureg-0700-relevance, smith-mosier-display]
   claim: space-minimal-account
   watch: [state-forms, color-contrast, type-stem-floor, state-more-content, space-compare-in-view, shape-icons, space-responsive-priority]
-  beware: "Empty space doesn’t prove it. In our sample, content filled 94% of a typical page called minimal and 53% of an ordinary one."
+  beware: "Empty space doesn’t prove it. A page called minimal can fill more of the screen than an ordinary one."
 
 - id: flat
   name: Flat

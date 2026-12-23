@@ -37,27 +37,27 @@
     <div class="sample ui">
       <div class="ui-row"><strong>Arc lamp</strong><span>$68</span></div>
       <b style="margin-block:var(--sm) calc(-1 * var(--sm))">Delivery · Choose one</b>
-      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="Delivery to Home costs $5 by Ground and $12 by Express. Each fee sits on its own arrow." fill="var(--ink)" font-size="15" text-anchor="middle">
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="Delivery to Home costs $6 by Ground and $12 by Express. Each fee sits on its own arrow." fill="var(--ink)" font-size="15" text-anchor="middle">
         <g fill="#faede6"><rect y="10" width="76" height="34" rx="7"/><rect y="74" width="76" height="34" rx="7"/><rect x="158" y="10" width="60" height="98" rx="7"/></g>
         <text x="38" y="32">Ground</text><text x="38" y="96">Express</text><text x="188" y="64">Home</text>
         <path d="M76 27H150M76 91H150" stroke="var(--blue)" stroke-width="3"/><path fill="var(--blue)" d="M158 27l-10 -5v10ZM158 91l-10 -5v10Z"/>
         <rect x="92" y="14" width="42" height="26" rx="5"/><rect x="92" y="78" width="42" height="26" rx="5"/>
-        <g fill="white"><text x="113" y="32">$5</text><text x="113" y="96">$12</text></g>
+        <g fill="white"><text x="113" y="32">$6</text><text x="113" y="96">$12</text></g>
       </svg>
     </div>
   why: "Follow Express to Home and the $12 fee is right on the line."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><strong>Arc lamp</strong><span>$68</span></div>
-      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="Ground and Express both lead to Home. The $5 and $12 tags sit side by side midway between the two arrows." fill="var(--ink)" font-size="15" text-anchor="middle">
+      <svg class="ui-plot" viewBox="0 0 218 118" role="img" aria-label="Ground and Express both lead to Home. The $6 and $12 tags sit side by side midway between the two arrows." fill="var(--ink)" font-size="15" text-anchor="middle">
         <g fill="#faede6"><rect y="10" width="76" height="34" rx="7"/><rect y="74" width="76" height="34" rx="7"/><rect x="158" y="10" width="60" height="98" rx="7"/></g>
         <text x="38" y="32">Ground</text><text x="38" y="96">Express</text><text x="188" y="64">Home</text>
         <path d="M76 27H150M76 91H150" stroke="var(--blue)" stroke-width="3"/><path fill="var(--blue)" d="M158 27l-10 -5v10ZM158 91l-10 -5v10Z"/>
         <rect x="72" y="46" width="36" height="26" rx="5"/><rect x="112" y="46" width="42" height="26" rx="5"/>
-        <g fill="white"><text x="90" y="64">$5</text><text x="133" y="64">$12</text></g>
+        <g fill="white"><text x="90" y="64">$6</text><text x="133" y="64">$12</text></g>
       </svg>
     </div>
-  risk: "Both tags are equally close to Express, so the shopper could budget just $5."
+  risk: "Both tags are equally close to Express, so the shopper could budget just $6."
 
 - id: shape-edge-crossings
   title: "Clear the path to the padding"

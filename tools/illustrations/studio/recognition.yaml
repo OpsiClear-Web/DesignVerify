@@ -44,13 +44,13 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-line">
-        <svg width="80" height="80" viewBox="0 0 80 80" role="img" aria-label="Nightfall cover with the words Play demo"><use href="#studio-cover"/><rect x="2" y="51" width="76" height="25" rx="5" fill="#1d1636"/><text x="40" y="68" text-anchor="middle" font-size="13" font-weight="bold" fill="white">Play demo</text></svg>
+        <svg width="96" height="96" viewBox="0 0 80 80" role="img" aria-label="Nightfall cover with the words Play demo"><use href="#studio-cover"/><rect x="2" y="51" width="76" height="25" rx="5" fill="#1d1636"/><text x="40" y="68" text-anchor="middle" font-size="12" font-weight="bold" fill="white">Play demo</text></svg>
         <div class="ui-stack"><b>Nightfall</b><span class="ui-sub">Rough mix · 2:38</span></div>
       </div>
       <div class="ui-box ui-stack"><span class="ui-label">Button name</span><b>Preview Nightfall</b></div>
       <div class="ui-panel ui-stack"><span>“Click Play demo”</span><div class="ui-row"><b>No match</b><span class="ui-mono">0:00 / 2:38</span></div></div>
     </div>
-  risk: "“Preview” means much the same thing, but the voice command can’t find “Play demo.”"
+  risk: "“Preview” means much the same thing, but the voice command can’t find “Play demo”."
 
 - id: state-announcements
   title: "Report a failed upload without interrupting the mix"
@@ -170,7 +170,7 @@
       <div class="ui-box ui-stack">
         <div class="ui-bar">Tab · Nightfall — Edit</div>
         <div class="ui-row"><b><u>Edit</u></b><span>Mixer</span><span>Export</span></div>
-        <div class="ui-row"><b>Chorus</b><span class="ui-mono">01:12</span></div>
+        <div class="ui-row"><b>Chorus</b><span class="ui-mono">00:42</span></div>
         <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
       </div>
       <div class="ui-box ui-stack">
@@ -178,7 +178,7 @@
         <div class="ui-bar">Tab · Nightfall — Mixer</div>
         <div class="ui-row"><span>Edit</span><b><u>Mixer</u></b><span>Export</span></div>
         <div class="ui-row"><b>Drums</b><span>−4 dB</span></div>
-        <span class="ui-secondary">← Chorus · 01:12</span>
+        <span class="ui-secondary">← Chorus · 00:42</span>
       </div>
       <div class="ui-stack"><span class="ui-label">After Back</span><b>Tab · Nightfall — Edit</b></div>
     </div>
@@ -187,17 +187,18 @@
     <div class="sample ui">
       <div class="ui-box ui-stack">
         <div class="ui-bar">Tab · Studio</div>
-        <div class="ui-row"><span class="ui-tag">Edit</span><span>Mixer</span><span>Export</span></div>
-        <div class="ui-row"><b>Chorus</b><span class="ui-mono">01:12</span></div>
+        <div class="ui-row"><b><u>Edit</u></b><span>Mixer</span><span>Export</span></div>
+        <div class="ui-row"><b>Chorus</b><span class="ui-mono">00:42</span></div>
         <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
       </div>
       <div class="ui-box ui-stack">
+        <span class="ui-label">After opening Mixer</span>
         <div class="ui-bar">Tab · Studio</div>
         <div class="ui-row"><span>Export</span><span>Edit</span><span>Mixer</span></div>
         <div class="ui-row"><b>Drums</b><span>−4 dB</span></div>
-        <span class="ui-action">← Project home</span>
+        <span class="ui-secondary">← Project home</span>
       </div>
-      <div class="ui-line"><span class="ui-key">Back</span><span>Tab · Studio</span></div>
+      <div class="ui-stack"><span class="ui-label">After Back</span><b>Tab · Studio</b></div>
     </div>
   risk: "A generic tab and reordered links obscure the view, and Project home sends the producer away from the chorus."
 

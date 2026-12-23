@@ -110,16 +110,16 @@
 
 - id: state-reversible-canvas
   title: "Keep a way back on the map"
-  lead: "At the trial threshold of six stops, an editor aligns Jōyō with Uji, then needs to find Nara and return."
+  lead: "With six stops on the map, an editor aligns Jōyō with Uji, then needs to find Nara and return."
   do: |-
     <div class="sample ui">
       <div class="ui-row">
         <b>6 stops</b><b><span style="color:#a2540c">◆</span> Nara</b>
-        <span class="ui-line"><span class="ui-secondary">−</span><span class="ui-secondary">+</span></span>
+        <span class="ui-line" style="display:grid;grid-template-columns:repeat(2,var(--target))"><span class="ui-secondary">−</span><span class="ui-secondary">+</span></span>
       </div>
       <svg class="ui-plot" viewBox="0 0 280 136" style="background:#f6f8fc;border-radius:8px;overflow:hidden" role="img" aria-label="Jōyō snaps level with Uji. An inset outlines the current view around stops two and three; Nara is the diamond at the far right of the line.">
         <path d="M20 0v136M44 0v136M68 0v136M92 0v136M116 0v136M140 0v136M164 0v136M188 0v136M212 0v136M236 0v136M260 0v136M0 14h280M0 38h280M0 62h280M0 86h280M0 110h280M0 134h280" stroke="#dce1ea"/>
-        <path d="M0 62h280M140 0v136" stroke="#a2540c" stroke-width="2" stroke-dasharray="5 4"/>
+        <path d="M0 62h280M140 40v96" stroke="#a2540c" stroke-width="2" stroke-dasharray="5 4"/>
         <path d="M-76 124 44 62H140L308 -10" fill="none" stroke="#234ecc" stroke-width="6"/>
         <g fill="white" stroke="#151d30" stroke-width="4"><circle cx="44" cy="62" r="10"/><circle cx="140" cy="62" r="10"/></g>
         <g font-size="21" font-weight="600" text-anchor="middle" fill="#151d30"><text x="44" y="32">Uji</text><text x="140" y="32">Jōyō</text></g>
@@ -136,7 +136,10 @@
   why: "The guides align the stops. The inset locates Nara, and Fit selection brings the editor back to Jōyō."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>6 stops</b><b><span style="color:#a2540c">◆</span> Nara</b></div>
+      <div class="ui-row">
+        <b>6 stops</b><b><span style="color:#a2540c">◆</span> Nara</b>
+        <span class="ui-line" style="display:grid;grid-template-columns:repeat(2,var(--target))"><span class="ui-secondary">−</span><span class="ui-secondary">+</span></span>
+      </div>
       <svg class="ui-plot" viewBox="0 0 280 136" style="background:#f6f8fc;border-radius:8px;overflow:hidden" role="img" aria-label="Jōyō sits slightly higher than Uji without guides. The line runs off both sides of the canvas with no overview showing Nara.">
         <path d="M20 0v136M44 0v136M68 0v136M92 0v136M116 0v136M140 0v136M164 0v136M188 0v136M212 0v136M236 0v136M260 0v136M0 14h280M0 38h280M0 62h280M0 86h280M0 110h280M0 134h280" stroke="#dce1ea"/>
         <path d="M-76 124 44 62 140 51 308 -10" fill="none" stroke="#234ecc" stroke-width="6"/>
@@ -145,7 +148,6 @@
         <circle cx="140" cy="51" r="16" stroke="#234ecc" stroke-width="2" fill="none"/>
         <path d="M144 54l6 25 5-7 7 11 5-3-7-11 9-1Z" fill="#151d30" stroke="white" stroke-width="1.5"/>
       </svg>
-      <div class="ui-row"><span class="ui-tag">−　+</span></div>
     </div>
   risk: "The slight offset is easy to miss, and zoom alone gives no clue which way to pan for Nara."
 
@@ -176,11 +178,13 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">Departures</b><span class="ui-tag">Kansai</span></div>
-      <div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;text-align:center;font-variant-numeric:tabular-nums">
-        <b>Station</b><b>Local</b><b>Rapid</b>
-        <b>Kyoto</b><span>09:02</span><b style="background:#ffe9a9">09:12</b>
-        <b>Osaka</b><span>09:22</span><span>09:32</span>
-      </div>
+      <table class="ui-table" role="presentation">
+        <thead><tr><th>Station</th><th class="ui-num">Local</th><th class="ui-num">Rapid</th></tr></thead>
+        <tbody>
+          <tr><th>Kyoto</th><td class="ui-num">09:02</td><td class="ui-num"><b style="background:#ffe9a9">09:12</b></td></tr>
+          <tr><th>Osaka</th><td class="ui-num">09:22</td><td class="ui-num">09:32</td></tr>
+        </tbody>
+      </table>
       <div class="ui-panel ui-stack" style="padding:10px">
         <span class="ui-label">Accessibility tree · excerpt</span>
         <span>Text: Departures Kansai</span>
@@ -216,7 +220,7 @@
         </div>
         <div class="ui-panel ui-row" style="grid-column:2"><b class="ui-focus">Passes</b><b>Trips</b><b>Help</b></div>
         <b class="ui-title" style="grid-column:2">Nara trains</b>
-        <div class="ui-row" style="grid-column:2"><span class="ui-action">Details</span><b>09:23</b></div>
+        <div class="ui-line" style="grid-column:2"><span class="ui-action">09:23 details</span></div>
       </div>
       <div class="ui-line"><span class="ui-key">Tab</span><span>→ Passes</span></div>
     </div>
@@ -388,10 +392,10 @@
       <div class="ui-bar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Saved Hikari trains</span></div>
       <div role="img" aria-label="Start: 507 focused below 505. Scroll: 509 focused below 507. Delete: 507 focused below 505." style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:center;align-items:center">
         <b>Start</b><b>Scroll ↓</b><span class="ui-key">Delete</span>
-        <span class="ui-field">505</span><b class="ui-field" style="background:#ffe9a9">507</b><span class="ui-field">505</span>
-        <b class="ui-field ui-focus" style="background:#ffe9a9">507</b><span class="ui-field ui-focus">509</span><b class="ui-field ui-focus" style="background:#ffe9a9">507</b>
+        <span class="ui-box">505</span><b class="ui-box" style="background:#ffe9a9">507</b><span class="ui-box">505</span>
+        <b class="ui-box ui-focus" style="background:#ffe9a9">507</b><span class="ui-box ui-focus">509</span><b class="ui-box ui-focus" style="background:#ffe9a9">507</b>
       </div>
-      <div class="ui-row"><b>Removed 509</b><span class="ui-tag">Undo</span></div>
+      <div class="ui-row"><b>Removed 509</b><span class="ui-secondary">Undo</span></div>
     </div>
   risk: "The lower row gets reused for 509, so leaving focus there deletes the wrong train."
 
@@ -417,14 +421,15 @@
   why: "Rules gets focus on opening, both Tab directions stay inside, and Escape returns to the opener."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-stack" style="background:#edf3ff;padding:10px;border-radius:9px;gap:9px">
-        <div class="ui-row" style="color:var(--blue);text-decoration:underline"><b>Details</b><b>Buy ticket</b></div>
+      <div class="ui-stack" style="background:#56637a;padding:10px;border-radius:9px;gap:9px">
+        <div class="ui-row" style="color:white"><span>Details</span><span>Buy ticket</span></div>
         <div class="ui-box ui-stack" style="background:white;gap:10px">
           <div class="ui-row"><b>Kyoto → Nara</b><b>¥720</b></div>
-          <div class="ui-row"><span class="ui-tag ui-focus">Rules</span><span class="ui-action">Close</span></div>
+          <div class="ui-row"><span class="ui-secondary ui-focus">Rules</span><span class="ui-action">Close</span></div>
         </div>
       </div>
       <div class="ui-stack" style="gap:7px">
+        <span class="ui-label">Focus from Rules</span>
         <div class="ui-line"><span class="ui-key">Tab</span><span>Rules → Close → Buy ticket</span></div>
         <div class="ui-line"><span class="ui-key">Shift+Tab</span><span>Rules → Details</span></div>
         <div class="ui-line"><span class="ui-key">Esc</span><span>Back to page top</span></div>

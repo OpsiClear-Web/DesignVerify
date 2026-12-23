@@ -332,6 +332,33 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         node.extent = join(node.extent, box);
     }
 
+    const named = id => id && method('Document', 'getElementById')(document, id);
+    const linked = el => named((attribute(el, 'href') || attribute(el, 'xlink:href') || '').replace(/^#/, ''));
+    // The colours of a gradient that fills part of a drawing, or none for a pattern or a picture.
+    function blend(css) {
+        const source = named(/^url\("?#([^")]+)"?\)/.exec(css)?.[1]), own = source ? all(source, 'stop') : [];
+        return Array.from(own.length || !source || !linked(source) ? own : all(linked(source), 'stop'), stop => {
+            const s = styleOf(stop), rgba = colour(s.stopColor);
+            return rgba && [...rgba.slice(0, 3), rgba[3] * s.stopOpacity];
+        }).filter(Boolean);
+    }
+    // A part of something that <use> copies. What it leaves open comes from the copy, not from where the original stands.
+    function copied(part, source, use) {
+        const [own, base, given] = [part, parentOf(source), use].map(el => styleOf(el));
+        const paint = name => /^currentcolor$/i.test(attribute(part, name)) ? given.color : own[name] === base[name] ? given[name] : own[name];
+        const {fillOpacity, strokeOpacity, opacity, strokeWidth, strokeDasharray} = own;
+        return {fill: paint('fill'), stroke: paint('stroke'), fillOpacity, strokeOpacity, opacity, strokeWidth, strokeDasharray};
+    }
+    // The pixels a stroke paints: its length by its width, at the size shown, less the gaps between dashes.
+    const matrixOf = method('SVGGraphicsElement', 'getScreenCTM'), outlineOf = method('SVGGeometryElement', 'getTotalLength');
+    function stroked({el, s, w, h, copy}) {
+        const width = parseFloat(s.strokeWidth), dashes = none(s.strokeDasharray) ? [] : s.strokeDasharray.split(',').map(parseFloat);
+        const total = dashes.reduce((a, b) => a + b, 0), drawn = dashes.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0);
+        const inked = width * (!total ? 1 : dashes.length % 2 ? .5 : drawn / total), at = !copy && matrixOf(el);
+        if (!at) return (w + h) * inked;
+        const scale = Math.sqrt(Math.abs(at.a * at.d - at.b * at.c));
+        return outlineOf(el) * scale * inked * (s.vectorEffect === 'non-scaling-stroke' ? 1 : scale);
+    }
     // An inline drawing over 96 px square is an illustration, unless it carries labels, as a chart does.
     function draw(node) {
         const labels = Array.from(all(node.el, 'text')).slice(0, 500).filter(el => /\S/.test(textOf(el)));
@@ -347,19 +374,34 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
             const chars = lengthOf(textOf(el)), px = r.height / 1.15, weight = +fontWeight;
             if (rgba?.[3] > 0) node.words.push({rgba, chars, px, weight, area: touched(chars, px, weight)});
         }
-        for (const el of Array.from(all(node.el, 'path,rect,circle,ellipse,line,polyline,polygon,use')).slice(0, 400)) {
-            const s = styleOf(el), {width: w, height: h} = rectOf(el), tag = nameOf(el), stroke = parseFloat(s.strokeWidth);
+        const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon';
+        const shapes = Array.from(all(node.el, `${SHAPES},use`)).slice(0, 400).flatMap(el => {
+            const box = rectOf(el), s = styleOf(el);
             let hidden = s.display === 'none' || s.visibility !== 'visible' || s.opacity === '0';
             for (let up = parentOf(el); !hidden && up !== node.el; up = parentOf(up))
                 hidden = /^(?:defs|clipPath|mask|pattern|symbol|marker)$/.test(nameOf(up));
-            if (hidden) continue;
+            if (hidden) return [];
+            const source = nameOf(el) === 'use' && linked(el);
+            if (!source) return [{el, s, w: box.width, h: box.height}];
+            // Nothing says where each part of the copy lies, so give each an equal share of it.
+            const parts = [...matches(source, SHAPES) ? [source] : [], ...all(source, SHAPES)].slice(0, 40);
+            return parts.map(part => ({el: part, s: copied(part, source, el), w: box.width / parts.length, h: box.height, copy: true}));
+        });
+        for (const shape of shapes) {
+            const {el, s, w, h} = shape, tag = nameOf(el), stroke = parseFloat(s.strokeWidth);
             const outline = attribute(el, 'd') || '', squared = /^[\sMmHhVvZz\d.,-]+$/.test(outline);
             const pieces = tag === 'rect' ? 1 : squared ? outline.split(/[Mm]/).length - 1 : 0;
             // A run of level or upright strokes has no inside to fill.
             const open = tag === 'line' || squared && !(/[Hh]/.test(outline) && /[Vv]/.test(outline));
-            for (const [css, alpha, area] of [[s.fill, s.fillOpacity, open ? 0 : w * h * (pieces === 1 ? 1 : .5)],
-                                              [s.stroke, s.strokeOpacity, (w + h) * stroke]]) {
-                if (css.startsWith('url(')) chart.patterned = node.shaded = true;
+            const filled = pieces === 1 ? 1 : /^(?:circle|ellipse)$/.test(tag) ? Math.PI / 4 : .5;
+            for (const [css, alpha, area] of [[s.fill, s.fillOpacity, open ? 0 : w * h * filled],
+                                              [s.stroke, s.strokeOpacity, w + h > 0 && !none(s.stroke) ? stroked(shape) : 0]]) {
+                if (css.startsWith('url(')) {
+                    chart.patterned = node.shaded = true;
+                    const stops = blend(css);
+                    for (const [r, g, b, a] of stops) if (a * alpha > 0 && area > 0) bump(inks, [r, g, b, a * alpha].join(), area / stops.length);
+                    if (!stops.length) node.unread = true;
+                }
                 const rgba = !none(css) && colour(css), a = rgba && rgba[3] * alpha * s.opacity;
                 if (!(a > 0 && area > 0)) continue;
                 const key = [...rgba.slice(0, 3), a].join();
@@ -374,9 +416,9 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         // Many squared-off pieces in one colour, without labels, are how barcodes are drawn. The shortest have 17 bars.
         const [mark, pieces] = Array.from(marks).sort((a, b) => b[1] - a[1])[0] || [];
         if (pieces >= 17 && labels.length < 2) node.code = mark.split(',').map(Number);
-        if (node.drawing === 'illustration') return;
-        const list = Array.from(inks, ([key, area]) => ({rgba: key.split(',').map(Number), area})).slice(0, 24);
-        node.host.flow.push({node, kind: 'icon', chart: node.drawing === 'chart', inks: list});
+        if (all(node.el, 'image,foreignObject').length) node.unread = true;
+        const list = Array.from(inks, ([key, area]) => ({rgba: key.split(',').map(Number), area})).sort((a, b) => b.area - a.area).slice(0, 24);
+        node.host.flow.push({node, kind: 'icon', drawing: node.drawing, inks: list});
         if (node.drawing === 'chart') charts.push(chart);
     }
 
@@ -433,7 +475,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
             part = mix(part, solid && !under.free ? rest : under.part, open);
             free += open * under.free;
         }
-        for (const mark of ['unsure', 'picture', 'blurs']) made[mark] = layer[mark] || under[mark];
+        for (const mark of ['unsure', 'picture', 'drawn', 'blurs']) made[mark] = layer[mark] || under[mark];
         return {...made, part, free, behind, rest: layer.rest && rest && mix(layer.rest, rest, open)};
     }
 
@@ -520,9 +562,9 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
                 if (blend || filter && a > 0 && (p.free || uneven(filter)))
                     return unknown('blending', {unsure: true});
                 if (filter && a > 0) return flat([...filtered(filter, p.part.map(c => c / a)), a * opacity], {tinted: true});
-                const {behind, unsure, picture, blurs} = p;
+                const {behind, unsure, picture, drawn, blurs} = p;
                 return {part: times(p.part), rest: times(p.rest), free: p.free * opacity, tinted: a + p.free > 0,
-                        behind, unsure, picture, blurs};
+                        behind, unsure, picture, drawn, blurs};
             };
             const faded = remember(p => fade(paints[p])), merged = new Map();
             const merge = (p, q) => {
@@ -545,6 +587,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     }
 
     const UNSURE = unknown('blending', {unsure: true}), PICTURE = unknown('picture', {picture: true});
+    const DRAWING = unknown('picture', {picture: true, drawn: true});
     function backgrounds(node, box) {
         const {s} = node, rgba = colour(s.backgroundColor);
         const glazed = !none(s.backdropFilter), filter = tone(s.backdropFilter);
@@ -571,7 +614,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     }
 
     // ----------------------------------------------------------- what to note
-    const depths = [], pictured = [], boxes = [], strays = [], codes = [], hues = new Set();
+    const depths = [], pictured = [], boxes = [], strays = [], codes = [], undrawn = [], hues = new Set();
     const paintable = ({box, s, seen}) => box && s.visibility === 'visible' && seen.w > 0 && seen.h > 0;
 
     // Describe a control, card or overlay before it is painted, while what lies under it still shows.
@@ -617,19 +660,20 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
             if (node.drawing !== 'illustration') for (const word of node.words)
                 texts.push({...word, node, kind: 'text', lines: true, made: [spot(word.rgba)]});
         }
-        if (own && (PICTURES.has(tag) || node.drawing && node.drawing !== 'icon')) coat(seen, [PICTURE], node);
+        if (own && PICTURES.has(tag)) coat(seen, [PICTURE], node);
+        if (own && node.drawing && node.drawing !== 'icon') coat(seen, [DRAWING], node);
+        if (own && node.unread) undrawn.push(node);
         // What scrolls inside a box always sees that box's own flat backing, so treat them as moving together.
         if (own && node.inner !== node.frame) fill(seen, remember(q => {
             const {rest, free, range} = paints[q];
             return !rest || free || range ? q : add({...paints[q], frame: node.inner}, q);
         }));
 
+        // An outline is an edge unless it's there to show focus.
+        const wide = !shows(s.outlineColor) || /none|auto/.test(s.outlineStyle) || matches(el, ':focus') ? 0 : parseFloat(s.outlineWidth);
         if (about) {
             const middle = about.fill = backing(node, seen), at = middle ? [middle.x, middle.y] : centre;
-            // An outline is an edge unless it's there to show focus.
-            const outlined = parseFloat(s.outlineWidth) > 0 && !/none|auto/.test(s.outlineStyle) &&
-                shows(s.outlineColor) && !matches(el, ':focus');
-            const lines = [...edges.map(b => colour(b.css)), ...outlined ? [colour(s.outlineColor)] : []];
+            const lines = [...edges.map(b => colour(b.css)), ...wide > 0 ? [colour(s.outlineColor)] : []];
             about.plain = plain;
             about.lines = lines.map(ink => note(...at, node, ink));
             about.rings = shade.filter(d => d.ring).map(d => note(...at, node, d.rgba));
@@ -646,10 +690,16 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
             const [dx, dy] = /Top|Bottom/.test(b.side) ? [0, inward] : [inward, 0], cx = x + w / 2, cy = y + h / 2;
             stray(colour(b.css), w * h, [cx + dx, cy + dy], [cx - dx, cy - dy]);
         }
+        if (wide > 0) {
+            const {x, y, w, h} = node.box, far = parseFloat(s.outlineOffset) + wide / 2;
+            stray(colour(s.outlineColor), 2 * wide * (w + h), [centre[0], y - far], [centre[0], y + h + far], [x - far, centre[1]], [x + w + far, centre[1]]);
+        }
         for (const d of shade) if (!d.inset) {
             const reach = Math.max(1, d.spread + d.blur / 2), faint = d.rgba[3] / (d.blur ? 2 : 1);
-            stray([...d.rgba.slice(0, 3), faint], 2 * reach * (seen.w + seen.h + 2 * reach),
-                [centre[0], seen.y + seen.h + reach / 2]);
+            // Something can cover one side of a ring and leave the others.
+            const sides = [[centre[0], seen.y + seen.h + reach / 2], [centre[0], seen.y - reach / 2],
+                           [seen.x - reach / 2, centre[1]], [seen.x + seen.w + reach / 2, centre[1]]];
+            stray([...d.rgba.slice(0, 3), faint], 2 * reach * (seen.w + seen.h + 2 * reach), ...d.ring ? sides : [sides[0]]);
         }
         for (const {css, area: size} of node.spare || []) if (shows(css)) stray(colour(css), size, centre);
         // Chrome fills a ticked box, a slider and a progress bar with its own blue unless told otherwise.
@@ -703,14 +753,16 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     }
 
     function glyph(item) {
-        const {node, inks, chart} = item, {x, y, w, h} = node.seen, total = inks.reduce((sum, ink) => sum + ink.area, 0);
+        const {node, inks, drawing = 'icon'} = item, {x, y, w, h} = node.seen, total = inks.reduce((sum, ink) => sum + ink.area, 0);
         if (!inks.length || !paintable(node)) return;
+        // A label can cover the middle of a drawing.
+        const corners = drawing === 'icon' ? [] : [[.1, .1], [.9, .1], [.1, .9], [.9, .9]].map(([i, j]) => note(x + w * i, y + h * j, node));
         item.made = inks.map(({rgba, area}) => {
-            const made = note(x + w / 2, y + h / 2, node, rgba), size = chart ? area : area * Math.min(1, w * h / total);
-            if (!isGrey(rgba)) strays.push({node, made: [made], area: size});
+            const made = note(x + w / 2, y + h / 2, node, rgba), size = area * Math.min(1, w * h / total);
+            if (!isGrey(rgba)) strays.push({node, made: [made, ...corners], area: size, fill: drawing !== 'icon'});
             return made;
         });
-        if (chart) return;
+        if (drawing !== 'icon') return;
         Object.assign(item, {chars: 0, px: 0, weight: 400});
         node.control?.about?.icons.push(item);
         texts.push(item);
@@ -780,6 +832,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     }
 
     const areas = new Map(), screen = view.w * view.h, spot = CELL * CELL, area = {seen: 0, pictures: 0, unsure: 0};
+    let drawings = 0;
     const measure = (from, to, slot) => {
         for (let i = Math.max(0, Math.ceil(from)), next; i < Math.min(to, page.cells.length); i = next) {
             const id = page.cells[i];
@@ -791,19 +844,23 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     measure(view.y / CELL * page.w, (view.y + view.h) / CELL * page.w, 1);
     const tally = new Map(), patches = new Map();
     let painted = false;
-    function count(ink, px, node, surface) {
+    // `surface` is what boxes paint. `fill` adds the shapes of inline drawings.
+    function count(ink, px, node, surface, fill = surface) {
         const tones = ink.slice(0, 3).map(Math.round), key = tones.join();
-        if (!tally.has(key)) tally.set(key, {rgb: tones, px: 0, surface: 0, status: 0, by: new Map()});
+        if (!tally.has(key)) tally.set(key, {rgb: tones, px: 0, surface: 0, fill: 0, status: 0, by: new Map()});
         const entry = tally.get(key);
         entry.px += px;
         if (surface) entry.surface += px;
+        if (fill) entry.fill += px;
         if (node.status) entry.status += px;
         bump(entry.by, node, px);
     }
     for (const [id, [px, now]] of areas) {
-        const {rest, node, unsure, picture} = paints[id];
+        const {rest, node, unsure, picture, drawn} = paints[id];
         if (unsure || !(rest?.[3] > .999)) {
             area[picture && !unsure ? 'pictures' : 'unsure'] += px;
+            // Part of the pictures: inline drawings, whose colours are among those counted below.
+            if (drawn && !unsure) drawings += px;
             continue;
         }
         area.seen += px;
@@ -813,9 +870,9 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         const key = `${rgb(rest)}|${node.id}|${node.pseudo}`;
         if (now) patches.set(key, {rgb: rgb(rest), node, px: now + (patches.get(key)?.px || 0)});
     }
-    for (const {node, made, area: px} of strays) {
+    for (const {node, made, area: px, fill} of strays) {
         const {rest, unsure} = made[0].ink;
-        if (rest?.[3] > .999 && !unsure && !made.every(covered)) count(rest, px, node);
+        if (rest?.[3] > .999 && !unsure && !made.every(covered)) count(rest, px, node, false, fill);
     }
     const listed = Array.from(tally.values()).sort((a, b) => b.px - a.px);
     for (const entry of listed.slice(500)) area.unsure += entry.px;
@@ -922,9 +979,10 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         view: {w: view.w, h: view.h}, page: {w: root ? clientWidth(root) : view.w, h: length},
         read: Math.min(read, elements), cut, beyond: length > sheet.h ? sheet.h : null, guessed: guessed.length,
         empty: !painted && !texts.length && !pictures.length && !boxes.length,
-        scheme: {declared, dark}, area, letters, canvases,
-        colours: listed.slice(0, 500).map(({rgb: ink, px, surface, status, by}) =>
-            ({rgb: ink, px: Math.round(px), surface, status: Math.round(status), where: sources(ink, by)})),
+        scheme: {declared, dark}, area, drawings, letters, canvases,
+        scripts: root ? all(root, 'script:not([type]),script[type=""],script[type=module i],script[type*="script" i]').length : 0,
+        colours: listed.slice(0, 500).map(({rgb: ink, px, surface, fill, status, by}) =>
+            ({rgb: ink, px: Math.round(px), surface, fill: Math.round(fill), status: Math.round(status), where: sources(ink, by)})),
         pairs: Array.from(pairs.values()).sort((a, b) => b.px - a.px).slice(0, 500)
             .map(({by, ...pair}) => ({...pair, px: Math.round(pair.px), where: sources(pair.ink, by)})),
         patches: Array.from(patches.values()).filter(p => p.px > .005 * screen).sort((a, b) => b.px - a.px).slice(0, 40)
@@ -934,7 +992,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
         reads: Array.from(reads.values()).slice(0, 400),
         boxes: Array.from(described.values()).slice(0, 600),
         depths: depths.slice(0, 200).map(({node, what}) => ({what, where: where(node)})), deep: depths.length,
-        pictured: pictured.slice(0, 40).map(node => where(node)),
+        pictured: pictured.slice(0, 40).map(node => where(node)), undrawn: undrawn.slice(0, 20).map(node => where(node)),
         things: {texts: wordy.length, pictures: shown.length, fields: fields.filter(fresh).length, unloaded},
         hues: Array.from(hues).slice(0, 400).map(key => key.split(',').map(Number)),
         codes: codes.slice(0, 20).map(({node, marks, panel}) =>
@@ -945,7 +1003,7 @@ function sampleLook(win, {elements = 10000, screens = 24} = {}) {
     };
 }
 
-// Set `facts.unstyled` if a stylesheet didn't load.
+// Set `facts.unstyled` if a stylesheet didn't load, and `facts.unscripted` if the page has scripts that weren't run.
 // `claims` lists the looks the design claims. `grid` declares {columns, gutter, margin or width} for this view, or a
 // list of them with the `view` width each is for. `behind` narrows what can pass behind glass to {lo, hi} colours.
 // `asked` holds facts sampled while the browser asks for something, as {'less transparency': facts}. `limits` can be
@@ -955,6 +1013,8 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
         text_ratio: 4.5, ui_ratio: 3, large_pt: 18, bold_pt: 14, bold_weight: 700,
         same_oklab: .02,                                    // how near two colours look the same
         grey_chroma: .02, hue_arc: 30, stray_share: .001,   // monochrome: OKLCH chroma, degrees, share of the area
+        fill_chroma: .01, fill_share: .01,                  // a pale tint, and the share of the page that shows it
+        glass_opacity: .9, vivid_chroma: .1,                // past these, a page isn't named glass or dark
         accent_limit: 2,                                    // buttons in the strongest fill per view
         dark_share: .5, light_patch: .01, dark_step: 1.1,   // dark: of area and characters, of the view, contrast
         soft_share: .5,                                     // of cards and buttons
@@ -1000,7 +1060,7 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
     };
     const polar = rgb => {
         const [, a, b] = oklab(rgb);
-        return {chroma: Math.hypot(a, b), hue: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360};
+        return {a, b, chroma: Math.hypot(a, b), hue: (Math.atan2(b, a) * 180 / Math.PI + 360) % 360};
     };
     // Dark enough that white text has more contrast on it than black: (L + 0.05)² < 1.05 × 0.05.
     const isDark = rgb => (luminance(rgb) + .05) ** 2 < 1.05 * .05;
@@ -1059,7 +1119,8 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
         });
         if (claimed && fits !== 'yes') findings.push({
             status: fits === UNKNOWN ? 'UNKNOWN' : claim.status || 'FAIL', rule: CLAIM[look], look,
-            where: breaks[0]?.where || 'document', observed: says, expected: wanted,
+            where: breaks[0]?.where || 'document', ...breaks.length > 1 && {places: [...new Set(breaks.map(({where}) => where))].slice(0, 40)},
+            observed: says, expected: wanted,
             next: fits === UNKNOWN ? missing.join(' ') :
                 `${claim.next} A failed claim means the label is wrong, not that the page is bad.`
         });
@@ -1160,7 +1221,8 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
                 `${count(layers.length, 'see-through layer holds', 'see-through layers hold')} text, icons or controls.`,
             numbers: [number('see-through layers', layers.length), number('colour pairs tested on them', reads.length),
                       ...reads.length ? [number('lowest contrast', Math.min(...reads.map(read => read.ratio)))] : []],
-            clear: layers.some(layer => layer.text > 0),
+            // At 96% or so, nobody sees what passes behind.
+            clear: reads.some(({kind, on}) => kind === 'text' && on.part[3] < L.glass_opacity + .005),
             tried: {'color-glass-backdrops': reads.length, 'depth-glass-solid': layers.length * requests.length},
             // The bar, menu or dialog that uses glass may not be open in this state.
             status: 'REVIEW', next: 'Open the menus, bars and dialogs that use glass and repeat, or drop the claim.',
@@ -1176,30 +1238,37 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
     });
 
     // -------------------------------------------------------------- monochrome
-    // Smoothed letters fade into what is under them. Count only the share of their pixels that keeps its colour.
-    function vivid(ink, on) {
-        for (let t = .05; t < 1; t += .05)
-            if (polar(ink.map((v, i) => on[i] + (v - on[i]) * t)).chroma > L.grey_chroma) return 1 - t;
-        return 0;
-    }
+    // Smoothed letters fade into what is under them. Each shade on the way has a hue of its own, until it looks grey.
+    const FADE = [.05, .15, .25, .35, .45, .55, .65, .75, .85, .95];
     const kept = `at most ${percent(L.stray_share)} of the painted area outside one ${L.hue_arc}° range of hue`;
     judge('monochrome', kept, fault => {
-        const {seen: total, unsure} = facts.area, sum = (list, key) => list.reduce((px, entry) => px + entry[key], 0);
+        const {seen, unsure, pictures} = facts.area, total = seen + facts.drawings;
+        const sum = (list, key) => list.reduce((px, entry) => px + (entry[key] || 0), 0);
         // Colours that only mark errors or status don't decide the label, so they're counted apart.
-        const coloured = [
-            ...facts.colours.map(({rgb, px, status, where}) => ({rgb, where, px: px - status, marked: status})),
-            ...facts.pairs.map(({ink, on, px, status, where}) => {
-                const inked = px * vivid(ink, on);
-                return {rgb: ink, where, px: status ? 0 : inked, marked: status ? inked : 0};
-            })
-        ].map(entry => ({...entry, ...polar(entry.rgb)})).filter(entry => entry.chroma > L.grey_chroma);
+        const inks = [
+            ...facts.colours.map(row => ({row, fill: row.fill, px: row.px - row.status, marked: row.status, ...polar(row.rgb)})),
+            ...facts.pairs.flatMap(row => FADE.map(t => {
+                const px = row.px / FADE.length, shade = row.ink.map((v, i) => row.on[i] + (v - row.on[i]) * t);
+                return {row, px: row.status ? 0 : px, marked: row.status ? px : 0, ...polar(shade)};
+            }))
+        ];
+        // Text of a pale tint looks grey. A large fill shows its tint, but as a second colour only beside another one.
+        const pale = inks.filter(({chroma, fill}) => fill > 0 && chroma > L.fill_chroma && chroma <= L.grey_chroma);
+        const large = pale.filter(({fill}) => fill >= L.fill_share * total);
+        const paired = large.filter(one => large.some(other => Math.hypot(one.a - other.a, one.b - other.b) >= L.same_oklab));
+        const coloured = [...inks.filter(({chroma}) => chroma > L.grey_chroma), ...paired].sort((a, b) => a.hue - b.hue);
         const turn = (hue, start) => (hue - start + 360) % 360, near = start => entry => turn(entry.hue, start) <= L.hue_arc;
         // The best range starts at a hue that is on the page (theorem arc_can_start_at_a_hue).
-        const best = coloured.map(({hue}) => ({hue, px: sum(coloured.filter(near(hue)), 'px')}))
-            .reduce((a, b) => b.px > a.px ? b : a, {hue: 0, px: 0}).hue;
+        const n = coloured.length;
+        let best = 0, most = 0;
+        for (let from = 0, to = 0, px = 0; from < n; px -= coloured[from++].px) {
+            while (to < from + n && near(coloured[from].hue)(coloured[to % n])) px += coloured[to++ % n].px;
+            if (px > most) [best, most] = [coloured[from].hue, px];
+        }
         const strays = coloured.filter(entry => !near(best)(entry)), all = sum(coloured, 'px') / total;
         const share = sum(strays, 'px') / total, marked = sum(strays, 'marked') / total, blind = unsure / (total + unsure);
-        const grey = all <= L.stray_share, mixed = share > L.stray_share, vague = blind > L.stray_share || partial;
+        const grey = all <= L.stray_share, mixed = share > L.stray_share;
+        const vague = blind > L.stray_share || partial || facts.undrawn.length > 0;
         // The unread rest of a page could still bring the share down.
         const sure = !partial || sum(strays, 'px') > L.stray_share * facts.page.h * facts.view.w;
 
@@ -1235,26 +1304,36 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
                 'a label, marker, line style or pattern for every series',
                 'Check that each series can be told apart without its tone.', {tones, labels});
 
-        const main = grey ? 'grey, black and white' : 'one hue', other = grey ? all : share;
+        // Never call a tinted page grey, or one hue if a tint lies outside that hue.
+        const main = grey && !large.length ? 'grey, black and white' : 'one hue', other = grey ? all : share;
+        const faint = grey && !large.length ? sum(pale, 'fill') / total : 0;
+        const tinted = coloured.length ? sum(large.filter(entry => !coloured.includes(entry) && !near(best)(entry)), 'fill') / total : 0;
+        const list = (word, ...parts) => parts.some(Boolean) ? `, ${word} ${parts.filter(Boolean).join(' and ')}` : '';
+        const read = `${vague ? 'what was read' : 'the page'} is ${main}` +
+            list('with', other && `${percent(other)} in other colours`, faint > L.stray_share && `${percent(faint)} in faint tints`) +
+            list('apart from', tinted && `faintly tinted fills on ${percent(tinted)}`, marked && `${percent(marked)} that marks errors or status`) + '.';
+        const apart = pictures > facts.drawings || facts.things.unloaded ? 'Apart from its pictures, ' : '';
+        // Name every element that strays, even under the limit.
+        const astray = new Map([...facts.colours, ...facts.pairs].map(row => [row, 0]));
+        for (const {row, px, marked: status} of grey ? coloured : strays) astray.set(row, astray.get(row) + (px || status));
         return {
             fits: total && mixed && sure ? 'no' : !total || mixed || vague ? UNKNOWN : 'yes',
             says: !total ? 'No plain area could be read.' :
                 mixed ? `${percent(share, L.stray_share)} of the painted area falls outside one range of hue.` :
-                `${vague ? 'What was read' : 'The page'} is ${main}${other ? `, with ${percent(other)} in other colours` : ''}` +
-                `${marked ? `, apart from ${percent(marked)} that marks errors or status` : ''}.`,
+                apart ? apart + read : read[0].toUpperCase() + read.slice(1),
             numbers: [number('stray share', share, 'max', 'stray_share'), number('coloured share', all),
                       number('share that marks errors or status', marked), number('share that wasn’t read', blind)],
             // Near the limit, smoothed text can tip a page either way.
-            clear: other <= L.stray_share / 2,
+            clear: other <= L.stray_share / 2 && !tinted,
             tried: {'color-one-hue': total ? 1 : 0, 'state-quiet-disabled': idle.length, 'color-tone-series': charts.length},
-            // Name every element that strays, even under the limit.
-            breaks: (grey ? coloured : strays).flatMap(entry => entry.where.map(where =>
-                ({where, observed: `${hex(entry.rgb)}, ${percent((entry.px || entry.marked) / total)} of the area`}))),
+            breaks: Array.from(astray).filter(([, px]) => px > 0).sort((a, b) => b[1] - a[1]).flatMap(([{rgb, ink = rgb, where: places}, px]) => places.map(where =>
+                ({where, observed: `${hex(ink)}, ${percent(px / total)} of the area`}))),
             next: 'Change those colours or drop the claim. Logos and colours that only mark errors or status don’t count: ' +
                 'name them as exceptions, and give messages an alert or status role.',
             missing: [
                 ...unread,
                 ...facts.canvases ? ['A canvas isn’t read. If it draws a chart, look at its colours.'] : [],
+                ...facts.undrawn.length ? [`Part of the drawing at ${facts.undrawn[0]} couldn’t be read. Look at its colours.`] : [],
                 ...blind > L.stray_share ? [`${percent(blind)} of the area is blended, filtered or emoji. Check its ` +
                     'colours in a screenshot.'] : [],
                 ...total || unsure ? [] : ['Anything outside the pictures.']
@@ -1265,7 +1344,7 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
     // -------------------------------------------------------------------- dark
     judge('dark', 'a page that is mostly dark, with mostly light text', fault => {
         const {seen, unsure} = facts.area, sum = (list, key) => list.reduce((total, entry) => total + entry[key], 0);
-        const surfaces = sum(facts.colours.filter(entry => isDark(entry.rgb)), 'surface'), chars = sum(facts.pairs, 'chars');
+        const dark = facts.colours.filter(entry => isDark(entry.rgb)), surfaces = sum(dark, 'surface'), chars = sum(facts.pairs, 'chars');
         const light = sum(facts.pairs.filter(pair => luminance(pair.ink) > luminance(pair.on)), 'chars');
         const hidden = facts.letters.unsure + facts.letters.pictures, half = L.dark_share;
         // Leave room for what wasn't read: both ends of the possible range must fall on the same side.
@@ -1313,7 +1392,8 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
                       number('light share of the characters', text[0], 'min', 'dark_share'),
                       number('share of the area that wasn’t read', area[1] - area[0]),
                       number('share of the characters that wasn’t read', text[1] - text[0])],
-            clear: true,
+            // People call a page of strong red red, however dark it is.
+            clear: sum(dark.filter(entry => polar(entry.rgb).chroma <= L.vivid_chroma), 'surface') >= half * (seen + unsure),
             tried: {'color-dark-paint': 1, 'depth-dark-edges': menus.length, 'color-barcode-polarity': facts.codes.length},
             breaks: patches.map(({rgb, share, where}) => ({where, observed: `${hex(rgb)}, ${percent(share)} of the view`})),
             next: 'Sample the dark theme, or say that the design has none.',
@@ -1457,7 +1537,7 @@ function judgeLook(facts, {claims = [], grid = null, behind = null, asked = {}, 
         };
     });
 
-    return {looks, findings, limits: L};
+    return {looks, findings, limits: L, unscripted: !!facts.unscripted};
 }
 
 // The looks that a page plainly has: as it opens, then dark if it can also turn dark. It leaves out minimal, flat, grid
@@ -1467,5 +1547,5 @@ function pageLooks(day, night) {
     const has = ({looks}) => looks.filter(({clear}) => clear).map(({look, says}) => ({look, says}));
     const looks = has(day), dark = night && has(night).find(({look}) => look === 'dark');
     if (dark && !looks.some(({look}) => look === 'dark')) looks.push({...dark, says: `In its dark scheme, ${dark.says}`});
-    return looks;
+    return looks.map(({look, says}) => ({look, says: day.unscripted ? `Without its scripts: ${says}` : says}));
 }

@@ -139,7 +139,7 @@
         <path d="M1 151H219" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
         <path d="M55 36V142" stroke="var(--blue)" stroke-width="3"/><path d="M55 151l-6 -11h12Z" fill="var(--blue)"/>
         <path d="M165 36V99M156 99H174" stroke="var(--muted)" stroke-width="3"/>
-        <g fill="var(--panel)" stroke="var(--muted)"><rect x="10" y="52" width="90" height="30" rx="6"/><rect x="120" y="52" width="90" height="30" rx="6"/></g>
+        <path d="M10 52H100V82H10ZM120 52H210V82H120Z" fill="#fff"/>
         <text x="55" y="72">Call T-8</text><text x="165" y="72">Scan T-5</text>
         <text x="165" y="120">Closed</text><text x="165" y="140" fill="var(--muted)">Filtered out</text>
       </svg>
@@ -154,7 +154,7 @@
         <rect x="14" y="2" width="192" height="34" rx="7" fill="var(--tag)"/><text x="110" y="24" font-weight="700">Referral R-62</text>
         <path d="M1 151H219" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
         <path d="M55 36V151M165 36V151" stroke="var(--blue)" stroke-width="3"/>
-        <g fill="var(--panel)" stroke="var(--muted)"><rect x="10" y="52" width="90" height="30" rx="6"/><rect x="120" y="52" width="90" height="30" rx="6"/></g>
+        <path d="M10 52H100V82H10ZM120 52H210V82H120Z" fill="#fff"/>
         <text x="55" y="72">Call T-8</text><text x="165" y="72">Scan T-5</text>
       </svg>
       <span class="ui-action">Show T-8</span>
@@ -231,7 +231,7 @@
 
 - id: shape-groups
   title: "Keep the 14:20 callback inside Desk A"
-  lead: "A scheduler slides a callback to the right to make room on the board. The move changes the layout, not who owns the call."
+  lead: "The same rule says a group must grow to hold what moves inside it. A scheduler slides a callback to the right to make room on the board. The move changes the layout, not who owns the call."
   do: |-
     <div class="sample ui">
       <b>Callback board</b>

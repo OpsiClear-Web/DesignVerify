@@ -37,8 +37,8 @@
       <div style="position:relative;overflow:hidden;border-radius:10px;height:176px">
         <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 80 48" preserveAspectRatio="xMidYMid slice" style="display:block"><use href="#studio-cover" y="-16" width="80" height="80"/></svg>
         <div class="ui-stack" style="position:absolute;right:8px;bottom:8px;left:8px;gap:8px;padding:12px;border-radius:8px;background:#15122b;color:#fff">
-          <div class="ui-row"><b style="font-size:1.125rem">Nightfall</b><span>1:12 / 3:42</span></div>
-          <div style="height:4px;background:#ffffff66"><div style="width:32%;height:4px;background:#fff"></div></div>
+          <div class="ui-row"><b style="font-size:1.125rem">Nightfall</b><span>1:12 / 2:38</span></div>
+          <div style="height:4px;background:#ffffff66"><div style="width:46%;height:4px;background:#fff"></div></div>
           <div class="ui-row"><span>Next: Low Tide</span><b>Pause</b></div>
         </div>
       </div>
@@ -50,8 +50,8 @@
       <div style="position:relative;overflow:hidden;border-radius:10px;height:176px">
         <svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 80 48" preserveAspectRatio="xMidYMid slice" style="display:block"><use href="#studio-cover" y="-16" width="80" height="80"/></svg>
         <div class="ui-stack" style="position:absolute;right:8px;bottom:8px;left:8px;gap:8px;padding:12px;border-radius:8px;background:#15122b80;color:#fff">
-          <div class="ui-row"><b style="font-size:1.125rem">Nightfall</b><span>1:12 / 3:42</span></div>
-          <div style="height:4px;background:#ffffff66"><div style="width:32%;height:4px;background:#fff"></div></div>
+          <div class="ui-row"><b style="font-size:1.125rem">Nightfall</b><span>1:12 / 2:38</span></div>
+          <div style="height:4px;background:#ffffff66"><div style="width:46%;height:4px;background:#fff"></div></div>
           <div class="ui-row"><span>Next: Low Tide</span><b>Pause</b></div>
         </div>
       </div>

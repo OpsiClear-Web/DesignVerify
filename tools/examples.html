@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Example reader · DesignVerify</title>
-<link rel="preload" href="../fonts/roboto-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fonts/roboto-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../fonts/roboto-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="../icon.svg">
 <script>
   // Render the requested article as it arrives, not the entire continuous book
   // before the index has been parsed. Without script the book stays intact.
@@ -14,10 +12,10 @@
     try { return decodeURIComponent(hash); }
     catch { return ''; }
   }
-  // The rule or topic stays put while its tabs change the product below it.
+  // The rule or topic stays put while its tabs change the product below it. A journey is a case with a name of its own.
   function showSubject(section) {
     const [kicker, title, tabs] = document.querySelector('.subject').children;
-    const { domain, rule, products } = section.dataset;
+    const { domain, rule, products, place } = section.dataset;
     const available = products.split(' ');
     for (const tab of tabs.children) {
       const key = tab.dataset.domain;
@@ -26,13 +24,10 @@
       tab.tabIndex = key === domain ? 0 : -1;
     }
     tabs.hidden = available.length < 2;
-    kicker.textContent = section.dataset.kicker + (tabs.hidden ? ` · ${section.querySelector('.product').textContent}` : '');
-    title.textContent = section.querySelector(rule ? '.rule-title' : '.topic').textContent;
-    sizeSubject();
-  }
-  function sizeSubject() {
-    const { offsetHeight } = document.querySelector('.subject');
-    document.documentElement.style.setProperty('--subject-height', `${offsetHeight}px`);
+    const journey = section.matches('.journey');
+    kicker.textContent = [section.dataset.kicker, place, tabs.hidden && section.querySelector('.product').textContent,
+      journey && section.querySelector('.topic').textContent].filter(Boolean).join('\u00a0· ');
+    title.textContent = section.querySelector(rule ? '.rule-title' : journey ? 'h2' : '.topic').textContent;
   }
   const entryStyle = document.createElement('style');
   {
@@ -46,25 +41,26 @@
       .browsing .masthead .steps${reference ? '' : ' > *'} { display: none; }
     `;
     document.head.append(entryStyle);
-    document.documentElement.classList.add('browsing', 'at-entry');
+    document.documentElement.classList.add('browsing', 'at-entry', 'loading');
     if (reference) document.documentElement.dataset.level = 'reference';
   }
 </script>
 <link rel="stylesheet" href="../site.css">
+<script async src="../fonts/roboto.js" data-mono="later"></script>
 <style>
   :root {
     /* MOTION_TOKENS */
-    --xl: 1.5rem;
-    --xxl: 2rem;
-    --measure: 40rem;
-    --lead-space: 2.5rem;
-    --section-space: 3.5rem;
-    --bar-height: calc(4rem + 1px);
+    --measure: 31em;
+    --lead-space: var(--site-space-10);
+    --section-space: var(--site-space-14);
+    --bar-height: calc(4rem + var(--site-line));
     --sticky-height: var(--bar-height);
-    scroll-padding-block: calc(var(--sticky-height) + var(--sm)) var(--sm);
+    scroll-padding-block: calc(var(--sticky-height) + var(--site-space-2)) var(--site-space-2);
     scrollbar-gutter: stable;
   }
-  button { display: flex; align-items: center; justify-content: center; gap: var(--sm); min-width: var(--target); min-height: var(--target); padding: 0; border: 0; background: none; cursor: pointer; }
+  /* What is hidden stays hidden, even if another style sheet doesn't arrive. */
+  [hidden] { display: none !important; }
+  button { display: flex; align-items: center; justify-content: center; gap: var(--site-space-2); min-width: var(--site-target, 2.75rem); min-height: var(--site-target, 2.75rem); padding: 0; border: 0; background: none; cursor: pointer; }
   button:disabled { cursor: default; }
   .frame { width: min(50rem, 100% - 2 * var(--site-gutter)); margin-inline: auto; }
 
@@ -73,62 +69,75 @@
     top: 0;
     z-index: 2;
     background: var(--site-paper);
-    border-bottom: 1px solid var(--site-line);
+    border-bottom: var(--site-line) solid var(--site-hairline);
   }
   .masthead .frame {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--xs) var(--xl);
+    gap: var(--site-space-1) var(--site-space-6);
     min-height: 4rem;
-    padding-block: var(--sm);
+    padding-block: var(--site-space-2);
   }
-  .masthead button:enabled:hover { text-decoration: underline 2px; text-underline-offset: .45em; }
   #open-index, .steps button, .close { flex: none; }
-  .steps { display: flex; align-items: center; gap: 0 var(--lg); margin-inline-start: auto; min-height: var(--target); }
-  .steps button:disabled { color: var(--site-muted); }
+  /* The bar is always in view. Without this, moving the focus to it scrolls the page to clear the space it covers. */
+  .masthead button { scroll-margin-top: calc(-1 * var(--bar-height)); }
+  .steps { display: flex; align-items: center; gap: 0 var(--site-space-4, 1rem); margin-inline-start: auto; min-height: var(--site-target); }
+  .masthead button:disabled { color: var(--site-muted); }
+  @media screen and (max-width: 47.5rem) {
+    /* On a phone every line counts. The focus ring needs the room that is left. */
+    :root { --bar-height: calc(var(--site-target) + 2 * var(--site-space-1) + var(--site-line)); }
+    .masthead .frame { min-height: 0; padding-block: var(--site-space-1); }
+    .masthead button { outline-offset: 0; }
+  }
+  /* Everything in the bar works once the whole file has arrived. */
+  #loading { margin-inline-start: auto; }
+  :root:not(.loading) #loading { display: none; }
+  .loading #loading { visibility: hidden; animation: shown 0s .1s forwards; }
+  @keyframes shown { to { visibility: visible; } }
 
   main { width: auto; margin: 0; container-type: inline-size; }
   .context-bar {
     display: grid;
-    gap: var(--xxl);
+    gap: var(--site-space-8);
     align-content: start;
     padding-block: var(--section-space);
   }
-  .context-bar .site-kicker { padding-bottom: var(--sm); }
+  .context-bar .site-kicker { padding-bottom: var(--site-space-2); }
   .context-bar a {
     display: block;
     position: relative;
     align-content: center;
-    padding: var(--md) var(--xl) var(--md) 0;
-    border-bottom: 1px solid var(--site-line);
+    padding: var(--site-space-3) var(--site-space-6) var(--site-space-3) 0;
+    border-bottom: var(--site-line) solid var(--site-hairline);
   }
   .context-bar a:not(:hover) { text-decoration: none; }
   .context-bar a[href]::after {
     content: "";
     position: absolute;
-    top: 1.25rem;
-    right: var(--xs);
-    width: .5rem;
-    height: .5rem;
+    top: var(--site-space-5);
+    right: var(--site-space-1);
+    width: var(--site-space-2);
+    height: var(--site-space-2);
     border: solid currentColor;
-    border-width: 2px 2px 0 0;
+    border-width: calc(2 * var(--site-line)) calc(2 * var(--site-line)) 0 0;
     transform: rotate(45deg);
   }
   .context-bar small { display: block; }
+  .context-bar .about { margin-top: var(--site-space-4); }
   @media screen and (min-width: 70rem) {
     .browsing .frame { width: min(var(--site-width), 100% - 2 * var(--site-gutter)); }
     .browsing .guide {
       display: grid;
       grid-template-columns: minmax(0, 50rem) minmax(13rem, 15rem);
       justify-content: space-between;
-      gap: var(--xxl);
+      gap: var(--site-space-8);
     }
-    .browsing[data-level="reference"] .guide { display: block; max-width: 50rem; }
+    .browsing:is([data-level="reference"], [data-level="missing"]) .guide { display: block; max-width: 50rem; }
   }
-  [data-level="reference"] .context-bar, .subject { display: none; }
+  :is([data-level="reference"], [data-level="missing"]) .context-bar, .subject { display: none; }
   @media screen {
-    .browsing:not([data-level="reference"]) .subject { display: block; padding-top: var(--section-space); }
+    .browsing:not([data-level="reference"], [data-level="missing"]) .subject { display: block; padding-top: var(--section-space); }
     .browsing:not([data-level="reference"]) .masthead h1 { display: none; }
     .browsing .masthead h1 {
       position: absolute;
@@ -138,14 +147,13 @@
       white-space: nowrap;
       clip-path: inset(50%);
     }
-    :root:not(.browsing) .context-bar { display: flex; flex-wrap: wrap; gap: 0 var(--xl); padding-block: var(--sm); }
-    :root:not(.browsing) .context-bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--lg); }
+    :root:not(.browsing) .context-bar { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-6); padding-block: var(--site-space-2); }
+    :root:not(.browsing) .context-bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-4); }
     :root:not(.browsing) .context-bar :is(.site-kicker, small),
     :root:not(.browsing) .context-bar a::after { display: none; }
     :root:not(.browsing) .context-bar a { padding-inline-end: 0; border: none; text-decoration: underline; }
   }
   @media screen and (max-width: 26rem) {
-    .masthead button { letter-spacing: normal; }
     :root:not(.browsing) .context-bar .domains {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -153,53 +161,57 @@
     }
   }
 
-  .subject h1 { margin-top: var(--sm); }
-  .subject .domains { display: flex; flex-wrap: wrap; gap: 0 var(--xxl); margin-top: var(--xl); border-bottom: 1px solid var(--site-line); }
+  /* The tabs wait for the title above them, so that they appear in their place. */
+  .subject:has(> h1:empty) { visibility: hidden; }
+  .subject h1 { margin-top: var(--site-space-2); }
+  .subject .domains { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-8, 2rem); margin-top: var(--site-space-6); border-bottom: var(--site-line) solid var(--site-hairline); }
   .subject a {
     display: block;
     align-content: center;
-    margin-bottom: -1px;
-    border-bottom: 3px solid transparent;
-    color: var(--site-muted);
+    margin-bottom: calc(-1 * var(--site-line));
+    border-bottom: var(--site-line-strong) solid transparent;
     font-weight: 400;
     text-align: center;
     text-decoration: none;
   }
   .subject a:hover { border-color: currentColor; }
-  .subject a[aria-selected="true"] { border-color: currentColor; color: var(--site-ink); font-weight: 700; }
+  .subject a[aria-selected="true"] { border-color: currentColor; font-weight: 700; }
+  .subject a:active { background: var(--site-tint); }
   @container (width < 30rem) {
-    .subject .domains { gap: 0 var(--xl); }
+    .subject .domains { gap: 0 var(--site-space-6); }
     .subject a { text-transform: capitalize; }
     .subject a > span { display: none; }
   }
 
-  #missing { margin-top: var(--lg); color: var(--site-bad); }
+  #missing { max-width: var(--measure); padding-block: var(--section-space); }
+  #missing > * + * { margin-top: var(--site-space-4); }
+  #missing > button { padding-inline: var(--site-space-7); }
   .lesson, .screen, .journey { padding-block: var(--section-space); }
   .lesson { max-width: 46rem; }
-  .example-origin { display: block; scroll-margin-top: var(--xl); }
+  .example-origin { display: block; scroll-margin-top: var(--site-space-6); }
   .variants {
     display: inline-flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--xs);
-    margin-inline-start: var(--xl);
+    gap: var(--site-space-1);
+    margin-inline-start: var(--site-space-6);
     vertical-align: middle;
     color: var(--site-muted);
     font-size: var(--size-small);
   }
-  .variants a { justify-content: center; border-bottom: 3px solid transparent; font-size: 1rem; }
+  .variants a { justify-content: center; border-bottom: var(--site-line-strong) solid transparent; font-size: 1rem; }
   .variants a[aria-current] { border-color: currentColor; text-decoration: none; }
-  main h2 { max-width: 32ch; margin-top: var(--md); }
+  main h2 { max-width: 32ch; margin-top: var(--site-space-3); }
   .site-lead { max-width: var(--measure); margin-top: var(--lead-space); }
   .rule-title { margin-top: var(--lead-space); font-weight: 700; }
-  .rule-title + p { margin-top: var(--xs); }
+  .rule-title + p { margin-top: var(--site-space-1); }
   .pair, .journey-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 320px));
     justify-content: space-between;
-    gap: var(--md) 5cqi;
+    gap: var(--site-space-3) var(--site-space-10);
     max-width: 46rem;
-    margin-top: var(--xxl);
+    margin-top: var(--site-space-8);
   }
   .screen .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
   .screen .scene { grid-template-rows: auto 1fr; }
@@ -215,71 +227,87 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--md);
+    gap: var(--site-space-3);
   }
-  .verdict { display: flex; align-items: center; gap: var(--sm); font-weight: 700; line-height: 1.25; }
-  .verdict svg { width: 1.25rem; height: 1.25rem; }
+  .verdict { display: flex; align-items: center; gap: var(--site-space-2); font-weight: 700; line-height: 1.25; }
+  .verdict::before {
+    content: "";
+    width: 1.25rem;
+    height: 1.25rem;
+    background: currentColor;
+    mask: var(--mark) center / contain no-repeat;
+  }
+  .code { white-space: nowrap; }
+  :is(.site-lead, .site-note) [lang] { word-break: keep-all; }
+  .do { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='m7.5 12 3 3 6-6'/%3E%3C/svg%3E"); }
+  .avoid { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='m9 9 6 6m0-6-6 6'/%3E%3C/svg%3E"); }
   .do .verdict { color: var(--site-good); }
   .avoid .verdict { color: var(--site-bad); }
   /* Only the illustration has an edge. Keep both drawing widths identical. */
   .scene > .sample, .journey figure > .sample {
     width: min(100%, 320px);
     background: var(--surface);
-    border: 1px solid var(--site-line);
-    border-radius: 14px;
+    border: var(--site-line) solid var(--site-hairline);
+    border-radius: var(--site-radius);
     color: var(--ink);
     font-size: var(--compact);
   }
 
   .references {
     margin-top: var(--section-space);
-    padding-top: var(--xl);
-    border-top: 1px solid var(--site-line);
+    padding-top: var(--site-space-6);
+    border-top: var(--site-line) solid var(--site-hairline);
   }
-  .rule-statement, .rule-goal { max-width: var(--measure); margin-top: var(--md); }
-  .basis { margin-top: var(--sm); }
-  .applications { margin-top: var(--xl); border-top: 1px solid var(--site-line); }
-  .applications h3 { margin-block: var(--lg) var(--sm); }
-  .applications a { display: block; width: fit-content; padding-block: var(--sm); align-content: center; }
-  @media screen {
-    .applications a.compared, .other-products:not(:has(a:not(.compared))),
-    .applications:not(:has(a:not(.compared))) { display: none; }
-  }
-  .follow, .try-demo { display: block; width: fit-content; align-content: center; margin-top: var(--xl); padding-block: var(--sm); }
-  .rule-id, .rule, .journey-rule, #rule-list code { font: 400 var(--size-small)/1.4 var(--site-mono); }
+  .rule-details > p { max-width: var(--measure); margin-top: var(--site-space-3); }
+  .basis { margin-top: var(--site-space-2); }
+  .applications { margin-top: var(--site-space-6); border-top: var(--site-line) solid var(--site-hairline); }
+  .applications h3 { margin-block: var(--site-space-4) var(--site-space-2); }
+  .applications a { display: block; width: fit-content; padding-block: var(--site-space-2); align-content: center; }
+  .applications :is(.compared, div:not(:has(a:not(.compared)))),
+  .applications:not(:has(a:not(.compared))) { display: none; }
+  .follow, .try-demo, .basis-link { display: block; width: fit-content; align-content: center; margin-top: var(--site-space-6); padding-block: var(--site-space-2); }
+  .basis-link { margin-top: var(--site-space-2); }
+  .rule-id, .rule, #rule-list code { font: 400 var(--size-small)/1.4 var(--site-mono); }
   .rule {
     display: inline-flex;
     vertical-align: middle;
-    margin-inline-end: var(--sm);
+    margin-inline-end: var(--site-space-2);
     text-align: start;
     overflow-wrap: anywhere;
-    text-decoration: underline 1px;
+    text-decoration: underline var(--site-line);
     text-underline-offset: .25em;
   }
-  .rule:hover { text-decoration-thickness: 2px; }
+  .rule:hover { text-decoration-thickness: calc(2 * var(--site-line)); }
+  .rule:active { color: var(--site-muted); text-decoration-thickness: var(--site-line-strong); }
   main summary { width: fit-content; }
-  :is(.journey, .screen) summary { margin-block: var(--sm); }
+  :is(.journey, .screen) summary { margin-block: var(--site-space-2); }
   .basis > :is(p, ul), .basis-key, .model, .screen-source { max-width: var(--measure); }
-  .model { margin-block: var(--lg); padding-inline-start: var(--lg); border-inline-start: 2px solid var(--site-line); }
-  .basis-key { padding-bottom: var(--lg); }
-  .basis p + p, .reference p + p, .basis-key p + p { margin-top: var(--md); }
-  .rule-id, .basis a, .reference a, .journey-rule, .principle, #rule-list a {
+  .model { margin-block: var(--site-space-4); padding-inline-start: var(--site-space-4); border-inline-start: var(--site-line) solid var(--site-hairline); }
+  .basis-key { padding-bottom: var(--site-space-4); }
+  .basis p + p, .reference p + p, .basis-key p + p { margin-top: var(--site-space-3); }
+  .rule-id, :is(.references, .reference) :is(p, li, .support) > a, .citation a, .journey-rule, .principle, #rule-list a {
     display: inline-block;
-    min-height: var(--target);
+    min-height: var(--site-target);
     vertical-align: middle;
     align-content: center;
-    padding-block: var(--sm);
+    padding-block: var(--site-space-2);
   }
-  .rule-id { margin-inline-end: var(--md); }
+  /* A link inside a sentence keeps its target without pushing the lines apart. */
+  :is(.verification, .theorem) > a, .citation a, #missing p a { margin-block: calc((1lh - var(--site-target)) / 2); vertical-align: baseline; }
+  /* A rule or principle leads its own explanation. */
+  .journey-rule, .principle { display: block; width: fit-content; margin-bottom: calc(-1 * var(--site-space-2)); }
+  .rule-id { margin-inline-end: var(--site-space-3); }
   /* Keep punctuation beside the last line of a wrapping citation. */
-  .citation a { max-width: calc(100% - 1ch); vertical-align: baseline; }
-  .model p + .theorem { margin-top: 0; }
-  .theorem .support { display: block; padding-inline-start: var(--lg); }
+  .citation a { max-width: calc(100% - 1ch); }
+  .model p + .theorem { margin-top: var(--site-space-3); }
+  .theorem .support { display: block; padding-inline-start: var(--site-space-4); }
 
   .reference { margin-inline: auto; max-width: var(--measure); padding-block: var(--section-space); }
-  .reference h2 { scroll-margin-top: var(--xxl); }
+  .reference h2 { scroll-margin-top: var(--site-space-8); }
   .lean { max-width: none; }
   .lean pre { margin-top: var(--lead-space); white-space: pre-wrap; }
+  /* Nobody pressed a key on the way here, so the title that has the focus gets no ring. */
+  .opened:focus-visible { outline: 0; }
   .lean span::before { content: attr(data-location) "\A"; color: var(--site-muted); }
   .lean span:focus, :root:not(.browsing) .lean span:target { background: var(--site-tint); }
   :root:not(.browsing) .reference:not(:has(:target)) { display: none; }
@@ -289,13 +317,14 @@
   .journey-steps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--md) var(--xl);
-    margin-top: var(--xl);
+    gap: var(--site-space-3) var(--site-space-6);
+    margin-top: var(--site-space-6);
   }
-  .journey-options { margin-top: var(--lg); }
+  .journey-options { margin-top: var(--site-space-4); }
   .journey figure { grid-row: span 4; }
-  .journey h4 { display: flex; align-items: baseline; gap: var(--sm); }
-  .journey h4 span { flex: none; color: var(--site-muted); font: 400 var(--size-small)/1.4 var(--site-mono); }
+  .journey figure > :is(h3, h4) { display: flex; align-items: baseline; gap: var(--site-space-2); font-size: 1rem; font-weight: 700; line-height: 1.5; }
+  .journey figure > :is(h3, h4) span { flex: none; color: var(--site-muted); font: 400 var(--size-small)/1.4 var(--site-mono); }
+  .journey h3 span { letter-spacing: -.015em; }
   .journey figure > .sample { align-self: start; }
   .journey figcaption {
     display: grid;
@@ -303,46 +332,51 @@
     grid-row: span 2;
     grid-template-rows: subgrid;
     justify-items: start;
-    row-gap: var(--xs);
+    row-gap: var(--site-space-1);
   }
   .journey-source { max-width: 100%; }
-  :is(.screen-source, .journey-source) .source-kind { display: block; }
-  .journey-risk, .journey-choice, .journey-check, .screen-check { margin-top: var(--xl); max-width: var(--measure); }
-  .journey h3 { margin-top: var(--xxl); max-width: 42ch; }
-  .journey-check { margin-top: var(--md); }
+  .journey-risk, .journey-choice, .journey-check, .screen-check { margin-top: var(--site-space-6); max-width: var(--measure); }
+  .journey > h3 { margin-top: var(--site-space-8); max-width: 42ch; }
+  .journey-check { margin-top: var(--site-space-3); }
   @media screen {
     .at-entry { overflow-anchor: none; }
-    .browsing main > section {
-      padding-top: var(--xl);
-      /* A link to the article also shows the subject and tabs above it. */
-      scroll-margin-top: calc(var(--bar-height) - var(--sticky-height) + var(--subject-height, 0px));
-    }
-    .browsing main > section > :is(.kicker, .rule-title) { display: none; }
+    /* A link from elsewhere opens at the top, with the menu that shows where you are. */
+    .browsing.at-entry :is(main > section, .reference:not(.lean) > h2) { scroll-margin-top: 100rem; }
+    .browsing main > section { padding-top: var(--site-space-6); }
+    .browsing main > section > :is(.kicker, .rule-title), .browsing .journey > h2 { display: none; }
     .browsing main > section > h2 { max-width: none; margin-top: 0; }
-    .browsing main > section > .site-lead { margin-top: var(--sm); }
+    .browsing main > section > .site-lead { margin-top: var(--site-space-2); }
     /* Centre the links on the title's first line without pushing the text down. */
     .browsing .variants { float: right; margin-block: calc((var(--size-section) * 1.1 - var(--site-target)) / 2); }
     .browsing :is(.rule-id, .basis-meta) { display: none; }
     .browsing .sample:has(.motion-demo) .bag-still { display: none; }
     .browsing .sample:has(> .toolbar-demo) > :not(.toolbar-demo) { display: none; }
     @container (width < 50rem) {
-      .journey-steps { grid-template-columns: minmax(0, 1fr); row-gap: var(--xxl); }
+      .journey-steps { grid-template-columns: minmax(0, 1fr); row-gap: var(--site-space-8); }
       .journey-steps figure {
         grid-row: auto;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-template-rows: auto auto;
-        gap: var(--md) var(--xl);
+        gap: var(--site-space-3) var(--site-space-6);
       }
-      .journey-steps h4 { grid-column: 1 / -1; }
+      .journey-steps h3 { grid-column: 1 / -1; }
       .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
     }
     @container (width < 38rem) {
       .variants, .browsing .variants { display: flex; float: none; margin: 0; }
-      .pair, .screen .pair, .journey-options { grid-template-columns: minmax(0, 1fr); row-gap: var(--xxl); margin-top: var(--xl); }
-      .pair, .journey-options { max-width: 320px; }
-      .screen .pair, .cue-demo { max-width: 396px; }
-      .pair > figure, .journey-options figure, .journey-options figcaption { grid-row: auto; grid-template-rows: auto; }
-      .pair > figure, .scene { row-gap: var(--sm); }
+      .pair, .screen .pair, .journey-options { grid-template-columns: minmax(0, 1fr); row-gap: var(--site-space-8); margin-top: var(--site-space-6); }
+      .pair, .screen .pair, .journey-options, .cue-demo { max-width: 396px; }
+      .scene > .sample, .journey-options .sample { width: 100%; }
+      .journey-options figure, .journey-options figcaption { grid-row: auto; grid-template-rows: auto; }
+      /* Stack the two drawings directly, then say what differs, so that more pairs fit one view. */
+      .pair, .screen .pair { row-gap: var(--site-space-2); }
+      .pair > figure { display: contents; }
+      .pair > .avoid > .scene { order: 1; }
+      .pair figcaption { order: 2; }
+      .pair > .avoid > figcaption { order: 3; }
+      .pair figcaption::before { content: "Do: "; color: var(--site-good); }
+      .pair > .avoid > figcaption::before { content: "Avoid: "; color: var(--site-bad); }
+      .scene { row-gap: var(--site-space-1); }
     }
     @container (width < 34rem) {
       .journey-steps figure { grid-template-columns: minmax(0, 1fr); }
@@ -352,6 +386,16 @@
 </style>
 <link rel="stylesheet" href="../samples.css">
 <style>
+  @container (width < 38rem) {
+    /* So that more pairs fit a phone, their drawings are tighter inside, except where spacing is the lesson.
+       This weighs no more than samples.css, so what a drawing sets for itself still counts. */
+    :where(:is(.lesson, .screen):not([data-rule="space-grid"], [data-rule="space-proximity-ratio"], [data-rule="space-common-region"],
+      [data-rule="space-card-height"], [data-rule="space-scale"], [data-rule="space-balance"], [data-rule="space-dense-claim"],
+      [data-rule="shape-radius-stroke"]) .pair) {
+      .ui { --ui-inset: var(--sm); gap: var(--sm); }
+      .ui-panel, .ui-box, .ui-bar { padding: var(--sm); }
+    }
+  }
   .motion-demo {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -363,7 +407,7 @@
   }
   .motion-demo button {
     padding: var(--xs) var(--sm);
-    border: 1px solid currentColor;
+    border: var(--hair) solid currentColor;
     border-radius: var(--radius);
     color: var(--blue);
     background: var(--surface);
@@ -400,7 +444,7 @@
   .motion-demo [aria-expanded] { gap: var(--xs); padding: 0 var(--xs); }
   .motion-demo [aria-expanded] .icon { width: 1rem; height: 1rem; }
   .motion-demo [aria-expanded="false"] { background: var(--blue); border-color: var(--blue); color: var(--surface); }
-  .motion-demo button[aria-expanded="false"]:is(:hover, :active) { background: #783214; }
+  .motion-demo button[aria-expanded="false"]:is(:hover, :active) { background: var(--pressed); }
   .motion-demo[data-domain="shop"] :is(label, .motion-instant) { grid-area: 2 / 2; gap: var(--xs); }
   .bag-stage {
     display: grid;
@@ -408,7 +452,7 @@
     min-height: 5.5rem;
     overflow: clip;
     border-radius: var(--radius);
-    outline: 1px solid var(--line);
+    outline: var(--hair) solid var(--line);
     background: var(--panel);
   }
   .bag-stage svg { width: 100%; align-self: center; }
@@ -418,7 +462,7 @@
     padding: var(--md);
     font-weight: 400;
   }
-  .bag-stage .motion-cue { background: var(--surface); border-left: 1px solid var(--line); }
+  .bag-stage .motion-cue { background: var(--surface); border-left: var(--hair) solid var(--line); }
   .bag-stage .ui-row:last-child b { font-size: 1rem; color: var(--blue); }
   .motion-cue { transition: none; }
   [data-domain="ehr"] .motion-cue { transform-origin: 50% 12px; }
@@ -461,7 +505,7 @@
   .kyo-pass dd, #depth-figure-ground .sample strong { font-size: 1.375rem; line-height: 1.2; font-weight: 700; }
   .screen .avoid .status {
     min-height: var(--target);
-    min-width: min(100%, var(--target));
+    min-width: var(--target);
     padding: var(--sm) var(--md);
     border-radius: var(--radius);
     align-content: center;
@@ -469,7 +513,7 @@
     line-height: 1.25;
     text-align: center;
   }
-  .screen .avoid .compact-view .ui-action { border: 1px solid currentColor; color: var(--blue); background: var(--surface); }
+  .screen .avoid .compact-view .ui-action { border: var(--hair) solid currentColor; color: var(--blue); background: var(--surface); }
   .toolbar-demo button[aria-pressed="true"],
   .screen .avoid :is(.alternative, .status), .screen .avoid .compact-view .ui-secondary {
     background: var(--blue); color: var(--surface); border-color: var(--blue);
@@ -495,7 +539,7 @@
     }
     .toolbar-action [role="tooltip"] span {
       padding: var(--xs) var(--sm);
-      border: 1px solid transparent;
+      border: var(--hair) solid transparent;
       border-radius: var(--radius);
       color: var(--surface);
       background: var(--ink);
@@ -515,14 +559,14 @@
   .ui-table :is(th, td) { padding: var(--xs); text-align: start; vertical-align: top; }
   .ui-table thead th { color: var(--muted); font-weight: 600; }
   .ui-table tbody th { font-weight: 400; }
-  .ui-table tbody tr { border-top: 1px solid var(--line); }
+  .ui-table tbody tr { border-top: var(--hair) solid var(--line); }
   .ui-table .ui-num { text-align: end; white-space: nowrap; }
   .ui-table .ui-highlight { background: var(--well); }
 
   /* Whole screens share the same drawing. Only the cue under discussion changes. */
   .screen .group { gap: var(--sm); padding: var(--sm); margin-inline: calc(-1 * var(--sm)); }
   .screen .part { padding: var(--xs) var(--sm); }
-  .screen .avoid :is(.group, .part) { border-radius: var(--radius); outline: 1px solid var(--line); }
+  .screen .avoid :is(.group, .part) { border-radius: var(--radius); outline: var(--hair) solid var(--line); }
   .screen .avoid .group { background: var(--panel); }
   .screen .avoid .part { background: var(--surface); }
   .screen .avoid .editorial .ui-title { font: italic 700 1.375rem/1.2 Georgia, serif; color: var(--blue); }
@@ -554,7 +598,7 @@
   .kyo-stub {
     padding: var(--md) var(--lg);
     column-gap: var(--md);
-    border-top: 1px dashed var(--line);
+    border-top: var(--hair) dashed var(--line);
     color: var(--secondary);
   }
   .kyo-route svg { color: var(--blue); }
@@ -564,22 +608,22 @@
   .kyo-head span, .kyo-stub { font: 600 var(--compact)/1.4 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
   .kyo-head span { margin-left: auto; }
   .kyo-board .kyo-run { justify-content: flex-start; margin-inline: var(--md); padding-block: var(--md); }
-  .kyo-run + .kyo-run { border-top: 1px solid var(--line); }
+  .kyo-run + .kyo-run { border-top: var(--hair) solid var(--line); }
   .kyo-run time { font: 700 var(--compact)/1.4 var(--mono); }
   .kyo-run small { display: block; color: var(--muted); font-size: var(--compact); }
   .kyo-status { display: flex; align-items: center; gap: var(--xs); margin-left: auto; font-weight: 600; }
   .kyo-status:has(svg) { min-width: min(100%, 6.4em); }
   .kyo-status svg { flex: none; width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .kyo-late { color: #995000; }
+  .kyo-late { color: var(--late); }
   .kyo-route { padding: var(--md) 0 var(--md) var(--lg); background: var(--panel); font-size: var(--heading); font-weight: 600; }
   .kyo-route svg { width: 34%; }
-  .kyo-pass dl { display: flex; flex-wrap: wrap; gap: var(--xl) var(--md); margin: 0; padding: var(--lg); }
+  .kyo-pass dl { display: flex; flex-wrap: wrap; gap: var(--site-space-6) var(--md); margin: 0; padding: var(--lg); }
   .kyo-pass dl div { flex: 1 0 42%; min-width: min(100%, 5.4rem); }
   .kyo-pass dt { color: var(--muted); }
   .kyo-pass dd { margin: var(--xs) 0 0; }
   .kyo-stub svg { width: 42%; }
   .kyo-map { --local: #b54a19; padding: var(--lg); text-align: center; }
-  .kyo-key { justify-content: center; column-gap: var(--xl); padding-bottom: var(--md); border-bottom: 1px solid var(--line); font-weight: 600; }
+  .kyo-key { justify-content: center; column-gap: var(--site-space-6); padding-bottom: var(--md); border-bottom: var(--hair) solid var(--line); font-weight: 600; }
   .kyo-key span::before { content: ""; display: inline-block; width: 2em; margin-right: var(--sm); vertical-align: middle; border-top: 6px solid var(--blue); }
   .kyo-key span + span::before { border-top: 7px double var(--local); }
   .kyo-ends { margin-top: var(--lg); font-size: 1rem; }
@@ -597,7 +641,7 @@
   }
   #depth-figure-ground .sample { position: relative; justify-items: center; text-align: center; }
   #depth-figure-ground .sample svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
-  #depth-figure-ground .sample strong { position: relative; padding: var(--sm) var(--md); border: 2px solid transparent; border-radius: var(--radius); }
+  #depth-figure-ground .sample strong { position: relative; padding: var(--sm) var(--md); border: var(--bold) solid transparent; border-radius: var(--radius); }
   #depth-figure-ground .do strong { background: var(--surface); border-color: currentColor; }
   #depth-figure-ground .do strong::after {
     content: "";
@@ -628,130 +672,142 @@
   .saved-trip { display: grid; grid-template-columns: minmax(0, 1fr) 30%; gap: var(--sm); align-items: center; margin-inline-end: var(--sm); }
   .saved-trip svg { width: 100%; transform: rotate(5deg); }
   .saved-trip .rail-title { margin-block: var(--xs); }
-  #state-undo-over-confirm .rail-row { padding-top: var(--lg); border-top: 1px dashed var(--line); }
+  #state-undo-over-confirm .rail-row { padding-top: var(--lg); border-top: var(--hair) dashed var(--line); }
   #state-undo-over-confirm .rail-row b { min-height: var(--target); }
 
   html:has(dialog[open]) { overflow: hidden; }
   dialog {
     --edge: min(6dvh, 3rem);
-    --pad: var(--xl);
+    --pad: var(--site-space-6);
     margin: var(--edge) auto auto;
     width: min(42rem, 100% - 2rem);
     max-width: none;
     max-height: calc(100dvh - 2 * var(--edge));
     overflow: auto;
     overscroll-behavior: contain;
-    scroll-padding-block: var(--sm);
+    scroll-padding-block: var(--site-space-12) var(--site-space-2);
     padding: 0;
-    border: 1px solid var(--site-line);
-    border-radius: 2px;
+    border: var(--site-line) solid var(--site-hairline);
+    border-radius: var(--site-radius);
     background: var(--site-paper);
     color: inherit;
   }
   dialog[open] { display: flex; flex-direction: column; }
-  dialog::backdrop { background: rgb(0 0 0 / 45%); }
-  .index-filters label {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--xs);
-    font-weight: 700;
-  }
-  .index-head { flex: none; padding: var(--lg) var(--pad); border-bottom: 1px solid var(--site-line); }
-  dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); }
-  .close { margin-right: -.5rem; border-radius: 2px; }
-  .close:hover { background: var(--site-tint); }
-  .index-head label[for="query"] { display: block; margin-block: var(--sm); font-weight: 700; }
-  #query, select { width: 100%; }
-  select { text-overflow: ellipsis; cursor: pointer; }
-  .choice-width { position: fixed; visibility: hidden; width: max-content; max-width: none; }
-  .choice-title { font-weight: 400; }
-  .choice-title:empty { display: none; }
-  #query-help { margin-top: var(--xs); }
-  .index-filters {
+  dialog::backdrop { background: color-mix(in srgb, var(--site-ink) 45%, transparent); }
+  .index-head { flex: none; padding: var(--site-space-4) var(--pad) var(--site-space-2); }
+  dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--site-space-2); }
+  #query { width: 100%; margin-top: var(--site-space-2); }
+  #query-help { margin-top: var(--site-space-2); }
+  .index-filters > div {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     align-items: start;
-    gap: var(--sm) var(--md);
-    margin-top: var(--md);
+    gap: var(--site-space-2) var(--site-space-3);
+    padding-bottom: var(--site-space-2);
   }
-  .index-status { flex-wrap: wrap; gap: 0 var(--lg); margin-top: var(--xs); }
+  .index-filters label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--site-space-1);
+    font-weight: 700;
+  }
+  select { width: 100%; font-weight: 400; text-overflow: ellipsis; cursor: pointer; }
+  .index-status { flex-wrap: wrap; gap: 0 var(--site-space-4); }
   #show-all:disabled { visibility: hidden; }
+  /* What narrows the list stays with it, even where the whole dialog scrolls. */
+  #active-filters {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--site-space-1) var(--site-space-4);
+    padding-inline: var(--pad);
+    border-bottom: var(--site-line) solid var(--site-hairline);
+    background: var(--site-paper);
+    font-size: var(--size-small);
+  }
+  #active-filters button { justify-content: start; font-size: inherit; text-align: start; text-decoration: underline var(--site-line); text-underline-offset: .25em; }
+  #active-filters button:hover { text-decoration-thickness: calc(2 * var(--site-line)); }
+  #active-filters button:active { color: var(--site-muted); text-decoration-thickness: var(--site-line-strong); }
   #matches {
     min-height: 6rem;
     overflow: auto;
     overscroll-behavior: contain;
-    scroll-padding-block: var(--sm);
+    scroll-padding-block: var(--site-space-2);
     padding-inline: var(--pad);
-    outline-offset: -3px;
+    outline-offset: calc(-1 * var(--site-line-strong));
   }
-  #rule-list li:not([hidden]) {
+  #matches li:not([hidden]) {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--xs) var(--md);
-    padding-block: var(--lg) var(--sm);
-    border-top: 1px solid var(--site-line);
+    gap: var(--site-space-1) var(--site-space-3);
+    padding-block: var(--site-space-4) var(--site-space-2);
+    border-top: var(--site-line) solid var(--site-hairline);
   }
+  #matches li:not([hidden]):first-child { border-top: 0; }
+  #case-matches { padding-block: var(--site-space-6) var(--site-space-4); }
+  #case-matches a { flex-basis: 100%; }
   #rule-list p { flex-basis: 100%; font-weight: 700; }
   #rule-list code { color: var(--site-muted); }
   #rule-list a { flex-basis: 100%; }
   #rule-list a span::before { content: " → "; }
-  #empty { padding-block: var(--xl); }
+  #empty { padding-block: var(--site-space-6); }
   @media (max-width: 760px) {
-    :root { --section-space: 2.5rem; --lead-space: 1.5rem; }
+    :root { --section-space: var(--site-space-10); --lead-space: var(--site-space-6); }
   }
   @media (max-width: 24rem) {
     .masthead .frame { column-gap: 0; }
-    #open-index, .steps { column-gap: var(--xs); }
+    .masthead button { letter-spacing: .04em; }
+    .steps { column-gap: var(--site-space-1); }
   }
   @media (max-width: 38rem) {
-    dialog { --edge: var(--sm); --pad: var(--lg); width: calc(100% - 1rem); }
-    .index-head { padding-block: var(--sm); }
+    dialog { --edge: var(--site-space-2); --pad: var(--site-space-4); width: calc(100% - 2 * var(--site-space-2)); }
+    .index-head { padding-top: var(--site-space-2); }
   }
   @media (max-width: 29rem) {
-    .index-filters { grid-template-columns: minmax(0, 1fr); }
+    .index-filters > div { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-height: 30rem), (max-width: 19rem) {
     :root { --sticky-height: 0px; overflow-anchor: auto; }
     .masthead { position: static; }
   }
   @media (max-height: 34rem), (max-width: 29rem) and (max-height: 42rem) {
-    dialog[open] { --edge: var(--sm); display: block; }
+    dialog[open] { --edge: var(--site-space-2); display: block; }
     #matches { overflow: visible; }
+    #active-filters { flex-wrap: nowrap; }
+    #active-filters button { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
   @media (forced-colors: active) {
     .masthead button:enabled, .variants a[aria-current] { text-decoration: underline; text-underline-offset: .2em; }
-    /* Forced colours paint transparent borders too, so only the selected tab may keep a line. */
+    .verdict::before { forced-color-adjust: none; background: CanvasText; }
+    /* Forced colours paint transparent borders too, so only the selected tab or example may keep a line. */
     .subject a:not([aria-selected="true"]) { margin-bottom: 0; border-bottom-width: 0; }
+    .variants a:not([aria-current]) { border-bottom-width: 0; }
     .subject a[aria-selected="true"] { border-color: Highlight; }
-    :where(.do, .journey) .ui-action:not(.ui-focus) { outline: 1px solid ButtonText; outline-offset: -1px; }
-    :where(.do, .journey) .ui-focus { outline-color: Highlight; }
-    .toolbar-demo button[aria-pressed="true"] { border: 3px double ButtonText; padding: calc(var(--sm) - 2px); }
   }
   :root:not(.browsing) { --sticky-height: 0px; }
   :root:not(.browsing) .masthead { position: static; }
   :root:not(.browsing) :is(#open-index, .steps, .rule) { display: none; }
-  :root:not(.browsing) main > section + section { border-top: 1px solid var(--site-line); }
+  :root:not(.browsing) main > section + section { border-top: var(--site-line) solid var(--site-hairline); }
   @media print {
     :root:has(dialog[open]) { overflow: visible; }
     :root .context-bar, .subject, #open-index, #reference-back, .steps, .follow, .try-demo,
     .rule, .motion-demo, .toolbar-demo, dialog[open], .variants { display: none; }
     .frame { width: 100%; }
     .masthead { position: static; }
-    :root[data-level="lessons"][data-domain="ehr"] .lesson[data-domain="ehr"],
-    :root[data-level="lessons"][data-domain="rail"] .lesson[data-domain="rail"],
-    :root[data-level="lessons"][data-domain="shop"] .lesson[data-domain="shop"],
-    :root[data-level="lessons"][data-domain="studio"] .lesson[data-domain="studio"] { display: block !important; }
     .pair, .journey figure, .journey > p, .screen-check { break-inside: avoid; }
     .journey-steps { display: block; }
-    .journey-steps figure { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md); margin-bottom: var(--xl); }
-    .journey-steps h4 { grid-column: 1 / -1; }
+    .journey-steps figure { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--site-space-3); margin-bottom: var(--site-space-6); }
+    .journey-steps h3 { grid-column: 1 / -1; }
     .journey-steps figcaption { grid-row: auto; grid-template-rows: auto; align-content: center; }
     .journey h3, main h2, .site-lead, .basis-meta, .rule-statement { break-after: avoid; }
     main details::details-content { content-visibility: visible; }
     summary { color: inherit; break-after: avoid; list-style: none; }
     .basis-key, .model p { break-inside: avoid; }
-    .basis a[href^="#check-"]::after, .basis a[href^="#principle-"]::after,
+    .references a[href^="#"]:not([href^="#evidence-"], [href^="#lean-"])::after,
     .reference a[href^="https://"]::after { content: " (" attr(href) ")"; }
     .scene, .journey { print-color-adjust: exact; }
   }
@@ -760,12 +816,6 @@
 <body class="site">
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
   <defs>
-    <symbol id="yes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3 6-6"/>
-    </symbol>
-    <symbol id="no" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-      <circle cx="12" cy="12" r="9.5"/><path d="m9 9 6 6m0-6-6 6"/>
-    </symbol>
     <symbol id="rail" viewBox="0 0 24 24">
       <rect x="5" y="2.5" width="14" height="16" rx="4"/><path d="M5 11h14M8 6h8M9 15h.1M15 15h.1M8 18l-3 4m11-4 3 4"/>
     </symbol>
@@ -919,29 +969,29 @@
 <div class="masthead">
   <div class="frame">
     <h1>Example reader</h1>
-    <button class="site-label" id="open-index" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg><span>Quick find</span></button>
+    <button class="site-label" id="open-index" type="button" disabled>Search all rules</button>
+    <p class="site-note" id="loading" role="status">Loading…</p>
     <button class="site-label" id="reference-back" type="button" hidden>Back</button>
     <nav class="steps" aria-label="Browse examples in Medical EHR">
-      <button class="site-label" id="previous" type="button" aria-label="Previous example">Previous</button>
-      <button class="site-label" id="next" type="button" aria-label="Next example">Next</button>
+      <button class="site-label" id="previous" type="button" data-step aria-label="Previous example">Previous</button>
+      <button class="site-label" id="next" type="button" data-step aria-label="Next example">Next</button>
     </nav>
   </div>
 </div>
 <div class="frame guide">
-  <aside class="context-bar" aria-label="Related examples">
+  <div class="context-bar">
     <nav class="domains" aria-labelledby="domain-label">
       <p class="site-kicker" id="domain-label">Product examples</p>
       <!-- DOMAINS -->
     </nav>
     <nav class="levels" aria-labelledby="related-title">
       <p class="site-kicker" id="related-title">Other views</p>
-      <a id="rule-link" hidden>Rules by symptom<small class="site-note"></small></a>
+      <a id="rule-link" hidden>Rules by symptom</a>
       <a id="example-link" hidden><span></span><small class="site-note"></small></a>
       <a id="screen-link" href="#FIRST_SCREEN">Whole screens</a>
-      <a href="cases.html">Browse all cases</a>
-      <a href="../audit.html">Audit a design</a>
+      <p class="about site-note">EHR is short for electronic health record. The four products, their people and their records are made up.</p>
     </nav>
-  </aside>
+  </div>
   <main id="content" tabindex="-1">
     <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1></header>
     <script>
@@ -967,12 +1017,18 @@
       });
       entry.observe(document.querySelector('main'), { childList: true });
     </script>
-    <p id="missing" role="status" hidden>Example not found. Showing the first example.</p>
+    <div id="missing" hidden>
+      <h1 tabindex="-1">Nothing at this address</h1>
+      <p>No rule, screen or journey here is called <strong></strong>. The link may be old or mistyped.</p>
+      <p hidden>Did you mean <a></a>?</p>
+      <p>You can search the rules, or find screens and journeys under <a href="cases.html">Cases</a>.</p>
+      <button class="site-action" type="button">Search all rules</button>
+    </div>
     <details class="help">
       <summary>Scope, evidence and example notes</summary>
       <div class="basis-key">
         <p><strong>Design scope</strong> tells you where a rule applies. <strong>Universal</strong> covers every platform and style, subject to the rule’s own conditions. Switching examples does not change the scope.</p>
-        <p>Within scope, <strong>MUST</strong> means required and <strong>SHOULD</strong> means recommended. Neither rates the evidence.</p>
+        <p>Within scope, a <strong>Required</strong> rule must hold and a <strong>Recommended</strong> one should. Neither rates the evidence.</p>
         <p><strong>Study</strong> reports observations, <strong>Derivation</strong> follows from assumptions, <strong>Standard</strong> cites a specification or law and <strong>Heuristic</strong> offers practical guidance.</p>
         <p>A <strong>House rule</strong> is local policy (design dogma). <strong>Local choice</strong> marks what we added to a source. <strong>Measure</strong> describes a local test, not a result.</p>
         <p><strong>Unverified</strong> flags an unresolved citation. That source does not count towards the rule’s basis; other sources can still support it. The absence of a flag does not establish independent verification.</p>
@@ -991,37 +1047,42 @@
 <dialog id="rule-index" aria-labelledby="index-title" closedby="any">
   <div class="index-head">
     <header>
-      <h2 id="index-title">Quick find</h2>
-      <button class="close" id="close-index" type="button" aria-label="Close Quick find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+      <h2 id="index-title">Search all rules</h2>
+      <button class="site-label close" id="close-index" type="button">Close</button>
     </header>
-    <label for="query">Search rules and examples</label>
-    <input id="query" type="search" aria-describedby="query-help" autocomplete="off" spellcheck="false" autofocus>
-    <p class="site-note" id="query-help">Match all terms across a rule, its source labels and one example. Partial words count. Search ignores case and Latin accents.</p>
-    <div class="index-filters">
-      <label>Design goal
-        <select id="goal" autocomplete="off">
-          <option value="">All goals</option>
-          <!-- GOALS -->
-        </select>
-        <span class="choice-title" aria-hidden="true"></span>
-      </label>
-      <label>Design principle
-        <select id="principle" autocomplete="off">
-          <option value="">All principles</option>
-        </select>
-        <span class="choice-title" aria-hidden="true"></span>
-      </label>
-    </div>
+    <input id="query" type="search" aria-labelledby="index-title" aria-describedby="query-help" autocomplete="off" spellcheck="false" autofocus>
+    <p class="site-note" id="query-help">Finds rules, with their sources, screens and journeys that have every word you type, or its start. Capitals, Latin accents and hyphens don’t matter.</p>
+    <details class="index-filters">
+      <summary>Narrow by goal or principle</summary>
+      <div>
+        <label>Design goal
+          <select id="goal" autocomplete="off">
+            <option value="">All goals</option>
+            <!-- GOALS -->
+          </select>
+        </label>
+        <label>Design principle
+          <select id="principle" autocomplete="off">
+            <option value="">All principles</option>
+          </select>
+        </label>
+      </div>
+    </details>
     <div class="index-status">
       <p class="site-note" id="count" role="status"></p>
       <button class="site-action quiet" id="show-all" type="button">Show all</button>
     </div>
   </div>
-  <div id="matches" role="region" aria-label="Matching rules" tabindex="0">
+  <div id="active-filters"></div>
+  <div id="matches" role="region" aria-label="Results" tabindex="0">
     <ul id="rule-list">
       <!-- RULE_INDEX -->
     </ul>
-    <p id="empty" hidden>Try a different word or choose Show all to browse the complete index.</p>
+    <section id="case-matches" aria-labelledby="case-title" hidden>
+      <h3 id="case-title">Whole screens and journeys</h3>
+      <ul></ul>
+    </section>
+    <p id="empty" hidden></p>
   </div>
 </dialog>
 <template id="toolbar-demo">
@@ -1113,7 +1174,17 @@
     <span class="motion-state" role="status" data-on="Vocals · Pitch on">Vocals · Pitch off</span>
   </div>
 </template>
+<script src="../examples/demos.js"></script>
 <script>
+  // Double presses are guarded by demos.js. The reader works without it, if it doesn't arrive.
+  // On a slow connection someone may have been reading for seconds before this runs. Keep their place.
+  // The browser itself puts the focus on a title that the address names.
+  const nobody = element => element === document.body || element.matches(':target');
+  const arrived = { y: scrollY, focus: nobody(document.activeElement) ? null : document.activeElement };
+  function keepPlace() {
+    window.scrollTo(0, arrived.y);
+    arrived.focus?.focus({ preventScroll: true });
+  }
   const siteHeader = document.querySelector('.site-header');
   const rulesTab = siteHeader.querySelector('a[href="rules.html"]');
   const casesTab = siteHeader.querySelector('a[href="cases.html"]');
@@ -1133,18 +1204,21 @@
   const next = document.getElementById('next');
   const missing = document.getElementById('missing');
   const referenceBack = document.getElementById('reference-back');
-  referenceBack.addEventListener('click', () => history.back());
+  let goingBack = false;
+  referenceBack.addEventListener('click', () => {
+    if (!goingBack) history.back();
+    goingBack = true;
+  });
 
   const domains = new Map();
   for (const link of tabs.children) {
     const key = link.dataset.domain;
     domains.set(key, {
       key, name: link.textContent, link, prefix: key === 'rail' ? '#' : `#${key}-`,
-      lessons: [], cases: new Map(), screens: []
+      lessons: [], cases: new Map(), screens: [], journeys: []
     });
   }
   const positions = new Map();
-  const journeys = [];
 
   function register(position) {
     const { section } = position;
@@ -1159,7 +1233,7 @@
     const { element: chapter, rule, screen } = section.dataset;
     const level = chapter ? 'lessons' : screen ? 'screens' : 'journeys';
     const topic = rule ?? section.querySelector('.kicker .topic').textContent;
-    const items = chapter ? domain.lessons : screen ? domain.screens : journeys;
+    const items = domain[level];
     const position = { domain, chapter, level, section, topic, items };
     register(position);
     if (section.dataset.products.includes(' ')) {
@@ -1202,9 +1276,21 @@
     return positions.get(domain.prefix + key);
   }
 
+  // What a rule says about itself is in the page once. It follows the reader to each of its examples.
+  function bringBasis(section) {
+    const link = section.querySelector('.basis-link');
+    if (!link) return;
+    const { basis } = rules.get(section.dataset.rule);
+    const mark = new Comment();
+    link.replaceWith(mark);
+    basis.replaceWith(link);
+    mark.replaceWith(basis);
+  }
+
   function showContents(position) {
     const { domain, level, chapter, section } = position;
-    if (level === 'reference') return;
+    if (level === 'reference' || level === 'missing') return;
+    if (chapter) bringBasis(section);
     showSubject(section);
     for (const target of domains.values()) {
       const item = target === domain ? position : counterpart(position, target);
@@ -1222,10 +1308,11 @@
     exampleLink.hidden = !!chapter;
     if (chapter) {
       ruleLink.href = section.querySelector('.rule-id').getAttribute('href');
-      ruleLink.querySelector('small').textContent = section.querySelector('.rule-title').textContent;
-      // A tab can land on a matching variant, not necessarily the primary.
-      for (const link of section.querySelectorAll('.other-products a')) {
-        link.classList.toggle('compared', link.hash === domains.get(link.dataset.domain).link.hash);
+      // The tabs and the numbered links already lead to some examples. Other products use the rule elsewhere.
+      for (const link of section.querySelectorAll('.applications a')) {
+        const { domain: product, for: user } = link.dataset;
+        link.classList.toggle('compared', user ? user !== domain.key
+          : product === domain.key || link.hash === domains.get(product).link.hash);
       }
     } else {
       const saved = lookup(history.state?.example);
@@ -1242,32 +1329,99 @@
 
   // Where a new subject starts. A reference has no tabs, so its own heading comes first.
   function opening(position) {
-    return position.level === 'reference' ? position.heading : subjectTitle;
+    return position.level === 'reference' || position === nowhere ? position.heading : subjectTitle;
+  }
+  // Within one subject only the example is new, unless it is a journey, which has its own title.
+  function landing(position, lastTopic) {
+    return position.topic === lastTopic && position.level !== 'journeys' ? position.heading : opening(position);
   }
 
-  let current, returnLink;
-  function showPosition(position, focusHeading = false, traversal = false) {
+  // An address that leads nowhere says so, and offers the nearest one if it is a slip of a few letters.
+  function editDistance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) {
+        next.push(Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])));
+      }
+      row = next;
+    }
+    return row[b.length];
+  }
+  function explainMissing(hash) {
+    const [, name, guess] = missing.children;
+    const wanted = (decodeHash(hash) || hash).slice(1);
+    name.querySelector('strong').textContent = `“${wanted.length > 80 ? wanted.slice(0, 80) + '…' : wanted}”`;
+    let nearest, distance = 1 + Math.min(4, wanted.length / 5);
+    if (wanted.length <= 80) for (const position of positions.values()) {
+      const away = position.section.id ? editDistance(wanted.toLowerCase(), position.section.id) : distance;
+      if (away < distance) [nearest, distance] = [position, away];
+    }
+    guess.hidden = !nearest;
+    if (!nearest) return;
+    const link = guess.querySelector('a');
+    const { domain, chapter, level, section } = nearest;
+    link.href = address(nearest);
+    link.textContent = `${section.querySelector(chapter ? '.rule-title' : level === 'journeys' ? 'h2' : '.topic').textContent} · ${domain.name}`;
+  }
+
+  // Safari doesn't focus a link that is pressed, so remember which one was followed.
+  let followed = null;
+  document.addEventListener('click', event => { followed = event.target.closest('a'); }, true);
+
+  // Each step in the tab's history remembers its scroll position, open details, focused link and open search.
+  history.scrollRestoration = 'manual';
+  const placesKey = `design-verify:places:v1:${location.pathname}`;
+  let places = new Map();
+  try { places = new Map(JSON.parse(sessionStorage.getItem(placesKey))); } catch { /* Storage may be blocked. */ }
+  let visit;
+  function newVisit() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+  function enterVisit() {
+    visit = history.state?.visit;
+    if (visit) return places.get(visit);
+    visit = newVisit();
+    history.replaceState({ ...history.state, visit }, '');
+  }
+  function focusTargets(section) {
+    return Array.from(section.querySelectorAll('a, button, summary'));
+  }
+  function leaveVisit() {
+    const { section } = current;
+    places.delete(visit);
+    places.set(visit, {
+      y: Math.round(scrollY),
+      open: Array.from(section.querySelectorAll('details'), details => details.open),
+      focus: focusTargets(section).indexOf(followed ?? document.activeElement),
+      search: index.open && !exactID
+    });
+    followed = null;
+  }
+
+  let current;
+  function showPosition(position, focusHeading = false, place = undefined) {
     // Navigation owns focus now, even if a dialog's close event is still queued.
     opener = null;
     if (index.open) index.close();
-    missing.hidden = !!position || !location.hash;
-    position ??= firstLesson;
+    position ??= location.hash ? nowhere : firstLesson;
+    if (position === nowhere) explainMissing(location.hash);
     const lastDomain = current?.domain;
     const lastTopic = current?.topic;
     const reference = position.level === 'reference';
-    // Keep the opening product for Quick find after reload.
-    if (reference) position.domain = domains.get(history.state?.domain) ?? firstLesson.domain;
+    const steppable = !reference && position !== nowhere;
+    // Keep the opening product for search after reload.
+    if (!steppable) position.domain = domains.get(history.state?.domain) ?? lastDomain ?? firstLesson.domain;
     const { domain, chapter, level, section, heading, topic, items, i } = position;
     const switched = lastDomain !== domain;
-    const [tab, other] = chapter || reference ? [rulesTab, casesTab] : [casesTab, rulesTab];
+    const [tab, other] = chapter || !steppable ? [rulesTab, casesTab] : [casesTab, rulesTab];
     tab.setAttribute('aria-current', 'location');
     other.removeAttribute('aria-current');
     if (switched) document.documentElement.dataset.domain = domain.key;
     if (level !== current?.level) document.documentElement.dataset.level = level;
-    if (!reference && (switched || level !== current?.level)) {
+    if (steppable && (switched || level !== current?.level)) {
       const unit = chapter ? 'example' : level === 'screens' ? 'screen' : 'journey';
-      const group = level === 'journeys' ? 'across all products' : `in ${domain.name}`;
-      steps.setAttribute('aria-label', `Browse ${unit}s ${group}`);
+      steps.setAttribute('aria-label', `Browse ${unit}s in ${domain.name}`);
       previous.setAttribute('aria-label', `Previous ${unit}`);
       next.setAttribute('aria-label', `Next ${unit}`);
     }
@@ -1276,36 +1430,39 @@
     section.hidden = false;
     showContents(position);
     const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
-      : reference ? heading.textContent : `${subjectTitle.textContent} — ${domain.name}`;
+      : !steppable ? heading.textContent : `${subjectTitle.textContent} — ${domain.name}`;
     document.title = `${title} · Example reader · DesignVerify`;
-    // Return to the precise link, even for a principle repeated in several steps.
-    const restore = traversal && returnLink && section.contains(returnLink) ? returnLink : null;
-    const origin = reference && lookup(history.state?.from);
-    const link = origin && origin.section.querySelectorAll('a')[history.state.link];
-    returnLink = link && lookup(link.hash) === position ? link : null;
-    referenceBack.hidden = !returnLink;
-    steps.hidden = reference;
-    previous.disabled = reference || i === 0;
-    next.disabled = reference || i === items.length - 1;
-    if (!focusHeading) return;
-    if (restore) restore.closest('details')?.setAttribute('open', '');
+    referenceBack.hidden = !reference || !history.state?.from;
+    goingBack = false;
+    steps.hidden = !steppable;
+    previous.disabled = !steppable || i === 0;
+    next.disabled = !steppable || i === items.length - 1;
     sizeMasthead();
-    const target = restore ?? (topic === lastTopic ? heading : opening(position));
+    if (place) {
+      section.querySelectorAll('details').forEach((details, n) => { details.open = place.open[n]; });
+      const target = focusTargets(section)[place.focus] ?? (focusHeading ? landing(position, lastTopic) : null);
+      target?.focus({ preventScroll: true });
+      window.scrollTo(0, place.y);
+      return;
+    }
+    if (!focusHeading) return;
+    const target = landing(position, lastTopic);
     target.focus({ preventScroll: true });
-    // Don't jump back over the site header or lose a returning reader's place.
-    if (!restore && !heading.dataset.location) window.scrollTo(0, Math.min(window.scrollY, siteHeader.offsetHeight));
+    // Don't jump back over the site header.
+    if (!heading.dataset.location) window.scrollTo(0, Math.min(window.scrollY, siteHeader.offsetHeight));
     target.scrollIntoView({ block: heading.dataset.location ? 'start' : 'nearest' });
   }
 
   function navigate(position, link) {
     const hash = address(position);
     if (location.hash !== hash) {
-      const state = {};
+      leaveVisit();
+      visit = newVisit();
+      const state = { visit };
       if (!position.chapter) state.example = current.chapter ? address(current) : history.state?.example;
       if (position.level === 'reference') {
         state.domain = current.domain.key;
         state.from = address(current);
-        state.link = Array.prototype.indexOf.call(current.section.querySelectorAll('a'), link);
       }
       history.pushState(state, '', hash);
     }
@@ -1315,6 +1472,7 @@
     if (tab) link.focus({ preventScroll: true });
   }
 
+  // The arrow keys only move between the tabs. Enter, a link's own key, or Space opens one.
   tabs.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const shown = Array.from(tabs.children).filter(tab => !tab.hidden);
@@ -1323,75 +1481,151 @@
     if (to === undefined) return;
     event.preventDefault();
     const tab = shown.at(to % shown.length);
-    navigate(lookup(tab.hash), tab);
+    if (event.key === ' ') navigate(lookup(tab.hash), tab);
+    else tab.focus();
   });
 
   previous.addEventListener('click', () => navigate(current.items[current.i - 1]));
   next.addEventListener('click', () => navigate(current.items[current.i + 1]));
-  window.addEventListener('hashchange', () => showPosition(lookup(location.hash), true, true));
+  window.addEventListener('hashchange', () => {
+    leaveVisit();
+    const place = enterVisit();
+    showPosition(lookup(location.hash), true, place);
+    if (place?.search) openIndex(openButton);
+    window.pressGuard?.answered();
+  });
 
   const index = document.getElementById('rule-index');
+  const openButton = document.getElementById('open-index');
   const closeIndex = document.getElementById('close-index');
   const query = document.getElementById('query');
   const goal = document.getElementById('goal');
   const goals = new Map();
   const symptoms = new Map();
+  const filters = document.querySelector('.index-filters');
+  // Where there is room, the two lists are open. Elsewhere the results come first.
+  filters.open = matchMedia('(min-width: 38rem) and (min-height: 42rem)').matches;
+  const activeFilters = document.getElementById('active-filters');
   for (const option of goal.options) {
     goals.set(option.value, option.textContent);
     symptoms.set(option.value, option.dataset.symptom);
   }
   const principle = document.getElementById('principle');
   const principles = new Map([['', principle.options[0].text]]);
-
-  // A closed native select doesn't expose its text overflow. Measure just the
-  // chosen option with the same font, padding and browser-provided arrow.
-  const choiceWidth = document.createElement('select');
-  choiceWidth.className = 'choice-width';
-  choiceWidth.add(new Option());
-  function showClippedTitle(field) {
-    if (!field.clientWidth) return;
-    const text = field.selectedOptions[0].text;
-    choiceWidth.options[0].text = text;
-    field.after(choiceWidth);
-    const clipped = choiceWidth.getBoundingClientRect().width > field.getBoundingClientRect().width;
-    choiceWidth.remove();
-    field.nextElementSibling.textContent = clipped ? text : '';
-  }
-  const titledFields = [goal, principle];
-  const choiceObserver = new ResizeObserver(entries => {
-    for (const { target } of entries) showClippedTitle(target);
-  });
-  for (const field of titledFields) choiceObserver.observe(field);
-  document.fonts.ready.then(() => titledFields.forEach(showClippedTitle));
-
+  const list = document.getElementById('rule-list');
   const showAll = document.getElementById('show-all');
   const matches = document.getElementById('matches');
   // In the continuous, script-free guide the key introduces all the examples.
-  matches.prepend(document.querySelector('main > .help'));
+  const help = document.querySelector('main > .help');
+  matches.append(help);
   const count = document.getElementById('count');
   const empty = document.getElementById('empty');
   function fold(text) {
     return text.toLowerCase().replaceAll('’', "'").normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC');
   }
 
-  // Follow the same links as the reader. Index citation labels, never the
-  // claims, limits, proof text or URL destinations behind those labels.
-  function sourcesFor(section) {
-    const sources = [];
-    function addSources(container, kind) {
-      for (const link of container.querySelectorAll('a[href^="#evidence-"]')) {
-        const source = lookup(link.hash);
-        source.names ??= fold(source.heading.textContent + ' ' +
-          source.section.querySelector('.citation').textContent.replace(/\b(?:\w+:\/\/|www\.)\S+/gi, ''));
-        sources.push({ text: source.names, hint: `${kind} source: ${source.heading.textContent}` });
+  // One spelling for each word, whichever one was typed.
+  const spellings = [
+    [/gray/g, 'grey'], [/(col|behavi|fav|hon|neighb)our/g, '$1or'], [/([a-z]{3})is(e|es|ed|er|ing|ation)\b/g, '$1iz$2'],
+    [/\bcentre/g, 'center'], [/(catal|dial)ogue/g, '$1og'], [/([ae]l)l(ed|ing|ation)\b/g, '$1$2']
+  ];
+  // Two words that people also write as one.
+  const compounds = /^(color|white|pop|drop|tool|check|time|bread|auto|sign|log|short|type|scroll|work) (blind|space|up|downs?|tips?|box|boxes|out|crumbs?|save|in|cuts?|face|bars?|flow)$/;
+  // What people type for something the rules call by another name.
+  const kin = new Map(Object.entries({
+    'accessibility': ['screen reader', 'keyboard'], 'ads': ['paid', 'sponsored'], 'ai': ['agent', 'assistant'],
+    'alttext': ['text alternative', 'alternative text', 'accessible name'],
+    'arialabel': ['accessible name'], 'autosave': ['draft', 'unsaved'], 'big': ['large', 'size'], 'breadcrumb': ['location'],
+    'chatbot': ['agent', 'assistant'], 'click': ['tap', 'press', 'link'], 'clickable': ['tapped', 'tap'],
+    'colorblind': ['color not alone'], 'cookie': ['consent'], 'cost': ['price'], 'delete': ['undo'], 'double': ['twice', 'duplicate'], 'dropdown': ['menu', 'popover'],
+    'faint': ['contrast', 'pale'], 'fee': ['charge', 'price'], 'font': ['typeface', 'text'], 'hidden': ['full'],
+    'jump': ['move', 'shift'], 'login': ['sign in', 'password'], 'lost': ['lose', 'loss', 'unsaved'], 'menu': ['popup'],
+    'misleading': ['true', 'distort', 'honest'], 'mobile': ['phone', 'touch'], 'modal': ['dialog'], 'must': ['required'],
+    'placeholder': ['label', 'hint'], 'popup': ['dialog', 'overlay', 'tooltip', 'layer'], 'skeleton': ['loading', 'progress'],
+    'screenreader': ['assistive technology'], 'spacing': ['gap', 'padding'], 'touchscreen': ['touch'], 'tiny': ['small'], 'tooltip': ['hover'], 'twice': ['duplicate'],
+    'validation': ['error', 'invalid'], 'vanish': ['disappear', 'close', 'dismiss'], 'whitespace': ['empty space', 'gap']
+  }));
+  const fillers = new Set(('a an and are at be by can cant could do does dont for from here how i im in is it its me my of on or our ' +
+    'should so that the they this to too many was we what when where which why will with you your').split(' '));
+
+  // Lower case, no accents or punctuation, and a space before and after every word.
+  function plain(text) {
+    let words = fold(text).replaceAll("'", '')
+      .replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu, ' $& ')
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
+    for (const [from, to] of spellings) words = words.replace(from, to);
+    return ` ${words.trim()} `;
+  }
+  function indexed(...texts) {
+    return plain(texts.join(' '));
+  }
+  // Finds a word that the text writes as two. The parts are whole words, so "form" isn't in "for more".
+  function apart(word) {
+    if (!/^\p{L}{5,}$/u.test(word)) return null;
+    const splits = [];
+    for (let at = 3; at <= word.length - 2; at++) {
+      const end = word.slice(at);
+      if (end.length > 2 || end === 'up' || end === 'in') splits.push(`${word.slice(0, at)} ${end}`);
+    }
+    return splits.length ? new RegExp(` (?:${splits.join('|')})(?:e?s)? `) : null;
+  }
+  const closed = words => words.replaceAll(' ', '');
+  // Each term is the forms that satisfy it, with what each is worth. "check-box", "check box" and "checkbox" are one word.
+  function searchTerms(text) {
+    const all = [];
+    // A single hyphen is like a space. The ID of a rule stays together.
+    const typed = text.trim().split(/\s+/).flatMap(word =>
+      /^\p{L}+-\p{L}+$/u.test(word) && !rules.has(word.toLowerCase()) ? word.split('-') : word);
+    for (let word of typed.map(word => plain(word).trim())) {
+      if (!word) continue;
+      for (let at = 3; at < word.length - 1; at++) {
+        const parts = `${word.slice(0, at)} ${word.slice(at)}`;
+        if (compounds.test(parts)) word = parts;
       }
+      const pair = `${all.at(-1)} ${word}`;
+      if (compounds.test(pair) || kin.has(closed(pair))) all[all.length - 1] = pair;
+      else all.push(word);
     }
-    addSources(section, 'Rule');
-    for (const link of section.querySelectorAll('a[href^="#check-"], a[href^="#principle-"]')) {
-      const kind = link.hash.startsWith('#check-') ? 'check' : 'diagnostic';
-      addSources(lookup(link.hash).section, `${link.textContent} ${kind}`);
+    const telling = all.filter(word => !fillers.has(word));
+    const words = telling.length ? telling : all;
+    return words.map((word, i) => {
+      const stem = word.replace(/(?<=sh|ch|x|ss)es$|(?<=\p{L}{3}[^s])(?:ing|ed)$|(?<=\p{L}{2}[^s])(?<!(?:sh|ch|x|ss)e)s$/u, '');
+      const forms = new Map([[word, 1]]);
+      const add = (form, worth) => { if (!forms.has(form)) forms.set(form, worth); };
+      add(stem, .8);
+      if (/^\p{L}+ \p{L}+$/u.test(word)) {
+        add(closed(word), 1);
+        add(closed(stem), .8);
+      }
+      // Any two neighbours can be one word in the text.
+      for (const pair of [words.slice(i - 1, i + 1), words.slice(i, i + 2)]) {
+        if (pair.length === 2 && pair.every(part => /^\p{L}{2,}$/u.test(part))) add(pair.join(''), .9);
+      }
+      for (const other of kin.get(closed(word)) ?? kin.get(closed(stem)) ?? []) add(other, .5);
+      return Array.from(forms, ([form, worth]) => [form, worth, apart(form)]);
+    });
+  }
+  // How well a text answers one term: a whole word beats the start of one.
+  function quality(text, term) {
+    let best = 0;
+    for (const [form, worth, split] of term) {
+      if (worth <= best) continue;
+      const found = text.includes(` ${form} `) || split?.test(text) ? 1 : text.includes(` ${form}`) ? .7 : 0;
+      best = Math.max(best, worth * found);
     }
-    return sources;
+    return best;
+  }
+
+  // Follow the same links as the reader. Index the names of a rule's own sources, never the
+  // claims, limits, proof text or URL destinations behind them.
+  function sourcesFor(basis) {
+    return Array.from(basis.querySelectorAll('a[href^="#evidence-"]'), link => {
+      const source = lookup(link.hash);
+      const name = source.heading.textContent;
+      source.names ??= indexed(name, source.heading.id.slice('evidence-'.length),
+        source.section.querySelector('.citation').textContent.replace(/\b(?:\w+:\/\/|www\.)\S+/gi, ''));
+      return { text: source.names, hint: `Rule source: ${name}` };
+    });
   }
 
   const rules = new Map();
@@ -1408,7 +1642,7 @@
       for (const item of local) item.i = domain.lessons.push(item) - 1;
     }
     const first = lookup(link.hash);
-    const basis = first.section.querySelector('.basis');
+    const basis = first.section.querySelector('.rule-details');
     const principleIDs = Array.from(basis.querySelectorAll('a[href^="#principle-"]'), ref => {
       const heading = lookup(ref.hash).heading;
       const key = heading.id.slice('principle-'.length);
@@ -1419,11 +1653,18 @@
     const hint = document.createElement('small');
     hint.className = 'site-note';
     row.append(hint);
+    if (!positions.has(`#basis-${id}`)) positions.set(`#basis-${id}`, first);
     rules.set(id, {
-      row, id, hint, goalID, principleIDs, first, basis, link, title: link.querySelector('span'),
-      text: fold([row.dataset.element, goalID, goals.get(goalID), symptoms.get(goalID), id, names, ...principleIDs,
-        row.querySelector('.obligation').textContent.replace(': ', ':'), row.querySelector('.source-kind').textContent,
-        row.querySelector('p').textContent, first.section.querySelector('.rule-statement').textContent].join(' '))
+      row, id, hint, goalID, principleIDs, first, basis, link, title: link.querySelector('span'), order: rules.size,
+      // Where a word stands decides how much it says about the rule.
+      fields: [
+        [10, indexed(row.querySelector('p').textContent)],
+        [8, indexed(id)],
+        [5, indexed(symptoms.get(goalID), goals.get(goalID))],
+        [4, indexed(first.section.querySelector('.rule-statement').textContent)],
+        [3, indexed(row.dataset.element, goalID, names, ...principleIDs, row.querySelector('.obligation').textContent,
+          row.querySelector('.source-kind').textContent)]
+      ]
     });
   }
   const firstLesson = lookup('#' + document.querySelector('[data-first]').id);
@@ -1442,43 +1683,113 @@
   let saved = { query: '', goal: '', principle: '', scroll: 0 };
   let opener;
   let exactID;
-  let lastMatch;
-  function searchTerms(text) {
-    return fold(text.trim()).split(/\s+/);
-  }
 
+  // Neighbouring labels in a drawing are separate words, though nothing stands between them in the page.
+  function textOf(node) {
+    const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const words = [];
+    while (texts.nextNode()) words.push(texts.currentNode.data);
+    return words.join(' ');
+  }
   function exampleText(section) {
     const parts = section.querySelectorAll(':scope > h2, :scope > p, .pair figcaption, .pair .sample');
     const { domain, rule, variant } = section.dataset;
-    const key = variant ? `${rule}--${variant} ` : '';
-    return fold(domains.get(domain).name + ' ' + key + Array.from(parts, part => part.textContent).join(' '));
+    return indexed(domains.get(domain).name, section.id, variant ? `${rule}--${variant}` : '', ...Array.from(parts, textOf));
   }
-  function searchMatch(rule, words, filters, hints) {
+  // The best example for these terms and how well the rule answers them, or nothing.
+  function searchMatch(rule, terms, filters, hints) {
     if (filters.goal && rule.goalID !== filters.goal) return;
     if (filters.principle && !rule.principleIDs.includes(filters.principle)) return;
-    let caseWords;
-    for (const word of words) {
-      if (rule.text.includes(word)) continue;
+    let score = 0, caseTerms;
+    for (const term of terms) {
+      const found = rule.fields.map(([weight, text]) => weight * quality(text, term));
+      const best = Math.max(...found);
+      score += best + .2 * found.reduce((sum, value) => sum + value, -best);
+      if (best) continue;
       rule.sources ??= sourcesFor(rule.basis);
-      const source = rule.sources.find(item => item.text.includes(word));
-      if (source) hints?.add(source.hint);
-      else (caseWords ??= []).push(word);
+      const source = rule.sources.find(item => quality(item.text, term));
+      if (source) {
+        hints?.add(source.hint);
+        score += 1.5;
+      } else (caseTerms ??= []).push(term);
+    }
+    // Of two titles with the same words, the one that says little else is the closer answer.
+    for (const [weight, text] of rule.fields.slice(0, 2)) {
+      score += weight * terms.filter(term => quality(text, term) >= .5).length / (text.trim().split(' ').length + 1);
     }
     const local = current.domain.cases.get(rule.id);
-    if (!caseWords) return local?.[0] ?? rule.first;
+    if (!caseTerms) return { score, example: local?.[0] ?? rule.first };
     // One example must supply every remaining term. Prefer the current product.
     hints?.add('Match in example');
     function matchesExample(example) {
       example.text ??= exampleText(example.section);
-      return caseWords.every(word => word === example.section.id || example.text.includes(word));
+      return caseTerms.every(term => quality(example.text, term));
     }
-    const preferred = local?.find(matchesExample);
-    if (preferred) return preferred;
-    for (const domain of domains.values()) {
-      if (domain === current.domain) continue;
-      const match = domain.cases.get(rule.id)?.find(matchesExample);
-      if (match) return match;
+    const others = Array.from(domains.values()).filter(domain => domain !== current.domain);
+    for (const cases of [local, ...others.map(domain => domain.cases.get(rule.id))]) {
+      const example = cases?.find(matchesExample);
+      if (example) return { score: score + caseTerms.length, example };
     }
+  }
+
+  // Whole screens and journeys have no goal or principle of their own, so a filter leaves them out.
+  const cases = Array.from(document.querySelectorAll(':is(.screen, .journey)'), section => positions.get('#' + section.id));
+  function searchCases(terms, filters) {
+    if (!terms.length || filters.goal || filters.principle) return [];
+    const found = [];
+    for (const position of cases) {
+      const { section, domain, topic, heading } = position;
+      position.fields ??= [[10, indexed(heading.textContent)], [8, indexed(topic, section.dataset.kicker)],
+        [4, indexed(domain.name, section.querySelector('.site-lead').textContent)], [1, indexed(section.id, textOf(section))]];
+      let score = domain === current.domain ? .5 : 0;
+      if (terms.every(term => {
+        const best = Math.max(...position.fields.map(([weight, text]) => weight * quality(text, term)));
+        score += best;
+        return best;
+      })) found.push({ position, score });
+    }
+    return found.sort((a, b) => b.score - a.score);
+  }
+  const caseMatches = document.getElementById('case-matches');
+  function showCases(found, first) {
+    caseMatches.hidden = !found.length;
+    caseMatches.querySelector('ul').replaceChildren(...found.map(({ position }) => {
+      const { section, domain, topic, heading } = position;
+      const row = document.createElement('li'), link = document.createElement('a'), note = document.createElement('span');
+      link.href = address(position);
+      link.textContent = heading.textContent;
+      note.className = 'site-note';
+      note.textContent = `${section.dataset.kicker} · ${domain.name} · ${topic}`;
+      row.append(link, note);
+      return row;
+    }));
+    // Whichever kind has the best match comes first.
+    list[first ? 'before' : 'after'](caseMatches);
+  }
+
+  function showActiveFilters() {
+    activeFilters.replaceChildren(...[[goal, 'goal'], [principle, 'principle']].filter(([field]) => field.value)
+      .map(([field, label]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = button.title = `Remove ${label}: ${field.selectedOptions[0].text}`;
+        button.addEventListener('click', () => {
+          if (exactID) query.value = '';
+          field.value = '';
+          filterRules();
+          (activeFilters.querySelector('button') ?? query).focus();
+        });
+        return button;
+      }));
+  }
+  function explainEmpty(typed) {
+    const set = [goal.value && `the goal “${goals.get(goal.value)}”`,
+      principle.value && `the principle “${principles.get(principle.value)}”`].filter(Boolean).join(' and ');
+    const words = `“${query.value.trim()}”`;
+    empty.textContent = !typed ? `No rule has both ${set}. Remove one of them above.`
+      : set ? `No rule with ${set} matches ${words}. Remove a filter above, or ${typed === 1 ? 'check the spelling' : 'try fewer words'}.`
+      : typed === 1 ? `No rule, screen or journey has the word ${words}. Check the spelling, or Show all.`
+      : `No rule, screen or journey has every word in ${words}. Try fewer words, or Show all.`;
   }
 
   function filterRules(id, offset = 0) {
@@ -1492,25 +1803,32 @@
       saved.principle = principle.value;
       saved.scroll = offset;
     }
-    const words = id ? null : searchTerms(query.value);
+    const terms = id ? [] : searchTerms(query.value);
     const hints = new Set();
-    let shown = 0;
-    lastMatch = null;
+    const found = [];
     for (const rule of rules.values()) {
       hints.clear();
-      const example = id ? rule.id === id && current : searchMatch(rule, words, saved, hints);
-      rule.row.hidden = !example;
-      if (example) {
-        pointTo(rule, example);
-        rule.hint.hidden = !hints.size;
-        if (hints.size) rule.hint.textContent = Array.from(hints).join(' · ');
-        lastMatch = rule.link;
-        shown++;
-      }
+      const match = id ? rule.id === id && { score: 0, example: current } : searchMatch(rule, terms, saved, hints);
+      rule.row.hidden = !match;
+      if (!match) continue;
+      found.push({ rule, score: match.score });
+      pointTo(rule, match.example);
+      rule.hint.hidden = !hints.size;
+      if (hints.size) rule.hint.textContent = Array.from(hints).join(' · ');
     }
-    count.textContent = shown === rules.size ? 'All rules' : !shown ? 'No matching rules'
-      : `${shown} matching ${shown === 1 ? 'rule' : 'rules'}`;
-    empty.hidden = shown !== 0;
+    // Equal matches keep the reading order, which is also the order without a search.
+    found.sort((a, b) => b.score - a.score || a.rule.order - b.rule.order);
+    list.prepend(...found.map(({ rule }) => rule.row));
+    const foundCases = searchCases(terms, saved);
+    showCases(foundCases, foundCases[0]?.score > (found[0]?.score ?? 0));
+    const total = found.length + foundCases.length;
+    const amounts = [found.length === rules.size ? `All ${rules.size} rules` : `${found.length} ${found.length === 1 ? 'rule' : 'rules'}`];
+    if (foundCases.length) amounts.push(`${foundCases.length} ${foundCases.length === 1 ? 'case' : 'cases'}`);
+    if (total > 1) amounts.push(terms.length ? 'best first' : 'in reading order');
+    count.textContent = total ? amounts.join(', ') : 'Nothing found';
+    empty.hidden = total !== 0;
+    if (!total) explainEmpty(terms.length);
+    showActiveFilters();
     showAll.disabled = !query.value && !goal.value && !principle.value;
     // On short screens the dialog itself scrolls. Don't scroll a live filter out of view.
     matches.scrollTop = offset;
@@ -1543,8 +1861,7 @@
     if (index.scrollTop > 0) {
       const { top, bottom } = index.getBoundingClientRect();
       if (query.getBoundingClientRect().top < top) {
-        for (const { row, link } of rules.values()) {
-          if (row.hidden) continue;
+        for (const link of matches.querySelectorAll('li:not([hidden]) a')) {
           const rect = link.getBoundingClientRect();
           if (rect.top >= top && rect.bottom <= bottom) {
             link.focus({ preventScroll: true });
@@ -1555,17 +1872,16 @@
       }
     }
   }
-  for (const button of document.querySelectorAll('#open-index, .rule')) {
+  for (const button of document.querySelectorAll('#open-index, #missing > button, .rule')) {
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', index.id);
-    if (button.dataset.rule) button.setAttribute('aria-label', `${button.dataset.rule} — open in Quick find`);
+    if (button.dataset.rule) button.setAttribute('aria-label', `${button.dataset.rule} — find in all rules`);
     button.addEventListener('click', () => openIndex(button));
   }
   query.addEventListener('input', () => filterRules());
   for (const filter of [goal, principle]) {
     filter.addEventListener('change', () => {
       if (exactID) query.value = '';
-      showClippedTitle(filter);
       filterRules();
     });
   }
@@ -1576,7 +1892,7 @@
       event.preventDefault();
       index.close();
     } else if (event.key === 'Tab') {
-      const last = lastMatch ?? matches.querySelector('summary');
+      const last = help.querySelector('summary');
       if (event.target === (event.shiftKey ? closeIndex : last)) {
         event.preventDefault();
         (event.shiftKey ? last : closeIndex).focus();
@@ -1587,8 +1903,6 @@
     query.value = '';
     goal.value = '';
     principle.value = '';
-    showClippedTitle(goal);
-    showClippedTitle(principle);
     filterRules();
     query.focus();
   });
@@ -1598,6 +1912,7 @@
     const button = opener;
     opener = null;
     button.focus({ preventScroll: true });
+    window.pressGuard?.answered();
     const { top, bottom } = button.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight || (button.dataset.rule && top < masthead.getBoundingClientRect().bottom)) {
       button.scrollIntoView({ block: 'nearest' });
@@ -1605,6 +1920,8 @@
   }
   index.addEventListener('keydown', dialogKeys);
   index.addEventListener('close', restoreOpener);
+  // Pressing beside the search closes it, but not with the second half of the press that opened it.
+  index.addEventListener('cancel', event => { if (window.pressGuard?.stray) event.preventDefault(); });
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1691,78 +2008,101 @@
     else lesson.querySelector('.do .scene').append(demo);
   }
 
+  const nowhere = { level: 'missing', section: missing, heading: missing.querySelector('h1'), items: [] };
   // Launch instructions belong to this entry only, not to copied lesson links.
   const initial = lookup(location.hash);
   const launch = new URL(location.href);
   const findRules = launch.searchParams.get('find') === 'rules';
   if (findRules) {
     launch.searchParams.delete('find');
-    history.replaceState(history.state, '', launch);
+    history.replaceState({ ...history.state, find: true }, '', launch);
   }
+  // Closing a search that another page opened returns to that page.
+  index.addEventListener('close', () => {
+    if (!index.open && history.state?.find && !location.hash && history.length > 1) history.back();
+  });
   entry.disconnect();
   entryStyle.remove();
-  showPosition(initial);
+  const reading = arrived.y > 0 || arrived.focus;
+  const resumed = enterVisit();
+  showPosition(initial, false, resumed);
+  if (reading) keepPlace();
+  // The title of a journey is above its headings, not among them.
+  for (const heading of document.querySelectorAll('.journey :is(h3, h4)')) heading.setAttribute('aria-level', heading.localName[1] - 1);
+  openButton.disabled = false;
+  document.documentElement.classList.remove('loading');
   function sizeMasthead() {
     document.documentElement.style.setProperty('--bar-height', `${masthead.offsetHeight}px`);
   }
   // The browser can scroll to an initial fragment before the first resize callback.
   sizeMasthead();
   new ResizeObserver(sizeMasthead).observe(masthead);
-  new ResizeObserver(sizeSubject).observe(subject);
   // At entry the site header still touches the viewport. Let a wrapping bar
   // push the article down; once the reader scrolls on, anchor their place.
   new IntersectionObserver(([header]) => {
     document.documentElement.classList.toggle('at-entry', header.isIntersecting);
   }).observe(siteHeader);
 
-  // Rows wrap differently until their monospace font arrives. Load it before restoring a scroll position.
-  const indexFont = document.fonts.load('1em "Roboto Mono"');
+  // Rows wrap differently until their monospace font arrives. Wait for it, or its stand-in, before restoring a scroll position.
+  const indexFont = new Promise(chosen => {
+    const root = document.documentElement;
+    if (root.dataset.font) return chosen();
+    new MutationObserver(chosen).observe(root, { attributeFilter: ['data-font'] });
+    setTimeout(chosen, 1000);
+  });
   // Hand off just this guide's general search to a same-tab reload.
-  const indexKey = `design-verify:index:v5:${location.pathname}`;
+  const indexKey = `design-verify:index:v6:${location.pathname}`;
   function publicQuery(filters) {
     const text = filters.query;
     if (typeof text !== 'string' || text.length > 128 || /[\u0000-\u001f\u007f]/.test(text)) return false;
     if (!text) return true;
-    const words = searchTerms(text);
-    if (!words[0]) return false;
-    for (const rule of rules.values()) if (searchMatch(rule, words, filters)) return true;
-    return false;
+    const terms = searchTerms(text);
+    if (!terms[0]) return false;
+    for (const rule of rules.values()) if (searchMatch(rule, terms, filters)) return true;
+    return searchCases(terms, filters).length > 0;
   }
 
   window.addEventListener('pagehide', () => {
+    leaveVisit();
+    try { sessionStorage.setItem(placesKey, JSON.stringify(Array.from(places).slice(-100))); } catch { /* As above. */ }
     rememberScroll();
     const safe = publicQuery(saved);
     const state = {
-      open: index.open && !exactID,
       goal: goals.has(saved.goal) ? saved.goal : '',
       principle: principles.has(saved.principle) ? saved.principle : '',
       query: safe ? saved.query : '', scroll: safe ? saved.scroll : 0
     };
     try {
-      if (state.open || state.goal || state.principle || state.query || state.scroll) sessionStorage.setItem(indexKey, JSON.stringify(state));
+      if (state.goal || state.principle || state.query || state.scroll) sessionStorage.setItem(indexKey, JSON.stringify(state));
       else sessionStorage.removeItem(indexKey);
     } catch { /* Storage may be blocked or full. */ }
   });
 
   window.addEventListener('pageshow', () => {
-    if (findRules) {
-      openIndex(document.getElementById('open-index'));
-      // Closing a search that another page opened returns to that page.
-      index.addEventListener('close', () => { if (!location.hash && history.length > 1) history.back(); }, { once: true });
-    } else if (initial && document.activeElement === document.body) opening(current).focus({ preventScroll: true });
-    const reload = !findRules && performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    function settle() {
+      if (reading) keepPlace();
+      else if (location.hash && !index.open && nobody(document.activeElement)) {
+        // The next Tab continues from the title.
+        const start = opening(current);
+        start.classList.add('opened');
+        start.addEventListener('blur', () => start.classList.remove('opened'), { once: true });
+        start.focus({ preventScroll: true });
+      }
+      if (resumed && !reading) window.scrollTo(0, resumed.y);
+    }
+    if (findRules) openIndex(openButton);
+    // The browser goes to the address again once everything has loaded, at the latest when it next draws the page.
+    settle();
+    requestAnimationFrame(() => setTimeout(settle));
     let state;
     try {
-      const raw = reload && sessionStorage.getItem(indexKey);
+      const raw = resumed && !findRules && sessionStorage.getItem(indexKey);
       sessionStorage.removeItem(indexKey);
-      if (!raw || raw.length > 1024) return;
-      state = JSON.parse(raw);
-    } catch { return; }
-    if (typeof state?.open !== 'boolean' ||
-        Object.keys(state).length !== 5 || !goals.has(state.goal) || !principles.has(state.principle) ||
-        !Number.isFinite(state.scroll) || state.scroll < 0 || !publicQuery(state)) return;
-    saved = { query: state.query, goal: state.goal, principle: state.principle, scroll: state.scroll };
-    if (state.open) indexFont.finally(() => openIndex(document.getElementById('open-index')));
+      if (raw && raw.length <= 1024) state = JSON.parse(raw);
+    } catch { /* As above. */ }
+    if (state && Object.keys(state).length === 4 && goals.has(state.goal) && principles.has(state.principle) &&
+        Number.isFinite(state.scroll) && state.scroll >= 0 && publicQuery(state)) saved = state;
+    if (resumed?.search && !findRules) indexFont.finally(() => openIndex(openButton));
   }, { once: true });
 </script>
 </body>

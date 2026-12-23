@@ -4,26 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Keep two seats together · Rail practice · DesignVerify</title>
+  <link rel="icon" href="../icon.svg">
   <link rel="stylesheet" href="../site.css">
+  <script async src="../fonts/roboto.js"></script>
+  <link rel="preload" href="demos.js" as="script">
   <link rel="stylesheet" href="demos.css">
-  <script defer src="demos.js"></script>
   <style>
     #seat-map {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      gap: var(--site-space-2);
       text-align: center;
     }
     #seat-map button {
-      padding: 8px 2px;
+      padding: var(--site-space-2) var(--site-space-1);
       min-height: 3.25rem;
-      border: 1px solid;
-      border-bottom-width: 4px;
-      border-radius: 12px 12px 4px 4px;
+      border: var(--site-line) solid;
+      border-bottom-width: var(--site-line-strong);
+      border-radius: var(--site-radius);
       background: var(--site-paper);
       font-weight: 700;
+      line-height: 1.25;
       cursor: pointer;
     }
+    #problem { grid-column: 1 / -1; text-align: start; }
     #seat-map button[aria-pressed="true"] {
       background: var(--site-ink);
       border-color: var(--site-ink);
@@ -31,15 +35,20 @@
       text-decoration: underline;
       text-underline-offset: .25em;
     }
+    #seat-map button[aria-pressed="true"]:hover { background: var(--site-press); }
+    #seat-map button[aria-pressed="true"]:active { background: var(--site-muted); }
     #seat-map button:disabled {
+      background: none;
       color: var(--site-muted);
       border-style: dashed;
       cursor: not-allowed;
       text-decoration: line-through;
     }
-    .ticket { padding-block: 12px; border-top: 1px dashed var(--site-muted); }
+    .ticket { padding-block: var(--site-space-3); border-top: var(--site-line) dashed var(--site-muted); }
     @media (forced-colors: active) {
-      #seat-map button[aria-pressed="true"] { border-color: Highlight; }
+      #seat-map button[aria-pressed="true"]:is(:hover, *) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+      #seat-map button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 var(--site-line-strong) HighlightText; }
+      #seat-map button[aria-pressed="true"]:active { background: HighlightText; color: Highlight; }
     }
   </style>
 </head>
@@ -60,10 +69,10 @@
     <div class="brief">
       <p class="site-kicker">Rail · Practice</p>
       <h1>Keep two seats together</h1>
-      <p class="site-lead">Your connection dropped before the request went through. Reconnect, check seats 8A and 8B, then match both tickets to your booking.</p>
-      <p class="site-note">The connection and payment are simulated. No PIN, real booking or charge.</p>
+      <p class="site-lead">Your connection dropped before the request went through. Reconnect, check seats 8A and 8B, pay, then match both tickets to your booking.</p>
+      <p class="site-note">The connection and payment are simulated. No PIN, real booking or charge. This tab keeps your step until you close it or restart at the end.</p>
     </div>
-    <section class="work site-panel" aria-labelledby="route">
+    <section class="work site-panel site-wait" aria-labelledby="route">
       <h2 id="route">Tokyo → Kyoto</h2>
       <noscript>Enable JavaScript to practise, or follow the worked journey instead.</noscript>
       <div class="stack" id="practice" hidden>
@@ -71,62 +80,69 @@
         <h3 id="stage" tabindex="-1">Offline draft</h3>
         <p id="status" class="status" role="status" aria-atomic="true"></p>
         <div class="stack" id="draft">
-          <div class="row">
-            <strong id="selection"></strong>
-            <button class="site-action" id="reconnect" aria-describedby="selection">Reconnect</button>
-            <button class="site-action" id="check-seats" aria-describedby="selection" hidden>Check seats</button>
-          </div>
-          <p class="site-note" id="instructions">Choose two seats side by side. Select a marked seat again to remove it.</p>
+          <strong id="selection"></strong>
+          <p class="site-note" id="instructions">Choose two seats side by side. Press a selected seat again to remove it. <span id="updated"></span></p>
           <div id="seat-map" role="group" aria-label="Car 4 seats" aria-describedby="instructions">
             <span class="site-note">Window</span><span class="site-note">Middle</span><span class="site-note">Aisle</span>
+            <p class="error" id="problem" role="alert" hidden></p>
+          </div>
+          <div class="actions">
+            <button class="site-action" id="reconnect" aria-describedby="selection">Reconnect</button>
+            <button class="site-action" id="check-seats" aria-describedby="selection" hidden>Check seats</button>
           </div>
           <p class="site-note" id="conflict-hint">To try a conflict, check seats 9B and 9C.</p>
         </div>
         <div id="fare" class="summary stack" hidden>
           <strong id="pair"></strong>
           <div class="row"><span>2 × ¥3,100</span><strong id="total"></strong></div>
+          <p class="site-note">Sold by Practice Rail, 1 Example Street, Tokyo. Ask Aiko: help@practicerail.example. All fictional.</p>
         </div>
         <div id="review" class="stack" hidden>
           <p id="consequence"><strong>No refunds after payment.</strong> This is a practice payment only.</p>
           <div class="actions">
-            <button class="site-action quiet" id="edit">Edit pair</button>
-            <button class="site-action quiet" id="cancel">Cancel checkout</button>
-            <button class="site-action" id="pay" aria-describedby="consequence">Pay ¥6,200</button>
+            <button class="site-action quiet" id="edit">Change seats</button>
+            <button class="site-action" id="pay" aria-describedby="consequence"><span>Pay ¥6,200</span> <small id="pay-for"></small></button>
           </div>
         </div>
         <div class="stack" id="confirmation" hidden>
           <details id="issued">
             <summary id="tickets">View tickets for #41</summary>
-            <div class="ticket">
-              <strong id="first-seat"></strong>
-              <p>Tokyo → Kyoto · 14 May · 09:12</p>
-              <p class="site-note">Practice ticket · Booking #41</p>
-            </div>
-            <div class="ticket">
-              <strong id="second-seat"></strong>
-              <p>Tokyo → Kyoto · 14 May · 09:12</p>
-              <p class="site-note">Practice ticket · Booking #41</p>
-            </div>
+            <ul role="list">
+              <li class="ticket">
+                <h4 id="first-seat"></h4>
+                <p>Tokyo → Kyoto · 14 May · 09:12</p>
+                <p class="site-note">Practice ticket · Booking #41</p>
+                <p class="site-note">You paid for <span id="first-paid"></span>, booking #41.</p>
+              </li>
+              <li class="ticket">
+                <h4 id="second-seat"></h4>
+                <p>Tokyo → Kyoto · 14 May · 09:12</p>
+                <p class="site-note">Practice ticket · Booking #41</p>
+                <p class="site-note">You paid for <span id="second-paid"></span>, booking #41.</p>
+              </li>
+            </ul>
           </details>
-          <p><strong>Booking confirmed.</strong> Open both tickets and match the seats to your booking. What tells you both seats are booked, not just selected?</p>
-        </div>
-        <div class="actions" id="end" hidden>
-          <button class="site-action quiet" id="restart">Restart practice</button>
-          <a href="../views/cases.html">Try another task</a>
+          <p><strong>Booking confirmed.</strong> Open both tickets and match each seat to the one you paid for. The booking number shows that they’re booked, not just selected.</p>
+          <div class="actions">
+            <button class="site-action quiet" id="restart">Restart practice</button>
+          </div>
         </div>
       </div>
     </section>
     <a data-return href="../views/examples.html#journey">Follow the worked journey</a>
   </main>
+  <script src="demos.js"></script>
   <script>
     (() => {
       const byId = id => document.getElementById(id);
       const seats = new Map();
-      const taken = new Set(['9C']);
+      const taken = ['9C'];
       const positions = { A: 'window', B: 'middle', C: 'aisle' };
       const columns = Object.keys(positions);
-      let phase;
-      let pair;
+      const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+      const fresh = () => ({ phase: 'offline', pair: ['8A', '8B'], gone: [], updated: now(), checked: '', paid: '', open: false });
+      let trip;
 
       for (const row of [7, 8, 9]) {
         for (const letter of columns) {
@@ -134,126 +150,136 @@
           const button = document.createElement('button');
           button.id = 'seat-' + seat;
           button.textContent = seat;
-          button.setAttribute('aria-label', `${seat}, ${positions[letter]}`);
           button.addEventListener('click', () => toggle(seat));
           seats.set(seat, button);
           byId('seat-map').append(button);
         }
       }
 
-      function announce(message, error = false) {
-        byId('status').classList.toggle('error', error);
-        byId('status').textContent = message;
+      const titles = { offline: 'Offline draft', online: 'Online draft', review: 'Review your trip', paid: 'Booking #41' };
+
+      function status() {
+        const { phase, pair, checked, paid } = trip;
+        if (phase === 'review') return `Both seats were free at ${checked}. Not held until you pay.`;
+        if (phase === 'paid') return `Confirmed · 1 practice booking for two seats, paid on ${paid}.`;
+        if (phase === 'offline') return 'Request not sent. No seats held. Nothing queued.';
+        if (!pair.length) return 'You’re online. Choose two seats side by side.';
+        if (pair.length === 1) return `You’re online. Choose a seat beside ${pair[0]}.`;
+        return 'You’re online. Check both seats before paying.';
       }
 
-      function markSeats() {
+      function render() {
+        const { phase, pair, gone, updated } = trip;
+        const editing = phase === 'offline' || phase === 'online';
+        byId('draft').hidden = !editing;
+        byId('reconnect').hidden = phase !== 'offline';
+        byId('check-seats').hidden = phase !== 'online';
+        byId('fare').hidden = editing;
+        byId('review').hidden = phase !== 'review';
+        byId('confirmation').hidden = phase !== 'paid';
+        byId('issued').open = trip.open;
+        byId('stage').textContent = titles[phase];
+        byId('status').textContent = status();
+        byId('problem').hidden = true;
+        byId('selection').textContent = `Selected: ${pair.join(', ') || 'none'}`;
+        byId('updated').textContent = phase === 'offline'
+          ? `Seat map last updated at ${updated}, before the connection dropped. A seat may have gone since.`
+          : `Seat map updated at ${updated}. A free seat can go at any moment, so check before paying. No seat is held until you pay.`;
+        byId('conflict-hint').hidden = gone.length > 0;
         for (const [seat, button] of seats) {
           button.setAttribute('aria-pressed', String(pair.includes(seat)));
+          button.setAttribute('aria-label', `${seat}, ${positions[seat[1]]}${gone.includes(seat) ? ', taken' : ''}`);
+          button.removeAttribute('aria-describedby');
+          button.disabled = gone.includes(seat);
         }
-        byId('selection').textContent = `Selected: ${pair.join(', ') || 'none'}`;
+        if (editing) return;
+        const [left, right] = pair;
+        byId('pair').textContent = `Car 4 · ${left}, ${right}`;
+        byId('total').textContent = phase === 'paid' ? 'Paid ¥6,200' : '¥6,200 total';
+        byId('pay-for').textContent = `Car 4 · ${left}, ${right} · No refunds`;
+        byId('first-seat').textContent = `Car 4 · Seat ${left}`;
+        byId('second-seat').textContent = `Car 4 · Seat ${right}`;
+        byId('first-paid').textContent = `seat ${left}`;
+        byId('second-paid').textContent = `seat ${right}`;
       }
 
-      function show(next, title, message, focus = byId('stage')) {
-        const editing = next === 'offline' || next === 'online';
-        byId('draft').hidden = !editing;
-        byId('reconnect').hidden = next !== 'offline';
-        byId('check-seats').hidden = next !== 'online';
-        byId('fare').hidden = next !== 'review' && next !== 'paid';
-        byId('review').hidden = next !== 'review';
-        byId('confirmation').hidden = next !== 'paid';
-        byId('end').hidden = next !== 'paid' && next !== 'cancelled';
-        byId('stage').textContent = title;
-        announce(message);
-        if (phase) focus.focus();
-        phase = next;
+      function update(changes) {
+        Object.assign(trip, changes);
+        window.practiceState?.save(trip);
+        render();
       }
 
-      function start() {
-        pair = ['8A', '8B'];
-        for (const seat of taken) seats.get(seat).disabled = false;
-        byId('conflict-hint').hidden = false;
-        byId('issued').open = false;
-        markSeats();
-        show('offline', 'Offline draft', 'Request not sent. No seats held. Nothing queued.');
+      function step(phase, changes) {
+        update({ phase, ...changes });
+        byId('stage').focus();
+      }
+
+      // Put the problem under the row of the seat it's about, so both fit in a short window.
+      function complain(message, seat) {
+        const button = seats.get(seat);
+        const problem = byId('problem');
+        seats.get(seat[0] + columns.at(-1)).after(problem);
+        problem.textContent = message;
+        problem.hidden = false;
+        button.setAttribute('aria-describedby', 'problem');
+        problem.scrollIntoView({ block: 'nearest' });
+        button.focus({ preventScroll: true });
+        button.scrollIntoView({ block: 'nearest' });
       }
 
       function toggle(seat) {
-        if (phase !== 'offline' && phase !== 'online') return;
-        const index = pair.indexOf(seat);
-        if (index !== -1) {
-          pair.splice(index, 1);
+        const { pair } = trip;
+        if (pair.includes(seat)) {
+          update({ pair: pair.filter(other => other !== seat) });
         } else if (pair.length === 2) {
-          announce('Remove a selected seat before adding another.', true);
-          return;
+          render();
+          complain('Remove a selected seat before adding another.', seat);
         } else {
-          pair.push(seat);
-          pair.sort();
+          update({ pair: [...pair, seat].sort() });
         }
-        markSeats();
-        if (phase === 'offline') announce('Draft only. Nothing sent or queued.');
-        else if (!pair.length) announce('Choose two seats side by side.');
-        else if (pair.length === 1) announce(`Choose a seat beside ${pair[0]}.`);
-        else announce('Check both seats before paying.');
       }
 
-      byId('reconnect').onclick = () => {
-        show('online', 'Online draft', 'Reconnected. Check both seats before paying.');
-      };
-
-      function suggestNeighbour(message) {
-        const [row, letter] = pair[0];
-        const index = columns.indexOf(letter);
-        const next = row + columns.find((col, i) => Math.abs(i - index) === 1 && !seats.get(row + col).disabled);
-        announce(`${message} Choose ${next} and check again.`, true);
-        seats.get(next).focus();
+      function freeBeside(seat) {
+        const index = columns.indexOf(seat[1]);
+        return seat[0] + columns.find((letter, i) => Math.abs(i - index) === 1 && !trip.gone.includes(seat[0] + letter));
       }
+
+      byId('reconnect').onclick = () => step('online', { updated: now() });
 
       byId('check-seats').onclick = () => {
-        if (phase !== 'online') return;
-        const [left, right] = pair;
-        if (!right) {
-          if (left) suggestNeighbour(`Only ${left} is selected.`);
-          else {
-            announce('No seats selected. Choose two seats side by side and check again.', true);
-            seats.values().next().value.focus();
-          }
-          return;
+        const lost = trip.pair.find(seat => taken.includes(seat));
+        if (lost) update({ pair: trip.pair.filter(seat => seat !== lost), gone: [lost], updated: now() });
+        else render();
+        const [left, right] = trip.pair;
+        const news = lost ? `${lost} is taken. ` : '';
+        if (!left) {
+          complain(`${news || 'No seats selected. '}Choose two seats side by side and check again.`, lost ? freeBeside(lost) : '7A');
+        } else if (!right) {
+          const next = freeBeside(left);
+          complain(`${news}Only ${left} is selected, and it isn’t held. Choose ${next} and check again.`, next);
+        } else if (left[0] !== right[0] || columns.indexOf(right[1]) - columns.indexOf(left[1]) !== 1) {
+          complain(`${left} and ${right} aren’t together. Remove one, then choose a seat beside the other.`, right);
+        } else {
+          step('review', { checked: now() });
         }
-        if (left[0] !== right[0] || columns.indexOf(right[1]) - columns.indexOf(left[1]) !== 1) {
-          announce(`${left} and ${right} aren’t together. Remove one, then choose a seat beside the other.`, true);
-          seats.get(right).focus();
-          return;
-        }
-        const conflict = pair.find(seat => taken.has(seat));
-        if (conflict) {
-          seats.get(conflict).disabled = true;
-          byId('conflict-hint').hidden = true;
-          pair.splice(pair.indexOf(conflict), 1);
-          markSeats();
-          suggestNeighbour(`${conflict} is taken. ${pair[0]} is still selected, not held.`);
-          return;
-        }
-        byId('pair').textContent = `Car 4 · ${pair.join(', ')}`;
-        byId('total').textContent = '¥6,200 total';
-        show('review', 'Review your trip', 'Both seats available. Nothing paid yet.');
       };
 
-      byId('edit').onclick = () => {
-        show('online', 'Online draft', 'Check both seats again before paying.', seats.get(pair[0]));
+      byId('edit').onclick = () => step('online');
+      byId('pay').onclick = () => step('paid', { paid: `${today()} at ${now()}` });
+      byId('issued').ontoggle = () => {
+        if (trip.open === byId('issued').open) return; // The script moved it, not a person.
+        trip.open = !trip.open;
+        window.practiceState?.save(trip);
       };
-      byId('cancel').onclick = () => {
-        show('cancelled', 'Cancelled', 'No booking made. Nothing charged.');
+      byId('restart').onclick = () => {
+        step('offline', fresh());
+        window.practiceState?.clear();
       };
-      byId('pay').onclick = () => {
-        if (phase !== 'review') return;
-        byId('total').textContent = 'Paid ¥6,200';
-        byId('first-seat').textContent = `Car 4 · Seat ${pair[0]}`;
-        byId('second-seat').textContent = `Car 4 · Seat ${pair[1]}`;
-        show('paid', 'Booking #41', 'Confirmed · 1 practice booking for two seats.');
-      };
-      byId('restart').onclick = start;
-      start();
+
+      trip = window.practiceState?.load() ?? fresh();
+      render();
       byId('practice').hidden = false;
+      document.querySelector('.site-wait').classList.remove('site-wait');
     })();
   </script>
 </body>

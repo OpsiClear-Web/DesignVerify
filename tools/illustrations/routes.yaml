@@ -122,7 +122,7 @@
   why: "The straight run from A to B meets the other track at 90°, within the 70–90° target."
   avoid: |-
     <div class="sample">
-      <svg class="ui-plot" viewBox="0 0 232 170" role="img" aria-label="A to B bends left at the spur to C, doubles back across the eastbound line at 30 degrees, then turns back toward B." font-size="14" font-weight="700" text-anchor="middle">
+      <svg class="ui-plot" viewBox="0 0 232 170" role="img" aria-label="A to B bends left at the spur to C, doubles back across the eastbound line at 30 degrees, then turns back towards B." font-size="14" font-weight="700" text-anchor="middle">
         <path d="M116 85h32a32 32 0 0 1 -4.287 16Z" fill="#fff0c8" stroke="#935718" stroke-width="1.5"/>
         <text x="176" y="105" fill="#864709">30°</text>
         <path d="M14 85H207" stroke="var(--muted)" stroke-width="3"/>
@@ -175,16 +175,27 @@
   why: "The Nara tab reveals the next station, and Back to Uji restores the first view."
   avoid: |-
     <div class="sample" style="overflow:hidden">
-      <svg class="ui-plot" viewBox="0 0 232 175" role="img" aria-label="First view: the line runs off the right edge past Uji without a destination. After panning, the line enters from the left and ends at Nara with no way back shown." font-size="14" font-weight="650" fill="var(--ink)">
-        <rect width="232" height="175" fill="#eff2f6"/>
-        <path d="M163 7h50v26h-58ZM20 66h38v17H12ZM138 141h38v28h-55Z" fill="#d4e8dc"/>
-        <path d="M69 0L37 83M156 0L130 83M0 58L110 83M101 0L232 34M66 92L95 175M0 140L232 105M202 92L220 175M80 175L145 92" fill="none" stroke="white" stroke-width="6"/>
-        <path d="M129 0Q112 26 137 44T149 84M80 92Q124 115 109 140T101 175" fill="none" stroke="#b5dbf3" stroke-width="9"/>
-        <rect y="83" width="232" height="9" fill="white"/>
-        <path d="M30 42H60Q68 42 75 50L79 54Q85 60 94 60H232M0 149H95Q109 149 119 140L125 135Q133 128 144 128H190" fill="none" stroke="var(--blue)" stroke-width="4"/>
-        <path d="M59 42l-9 -5v10ZM141 60l-9 -5v10ZM169 128l-9 -5v10Z" fill="var(--blue)"/>
-        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="30" cy="42" r="5"/><circle cx="106" cy="60" r="5"/><circle cx="190" cy="128" r="5"/></g>
-        <g text-anchor="middle"><text x="30" y="27">Kyoto</text><text x="106" y="45">Uji</text><text x="190" y="114">Nara</text></g>
+      <div style="padding:8px 12px"><b>1 · At Uji</b></div>
+      <svg class="ui-plot" viewBox="0 0 232 83" role="img" aria-label="From Kyoto through Uji, the line runs off the right edge without naming a destination." font-size="14" font-weight="650" fill="var(--ink)">
+        <rect width="232" height="83" fill="#eff2f6"/>
+        <path d="M163 7h50v26h-58ZM20 66h38v17H12Z" fill="#d4e8dc"/>
+        <path d="M69 0L37 83M156 0L130 83M0 58L110 83M101 0L232 34" fill="none" stroke="white" stroke-width="6"/>
+        <path d="M129 0Q112 26 137 44T149 84" fill="none" stroke="#b5dbf3" stroke-width="9"/>
+        <path d="M30 42H60Q68 42 75 50L79 54Q85 60 94 60H232" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M59 42l-9 -5v10ZM141 60l-9 -5v10Z" fill="var(--blue)"/>
+        <g fill="white" stroke="var(--blue)" stroke-width="3"><circle cx="30" cy="42" r="5"/><circle cx="106" cy="60" r="5"/></g>
+        <g text-anchor="middle"><text x="30" y="27">Kyoto</text><text x="106" y="45">Uji</text></g>
+      </svg>
+      <div style="padding:8px 12px"><b>2 · After panning right</b></div>
+      <svg class="ui-plot" viewBox="0 92 232 83" role="img" aria-label="The line enters from the left and ends at Nara. Nothing says where it came from or offers a way back." font-size="14" font-weight="650" fill="var(--ink)">
+        <rect y="92" width="232" height="83" fill="#eff2f6"/>
+        <path d="M138 141h38v28h-55Z" fill="#d4e8dc"/>
+        <path d="M66 92L95 175M0 140L232 105M202 92L220 175M80 175L145 92" fill="none" stroke="white" stroke-width="6"/>
+        <path d="M80 92Q124 115 109 140T101 175" fill="none" stroke="#b5dbf3" stroke-width="9"/>
+        <path d="M0 149H95Q109 149 119 140L125 135Q133 128 144 128H190" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <path d="M169 128l-9 -5v10Z" fill="var(--blue)"/>
+        <circle cx="190" cy="128" r="5" fill="white" stroke="var(--blue)" stroke-width="3"/>
+        <text x="190" y="114" text-anchor="middle">Nara</text>
       </svg>
     </div>
   risk: "The bare cut could mean a filtered or missing link, and the rider has to pan back by hand."

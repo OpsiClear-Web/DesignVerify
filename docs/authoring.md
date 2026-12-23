@@ -76,15 +76,15 @@ See the results under [Actions](https://github.com/OpsiClear-Web/DesignVerify/ac
 
 ## Site design system
 
-[site.css](../site.css) holds every colour, type style, button and link style for pages with `<body class="site">`. Page styles only add layout. Use the tokens and classes below; don't write a colour, font size or weight in a page.
+[site.css](../site.css) holds every colour, type style, button and link style for pages with `<body class="site">`. Page styles only add layout. Use the tokens and classes below; don't write a colour, font size, weight, gap, corner or line width in a page.
 
 | Colour | Use |
 | --- | --- |
 | `--site-ink` | Headings, body text, links, icons, controls and focus rings |
 | `--site-muted` | Supporting text: leads, captions, notes and row details |
 | `--site-paper` | The page, and text on ink |
-| `--site-tint`, `--site-line` | Panels, hairlines |
-| `--site-press` | A black button on hover or press, never text |
+| `--site-tint`, `--site-hairline` | Panels, hairlines |
+| `--site-press` | A black button on hover, never text |
 | `--site-good`, `--site-bad` | A result, always with a word or symbol |
 
 | Type | Weight | Use |
@@ -96,6 +96,20 @@ See the results under [Actions](https://github.com/OpsiClear-Web/DesignVerify/ac
 | 1rem | 400, or 700 for strong text and links | Everything else |
 | `--size-small` | 400 | Captions, notes and code. Use `--site-mono` for code and values to copy. |
 | `--size-label` | 700, capitals | Navigation, buttons and kickers |
+
+| Space and shape | Value |
+| --- | --- |
+| `--site-space-N` | N × 4 px, for N = 1–8, 10, 12, 14, 16 and 20 |
+| `--site-radius` | 2 px, for every corner |
+| `--site-line`, `--site-line-hover`, `--site-line-strong` | 1 px for borders, 2 px under the pointer, 3 px for the focus ring and a selection |
+
+Text has a line height of 1.5, headings 1.1, one-line controls and capitals 1.25. Capitals are spaced .08em, headings -.025em and 20 px headings -.015em, so that no letters touch. `site.css` sets all of this, and it also gives links, rows and buttons their look on hover and press.
+
+Every page links [icon.svg](../icon.svg). Study pages use an empty icon (`data:,`), so that they don't hint at the site.
+
+Load [fonts/roboto.js](../fonts/roboto.js) with `async` right after `site.css`, and add `data-mono` if the page shows code, or `data-mono="later"` if none of it shows at first. It shows the page in Roboto if the font arrives in time, about a second. Otherwise the whole visit stays in `Roboto Fallback`: Arial with Roboto's widths and heights. Either way nothing moves, and a font that never comes can't hold the page back for longer. If you replace a font file, measure `size-adjust` and the overrides in `site.css` again.
+
+If a script changes the first screen, put `site-wait` on the part it changes. That hides it, and everything after it, until the script has run and removed the class, for a second at most. In the practice pages it takes five seconds, and then the page says that the exercise hasn’t loaded.
 
 | Component | Class |
 | --- | --- |
@@ -115,7 +129,7 @@ Start with a concrete failure. If an existing rule already covers it, improve th
 1. **State the requirement once** in [rules.yaml](../graph/rules.yaml). Use a stable `id`, a plain `title` of up to 60 characters that names the rule without adding to it, observable `rule`, `level` (`must` or `should`), `elements` (first determines placement), `principles` and `check`. Link applicable `params` and evidence. For every adopted rule specify a `metric` with the task, observations and units or denominator. Prefer wrong selections per attempt to a score for matching a convention.
 2. **Record the basis.** In [evidence.yaml](../graph/evidence.yaml), give each source one record with claim, citation and limits. `scope` is required for empirical and heuristic sources. Put open citation questions in `verify`. A flagged source doesn't count toward the basis; no flag doesn't mean independent verification. Sources for a diagnostic or check aren't automatically sources for the rule.
 3. **Separate policy from findings.** Mark local extensions and numbers `chosen: true` and state where they apply. Give inputs and formulas for derived values. Reference [shared limits](../tools/policy.py) as `{key}` in rules and `measure.formula`. For each diagnostic state `assumes` and `limits`. Use `threshold: null` when there's no standalone target; otherwise justify it in `threshold_basis`.
-4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, `symptom`, actionable `remedy` and `rules`. The `symptom` is what someone would say or see when the goal fails: one unique, plain sentence of up to 70 characters. It heads the goal on Rules and helps **Quick find** and `explain` match everyday words. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform. For a feature that no other decision uses, also add its question to the [command line](../tools/cli.py), so `rules --for` can ask about it.
+4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, `symptom`, actionable `remedy` and `rules`. The `symptom` is what someone would say or see when the goal fails: one unique, plain sentence of up to 70 characters. It heads the goal on Rules and helps **Search all rules** and `explain` match everyday words. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform. For a feature that no other decision uses, also add its question to the [command line](../tools/cli.py), so `rules --for` can ask about it.
 5. **Link only relevant mathematics.** Omit `model` if there's no specific property to establish. Otherwise state the conditional conclusion in `claim`, its premises in `assumes`, the check route in `via` and what remains to observe in `open`. Use `{key}` for shared limits. Add `computed` when Python does more than the route description explains, as in [time limits](guide.md#what-lean-proves). `via: model` has no product calculation.
 6. **Illustrate and inspect.** When adopting a rule, add a [primary comparison](#example-pairs-and-variants) for each product, or for a scoped rule wherever its condition holds. When changing one, review those comparisons and their variants together. Changing a rule's level, requirement or test [expires all evidence](guide.md#verify-with-evidence) for every design it applies to, so don't reword one without a reason. Rebuild and follow the rule to its examples, sources and any model. Run `uv run designverify explain space-proximity-ratio` with the relevant ID. Check the requirement, rationale, applicability, verification, evidence and remedy against the source records. For task-specific advice also try `uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio`.
 
@@ -158,7 +172,7 @@ Give each product a real decision, not a noun swap. For example, [finding a stat
 
 Within a product, keep only the clearest pair if the others just change nouns. For another exception, failure or trade-off, append to `variants`. Use a stable lowercase hyphenated `key` instead of `id` and the same six content fields. The `--key` suffix keeps links independent of reading order. Compare the [source](../tools/illustrations/shop/interaction.yaml) and [inline-link example](../views/examples.html#shop-state-target-size--inline-link).
 
-After rebuilding, run the [guide checks](#check-the-browser-pages). They check that every product has a primary for each rule that covers every design, and that each scoped rule has one somewhere. They don’t compare a fixed total. A variant or a link to another product cannot fill a gap. Switch products on the same rule, try a product-specific phrase and a shared rule ID in **Quick find**, and reopen saved links with and without JavaScript.
+After rebuilding, run the [guide checks](#check-the-browser-pages). They check that every product has a primary for each rule that covers every design, and that each scoped rule has one somewhere. They don’t compare a fixed total. A variant or a link to another product cannot fill a gap. Switch products on the same rule, try a product-specific phrase and a shared rule ID in **Search all rules**, and reopen saved links with and without JavaScript.
 
 Read the pair **without captions** first. What happened, to which item, and what can the person do now? In the [delivery quote](../views/examples.html#shop-time-indicator-delay), track one fee over time and reconcile it with the order total. Don't present a later observation as a second charge. If several cues change together, explain the combined effect.
 
@@ -175,11 +189,11 @@ Review neighbouring **Do** examples together. Compare [Solo in the mixer](../vie
 
 Start at [D-1042](../index.html#sample). On **Darken the record number**, press Home, use the arrow keys and try End. Check the original `#999999`, the threshold and the darker `#555555` on opaque white: `#777777` is still below 4.5:1, while `#767676` meets it. Without JavaScript, compare the static measurements.
 
-Follow [Read the contrast rule](../views/examples.html#ehr-color-contrast) → **Test and sources** → **WCAG 2.2 SC 1.4.3 (AA)**. Return and check focus returns to that source link. Continue to [two charts](../views/examples.html#ehr-screen-economy), [the mismatch](../views/examples.html#ehr-journey) and [the practice page](../examples/ehr.html?from=ehr-journey). Check that the mismatch saves nothing and that recovery adds one note to D-1042 only. Use **Back to the example**. Check that the same example returns. Try a different path from the [duplicate-submission rule](../views/rules.html#rule-state-duplicate-submission) through the shop example to the missing payment reply.
+Follow [Read the contrast rule](../views/examples.html#ehr-color-contrast) → **Fix, reasons and sources** → **WCAG 2.2 SC 1.4.3 (AA)**. Return and check focus returns to that source link. Continue to [two charts](../views/examples.html#ehr-screen-economy), [the mismatch](../views/examples.html#ehr-journey) and [the practice page](../examples/ehr.html?from=ehr-journey). Check that the mismatch saves nothing and that recovery adds one note to D-1042 only. Use **Back to the example**. Check that the same example returns. Try a different path from the [duplicate-submission rule](../views/rules.html#rule-state-duplicate-submission) through the shop example to the missing payment reply.
 
-Open **Audit**, **Rules** and **Cases** directly and through the site links. Each should have its own address and useful content without opening a dialog or changing settings. On **Audit**, try the page with faults: findings should come first, link to their rules and count what wasn't measured. Check the [example reader](../views/examples.html) opens [Medical EHR](../views/examples.html#ehr-type-qualified-names) on a first visit. Use **Quick find** to search `stockroom pick list`. Switch product beside the example: the rule should stay the same, and **Next** should continue in the new product. Follow the visible product, screen and journey links and return to the saved example.
+Open **Audit**, **Rules** and **Cases** directly and through the site links. Each should have its own address and useful content without opening a dialog or changing settings. On **Audit**, try the page with faults: findings should come first, link to their rules and count what wasn't measured. Check the [example reader](../views/examples.html) opens [Medical EHR](../views/examples.html#ehr-type-qualified-names) on a first visit. Use **Search all rules** to find `stockroom pick list`. Switch product beside the example: the rule should stay the same, and **Next** should continue in the new product. Follow the visible product, screen and journey links and return to the saved example.
 
-Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enlarged text, forced colours and reduced motion. Record the page, state, input, expected outcome, observation and any remaining uncertainty.
+Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enlarged text, forced colours and reduced motion. The slowest connection the site supports is Chrome's Slow 4G preset. Nobody has decided a viewing distance. Record the page, state, input, expected outcome, observation and any remaining uncertainty.
 
 | Rule | What to check |
 | --- | --- |
@@ -187,7 +201,7 @@ Repeat with keyboard and pointer, at a wide viewport and at 320 CSS px, with enl
 | [Action labels](../views/rules.md#rule-state-action-labels) | Before activation, ask fresh users what will change and on which item. Compare predictions with actual outcomes. A successful click alone doesn't test wording. |
 | [Primary actions](../views/rules.md#rule-state-primary-actions) (review) | Ask someone to [compare the same rule in Rail](guide.md#find-and-compare-examples), then browse the next example. Count competing main choices in each visible state (reader, search), not DOM nodes or all menus combined. Instead of two **Next** links, name the products in tabs under the rule’s title and reserve **Previous** and **Next** for the sequence. Keep repeats that help people reach a destination or recover. |
 | [Icon buttons](../views/rules.md#rule-shape-icons) | Compare the [compact toolbar](../views/examples.html#ehr-shape-icons--compact-toolbar) with [the input tests](guide.md#when-two-goals-compete). Check the accessible name before, during and after hover and keyboard focus. Test the actual control, not the still. |
-| [Focus order](../views/rules.md#rule-state-focus-order), [visibility](../views/rules.md#rule-state-focus-visible) and [recovery](../views/rules.md#rule-state-focus-recovery) | Move forward and back, open and dismiss Quick find, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
+| [Focus order](../views/rules.md#rule-state-focus-order), [visibility](../views/rules.md#rule-state-focus-visible) and [recovery](../views/rules.md#rule-state-focus-recovery) | Move forward and back, open and dismiss the search, filter results and return. Check meaningful order, visible focus clear of overlays and onward navigation from the correct item or fallback. |
 | [Target size](../views/rules.md#rule-state-target-size) | Measure both sides of actual hit areas, including edge taps and neighbours. Apply the [input and profile floors](guide.md#can-a-compact-row-still-work), including 44 CSS px for touch and mixed input. |
 | [Responsive priority](../views/rules.md#rule-space-responsive-priority) | Interrupt the task, resize and resume. Check the primary action and necessary cues remain usable and collapsed content stays reachable. |
 | [Contrast](../views/rules.md#rule-color-contrast) | Measure actual composited pairs in each state, including focused labels and indicators. Don't round up. Check ordinary text at 4.5:1 and large text and essential non-text cues at 3:1, applying the rule's classifications. |

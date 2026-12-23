@@ -401,6 +401,10 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 
 ## Standard
 
+- <a id="evidence-office-viewing-distance"></a>**`office-viewing-distance`** ISO 9241-306 gives about 60 cm as the optimum viewing distance for office work at a desktop screen. Individual users tend to prefer 40 to 75 cm, and most people then need characters that subtend 20 to 22 minutes of arc (0.33–0.37°).
+  - Limits: Seated office work, not phones or wall displays. One study measured a mean of 68 cm, and the CSS reference pixel assumes 71 cm. At those distances the same text looks smaller. ISO bases its longest viewing distance on characters 16 minutes of arc high, about 0.27°, so the rulebook’s 0.2° for capitals may be too low.
+  - Source: [ISO 9241-306:2018, 5.1.1](https://cdn.standards.iteh.ai/samples/65063/8297c87918d949e4878146c5e9252687/ISO-9241-306-2018.pdf): “The optimum viewing distance for desktop office work in a seated position is about 600 mm.” and “Viewing distances in this range for most people require character heights that subtend between 20′ to 22′ of arc”; [Charness et al. (2008), abstract](https://journals.sagepub.com/doi/abs/10.1177/154193120805201965)
+  - Used by: [`type-body-size`](rules.md#rule-type-body-size), [`type-caps-size`](rules.md#rule-type-caps-size)
 - <a id="evidence-font-metrics"></a>**`font-metrics`** OpenType recommends combining the typographic ascender, descender and line gap for default line spacing. Its x-height and cap-height fields give approximate heights above the baseline for non-ascending lowercase letters and capitals respectively.
   - Limits: These font metrics do not bound all rendered ink, diacritics or fallback glyphs. OpenType does not prescribe the profile’s padding or line-height ratios.
   - Source: [OpenType 1.9.1, OS/2 table, sTypoAscender, sTypoDescender, sTypoLineGap, sxHeight and sCapHeight](https://learn.microsoft.com/en-us/typography/opentype/spec/os2#stypoascender)
@@ -429,9 +433,9 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: CSS event semantics in a draft specification, not a protocol for handling requests or committing application state.
   - Source: [CSS Transitions Level 1, §6.2](https://drafts.csswg.org/css-transitions-1/#transition-events); [MDN, transitionend](https://developer.mozilla.org/en-US/docs/Web/API/Element/transitionend_event): “If the transitioncancel event is fired, the transitionend event will not fire.”
   - Used by: [`time-interruption`](rules.md#rule-time-interruption)
-- <a id="evidence-css-forced-colors"></a>**`css-forced-colors`** In forced colours mode with automatic adjustment, browsers substitute the user's palette for author colours, remove box and text shadows and suppress background images without URLs.
+- <a id="evidence-css-forced-colors"></a>**`css-forced-colors`** In forced colours mode with automatic adjustment, browsers substitute the user's palette for author colours, remove box and text shadows and suppress background images without URLs. When printing, they may ignore backgrounds and darken text to save ink.
   - Limits: W3C Candidate Recommendation describing browser behaviour, not a WCAG test or a guarantee that author-defined cues survive.
-  - Source: [W3C CSS Color Adjustment Level 1, §§3–3.1 Forced Color Palettes](https://www.w3.org/TR/css-color-adjust-1/#forced)
+  - Source: [W3C CSS Color Adjustment Level 1, §§3–3.1 Forced Color Palettes](https://www.w3.org/TR/css-color-adjust-1/#forced) and [§4.1 Ink Economy](https://www.w3.org/TR/css-color-adjust-1/#print-color-adjust): “a user agent might ignore any backgrounds”.
   - Used by: [`color-forced-colors`](rules.md#rule-color-forced-colors), [`depth-effects`](rules.md#rule-depth-effects)
 - <a id="evidence-wcag-1.1.1"></a>**`wcag-1.1.1`** Non-text content needs a text alternative serving the same purpose. Controls and inputs need a name describing their purpose.
   - Limits: Descriptive identification suffices here for time-based media, tests invalidated by text and sensory experiences. CAPTCHAs need a purpose description and alternative sensory modes. Decoration, formatting and content not presented to users must be ignorable. No particular graph interface is prescribed.
@@ -526,8 +530,8 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Source: [WCAG 2.2 SC 2.4.3 (A)](https://www.w3.org/TR/WCAG22/#focus-order)
   - Used by: [`state-focus-order`](rules.md#rule-state-focus-order)
 - <a id="evidence-wcag-2.4.7"></a>**`wcag-2.4.7`** At AA, a keyboard operation mode shows the focus indicator (2.4.7), and author-created content does not entirely hide a component when it receives keyboard focus (2.4.11).
-  - Limits: For 2.4.11, use initial positions of movable content; user-opened content may obscure if reveal needs no focus advance. No part hidden is AAA (2.4.12). Sampling same-pixel change alone cannot establish AAA indicator area and contrast (2.4.13).
-  - Source: WCAG 2.2 [SC 2.4.7 (AA)](https://www.w3.org/TR/WCAG22/#focus-visible), [SC 2.4.11 (AA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), [SC 2.4.12 (AAA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-enhanced), [SC 2.4.13 (AAA)](https://www.w3.org/TR/WCAG22/#focus-appearance)
+  - Limits: For 2.4.11, use initial positions of movable content; user-opened content may obscure if reveal needs no focus advance. No part hidden is AAA (2.4.12). Sampling same-pixel change alone cannot establish AAA indicator area and contrast (2.4.13). W3C leaves headings that take focus out of 2.4.13, so covering them here is a local choice.
+  - Source: WCAG 2.2 [SC 2.4.7 (AA)](https://www.w3.org/TR/WCAG22/#focus-visible), [SC 2.4.11 (AA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum), [SC 2.4.12 (AAA)](https://www.w3.org/TR/WCAG22/#focus-not-obscured-enhanced), [SC 2.4.13 (AAA)](https://www.w3.org/TR/WCAG22/#focus-appearance) and [its limit to operable elements](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html)
   - Used by: [`state-focus-visible`](rules.md#rule-state-focus-visible)
 - <a id="evidence-wcag-2.5.1"></a>**`wcag-2.5.1`** Functions using multipoint or path-based gestures must work with a single pointer without a path-based gesture unless the original gesture is essential.
   - Limits: Covers gestures interpreted by content, not actions required to operate the browser or assistive technology. A keyboard alternative alone does not suffice.
@@ -682,7 +686,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Source: WCAG 2.2 [SC 2.4.4 (A)](https://www.w3.org/TR/WCAG22/#link-purpose-in-context), [SC 2.4.9 (AAA)](https://www.w3.org/TR/WCAG22/#link-purpose-link-only); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html#intent)
   - Used by: [`state-link-purpose`](rules.md#rule-state-link-purpose)
 - <a id="evidence-wcag-3.1.4"></a>**`wcag-3.1.4`** A mechanism is available for identifying the expanded form or meaning of abbreviations.
-  - Limits: AAA. It covers abbreviations, not all specialist terms, and does not ask for the explanation on first use.
+  - Limits: AAA. It covers abbreviations, not all specialist terms, does not ask for the explanation on first use and accepts a link to a definition.
   - Source: [WCAG 2.2 SC 3.1.4 (AAA)](https://www.w3.org/TR/WCAG22/#abbreviations)
   - Used by: [`type-abbreviations`](rules.md#rule-type-abbreviations)
 - <a id="evidence-faa-hf-std-001b"></a>**`faa-hf-std-001b`** Controls on a separate panel must be arranged like the indicators they affect. Where arrangement cannot show which goes with which, another cue should. Moving a linear control up or right must raise the reading. A scrolling menu must make it obvious that more options exist.
@@ -968,6 +972,10 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Service design guidance, not a guarantee of eventual completion, indefinite retention or atomicity across independent systems.
   - Source: [Amazon Builders’ Library, Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
   - Used by: [`state-duplicate-submission`](rules.md#rule-state-duplicate-submission)
+- <a id="evidence-double-click-time"></a>**`double-click-time`** Windows treats two clicks within 500 ms as one double-click unless the user changes the setting.
+  - Limits: A system default, not a study of double taps, held keys or tremor. Ignoring a second press for that long is a local choice.
+  - Source: [Microsoft, SetDoubleClickTime](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setdoubleclicktime): “the default double-click time of 500 milliseconds”.
+  - Used by: [`state-duplicate-submission`](rules.md#rule-state-duplicate-submission)
 - <a id="evidence-shneiderman-1996"></a>**`shneiderman-1996`** Overview first, zoom and filter, then details on demand.
   - Limits: A pattern for exploring data, not a memory limit or a reason to hide important consequences.
   - Source: [Shneiderman (1996), The Eyes Have It](https://ieeexplore.ieee.org/document/545307)
@@ -1010,7 +1018,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Used by: [`state-stable-nouns`](rules.md#rule-state-stable-nouns)
 - <a id="evidence-ftc-dark-patterns-2022"></a>**`ftc-dark-patterns-2022`** US Federal Trade Commission staff say that adding charges late hinders price comparison and that adverts dressed as independent content deceive, including neutral-looking comparison sites that rank companies by payment.
   - Limits: A staff report, not a rule for every sector or a measure of how common these practices are.
-  - Source: [FTC (2022), Bringing Dark Patterns to Light](https://www.ftc.gov/system/files/ftc_gov/pdf/P214800%20Dark%20Patterns%20Report%209.14.2022%20-%20FINAL.pdf)
+  - Source: [FTC (2022), Bringing Dark Patterns to Light](https://www.ftc.gov/system/files/ftc_gov/pdf/P214800%20Dark%20Patterns%20Report%209.14.2022%20-%20FINAL.pdf), [archive copy](https://web.archive.org/web/20261214110143/https://www.ftc.gov/system/files/ftc_gov/pdf/P214800%20Dark%20Patterns%20Report%209.14.2022%20-%20FINAL.pdf)
   - Used by: [`state-total-price`](rules.md#rule-state-total-price), [`state-paid-placement`](rules.md#rule-state-paid-placement)
 - <a id="evidence-w3c-human-help"></a>**`w3c-human-help`** W3C’s cognitive guidance asks, where possible, for human help that is easy to find on each page and step and takes as few steps as possible to reach.
   - Limits: Supplemental guidance, not a WCAG requirement. It sets no response time.

@@ -43,15 +43,15 @@
         <div class="ui-bar">Bag · 1 item</div>
         <div class="ui-row"><b>Arc lamp</b><span>$68</span></div>
         <div class="ui-row"><span>Subtotal</span><b>$68</b></div>
-        <div class="ui-line"><u>Delivery FAQ</u><u>Chat with us</u></div>
+        <div class="ui-line"><span class="ui-secondary">Delivery FAQ</span><span class="ui-secondary">Chat with us</span></div>
         <span class="ui-action">Checkout →</span>
       </div>
       <div class="ui-box ui-stack">
         <div class="ui-bar">Checkout</div>
-        <div class="ui-row"><b>Standard delivery</b><span>$5</span></div>
-        <div class="ui-row"><span>Total</span><b>$73</b></div>
-        <div class="ui-line"><u>Delivery FAQ</u><u>Chat with us</u></div>
-        <span class="ui-action">Pay $73</span>
+        <div class="ui-row"><b>Standard delivery</b><span>$6</span></div>
+        <div class="ui-row"><span>Total</span><b>$74</b></div>
+        <div class="ui-line"><span class="ui-secondary">Delivery FAQ</span><span class="ui-secondary">Chat with us</span></div>
+        <span class="ui-action">Pay $74</span>
       </div>
     </div>
   why: "Both pages put the FAQ and then chat between the price summary and the next action."
@@ -61,16 +61,16 @@
         <div class="ui-bar">Bag · 1 item</div>
         <div class="ui-row"><b>Arc lamp</b><span>$68</span></div>
         <div class="ui-row"><span>Subtotal</span><b>$68</b></div>
-        <div class="ui-line"><span class="ui-tag">Delivery FAQ</span><span class="ui-tag">Chat with us</span></div>
+        <div class="ui-line"><span class="ui-secondary">Delivery FAQ</span><span class="ui-secondary">Chat with us</span></div>
         <span class="ui-action">Checkout →</span>
       </div>
       <div class="ui-box ui-stack">
         <div class="ui-bar">Checkout</div>
-        <span class="ui-tag">Chat with us</span>
-        <div class="ui-row"><b>Standard delivery</b><span>$5</span></div>
-        <div class="ui-row"><span>Total</span><b>$73</b></div>
-        <span class="ui-action">Pay $73</span>
-        <span class="ui-tag">Delivery FAQ</span>
+        <div class="ui-line"><span class="ui-secondary">Chat with us</span></div>
+        <div class="ui-row"><b>Standard delivery</b><span>$6</span></div>
+        <div class="ui-row"><span>Total</span><b>$74</b></div>
+        <span class="ui-action">Pay $74</span>
+        <div class="ui-line"><span class="ui-secondary">Delivery FAQ</span></div>
       </div>
     </div>
   risk: "At Checkout the shopper has to search above the delivery charge for chat and past Pay for the FAQ."
@@ -92,7 +92,7 @@
         <span>Line 7: D?? is not a valid code.</span>
         <span>Line 21: The first 20 lines filled the list. Add B12 in the next batch.</span>
         <u>Edit list</u>
-        <span class="ui-action">Add 19 items to Bag</span>
+        <span class="ui-action">Add 19 items to bag</span>
       </div>
     </div>
   why: "The long name wraps. The caterer can fix the invalid code, see which line needs another batch or add the 19 matches now."
@@ -105,7 +105,7 @@
         <div class="ui-list"><div>Dune mug</div><div>Linen towel</div><div>Oak salad bowl</div><div>Stoneware jug</div></div>
         <span class="ui-sub">Show more</span>
       </div>
-      <span class="ui-action">Add all to Bag</span>
+      <span class="ui-action">Add all to bag</span>
       <span class="ui-tag">19 items added</span>
     </div>
   risk: "Add all silently drops two lines, leaving the caterer to compare the bag against the original list."
@@ -191,7 +191,7 @@
       <div class="ui-box ui-stack" style="gap:var(--sm)">
         <span class="ui-label">After Esc</span>
         <div class="ui-line"><span class="ui-toggle ui-focus" style="background:#d9bf97;color:var(--ink)">Flax</span><span class="ui-toggle" style="background:#d6e0ce">Sage</span></div>
-        <div class="ui-row"><b>Flax · $860</b><span class="ui-action">Add to Bag</span></div>
+        <div class="ui-row"><b>Flax · $860</b><span class="ui-action">Add to bag</span></div>
       </div>
     </div>
   why: "The card stays open as the pointer enters it, and Escape uncovers the price without moving focus."
@@ -201,7 +201,7 @@
       <div class="ui-line"><span class="ui-field" style="background:#d9bf97">Flax</span><span class="ui-field" style="background:#d6e0ce">Sage</span></div>
       <div class="ui-box ui-stack"><b>Flax · linen</b><span>Blot with a dry cloth. Do not rub.</span><u>Full care guide</u></div>
       <div class="ui-line"><svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true"><path d="M1 1L17 13L10 14L14 20L10 21L6 15L1 20Z" fill="currentColor"/></svg><span class="ui-sub">Pointer leaves Flax ↓</span></div>
-      <div class="ui-box ui-stack"><div class="ui-line"><span class="ui-field" style="background:#d9bf97">Flax</span><span class="ui-field" style="background:#d6e0ce">Sage</span></div><div class="ui-row"><b>Flax · $860</b><span class="ui-action">Add to Bag</span></div></div>
+      <div class="ui-box ui-stack"><div class="ui-line"><span class="ui-field" style="background:#d9bf97">Flax</span><span class="ui-field" style="background:#d6e0ce">Sage</span></div><div class="ui-row"><b>Flax · $860</b><span class="ui-action">Add to bag</span></div></div>
     </div>
   risk: "The guide link disappears the moment the pointer leaves the swatch to reach it."
 
@@ -259,7 +259,7 @@
       <div class="ui-bar">Gift tag · Dune mug</div>
       <div class="ui-stack" lang="ja"><span class="ui-field"><u>はな</u></span><div class="ui-line"><span class="ui-box">花</span><span class="ui-action">華</span><span class="ui-box">鼻</span></div></div>
       <div class="ui-line"><span class="ui-key">Enter</span><span>Tag saved</span></div>
-      <div class="ui-panel ui-stack"><span class="ui-label">Bag · gift wrap</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>To はな</b></div><span class="ui-tag">Edit tag</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Bag · gift wrap</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>To <span lang="ja">はな</span></b></div><span class="ui-tag">Edit tag</span></div>
     </div>
   risk: "The form saves the phonetic spelling はな before the input method can commit the chosen character."
 

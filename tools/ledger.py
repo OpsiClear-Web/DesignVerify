@@ -16,7 +16,7 @@ import yaml
 
 from decisions import QUESTIONS, near, scope_label
 from measure import UniqueLoader, load_yaml
-from pagecheck import HTML_LIMIT
+from pagecheck import HTML_LIMIT, too_large
 from verification.scopecheck import digest, identity
 
 
@@ -29,6 +29,8 @@ _CHANGED = {"page": "the page or a file it links to changed since this was check
             "rules": "the rulebook changed since this was checked"}
 LIMIT = ("Verified means every required rule has recorded evidence for these exact files. "
          "DesignVerify can't tell whether that evidence is true.")
+SCRIPTED = ("The page has scripts, which the audit doesn't run. Test the running page as well. To measure it, save it as HTML beside "
+            "the page, in each state that matters, and run `check` on each copy. Record what you find in the evidence for the page itself.")
 
 
 # ------------------------------------------------------------------ the gate
@@ -54,21 +56,28 @@ _MARKUP = (".html", ".htm", ".xhtml", ".svg")
 _MEDIA = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".pdf",
           ".mp3", ".mp4", ".wav", ".webm")
 _FILE_LIMIT, _TOTAL_LIMIT = 16 * 1024 * 1024, 64 * 1024 * 1024
-_MISSING, _REMOTE, _OUTSIDE = "missing", "remote", "outside the page's folder"
-_LINKED, _LARGE = "a link, so not followed", "too large"
+_MISSING, _REMOTE, _OUTSIDE, _ABOVE = "missing", "remote", "outside the page's folder", "outside --root"
+_LINKED, _LARGE, _PAGE = "a link, so not followed", "too large", "another page, only named in a script or in text"
 # What visitors may get where one of these is missing.
 _LOST = dict.fromkeys((".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"), "see a broken picture") | {
     ".css": "see the page without some of its styles", ".js": "find that something doesn't work"}
-# In running text, only something shaped like a path out of the folder is worth reporting.
-_ESCAPE = re.compile(r"(?:file:/+|[a-z]:/|/+|(?:\.\./)+)(?:[\w@%+~.-]+/+)*[\w@%+~-][\w@%+~.-]*\.\w{2,5}", re.I)
+# In running text, only something shaped like a path out of the folder is worth reporting, and only with the ending of a file
+# that pages use. A pattern such as /\bdark\b/i.test and a font such as 1rem/1.333 are shaped like one too.
+_ESCAPE = re.compile(r"(?:file:/+|[a-z]:/|/+|(?:\.\./)+)(?:[\w@%+~.-]+/+)*[\w@%+~-][\w@%+~.-]*\.(?:x?html?|css|[cm]?js|json|csv|tsv|txt|md|"
+                     r"ya?ml|xml|svg|png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|pdf|mp[34]|wav|ogg|webm|vtt|wasm|webmanifest|"
+                     r"php|aspx?|jsp|cgi)", re.I)
 # Drop only a plain address: a browser may read a longer "value" as code.
 _ELSEWHERE = re.compile(r"""(<(?:a|area|form)\b[^<>]*?\s(?:href|action)\s*=\s*["']?)[^\s"'`<>()]*""", re.I)
 # What can make a visitor's page differ from the static one that Chrome measured.
 _CAVEATS = {"scripts": r"<script\b|[\s\"'/]on[a-z]+\s*=|" + r"\s*".join("javascript:"), "noscript": r"<noscript\b", "<base>": r"<base\b",
             "a redirect": r"http-equiv\s*=\s*[\"']?\s*refresh", "a shadow root": r"\bshadowrootmode\b"}
+# From the start of a <link>: its first `rel`, as browsers read it, names an icon and nothing else.
+_ICON = (r"""(?:\s+(?!rel\b)[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*"""
+         r"""\s+rel\s*=\s*(["']?)\s*(?:(?:shortcut|mask-icon|(?:apple-touch-)?icon(?:-precomposed)?)\s*)+\1(?=[\s/]|\Z)""")
 # The same, inside one tag or statement: what starts it, what ends it and what to look for.
-_CAVEATS_WITHIN = (("data: styles", r"<link\b", ">", r"\bdata:"), ("data: styles", "@import", ";", r"\bdata:"),
-                   ("styles switched by media", r"<(?:link|style)\b", ">", r"\bmedia\s*="))
+_CAVEATS_WITHIN = (("data: styles", r"<link\b", ">", rf"\A(?!{_ICON})[\s\S]*?\bdata:"), ("data: styles", "@import", ";", r"\bdata:"),
+                   ("styles switched by media", r"<link\b", ">", rf"\A(?!{_ICON})[\s\S]*?\bmedia\s*="),
+                   ("styles switched by media", r"<style\b", ">", r"\bmedia\s*="))
 
 
 def _caveats(text):
@@ -142,32 +151,48 @@ class _Links(HTMLParser):
             self.links += _css(data)
 
 
-def _resolve(base, link, root):
-    """Return the link's steps below the page's folder, or else why it isn't covered.
+def _join(base, link, site):
+    """Resolve a link. With --root, one that starts with a single slash begins at `site`, as on a web server."""
+    if site:
+        link = link.replace("\\", "/")
+        if re.match("/(?!/)", link):
+            base, link = site, "." + link
+    return urljoin(base, link)
+
+
+def _prefix(folder):
+    """How a file address in this folder begins, after `file://`."""
+    return unquote(urlsplit(folder.as_uri()).path).rstrip("/") + "/"
+
+
+def _resolve(base, link, root, site):
+    """Return the link's steps below the covered folder, or else why it isn't covered and any other place on this disk.
 
     The page chooses this text. A share name alone makes Windows sign in to that server,
     so decide from the text, before any call that reaches the disk.
     """
     link = re.sub(r"[\t\r\n]", "", link).strip().replace("\\", "/")
     if not link or link.startswith("#"):
-        return None, link, None
+        return None, link, None, None
     try:
-        url = urljoin(base, link)
+        url = _join(base, link, site)
         parts = urlsplit(url)
         path = unquote(parts.path, errors="strict")
     except ValueError:
-        return None, link, _OUTSIDE
+        return None, link, _OUTSIDE, None
     if parts.scheme in ("data", "about", "blob", "javascript"):
-        return None, link, None
+        return None, link, None, None
     if parts.scheme != "file" and len(parts.scheme) != 1:
-        return None, url, _REMOTE
-    if parts.scheme != "file" or parts.netloc or not path.startswith(root):
-        return None, link, _OUTSIDE
-    return path[len(root):].split("/"), path[len(root):], None
+        return None, url, _REMOTE, None
+    if parts.scheme != "file" or parts.netloc:
+        return None, link, _OUTSIDE, None
+    if not path.startswith(root):
+        return None, link, _OUTSIDE, path
+    return path[len(root):].split("/"), path[len(root):], None, None
 
 
 class _Folder:
-    """Find files by listing the page's folder. A name from the page is only compared, never opened."""
+    """Find files by listing a folder. A name from the page is only compared, never opened."""
     def __init__(self, folder):
         self.folder, self.listed = folder, {}
 
@@ -202,59 +227,68 @@ def _read(path, limit):
     return data if len(data) <= limit else None
 
 
-def _bases(document, page, text):
+def _bases(document, page, text, site):
     """Where a name in this page may lead. A <base> can be inert or hidden from the parser, so try them all."""
     named = (re.search(r"\bhref\s*=\s*[\"']?([^\"'\s>]+)", piece.partition(">")[0], re.I)
              for piece in re.split(r"<base\b", text, flags=re.I)[1:])
-    bases = tuple(dict.fromkeys((document, page, *(urljoin(page, match[1]) for match in named if match))))
+    bases = tuple(dict.fromkeys((document, page, *(_join(page, match[1], site) for match in named if match))))
     if len(bases) > 10:
         raise ValueError("The page has too many different <base> addresses to follow.")
     return bases
 
 
-def files(page, ours=()):
-    """Hash a page and the files it loads from its own folder. Say what that leaves out and return the bytes.
+def files(page, ours=(), top=None):
+    """Hash a page and the files it loads from its own folder, or from `top`, a folder above it that --root names. Say what
+    that leaves out and return the bytes.
 
     `ours` are the audit's own files. A page that only mentions them doesn't depend on them.
     """
     ours = {os.path.normcase(os.path.abspath(name)) for name in ours}
-    root = unquote(urlsplit(page.parent.as_uri()).path).rstrip("/") + "/"
-    folder, left = _Folder(page.parent), _TOTAL_LIMIT
+    covered = top or page.parent
+    root, site = _prefix(covered), top and top.as_uri().rstrip("/") + "/"
+    folder, left = _Folder(covered), _TOTAL_LIMIT
     found, contents, seen, omitted, queue = {}, {}, set(), set(), [(page, page.as_uri())]
-    caveats = []
+    caveats, beyond = [], set()
 
     def follow(bases, link, document, declared):
         """Queue the file from any base that has it. Otherwise say why it is left out."""
         left_out = []
         for base in bases:
-            steps, shown, reason = _resolve(base, link, root)
+            steps, shown, reason, elsewhere = _resolve(base, link, root, site)
             if steps:
                 path, reason = folder.find(steps)
                 if path and not declared and os.path.normcase(path) in ours:
                     omitted.add((shown, "one of this audit's own files"))
                     left_out = None
+                # In a whole site, that is nearly always where a link leads. Say so, in case a script does load it.
+                elif path and not declared and top and path.suffix.lower() in _MARKUP[:3]:
+                    omitted.add((shown, _PAGE))
+                    left_out = None
                 elif path:
                     queue.append((path, document))
                     left_out = None
             if left_out is not None and reason:
-                left_out.append((shown, reason))
-        for shown, reason in left_out or ():
+                left_out.append((shown, reason, elsewhere))
+        for shown, reason, elsewhere in left_out or ():
             if declared and reason == _MISSING:
                 found[shown] = None
             if declared or reason == _LINKED or reason == _OUTSIDE and _ESCAPE.fullmatch(shown):
-                omitted.add((shown, reason))
+                omitted.add((shown, _ABOVE if top and reason == _OUTSIDE else reason))
+                # A path in running text is no sign that the page uses that file.
+                if elsewhere and declared:
+                    beyond.add(elsewhere)
 
     while queue:
         path, document = queue.pop()
         if (path, document) in seen:
             continue
         seen.add((path, document))
-        name, suffix = path.relative_to(page.parent).as_posix(), path.suffix.lower()
+        name, suffix = path.relative_to(covered).as_posix(), path.suffix.lower()
         if name not in contents:
             data = contents[name] = _read(path, HTML_LIMIT if path == page else min(_FILE_LIMIT, left))
             if data is None:
                 if path == page:
-                    raise ValueError(f"The page is larger than {HTML_LIMIT // 1024 ** 2} MiB.")
+                    raise too_large(page.stat().st_size)
                 omitted.add((name, _LARGE))
             else:
                 left -= len(data)
@@ -267,10 +301,10 @@ def files(page, ours=()):
         links, bases = [], (path.as_uri(), document)
         if path == page or suffix in _MARKUP:
             parsed = _Links(text)
-            links, document = parsed.links, urljoin(path.as_uri(), parsed.base.strip())
+            links, document = parsed.links, _join(path.as_uri(), parsed.base.strip(), site)
             # Browsers and this parser can disagree about comments and raw text, so search the source as well.
             whole = text + "\n" + unescape(text)
-            bases = _bases(document, path.as_uri(), whole)
+            bases = _bases(document, path.as_uri(), whole, site)
             if path == page:
                 caveats += _caveats(whole)
             text = _ELSEWHERE.sub(r"\1", whole)
@@ -281,12 +315,32 @@ def files(page, ours=()):
             follow(bases[:1], link, document, True)
         for hint in dict.fromkeys(_names(text) + _css(text)):
             follow(dict.fromkeys(bases), hint, document, False)
-    own = found.pop(page.name)
-    linked, omitted = sorted(found.items()), sorted(omitted)
-    return dict(hash=digest([own, linked]), files=[page.name, *(name for name, value in linked if value)],
+    # The page may also embed what it names elsewhere, or name itself.
+    omitted = sorted((name, reason) for name, reason in omitted if reason != _PAGE or name not in found)
+    shown = page.relative_to(covered).as_posix()
+    own = found.pop(shown)
+    linked = sorted(found.items())
+    # With --root a link can lead elsewhere, so the version differs even where the files are the same.
+    return dict(hash=digest([own, linked, shown] if top else [own, linked]), files=[shown, *(name for name, value in linked if value)],
                 not_covered=[f"{name} ({reason})" for name, reason in omitted],
                 missing=[name for name, reason in omitted if reason == _MISSING], caveats=list(dict.fromkeys(caveats)),
-                contents={name: data for name, data in contents.items() if data is not None})
+                beyond=sorted(beyond), contents={name: data for name, data in contents.items() if data is not None})
+
+
+def nearest_root(page, beyond):
+    """The folder that --root should name to reach the most of these files, or None. This lists folders above the page and
+    compares names. It opens no file, and never suggests a home folder, a whole disk or anything above them."""
+    home, best, most = Path(os.path.expanduser("~")), None, 0
+    for top in (page.parent, *page.parent.parents):
+        if top != page.parent and (top in (home, *home.parents) or top == top.parent):
+            break
+        root, folder = _prefix(top), _Folder(top)
+        reached = sum(folder.find((path[len(root):] if path.startswith(root) else path[1:]).split("/"))[0] is not None for path in beyond)
+        if reached > most:
+            best, most = top, reached
+        if most == len(beyond):
+            break
+    return best
 
 
 def copy(contents, folder):
@@ -296,11 +350,13 @@ def copy(contents, folder):
         (folder / name).write_bytes(data)
 
 
-def version(page_hash, brief, book):
-    """Answers and claims add rules without voiding the rest, so `features`, `style` and `look` stay out."""
+def version(page_hash, brief, book, root=None):
+    """Answers and claims add rules without voiding the rest, so `features`, `style` and `look` stay out.
+    `root` is the way from the page's folder to the one that --root names."""
     context = {key: value for key, value in brief["context"].items() if key not in ("features", "style", "look")}
     return dict(page=page_hash, brief=digest(context),
-                rules=digest(sorted([row["id"], row["level"], row["requirement"], row["test"]] for row in book)))
+                rules=digest(sorted([row["id"], row["level"], row["requirement"], row["test"]] for row in book))) | (
+                    dict(root=root) if root else {})
 
 
 # ------------------------------------------------------------- evidence files
@@ -373,12 +429,16 @@ def read(path, number, known, features):
                          "double quote or a backslash in it.") from None
     label = Path(path).name
     document = _mapping(document, label, ("version", "made_by", "checked_by", "absent", "records"))
-    stamp = _mapping(document.get("version"), f"{label}: version", tuple(_CHANGED))
+    stamp = _mapping(document.get("version"), f"{label}: version", (*_CHANGED, "root"))
+    # This ends up in a command, so accept only a way up from the page.
+    if (root := stamp.get("root")) and not (isinstance(root, str) and re.fullmatch(r"\.|\.\.(?:/\.\.)*", root)):
+        raise ValueError(f"{label}: version.root: keep it as --start wrote it")
     absent = _mapping(document.get("absent"), f"{label}: absent", features)
     rows, seen = document.get("records"), set()
     if rows is not None and not isinstance(rows, list):
         raise ValueError(f"{label}: records: expected a list")
-    entry = dict(name=label, version={key: _text(stamp.get(key), f"{label}: version.{key}") for key in _CHANGED},
+    entry = dict(name=label, version={key: _text(stamp.get(key), f"{label}: version.{key}") for key in (*_CHANGED, "root")
+                                      if key in _CHANGED or stamp.get(key)},
                  absent={key: _text(value, f"{label}: absent.{key}") for key, value in absent.items()}, records=[],
                  **{key: _text(document.get(key), f"{label}: {key}") for key in ("made_by", "checked_by")})
     for index, row in enumerate(rows or (), 1):
@@ -406,9 +466,12 @@ def _makers(sources):
 
 def _doubts(source, current, makers):
     """Reasons that nothing in this file can count in the design's favour."""
-    stamp = source["version"]
+    stamp, changed = source["version"], dict(_CHANGED)
+    if stamp.get("root") != current.get("root"):
+        how = "without" if "root" not in stamp else "with another" if "root" in current else "with"
+        changed["page"] = f"it was recorded {how} --root, so it may cover other files"
     yield from (f"the file has no version.{key}" if not stamp[key] else text
-                for key, text in _CHANGED.items() if stamp[key] != current[key])
+                for key, text in changed.items() if stamp[key] != current[key])
     checkers = _people(source["checked_by"])
     if not _people(source["made_by"]):
         yield "`made_by` is blank"
@@ -645,10 +708,11 @@ def _earlier(sources, current):
     return said, (failed - settled) | stands, settled - stands
 
 
-def template(current, active, questions, looks, methods, book, implied, unclaimed, sources):
+def template(current, active, questions, looks, methods, book, implied, unclaimed, sources, recommended=False, scripted=False):
     """Write a blank evidence file, and count its records. Everything that would count is left for the checker to fill in.
 
-    What earlier files say is only a comment, because someone has to look at this version again."""
+    What earlier files say is only a comment, because someone has to look at this version again.
+    `recommended` asks for those rules too. `scripted` pages need more than this file can say about each rule."""
     def comment(text, indent="  "):
         text = "".join(c if c.isprintable() else " " for c in text)
         return wrap(" ".join(text.split()), 100, initial_indent=indent + "# ", subsequent_indent=indent + "#   ",
@@ -659,13 +723,23 @@ def template(current, active, questions, looks, methods, book, implied, unclaime
     def before(name):
         return [line for text in said.get(name, ()) for line in comment(text)]
 
+    rules = {row["id"]: row for row in book}
+    # A look's tests are asked for at any level: most claims rest on a `should`.
+    claimed = [(look, [look["claim"], *look["rules"]]) for look in looks]
+    grouped = {rid for _, refs in claimed for rid in refs}
+    required = [row["id"] for row in active if row["level"] == "must" and row["id"] not in grouped]
+    others = [rid for rid in said if rid in rules and rid not in grouped.union(required)]
+    rest = [row["id"] for row in active if row["id"] not in grouped.union(required, others)]
+    done = [rid for rid in (*required, *others) if rid in answered]
     lines = ["# Evidence for one version of one page. A blank result means not checked yet.",
              "# Above each record are the rule, what it takes to pass and how to test it.",
              "# Record what you saw, where and how, so someone else can repeat it.",
              "# Write inside the double quotes. If your text has a double quote or a backslash in it, put",
              "#   single quotes around it instead.",
              "# Records are ordered by kind of harm. Start with what could do most harm on this page.",
-             "# To check another recommended rule, copy a record and change its ID.",
+             *(comment(f"The {len(rest)} recommended rules that aren't here don't change the verdict. To have them too, start a "
+                       "file with --recommended.", "") if rest and not recommended else ()),
+             *(comment(SCRIPTED, "") if scripted else ()),
              "version:", *(f'  {key}: "{value}"' for key, value in current.items()),
              "made_by:      # whoever made or last changed the design; separate several names with commas",
              "checked_by:   # someone else",
@@ -684,19 +758,13 @@ def template(current, active, questions, looks, methods, book, implied, unclaime
         for name in unclaimed:
             lines += [*before(name), f'  {name}: ""']
     lines += ["", "records:       # result: pass, fail or not-applicable; where: a CSS selector or page"]
-    rules = {row["id"]: row for row in book}
-    # A look's tests are asked for at any level: most claims rest on a `should`.
-    claimed = [(look, [look["claim"], *look["rules"]]) for look in looks]
-    grouped = {rid for _, refs in claimed for rid in refs}
-    required = [row["id"] for row in active if row["level"] == "must" and row["id"] not in grouped]
-    others = [rid for rid in said if rid in rules and rid not in grouped.union(required)]
-    done = [rid for rid in (*required, *others) if rid in answered]
     groups = [(["These failed before, so check them first."], [rid for rid in (*required, *others) if rid in failed]),
               (["The other required rules."] if failed else [], [rid for rid in required if rid not in failed | answered]),
               *(([f"Look: {look['name']}. {look['means']}"
                   + (f" The brief claims it with `{look['set_by'].replace(':', ': ')}`." if look["set_by"] else ""),
                   "The first record tests the claim."], refs) for look, refs in claimed),
               (["Not required, but checked before."], [rid for rid in others if rid not in failed | answered]),
+              (["Recommended. These don't change the verdict."], rest if recommended else []),
               (["Already answered for this version. Skip these, unless the audit didn't count an answer or you saw something else."], done)]
     # A look's records stay together, so one failure brings them all forward.
     for heading, refs in sorted(groups, key=lambda group: failed.isdisjoint(group[1])):
@@ -707,8 +775,9 @@ def template(current, active, questions, looks, methods, book, implied, unclaime
             if methods[row["id"]] == "user-test":
                 lines.append("    people:   # a pass needs people: how many took part")
     must = sum(row["level"] == "must" for row in active)
-    return "\n".join(lines) + "\n", dict(blank=len(required) + len(grouped) + len(others), required=must, checked_before=len(others),
-                                         earlier=len(said), answered=len(done))
+    extra = len(rest) if recommended else 0
+    return "\n".join(lines) + "\n", dict(blank=len(required) + len(grouped) + len(others) + extra, required=must, checked_before=len(others),
+                                         earlier=len(said), answered=len(done), recommended=extra, left_out=len(rest) - extra)
 
 
 def short(text, limit=300):
@@ -720,13 +789,13 @@ def listed(names, limit=10):
     return ", ".join(short(name, 120) for name in names[:limit]) + (f" and {len(names) - limit} more" if len(names) > limit else "")
 
 
-def lost(missing):
-    """Name the files that aren't there, by what visitors may notice."""
+def lost(missing, root):
+    """Name the files that aren't there, by what visitors may notice. With --root their names start there."""
     groups = defaultdict(list)
     for name in missing:
         groups[_LOST.get(os.path.splitext(name)[1].lower())].append(name)
     for harm, names in groups.items():
-        yield f"Missing beside the page: {listed(names)}." + (f" Visitors may {harm}." if harm else "")
+        yield f"Missing {'from the --root folder' if root else 'beside the page'}: {listed(names)}." + (f" Visitors may {harm}." if harm else "")
 
 
 def switched(implied):
@@ -763,7 +832,7 @@ def seen(findings, names):
     for finding in findings:
         alike[finding["observed"], finding["expected"]] += finding.get("places") or [finding["where"]]
     for (observed, expected), wheres in alike.items():
-        yield f"    Measured {short(observed)}; expected {expected}. At {located(wheres, names)}"
+        yield f"    Measured {short(observed).rstrip('.')}; expected {expected}. At {located(wheres, names)}"
 
 
 def _tally(counts):
@@ -791,7 +860,7 @@ def lines(report):
     yield f"Files covered: {listed(report['files'])}"
     if report["not_covered"]:
         yield f"Not covered by any evidence: {listed(report['not_covered'])}"
-    yield from lost(report["missing"])
+    yield from lost(report["missing"], "root" in report["version"])
     for source in report["sources"]:
         yield (f"Evidence: {source['name']}, made by {short(source['made_by']) or '(blank)'}, "
                f"checked by {short(source['checked_by']) or '(blank)'}")

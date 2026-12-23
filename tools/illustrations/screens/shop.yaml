@@ -10,7 +10,7 @@
           <span class="ui-line"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 80 80"><use href="#shop-lamp"/></svg><b>Arc lamp</b></span>
           <span>$68</span>
         </div>
-        <div class="ui-row part"><span>14 Pine Street</span><span>$6 fee</span></div>
+        <div class="ui-row part"><span>14 Pine Row</span><span>$6 fee</span></div>
       </div>
       <div class="ui-stack group">
         <span class="ui-label">Pickup · Saturday</span>
@@ -46,7 +46,7 @@
         <span class="ui-secondary alternative">View receipt</span>
       </div>
     </div>
-  why: "Only Show return code has a solid fill, so the shopper’s next step stands out without hiding the map or receipt."
+  why: "Only Show return code has a solid fill, so the shopper’s next step stands out without hiding directions or the receipt."
   risk: "Three solid buttons give directions and the receipt as much weight as the code the clerk is waiting for."
   check: "On first view, ask what this screen is for and what to tap at the counter. Time each answer and count missed or wrong choices."
 
@@ -207,17 +207,17 @@
       <div class="ui-stack">
         <span class="ui-label">A · Delivery fees</span>
         <div class="ui-line"><span>Today</span><span>$14.00</span></div>
-        <div class="ui-line"><span>Next business day</span><span>$8.00</span></div>
-        <div class="ui-line"><span>3–5 days</span><span>$4.00</span></div>
+        <div class="ui-line"><span>Next business day</span><span>$10.00</span></div>
+        <div class="ui-line"><span>3–5 days</span><span>$6.00</span></div>
       </div>
       <div class="ui-stack candidate">
         <span class="ui-label">B · Delivery fees</span>
         <div class="ui-row"><span>Today</span><span>$14.00</span></div>
-        <div class="ui-row"><span>Next business day</span><span>$8.00</span></div>
-        <div class="ui-row"><span>3–5 days</span><span>$4.00</span></div>
+        <div class="ui-row"><span>Next business day</span><span>$10.00</span></div>
+        <div class="ui-row"><span>3–5 days</span><span>$6.00</span></div>
       </div>
       <span class="ui-action">Choose delivery</span>
     </div>
   why: "A puts fees beside the labels and B lines them up on the right, keeping the prices and emphasis identical."
   risk: "B also gains a tint and heavier prices, so a faster answer than in A wouldn’t isolate the effect of alignment."
-  check: "Randomly show each new shopper only A or B. Time the answer and count wrong or missing responses against the $10 difference."
+  check: "Randomly show each new shopper only A or B. Time the answer and count wrong or missing responses against the $8 difference."

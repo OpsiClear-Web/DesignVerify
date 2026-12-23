@@ -1,7 +1,7 @@
 'use strict';
 
 // Track the actual addition, not just a count or a position in the field list.
-function mappingPractice({ links, fixed, target, restart, swap, rowsMoved }) {
+function mappingPractice({ links, fixed, target, restart, swap, rowsMoved, state }) {
   const progress = document.getElementById('practice-progress');
   const retry = document.getElementById('restart');
   const prompt = progress.textContent;
@@ -15,6 +15,16 @@ function mappingPractice({ links, fixed, target, restart, swap, rowsMoved }) {
     }
     // Undo restores a connection, not the order of the input rows.
     retry.hidden = step !== 'done' && !rowsMoved();
+    save();
+  }
+
+  function save() {
+    window.practiceState?.save({ editor: state(), step: progress.dataset.step, text: progress.textContent, verified: verified !== null });
+  }
+
+  function resume(saved) {
+    verified = saved?.verified ? current() : null;
+    show(saved?.step ?? 'start', saved?.text ?? prompt);
   }
 
   function update(removed) {
@@ -22,10 +32,11 @@ function mappingPractice({ links, fixed, target, restart, swap, rowsMoved }) {
       const complete = verified !== null && removed === verified && target(removed);
       verified = null;
       if (complete) {
-        show('done', 'Complete. Undo removed Total → Sales / Amount. Only ID → Reference remains.');
-        retry.focus();
+        show('done', 'Complete. Undo removed the connection from Total in Orders to Sales / Amount in Ledger. ID in Orders is still connected to Reference in Ledger.');
+        // Not to Restart: a key held a moment too long would press it.
+        progress.focus();
       } else if (removed && target(removed)) {
-        show('early', 'You undid the link before the swap. Reconnect Total to Sales / Amount, then choose Swap amount rows.');
+        show('early', 'You undid the connection before the swap. Reconnect Total in Orders to Sales / Amount in Ledger, then choose Swap amount rows.');
       } else {
         show('start', prompt);
       }
@@ -33,13 +44,13 @@ function mappingPractice({ links, fixed, target, restart, swap, rowsMoved }) {
     }
     const pair = current();
     if (links.length > 2) {
-      show('extra', 'You added two links. Choose Undo to remove the latest one, then check the remaining link.');
+      show('extra', 'You added two connections. Choose Undo to remove the latest one, then check the one that remains.');
     } else if (!pair) {
-      show('correct', 'That link doesn’t match the task. Choose Undo, then connect Orders Total to Ledger Sales / Amount.');
+      show('correct', 'That connection doesn’t match the task. Choose Undo, then connect Total in Orders to Sales / Amount in Ledger.');
     } else if (verified !== pair) {
-      show('swap', 'From Orders Total to Ledger Sales / Amount. Choose Swap amount rows and check which input stays connected.');
+      show('swap', 'Total in Orders now feeds Sales / Amount in Ledger. Choose Swap amount rows and check which input stays connected.');
     } else {
-      show('undo', 'The rows moved. Total still feeds Sales / Amount, not Returns / Amount. Choose Undo to remove just that link.');
+      show('undo', 'The rows moved. Total in Orders still feeds Sales / Amount in Ledger, not Returns / Amount. Choose Undo to remove just that connection.');
     }
     return false;
   }
@@ -54,5 +65,5 @@ function mappingPractice({ links, fixed, target, restart, swap, rowsMoved }) {
     restart();
     update();
   };
-  return update;
+  return { update, save, resume };
 }

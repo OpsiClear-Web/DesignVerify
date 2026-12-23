@@ -27,7 +27,7 @@
 
 - id: state-label-in-name
   title: "Apply a discount in the shopper’s language"
-  lead: "At the Spanish checkout, a shopper says “Pulsar Aplicar” to apply a $5 voucher."
+  lead: "At the Spanish checkout, a shopper says “Pulsar Aplicar” (“Press Apply”) to use a $5 voucher."
   do: |-
     <div class="sample ui">
       <div class="ui-stack" lang="es"><b>Código de descuento</b><div class="ui-row"><span class="ui-field ui-mono">CASA5</span><span class="ui-action">Aplicar</span></div></div>
@@ -41,7 +41,7 @@
       <div class="ui-box ui-stack"><span class="ui-label">Button name</span><b>Redeem voucher</b></div>
       <div class="ui-panel ui-stack" lang="es"><span>“Pulsar Aplicar”</span><b>Sin coincidencias</b></div>
     </div>
-  risk: "The button still has an English name, so saying the Spanish label leaves the voucher unused."
+  risk: "The button still has an English name, so the Spanish command finds no match (“Sin coincidencias”) and the voucher goes unused."
 
 - id: state-announcements
   title: "Let shoppers hear the delivery date arrive"
@@ -68,17 +68,17 @@
   do: |-
     <div class="sample ui">
       <div class="ui-row"><b>Delivery speed</b><span class="ui-key">Tab</span></div>
-      <div class="ui-toggle is-on ui-row"><span>✓ Standard</span><b>Free</b></div>
-      <div class="ui-toggle ui-focus ui-row"><span>Express</span><b>+$8</b></div>
-      <div class="ui-bar" style="justify-content:space-between"><span>Total · Standard</span><span>$68</span></div>
+      <div class="ui-toggle is-on ui-row"><span>✓ Standard</span><b>$6</b></div>
+      <div class="ui-toggle ui-focus ui-row"><span>Express</span><b>$12</b></div>
+      <div class="ui-bar" style="justify-content:space-between"><span>Total · Standard</span><span>$74</span></div>
     </div>
-  why: "The full ring shows focus on Express and the $8 extra cost is visible. Standard still determines the total."
+  why: "The full ring shows focus on Express, and its $12 price is in view. Standard still sets the total."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b>Delivery speed</b><span class="ui-key">Tab</span></div>
-      <div class="ui-field ui-row"><span>Standard</span><b>Free</b></div>
-      <div class="ui-field ui-focus ui-row"><span>Express</span><b>+$8</b></div>
-      <div class="ui-bar" style="position:relative;margin-top:-41px;justify-content:space-between"><span>Total</span><span>$68</span></div>
+      <div class="ui-field ui-row"><span>Standard</span><b>$6</b></div>
+      <div class="ui-field ui-focus ui-row"><span>Express</span><b>$12</b></div>
+      <div class="ui-bar" style="position:relative;margin-top:-41px;justify-content:space-between"><span>Total</span><span>$74</span></div>
     </div>
   risk: "The summary covers the focused option, hiding the price of switching delivery speeds."
 

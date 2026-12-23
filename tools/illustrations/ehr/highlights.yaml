@@ -7,7 +7,7 @@
         <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="var(--tag)"/><g fill="var(--blue)"><circle cx="22" cy="15" r="7"/><path d="M8 34Q10 24 22 24T36 34Q22 45 8 34Z"/></g></svg>
         <div class="ui-stack">
           <strong class="ui-value">Mira Bell</strong>
-          <span class="ui-sub">MRN D-1042</span>
+          <span class="ui-sub">Record D-1042</span>
         </div>
       </div>
     </div>
@@ -17,7 +17,7 @@
       <div class="ui-line">
         <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="var(--tag)"/><g fill="var(--blue)"><circle cx="22" cy="15" r="7"/><path d="M8 34Q10 24 22 24T36 34Q22 45 8 34Z"/></g></svg>
         <div class="ui-stack">
-          <strong class="ui-value">MRN D-1042</strong>
+          <strong class="ui-value">Record D-1042</strong>
           <span class="ui-sub">Mira Bell</span>
         </div>
       </div>

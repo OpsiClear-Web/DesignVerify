@@ -1,15 +1,17 @@
 main {
-  --section-space: 6rem;
-  --column-gap: clamp(2rem, 4vw, 3rem);
+  --section-space: var(--site-space-20);
+  --column-gap: clamp(var(--site-space-8), 4vw, var(--site-space-12));
 }
-main [id] { scroll-margin-top: 24px; }
-main :where(.topic:target > header h2) {
+main [id] { scroll-margin-top: var(--site-space-6); }
+/* The bar marks what a link points to. The tint alone is too faint to see. */
+main :where(.topic:target > header h2, .goal ul:target, .look > div:target, li:target, figure:target) {
   background: var(--site-tint);
-  box-shadow: 0 0 0 8px var(--site-tint), -12px 0 var(--site-ink);
+  box-shadow: 0 0 0 var(--site-space-2) var(--site-tint),
+    calc(-1 * (var(--site-space-2) + var(--site-line-strong))) 0 var(--site-ink);
 }
-main :where(.goal ul, .look > div, li, figure):target {
-  background: var(--site-tint);
-  box-shadow: 0 0 0 8px var(--site-tint);
+/* The bar also shows where the keyboard landed. A ring around it would only double it. */
+@media (forced-colors: none) {
+  main :is(.topic, .goal ul, .look > div, li, figure):target:focus-visible { outline: none; }
 }
 
 /* The page title shares its columns with the first section. */
@@ -19,141 +21,167 @@ main :where(.goal ul, .look > div, li, figure):target {
   align-items: start;
   gap: var(--column-gap);
 }
-.intro { align-items: baseline; padding-block: 2.5rem 2rem; }
+.intro { align-items: baseline; padding-block: var(--site-space-10) var(--site-space-8); }
+/* A topic is a few words. Its rules need the room. */
+.topic, .intro:has(+ .topic) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 
 /* One click from the top of Rules to the audit of a claimed look. */
-.claims { margin-top: 20px; }
-.claims ul { display: flex; flex-wrap: wrap; gap: 0 4px; margin-inline: -10px; }
-.claims a { justify-content: center; padding-inline: 10px; }
+.claims { margin-top: var(--site-space-7); }
+.claims ul { display: flex; flex-wrap: wrap; margin-inline: calc(-1 * var(--site-space-3)); }
+.claims a { justify-content: center; padding-inline: var(--site-space-3); }
+.claims + .site-note { margin-top: var(--site-space-7); }
 
 /* Rules: keep the topic beside its symptoms. Each symptom opens onto its rules, each look onto its audit. */
 .topic + .topic { margin-top: var(--section-space); }
-.topic > header p { margin-top: 12px; }
-@media screen and (width > 760px) and (min-height: 32rem) {
-  .topic > header { position: sticky; top: 24px; }
-}
-:is(.goal, .look) { border-top: 1px solid var(--site-line); }
-:is(.goal, .look):last-of-type { border-bottom: 1px solid var(--site-line); }
+.topic > header p { margin-top: var(--site-space-3); }
+:is(.goal, .look) { border-top: var(--site-line) solid var(--site-hairline); }
+:is(.goal, .look):last-of-type { border-bottom: var(--site-line) solid var(--site-hairline); }
 :is(.goal, .look) summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--site-space-4);
   list-style: none;
 }
 :is(.goal, .look) summary::-webkit-details-marker { display: none; }
 :is(.goal, .look) summary::after {
   content: "";
   flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: 4px;
+  width: var(--site-space-2);
+  height: var(--site-space-2);
+  margin-right: var(--site-space-1);
   border: solid currentColor;
-  border-width: 0 2px 2px 0;
+  border-width: 0 calc(2 * var(--site-line)) calc(2 * var(--site-line)) 0;
   translate: 0 -25%;
   rotate: 45deg;
+  transition: rotate var(--site-fast) var(--site-ease), translate var(--site-fast) var(--site-ease);
 }
 :is(.goal, .look)[open] summary::after { translate: 0 25%; rotate: 225deg; }
-.goal ul { margin: 0 0 24px 24px; }
-/* A link to a symptom or rule keeps the symptom in view. */
-.goal :is(ul, li), .look > div { scroll-margin-top: min(7rem, 25vh); }
-:is(.goal, .look) li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
-:is(.goal, .look) li a { flex: 1 1 16rem; }
+/* A link to a list keeps its symptom or look in view. A link to one rule repeats the symptom beside it. */
+.goal :is(ul, li), .look > div { scroll-margin-top: min(7rem, 40vh); }
+.goal li:target::before {
+  content: attr(data-symptom);
+  grid-column: 1 / -1;
+  padding-top: var(--site-space-3);
+  color: var(--site-muted);
+  font-size: var(--size-small);
+}
+.goal ul, .look > div { margin: 0 0 var(--site-space-6) var(--site-space-6); }
+:is(.goal, .look) li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--site-space-4);
+}
+:is(.goal, .look) .row-meta { padding-block: var(--site-space-3); text-align: right; }
+:is(.goal, .look, .more) li a { padding-block: var(--site-space-3); }
 
 /* A look: its drawing beside its name, and its audit under the name. */
 .look summary span { flex: 1; }
-.look > div { margin: 0 0 32px 64px; }
-.look dt { margin-top: 24px; }
-.look dd { margin-top: 8px; }
-.looks > p { margin-top: 20px; }
-.look svg { flex: none; border-radius: 2px; box-shadow: 0 0 0 1px var(--site-line); }
+.look > div { margin-left: var(--site-space-16); }
+.look svg { flex: none; border-radius: var(--site-radius); box-shadow: 0 0 0 var(--site-line) var(--site-hairline); }
 .look svg .deep { fill: var(--site-press); }
 .look svg .mid { fill: var(--site-muted); fill-opacity: .55; }
-.look svg .pale { fill: var(--site-line); }
+.look svg .pale { fill: var(--site-hairline); }
 .look svg .tint { fill: var(--site-tint); }
 .look svg .paper { fill: var(--site-paper); }
 .look svg .pane { fill: var(--site-paper); fill-opacity: .7; stroke: var(--site-paper); }
 .look svg .line { stroke: var(--site-ink); stroke-width: 2; }
+.look dt { margin-top: var(--site-space-6); }
+.look dd { margin-top: var(--site-space-2); }
+.looks > p { margin-top: var(--site-space-5); }
+.intro .site-note, .topic > header p, .looks > p, .look :is(p, dd:not(:has(ul))) { max-width: 55ch; }
 main footer {
   margin-top: var(--section-space);
-  padding-block: 2rem;
-  border-top: 1px solid var(--site-line);
+  padding-block: var(--site-space-8);
+  border-top: var(--site-line) solid var(--site-hairline);
 }
-@media (prefers-reduced-motion: no-preference) {
-  :is(.goal, .look) summary::after { transition: rotate var(--site-fast) var(--site-ease), translate var(--site-fast) var(--site-ease); }
+/* `none` also stops an arrow that is already turning. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.goal, .look) summary::after { transition: none; }
 }
 
 /* Cases: the failure and the screen it happens on, then the rest of the product. */
 .case + .case { margin-top: var(--section-space); }
 .case:last-child { margin-bottom: var(--section-space); }
-.band { row-gap: 16px; }
+.band { row-gap: var(--site-space-4); }
 .band > header { align-self: end; }
-.band h2 { margin-top: 12px; }
-.band .site-action { margin-top: 20px; }
+.band h2 { margin-top: var(--site-space-3); }
+.band .site-action { margin-top: var(--site-space-5); }
 .band figure { grid-area: 1 / 2 / 3 / 3; container-type: inline-size; }
 .case .sample {
   background: var(--surface);
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px var(--site-line);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 var(--site-line) var(--site-hairline);
   color: var(--ink);
   font-size: var(--compact);
 }
 .case :is(.sample, .field-map, figcaption) { width: min(100%, 26rem); margin-inline: auto; }
-/* One outline marks the failure: the wrong chart, or the block that reports it. */
+/* A press on the drawing opens the exercise, as the button beside it does. */
+@media (scripting: enabled) {
+  .case :is(.sample, .field-map) { cursor: pointer; }
+  .band:has(:is(.sample, .field-map):hover) .site-action { background: var(--site-press); }
+}
+/* One outline marks the failure: the wrong chart, or the block that reports it. It's thinner than a focus ring. */
 [data-domain="ehr"] .sample > .ui-panel, .case:not([data-domain="ehr"]) .sample > :has(> .ui-bad) {
-  outline: 2px solid var(--site-ink);
-  outline-offset: 4px;
-  border-radius: 4px;
+  outline: calc(2 * var(--site-line)) solid var(--site-ink);
+  outline-offset: var(--site-space-1);
+  border-radius: var(--radius);
 }
-.case figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 24px;
-  margin-top: 16px;
+.case figcaption { display: grid; justify-items: start; margin-top: var(--site-space-4); }
+.case h3 { margin-top: var(--site-space-10); }
+.more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--site-space-8);
+  margin-top: var(--site-space-3);
 }
-.case h3 { margin-top: 40px; }
-.more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; margin-top: 12px; }
-.more li { padding-bottom: 12px; }
-.more li:nth-last-child(-n + 2) { border-bottom: 1px solid var(--site-line); }
-.more a { display: flex; justify-content: space-between; gap: 16px; }
+.more li { padding-bottom: var(--site-space-3); }
+.more li:nth-last-child(-n + 2) { border-bottom: var(--site-line) solid var(--site-hairline); }
+.more a { display: flex; justify-content: space-between; gap: var(--site-space-4); }
 .more .row-meta { display: block; }
 :is(.more a, .band .site-action)::after {
   content: "";
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: var(--site-space-4);
+  height: var(--site-space-4);
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M1 8h13M8 2l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .more a:not(:hover, :focus-visible)::after { opacity: 0; }
 
+/* On a tablet two columns leave the names of rules too little room. */
+@media (max-width: 1020px) {
+  .topic, .intro:has(+ .topic) { grid-template-columns: minmax(0, 1fr); row-gap: var(--site-space-5); }
+}
+@media screen and (width > 1020px) and (min-height: 32rem) {
+  .topic > header { position: sticky; top: var(--site-space-6); }
+}
 @media (max-width: 760px) {
-  main { --section-space: 4rem; --column-gap: 20px; }
-  .intro, .topic, .band { grid-template-columns: minmax(0, 1fr); }
-  .intro { gap: 8px; padding-block: 28px; }
+  main { --section-space: var(--site-space-16); --column-gap: var(--site-space-5); }
+  .intro, .band { grid-template-columns: minmax(0, 1fr); }
+  .intro { row-gap: var(--site-space-2); padding-block: var(--site-space-7); }
   .band figure { grid-area: auto; }
 }
 @media (max-width: 36rem) {
-  .goal ul { margin-left: 16px; }
-  .look > div { margin-left: 0; }
-  :is(.goal, .look) li { padding-bottom: 8px; }
+  .goal ul, .look > div { margin-left: var(--site-space-4); }
+  :is(.goal, .look) li { grid-template-columns: minmax(0, 1fr); }
+  :is(.goal, .look) .row-meta { padding-top: 0; text-align: left; }
   .more { grid-template-columns: minmax(0, 1fr); }
   .more li:nth-last-child(2) { border-bottom: 0; }
 }
 @media (forced-colors: active) {
   .look svg { forced-color-adjust: none; background: var(--site-paper); }
-  main :target { outline: 2px solid Highlight; }
+  main :target { outline: var(--site-line-strong) solid Highlight; }
   :is(.more a, .band .site-action)::after { forced-color-adjust: none; background: LinkText; }
+  .band .site-action:active::after { background: HighlightText; }
 }
 @media print {
   main footer, .claims, .intro a, :is(.goal, .look) summary::after, .band .site-action { display: none; }
   .intro { padding: 0; }
-  main { width: auto; --section-space: 2rem; }
+  main { width: auto; --section-space: var(--site-space-8); }
   main li, .band { break-inside: avoid; }
-  .case .sample { print-color-adjust: exact; }
-  .look svg { print-color-adjust: exact; }
+  :is(.case .sample, .look svg) { print-color-adjust: exact; }
   :is(.goal, .look)::details-content { content-visibility: visible; }
   :is(.goal, .look) summary, .look dt { break-after: avoid; }
   main :is(h1, h2, h3) { break-after: avoid; }

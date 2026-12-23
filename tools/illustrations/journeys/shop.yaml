@@ -1,4 +1,4 @@
-title: "Pick up two Dune mugs and pay once"
+title: "Pay once for two mugs"
 lead: "A returning shopper wants two $24 mugs from East Market. With Pay focused, they press Enter twice. The payment reply never arrives."
 steps:
   - title: "Review the pickup address"
@@ -71,7 +71,7 @@ options:
         </div>
         <span class="ui-secondary">Choose another store</span>
       </div>
-    why: "The shopper can recognise an eligible store without recalling a postcode, but even a repeat pickup needs an explicit choice."
+    why: "The shopper can recognise an eligible store without recalling a ZIP code, but even a repeat pickup needs an explicit choice."
     rule: "state-recognition"
 choice: "Start with a suggestion if shoppers alternate between home and work. In that setting, avoiding a trip to the wrong branch matters more than saving a selection."
 check: "Try the usual branch and a different one. Prefer prefill if regulars reach a correct review faster without more address errors or help changing stores. Press Enter twice, drop the reply and retry: expect one $48 charge and one order at the reviewed branch. Ask everyone, including people who quit, “How satisfied were you with arranging pickup?” Compare ratings and skips by outcome. Ask which moment, if any, felt most intense and how the attempt ended. Later, ask what they remember without naming either."

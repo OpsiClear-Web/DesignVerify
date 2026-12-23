@@ -2,11 +2,14 @@
   'use strict';
   const art = document.getElementById('art');
   const toggle = document.getElementById('art-toggle');
+  const ink = document.getElementById('ink');
+  const controls = document.querySelectorAll('a, button, input');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ENTRANCE = 4.5;
   const START = 30;
   const REST = 42;
   const WAVE = .8;
+  const DOUBLE_PRESS = 500; // The usual double-click time, in ms.
   // How far each control point of a strand sways, in viewBox units. The meeting point stays put.
   const SWAY = [0, 0, 5, 9, 7, 16, 5, 20, 5, 18, 0, 13];
 
@@ -17,6 +20,18 @@
     const core = shapes[shapes.length >> 1];
     return paths.map((path, i) => ({ path, side, core, rest: shapes[i], order: i / (paths.length - 1) }));
   }).flat();
+
+  // Coming back or reloading restores the page as it was left. A link to it starts afresh.
+  const arrival = performance.getEntriesByType('navigation')[0]?.type;
+  const left = arrival === 'reload' || arrival === 'back_forward' ? window.practiceState?.load() : null;
+  if (left) {
+    ink.value = left.ink;
+    ink.dispatchEvent(new Event('input'));
+    if (arrival === 'back_forward') controls[left.focus]?.focus({ preventScroll: true });
+  }
+  addEventListener('pagehide', () => window.practiceState?.save({
+    ink: ink.value, paused, focus: Array.prototype.indexOf.call(controls, document.activeElement)
+  }));
 
   const clamp = value => Math.min(1, Math.max(0, value));
   const smooth = t => t * t * (3 - 2 * t);
@@ -38,21 +53,27 @@
   let time = 0;
   let last;
   let visible = false;
-  let paused = false;
+  let paused = left?.paused ?? false;
+  // A drawing that already shows moves on from there. It doesn't fold up to open again.
+  const open = paused || getComputedStyle(art.querySelector('.art-silk')).visibility === 'visible';
 
   function tick(now) {
     // A paused or hidden drawing resumes where it stopped.
     time += Math.min(50, now - last) / 1000;
     last = now;
     const progress = clamp(time / ENTRANCE);
-    draw(progress, WAVE * smooth(progress), time);
-    if (time < ENTRANCE + .1) {
+    draw(open ? 1 : progress, WAVE * smooth(progress), time);
+    if (!open && time < ENTRANCE + .1) {
       art.style.setProperty('--point', `${(START + (REST - START) * smooth(progress)).toFixed(2)}%`);
     }
     frame = requestAnimationFrame(tick);
   }
   function update() {
     cancelAnimationFrame(frame);
+    // A still drawing needs no button. If that one has the focus, the next control takes it.
+    if (reduced.matches && document.activeElement === toggle) {
+      document.querySelector('.landing-links a').focus({ preventScroll: true });
+    }
     toggle.hidden = reduced.matches;
     toggle.title = paused ? 'Play animation' : 'Pause animation';
     toggle.setAttribute('aria-label', toggle.title);
@@ -66,7 +87,12 @@
   }
 
   // The drawing is its own pause control: motion that never ends needs one.
-  toggle.addEventListener('click', () => {
+  let pressed = -Infinity;
+  toggle.addEventListener('click', event => {
+    // The rest of a double press must not undo the first.
+    const again = event.timeStamp - pressed < DOUBLE_PRESS;
+    pressed = event.timeStamp;
+    if (again) return;
     paused = !paused;
     update();
   });

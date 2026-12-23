@@ -17,7 +17,10 @@
       <div class="ui-row"><b class="ui-title">Vocals</b><span class="ui-tag">Take 4</span></div>
       <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
       <p style="font-size:11px;line-height:1.5">Recording here replaces take 4 from 0:18 to 0:32. Save a copy first?</p>
-      <div class="ui-row"><span class="ui-action">Save a copy</span><b>Replace</b></div>
+      <div class="ui-stack" style="gap:var(--sm);text-align:center">
+        <span class="ui-action" style="width:100%">Save a copy</span>
+        <span class="ui-secondary">Replace section</span>
+      </div>
     </div>
   risk: "At 11 px the warning’s modelled x-height falls near 0.17°, below the local 0.20° reading target. Check the time digits separately."
 
@@ -53,12 +56,12 @@
 
 - id: type-scale-step
   title: "Check both steps in the loop menu"
-  lead: "A singer wants to loop a verse, not the whole song or just the pickup. The proposed song, section and cue styles all use weight 700 and mixed case."
+  lead: "A singer wants to loop a verse, not the whole song or just the pickup that leads into it. The proposed song, section and cue styles all use weight 700 and mixed case."
   do: |-
     <div class="sample ui">
       <div class="ui-row ui-sub"><span>Loop range</span><span>Duration</span></div>
       <div class="ui-list">
-        <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">3:20</span></div>
+        <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">2:38</span></div>
         <div class="ui-row"><b style="font-size:20px">Second verse</b><span class="ui-mono">0:32</span></div>
         <div class="ui-row"><b style="font-size:16px">Vocal pickup</b><span class="ui-mono">0:04</span></div>
       </div>
@@ -73,7 +76,7 @@
     <div class="sample ui">
       <div class="ui-row ui-sub"><span>Loop range</span><span>Duration</span></div>
       <div class="ui-list">
-        <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">3:20</span></div>
+        <div class="ui-row"><b style="font-size:24px">Nightfall</b><span class="ui-mono">2:38</span></div>
         <div class="ui-row"><b style="font-size:22px">Second verse</b><span class="ui-mono">0:32</span></div>
         <div class="ui-row"><b style="font-size:16px">Vocal pickup</b><span class="ui-mono">0:04</span></div>
       </div>
@@ -315,7 +318,7 @@
   lead: "The Bridge marker has a 28 px lane with 2 px reserved at each edge. Dashed lines mark the padded limits. The bracket models 16 px Inter, not the ink in the drawing."
   do: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Nightfall</b><span>Bar 17</span></div>
+      <div class="ui-row"><b>Nightfall</b><span>Bar 26</span></div>
       <svg class="ui-plot" viewBox="0 0 240 108" role="img" aria-label="Bridge cue. The modelled ascent and descent both fit between the dashed limits, 2 to 26 pixels down the lane.">
         <rect x="2" y="8" width="236" height="84" fill="none" stroke="currentColor" stroke-width="2"/>
         <path d="M2 14H238M2 86H238" stroke="currentColor" stroke-dasharray="4 4"/>
@@ -331,7 +334,7 @@
   why: "At 20 px down, the 15.50 px ascent and 3.86 px descent fit between 2 and 26 px. Still inspect the rendered g against the lower limit."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Nightfall</b><span>Bar 17</span></div>
+      <div class="ui-row"><b>Nightfall</b><span>Bar 26</span></div>
       <svg class="ui-plot" viewBox="0 0 240 108" role="img" aria-label="Bridge cue. The baseline is below the lower padded limit. The bracket extends past the bottom edge of the lane.">
         <rect x="2" y="8" width="236" height="84" fill="none" stroke="currentColor" stroke-width="2"/>
         <path d="M2 14H238M2 86H238" stroke="currentColor" stroke-dasharray="4 4"/>
@@ -370,7 +373,7 @@
         <p style="margin-bottom:2em">Takes include raw vocals.</p>
         <div class="ui-stack">
           <span class="ui-action" style="font-size:inherit;line-height:inherit;width:8.5em"><span style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Send mix only</span></span>
-          <span class="ui-action" style="font-size:inherit;line-height:inherit;width:8.5em"><span style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Send mix with takes</span></span>
+          <span class="ui-secondary" style="font-size:inherit;line-height:inherit;width:8.5em"><span style="max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Send mix with takes</span></span>
         </div>
       </div>
     </div>

@@ -8,7 +8,7 @@ steps:
         <div class="ui-row"><b>Ren · @ren.k</b><span class="ui-secondary">Change</span></div>
         <div class="ui-panel ui-stack">
           <span class="ui-label">14 May · Hikari 507</span>
-          <b class="ui-title">Kyoto · 12:12</b>
+          <b class="ui-title">Kyoto · 11:43</b>
           <span>Meet at Central Gate</span>
         </div>
         <div class="ui-stack"><b>View only until 13:00 JST</b><span>No ticket, seat or live location.</span></div>
@@ -22,7 +22,7 @@ steps:
         <div class="ui-row"><b>Shared with me</b><span class="ui-sub">@ren.k</span></div>
         <div class="ui-panel ui-stack">
           <span class="ui-label">14 May · Hikari 507</span>
-          <b class="ui-title">Kyoto · 12:12</b>
+          <b class="ui-title">Kyoto · 11:43</b>
           <span>Meet at Central Gate</span>
         </div>
         <div class="ui-stack">
@@ -55,7 +55,7 @@ options:
     sample: |-
       <div class="sample ui">
         <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Share with @ren.k</b></div>
-        <div class="ui-stack"><b class="ui-title">Kyoto · 12:12</b><span>14 May · Hikari 507</span></div>
+        <div class="ui-stack"><b class="ui-title">Kyoto · 11:43</b><span>14 May · Hikari 507</span></div>
         <div class="ui-list">
           <div class="ui-stack"><b>Meet at the station</b><span>Arrival and Central Gate</span><span class="ui-secondary">Review meetup</span></div>
           <div class="ui-stack"><b>Send the train time</b><span>Arrival only · No gate</span><span class="ui-secondary">Review arrival</span></div>
@@ -69,7 +69,7 @@ options:
         <div class="ui-line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><b>Share with @ren.k</b></div>
         <div class="ui-panel ui-stack">
           <span class="ui-label">Arrival only</span>
-          <b class="ui-title">Kyoto · 12:12</b><span>14 May · Hikari 507</span>
+          <b class="ui-title">Kyoto · 11:43</b><span>14 May · Hikari 507</span>
         </div>
         <div class="ui-stack">
           <span class="ui-label">Not included</span>

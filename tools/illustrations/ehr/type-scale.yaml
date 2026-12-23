@@ -138,7 +138,7 @@
 
 - id: type-card-tiers
   title: "Keep both identifiers together on a chart card"
-  lead: "The 16 June reminder belongs to Mira Bell, born 12 Feb 1988, demo MRN D-1042. Check the chart offered as a match."
+  lead: "The 16 June reminder belongs to Mira Bell, born 12 Feb 1988, record number D-1042. Check the chart offered as a match."
   do: |-
     <div class="sample ui">
       <div class="ui-panel ui-stack">
@@ -146,7 +146,7 @@
         <b style="font-size:16px">Mira Bell</b>
         <div class="ui-stack" style="font-size:14px">
           <span>Born 12&nbsp;Feb&nbsp;1988</span>
-          <span>MRN D-1042</span>
+          <span>Record number D-1042</span>
         </div>
       </div>
       <span class="ui-action">Review match</span>
@@ -159,7 +159,7 @@
         <b style="font-size:16px">Mira Bell</b>
         <div class="ui-stack" style="font-size:14px">
           <span>Born 12&nbsp;Feb&nbsp;1988</span>
-          <span class="ui-sub" style="font-size:12px">MRN D-1042</span>
+          <span class="ui-sub" style="font-size:12px">Record number D-1042</span>
         </div>
       </div>
       <span class="ui-action">Review match</span>
@@ -173,14 +173,14 @@
     <div class="sample ui">
       <b>Envelope pickup</b>
       <div class="ui-list" style="font:14px/1.4 Inter,system-ui,sans-serif">
-        <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
-        <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+        <div class="ui-row"><span>Ana Cale<br><span class="ui-sub">D-3302</span></span><span>Shelf B</span></div>
+        <div class="ui-row"><span>Ana Cole<br><span class="ui-sub">D-6671</span></span><span>Shelf D</span></div>
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-sub">Second candidate</span>
         <div class="ui-list" style="font:14px/1.4 Georgia,serif">
-          <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
-          <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+          <div class="ui-row"><span>Ana Cale<br><span class="ui-sub">D-3302</span></span><span>Shelf B</span></div>
+          <div class="ui-row"><span>Ana Cole<br><span class="ui-sub">D-6671</span></span><span>Shelf D</span></div>
         </div>
       </div>
     </div>
@@ -189,14 +189,14 @@
     <div class="sample ui">
       <b>Envelope pickup</b>
       <div class="ui-list" style="font:14px/1.4 Inter,system-ui,sans-serif">
-        <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
-        <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+        <div class="ui-row"><span>Ana Cale<br><span class="ui-sub">D-3302</span></span><span>Shelf B</span></div>
+        <div class="ui-row"><span>Ana Cole<br><span class="ui-sub">D-6671</span></span><span>Shelf D</span></div>
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-sub">Second candidate</span>
         <div class="ui-list" style="font:22px/1.4 Georgia,serif">
-          <div class="ui-row"><span>Ana Cale</span><span>Shelf B</span></div>
-          <div class="ui-row"><span>Ana Cole</span><span>Shelf D</span></div>
+          <div class="ui-row"><span>Ana Cale<br><span class="ui-sub">D-3302</span></span><span>Shelf B</span></div>
+          <div class="ui-row"><span>Ana Cole<br><span class="ui-sub">D-6671</span></span><span>Shelf D</span></div>
         </div>
       </div>
     </div>
@@ -337,7 +337,7 @@
   lead: "A scheduler compares the booked slot with a proposed move on the same day. Which time would replace 09:15?"
   do: |-
     <div class="sample ui" style="font-size:14px">
-      <b>Move visit · 18 June</b>
+      <div class="ui-stack"><b>Dan Webb · D-8366</b><span>Move visit · 18 June</span></div>
       <div class="ui-panel ui-stack" style="max-width:216px">
         <div class="ui-row" style="color:var(--muted)"><span>Booked</span><span>09:15</span></div>
         <div class="ui-row" style="color:var(--ink);font-weight:700"><span>Proposed</span><span>15:30</span></div>
@@ -347,7 +347,7 @@
   why: "Darker, heavier text distinguishes the proposal at 14 px. Both times stay in the same column, so the scheduler can compare them before review."
   avoid: |-
     <div class="sample ui" style="font-size:14px">
-      <b>Move visit · 18 June</b>
+      <div class="ui-stack"><b>Dan Webb · D-8366</b><span>Move visit · 18 June</span></div>
       <div class="ui-panel ui-stack" style="max-width:216px">
         <div class="ui-row" style="color:var(--muted)"><span>Booked</span><span>09:15</span></div>
         <div class="ui-row" style="color:var(--ink);font-size:32px"><span>Proposed</span><span>15:30</span></div>
@@ -386,12 +386,12 @@
 
 - id: type-box-height
   title: "Leave room for the accent and the tail in a surname"
-  lead: "Compare the name on a scanned form with its index entry. Model the 16 px cardTitle in Inter with 2 px of padding above and below for this example."
+  lead: "Compare the name on a scanned form with its index entry. Model a 16 px bold card title in Inter with 2 px of padding above and below for this example."
   do: |-
     <div class="sample ui">
-      <div class="ui-row"><span class="ui-sub">Form</span><span>Ágata López</span></div>
+      <div class="ui-row"><span class="ui-sub">Form · D-7031</span><span>Ágata López</span></div>
       <div class="ui-panel ui-stack">
-        <span class="ui-sub">Index entry</span>
+        <span class="ui-sub">Index entry · D-7031</span>
         <div style="font:700 16px/20px Inter,system-ui,sans-serif;padding-block:2px;background:var(--surface)">Ágata López</div>
       </div>
       <div class="ui-stack" style="font-size:14px">
@@ -403,9 +403,9 @@
   why: "The 20 px line plus padding covers the modelled 23.36 px minimum. Check the actual font too: look above Á and ó and below g and p."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><span class="ui-sub">Form</span><span>Ágata López</span></div>
+      <div class="ui-row"><span class="ui-sub">Form · D-7031</span><span>Ágata López</span></div>
       <div class="ui-panel ui-stack">
-        <span class="ui-sub">Index entry</span>
+        <span class="ui-sub">Index entry · D-7031</span>
         <div style="font:700 16px/8px Inter,system-ui,sans-serif;padding-block:2px;background:var(--surface);overflow:hidden">Ágata López</div>
       </div>
       <div class="ui-stack" style="font-size:14px">
@@ -473,26 +473,26 @@
   lead: "A billing clerk checks the remaining balance before issuing a revised statement. The credit has fewer digits than the original charge."
   do: |-
     <div class="sample ui" style="font-size:14px">
-      <b>Statement B-72</b>
+      <div class="ui-stack"><b>Statement B-72</b><span>Rosa Kent · D-9045</span></div>
       <p style="text-align:start;line-height:1.5">A credit from the previous statement applies to this invoice. Only the balance carries forward.</p>
       <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-variant-numeric:tabular-nums">
-        <span>Invoice</span><span style="text-align:end">$102.50</span>
-        <span>Credit</span><span style="text-align:end">−$8.00</span>
-        <b>Balance</b><b style="text-align:end">$94.50</b>
+        <span>Invoice</span><span style="text-align:end">£1,002.50</span>
+        <span>Credit</span><span style="text-align:end">−£8.00</span>
+        <b>Balance</b><b style="text-align:end">£994.50</b>
       </div>
     </div>
-  why: "The explanation has a steady starting edge. With tabular digits and the amounts aligned to the end, the cents stay in one column as the balance drops below $100."
+  why: "The explanation has a steady starting edge. With tabular digits and the amounts aligned to the end, the pence stay in one column as the balance drops below £1,000."
   avoid: |-
     <div class="sample ui" style="font-size:14px">
-      <b>Statement B-72</b>
+      <div class="ui-stack"><b>Statement B-72</b><span>Rosa Kent · D-9045</span></div>
       <p style="text-align:center;line-height:1.5">A credit from the previous statement applies to this invoice. Only the balance carries forward.</p>
       <div class="ui-panel" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;font-variant-numeric:tabular-nums">
-        <span>Invoice</span><span style="text-align:center">$102.50</span>
-        <span>Credit</span><span style="text-align:center">−$8.00</span>
-        <b>Balance</b><b style="text-align:center">$94.50</b>
+        <span>Invoice</span><span style="text-align:center">£1,002.50</span>
+        <span>Credit</span><span style="text-align:center">−£8.00</span>
+        <b>Balance</b><b style="text-align:center">£994.50</b>
       </div>
     </div>
-  risk: "The eye has to find a new start for each line. Centring amounts of different widths also shifts the decimal points, making the $8 deduction harder to check."
+  risk: "The eye has to find a new start for each line. Centring amounts of different widths also shifts the decimal points, making the £8 deduction harder to check."
 
 - id: type-case
   title: "Distinguish a saved note from a sent message"

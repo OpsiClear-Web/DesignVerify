@@ -89,6 +89,28 @@ class PageSourceTests(LocalPage):
                 pagecheck._source(target, root)
             self.assertNotIn("private", str(failed.exception))
 
+    def test_a_page_that_cannot_be_opened_gets_the_one_reason(self):
+        self.page.write_text("<!doctype html>", encoding="utf-8")
+        other, broken = self.root / "other", self.site / "broken.html"
+        other.mkdir()
+        broken.write_bytes(b"\xff\xfe<p>")
+        for target, root, said in (
+                (self.page, other, "The page isn't in the --root folder"), (self.page, self.root / "gone", "There is no folder with the name"), (self.site / "gone.html", None, "There is no such file"),
+                (self.site / "sample.txt", None, "an .html or .htm file"), (broken, None, "isn't in UTF-8"), ("page.example", None, "starts with https://"),
+                ("http://site.invalid/", None, "has to start with https://"), ("https://site.invalid/", self.site, "--root is for a page on this computer"),
+                ("https://me@site.invalid/", None, "without a port, a user name or a password"), ("https://127.0.0.1/", None, "isn't public")):
+            with self.subTest(said), self.assertRaises(ValueError) as failed:
+                pagecheck._source(str(target), root and str(root))
+            self.assertIn(said, str(failed.exception))
+
+    def test_a_page_over_the_limit_gets_that_reason_and_no_other(self):
+        for extra, said in ((1, "over 4"), (3 * 512 * 1024, "5.5")):
+            self.page.write_bytes(b" " * (pagecheck.HTML_LIMIT + extra))
+            with self.subTest(said), self.assertRaises(ValueError) as failed:
+                pagecheck._source(str(self.page))
+            self.assertEqual(str(failed.exception), "The page is " + said + " MiB; the limit is 4 MiB. To check one part, copy its element in the browser's inspector "
+                             "(Copy > Copy element). Save it as an .html file in the page's folder, after a copy of the page's <head>.")
+
     def test_output_requires_an_unused_name_in_an_existing_local_directory(self):
         output = self.site / "private.JSON"
         self.assertEqual(pagecheck.local_path(output, (".json",), new=True), output)
@@ -157,7 +179,7 @@ class RecheckTests(unittest.TestCase):
         screen = dict(runs=[run | dict(id="faint", foreground="#777777"), run | dict(id="dot", foreground="#999999", review="symbol"),
                             run | dict(id="clear", foreground="#767676")],
                       targets=[box | dict(where="small", w=20), box | dict(where="wide", w=24, h=24)], missing=[],
-                      page=dict(language=False, title=True))
+                      page=dict(language=False, lang_given=False, title=True))
         self.samples = dict(light=[screen], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
 
         def ratio(colour):
@@ -167,7 +189,7 @@ class RecheckTests(unittest.TestCase):
             findings=[dict(status="FAIL", rule="color-contrast", where="faint", scheme="light", ratio=ratio("#777777")),
                       dict(status="REVIEW", rule="color-contrast", where="dot", scheme="light", ratio=ratio("#999999")),
                       dict(status="REVIEW", rule="state-target-size", where="small", w=20, h=20),
-                      dict(status="FAIL", rule="type-language", where="html")],
+                      dict(status="FAIL", rule="type-language", where="html", audit="html-has-lang")],
             observations=dict(targets=[], text_runs=[dict(where=run["id"], scheme="light", ratio=ratio(run["foreground"]))
                                                      for run in screen["runs"]]))
 
@@ -194,7 +216,8 @@ class RecheckTests(unittest.TestCase):
             "the wrong place": lambda found, runs: found[0].update(where="clear"),
             "a small control passed over": lambda found, runs: found.pop(2),
             "a missing language passed over": lambda found, runs: found.pop(3),
-            "a missing title made up": lambda found, runs: found.append(dict(status="FAIL", rule="state-orientation", where="document")),
+            "a missing title made up": lambda found, runs: found.append(
+                dict(status="FAIL", rule="state-orientation", where="document", audit="document-title")),
             "a ratio rounded up": lambda found, runs: runs[0].update(ratio=4.5),
             "a lost sample": lambda found, runs: runs.pop(2),
         }
@@ -487,6 +510,11 @@ PAGES = {
                        '<div class="card">One</div><div class="card">Two</div><p>🚀 <span style="opacity:.5">Text</span></p>'),
     "pictures in controls": page("", '<p>Text</p><a href="#"><img src=a.png></a><a href="#"><img src=a.png alt="Home" width=90 height=40></a><button><img src=a.png alt="Go"></button>'
                                  '<input type=image src=a.png alt=Go><a href="#"><img src=a.png alt="" width=16 height=16> Home</a>'),
+    "a tick box, a skip link and folded details": page(".skip {position:absolute;left:-9999px} .skip:focus {left:0}",
+                                                       '<a class="skip" href="#main">Skip</a><main id="main"><label style="display:block;padding:12px"><input type="checkbox"> '
+                                                       "I agree</label><details><summary>More</summary><p>Folded</p></details></main>"),
+    "a language that isn't one": page("", "<p>Text</p>").replace('lang="en"', 'lang="en_US"'),
+    "a section on its own": "<style>section {background:#fff}</style><section><p style='color:#999'>Low</p><a href=#prices>Prices</a></section>",
     "a missing stylesheet": page("", "<link rel=stylesheet href=gone.css><p>Read the <a href='#'>guide</a>.</p><button></button>", "<title>T</title>"),
     "a label off centre": page("button {width:220px;height:44px;border:0;background:#eee;font:16px/20px Arial;padding:0 0 16px}",
                                "<button>Set baseline</button>"),
@@ -511,7 +539,7 @@ AUDIT = """async html => {
     frame.id = 'frame';
     frame.style.cssText = 'position:absolute;top:0;left:0;width:1280px;height:800px;border:0';
     const report = await AuditFrame.inspect(frame, html), {below, review, missed, facts, counts} = AuditFindings.group(report);
-    return {findings: report.findings, counts: report.counts, looks: report.looks, shown: {below, review, missed, facts, counts}};
+    return {findings: report.findings, counts: report.counts, shown: {below, review, missed, facts, counts}};
 }"""
 
 
@@ -535,8 +563,8 @@ class PageObservationTests(LocalPage):
         self.wait, self.browser = shared_chrome()
 
     def check(self, html, *, head='<html lang="en"><title>Sample</title><meta name=viewport content="width=device-width">', touch=False, decompose=False, root=None, looks=()):
-        """Do what inspect_page does, except that Chrome is already open."""
-        self.page.write_text(html if html.startswith("<!doctype") else "<!doctype html>" + head + html, encoding="utf-8")
+        """Do what inspect_page does, except that Chrome is already open. Without a head, check only a section of a page."""
+        self.page.write_text(html if html.startswith("<!doctype") or head is None else "<!doctype html>" + head + html, encoding="utf-8")
         kept = list(self.browser.contexts)
         try:
             report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page), root),
@@ -779,7 +807,7 @@ class PageObservationTests(LocalPage):
         rows = self.purposes(report)
         self.assertEqual(len(rows), 6)
         self.assertEqual(len({r["where"] for r in rows}), 6)
-        self.assertIn("no specific", rows[-1]["observed"])
+        self.assertIn("no autocomplete value", rows[-1]["observed"])
         self.assertEqual({r["status"] for r in rows}, {"REVIEW"})
         self.assertTrue(any("match" in r["observed"] for r in rows))
         self.assertNotIn("private", json.dumps(report))
@@ -847,6 +875,14 @@ class PageObservationTests(LocalPage):
         self.assertEqual(self.rows(report, "type-optical-centre"), [])
         self.assertTrue(any("fonts not settled" in row for row in self.rows(report, "color-contrast", "UNKNOWN")))
 
+    def test_a_font_that_loads_while_measuring_is_waited_for(self):
+        # Chrome lays out folded text, and asks for its font, only when something looks at it.
+        (self.site / "mono.woff2").write_bytes((ROOT / "fonts" / "roboto-mono-latin-400-normal.woff2").read_bytes())
+        css = "@font-face {font-family:Late;src:url(mono.woff2)} code {font:16px Late}"
+        report = self.check(page(css, "<p>Bed 4</p><details><summary>Codes</summary><code>D-1042</code></details>"))
+        self.assertFalse([row for row in self.rows(report, "color-contrast", "UNKNOWN") if "fonts" in row])
+        self.assertEqual(report["counts"]["text_runs"], 2)
+
     def test_only_painted_overlaps_make_a_text_sample_unknown(self):
         page = """<style>html {background:white} body {margin:0} p {margin:40px;color:#999;position:relative}
             div {position:absolute;inset:0;pointer-events:none;%s}</style><p>One</p><p>Two</p><p>Three</p><div></div>"""
@@ -873,6 +909,15 @@ class PageObservationTests(LocalPage):
         self.assertEqual(self.rows(report, "type-optical-centre"), [])
         self.assertEqual(self.rows(report, "state-target-size"), ["stylesheet unavailable; 4 controls not sized"])
 
+    def test_a_missing_stylesheet_leaves_the_narrow_layout_unknown(self):
+        # Without its styles, a page can stick out, cut text off or push it away where the real one doesn't.
+        for name in "cut-off text and a wide box", "a row pushed off the side":
+            with self.subTest(name):
+                self.assertTrue(all("stylesheet" not in row for row in self.rows(self.check(PAGES[name]), "type-user-scaling")))
+                report = self.check(PAGES[name].replace("<body>", "<body><link rel=stylesheet href=gone.css>"))
+                self.assertEqual([(row["status"], row["observed"]) for row in self.found(report, "type-user-scaling")],
+                                 [("UNKNOWN", "stylesheet unavailable; narrow layout not judged")])
+
     def test_enlarged_hit_areas_and_links_in_sentences_are_not_small_boxes(self):
         style = """<style>html {background:white;font:16px/20px Arial} a.box {position:relative;display:block;
             width:20px;height:20px;margin:40px} .wide::before {content:"";position:absolute;inset:-14px}</style>"""
@@ -896,6 +941,18 @@ class PageObservationTests(LocalPage):
         # A link over two lines is as high as one of them.
         self.assertRegex(small('<p style="width:120px"><a href="#">All of the long guide</a></p>')[0], "^box [0-9.]+ × 1[0-9] CSS px$")
         self.assertEqual(small('<a href="#"><div style="height:90px">A card</div></a>'), [])
+
+    def test_a_label_is_part_of_its_tick_box(self):
+        small = lambda html: self.rows(self.check(page("input {margin:4px}", html)), "state-target-size")
+        for kind in "checkbox", "radio":
+            tick = f"<input type={kind} id=i>"
+            for large in (f'<label style="display:block;padding:12px">{tick} I agree</label>', f'{tick}<label for=i style="display:block;height:48px">I agree</label>',
+                          # A link inside goes its own way, but the rest of the label still works.
+                          f'<label style="display:block;padding:12px 0;text-align:center">{tick} I agree to <a href="#" style="padding:12px 40px">the terms</a></label>'):
+                self.assertEqual(small(large), [], large)
+            # Now as high as its line of text, not as the box.
+            self.assertRegex(small(f"<label>{tick} I agree</label>")[0], "^box [0-9.]+ × 1[5-9][0-9.]* CSS px$")
+            self.assertRegex(small(f"<p>{tick}</p>")[0], "^box 13 × 13 CSS px$")
 
     def test_a_picture_is_part_of_the_control_around_it(self):
         def sizes(body):
@@ -997,11 +1054,52 @@ class PageObservationTests(LocalPage):
                         self.assertEqual((low, report["counts"]["text_unmeasured"]), ([], 1))
                         self.assertRegex(" ".join(self.rows(report, "color-contrast", "UNKNOWN")), "picture.* in 2 elements")
 
+    def test_only_the_shapes_of_a_drawing_lie_over_text(self):
+        # A diagram's lines, drawn over the whole page. Only the first word has one across it.
+        def measured(shape, more=""):
+            drawing = f'<svg style="position:absolute;inset:0;width:600px;height:400px;pointer-events:none" fill=none stroke=red stroke-width=2 {more}>{shape}</svg>'
+            return self.check(page("body {margin:0} p {position:absolute;margin:0;left:20px}", f'<p style="top:20px">One</p><p style="top:220px">Two</p>{drawing}'))["counts"]["text_runs"]
+
+        self.assertEqual(measured(""), 2)
+        self.assertEqual(measured('<path d="M0 0 C 40 30, 40 30, 300 60"/>'), 1)
+        self.assertEqual(measured('<g transform="scale(2)"><path d="M0 15h200"/></g>'), 1)
+        self.assertEqual(measured('<path d="M0 100 C 200 100, 200 300, 400 300"/><circle cx=300 cy=200 r=40 />'), 2)
+        self.assertEqual(measured('<rect x=10 y=10 width=80 height=40 fill="#eee" stroke=none />'), 1)
+        self.assertEqual(measured('<defs><rect width=600 height=400 fill="#eee"/></defs>'), 2)
+        # Not certain: everything it could reach is left out.
+        self.assertEqual(measured('<path d="M0 100h9" filter="url(#x)"/>'), 0)
+        self.assertEqual(measured('<path d="M0 100h9"/>', 'class="own"'), 2)
+
+    def test_what_scrolls_by_itself_is_gone_through_and_put_back(self):
+        rows = "".join(f'<li><a href="#" style="display:block;height:30px">Row {n}</a></li>' for n in range(40))
+        style = "ul {height:200px;overflow:auto;margin:0;padding:0} li {height:40px;list-style:none} p {margin:0}"
+        for name, css, body, runs in (("a list", style, f"<p>Top</p><ul>{rows}</ul>", 41), ("a list in a locked page", style + " html {overflow:hidden}", f"<ul>{rows}</ul>", 40),
+                                      ("one further down", style, f'<div style="height:2000px"></div><ul>{rows}</ul>', 40)):
+            with self.subTest(name):
+                counts = self.check(page(css, body))["counts"]
+                self.assertEqual((counts["text_runs"], counts["text_unmeasured"], counts["targets"], counts["targets_unmeasured"]), (runs, 0, 40, 0))
+        # Only so far, and it says what is left.
+        report = self.check(page(style, f"<ul>{rows * 9}</ul>"))
+        self.assertGreater(report["counts"]["targets"], 50)
+        self.assertGreater(report["counts"]["targets_unmeasured"], 200)
+        self.assertFalse([row for row in report["findings"] if row.get("reason") == "length"])
+        tab = self.tab()
+        self.assertEqual(self.wait(tab.evaluate("""html => {
+            document.body.innerHTML = html;
+            const list = document.querySelector('ul');
+            list.scrollTop = 30;
+            let steps = 0;
+            while (samplePage(window, {advance: true}) && steps < 90) steps++;
+            return [list.scrollTop, samplePage.panels.has(window), steps > 5];
+        }""", f"<style>{style}</style><ul>{rows}</ul>")), [30, False, True])
+
     def test_only_what_shows_of_a_box_can_lie_over_text(self):
         dark = "section {height:20px;overflow:%s} b {display:block;height:90px;background:#222} p {margin:0}"
         body = "<section><b></b></section><p>Text</p>"
         self.assertEqual(self.check(page(dark % "hidden", body))["counts"]["text_runs"], 1)
         self.assertEqual(self.check(page(dark % "visible", body))["counts"]["text_runs"], 0)
+        self.assertEqual(self.check(page(dark % "clip", body))["counts"]["text_runs"], 1)
+        self.assertEqual(self.check(page(dark % "clip;overflow-clip-margin:60px", body))["counts"]["text_runs"], 0)
         # The box around a link on two lines covers text that the link itself doesn't touch.
         link = page("a {background:#ccf}", "<p>One two three <a href='#'>four<br>five six</a> seven eight</p>")
         self.assertEqual(self.check(link)["counts"]["text_runs"], 4)
@@ -1011,11 +1109,24 @@ class PageObservationTests(LocalPage):
         report = self.check(style, head="<html>")
         self.assertEqual({r["rule"] for r in report["findings"] if r["status"] == "FAIL"},
                          {"type-language", "state-orientation"})
+        # A tag with an underscore names no language, whatever a script does later. An empty one is missing.
+        for given, audit, status in (("en_US", "html-lang-valid", "FAIL"), ("", "html-has-lang", "REVIEW")):
+            row, = self.found(self.check(style + "<script>1</script>", head=f'<html lang="{given}"><title>T</title>'), "type-language")
+            self.assertEqual((row["audit"], row["status"]), (audit, status))
         # A script that wasn't run could set either one. A stylesheet can't.
         for extra, status in (("<script>1</script>", "REVIEW"), ("<link rel=stylesheet href=gone.css>", "FAIL")):
             rows = {row["rule"]: row for row in self.check(extra + style, head="<html>")["findings"]}
             for rule in "type-language", "state-orientation":
                 self.assertEqual((rows[rule]["status"], rows[rule].get("unless")), (status, ["scripts"] if status == "REVIEW" else None))
+
+    def test_a_section_on_its_own_is_not_judged_as_a_whole_page(self):
+        section = "<style>section {background:#fff}</style><section><p style='color:#999'>Low</p><a href=#prices>Prices</a><button></button></section>"
+        found = lambda **head: {row.get("audit") or row["observed"] for row in self.check(section, **head)["findings"]}
+        whole, alone = found(head="<html>"), found(head=None)
+        self.assertEqual(whole - alone, {"html-has-lang", "document-title", "broken-fragment", "no viewport setting for phones"})
+        # What the section itself shows still counts, and what was left out is said.
+        self.assertEqual(alone - whole, {"only a section of a page"})
+        self.assertLessEqual({"2.85:1", "button-name"}, alone)
 
     def test_an_aria_name_without_the_visible_words_is_reviewed(self):
         style = "<style>html {background:white} button {width:200px;height:48px}</style>"
@@ -1023,6 +1134,8 @@ class PageObservationTests(LocalPage):
         self.assertEqual(len(named('<button aria-label="private">Reset view</button>')), 1)
         self.assertEqual(named('<button aria-label="Reset view now">Reset view</button>'), [])
         self.assertEqual(named('<button aria-label="Close">X</button>'), [])
+        # A one-letter word may be missing from the name, but it isn't wrong to keep it.
+        self.assertEqual(named('<button aria-label="Follow all 3 steps: two patients">Follow all 3 steps</button><button aria-label="Close">X Close</button>'), [])
         # A name can come from another element.
         self.assertEqual(len(named('<b id="name">private</b><button aria-labelledby="name">Reset view</button>')), 1)
         self.assertEqual(named('<b id="name">Reset view now</b><button aria-labelledby="name">Reset view</button>'), [])
@@ -1039,6 +1152,48 @@ class PageObservationTests(LocalPage):
         # Nothing takes focus now, but the text nobody can see is still counted.
         finding, = self.check(page % ("inert", "inert"))["findings"]
         self.assertEqual((finding["status"], finding["rule"], finding["count"]), ("REVIEW", "color-contrast", 2))
+
+    def test_what_shows_on_focus_or_has_a_label_is_not_out_of_sight(self):
+        def hidden(css, body):
+            return [row["count"] for row in self.found(self.check(page(css, "<p>Text</p>" + body)), "state-focus-order")]
+
+        skip, sr = '<a class="skip" href="#main">Skip</a>', "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"
+        shown = {
+            "moved back": (".skip {position:absolute;left:-9999px} .skip:focus {left:8px}", skip),
+            "unclipped": (f".skip {{{sr}}} .skip:focus-visible {{clip-path:none;width:auto;height:auto}}", skip),
+            "hidden only without focus": (f".skip:not(:focus):not(:focus-within) {{{sr}}}", skip),
+            "by an escaped utility class": (f".skip {{{sr}}} .focus\\:not-sr-only:focus {{position:static;width:auto;clip-path:none}}",
+                                            skip.replace("skip", "skip focus:not-sr-only", 1)),
+            "nested": (".skip {opacity:0; &:is(:hover, :focus) {opacity:1}}", skip),
+            "a row's buttons": (".row button {opacity:0} .row:focus-within button {opacity:1}", '<div class="row"><button>Delete</button></div>'),
+            "a switch beside it": ("input {opacity:0} input:focus-visible + i {outline:2px solid}", '<input type=checkbox role=switch aria-label=Wifi><i>On</i>'),
+            "a frame around it": ("select {opacity:0} .pick:focus-within {outline:2px solid}", '<div class="pick">Size <select aria-label=Size><option>S</select></div>'),
+            "a tab over its label": ("input {position:absolute;opacity:0}", "<label><input type=radio name=a>Web address</label>"),
+            "a button for a file": (f"input {{{sr}}}", "<label for=f>Choose a file</label><input type=file id=f>"),
+        }
+        for name, (css, body) in shown.items():
+            with self.subTest(name):
+                self.assertEqual(hidden(css, body), [])
+        lost = {
+            "only an outline": (f".skip {{{sr}}} .skip:focus {{outline:2px solid;color:red}}", skip),
+            "only for the mouse": (".row button {opacity:0} .row:hover button {opacity:1}", '<div class="row"><button>Delete</button></div>'),
+            "another element's focus": (".skip {position:absolute;left:-9999px} .other:focus {left:8px}", skip),
+            "a label that is hidden too": (f"input, label {{{sr}}}", "<label for=f>Choose a file</label><input type=file id=f>"),
+        }
+        for name, (css, body) in lost.items():
+            with self.subTest(name):
+                self.assertEqual(hidden(css, body), [1])
+        # What is missing could still show it.
+        for extra, unless in (("", None), ("<script>1</script>", ["scripts"]), ("<link rel=stylesheet href=gone.css>", ["styles"])):
+            row, = self.found(self.check(page(f".skip {{{sr}}}", extra + skip)), "state-focus-order")
+            self.assertEqual(row.get("unless"), unless)
+
+    def test_text_in_folded_details_says_so(self):
+        row, = self.found(self.check(page("", "<p>Text</p><details><summary>More</summary><p>One</p>Two</details><p hidden>Three</p>")), "color-contrast", "REVIEW")
+        self.assertEqual(row["observed"], "text in 3 elements not judged: 1 out of sight, 2 in folded details")
+        self.assertIn("open attribute", row["next"])
+        row, = self.found(self.check(page("", "<p>Text</p><p hidden>Three</p>")), "color-contrast", "REVIEW")
+        self.assertNotIn("open attribute", row["next"])
 
     def test_a_site_root_resolves_absolute_styles(self):
         (self.root / "app.css").write_text("html {background:white} p {color:#999}", encoding="utf-8")
@@ -1124,6 +1279,14 @@ class PageObservationTests(LocalPage):
             "p.muted “Delivery is”", "b “worked”", "p.muted “out after you have paid for all of it”"])
         self.assertNotIn("private", json.dumps(self.names))
 
+    def test_a_long_name_ends_at_a_whole_word_number_or_character(self):
+        family, flag = "\U0001F469\u200D\U0001F469\u200D\U0001F467", "\U0001F1E9\U0001F1EA"
+        for text, name in (("The total for this order is due on 31 December", "The total for this order is due on 31…"),
+                           ("The balance on the main account is 1,234,567.89 pounds", "The balance on the main account is…"),
+                           (family * 9, family * 4 + "…"), (flag * 20, flag * 9 + "…"), ("x" * 60, "x" * 39 + "…"), ("As long as it is allowed to be at most.", None)):
+            self.check(page("p {color:#ccc}", f"<p>{text}</p>"))
+            self.assertIn(f"p “{name or text}”", self.names.values())
+
     def test_each_fault_in_the_markup_has_its_code_and_a_near_miss_has_none(self):
         source = "\n".join((ROOT / "tools" / name).read_text(encoding="utf-8") for name in ("colour.js", "pagecheck.js", "findings.js"))
         tab = self.wait(self.wait(self.browser.new_context(offline=True, java_script_enabled=False)).new_page())
@@ -1149,7 +1312,7 @@ class PageObservationTests(LocalPage):
         self.assertEqual(statuses("<meta http-equiv=refresh content='0; url=/next'><p>Text</p>"), {})
         self.assertEqual(statuses("<meta http-equiv=refresh content='1; url=/next'><p>Text</p>"), {"meta-refresh": "FAIL"})
         # The same for every code.
-        screen = dict(runs=[], targets=[], unread=[], unseen=[], concealed=[], page=dict(language=True, title=True),
+        screen = dict(runs=[], targets=[], unread=[], unseen=[], concealed=[], page=dict(language=True, lang_given=True, title=True),
                       markup=[dict(code=code, where="html") | (dict(foreground="#333333", background=["#000000"]) if "text-block" in code else {}) for code in FAULTS])
         for missing, failed in (([], FAULTS.keys() - DOUBTS), (["scripts"], FAULTS.keys() - DOUBTS - ABSENT), (["shadow"], FAULTS.keys() - DOUBTS - ABSENT), (["styles"], {"meta-refresh"})):
             with self.subTest(missing):
@@ -1205,7 +1368,7 @@ class PageObservationTests(LocalPage):
         tabs, named = [self.tab(**options) for options in VISITORS], set()
         faults = self.wait(tabs[0].evaluate("AuditFindings.faults"))
         for name, html in PAGES.items():
-            report = self.check(html)
+            report = self.check(html, head=None)
             findings = report["findings"]
             named |= {row["rule"] for row in findings}
             for row in findings:
@@ -1215,7 +1378,6 @@ class PageObservationTests(LocalPage):
                 with self.subTest(name, visitor=visitor):
                     audited = self.wait(tab.evaluate(AUDIT, html))
                     self.assertEqual(answers(audited["findings"]), answers(findings))
-                    self.assertEqual(audited["looks"], report["looks"])
                     shown = audited["shown"]
                     # Both headlines give the same numbers.
                     self.assertEqual(list(ledger.tally(audited).values()), [shown["counts"][key] for key in ("below", "review", "missed")])
@@ -1285,7 +1447,7 @@ class PageObservationTests(LocalPage):
                         square=draw.choice((None, 24)), sentence=draw.choice((False, "maybe", "sure")), picture=draw.random() < .1, text_px=draw.choice((8, 13.3333, 16)),
                         label_bounds=dict(x=px(0, 4), y=px(0, 4), w=12.5, h=px(14, 20))) for n in range(400)]
         screen = dict(runs=[run | dict(x=0, y=0, w=10, h=10) for run in runs], targets=targets, unread=[], unseen=[], missing=[], concealed=[],
-                      page=dict(language=True, title=True))
+                      page=dict(language=True, lang_given=True, title=True))
         samples = dict(light=[screen], dark=None, reflow=dict(overflow=0, wide=[], cut=[], gone=[]))
         bounds = pagecheck.limits(TARGETS)
         report = self.wait(self.tab().evaluate("([samples, limits]) => judgePage(samples, limits)", [samples, bounds]))

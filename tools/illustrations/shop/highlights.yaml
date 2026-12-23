@@ -46,7 +46,7 @@
         </div>
       </div>
     </div>
-  why: "The check and ‘In stock’ tell you the mug is available even if the colors look alike."
+  why: "The tick and ‘In stock’ tell you the mug is available even if the colours look alike."
   avoid: |-
     <div class="sample ui">
       <div class="ui-line ui-panel">
@@ -158,7 +158,7 @@
           <strong class="ui-title">Mesa rug</strong><strong class="ui-value">$84</strong>
         </div>
       </div>
-      <div class="ui-row"><span>60 × 90 cm</span><span class="ui-action">Add to Bag</span></div>
+      <div class="ui-row"><span>60 × 90 cm</span><span class="ui-action">Add to bag</span></div>
     </div>
   why: "The opaque label gives $84 a clear edge while leaving the diamond pattern visible around it."
   avoid: |-
@@ -227,7 +227,7 @@
 
 - id: state-undo-over-confirm
   title: "Bring back both mugs in one step"
-  lead: "You remove a pair of mugs from your bag, then realize they were the ones you meant to keep."
+  lead: "You remove a pair of mugs from your bag, then realise they were the ones you meant to keep."
   do: |-
     <div class="sample ui">
       <div class="ui-stack">

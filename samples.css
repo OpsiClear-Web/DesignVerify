@@ -1,12 +1,15 @@
-/* Product drawings, shared by the reader, Cases and the audited field map. */
+/* Product drawings, shared by the reader, Cases and the audited field map. Nothing here styles the page around them. */
 :root {
-  --surface: var(--site-paper);
+  --surface: var(--site-paper, #fff);
   --green: #116847;
   --red: #b02e22;
   --xs: .25rem;
   --sm: .5rem;
   --md: .75rem;
   --lg: 1rem;
+  --hair: 1px;
+  --bold: 2px;
+  --ring: 3px;
   --compact: .875rem;
   --heading: 1.125rem;
   --target: max(44px, 2.75rem);
@@ -22,7 +25,9 @@
   stroke-linejoin: round;
 }
 
-/* Keep the authored drawings independent of the page around them. */
+/* Keep the authored drawings independent of the page around them. A drawing often teaches with its colours, so it
+   keeps them when the system replaces the page's: otherwise Do and Avoid can change places. */
+.sample { forced-color-adjust: none; }
 .sample, .motion-demo {
   --ink: #142035;
   --muted: #4e5c70;
@@ -31,13 +36,14 @@
   --well: #eff3f9;
   --blue: #234ecc;
   --control-edge: #64748b;
+  --late: #995000;
   --radius: .5rem;
   --mono: ui-monospace, Consolas, "Liberation Mono", monospace;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-[data-domain="ehr"] :is(.sample, .motion-demo) { --blue: #006657; --panel: #edf7f4; --tag: #d6efe8; }
+[data-domain="ehr"] :is(.sample, .motion-demo) { --blue: #005a78; --panel: #edf7f4; --tag: #d6efe8; }
 [data-domain="rail"] :is(.sample, .motion-demo) { --panel: #edf3ff; --tag: #e5ecff; }
-[data-domain="shop"] :is(.sample, .motion-demo) { --blue: #99401c; --panel: #fff3e9; --tag: #ffe6d5; }
+[data-domain="shop"] :is(.sample, .motion-demo) { --blue: #7a4a00; --pressed: #5c3700; --panel: #fff3e9; --tag: #ffe6d5; }
 [data-domain="studio"] :is(.sample, .motion-demo) { --blue: #5a36ab; --panel: #f4f0ff; --tag: #eae3ff; }
 
 /* Both sides start with the same layout and controls. The drawings supply measurements inline. */
@@ -53,7 +59,7 @@
 /* A label sits nearer what it names than whatever comes before it. */
 :is(.ui, .ui-stack) > :not(.ui-label) + :is(.ui-label:not(:last-child), b:has(+ .ui-field)) { margin-top: var(--sm); }
 .ui-list > :not(:last-child) { padding-bottom: var(--sm); }
-.ui-list > * + * { padding-top: var(--sm); border-top: 1px solid var(--line); }
+.ui-list > * + * { padding-top: var(--sm); border-top: var(--hair) solid var(--line); }
 .ui-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md); }
 .ui-grid > * { min-width: 0; }
 @container (width < 48rem) {
@@ -62,7 +68,7 @@
 }
 .ui-panel, .ui-box, .ui-bar { padding: var(--md); border-radius: var(--radius); }
 .ui-panel { background: var(--panel); }
-.ui-box { border: 1px solid var(--line); }
+.ui-box { border: var(--hair) solid var(--line); }
 .ui-bar { background: var(--ink); color: var(--surface); font-size: 1rem; font-weight: 600; }
 .ui-route { justify-content: center; color: var(--blue); font-size: 1rem; font-weight: 600; }
 .ui-sub, .ui-label { color: var(--muted); font-size: var(--compact); }
@@ -96,11 +102,11 @@
   border-radius: var(--radius);
   align-content: center;
 }
-.ui-action, .ui-secondary, .ui-toggle { font-weight: 600; line-height: 1.25; text-align: center; }
-.ui-secondary, .ui-toggle { border: 1px solid currentColor; color: var(--blue); background: var(--surface); }
+.ui-action, .ui-secondary, .ui-toggle { min-width: var(--target); font-weight: 600; line-height: 1.25; text-align: center; }
+.ui-secondary, .ui-toggle { border: var(--hair) solid currentColor; color: var(--blue); background: var(--surface); }
 .ui-toggle { padding-inline: var(--sm); }
 .ui-action, .ui-toggle.is-on { background: var(--blue); color: var(--surface); border-color: var(--blue); }
-.ui-field { max-width: 100%; border: 1px solid var(--control-edge); background: var(--surface); font-size: var(--compact); }
+.ui-field { max-width: 100%; border: var(--hair) solid var(--control-edge); background: var(--surface); font-size: var(--compact); }
 :where(span, b, s).ui-field:where(:not(.ui-line, .ui-row)) { display: inline-block; }
 .ui-bar, .ui-row, .ui-line, .ui-route, .rail-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm); }
 .ui-row, .rail-row { justify-content: space-between; }
@@ -108,11 +114,11 @@
   display: inline-block;
   padding: var(--xs) var(--sm);
   font-family: var(--mono);
-  border: 1px solid var(--control-edge);
-  border-bottom-width: 2px;
+  border: var(--hair) solid var(--control-edge);
+  border-bottom-width: var(--bold);
   border-radius: var(--xs);
 }
-.ui-focus { outline: 3px solid var(--blue); outline-offset: 2px; }
+.ui-focus { outline: var(--ring) solid var(--blue); outline-offset: 2px; }
 .ui-good, .kyo-ok { color: var(--green); }
 .ui-bad, .kyo-off { color: var(--red); }
 .ui-rec { color: var(--blue); font-weight: 600; flex-wrap: nowrap; }
@@ -120,18 +126,29 @@
 .ui-rec::before { content: ""; flex: none; border: .3em solid currentColor; border-radius: 50%; }
 
 .field-map {
+  --ground: #181a20;
   --ink: #e6eaf0;
   --border: #727b8d;
-  --note: #ffca88;
+  --note: #e6eaf0;
+  --from: #cdb8ff;
+  --to: #8ccbff;
   --card: #1f222a;
   --selected: #262b36;
   display: block;
   width: 100%;
-  border-radius: 6px;
-  background: #181a20;
+  border-radius: var(--site-radius);
+  background: var(--ground);
   fill: var(--ink);
   font: 11px var(--site-font);
 }
+/* The drawing shrinks with the page. Its words may not. */
+@media (max-width: 60rem) {
+  .field-map, .field-map g { font-size: 16px; }
+}
 @media (forced-colors: active) {
-  .field-map { --ink: CanvasText; --border: CanvasText; --note: CanvasText; --card: Canvas; --selected: Canvas; }
+  .field-map {
+    --ground: Canvas; --ink: CanvasText; --border: CanvasText; --note: CanvasText;
+    --from: CanvasText; --to: CanvasText; --card: Canvas; --selected: Canvas;
+  }
+  .sample :focus-visible { outline-color: var(--ink); }
 }

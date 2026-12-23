@@ -3,7 +3,7 @@
   lead: "Lea saves a draft reply before signing out at a shared desk. Mo takes the next shift, then Lea returns."
   do: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Lea · Reply R-28</b><span class="ui-tag">Unsaved</span></div>
+      <div class="ui-row"><b>Lea · Reply C-64</b><span class="ui-tag">Unsaved</span></div>
       <span class="ui-field">Your copies are ready.</span>
       <div class="ui-stack">
         <b>Before signing out</b>
@@ -11,20 +11,20 @@
         <div class="ui-line"><span class="ui-secondary">Discard draft</span><span class="ui-secondary">Cancel</span></div>
       </div>
       <div class="ui-box ui-stack"><span class="ui-label">Mo signs in</span><b>No drafts</b></div>
-      <div class="ui-panel ui-stack"><span class="ui-label">Lea signs back in</span><b>R-28 · Not sent</b><span>Your copies are ready.</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Lea signs back in</span><b>C-64 · Not sent</b><span>Your copies are ready.</span></div>
     </div>
   why: "Lea can finish the reply without retyping it. Mo sees no draft on the same workstation."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-row"><b>Lea · Reply R-28</b><span class="ui-tag">Unsaved</span></div>
+      <div class="ui-row"><b>Lea · Reply C-64</b><span class="ui-tag">Unsaved</span></div>
       <span class="ui-field">Your copies are ready.</span>
       <div class="ui-stack">
         <b>Before signing out</b>
         <span class="ui-action">Save private draft</span>
         <div class="ui-line"><span class="ui-secondary">Discard draft</span><span class="ui-secondary">Cancel</span></div>
       </div>
-      <div class="ui-box ui-stack"><span class="ui-label">Mo signs in</span><b>R-28 · Not sent</b><span>Your copies are ready.</span></div>
-      <div class="ui-panel ui-stack"><span class="ui-label">Lea signs back in</span><b>R-28 · Not sent</b><span>Your copies are ready.</span></div>
+      <div class="ui-box ui-stack"><span class="ui-label">Mo signs in</span><b>C-64 · Not sent</b><span>Your copies are ready.</span></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Lea signs back in</span><b>C-64 · Not sent</b><span>Your copies are ready.</span></div>
     </div>
   risk: "Checking only Lea’s return would miss the leak: Mo can read the private reply between shifts."
 
@@ -55,8 +55,8 @@
   lead: "Two clerks correct the same flat number on record D-3810. Ana saves 3B first. Jo tries to save 3D, but the signed form says 3B."
   do: |-
     <div class="sample ui">
-      <div class="ui-bar">D-3810 · Flat number</div>
-      <div class="ui-row"><span>Signed form</span><b>3B</b></div>
+      <div class="ui-bar">Tom Reeve · D-3810</div>
+      <div class="ui-row"><span>Flat on signed form</span><b>3B</b></div>
       <div class="ui-box ui-stack">
         <b>Changed while you edited</b>
         <span>Ana saved 3B at 09:12</span>
@@ -69,8 +69,8 @@
   why: "Jo can compare both corrections with the form. The reloaded record and its history agree on 3B."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-bar">D-3810 · Flat number</div>
-      <div class="ui-row"><span>Signed form</span><b>3B</b></div>
+      <div class="ui-bar">Tom Reeve · D-3810</div>
+      <div class="ui-row"><span>Flat on signed form</span><b>3B</b></div>
       <div class="ui-box ui-stack">
         <b>Editing flat 3</b>
         <span>Your correction: 3D</span>
@@ -83,30 +83,30 @@
 
 - id: state-duplicate-submission
   title: "Trace a billing retry to the original charge"
-  lead: "Billing presses Enter twice for one $18 copy fee. Charge 81 posts, but its reply is lost. The clerk restarts and retries the same fee."
+  lead: "Billing presses Enter twice for one £18 report fee. Charge 81 posts, but its reply is lost. The clerk restarts and retries the same fee."
   do: |-
     <div class="sample ui">
-      <div class="ui-bar">Copies · Request R-28</div>
-      <div class="ui-stack"><b>Posting $18 · Pending</b><span>No reply. Charge unconfirmed.</span></div>
-      <div class="ui-stack"><span class="ui-label">After restart</span><span class="ui-action">Retry fee for R-28</span></div>
+      <div class="ui-bar">Medical report · Q-17</div>
+      <div class="ui-stack"><span>Rosa Kent · D-9045</span><b>Posting £18 · Pending</b><span>No reply. Charge unconfirmed.</span></div>
+      <div class="ui-stack"><span class="ui-label">After restart</span><span class="ui-action">Retry fee for Q-17</span></div>
       <svg class="ui-plot" viewBox="0 0 224 104" role="img" aria-label="Both Enter presses and the retry point to the same posted charge, number 81.">
         <g fill="currentColor" font-size="16"><text x="2" y="22">Enter 1</text><text x="2" y="58">Enter 2</text><text x="2" y="94">Retry</text><text x="136" y="58">Charge 81</text></g>
         <path d="M70 16H88V88H70M70 52H124M116 44L124 52L116 60" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <div class="ui-panel ui-stack"><span class="ui-label">Ledger · R-28</span><span>81 · Copy fee · $18</span><b>1 charge · $18 due</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Ledger · Q-17</span><span>81 · Report fee · £18</span><b>1 charge · £18 due</b></div>
       <span class="ui-secondary">Start a new fee</span>
     </div>
-  why: "The retry returns charge 81. The ledger shows one $18 fee, and starting another fee takes a separate action."
+  why: "The retry returns charge 81. The ledger shows one £18 fee, and starting another fee takes a separate action."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-bar">Copies · Request R-28</div>
-      <div class="ui-stack"><b>Posting $18 · Pending</b><span>No reply. Charge unconfirmed.</span></div>
-      <div class="ui-stack"><span class="ui-label">After restart</span><span class="ui-action">Retry fee for R-28</span></div>
+      <div class="ui-bar">Medical report · Q-17</div>
+      <div class="ui-stack"><span>Rosa Kent · D-9045</span><b>Posting £18 · Pending</b><span>No reply. Charge unconfirmed.</span></div>
+      <div class="ui-stack"><span class="ui-label">After restart</span><span class="ui-action">Retry fee for Q-17</span></div>
       <svg class="ui-plot" viewBox="0 0 224 104" role="img" aria-label="Both Enter presses point to charge 81, but the retry creates charge 82.">
         <g fill="currentColor" font-size="16"><text x="2" y="22">Enter 1</text><text x="2" y="58">Enter 2</text><text x="2" y="94">Retry</text><text x="136" y="40">Charge 81</text><text x="136" y="94">Charge 82</text></g>
         <path d="M70 16H88V52H70M88 34H124M116 26L124 34L116 42M70 88H124M116 80L124 88L116 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <div class="ui-panel ui-stack"><span class="ui-label">Ledger · R-28</span><span>81 · Copy fee · $18</span><span>82 · Copy fee · $18</span><b>2 charges · $36 due</b></div>
+      <div class="ui-panel ui-stack"><span class="ui-label">Ledger · Q-17</span><span>81 · Report fee · £18</span><span>82 · Report fee · £18</span><b>2 charges · £36 due</b></div>
       <span class="ui-secondary">Start a new fee</span>
     </div>
   risk: "The second keypress is harmless, but the restart turns a retry into a new charge and doubles the bill."
@@ -144,15 +144,16 @@
   lead: "An auditor exports the 16 June check-in history for D-5831. Entry E-19 corrects the time in E-12, which is folded away."
   do: |-
     <div class="sample ui">
-      <div class="ui-bar">Audit · D-5831 · 16 June</div>
+      <div class="ui-bar">Audit · Lena Marsh · D-5831</div>
       <div class="ui-stack">
+        <span>Check-ins on 16 June</span>
         <b>Check-in · E-19 · 08:50</b>
         <span>▸ Corrects E-12 · 08:05</span>
         <span class="ui-action">Export both entries</span>
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Reopened audit file</span>
-        <span>D-5831 · 16 June</span>
+        <span>Lena Marsh · D-5831 · 16 June</span>
         <svg class="ui-plot" viewBox="0 0 208 118" role="img" aria-label="Entry E-19 at 08:50 corrects entry E-12 at 08:05.">
           <g fill="currentColor" font-size="17"><text x="6" y="21">E-19</text><text x="6" y="111">E-12</text><text x="146" y="21">08:50</text><text x="146" y="111">08:05</text><text x="48" y="66">corrects</text></g>
           <path d="M24 32V86M16 78L24 86L32 78" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -163,15 +164,16 @@
   why: "The auditor can follow E-19 back to the original entry and see why the current time is 08:50."
   avoid: |-
     <div class="sample ui">
-      <div class="ui-bar">Audit · D-5831 · 16 June</div>
+      <div class="ui-bar">Audit · Lena Marsh · D-5831</div>
       <div class="ui-stack">
+        <span>Check-ins on 16 June</span>
         <b>Check-in · E-19 · 08:50</b>
         <span>▸ Corrects E-12 · 08:05</span>
         <span class="ui-action">Export both entries</span>
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Reopened audit file</span>
-        <span>D-5831 · 16 June</span>
+        <span>Lena Marsh · D-5831 · 16 June</span>
         <svg class="ui-plot" viewBox="0 0 208 118" role="img" aria-label="The file incorrectly shows entry E-12 at 08:05 correcting entry E-19 at 08:50.">
           <g fill="currentColor" font-size="17"><text x="6" y="21">E-19</text><text x="6" y="111">E-12</text><text x="146" y="21">08:50</text><text x="146" y="111">08:05</text><text x="48" y="66">corrects</text></g>
           <path d="M24 86V32M16 40L24 32L32 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -270,7 +272,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-bar">Call queue · A-72</div>
-      <div class="ui-stack"><b>18 June at 14:00</b><span>Booked · Call completed</span></div>
+      <div class="ui-stack"><b>Priya Nair · D-8120</b><span>18 June at 14:00</span><span>Booked · Call completed</span></div>
       <div class="ui-box ui-stack">
         <b>Remove from queue?</b>
         <span class="ui-secondary">Remove call task</span>
@@ -282,7 +284,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-bar">Call queue · A-72</div>
-      <div class="ui-stack"><b>18 June at 14:00</b><span>Booked · Call completed</span></div>
+      <div class="ui-stack"><b>Priya Nair · D-8120</b><span>18 June at 14:00</span><span>Booked · Call completed</span></div>
       <div class="ui-box ui-stack">
         <b>Remove from queue?</b>
         <span class="ui-secondary">Yes</span>

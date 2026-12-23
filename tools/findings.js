@@ -31,7 +31,8 @@ function contrastFloor({text_px, weight}, limits) {
 
 //   light, dark  the screens in each colour scheme; `dark` is null when the page has no dark scheme
 //   reflow       what a narrow viewport cuts off
-function judgePage({light, dark, reflow}, limits) {
+//   whole        false for a section on its own, which can't show what only a whole page has
+function judgePage({light, dark, reflow, whole = true}, limits) {
     const findings = [], observations = {text_runs: [], targets: []};
     // `numbers` are the measurements behind a finding, for a page to put in its own words.
     const add = (status, rule, where, observed, expected, next, numbers) =>
@@ -183,7 +184,7 @@ function judgePage({light, dark, reflow}, limits) {
                 {audit: 'label-content-name-mismatch'});
         if (target.purposeIssue)
             add('REVIEW', 'state-forms', where,
-                target.purposeIssue === 'missing' ? 'no specific autocomplete purpose exposed'
+                target.purposeIssue === 'missing' ? 'no autocomplete value that names its purpose'
                     : 'autocomplete purpose may not match the input type',
                 'a machine-readable purpose for listed fields about the person filling in the form',
                 'Check whose data the label requests and whether it has a single purpose. ' +
@@ -213,7 +214,8 @@ function judgePage({light, dark, reflow}, limits) {
         'select-name': [forms, 'absent', 'field without a label', label, 'Add a label element for it.'],
         'aria-input-field-name': [forms, 'absent', 'field without a label', label, 'Name it with aria-labelledby.'],
         'aria-toggle-field-name': [forms, 'absent', 'choice without a label', label, 'Name it with its text or aria-labelledby.'],
-        'placeholder-only': [forms, 'absent', 'only a placeholder for a label, which goes when someone types', label, 'Add a label element for it.'],
+        'placeholder-only': [forms, 'absent', 'a placeholder but no label linked to it', label,
+            'Link the label beside it with for and id, or add one. The placeholder goes when someone types.'],
         'image-alt': [pictures, 'absent', 'image without a text alternative', text, 'Say in alt what it tells people, or set alt="" for decoration.'],
         'svg-img-alt': [pictures, 'absent', 'image without a text alternative', text, 'Add a title element or an aria-label, or hide decoration with aria-hidden.'],
         'object-alt': [pictures, 'absent', 'object without a text alternative', text, 'Add an aria-label.'],
@@ -236,8 +238,9 @@ function judgePage({light, dark, reflow}, limits) {
         tabindex: ['state-focus-order', 'doubt', 'tabindex above 0', 'keyboard focus in the order of the page', 'Use 0, and put the element where it belongs in the source.']
     };
     function judgeMarkup() {
-        const alike = new Map();
+        const alike = new Map(), outside = whole ? [] : ['broken-fragment', 'skip-link', 'no-heading'];
         for (const {code, where, unsure, foreground, background} of day.markup) {
+            if (outside.includes(code)) continue;
             const ratio = foreground && contrastOf(foreground, background);
             if (ratio >= limits.ui_ratio) continue;
             const key = [code, unsure, foreground, background].join();
@@ -252,6 +255,8 @@ function judgePage({light, dark, reflow}, limits) {
         }
     }
 
+    // Text that nobody can see now. It isn't counted as unmeasured, because it may never be shown.
+    const unshown = {hidden: 'out of sight', folded: 'in folded details', disabled: 'in disabled controls'};
     // Say once per reason what wasn't measured, and where. In the dark scheme, say only what is new.
     function judgeGaps(shot, known) {
         const rows = new Map(), prefix = known ? 'dark scheme: ' : '', scheme = known ? 'dark' : 'light';
@@ -259,7 +264,7 @@ function judgePage({light, dark, reflow}, limits) {
         for (const [code, places] of shot.missing)
             for (const where of places) if (!known?.missing.get(code)?.has(where)) record(code, where);
         for (const [id, code] of shot.unread) if (!known?.unread.has(id)) record(code, id);
-        const skipped = ['hidden', 'disabled'].filter(code => rows.has(code)).map(code => [code, rows.get(code)]);
+        const skipped = Object.keys(unshown).filter(code => rows.has(code)).map(code => [code, rows.get(code)]);
         for (const [code] of skipped) rows.delete(code);
         if (!known && !shot.runs.size && !rows.size) record('empty', 'document');
 
@@ -273,11 +278,12 @@ function judgePage({light, dark, reflow}, limits) {
         }
         if (skipped.length) {
             const places = skipped.flatMap(([, places]) => places), count = elements(places);
-            const words = {hidden: 'out of sight', disabled: 'in disabled controls'};
+            const folded = skipped.some(([code]) => code === 'folded');
             add('REVIEW', 'color-contrast', places[0], `${prefix}text in ${some(count, 'element')} not judged: ` +
-                skipped.map(([code, places]) => `${elements(places)} ${words[code]}`).join(', '),
+                skipped.map(([code, places]) => `${elements(places)} ${unshown[code]}`).join(', '),
                 'everything people need to read is in sight and measured',
-                'Show each one, such as a menu, a dialog or an error message, and check it there.',
+                'Show each one, such as a menu, a dialog or an error message, and check it there.' +
+                (folded ? ' For folded details, check a copy of the page with an open attribute on each.' : ''),
                 {scheme, reason: 'skipped', count, places});
         }
     }
@@ -313,7 +319,7 @@ function judgePage({light, dark, reflow}, limits) {
 
     // Phones shrink a page that is laid out wider than they are.
     const {phone_px, zoom_locked} = day.page, laid_px = phone_px === 'unset' ? 980 : phone_px;
-    if (laid_px > 480)
+    if (whole && laid_px > 480)
         add('REVIEW', 'type-user-scaling', 'document', phone_px === 'unset' ? 'no viewport setting for phones'
                 : `viewport set to ${laid_px} CSS px on phones`, "a page as wide as the phone's screen, with text at its own size",
             'Set <meta name="viewport" content="width=device-width, initial-scale=1"> and check the page on a phone. As it is, a phone lays it out ' +
@@ -323,41 +329,55 @@ function judgePage({light, dark, reflow}, limits) {
         add('REVIEW', 'type-user-scaling', 'document', 'the viewport setting switches off or limits zooming', 'zoom to at least 200% on every phone',
             'Remove user-scalable=no and any maximum-scale below 2 from the viewport meta element.', {audit: 'meta-viewport'});
 
-    const {overflow, wide, cut, gone} = reflow, whole = 'no loss or two-axis scrolling for ordinary content';
+    const kept = 'no loss or two-axis scrolling for ordinary content';
+    // Without the page's styles, nothing says how it fits a narrow screen.
+    const {overflow, wide, cut, gone} = unstyled ? {overflow: 0, wide: [], cut: [], gone: []} : reflow;
+    if (unstyled)
+        add('UNKNOWN', 'type-user-scaling', 'document', 'stylesheet unavailable; narrow layout not judged', kept,
+            'Supply the stylesheet, or --root for a built site with root-relative links, and repeat.', {reason: 'styles', count: 0});
     if (overflow > 0)
-        add('REVIEW', 'type-user-scaling', '320 × 800 viewport', `${overflow} CSS px horizontal overflow`, whole,
+        add('REVIEW', 'type-user-scaling', '320 × 800 viewport', `${overflow} CSS px horizontal overflow`, kept,
             'Find the overflowing item; check whether two dimensions are essential and reflow surrounding content.',
             {overflow_px: overflow, places: wide});
     if (cut.length)
-        add('REVIEW', 'type-user-scaling', cut[0], `text in ${some(elements(cut), 'element')} cut off at 320 CSS px wide`, whole,
+        add('REVIEW', 'type-user-scaling', cut[0], `text in ${some(elements(cut), 'element')} cut off at 320 CSS px wide`, kept,
             'Wrap the text or let its box grow; check that a shortened label has another route to its full wording.',
             {count: elements(cut), places: cut});
     // Only what was in view on the wide screen. A drawer or a slide that is out of the way there, too, isn't lost here.
     const lost = gone.filter(id => day.runs.has(id) || day.targets.get(id)?.hit ||
-        day.unread.has(id) && !['outside', 'hidden', 'disabled', 'covered', 'limit'].includes(day.unread.get(id)));
+        day.unread.has(id) && !['outside', 'covered', 'limit', ...Object.keys(unshown)].includes(day.unread.get(id)));
     if (lost.length)
-        add('REVIEW', 'type-user-scaling', lost[0], `${some(elements(lost), 'element')} pushed out of reach at 320 CSS px wide`, whole,
+        add('REVIEW', 'type-user-scaling', lost[0], `${some(elements(lost), 'element')} pushed out of reach at 320 CSS px wide`, kept,
             'Wrap or stack the row, or let its box scroll. If this is a drawer or a carousel, check that a control brings it back.',
             {count: elements(lost), places: lost, out_of_reach: true});
     // A script could still set either one. A stylesheet can't.
     const unless = missing(['scripts']), status = unless.length ? 'REVIEW' : 'FAIL', open = unless.length && {unless};
-    if (!day.page.language)
-        add(status, 'type-language', 'html', 'no valid default language', "a lang attribute naming the page's language",
-            'Set lang on the html element and mark passages in other languages.', {audit: 'html-has-lang', ...open});
-    if (!day.page.title)
+    const {language, lang_given, title} = day.page;
+    if (whole && !language)
+        add(lang_given ? 'FAIL' : status, 'type-language', 'html', lang_given ? 'a lang attribute that names no language' : 'no lang attribute',
+            "a lang attribute naming the page's language",
+            lang_given ? 'Correct its value. A tag looks like en or en-GB, with a hyphen.' : 'Set lang on the html element and mark passages in other languages.',
+            {audit: lang_given ? 'html-lang-valid' : 'html-has-lang', ...!lang_given && open});
+    if (whole && !title)
         add(status, 'state-orientation', 'document', 'no page title', 'a title describing the topic or purpose',
             'Add a title element that names this page.', {audit: 'document-title', ...open});
     if (day.concealed.size) {
-        const places = [...day.concealed];
-        add('REVIEW', 'state-focus-order', places[0], `${some(places.length, 'focusable control')} hidden or off the page`,
+        const places = [...day.concealed], unless = missing(['scripts', 'styles']);
+        add('REVIEW', 'state-focus-order', places[0], `${some(places.length, 'focusable control')} out of sight, without a style that shows ` +
+            `${places.length === 1 ? 'it' : 'them'} on focus`,
             'every focus stop is visible; hidden and departed views take no focus',
-            'Tab to each. A skip link must appear on focus; make any other hidden view inert.', {audit: 'focus-hidden', count: places.length, places});
+            'Tab to each. Show it on focus, as a skip link should be, or make the hidden view inert.',
+            {audit: 'focus-hidden', ...unless.length && {unless}, count: places.length, places});
     }
     if (day.targets.size)
         add('REVIEW', 'state-focus-visible', 'document', 'keyboard interaction not exercised', 'visible focus clear of overlays',
             'Tab and Shift+Tab through the live page; check each stop and its contrast.');
 
-    const skipped = [...day.unread.values()].filter(code => code === 'hidden' || code === 'disabled').length;
+    if (!whole)
+        add('UNKNOWN', 'state-orientation', 'document', 'only a section of a page', 'a whole page',
+            'Check the whole page for its title, language, phone setting, headings and links within the page.', {reason: 'section', count: 0});
+
+    const skipped = [...day.unread.values()].filter(code => code in unshown).length;
     const counts = {text_runs: day.runs.size, text_unmeasured: day.unread.size - skipped, text_skipped: skipped,
                     targets: observations.targets.length,
                     targets_unmeasured: day.unseen.size + unloaded.length + unstyledBoxes.length, FAIL: 0, REVIEW: 0, UNKNOWN: 0};

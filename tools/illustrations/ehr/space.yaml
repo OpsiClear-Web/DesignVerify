@@ -5,8 +5,8 @@
     <div class="sample ui">
       <b class="ui-title">16 June · Room 2</b>
       <div class="ui-stack" style="gap:4px">
-        <div class="ui-row ui-panel"><b>10:30</b><span>Mira Bell</span></div>
-        <div class="ui-row ui-panel"><b>10:45</b><span>Jo Lake</span></div>
+        <div class="ui-row ui-panel"><b>10:30</b><span>Mira Bell · D-1042</span></div>
+        <div class="ui-row ui-panel"><b>10:45</b><span>Eli Stone · D-7415</span></div>
       </div>
       <span class="ui-label">Slot gap · magnified</span>
       <svg class="ui-plot" viewBox="0 0 216 116" role="img" aria-label="The two booking edges land on pixel boundaries five rows apart.">
@@ -21,8 +21,8 @@
     <div class="sample ui">
       <b class="ui-title">16 June · Room 2</b>
       <div class="ui-stack" style="gap:6px">
-        <div class="ui-row ui-panel"><b>10:30</b><span>Mira Bell</span></div>
-        <div class="ui-row ui-panel"><b>10:45</b><span>Jo Lake</span></div>
+        <div class="ui-row ui-panel"><b>10:30</b><span>Mira Bell · D-1042</span></div>
+        <div class="ui-row ui-panel"><b>10:45</b><span>Eli Stone · D-7415</span></div>
       </div>
       <span class="ui-label">Slot gap · magnified</span>
       <svg class="ui-plot" viewBox="0 0 216 116" role="img" aria-label="The top edge of the second booking falls halfway through the eighth pixel row below the first booking.">
@@ -43,12 +43,12 @@
       <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
         <b>Mira Bell</b>
         <div class="ui-row"><span>Born</span><span>3 Nov 1970</span></div>
-        <div class="ui-row"><span>MRN</span><b class="ui-mono">D-2071</b></div>
+        <div class="ui-row"><span>Record number</span><b class="ui-mono">D-2071</b></div>
       </div>
       <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
         <b>Mira Bell</b>
         <div class="ui-row"><span>Born</span><span>12 Feb 1988</span></div>
-        <div class="ui-row"><span>MRN</span><b class="ui-mono">D-1042</b></div>
+        <div class="ui-row"><span>Record number</span><b class="ui-mono">D-1042</b></div>
       </div>
     </div>
   why: "The 24 px break between records is 1½ times the 16 px padding. D-2071 sits apart from the second Mira Bell."
@@ -59,12 +59,12 @@
         <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
           <b>Mira Bell</b>
           <div class="ui-row"><span>Born</span><span>3 Nov 1970</span></div>
-          <div class="ui-row"><span>MRN</span><b class="ui-mono">D-2071</b></div>
+          <div class="ui-row"><span>Record number</span><b class="ui-mono">D-2071</b></div>
         </div>
         <div class="ui-panel ui-stack" style="padding:16px;gap:8px">
           <b>Mira Bell</b>
           <div class="ui-row"><span>Born</span><span>12 Feb 1988</span></div>
-          <div class="ui-row"><span>MRN</span><b class="ui-mono">D-1042</b></div>
+          <div class="ui-row"><span>Record number</span><b class="ui-mono">D-1042</b></div>
         </div>
       </div>
     </div>
@@ -78,9 +78,9 @@
       <b class="ui-title">16 June · Appointments</b>
       <div class="ui-stack" style="font-variant-numeric:tabular-nums">
         <div class="ui-grid ui-sub" style="grid-template-columns:48px 1fr auto;padding:4px 8px;gap:8px"><span>Time</span><span>Name</span><span>Room</span></div>
-        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:15</span><span>Sam Day</span><span>14</span></div>
-        <div class="ui-grid ui-panel" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><b>10:30</b><b>Mira Bell</b><b>2</b></div>
-        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:45</span><span>Jo Lake</span><span>11</span></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:15</span><span>Sam Day<br><span class="ui-sub">D-4826</span></span><span>14</span></div>
+        <div class="ui-grid ui-panel" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><b>10:30</b><b>Mira Bell<br><span class="ui-sub">D-1042</span></b><b>2</b></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:45</span><span>Omar Hale<br><span class="ui-sub">D-2754</span></span><span>11</span></div>
       </div>
     </div>
   why: "The highlight changes the background and weight. Times and names still start on their own guides, and every room number ends under Room."
@@ -89,9 +89,9 @@
       <b class="ui-title">16 June · Appointments</b>
       <div class="ui-stack" style="font-variant-numeric:tabular-nums">
         <div class="ui-grid ui-sub" style="grid-template-columns:48px 1fr auto;padding:4px 8px;gap:8px"><span>Time</span><span>Name</span><span>Room</span></div>
-        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:15</span><span>Sam Day</span><span>14</span></div>
-        <div class="ui-grid ui-panel" style="grid-template-columns:48px 1fr auto;padding:12px 28px;gap:8px"><b>10:30</b><b>Mira Bell</b><b>2</b></div>
-        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:45</span><span>Jo Lake</span><span>11</span></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:15</span><span>Sam Day<br><span class="ui-sub">D-4826</span></span><span>14</span></div>
+        <div class="ui-grid ui-panel" style="grid-template-columns:48px 1fr auto;padding:12px 28px;gap:8px"><b>10:30</b><b>Mira Bell<br><span class="ui-sub">D-1042</span></b><b>2</b></div>
+        <div class="ui-grid" style="grid-template-columns:48px 1fr auto;padding:12px 8px;gap:8px"><span>10:45</span><span>Omar Hale<br><span class="ui-sub">D-2754</span></span><span>11</span></div>
       </div>
     </div>
   risk: "Selection pulls both edges in by 20 px. A scan down the right edge goes straight from room 14 to room 11, missing room 2."
@@ -348,7 +348,7 @@
   avoid: |-
     <div class="sample ui">
       <b class="ui-title">Import · 41 forms</b>
-      <div class="ui-grid" style="grid-template-columns:3fr 2fr;gap:12px">
+      <div class="ui-grid" style="grid-template-columns:3fr 1fr;gap:12px">
         <div class="ui-panel ui-stack" style="align-content:start;padding:12px 4px;text-align:center"><b>Filed</b><span class="ui-value">38</span></div>
         <div class="ui-stack" style="gap:12px;align-content:start">
           <b>Needs review</b>
@@ -360,7 +360,7 @@
         </div>
       </div>
     </div>
-  risk: "The count gets most of the width. In a narrow pane the reasons wrap away from the form numbers, making the missing date harder to match."
+  risk: "The count gets most of the width. The reasons wrap away from the form numbers, making the missing date harder to match."
 
 - id: space-responsive-priority
   title: "Keep the chart number beside the draft"

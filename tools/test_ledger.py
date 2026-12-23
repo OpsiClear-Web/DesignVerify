@@ -53,6 +53,9 @@ OUTSIDE = (
     "/x.png", "../{up}", r"..\{up}", "look/../../{up}", "%2e%2e/{up}", "..%2F{up}", "..%5C{up}", "file:///{up}",
     "nul", "con.png", "look/nul.css", "aux", "x.png:stream", "x\0.png",
 )
+# The same for a page one folder down, with --root naming the folder above it.
+ABOVE = ("../../{up}", r"..\..\{up}", "look/../../../{up}", "%2e%2e/%2e%2e/{up}", "..%2F..%2F{up}", "..%5C..%5C{up}", "/../{up}", r"\..\{up}",
+         "/%2e%2e/{up}", "/..%2F{up}", "/..%5C{up}", "/./../{up}", "/C:/x.png", "/file:///{up}", "/https://h.example/x.png", "/nul", "/")
 
 
 def flat(text):
@@ -82,10 +85,13 @@ class LedgerTests(unittest.TestCase):
             path.parent.mkdir(exist_ok=True)
             path.write_text(text, encoding="utf-8")
         self.write(self.brief, dict(context=BRIEF))
-        self.touch, self.claimed, self.looks, self.tried, self.names = None, None, [], {}, {}
+        self.touch, self.claimed, self.looks, self.tried, self.names, self.root, self.given = None, None, [], {}, {}, None, None
 
-        def inspect(page, profile, *, touch=False, looks=()):
+        def inspect(page, profile, *, touch=False, root=None, looks=()):
             self.touch, self.claimed = touch, looks
+            # What Chrome could load: the files in a folder that holds nothing but the hashed bytes.
+            top = root or page.parent
+            self.given = (page.relative_to(top).as_posix(), root and sorted(path.relative_to(top).as_posix() for path in top.rglob("*.*")))
             return dict(findings=self.findings, looks=self.looks, names=self.names, scope="Static page",
                         counts=dict(text_runs=3, targets=0, looks=self.tried))
 
@@ -100,7 +106,7 @@ class LedgerTests(unittest.TestCase):
     def audit(self, *args, expected):
         output, errors = StringIO(), StringIO()
         with redirect_stdout(output), redirect_stderr(errors):
-            code = cli.main(["audit", str(self.page), "--for", str(self.brief), *map(str, args)])
+            code = cli.main(["audit", str(self.page), *(["--root", str(self.root)] if self.root else []), "--for", str(self.brief), *map(str, args)])
         self.assertEqual(code, expected, output.getvalue()[:2000] + errors.getvalue())
         return output.getvalue() + errors.getvalue()
 
@@ -167,6 +173,39 @@ class LedgerTests(unittest.TestCase):
         self.assertNotIn("editing", yaml.safe_load(text)["absent"])
         self.assertRegex(flat(text), r"editing, by `product: form`: Do people type.* Its rules: [^:]*\bstate-unsaved-work\b")
         self.assertIn("Switched on by the brief: forms, editing (product: form)\n", self.audit(expected=2))
+
+    def test_a_file_can_start_with_the_recommended_rules_too(self):
+        self.write(self.brief, dict(context=BRIEF | dict(look=["minimal"])))
+        levels = {row["id"]: row["level"] for row in self.report(expected=2)["rules"]}
+        required = sum(level == "must" for level in levels.values())
+
+        def start(name, *args):
+            text = self.audit("--start", self.folder / name, *args, expected=2)
+            written = (self.folder / name).read_text(encoding="utf-8")
+            return text, flat(written), [row["rule"] for row in yaml.safe_load(written)["records"]]
+
+        text, written, refs = start("short.yaml")
+        left = len(levels) - len(refs)
+        self.assertEqual([rid for rid in refs if levels[rid] == "should"], ["space-minimal-account"])
+        self.assertIn(f"\nIt leaves out {left} recommended rules, which don't change the verdict.", text)
+        self.assertIn(f"The {left} recommended rules that aren't here", written)
+        text, written, refs = start("full.yaml", "--recommended")
+        self.assertEqual(sorted(refs), sorted(levels))
+        self.assertEqual([levels[rid] for rid in refs[:required]], ["must"] * required)
+        self.assertIn(f"{required} required rules to check, plus 1 for the looks you claim and {left} recommended.", text)
+        self.assertNotIn("leaves out", text)
+        self.assertNotIn("aren't here", written)
+        # One that was answered earlier isn't asked for twice.
+        old = self.write(self.folder / "old.yaml", dict(checked_by="ben", records=[dict(rule="type-line-height", result="pass", observed="Set to 1.5")]))
+        text, _, refs = start("again.yaml", "--recommended", "--evidence", old)
+        self.assertEqual(sorted(refs), sorted(levels))
+        self.assertIn(f"plus 1 for the looks you claim, 1 checked before and {left - 1} recommended.", text)
+
+    def test_only_a_page_with_scripts_gets_advice_about_them(self):
+        for name, page, wanted in (("with.yaml", PAGE, True), ("without.yaml", "<!doctype html><p>Refills", False)):
+            self.page.write_text(page, encoding="utf-8")
+            self.audit("--start", self.folder / name, expected=2)
+            self.assertEqual(ledger.SCRIPTED in flat((self.folder / name).read_text(encoding="utf-8")), wanted)
 
     def test_a_new_file_shows_every_earlier_answer_and_counts_none_of_them(self):
         document, old, new = self.evidence(), self.folder / "old.yaml", self.folder / "new.yaml"
@@ -526,10 +565,83 @@ class LedgerTests(unittest.TestCase):
         (self.folder / "late.js").write_text("", encoding="utf-8")
         self.report(path, expected=2)
 
-    def test_nothing_outside_the_page_folder_is_ever_touched(self):
-        site = self.folder / "site"
-        (site / "look").mkdir(parents=True)
-        page, secret = site / "page.html", self.folder / "secret.css"
+    def test_a_site_folder_covers_what_the_page_uses_from_above_its_own(self):
+        self.page, self.root = self.folder / "views" / "page.html", self.folder
+        self.page.parent.mkdir()
+        self.page.write_text('<!doctype html><base href="/look/"><link rel="stylesheet" href="site.css"><script src="../app.js"></script>'
+                             '<img src="/gone.png"><img src="../../../out.png">', encoding="utf-8")
+        path = self.write(self.folder / "e.yaml", self.evidence())
+        report = self.report(path, expected=0)
+        names = ["app.js", "go.js", "look/more.css", "look/site.css", "paper.svg", "queue.json"]
+        self.assertEqual(report["files"], ["views/page.html", *names])
+        self.assertEqual(report["not_covered"], ["../../../out.png (outside --root)", "gone.png (missing)"])
+        self.assertEqual(self.given, ("views/page.html", [*names, "views/page.html"]))
+        text = self.audit("--evidence", path, expected=0)
+        self.assertIn("\nMissing from the --root folder: gone.png. Visitors may see a broken picture.\n", text)
+        (self.folder / "look" / "more.css").write_text("p{color:#222}", encoding="utf-8")
+        text = self.audit("--evidence", path, expected=2)
+        self.assertIn("a file it links to changed", text)
+        self.assertEqual(printed(text)[2:5], [str(self.page), "--root", str(self.folder)])
+        for root, said in (("look", "The page isn't in the --root folder"), ("nowhere", "There is no folder with the name"), ("app.js", "There is no folder")):
+            self.root = self.folder / root
+            self.assertIn(said, self.audit(expected=2))
+
+    def test_a_site_folder_does_not_cover_other_pages_that_a_script_only_names(self):
+        page = self.folder / "views" / "page.html"
+        for name, text in {"views/page.html": '<!doctype html><script src="/site.js"></script><iframe src="/frame.html"></iframe><p>See /help.html',
+                           "site.js": "link.href = '/frame.html#top'; next.href = `/other.html#${id}`; me = '/views/page.html'; load('/queue.json')",
+                           "frame.html": '<link rel="stylesheet" href="look/more.css">', "help.html": '<link rel="stylesheet" href="look/site.css">'}.items():
+            (self.folder / name).parent.mkdir(exist_ok=True)
+            (self.folder / name).write_text(text, encoding="utf-8")
+        report = ledger.files(page, top=self.folder)
+        self.assertEqual(report["files"], ["views/page.html", "frame.html", "look/more.css", "queue.json", "site.js"])
+        self.assertEqual(report["not_covered"], [f"{name}.html (another page, only named in a script or in text)" for name in ("help", "other")])
+        # In the page's own folder it still counts as a part, so evidence recorded without --root stays valid.
+        (self.folder / "index.html").write_text("<!doctype html><script>load('other.html')</script>", encoding="utf-8")
+        self.assertEqual(ledger.files(self.folder / "index.html")["files"], ["index.html", "other.html"])
+
+    def test_evidence_with_and_without_a_site_folder_is_never_mixed_up(self):
+        path, above = self.folder / "e.yaml", self.folder.parent
+        # The page's own folder covers the same files, but a link can lead elsewhere.
+        for recorded, used, said in ((None, self.folder, "without --root"), (self.folder, above, "with another --root")):
+            with self.subTest(said):
+                self.root = recorded
+                self.report(self.write(path, self.evidence()), expected=0)
+                self.root = used
+                report = self.report(path, expected=2)
+                self.assertEqual({row["status"] for row in report["rules"]}, {"unverified"})
+                self.assertIn(f"\n  e.yaml: it was recorded {said}, so it may cover other files. ", self.audit("--evidence", path, expected=2))
+
+    def test_a_forgotten_site_folder_is_named_before_anything_is_measured(self):
+        path, new = self.folder / "e.yaml", self.folder / "new.yaml"
+        self.page, top = self.folder / "views" / "page.html", self.folder
+        self.page.parent.mkdir()
+        self.page.write_text('<!doctype html><link rel="stylesheet" href="../look/site.css">', encoding="utf-8")
+        self.root = top
+        self.write(path, self.evidence())
+        self.root = self.given = None
+        for args in ([], ["--start", new]):
+            error = self.audit("--evidence", path, *args, expected=2)
+            self.assertIn("e.yaml was recorded with --root, so it can't count without it.", error)
+            self.assertIn(f"Add --root {cli._quoted(str(top))} to this command.", error)
+        self.assertEqual((self.given, new.exists()), (None, False))
+        self.root = top
+        self.report(path, expected=0)
+        # The folder ends up in a command, so a file can't name just anything.
+        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for root in ("//h.example/share", "C:/", "../other", "..\\..", ["."], 5):
+            with self.subTest(root):
+                document["version"]["root"] = root
+                self.assertIn("version.root: keep it as --start wrote it", self.audit("--evidence", self.write(path, document), expected=2))
+
+    def test_nothing_outside_the_covered_folder_is_ever_touched(self):
+        for name, top, links in (("page.html", None, OUTSIDE), ("views/page.html", self.folder / "site", (*OUTSIDE, *ABOVE))):
+            with self.subTest(name):
+                self.stays_inside(self.folder / "site", self.folder / "site" / name, top, links)
+
+    def stays_inside(self, site, page, top, links):
+        (page.parent / "look").mkdir(parents=True, exist_ok=True)
+        secret = self.folder / "secret.css"
         secret.write_text("@import 'site/look/a.css';", encoding="utf-8")
         touched = []
 
@@ -544,7 +656,7 @@ class LedgerTests(unittest.TestCase):
 
             return patch.object(module, name, call)
 
-        for outside in OUTSIDE:
+        for outside in links:
             link = outside.format(up=secret.name)
             for markup in ('<img src="{}">', "<p>See {} for more</p>", '<link rel="stylesheet" href="{}">', '<base href="{}"><img src="y.png">',
                            "<style>@import '{}';</style>", "<script>load('{}')</script>"):
@@ -556,15 +668,21 @@ class LedgerTests(unittest.TestCase):
                                              (os.path, "isfile"), (os.path, "isdir"), (os.path, "exists"), (os.path, "lexists"),
                                              (os.path, "islink"), (io, "open"), (builtins, "open")):
                             watched.enter_context(watch(module, name))
-                        report = ledger.files(page)
+                        report = ledger.files(page, top=top)
                     self.assertTrue(touched)
                     for path in map(Path, touched):
                         self.assertTrue(path == site or site in path.parents, path)
-                    self.assertEqual(report["files"], ["page.html"])
-        page.write_text(r'<!doctype html><img src="\\h.example\s\x.png"><p>////h.example/s/y.png ../secret.css', encoding="utf-8")
-        self.assertEqual([row for row in ledger.files(page)["not_covered"] if "outside the page's folder" not in row], [])
-        self.assertIn("////h.example/s/y.png (outside the page's folder)", ledger.files(page)["not_covered"])
-        self.assertIn("../secret.css (outside the page's folder)", ledger.files(page)["not_covered"])
+                    self.assertEqual(report["files"], [page.relative_to(site).as_posix()])
+        up, where = "../../secret.css" if top else "../secret.css", "outside --root" if top else "outside the page's folder"
+        page.write_text(rf'<!doctype html><img src="\\h.example\s\x.png"><p>////h.example/s/y.png {up}', encoding="utf-8")
+        self.assertEqual(ledger.files(page, top=top)["not_covered"],
+                         [f"{up} ({where})", f"////h.example/s/y.png ({where})", f"//h.example/s/x.png ({where})"])
+
+    def test_patterns_and_fonts_are_not_mistaken_for_files(self):
+        page = self.folder / "shapes.html"
+        page.write_text(r"""<!doctype html><style>p {font:700 var(--size)/1.333 Arial}</style><script>
+            if (/\bdark\b/i.test(x)) /\d+/g.exec(y); fetch("/api/rates.php"); import "../lib/up.mjs"</script>""", encoding="utf-8")
+        self.assertEqual(ledger.files(page)["not_covered"], [f"{name} (outside the page's folder)" for name in ("../lib/up.mjs", "/api/rates.php")])
 
     def test_a_link_or_junction_is_named_but_not_followed(self):
         site, target = self.folder / "site", self.folder / "private"
@@ -578,10 +696,15 @@ class LedgerTests(unittest.TestCase):
                 (site / "link").symlink_to(target, target_is_directory=True)
         except OSError:
             self.skipTest("Links unavailable")
-        (site / "page.html").write_text('<!doctype html><link rel="stylesheet" href="link/a.css">', encoding="utf-8")
-        report = ledger.files(site / "page.html")
-        self.assertEqual(report["files"], ["page.html"])
-        self.assertEqual(report["not_covered"], ["link/a.css (a link, so not followed)"])
+        (site / "views").mkdir()
+        for name, link, top in (("page.html", "link/a.css", None), ("views/page.html", "../link/a.css", site), ("views/page.html", "/link/a.css", site)):
+            page = site / name
+            page.write_text(f'<!doctype html><link rel="stylesheet" href="{link}">', encoding="utf-8")
+            report = ledger.files(page, top=top)
+            self.assertEqual(report["files"], [name])
+            self.assertEqual(report["not_covered"], ["link/a.css (a link, so not followed)"])
+            # Nor is it a reason to suggest --root.
+            self.assertIsNone(ledger.nearest_root(page, ledger.files(page)["beyond"]))
 
     def test_oversized_files_are_left_out_and_an_oversized_page_is_refused(self):
         with patch("ledger._FILE_LIMIT", 40):
@@ -592,7 +715,7 @@ class LedgerTests(unittest.TestCase):
         with patch("ledger._TOTAL_LIMIT", self.page.stat().st_size):
             self.assertEqual(ledger.files(self.page)["files"], ["page.html"])
         with patch("ledger.HTML_LIMIT", 10):
-            self.assertIn("larger than", self.audit(expected=2))
+            self.assertIn("the limit is 4 MiB. To check one part, copy its element", self.audit(expected=2))
 
     def test_repeated_openings_take_linear_time(self):
         for opening in ("/* ", "<link ", "@import ", "<style "):
@@ -708,6 +831,9 @@ class LedgerTests(unittest.TestCase):
         self.names = {f"html > :nth-child({n}) [childNodes[0]]": name for n, name in enumerate(named, 1)}
         self.findings += (dict(status="FAIL", rule="color-contrast", where=where, observed="2:1", expected="at least 4.5:1") for where in self.names)
         self.assertIn("Measured 2:1; expected at least 4.5:1. At button.x “×” × 2, p “Due today”, h1 “Order” and 2 more\n", self.audit(expected=1))
+        # A look is described in whole sentences.
+        self.findings[-1] |= dict(observed="2% falls outside one range of hue.", expected="at most 0.1%")
+        self.assertIn("Measured 2% falls outside one range of hue; expected at most 0.1%. At i “Paid”\n", self.audit(expected=1))
         # JSON gives positions, and no text from the page.
         text = self.audit("--json", expected=1)
         self.assertIn("html > :nth-child(6)", text)
@@ -718,6 +844,13 @@ class LedgerTests(unittest.TestCase):
         for markup, css, label in (("<iframe src='java&#10;script:x()'></iframe>", "", "scripts"),
                                    ('<!--<a href="--><noscript><style></style></noscript><!--"-->', "", "noscript"),
                                    ('<link rel="stylesheet" href="look/site.css">', "@import url(data:text/css,p{});", "data: styles"),
+                                   # Only an icon is no style, and only a browser's own reading of `rel` makes it one.
+                                   ('<link rel="icon" href="data:,">', "", None),
+                                   ("<link id=tab type='image/svg+xml' rel='shortcut icon' href=data:image/svg+xml,x media=print>", "", None),
+                                   ('<link rel="icon stylesheet" href="data:text/css,p{}">', "", "data: styles"),
+                                   ("""<link title=' rel="icon" ' rel="stylesheet" href="data:text/css,p{}">""", "", "data: styles"),
+                                   ('<link data-rel="icon" rel="stylesheet" href="data:text/css,p{}">', "", "data: styles"),
+                                   ('<style rel="icon" media="print"></style>', "", "styles switched by media"),
                                    ('<a href="next?one=1">Next</a>', "", None)):
             with self.subTest(markup):
                 self.page.write_text("<!doctype html>" + markup, encoding="utf-8")
@@ -870,7 +1003,7 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(shlex.split(command), ["designverify", "check", str(self.page), "--touch"])
 
     def test_a_page_that_changes_during_the_audit_is_rejected(self):
-        def inspect(page, profile, *, touch=False, looks=()):
+        def inspect(page, profile, **options):
             self.page.write_text("<p>Changed</p>", encoding="utf-8")
 
         with patch("pagecheck.inspect_page", inspect):
@@ -884,7 +1017,7 @@ class LedgerTests(unittest.TestCase):
             self.page.write_text("<p>A better page</p>", encoding="utf-8")
             return load(*args)
 
-        def inspect(page, profile, *, touch=False, looks=()):
+        def inspect(page, profile, **options):
             seen.append((page.read_bytes(), (page.parent / "look/site.css").read_text(encoding="utf-8")))
             self.page.write_bytes(original)
             return dict(findings=[], looks=[], scope="", counts={})
@@ -900,6 +1033,22 @@ class LedgerTests(unittest.TestCase):
 
 
 class ChromeTests(unittest.TestCase):
+    @one_chrome
+    def test_with_a_site_folder_chrome_gets_the_styles_from_above_the_page(self):
+        with TemporaryDirectory() as name:
+            site = Path(name).resolve()
+            page, brief = site / "views" / "page.html", site / "brief.yaml"
+            page.parent.mkdir()
+            brief.write_text(json.dumps(dict(context=BRIEF)), encoding="utf-8")
+            (site / "site.css").write_text("body{background:#fff;color:#999}", encoding="utf-8")
+            for link in ("../site.css", "/site.css"):
+                page.write_text(f'<!doctype html><html lang="en"><title>Page</title><link rel="stylesheet" href="{link}"><p>Refill requests</p>',
+                                encoding="utf-8")
+                for given, verdict in (([], "unverified"), (["--root", str(site)], "failed")):
+                    with self.subTest(link, verdict=verdict), redirect_stdout(StringIO()) as output:
+                        cli.main(["audit", str(page), *given, "--for", str(brief), "--json"])
+                        self.assertEqual(json.loads(output.getvalue()).get("verdict"), verdict, output.getvalue()[:300])
+
     @one_chrome
     def test_measured_failure_reaches_the_ledger_and_check_never_reports_more_than_unverified(self):
         with TemporaryDirectory() as name:

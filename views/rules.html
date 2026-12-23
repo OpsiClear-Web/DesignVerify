@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rules · DesignVerify</title>
+<link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="../directories.css">
+<script async src="../fonts/roboto.js"></script>
 </head>
 <body class="site">
 <a class="site-skip" href="#main">Skip to content</a>
@@ -14,6 +16,7 @@
 <header class="intro">
 <h1>What’s going wrong?</h1>
 <div><p class="site-lead">Open a symptom, pick a rule and see it broken and fixed.</p>
+<a href="examples.html?find=rules">Search all rules</a>
 <div class="claims"><p class="site-lead">Or test the look it claims:</p>
 <ul>
 <li><a href="#look-glass">Glass</a></li>
@@ -25,138 +28,146 @@
 <li><a href="#look-grid">Grid</a></li>
 <li><a href="#look-dense">Dense</a></li>
 </ul></div>
-<a href="examples.html?find=rules">Search all rules</a></div>
+<p class="site-note">Beside a rule, “House rule” means it’s our own, with no outside source, and “Derivation” that it follows from stated assumptions. The rest says which designs it’s for: “Style: utility” means a dense working tool, and “Feature: graph” a diagram of linked boxes.</p></div>
 </header>
 <section class="topic" id="priority-safety" tabindex="-1" aria-labelledby="title-priority-safety">
 <header><h2 id="title-priority-safety">Safety and correctness</h2><p class="site-note">Mistakes here can cost someone money, data or privacy.</p></header>
 <div class="goals">
 <details class="goal"><summary>I pressed once and was charged twice.</summary>
 <ul class="site-rows" id="goal-deliberate-commit" tabindex="-1" aria-label="I pressed once and was charged twice.">
-<li id="rule-state-duplicate-submission" tabindex="-1"><a href="examples.html#ehr-state-duplicate-submission">Act once, even after a retry</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-click-not-hover" tabindex="-1"><a href="examples.html#ehr-state-click-not-hover">Don’t act on hover or focus</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-mode-awareness" tabindex="-1"><a href="examples.html#ehr-state-mode-awareness">Show which mode is on and how to leave it</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-consequences" tabindex="-1"><a href="examples.html#ehr-state-consequences">Show the full cost and effects before people commit</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-undo-over-confirm" tabindex="-1"><a href="examples.html#ehr-state-undo-over-confirm">Offer Undo, and confirm what can’t be undone</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-duplicate-submission" tabindex="-1" data-symptom="I pressed once and was charged twice."><a href="examples.html#ehr-state-duplicate-submission">Act once, even after a retry</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-click-not-hover" tabindex="-1" data-symptom="I pressed once and was charged twice."><a href="examples.html#ehr-state-click-not-hover">Don’t act on hover or focus</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-mode-awareness" tabindex="-1" data-symptom="I pressed once and was charged twice."><a href="examples.html#ehr-state-mode-awareness">Show which mode is on and how to leave it</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
+<details class="goal"><summary>I agreed to something I didn’t expect and can’t cancel it.</summary>
+<ul class="site-rows" id="goal-informed-agreement" tabindex="-1" aria-label="I agreed to something I didn’t expect and can’t cancel it.">
+<li id="rule-state-consequences" tabindex="-1" data-symptom="I agreed to something I didn’t expect and can’t cancel it."><a href="examples.html#ehr-state-consequences">Show the full cost and effects before people commit</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
+<details class="goal"><summary>I deleted something by accident and can’t get it back.</summary>
+<ul class="site-rows" id="goal-undo-mistakes" tabindex="-1" aria-label="I deleted something by accident and can’t get it back.">
+<li id="rule-state-undo-over-confirm" tabindex="-1" data-symptom="I deleted something by accident and can’t get it back."><a href="examples.html#ehr-state-undo-over-confirm">Offer Undo, and confirm what can’t be undone</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I can’t tell whether it worked or what to fix.</summary>
 <ul class="site-rows" id="goal-current-outcome" tabindex="-1" aria-label="I can’t tell whether it worked or what to fix.">
-<li id="rule-time-interruption" tabindex="-1"><a href="examples.html#ehr-time-interruption">Don’t let late replies overwrite the current state</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-operational-states" tabindex="-1"><a href="examples.html#ehr-state-operational-states">Show whether work is running, done, failed or unknown</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-progressive-failure" tabindex="-1"><a href="examples.html#ehr-state-progressive-failure">Keep the rest working when one part fails</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-empty" tabindex="-1"><a href="examples.html#ehr-state-empty">Explain an empty pane and offer a next step</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-error-message" tabindex="-1"><a href="examples.html#ehr-state-error-message">Say what failed and how to fix it</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-error-wrap" tabindex="-1"><a href="examples.html#ehr-type-error-wrap">Wrap error text instead of cutting it off</a> <span class="row-meta site-note">Required · House rule</span></li>
-<li id="rule-state-boundary-data" tabindex="-1"><a href="examples.html#ehr-state-boundary-data">Keep actions reachable with empty, long or invalid data</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-time-interruption" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-time-interruption">Don’t let late replies overwrite the current state</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-operational-states" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-state-operational-states">Show whether work is running, done, failed or unknown</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-progressive-failure" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-state-progressive-failure">Keep the rest working when one part fails</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-empty" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-state-empty">Explain an empty pane and offer a next step</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-error-message" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-state-error-message">Say what failed and how to fix it</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-error-wrap" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-type-error-wrap">Wrap error text instead of cutting it off</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-state-boundary-data" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-state-boundary-data">Keep actions reachable with empty, long or invalid data</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>What I typed or pasted came out changed.</summary>
 <ul class="site-rows" id="goal-value-integrity" tabindex="-1" aria-label="What I typed or pasted came out changed.">
-<li id="rule-state-ime-composition" tabindex="-1"><a href="examples.html#ehr-state-ime-composition">Don’t treat keys for composing characters as commands</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-grapheme-integrity" tabindex="-1"><a href="examples.html#ehr-type-grapheme-integrity">Never split an emoji or accented character</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-local-formats" tabindex="-1"><a href="examples.html#ehr-type-local-formats">Use local formats for numbers, money, dates and times</a> <span class="row-meta site-note">Required · House rule</span></li>
-<li id="rule-state-input-normalization" tabindex="-1"><a href="examples.html#ehr-state-input-normalization">Accept real entries and don’t change what they mean</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-clipboard" tabindex="-1"><a href="examples.html#ehr-state-clipboard">Copy exact text and full IDs, even when shortened on screen</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-ime-composition" tabindex="-1" data-symptom="What I typed or pasted came out changed."><a href="examples.html#ehr-state-ime-composition">Don’t treat keys for composing characters as commands</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-grapheme-integrity" tabindex="-1" data-symptom="What I typed or pasted came out changed."><a href="examples.html#ehr-type-grapheme-integrity">Never split an emoji or accented character</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-local-formats" tabindex="-1" data-symptom="What I typed or pasted came out changed."><a href="examples.html#ehr-type-local-formats">Use local formats for numbers, money, dates and times</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-state-input-normalization" tabindex="-1" data-symptom="What I typed or pasted came out changed."><a href="examples.html#ehr-state-input-normalization">Accept real entries and don’t change what they mean</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-clipboard" tabindex="-1" data-symptom="What I typed or pasted came out changed."><a href="examples.html#ehr-state-clipboard">Copy exact text and full IDs, even when shortened on screen</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The screen flashes, moves or makes noise by itself.</summary>
 <ul class="site-rows" id="goal-automatic-content" tabindex="-1" aria-label="The screen flashes, moves or makes noise by itself.">
-<li id="rule-time-flashing" tabindex="-1"><a href="examples.html#ehr-time-flashing">Keep flashing within safe limits</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-time-pause" tabindex="-1"><a href="examples.html#ehr-time-pause">Let people stop movement, updates and sound</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-time-flashing" tabindex="-1" data-symptom="The screen flashes, moves or makes noise by itself."><a href="examples.html#ehr-time-flashing">Keep flashing within safe limits</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-time-pause" tabindex="-1" data-symptom="The screen flashes, moves or makes noise by itself."><a href="examples.html#ehr-time-pause">Let people stop movement, updates and sound</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>My edits vanished or replaced someone else’s.</summary>
 <ul class="site-rows" id="goal-recover-edits" tabindex="-1" aria-label="My edits vanished or replaced someone else’s.">
-<li id="rule-state-unsaved-work" tabindex="-1"><a href="examples.html#ehr-state-unsaved-work">Protect unsaved work when someone leaves</a> <span class="row-meta site-note">Required · House rule · Feature: editing</span></li>
-<li id="rule-state-editing-history" tabindex="-1"><a href="examples.html#ehr-state-editing-history">Name the next Undo and Redo, one clear step at a time</a> <span class="row-meta site-note">Required · House rule · Feature: editing</span></li>
-<li id="rule-state-edit-conflict" tabindex="-1"><a href="examples.html#ehr-state-edit-conflict">Show both versions when two edits conflict</a> <span class="row-meta site-note">Required · Feature: editing</span></li>
+<li id="rule-state-unsaved-work" tabindex="-1" data-symptom="My edits vanished or replaced someone else’s."><a href="examples.html#ehr-state-unsaved-work">Protect unsaved work when someone leaves</a> <span class="row-meta site-note">Required · House rule · Feature: editing</span></li>
+<li id="rule-state-editing-history" tabindex="-1" data-symptom="My edits vanished or replaced someone else’s."><a href="examples.html#ehr-state-editing-history">Name the next Undo and Redo, one clear step at a time</a> <span class="row-meta site-note">Required · House rule · Feature: editing</span></li>
+<li id="rule-state-edit-conflict" tabindex="-1" data-symptom="My edits vanished or replaced someone else’s."><a href="examples.html#ehr-state-edit-conflict">Show both versions when two edits conflict</a> <span class="row-meta site-note">Required · Feature: editing</span></li>
 </ul>
 </details>
 <details class="goal"><summary>One mistake in the form made me start again.</summary>
 <ul class="site-rows" id="goal-correct-fields" tabindex="-1" aria-label="One mistake in the form made me start again.">
-<li id="rule-state-forms" tabindex="-1"><a href="examples.html#ehr-state-forms">Label every field and explain errors beside it</a> <span class="row-meta site-note">Required · Feature: forms</span></li>
-<li id="rule-state-input-preservation" tabindex="-1"><a href="examples.html#ehr-state-input-preservation">Keep safe answers editable after a failed submission</a> <span class="row-meta site-note">Required · Feature: forms</span></li>
-<li id="rule-state-redundant-entry" tabindex="-1"><a href="examples.html#ehr-state-redundant-entry">Don’t ask for the same information twice without need</a> <span class="row-meta site-note">Required · Feature: forms</span></li>
+<li id="rule-state-forms" tabindex="-1" data-symptom="One mistake in the form made me start again."><a href="examples.html#ehr-state-forms">Label every field and explain errors beside it</a> <span class="row-meta site-note">Required · Feature: forms</span></li>
+<li id="rule-state-input-preservation" tabindex="-1" data-symptom="One mistake in the form made me start again."><a href="examples.html#ehr-state-input-preservation">Keep safe answers editable after a failed submission</a> <span class="row-meta site-note">Required · Feature: forms</span></li>
+<li id="rule-state-redundant-entry" tabindex="-1" data-symptom="One mistake in the form made me start again."><a href="examples.html#ehr-state-redundant-entry">Don’t ask for the same information twice without need</a> <span class="row-meta site-note">Required · Feature: forms</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The diagram shows connections that aren’t really there.</summary>
 <ul class="site-rows" id="goal-graph-integrity" tabindex="-1" aria-label="The diagram shows connections that aren’t really there.">
-<li id="rule-shape-identity-stability" tabindex="-1"><a href="examples.html#ehr-shape-identity-stability">Track objects by permanent ID, not by name or position</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
-<li id="rule-shape-groups" tabindex="-1"><a href="examples.html#ehr-shape-groups">Keep outside links visible when a group collapses</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
-<li id="rule-shape-aggregation" tabindex="-1"><a href="examples.html#ehr-shape-aggregation">Show what a combined item or link stands for</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
-<li id="rule-state-single-selection" tabindex="-1"><a href="examples.html#ehr-state-single-selection">Show the same selection in every view</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
+<li id="rule-shape-identity-stability" tabindex="-1" data-symptom="The diagram shows connections that aren’t really there."><a href="examples.html#ehr-shape-identity-stability">Track objects by permanent ID, not by name or position</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
+<li id="rule-shape-groups" tabindex="-1" data-symptom="The diagram shows connections that aren’t really there."><a href="examples.html#ehr-shape-groups">Keep outside links visible when a group collapses</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
+<li id="rule-shape-aggregation" tabindex="-1" data-symptom="The diagram shows connections that aren’t really there."><a href="examples.html#ehr-shape-aggregation">Show what a combined item or link stands for</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
+<li id="rule-state-single-selection" tabindex="-1" data-symptom="The diagram shows connections that aren’t really there."><a href="examples.html#ehr-state-single-selection">Show the same selection in every view</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The chart makes missing or estimated figures look real.</summary>
 <ul class="site-rows" id="goal-faithful-comparison" tabindex="-1" aria-label="The chart makes missing or estimated figures look real.">
-<li id="rule-state-data-quality" tabindex="-1"><a href="examples.html#ehr-state-data-quality">Tell zero, missing and estimated values apart</a> <span class="row-meta site-note">Required · Feature: data</span></li>
-<li id="rule-state-provenance" tabindex="-1"><a href="examples.html#ehr-state-provenance">Say whether a claim was observed, inferred or simulated</a> <span class="row-meta site-note">Required · Feature: data</span></li>
-<li id="rule-shape-data-integrity" tabindex="-1"><a href="examples.html#ehr-shape-data-integrity">Draw chart marks in true proportion to their values</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
-<li id="rule-shape-line-meaning" tabindex="-1"><a href="examples.html#ehr-shape-line-meaning">Use a line only where order and spacing are real</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
-<li id="rule-color-data-encoding" tabindex="-1"><a href="examples.html#ehr-color-data-encoding">Keep chart colours meaning the same thing in every view</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
-<li id="rule-state-sort-stability" tabindex="-1"><a href="examples.html#ehr-state-sort-stability">Keep tied rows in the same order after a refresh</a> <span class="row-meta site-note">Required · House rule · Feature: data</span></li>
+<li id="rule-state-data-quality" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-state-data-quality">Tell zero, missing and estimated values apart</a> <span class="row-meta site-note">Required · Feature: data</span></li>
+<li id="rule-state-provenance" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-state-provenance">Say whether a claim was observed, inferred or simulated</a> <span class="row-meta site-note">Required · Feature: data</span></li>
+<li id="rule-shape-data-integrity" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-shape-data-integrity">Draw chart marks in true proportion to their values</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
+<li id="rule-shape-line-meaning" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-shape-line-meaning">Use a line only where order and spacing are real</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
+<li id="rule-color-data-encoding" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-color-data-encoding">Keep chart colours meaning the same thing in every view</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
+<li id="rule-state-sort-stability" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-state-sort-stability">Keep tied rows in the same order after a refresh</a> <span class="row-meta site-note">Required · House rule · Feature: data</span></li>
 </ul>
 </details>
 <details class="goal"><summary>A link opened the wrong item or one I shouldn’t see.</summary>
 <ul class="site-rows" id="goal-authorised-destination" tabindex="-1" aria-label="A link opened the wrong item or one I shouldn’t see.">
-<li id="rule-state-permissions" tabindex="-1"><a href="examples.html#ehr-state-permissions">Explain denied access and let people withdraw permission</a> <span class="row-meta site-note">Required · Feature: permissions</span></li>
-<li id="rule-state-direct-links" tabindex="-1"><a href="examples.html#ehr-state-direct-links">Open the exact item a link points to, after checking access</a> <span class="row-meta site-note">Required · Feature: permissions</span></li>
+<li id="rule-state-permissions" tabindex="-1" data-symptom="A link opened the wrong item or one I shouldn’t see."><a href="examples.html#ehr-state-permissions">Explain denied access and let people withdraw permission</a> <span class="row-meta site-note">Required · Feature: permissions</span></li>
+<li id="rule-state-direct-links" tabindex="-1" data-symptom="A link opened the wrong item or one I shouldn’t see."><a href="examples.html#ehr-state-direct-links">Open the exact item a link points to, after checking access</a> <span class="row-meta site-note">Required · Feature: permissions</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Private details are showing where others can see them.</summary>
 <ul class="site-rows" id="goal-private-values" tabindex="-1" aria-label="Private details are showing where others can see them.">
-<li id="rule-state-sensitive-data" tabindex="-1"><a href="examples.html#ehr-state-sensitive-data">Collect only needed data and hide private values by default</a> <span class="row-meta site-note">Required · Feature: sensitive</span></li>
+<li id="rule-state-sensitive-data" tabindex="-1" data-symptom="Private details are showing where others can see them."><a href="examples.html#ehr-state-sensitive-data">Collect only needed data and hide private values by default</a> <span class="row-meta site-note">Required · Feature: sensitive</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I changed many items at once and caught the wrong ones.</summary>
 <ul class="site-rows" id="goal-bulk-scope" tabindex="-1" aria-label="I changed many items at once and caught the wrong ones.">
-<li id="rule-state-bulk-actions" tabindex="-1"><a href="examples.html#ehr-state-bulk-actions">Show what a bulk action will affect and what failed</a> <span class="row-meta site-note">Required · House rule · Feature: bulk</span></li>
+<li id="rule-state-bulk-actions" tabindex="-1" data-symptom="I changed many items at once and caught the wrong ones."><a href="examples.html#ehr-state-bulk-actions">Show what a bulk action will affect and what failed</a> <span class="row-meta site-note">Required · House rule · Feature: bulk</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The file I exported doesn’t match the data I chose.</summary>
 <ul class="site-rows" id="goal-faithful-export" tabindex="-1" aria-label="The file I exported doesn’t match the data I chose.">
-<li id="rule-state-export-fidelity" tabindex="-1"><a href="examples.html#ehr-state-export-fidelity">State what an export includes and make the file match</a> <span class="row-meta site-note">Required · House rule · Feature: sharing</span></li>
+<li id="rule-state-export-fidelity" tabindex="-1" data-symptom="The file I exported doesn’t match the data I chose."><a href="examples.html#ehr-state-export-fidelity">State what an export includes and make the file match</a> <span class="row-meta site-note">Required · House rule · Feature: sharing</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I went offline and don’t know what was saved.</summary>
 <ul class="site-rows" id="goal-interrupted-sync" tabindex="-1" aria-label="I went offline and don’t know what was saved.">
-<li id="rule-state-offline" tabindex="-1"><a href="examples.html#ehr-state-offline">Show what is synced, out of date or still waiting</a> <span class="row-meta site-note">Required · House rule · Feature: offline</span></li>
+<li id="rule-state-offline" tabindex="-1" data-symptom="I went offline and don’t know what was saved."><a href="examples.html#ehr-state-offline">Show what is synced, out of date or still waiting</a> <span class="row-meta site-note">Required · House rule · Feature: offline</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Time ran out before I could finish.</summary>
 <ul class="site-rows" id="goal-session-continuity" tabindex="-1" aria-label="Time ran out before I could finish.">
-<li id="rule-time-limits" tabindex="-1"><a href="examples.html#ehr-time-limits">Let people turn off, adjust or extend time limits</a> <span class="row-meta site-note">Required · Feature: timeouts</span></li>
-<li id="rule-time-session-expiry" tabindex="-1"><a href="examples.html#ehr-time-session-expiry">Warn before a session ends and restore safe work after</a> <span class="row-meta site-note">Required · Feature: timeouts</span></li>
+<li id="rule-time-limits" tabindex="-1" data-symptom="Time ran out before I could finish."><a href="examples.html#ehr-time-limits">Let people turn off, adjust or extend time limits</a> <span class="row-meta site-note">Required · Feature: timeouts</span></li>
+<li id="rule-time-session-expiry" tabindex="-1" data-symptom="Time ran out before I could finish."><a href="examples.html#ehr-time-session-expiry">Warn before a session ends and restore safe work after</a> <span class="row-meta site-note">Required · Feature: timeouts</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I missed the decimal point and got ten times too much.</summary>
 <ul class="site-rows" id="goal-critical-amounts" tabindex="-1" aria-label="I missed the decimal point and got ten times too much.">
-<li id="rule-type-critical-amounts" tabindex="-1"><a href="examples.html#ehr-type-critical-amounts">Write critical amounts as 0.5 and 5, never .5 or 5.0</a> <span class="row-meta site-note">Required · Feature: amounts</span></li>
-<li id="rule-state-critical-limits" tabindex="-1"><a href="examples.html#ehr-state-critical-limits">Check critical amounts against the limits that apply</a> <span class="row-meta site-note">Required · Feature: amounts</span></li>
+<li id="rule-type-critical-amounts" tabindex="-1" data-symptom="I missed the decimal point and got ten times too much."><a href="examples.html#ehr-type-critical-amounts">Write critical amounts as 0.5 and 5, never .5 or 5.0</a> <span class="row-meta site-note">Required · Feature: amounts</span></li>
+<li id="rule-state-critical-limits" tabindex="-1" data-symptom="I missed the decimal point and got ten times too much."><a href="examples.html#ehr-state-critical-limits">Check critical amounts against the limits that apply</a> <span class="row-meta site-note">Required · Feature: amounts</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I changed the wrong person’s record.</summary>
 <ul class="site-rows" id="goal-right-record" tabindex="-1" aria-label="I changed the wrong person’s record.">
-<li id="rule-state-record-identity" tabindex="-1"><a href="examples.html#ehr-state-record-identity">Keep the person or account being changed in view</a> <span class="row-meta site-note">Required · Feature: sensitive</span></li>
+<li id="rule-state-record-identity" tabindex="-1" data-symptom="I changed the wrong person’s record."><a href="examples.html#ehr-state-record-identity">Keep the person or account being changed in view</a> <span class="row-meta site-note">Required · Feature: sensitive</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I missed the one warning that mattered.</summary>
 <ul class="site-rows" id="goal-notice-alarms" tabindex="-1" aria-label="I missed the one warning that mattered.">
-<li id="rule-state-alert-priority" tabindex="-1"><a href="examples.html#ehr-state-alert-priority">Interrupt people only for urgent, preventable harm</a> <span class="row-meta site-note">Required · Feature: alerts</span></li>
-<li id="rule-state-alarm-persistence" tabindex="-1"><a href="examples.html#ehr-state-alarm-persistence">Keep each alarm until it’s over and someone has seen it</a> <span class="row-meta site-note">Required · Feature: alerts</span></li>
+<li id="rule-state-alert-priority" tabindex="-1" data-symptom="I missed the one warning that mattered."><a href="examples.html#ehr-state-alert-priority">Interrupt people only for urgent, preventable harm</a> <span class="row-meta site-note">Required · Feature: alerts</span></li>
+<li id="rule-state-alarm-persistence" tabindex="-1" data-symptom="I missed the one warning that mattered."><a href="examples.html#ehr-state-alarm-persistence">Keep each alarm until it’s over and someone has seen it</a> <span class="row-meta site-note">Required · Feature: alerts</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The price went up when I came to pay.</summary>
 <ul class="site-rows" id="goal-honest-offers" tabindex="-1" aria-label="The price went up when I came to pay.">
-<li id="rule-state-total-price" tabindex="-1"><a href="examples.html#state-total-price">Show the full price from the first price</a> <span class="row-meta site-note">Required · Feature: selling</span></li>
-<li id="rule-state-paid-placement" tabindex="-1"><a href="examples.html#ehr-state-paid-placement">Label adverts and results someone paid to promote</a> <span class="row-meta site-note">Required · Feature: selling</span></li>
-<li id="rule-state-seller-identity" tabindex="-1"><a href="examples.html#state-seller-identity">Say who is selling and how to reach a person</a> <span class="row-meta site-note">Required · Feature: selling</span></li>
+<li id="rule-state-total-price" tabindex="-1" data-symptom="The price went up when I came to pay."><a href="examples.html#state-total-price">Show the full price from the first price</a> <span class="row-meta site-note">Required · Feature: selling</span></li>
+<li id="rule-state-paid-placement" tabindex="-1" data-symptom="The price went up when I came to pay."><a href="examples.html#ehr-state-paid-placement">Label adverts and results someone paid to promote</a> <span class="row-meta site-note">Required · Feature: selling</span></li>
+<li id="rule-state-seller-identity" tabindex="-1" data-symptom="The price went up when I came to pay."><a href="examples.html#state-seller-identity">Say who is selling and how to reach a person</a> <span class="row-meta site-note">Required · Feature: selling</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I trusted the system’s advice and it was wrong.</summary>
 <ul class="site-rows" id="goal-check-the-machine" tabindex="-1" aria-label="I trusted the system’s advice and it was wrong.">
-<li id="rule-state-agent-disclosure" tabindex="-1"><a href="examples.html#ehr-state-agent-disclosure">Say when people are dealing with a machine</a> <span class="row-meta site-note">Required · Feature: automation</span></li>
-<li id="rule-state-wrong-advice" tabindex="-1"><a href="examples.html#ehr-state-wrong-advice">Test whether people catch the system’s wrong advice</a> <span class="row-meta site-note">Recommended · Feature: automation</span></li>
+<li id="rule-state-agent-disclosure" tabindex="-1" data-symptom="I trusted the system’s advice and it was wrong."><a href="examples.html#ehr-state-agent-disclosure">Say when people are dealing with a machine</a> <span class="row-meta site-note">Required · Feature: automation</span></li>
+<li id="rule-state-wrong-advice" tabindex="-1" data-symptom="I trusted the system’s advice and it was wrong."><a href="examples.html#ehr-state-wrong-advice">Test whether people catch the system’s wrong advice</a> <span class="row-meta site-note">Recommended · Feature: automation</span></li>
 </ul>
 </details>
 </div>
@@ -166,167 +177,175 @@
 <div class="goals">
 <details class="goal"><summary>Text and buttons fade into the background.</summary>
 <ul class="site-rows" id="goal-visible-contrast" tabindex="-1" aria-label="Text and buttons fade into the background.">
-<li id="rule-color-contrast" tabindex="-1"><a href="examples.html#ehr-color-contrast">Keep text readable against its background</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-depth-figure-ground" tabindex="-1"><a href="examples.html#ehr-depth-figure-ground">Make panels distinct and keep backgrounds from hiding text</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-color-not-alone" tabindex="-1"><a href="examples.html#ehr-color-not-alone">Don’t rely on colour, shape, place or sound alone</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-color-forced-colors" tabindex="-1"><a href="examples.html#ehr-color-forced-colors">Stay usable when the system replaces your colours</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-depth-effects" tabindex="-1"><a href="examples.html#ehr-depth-effects">Keep labels clear with visual effects on or off</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-color-contrast" tabindex="-1" data-symptom="Text and buttons fade into the background."><a href="examples.html#ehr-color-contrast">Keep text readable against its background</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-depth-figure-ground" tabindex="-1" data-symptom="Text and buttons fade into the background."><a href="examples.html#ehr-depth-figure-ground">Make panels distinct and keep backgrounds from hiding text</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-color-not-alone" tabindex="-1" data-symptom="Text and buttons fade into the background."><a href="examples.html#ehr-color-not-alone">Don’t rely on colour, shape, place or sound alone</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-color-forced-colors" tabindex="-1" data-symptom="Text and buttons fade into the background."><a href="examples.html#ehr-color-forced-colors">Stay usable when the system replaces your colours</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-depth-effects" tabindex="-1" data-symptom="Text and buttons fade into the background."><a href="examples.html#ehr-depth-effects">Keep labels clear with visual effects on or off</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The text is too small, or its letters look alike.</summary>
 <ul class="site-rows" id="goal-readable-type" tabindex="-1" aria-label="The text is too small, or its letters look alike.">
-<li id="rule-type-body-size" tabindex="-1"><a href="examples.html#ehr-type-body-size">Make body text large enough for its viewing distance</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-caps-size" tabindex="-1"><a href="examples.html#ehr-type-caps-size">Make all-caps labels large enough to recognise</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-stem-floor" tabindex="-1"><a href="examples.html#ehr-type-stem-floor">Keep letter strokes thick enough for the screen</a> <span class="row-meta site-note">Required · Derivation</span></li>
-<li id="rule-type-face" tabindex="-1"><a href="examples.html#ehr-type-face">Choose a typeface by testing it on real labels</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-glyph-distinct" tabindex="-1"><a href="examples.html#ehr-type-glyph-distinct">Make lookalike letters and digits easy to tell apart</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-type-body-size" tabindex="-1" data-symptom="The text is too small, or its letters look alike."><a href="examples.html#ehr-type-body-size">Make body text large enough for its viewing distance</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-caps-size" tabindex="-1" data-symptom="The text is too small, or its letters look alike."><a href="examples.html#ehr-type-caps-size">Make all-caps labels large enough to recognise</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-stem-floor" tabindex="-1" data-symptom="The text is too small, or its letters look alike."><a href="examples.html#ehr-type-stem-floor">Keep letter strokes thick enough for the screen</a> <span class="row-meta site-note">Required · Derivation</span></li>
+<li id="rule-type-face" tabindex="-1" data-symptom="The text is too small, or its letters look alike."><a href="examples.html#ehr-type-face">Choose a typeface by testing it on real labels</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-glyph-distinct" tabindex="-1" data-symptom="The text is too small, or its letters look alike."><a href="examples.html#ehr-type-glyph-distinct">Make lookalike letters and digits easy to tell apart</a> <span class="row-meta site-note">Required · House rule</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The names look the same, so I can’t tell which item is mine.</summary>
 <ul class="site-rows" id="goal-distinguish-names" tabindex="-1" aria-label="The names look the same, so I can’t tell which item is mine.">
-<li id="rule-type-scripts" tabindex="-1"><a href="examples.html#ehr-type-scripts">Display every supported writing system without clipping</a> <span class="row-meta site-note">Required · House rule</span></li>
-<li id="rule-type-language" tabindex="-1"><a href="examples.html#ehr-type-language">Tell assistive technology which language text is in</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-bidirectional" tabindex="-1"><a href="examples.html#ehr-type-bidirectional">Keep IDs and paths in order in right-to-left text</a> <span class="row-meta site-note">Required · House rule</span></li>
-<li id="rule-type-qualified-names" tabindex="-1"><a href="examples.html#ehr-type-qualified-names">Show the name first, with its path in a quieter colour</a> <span class="row-meta site-note">Recommended · House rule</span></li>
-<li id="rule-type-title-priority" tabindex="-1"><a href="examples.html#ehr-type-title-priority">Shorten the details before the name</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-path-truncation" tabindex="-1"><a href="examples.html#ehr-type-path-truncation">Shorten long paths in the middle, not at the ends</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-scripts" tabindex="-1" data-symptom="The names look the same, so I can’t tell which item is mine."><a href="examples.html#ehr-type-scripts">Display every supported writing system without clipping</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-type-language" tabindex="-1" data-symptom="The names look the same, so I can’t tell which item is mine."><a href="examples.html#ehr-type-language">Tell assistive technology which language text is in</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-bidirectional" tabindex="-1" data-symptom="The names look the same, so I can’t tell which item is mine."><a href="examples.html#ehr-type-bidirectional">Keep IDs and paths in order in right-to-left text</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-type-qualified-names" tabindex="-1" data-symptom="The names look the same, so I can’t tell which item is mine."><a href="examples.html#ehr-type-qualified-names">Show the name first, with its path in a quieter colour</a> <span class="row-meta site-note">Recommended · House rule</span></li>
+<li id="rule-type-title-priority" tabindex="-1" data-symptom="The names look the same, so I can’t tell which item is mine."><a href="examples.html#ehr-type-title-priority">Shorten the details before the name</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-path-truncation" tabindex="-1" data-symptom="The names look the same, so I can’t tell which item is mine."><a href="examples.html#ehr-type-path-truncation">Shorten long paths in the middle, not at the ends</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Text gets cut off or overlaps when I zoom in.</summary>
 <ul class="site-rows" id="goal-resilient-layout" tabindex="-1" aria-label="Text gets cut off or overlaps when I zoom in.">
-<li id="rule-type-box-height" tabindex="-1"><a href="examples.html#ehr-type-box-height">Leave room for tall letters, tails and accents</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-line-height" tabindex="-1"><a href="examples.html#ehr-type-line-height">Match line spacing to the kind of text</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-user-scaling" tabindex="-1"><a href="examples.html#ehr-type-user-scaling">Keep everything usable with larger text or a narrow screen</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-spacing-override" tabindex="-1"><a href="examples.html#ehr-type-spacing-override">Keep working when people increase text spacing</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-pill-labels" tabindex="-1"><a href="examples.html#ehr-type-pill-labels">Keep badge labels short and let them grow</a> <span class="row-meta site-note">Recommended · House rule</span></li>
-<li id="rule-space-device-orientation" tabindex="-1"><a href="examples.html#ehr-space-device-orientation">Support both portrait and landscape</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-space-no-overlap" tabindex="-1"><a href="examples.html#ehr-space-no-overlap">Don’t let cards, labels or links collide</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-box-height" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in."><a href="examples.html#ehr-type-box-height">Leave room for tall letters, tails and accents</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-line-height" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in."><a href="examples.html#ehr-type-line-height">Match line spacing to the kind of text</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-user-scaling" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in."><a href="examples.html#ehr-type-user-scaling">Keep everything usable with larger text or a narrow screen</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-spacing-override" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in."><a href="examples.html#ehr-type-spacing-override">Keep working when people increase text spacing</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-pill-labels" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in."><a href="examples.html#ehr-type-pill-labels">Keep badge labels short and let them grow</a> <span class="row-meta site-note">Recommended · House rule</span></li>
+<li id="rule-space-device-orientation" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in."><a href="examples.html#ehr-space-device-orientation">Support both portrait and landscape</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-space-no-overlap" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in."><a href="examples.html#ehr-space-no-overlap">Don’t let cards, labels or links collide</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The on-screen keyboard covers the box I’m typing in.</summary>
 <ul class="site-rows" id="goal-on-screen-keyboard" tabindex="-1" aria-label="The on-screen keyboard covers the box I’m typing in.">
-<li id="rule-space-soft-keyboard" tabindex="-1"><a href="examples.html#ehr-space-soft-keyboard">Keep edits and fixes in reach above the on-screen keyboard</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-space-soft-keyboard" tabindex="-1" data-symptom="The on-screen keyboard covers the box I’m typing in."><a href="examples.html#ehr-space-soft-keyboard">Keep edits and fixes in reach above the on-screen keyboard</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>People tap the wrong button.</summary>
 <ul class="site-rows" id="goal-pointer-targets" tabindex="-1" aria-label="People tap the wrong button.">
-<li id="rule-state-target-size" tabindex="-1"><a href="examples.html#ehr-state-target-size">Make controls big enough to tap or click</a> <span class="row-meta site-note">Required · Input: pointer</span></li>
-<li id="rule-state-target-placement" tabindex="-1"><a href="examples.html#ehr-state-target-placement">Put actions close by and keep destructive ones apart</a> <span class="row-meta site-note">Recommended · Input: pointer</span></li>
-<li id="rule-state-pointer-cancellation" tabindex="-1"><a href="examples.html#ehr-state-pointer-cancellation">Let people slide off a button to cancel a press</a> <span class="row-meta site-note">Required · Input: pointer</span></li>
+<li id="rule-state-target-size" tabindex="-1" data-symptom="People tap the wrong button."><a href="examples.html#ehr-state-target-size">Make controls big enough to tap or click</a> <span class="row-meta site-note">Required · Input: pointer</span></li>
+<li id="rule-state-target-placement" tabindex="-1" data-symptom="People tap the wrong button."><a href="examples.html#ehr-state-target-placement">Put actions close by and keep destructive ones apart</a> <span class="row-meta site-note">Recommended · Input: pointer</span></li>
+<li id="rule-state-pointer-cancellation" tabindex="-1" data-symptom="People tap the wrong button."><a href="examples.html#ehr-state-pointer-cancellation">Let people slide off a button to cancel a press</a> <span class="row-meta site-note">Required · Input: pointer</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Using only the keyboard, I get stuck or lose my place.</summary>
 <ul class="site-rows" id="goal-keyboard-focus" tabindex="-1" aria-label="Using only the keyboard, I get stuck or lose my place.">
-<li id="rule-state-keyboard" tabindex="-1"><a href="examples.html#ehr-state-keyboard">Make every function work with a keyboard</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-bypass-blocks" tabindex="-1"><a href="examples.html#ehr-state-bypass-blocks">Let keyboard users skip repeated navigation</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-focus-order" tabindex="-1"><a href="examples.html#ehr-state-focus-order">Move keyboard focus in an order that makes sense</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-focus-visible" tabindex="-1"><a href="examples.html#ehr-state-focus-visible">Always show where keyboard focus is</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-focus-recovery" tabindex="-1"><a href="examples.html#ehr-state-focus-recovery">Move focus somewhere sensible when its item disappears</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-no-focus-stealing" tabindex="-1"><a href="examples.html#ehr-state-no-focus-stealing">Don’t let background updates move focus or the page</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-keyboard" tabindex="-1" data-symptom="Using only the keyboard, I get stuck or lose my place."><a href="examples.html#ehr-state-keyboard">Make every function work with a keyboard</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-bypass-blocks" tabindex="-1" data-symptom="Using only the keyboard, I get stuck or lose my place."><a href="examples.html#ehr-state-bypass-blocks">Let keyboard users skip repeated navigation</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-focus-order" tabindex="-1" data-symptom="Using only the keyboard, I get stuck or lose my place."><a href="examples.html#ehr-state-focus-order">Move keyboard focus in an order that makes sense</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-focus-visible" tabindex="-1" data-symptom="Using only the keyboard, I get stuck or lose my place."><a href="examples.html#ehr-state-focus-visible">Always show where keyboard focus is</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-focus-recovery" tabindex="-1" data-symptom="Using only the keyboard, I get stuck or lose my place."><a href="examples.html#ehr-state-focus-recovery">Move focus somewhere sensible when its item disappears</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
+<details class="goal"><summary>The page jumps while I’m reading.</summary>
+<ul class="site-rows" id="goal-steady-page" tabindex="-1" aria-label="The page jumps while I’m reading.">
+<li id="rule-state-no-focus-stealing" tabindex="-1" data-symptom="The page jumps while I’m reading."><a href="examples.html#ehr-state-no-focus-stealing">Don’t let background updates move focus or the page</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>My screen reader doesn’t explain what’s on the page.</summary>
 <ul class="site-rows" id="goal-accessible-structure" tabindex="-1" aria-label="My screen reader doesn’t explain what’s on the page.">
-<li id="rule-state-semantic-structure" tabindex="-1"><a href="examples.html#ehr-state-semantic-structure">Give screen readers real headings, lists and tables</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-accessible-names" tabindex="-1"><a href="examples.html#ehr-state-accessible-names">Tell screen readers each control’s name, type and state</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-label-in-name" tabindex="-1"><a href="examples.html#ehr-state-label-in-name">Include the visible label in a control’s spoken name</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-link-purpose" tabindex="-1"><a href="examples.html#ehr-state-link-purpose">Say where each link goes</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-shape-text-alternatives" tabindex="-1"><a href="examples.html#ehr-shape-text-alternatives">Describe images, charts and recordings in text</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-announcements" tabindex="-1"><a href="examples.html#ehr-state-announcements">Announce results and errors without moving focus</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-semantic-structure" tabindex="-1" data-symptom="My screen reader doesn’t explain what’s on the page."><a href="examples.html#ehr-state-semantic-structure">Give screen readers real headings, lists and tables</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-accessible-names" tabindex="-1" data-symptom="My screen reader doesn’t explain what’s on the page."><a href="examples.html#ehr-state-accessible-names">Tell screen readers each control’s name, type and state</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-label-in-name" tabindex="-1" data-symptom="My screen reader doesn’t explain what’s on the page."><a href="examples.html#ehr-state-label-in-name">Include the visible label in a control’s spoken name</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-link-purpose" tabindex="-1" data-symptom="My screen reader doesn’t explain what’s on the page."><a href="examples.html#ehr-state-link-purpose">Say where each link goes</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-shape-text-alternatives" tabindex="-1" data-symptom="My screen reader doesn’t explain what’s on the page."><a href="examples.html#ehr-shape-text-alternatives">Describe images, charts and recordings in text</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-announcements" tabindex="-1" data-symptom="My screen reader doesn’t explain what’s on the page."><a href="examples.html#ehr-state-announcements">Announce results and errors without moving focus</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Typing a letter sets off a command.</summary>
 <ul class="site-rows" id="goal-safe-shortcuts" tabindex="-1" aria-label="Typing a letter sets off a command.">
-<li id="rule-state-character-shortcuts" tabindex="-1"><a href="examples.html#ehr-state-character-shortcuts">Keep plain keys from triggering unwanted shortcuts</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-platform-conventions" tabindex="-1"><a href="examples.html#ehr-state-platform-conventions">Don’t override the browser’s or device’s own shortcuts</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-accelerators" tabindex="-1"><a href="examples.html#ehr-state-accelerators">Show the shortcut beside each frequent action</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-character-shortcuts" tabindex="-1" data-symptom="Typing a letter sets off a command."><a href="examples.html#ehr-state-character-shortcuts">Keep plain keys from triggering unwanted shortcuts</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-platform-conventions" tabindex="-1" data-symptom="Typing a letter sets off a command."><a href="examples.html#ehr-state-platform-conventions">Don’t override the browser’s or device’s own shortcuts</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-accelerators" tabindex="-1" data-symptom="Typing a letter sets off a command."><a href="examples.html#ehr-state-accelerators">Show the shortcut beside each frequent action</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>A pop-up gets in the way and won’t close.</summary>
 <ul class="site-rows" id="goal-overlay-focus" tabindex="-1" aria-label="A pop-up gets in the way and won’t close.">
-<li id="rule-depth-elevation" tabindex="-1"><a href="examples.html#ehr-depth-elevation">Stack menus and dialogs above what opened them</a> <span class="row-meta site-note">Required · Feature: overlay</span></li>
-<li id="rule-state-hover-content" tabindex="-1"><a href="examples.html#ehr-state-hover-content">Let people reach and dismiss pop-ups shown on hover</a> <span class="row-meta site-note">Required · Feature: overlay</span></li>
-<li id="rule-state-modal-focus" tabindex="-1"><a href="examples.html#ehr-state-modal-focus">Keep focus in an open dialog and return it on close</a> <span class="row-meta site-note">Required · Feature: overlay</span></li>
+<li id="rule-depth-elevation" tabindex="-1" data-symptom="A pop-up gets in the way and won’t close."><a href="examples.html#ehr-depth-elevation">Stack menus and dialogs above what opened them</a> <span class="row-meta site-note">Required · Feature: overlay</span></li>
+<li id="rule-state-modal-focus" tabindex="-1" data-symptom="A pop-up gets in the way and won’t close."><a href="examples.html#ehr-state-modal-focus">Keep focus in an open dialog and return it on close</a> <span class="row-meta site-note">Required · Feature: overlay</span></li>
+</ul>
+</details>
+<details class="goal"><summary>A menu or tip vanishes before I can reach it.</summary>
+<ul class="site-rows" id="goal-reachable-previews" tabindex="-1" aria-label="A menu or tip vanishes before I can reach it.">
+<li id="rule-state-hover-content" tabindex="-1" data-symptom="A menu or tip vanishes before I can reach it."><a href="examples.html#ehr-state-hover-content">Let people reach and dismiss pop-ups shown on hover</a> <span class="row-meta site-note">Required · Feature: overlay</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The only way to move something is to drag it.</summary>
 <ul class="site-rows" id="goal-drag-free-action" tabindex="-1" aria-label="The only way to move something is to drag it.">
-<li id="rule-state-drag-alternative" tabindex="-1"><a href="examples.html#ehr-state-drag-alternative">Offer a way to do every drag without dragging</a> <span class="row-meta site-note">Required · Feature: drag</span></li>
+<li id="rule-state-drag-alternative" tabindex="-1" data-symptom="The only way to move something is to drag it."><a href="examples.html#ehr-state-drag-alternative">Offer a way to do every drag without dragging</a> <span class="row-meta site-note">Required · Feature: drag</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I have to pinch, swipe or shake it, and I can’t.</summary>
 <ul class="site-rows" id="goal-simple-gestures" tabindex="-1" aria-label="I have to pinch, swipe or shake it, and I can’t.">
-<li id="rule-state-gesture-alternative" tabindex="-1"><a href="examples.html#ehr-state-gesture-alternative">Offer a simple alternative to pinches, swipes and shakes</a> <span class="row-meta site-note">Required · Feature: gestures</span></li>
+<li id="rule-state-gesture-alternative" tabindex="-1" data-symptom="I have to pinch, swipe or shake it, and I can’t."><a href="examples.html#ehr-state-gesture-alternative">Offer a simple alternative to pinches, swipes and shakes</a> <span class="row-meta site-note">Required · Feature: gestures</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I can’t paste my password or code to sign in.</summary>
 <ul class="site-rows" id="goal-accessible-sign-in" tabindex="-1" aria-label="I can’t paste my password or code to sign in.">
-<li id="rule-state-accessible-authentication" tabindex="-1"><a href="examples.html#ehr-state-accessible-authentication">Don’t make sign-in depend on memory or puzzles</a> <span class="row-meta site-note">Required · Feature: authentication</span></li>
+<li id="rule-state-accessible-authentication" tabindex="-1" data-symptom="I can’t paste my password or code to sign in."><a href="examples.html#ehr-state-accessible-authentication">Don’t make sign-in depend on memory or puzzles</a> <span class="row-meta site-note">Required · Feature: authentication</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The animation makes me feel ill or hides what changed.</summary>
 <ul class="site-rows" id="goal-reduced-motion" tabindex="-1" aria-label="The animation makes me feel ill or hides what changed.">
-<li id="rule-time-motion" tabindex="-1"><a href="examples.html#ehr-time-motion">Cut non-essential motion when people ask for less</a> <span class="row-meta site-note">Required · Feature: motion</span></li>
-<li id="rule-time-choreography" tabindex="-1"><a href="examples.html#ehr-time-choreography">Animate only to show what changed</a> <span class="row-meta site-note">Recommended · Feature: motion</span></li>
+<li id="rule-time-motion" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed."><a href="examples.html#ehr-time-motion">Cut non-essential motion when people ask for less</a> <span class="row-meta site-note">Required · Feature: motion</span></li>
+<li id="rule-time-choreography" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed."><a href="examples.html#ehr-time-choreography">Animate only to show what changed</a> <span class="row-meta site-note">Recommended · Feature: motion</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I get lost when I zoom or move around the diagram.</summary>
 <ul class="site-rows" id="goal-graph-overview" tabindex="-1" aria-label="I get lost when I zoom or move around the diagram.">
-<li id="rule-type-zoom-floor" tabindex="-1"><a href="examples.html#ehr-type-zoom-floor">Switch to a summary before labels get too small</a> <span class="row-meta site-note">Required · Feature: graph</span></li>
-<li id="rule-type-zoom-slots" tabindex="-1"><a href="examples.html#ehr-type-zoom-slots">Use a fixed set of text sizes when zooming</a> <span class="row-meta site-note">Recommended · House rule · Feature: graph</span></li>
-<li id="rule-space-aspect-ratio" tabindex="-1"><a href="examples.html#ehr-space-aspect-ratio">Choose the layout that fits the view and stays readable</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
-<li id="rule-space-mental-map" tabindex="-1"><a href="examples.html#ehr-space-mental-map">Keep other items in place when the graph changes</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
-<li id="rule-state-reversible-canvas" tabindex="-1"><a href="examples.html#ehr-state-reversible-canvas">Let people reset the view or zoom to their selection</a> <span class="row-meta site-note">Recommended · House rule · Feature: graph</span></li>
-<li id="rule-depth-z-order" tabindex="-1"><a href="examples.html#ehr-depth-z-order">Layer the canvas in a fixed order, with items above links</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
+<li id="rule-type-zoom-floor" tabindex="-1" data-symptom="I get lost when I zoom or move around the diagram."><a href="examples.html#ehr-type-zoom-floor">Switch to a summary before labels get too small</a> <span class="row-meta site-note">Required · Feature: graph</span></li>
+<li id="rule-type-zoom-slots" tabindex="-1" data-symptom="I get lost when I zoom or move around the diagram."><a href="examples.html#ehr-type-zoom-slots">Use a fixed set of text sizes when zooming</a> <span class="row-meta site-note">Recommended · House rule · Feature: graph</span></li>
+<li id="rule-space-aspect-ratio" tabindex="-1" data-symptom="I get lost when I zoom or move around the diagram."><a href="examples.html#ehr-space-aspect-ratio">Choose the layout that fits the view and stays readable</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
+<li id="rule-space-mental-map" tabindex="-1" data-symptom="I get lost when I zoom or move around the diagram."><a href="examples.html#ehr-space-mental-map">Keep other items in place when the graph changes</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
+<li id="rule-state-reversible-canvas" tabindex="-1" data-symptom="I get lost when I zoom or move around the diagram."><a href="examples.html#ehr-state-reversible-canvas">Let people reset the view or zoom to their selection</a> <span class="row-meta site-note">Recommended · House rule · Feature: graph</span></li>
+<li id="rule-depth-z-order" tabindex="-1" data-symptom="I get lost when I zoom or move around the diagram."><a href="examples.html#ehr-depth-z-order">Layer the canvas in a fixed order, with items above links</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I can’t follow a line from one box to the next.</summary>
 <ul class="site-rows" id="goal-trace-links" tabindex="-1" aria-label="I can’t follow a line from one box to the next.">
-<li id="rule-shape-label-association" tabindex="-1"><a href="examples.html#ehr-shape-label-association">Make clear which object each label belongs to</a> <span class="row-meta site-note">Required · Feature: graph</span></li>
-<li id="rule-shape-edge-direction" tabindex="-1"><a href="examples.html#ehr-shape-edge-direction">Show each separate link and which way it points</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
-<li id="rule-shape-hidden-continuation" tabindex="-1"><a href="examples.html#ehr-shape-hidden-continuation">Show where a link goes when it leaves the view</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
-<li id="rule-shape-dense-graph" tabindex="-1"><a href="examples.html#ehr-shape-dense-graph">Make the chosen route stand out from end to end</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
-<li id="rule-shape-anchor-inset" tabindex="-1"><a href="examples.html#ehr-shape-anchor-inset">Space connection points evenly, clear of the corners</a> <span class="row-meta site-note">Recommended · Derivation · Feature: graph</span></li>
-<li id="rule-shape-edge-crossings" tabindex="-1"><a href="examples.html#ehr-shape-edge-crossings">Reduce crossings on the path people need to follow</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
-<li id="rule-shape-edge-continuity" tabindex="-1"><a href="examples.html#ehr-shape-edge-continuity">Draw links with few bends and clear crossing angles</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
-<li id="rule-state-nonvisual-graph" tabindex="-1"><a href="examples.html#ehr-state-nonvisual-graph">Offer the graph as text people can navigate</a> <span class="row-meta site-note">Required · Feature: graph</span></li>
+<li id="rule-shape-label-association" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-shape-label-association">Make clear which object each label belongs to</a> <span class="row-meta site-note">Required · Feature: graph</span></li>
+<li id="rule-shape-edge-direction" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-shape-edge-direction">Show each separate link and which way it points</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
+<li id="rule-shape-hidden-continuation" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-shape-hidden-continuation">Show where a link goes when it leaves the view</a> <span class="row-meta site-note">Required · House rule · Feature: graph</span></li>
+<li id="rule-shape-dense-graph" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-shape-dense-graph">Make the chosen route stand out from end to end</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
+<li id="rule-shape-anchor-inset" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-shape-anchor-inset">Space connection points evenly, clear of the corners</a> <span class="row-meta site-note">Recommended · Derivation · Feature: graph</span></li>
+<li id="rule-shape-edge-crossings" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-shape-edge-crossings">Reduce crossings on the path people need to follow</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
+<li id="rule-shape-edge-continuity" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-shape-edge-continuity">Draw links with few bends and clear crossing angles</a> <span class="row-meta site-note">Recommended · Feature: graph</span></li>
+<li id="rule-state-nonvisual-graph" tabindex="-1" data-symptom="I can’t follow a line from one box to the next."><a href="examples.html#ehr-state-nonvisual-graph">Offer the graph as text people can navigate</a> <span class="row-meta site-note">Required · Feature: graph</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The lines of text are so long that I lose the next one.</summary>
 <ul class="site-rows" id="goal-reading-column" tabindex="-1" aria-label="The lines of text are so long that I lose the next one.">
-<li id="rule-type-measure" tabindex="-1"><a href="examples.html#ehr-type-measure">Keep lines of prose to a moderate length</a> <span class="row-meta site-note">Recommended · Feature: reading</span></li>
+<li id="rule-type-measure" tabindex="-1" data-symptom="The lines of text are so long that I lose the next one."><a href="examples.html#ehr-type-measure">Keep lines of prose to a moderate length</a> <span class="row-meta site-note">Recommended · Feature: reading</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It opened in a language I can’t read.</summary>
 <ul class="site-rows" id="goal-own-language" tabindex="-1" aria-label="It opened in a language I can’t read.">
-<li id="rule-state-language-switch" tabindex="-1"><a href="examples.html#ehr-state-language-switch">Let people switch language, named in that language</a> <span class="row-meta site-note">Required · Feature: languages</span></li>
+<li id="rule-state-language-switch" tabindex="-1" data-symptom="It opened in a language I can’t read."><a href="examples.html#ehr-state-language-switch">Let people switch language, named in that language</a> <span class="row-meta site-note">Required · Feature: languages</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The text disappears when something else scrolls behind it.</summary>
 <ul class="site-rows" id="goal-glass-legibility" tabindex="-1" aria-label="The text disappears when something else scrolls behind it.">
-<li id="rule-color-glass-backdrops" tabindex="-1"><a href="examples.html#ehr-color-glass-backdrops">Check text on glass over black and over white</a> <span class="row-meta site-note">Required · Look: glass</span></li>
-<li id="rule-depth-glass-solid" tabindex="-1"><a href="examples.html#depth-glass-solid">Make glass solid for people who ask for it</a> <span class="row-meta site-note">Recommended · Look: glass</span></li>
+<li id="rule-color-glass-backdrops" tabindex="-1" data-symptom="The text disappears when something else scrolls behind it."><a href="examples.html#ehr-color-glass-backdrops">Check text on glass over black and over white</a> <span class="row-meta site-note">Required · Look: glass</span></li>
+<li id="rule-depth-glass-solid" tabindex="-1" data-symptom="The text disappears when something else scrolls behind it."><a href="examples.html#depth-glass-solid">Make glass solid for people who ask for it</a> <span class="row-meta site-note">Recommended · Look: glass</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I can’t see where the box or switch is.</summary>
 <ul class="site-rows" id="goal-soft-controls" tabindex="-1" aria-label="I can’t see where the box or switch is.">
-<li id="rule-shape-soft-edges" tabindex="-1"><a href="examples.html#studio-shape-soft-edges">Don’t let a soft shadow be a control’s only edge</a> <span class="row-meta site-note">Required · Look: soft</span></li>
+<li id="rule-shape-soft-edges" tabindex="-1" data-symptom="I can’t see where the box or switch is."><a href="examples.html#studio-shape-soft-edges">Don’t let a soft shadow be a control’s only edge</a> <span class="row-meta site-note">Required · Look: soft</span></li>
 </ul>
 </details>
 <details class="goal"><summary>With one colour, I can’t tell which line or button is which.</summary>
 <ul class="site-rows" id="goal-one-hue-cues" tabindex="-1" aria-label="With one colour, I can’t tell which line or button is which.">
-<li id="rule-color-tone-series" tabindex="-1"><a href="examples.html#ehr-color-tone-series">Label or pattern chart series when hues run out</a> <span class="row-meta site-note">Required · Look: monochrome</span></li>
-<li id="rule-state-quiet-disabled" tabindex="-1"><a href="examples.html#ehr-state-quiet-disabled">Don’t give quiet controls the disabled look</a> <span class="row-meta site-note">Recommended · Look: monochrome</span></li>
+<li id="rule-color-tone-series" tabindex="-1" data-symptom="With one colour, I can’t tell which line or button is which."><a href="examples.html#ehr-color-tone-series">Label or pattern chart series when hues run out</a> <span class="row-meta site-note">Required · Look: monochrome</span></li>
+<li id="rule-state-quiet-disabled" tabindex="-1" data-symptom="With one colour, I can’t tell which line or button is which."><a href="examples.html#ehr-state-quiet-disabled">Don’t give quiet controls the disabled look</a> <span class="row-meta site-note">Recommended · Look: monochrome</span></li>
 </ul>
 </details>
 <details class="goal"><summary>In dark mode, I can’t see where the menu ends.</summary>
 <ul class="site-rows" id="goal-dark-overlays" tabindex="-1" aria-label="In dark mode, I can’t see where the menu ends.">
-<li id="rule-depth-dark-edges" tabindex="-1"><a href="examples.html#ehr-depth-dark-edges">Give dark-theme menus an edge that isn’t a shadow</a> <span class="row-meta site-note">Required · Look: dark</span></li>
+<li id="rule-depth-dark-edges" tabindex="-1" data-symptom="In dark mode, I can’t see where the menu ends."><a href="examples.html#ehr-depth-dark-edges">Give dark-theme menus an edge that isn’t a shadow</a> <span class="row-meta site-note">Required · Look: dark</span></li>
 </ul>
 </details>
 <details class="goal"><summary>A bright flash hits my eyes in dark mode.</summary>
 <ul class="site-rows" id="goal-dark-glare" tabindex="-1" aria-label="A bright flash hits my eyes in dark mode.">
-<li id="rule-color-dark-paint" tabindex="-1"><a href="examples.html#ehr-color-dark-paint">Keep a dark theme dark from first paint to last</a> <span class="row-meta site-note">Recommended · Look: dark</span></li>
+<li id="rule-color-dark-paint" tabindex="-1" data-symptom="A bright flash hits my eyes in dark mode."><a href="examples.html#ehr-color-dark-paint">Keep a dark theme dark from first paint to last</a> <span class="row-meta site-note">Recommended · Look: dark</span></li>
 </ul>
 </details>
 </div>
@@ -336,75 +355,75 @@
 <div class="goals">
 <details class="goal"><summary>I can’t find the right page or get back to where I was.</summary>
 <ul class="site-rows" id="goal-wayfinding" tabindex="-1" aria-label="I can’t find the right page or get back to where I was.">
-<li id="rule-state-task-model" tabindex="-1"><a href="examples.html#ehr-state-task-model">Watch how people work, then organise around their tasks</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-navigation-shape" tabindex="-1"><a href="examples.html#ehr-state-navigation-shape">Test menu labels and depth by having people find things</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-orientation" tabindex="-1"><a href="examples.html#ehr-state-orientation">Show where people are and how to go back</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-persistence" tabindex="-1"><a href="examples.html#ehr-state-persistence">Keep filters, scroll and layout when people come back</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-scroll-containment" tabindex="-1"><a href="examples.html#ehr-state-scroll-containment">Scroll or zoom only the area people are using</a> <span class="row-meta site-note">Required · House rule</span></li>
-<li id="rule-space-responsive-priority" tabindex="-1"><a href="examples.html#ehr-space-responsive-priority">Collapse secondary content first, and keep it reachable</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-space-balance" tabindex="-1"><a href="examples.html#ehr-space-balance">Move unused space to where content is crowded</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-task-model" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was."><a href="examples.html#ehr-state-task-model">Watch how people work, then organise around their tasks</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-navigation-shape" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was."><a href="examples.html#ehr-state-navigation-shape">Test menu labels and depth by having people find things</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-orientation" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was."><a href="examples.html#ehr-state-orientation">Show where people are and how to go back</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-persistence" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was."><a href="examples.html#ehr-state-persistence">Keep filters, scroll and layout when people come back</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-scroll-containment" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was."><a href="examples.html#ehr-state-scroll-containment">Scroll or zoom only the area people are using</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-space-responsive-priority" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was."><a href="examples.html#ehr-space-responsive-priority">Collapse secondary content first, and keep it reachable</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-space-balance" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was."><a href="examples.html#ehr-space-balance">Move unused space to where content is crowded</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The panels move around when I switch items.</summary>
 <ul class="site-rows" id="goal-desktop-zones" tabindex="-1" aria-label="The panels move around when I switch items.">
-<li id="rule-space-zones" tabindex="-1"><a href="examples.html#ehr-space-zones">Keep the main areas of the screen in the same place</a> <span class="row-meta site-note">Recommended · Platform: desktop</span></li>
+<li id="rule-space-zones" tabindex="-1" data-symptom="The panels move around when I switch items."><a href="examples.html#ehr-space-zones">Keep the main areas of the screen in the same place</a> <span class="row-meta site-note">Recommended · Platform: desktop</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I can’t tell what a button does or what it will change.</summary>
 <ul class="site-rows" id="goal-discover-actions" tabindex="-1" aria-label="I can’t tell what a button does or what it will change.">
-<li id="rule-state-primary-actions" tabindex="-1"><a href="examples.html#ehr-state-primary-actions">Put the most needed actions up front, grouped by task</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-recognition" tabindex="-1"><a href="examples.html#ehr-state-recognition">Show what’s possible instead of making people remember</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-shape-signifiers" tabindex="-1"><a href="examples.html#ehr-shape-signifiers">Show what can be tapped or dragged without hovering</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-action-labels" tabindex="-1"><a href="examples.html#ehr-state-action-labels">Name buttons for what they do, not OK or Yes</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-stable-nouns" tabindex="-1"><a href="examples.html#ehr-state-stable-nouns">Keep names consistent, and tell same-named items apart</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-consistency" tabindex="-1"><a href="examples.html#ehr-state-consistency">Make the same action give the same result everywhere</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-absorb-complexity" tabindex="-1"><a href="examples.html#ehr-state-absorb-complexity">Prefill safe choices, never paid extras or sharing</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-space-control-order" tabindex="-1"><a href="examples.html#ehr-space-control-order">Put controls in the same order as what they change</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-primary-actions" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-state-primary-actions">Put the most needed actions up front, grouped by task</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-recognition" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-state-recognition">Show what’s possible instead of making people remember</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-shape-signifiers" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-shape-signifiers">Show what can be tapped or dragged without hovering</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-action-labels" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-state-action-labels">Name buttons for what they do, not OK or Yes</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-stable-nouns" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-state-stable-nouns">Keep names consistent, and tell same-named items apart</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-state-consistency" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-state-consistency">Make the same action give the same result everywhere</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-absorb-complexity" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-state-absorb-complexity">Prefill safe choices, never paid extras or sharing</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-space-control-order" tabindex="-1" data-symptom="I can’t tell what a button does or what it will change."><a href="examples.html#ehr-space-control-order">Put controls in the same order as what they change</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I press a button and nothing seems to happen.</summary>
 <ul class="site-rows" id="goal-prompt-feedback" tabindex="-1" aria-label="I press a button and nothing seems to happen.">
-<li id="rule-time-direct-manipulation" tabindex="-1"><a href="examples.html#ehr-time-direct-manipulation">Keep dragging, panning and zooming responsive</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-time-command-speed" tabindex="-1"><a href="examples.html#ehr-time-command-speed">Finish routine commands quickly</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-time-response-tiers" tabindex="-1"><a href="examples.html#ehr-time-response-tiers">Show more progress detail as a wait gets longer</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-time-indicator-delay" tabindex="-1"><a href="examples.html#ehr-time-indicator-delay">Skip the loading indicator when work finishes fast</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-time-direct-manipulation" tabindex="-1" data-symptom="I press a button and nothing seems to happen."><a href="examples.html#ehr-time-direct-manipulation">Keep dragging, panning and zooming responsive</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-time-command-speed" tabindex="-1" data-symptom="I press a button and nothing seems to happen."><a href="examples.html#ehr-time-command-speed">Finish routine commands quickly</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-time-response-tiers" tabindex="-1" data-symptom="I press a button and nothing seems to happen."><a href="examples.html#ehr-time-response-tiers">Show more progress detail as a wait gets longer</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-time-indicator-delay" tabindex="-1" data-symptom="I press a button and nothing seems to happen."><a href="examples.html#ehr-time-indicator-delay">Skip the loading indicator when work finishes fast</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I searched, but can’t tell what was found or where it is.</summary>
 <ul class="site-rows" id="goal-find-matches" tabindex="-1" aria-label="I searched, but can’t tell what was found or where it is.">
-<li id="rule-state-search-semantics" tabindex="-1"><a href="examples.html#ehr-state-search-semantics">Explain what was searched and make every match reachable</a> <span class="row-meta site-note">Required · House rule · Feature: search</span></li>
+<li id="rule-state-search-semantics" tabindex="-1" data-symptom="I searched, but can’t tell what was found or where it is."><a href="examples.html#ehr-state-search-semantics">Explain what was searched and make every match reachable</a> <span class="row-meta site-note">Required · House rule · Feature: search</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Results disappear and I can’t see which filters are on.</summary>
 <ul class="site-rows" id="goal-refine-results" tabindex="-1" aria-label="Results disappear and I can’t see which filters are on.">
-<li id="rule-state-active-filters" tabindex="-1"><a href="examples.html#ehr-state-active-filters">Keep active filters visible and removable one by one</a> <span class="row-meta site-note">Required · House rule · Feature: filters</span></li>
-<li id="rule-state-staged-disclosure" tabindex="-1"><a href="examples.html#ehr-state-staged-disclosure">Start with an overview and let people open details</a> <span class="row-meta site-note">Recommended · Feature: filters</span></li>
+<li id="rule-state-active-filters" tabindex="-1" data-symptom="Results disappear and I can’t see which filters are on."><a href="examples.html#ehr-state-active-filters">Keep active filters visible and removable one by one</a> <span class="row-meta site-note">Required · House rule · Feature: filters</span></li>
+<li id="rule-state-staged-disclosure" tabindex="-1" data-symptom="Results disappear and I can’t see which filters are on."><a href="examples.html#ehr-state-staged-disclosure">Start with an overview and let people open details</a> <span class="row-meta site-note">Recommended · Feature: filters</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I’m stuck and there’s no help where I need it.</summary>
 <ul class="site-rows" id="goal-nearby-help" tabindex="-1" aria-label="I’m stuck and there’s no help where I need it.">
-<li id="rule-state-contextual-help" tabindex="-1"><a href="examples.html#ehr-state-contextual-help">Offer short, optional help beside the action</a> <span class="row-meta site-note">Recommended · Feature: help</span></li>
-<li id="rule-state-consistent-help" tabindex="-1"><a href="examples.html#ehr-state-consistent-help">Keep help in a consistent order across pages</a> <span class="row-meta site-note">Required · Feature: help</span></li>
+<li id="rule-state-contextual-help" tabindex="-1" data-symptom="I’m stuck and there’s no help where I need it."><a href="examples.html#ehr-state-contextual-help">Offer short, optional help beside the action</a> <span class="row-meta site-note">Recommended · Feature: help</span></li>
+<li id="rule-state-consistent-help" tabindex="-1" data-symptom="I’m stuck and there’s no help where I need it."><a href="examples.html#ehr-state-consistent-help">Keep help in a consistent order across pages</a> <span class="row-meta site-note">Required · Feature: help</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I have to scroll back and forth to compare them.</summary>
 <ul class="site-rows" id="goal-compare-together" tabindex="-1" aria-label="I have to scroll back and forth to compare them.">
-<li id="rule-space-compare-in-view" tabindex="-1"><a href="examples.html#ehr-space-compare-in-view">Keep what people must compare in one view</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-space-compare-in-view" tabindex="-1" data-symptom="I have to scroll back and forth to compare them."><a href="examples.html#ehr-space-compare-in-view">Keep what people must compare in one view</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I didn’t realise there was more below.</summary>
 <ul class="site-rows" id="goal-whole-picture" tabindex="-1" aria-label="I didn’t realise there was more below.">
-<li id="rule-state-more-content" tabindex="-1"><a href="examples.html#ehr-state-more-content">Show when content continues out of sight</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-more-content" tabindex="-1" data-symptom="I didn’t realise there was more below."><a href="examples.html#ehr-state-more-content">Show when content continues out of sight</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>My ticket’s code won’t scan in dark mode.</summary>
 <ul class="site-rows" id="goal-dark-barcodes" tabindex="-1" aria-label="My ticket’s code won’t scan in dark mode.">
-<li id="rule-color-barcode-polarity" tabindex="-1"><a href="examples.html#ehr-color-barcode-polarity">Keep barcodes dark on light</a> <span class="row-meta site-note">Required · Look: dark</span></li>
+<li id="rule-color-barcode-polarity" tabindex="-1" data-symptom="My ticket’s code won’t scan in dark mode."><a href="examples.html#ehr-color-barcode-polarity">Keep barcodes dark on light</a> <span class="row-meta site-note">Required · Look: dark</span></li>
 </ul>
 </details>
 <details class="goal"><summary>I scroll all day on a screen that’s meant to be dense.</summary>
 <ul class="site-rows" id="goal-dense-claim" tabindex="-1" aria-label="I scroll all day on a screen that’s meant to be dense.">
-<li id="rule-space-dense-claim" tabindex="-1"><a href="examples.html#space-dense-claim">Show many things at once in a dense design</a> <span class="row-meta site-note">Recommended · Look: dense</span></li>
+<li id="rule-space-dense-claim" tabindex="-1" data-symptom="I scroll all day on a screen that’s meant to be dense."><a href="examples.html#space-dense-claim">Show many things at once in a dense design</a> <span class="row-meta site-note">Recommended · Look: dense</span></li>
 </ul>
 </details>
 </div>
@@ -414,34 +433,39 @@
 <div class="goals">
 <details class="goal"><summary>I don’t know where to look first.</summary>
 <ul class="site-rows" id="goal-visual-hierarchy" tabindex="-1" aria-label="I don’t know where to look first.">
-<li id="rule-time-first-glance" tabindex="-1"><a href="examples.html#ehr-time-first-glance">Check people can tell the purpose and where to start</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-scale-step" tabindex="-1"><a href="examples.html#ehr-type-scale-step">Leave a clear step between text sizes</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-weight-before-size" tabindex="-1"><a href="examples.html#ehr-type-weight-before-size">Try weight or brightness before making text bigger</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-case" tabindex="-1"><a href="examples.html#ehr-type-case">Save all caps for short labels</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-tracking" tabindex="-1"><a href="examples.html#ehr-type-tracking">Set letter spacing to suit the size and use of text</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-time-first-glance" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-time-first-glance">Check people can tell the purpose and where to start</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-scale-step" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-scale-step">Leave a clear step between text sizes</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-weight-before-size" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-weight-before-size">Try weight or brightness before making text bigger</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-case" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-case">Save all caps for short labels</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-tracking" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-tracking">Set letter spacing to suit the size and use of text</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Codes look bigger or smaller than the words beside them.</summary>
 <ul class="site-rows" id="goal-utility-type" tabindex="-1" aria-label="Codes look bigger or smaller than the words beside them.">
-<li id="rule-type-families" tabindex="-1"><a href="examples.html#ehr-type-families">Pair an interface font with a fixed-width font</a> <span class="row-meta site-note">Required · House rule · Style: utility</span></li>
-<li id="rule-type-mono-scale" tabindex="-1"><a href="examples.html#ehr-type-mono-scale">Match code text to the size of the words around it</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
+<li id="rule-type-families" tabindex="-1" data-symptom="Codes look bigger or smaller than the words beside them."><a href="examples.html#ehr-type-families">Pair an interface font with a fixed-width font</a> <span class="row-meta site-note">Required · House rule · Style: utility</span></li>
+<li id="rule-type-mono-scale" tabindex="-1" data-symptom="Codes look bigger or smaller than the words beside them."><a href="examples.html#ehr-type-mono-scale">Match code text to the size of the words around it</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Every card looks the same, so I miss the next step.</summary>
 <ul class="site-rows" id="goal-utility-hierarchy" tabindex="-1" aria-label="Every card looks the same, so I miss the next step.">
-<li id="rule-type-role-count" tabindex="-1"><a href="examples.html#ehr-type-role-count">Keep to a small set of text styles, each with a purpose</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
-<li id="rule-type-card-tiers" tabindex="-1"><a href="examples.html#ehr-type-card-tiers">Limit how many text levels a dense card has</a> <span class="row-meta site-note">Recommended · House rule · Style: utility</span></li>
-<li id="rule-color-accent-budget" tabindex="-1"><a href="examples.html#ehr-color-accent-budget">Limit strong accent colours in each area</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
+<li id="rule-type-role-count" tabindex="-1" data-symptom="Every card looks the same, so I miss the next step."><a href="examples.html#ehr-type-role-count">Keep to a small set of text styles, each with a purpose</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
+<li id="rule-type-card-tiers" tabindex="-1" data-symptom="Every card looks the same, so I miss the next step."><a href="examples.html#ehr-type-card-tiers">Limit how many text levels a dense card has</a> <span class="row-meta site-note">Recommended · House rule · Style: utility</span></li>
+<li id="rule-color-accent-budget" tabindex="-1" data-symptom="Every card looks the same, so I miss the next step."><a href="examples.html#ehr-color-accent-budget">Limit strong accent colours in each area</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It’s full of abbreviations I don’t know.</summary>
 <ul class="site-rows" id="goal-plain-words" tabindex="-1" aria-label="It’s full of abbreviations I don’t know.">
-<li id="rule-type-abbreviations" tabindex="-1"><a href="examples.html#ehr-type-abbreviations">Explain abbreviations and jargon on the page</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-abbreviations" tabindex="-1" data-symptom="It’s full of abbreviations I don’t know."><a href="examples.html#ehr-type-abbreviations">Explain abbreviations and jargon on the page</a> <span class="row-meta site-note">Recommended</span></li>
+</ul>
+</details>
+<details class="goal"><summary>I don’t know what this icon means.</summary>
+<ul class="site-rows" id="goal-clear-icons" tabindex="-1" aria-label="I don’t know what this icon means.">
+<li id="rule-shape-icons" tabindex="-1" data-symptom="I don’t know what this icon means."><a href="examples.html#ehr-shape-icons">Keep text labels on icons people may not recognise</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It looks clean, but something I need isn’t here.</summary>
 <ul class="site-rows" id="goal-minimal-claim" tabindex="-1" aria-label="It looks clean, but something I need isn’t here.">
-<li id="rule-space-minimal-account" tabindex="-1"><a href="examples.html#ehr-space-minimal-account">Account for every need and every element</a> <span class="row-meta site-note">Recommended · Look: minimal</span></li>
+<li id="rule-space-minimal-account" tabindex="-1" data-symptom="It looks clean, but something I need isn’t here."><a href="examples.html#ehr-space-minimal-account">Account for every need and every element</a> <span class="row-meta site-note">Recommended · Look: minimal</span></li>
 </ul>
 </details>
 </div>
@@ -451,28 +475,28 @@
 <div class="goals">
 <details class="goal"><summary>Things don’t line up, and I can’t see what goes together.</summary>
 <ul class="site-rows" id="goal-spacing-and-alignment" tabindex="-1" aria-label="Things don’t line up, and I can’t see what goes together.">
-<li id="rule-space-grid" tabindex="-1"><a href="examples.html#ehr-space-grid">Line up fixed sizes and spacing to a shared grid</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-space-scale" tabindex="-1"><a href="examples.html#ehr-space-scale">Pick gaps and padding from a set scale</a> <span class="row-meta site-note">Recommended · House rule</span></li>
-<li id="rule-space-card-height" tabindex="-1"><a href="examples.html#ehr-space-card-height">Let card height follow its rows and grow with content</a> <span class="row-meta site-note">Recommended · House rule</span></li>
-<li id="rule-space-proximity-ratio" tabindex="-1"><a href="examples.html#ehr-space-proximity-ratio">Leave more space between groups than inside them</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-space-common-region" tabindex="-1"><a href="examples.html#ehr-space-common-region">Group with space first, then add a heading or box</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-space-alignment-axes" tabindex="-1"><a href="examples.html#ehr-space-alignment-axes">Line up matching fields across rows and columns</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-flush-left" tabindex="-1"><a href="examples.html#ehr-type-flush-left">Align prose to the reading start and numbers by digit</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-tabular-numerals" tabindex="-1"><a href="examples.html#ehr-type-tabular-numerals">Use equal-width digits in columns and live numbers</a> <span class="row-meta site-note">Required · Derivation</span></li>
+<li id="rule-space-grid" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-grid">Line up fixed sizes and spacing to a shared grid</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-space-scale" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-scale">Pick gaps and padding from a set scale</a> <span class="row-meta site-note">Recommended · House rule</span></li>
+<li id="rule-space-card-height" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-card-height">Let card height follow its rows and grow with content</a> <span class="row-meta site-note">Recommended · House rule</span></li>
+<li id="rule-space-proximity-ratio" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-proximity-ratio">Leave more space between groups than inside them</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-space-common-region" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-common-region">Group with space first, then add a heading or box</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-space-alignment-axes" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-alignment-axes">Line up matching fields across rows and columns</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-flush-left" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-type-flush-left">Align prose to the reading start and numbers by digit</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-tabular-numerals" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-type-tabular-numerals">Use equal-width digits in columns and live numbers</a> <span class="row-meta site-note">Required · Derivation</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The same status looks different in dark mode.</summary>
 <ul class="site-rows" id="goal-stable-themes" tabindex="-1" aria-label="The same status looks different in dark mode.">
-<li id="rule-color-tokens" tabindex="-1"><a href="examples.html#ehr-color-tokens">Name colours by their job, not their raw value</a> <span class="row-meta site-note">Required · House rule</span></li>
-<li id="rule-color-palette" tabindex="-1"><a href="examples.html#ehr-color-palette">Reuse one palette and keep status colours for status</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-color-light-theme" tabindex="-1"><a href="examples.html#ehr-color-light-theme">Give every colour role a match in light and dark themes</a> <span class="row-meta site-note">Recommended · House rule</span></li>
-<li id="rule-color-polarity" tabindex="-1"><a href="examples.html#ehr-color-polarity">Offer a light theme and limit text brightness in dark mode</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-state-component-states" tabindex="-1"><a href="examples.html#ehr-state-component-states">Give each control state its own clear look</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-color-tokens" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-tokens">Name colours by their job, not their raw value</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-color-palette" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-palette">Reuse one palette and keep status colours for status</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-color-light-theme" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-light-theme">Give every colour role a match in light and dark themes</a> <span class="row-meta site-note">Recommended · House rule</span></li>
+<li id="rule-color-polarity" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-polarity">Offer a light theme and limit text brightness in dark mode</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-state-component-states" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-state-component-states">Give each control state its own clear look</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It’s meant to follow a grid, but the blocks drift off it.</summary>
 <ul class="site-rows" id="goal-grid-claim" tabindex="-1" aria-label="It’s meant to follow a grid, but the blocks drift off it.">
-<li id="rule-space-column-claim" tabindex="-1"><a href="examples.html#space-column-claim">Put block edges on the declared columns</a> <span class="row-meta site-note">Recommended · Look: grid</span></li>
+<li id="rule-space-column-claim" tabindex="-1" data-symptom="It’s meant to follow a grid, but the blocks drift off it."><a href="examples.html#space-column-claim">Put block edges on the declared columns</a> <span class="row-meta site-note">Recommended · Look: grid</span></li>
 </ul>
 </details>
 </div>
@@ -482,22 +506,21 @@
 <div class="goals">
 <details class="goal"><summary>The icons and shapes don’t look like one set.</summary>
 <ul class="site-rows" id="goal-visual-finish" tabindex="-1" aria-label="The icons and shapes don’t look like one set.">
-<li id="rule-shape-identity-cue" tabindex="-1"><a href="examples.html#ehr-shape-identity-cue">Give each card type one consistent visual marker</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-shape-icons" tabindex="-1"><a href="examples.html#ehr-shape-icons">Keep text labels on icons people may not recognise</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-shape-radius-stroke" tabindex="-1"><a href="examples.html#ehr-shape-radius-stroke">Take corner and border sizes from a shared set</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-shape-single-divider" tabindex="-1"><a href="examples.html#ehr-shape-single-divider">Use a single line where two areas meet</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-optical-centre" tabindex="-1"><a href="examples.html#ehr-type-optical-centre">Centre labels by their visible shape, not their box</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-glyph-conventions" tabindex="-1"><a href="examples.html#ehr-type-glyph-conventions">Use real ellipses, arrows and separator dots in text</a> <span class="row-meta site-note">Recommended · House rule</span></li>
+<li id="rule-shape-identity-cue" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-shape-identity-cue">Give each card type one consistent visual marker</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-shape-radius-stroke" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-shape-radius-stroke">Take corner and border sizes from a shared set</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-shape-single-divider" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-shape-single-divider">Use a single line where two areas meet</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-optical-centre" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-type-optical-centre">Centre labels by their visible shape, not their box</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-glyph-conventions" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-type-glyph-conventions">Use real ellipses, arrows and separator dots in text</a> <span class="row-meta site-note">Recommended · House rule</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It’s called monochrome, but I can see a second colour.</summary>
 <ul class="site-rows" id="goal-one-hue-claim" tabindex="-1" aria-label="It’s called monochrome, but I can see a second colour.">
-<li id="rule-color-one-hue" tabindex="-1"><a href="examples.html#color-one-hue">Keep a one-colour design to one hue</a> <span class="row-meta site-note">Recommended · Look: monochrome</span></li>
+<li id="rule-color-one-hue" tabindex="-1" data-symptom="It’s called monochrome, but I can see a second colour."><a href="examples.html#color-one-hue">Keep a one-colour design to one hue</a> <span class="row-meta site-note">Recommended · Look: monochrome</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It’s called flat, but the buttons and cards look raised.</summary>
 <ul class="site-rows" id="goal-flat-claim" tabindex="-1" aria-label="It’s called flat, but the buttons and cards look raised.">
-<li id="rule-depth-flat-claim" tabindex="-1"><a href="examples.html#depth-flat-claim">Keep a flat design free of drawn depth</a> <span class="row-meta site-note">Recommended · Look: flat</span></li>
+<li id="rule-depth-flat-claim" tabindex="-1" data-symptom="It’s called flat, but the buttons and cards look raised."><a href="examples.html#depth-flat-claim">Keep a flat design free of drawn depth</a> <span class="row-meta site-note">Recommended · Look: flat</span></li>
 </ul>
 </details>
 </div>
@@ -622,7 +645,7 @@
 <li><a href="examples.html#ehr-space-responsive-priority">Collapse secondary content first, and keep it reachable</a> <span class="row-meta site-note">Recommended</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>Empty space doesn’t prove it. In our sample, content filled 94% of a typical page called minimal and 53% of an ordinary one.</dd>
+<dd>Empty space doesn’t prove it. A page called minimal can fill more of the screen than an ordinary one.</dd>
 </dl>
 </div>
 </details>
@@ -694,12 +717,33 @@
 </section>
 <footer><a href="../audit.html">Audit a design</a></footer>
 </main>
+<script src="../examples/demos.js" defer></script>
 <script>
-const opened = document.getElementById(location.hash.slice(1))?.closest('details');
-if (opened) opened.open = true;
-addEventListener('click', ({ target }) => {
-  const row = target.closest('a') && target.closest('.goal li, .look > div');
-  if (row) history.replaceState(null, '', '#' + row.id);
+// A reload, or Back without the browser's page cache, starts afresh. This entry in the history remembers
+// what was open and what was pressed last. The browser restores the scroll position.
+const lists = [...document.querySelectorAll('details')];
+const stops = [...document.querySelectorAll('a, summary')];
+function keep(at = history.state?.at) {
+  history.replaceState({ open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
+}
+function resume() {
+  if (!history.state) return;
+  const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
+  place?.focus({ preventScroll: true });
+}
+if (history.state) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
+resume();
+addEventListener('popstate', resume);
+addEventListener('hashchange', () => keep());
+document.addEventListener('toggle', () => keep(), true);
+document.addEventListener('click', event => {
+  const stop = event.target.closest('a, summary');
+  if (stop) return keep(stops.indexOf(stop));
+  // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
+  // The link beside it does the same for a keyboard or a screen reader.
+  const drawing = event.target.closest('.case :is(.sample, .field-map)');
+  if (drawing && getSelection().isCollapsed)
+    drawing.closest('.case').querySelector('.site-action').dispatchEvent(new MouseEvent('click', event));
 });
 </script>
 </body>

@@ -1,4 +1,4 @@
-title: "Keep two seats together through a disconnect"
+title: "Keep two seats together"
 lead: "Book seats 8A and 8B in Car 4 from Tokyo to Kyoto. The connection drops before the request leaves the device."
 steps:
   - title: "Recover the draft"

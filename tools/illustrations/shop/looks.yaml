@@ -2,7 +2,7 @@
   title: "Keep the plug-in in the shop’s copper"
   lead: "The shop says its design uses one colour, copper. A pay-later plug-in and a chat button arrive with colours of their own."
   do: |-
-    <div class="sample ui" style="--ink:#3b1a0c;--muted:#6f5142">
+    <div class="sample ui" style="--ink:#3b1a0c;--muted:#6f5142;--blue:#99401c">
       <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b class="ui-title">Dune mug</b><span>$24</span></div></div>
       <span class="ui-action" style="width:100%">Add to bag</span>
       <div class="ui-row ui-box" style="background:#ffe6d5;border-color:#99401c;color:#7a3416"><b>PayLater</b><span>4 × $6</span></div>
@@ -10,7 +10,7 @@
     </div>
   why: "Both extras use the shop’s own copper, so Add to bag stays the strongest thing on the page."
   avoid: |-
-    <div class="sample ui" style="--ink:#3b1a0c;--muted:#6f5142">
+    <div class="sample ui" style="--ink:#3b1a0c;--muted:#6f5142;--blue:#99401c">
       <div class="ui-line"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><div class="ui-stack"><b class="ui-title">Dune mug</b><span>$24</span></div></div>
       <span class="ui-action" style="width:100%">Add to bag</span>
       <div class="ui-row ui-box" style="background:#5b2be0;border-color:#5b2be0;color:#fff"><b>PayLater</b><span>4 × $6</span></div>

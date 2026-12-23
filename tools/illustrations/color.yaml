@@ -26,7 +26,7 @@
   title: "Give riders a light option"
   lead: "A passenger previews the next-stop display before an evening trip."
   do: |-
-    <div class="sample ui" style="background:#111827;color:#fff">
+    <div class="sample ui" style="background:#111827;color:#e6e6e6">
       <div class="ui-row"><b>Theme</b><div class="ui-line"><span class="ui-toggle" style="background:transparent;color:inherit;border-color:#9caac2">Light</span><span class="ui-toggle is-on" style="background:#345082;color:inherit;border-color:#c9dfff">Dark ✓</span></div></div>
       <div class="ui-stack" style="color:#e6e6e6;text-align:center">
         <span>Next stop</span><b style="font-size:1.625rem;line-height:1.2">Kyoto · <span lang="ja">京都</span></b>
@@ -37,12 +37,12 @@
       </div>
       <div class="ui-row"><span>Ink luminance</span><b class="ui-mono">0.79</b></div>
     </div>
-  why: "Light is available, and the station name on dark falls within the guide’s 0.7–0.9 relative luminance target."
+  why: "Light is available, and all the text on dark falls within the guide’s 0.7–0.9 relative luminance target."
   avoid: |-
-    <div class="sample ui" style="background:#111827;color:#fff">
-      <div class="ui-row"><b>Theme</b><span style="background:#345082;border:1px solid #c9dfff;border-radius:6px;padding:4px 8px">Dark ✓</span></div>
+    <div class="sample ui" style="background:#111827;color:#e6e6e6">
+      <div class="ui-row"><b>Theme</b><span class="ui-toggle is-on" style="background:#345082;color:inherit;border-color:#c9dfff">Dark ✓</span></div>
       <div class="ui-stack" style="color:#999;text-align:center">
-        <span>Next stop</span><b style="font-size:1.625rem;line-height:1.2">Kyoto · 京都</b>
+        <span>Next stop</span><b style="font-size:1.625rem;line-height:1.2">Kyoto · <span lang="ja">京都</span></b>
         <svg class="ui-plot" viewBox="0 0 240 28" aria-hidden="true">
           <path d="M0 14h240" stroke="#50617e" stroke-width="4"/><path d="M0 14h120" stroke="#8dbbff" stroke-width="4"/>
           <circle cx="26" cy="14" r="4" fill="#8dbbff"/><circle cx="214" cy="14" r="4" fill="#96a6bf"/><circle cx="120" cy="14" r="9" fill="#111827" stroke="#8dbbff" stroke-width="4"/><path d="m71 7 8 7-8 7" stroke="#8dbbff" fill="none" stroke-width="3"/>
@@ -127,7 +127,7 @@
         <span class="ui-tag" style="background:#762ac4;color:white">Rapid</span><span class="ui-tag" style="background:#007068;color:white">Adult</span><span class="ui-tag" style="background:#b41471;color:white">One way</span>
       </div>
       <div class="ui-row" style="border-top:1px dashed #abb7cc;padding-top:12px">
-        <b class="ui-line" style="color:#a2370e;gap:5px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M12 6v6l4 2" stroke-width="2"/></svg><span>+8 min</span></b><span class="ui-action">Show ticket</span>
+        <b class="ui-line" style="color:#a2370e;gap:5px"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="2"/><path d="M12 6v6l4 2" stroke-width="2"/></svg><span>8 min late</span></b><span class="ui-action">Show ticket</span>
       </div>
     </div>
   risk: "Three bright fare tags compete with the delay and the action the commuter needs at the gate."
@@ -144,7 +144,7 @@
         <div style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:var(--nara);padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:var(--osaka);padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
       </div>
       <div class="ui-stack">
-        <span>Deuteranopia preview</span>
+        <span>Preview for red–green colour blindness</span>
         <div role="img" aria-label="In the simulation, Nara’s 12 departures stay dark blue and Osaka’s 8 turn grey." style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:#002653;padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:#696d7b;padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
       </div>
     </div>
@@ -158,7 +158,7 @@
         <div style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:var(--nara);padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:var(--osaka);padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
       </div>
       <div class="ui-stack">
-        <span>Deuteranopia preview</span>
+        <span>Preview for red–green colour blindness</span>
         <div role="img" aria-label="The two line colours both look olive in the red–green colour vision simulation" style="display:grid;grid-template-columns:3fr 2fr;gap:3px;text-align:center;color:white"><b style="background:#766c3c;padding:6px;border-radius:5px 0 0 5px">● 12</b><b style="background:#766c3b;padding:6px;border-radius:0 5px 5px 0">◆ 8</b></div>
       </div>
     </div>
@@ -250,8 +250,8 @@
       </div>
       <div>
         <b>All arrivals · min</b>
-        <svg class="ui-plot" viewBox="0 -16 200 40" role="img" aria-label="Nara: low load 7 minutes early, high load 8 minutes late. Osaka: medium load 2 minutes early, high load 4 minutes late.">
-          <g font-size="12" text-anchor="middle" fill="var(--ink)"><text x="37" y="-3">Low</text><text x="82" y="-3">Mid</text><text x="136" y="-3">High</text><text x="172" y="-3">High</text></g>
+        <svg class="ui-plot" viewBox="0 -20 200 44" role="img" aria-label="Nara: low load 7 minutes early, high load 8 minutes late. Osaka: medium load 2 minutes early, high load 4 minutes late.">
+          <g font-size="14" text-anchor="middle" fill="var(--ink)"><text x="37" y="-4">Low</text><text x="82" y="-4">Mid</text><text x="136" y="-4">High</text><text x="172" y="-4">High</text></g>
           <path d="M10 12H190M10 7v10M55 8v8M145 8v8M190 7v10" stroke="#75819a" stroke-width="1.5"/><path d="M100 1v22" stroke="#151d30" stroke-width="2"/>
           <g stroke="var(--nara-high)" stroke-width="2"><circle cx="37" cy="12" r="6" fill="var(--nara-low)"/><circle cx="172" cy="12" r="6" fill="var(--nara-high)"/></g>
           <g stroke="var(--osaka-high)" stroke-width="2"><path d="m82 5 7 7-7 7-7-7Z" fill="var(--osaka-mid)"/><path d="m136 5 7 7-7 7-7-7Z" fill="var(--osaka-high)"/></g>
@@ -260,8 +260,8 @@
       </div>
       <div>
         <b>Osaka only · min</b>
-        <svg class="ui-plot" viewBox="0 -16 200 40" role="img" aria-label="Osaka now uses Nara’s blue circles: medium load 2 minutes early, high load 4 minutes late on a five-minute scale.">
-          <g font-size="12" text-anchor="middle" fill="var(--ink)"><text x="64" y="-3">Mid</text><text x="172" y="-3">High</text></g>
+        <svg class="ui-plot" viewBox="0 -20 200 44" role="img" aria-label="Osaka now uses Nara’s blue circles: medium load 2 minutes early, high load 4 minutes late on a five-minute scale.">
+          <g font-size="14" text-anchor="middle" fill="var(--ink)"><text x="64" y="-4">Mid</text><text x="172" y="-4">High</text></g>
           <path d="M10 12H190M10 7v10M55 8v8M145 8v8M190 7v10" stroke="#75819a" stroke-width="1.5"/><path d="M100 1v22" stroke="#151d30" stroke-width="2"/>
           <g stroke="var(--nara-high)" stroke-width="2"><circle cx="64" cy="12" r="6" fill="var(--nara-mid)"/><circle cx="172" cy="12" r="6" fill="var(--nara-high)"/></g>
         </svg>

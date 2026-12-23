@@ -6,17 +6,19 @@
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Audit a design · DesignVerify</title>
+  <link rel="icon" href="icon.svg">
   <meta name="description" content="Enter a web address or paste a page to see which text is too faint, which controls are too small and what has no name. Each finding links to its rule. A pasted page stays in your browser.">
   <link rel="stylesheet" href="site.css">
+  <script async src="fonts/roboto.js" data-mono></script>
   <link rel="stylesheet" href="examples/audit.css">
   <script defer src="tools/colour.js"></script>
   <script defer src="tools/pagecheck.js"></script>
   <script defer src="tools/findings.js"></script>
-  <script defer src="tools/lookcheck.js"></script>
   <script defer src="examples/audit-frame.js"></script>
   <script defer src="examples/audit-findings.js"></script>
   <script defer src="examples/audit-address.js"></script>
   <script defer src="examples/audit-preview.js"></script>
+  <script defer src="examples/demos.js"></script>
   <script defer src="examples/audit.js"></script>
 </head>
 <body class="site">
@@ -36,45 +38,49 @@
     <section class="split start" aria-labelledby="title">
       <div>
         <h1 id="title">Audit a design</h1>
-        <p class="site-lead">A quick check of a web address or a page. The <a href="#full-audit">full audit</a> runs on your computer.</p>
-        <noscript><p><strong>The quick check needs JavaScript.</strong> Without it, run the full audit below.</p></noscript>
+        <p class="site-lead">A quick check of a web address or a page. The <a href="#full-audit">full audit</a> is free and runs on your computer.</p>
       </div>
-      <form id="source" class="site-panel" novalidate hidden>
-        <fieldset class="choice">
-          <legend class="unseen">What to audit</legend>
-          <label id="address-label"><input type="radio" name="source" value="address" checked>Web address</label>
-          <label id="html-label"><input type="radio" name="source" value="html">Page HTML</label>
-        </fieldset>
-        <div class="field by-address">
-          <input id="source-address" type="url" autocapitalize="off" spellcheck="false" placeholder="https://" aria-labelledby="address-label" aria-describedby="address-note audit-error">
-          <p id="address-note" class="site-note"><strong id="address-sent">The address</strong> goes to Microlink, an outside service, which opens it in Chrome. Public pages only. Your network gets 5 a day. <span id="address-query" hidden>The part after the ? may be private, or work only once.</span></p>
-        </div>
-        <div class="field by-html">
-          <textarea id="source-html" rows="10" spellcheck="false" autocapitalize="off" aria-labelledby="html-label" aria-describedby="source-note audit-error"></textarea>
-          <p id="source-note" class="site-note">Inline your CSS. Linked files aren’t fetched. Nothing is uploaded.</p>
-        </div>
-        <div class="actions">
-          <button id="audit" class="site-action" type="submit"><span class="by-address">Audit with Microlink</span><span class="by-html">Audit this page</span></button>
-          <button id="sample" class="site-action quiet" type="button">Try a page with faults</button>
-          <button id="cancel" class="site-action quiet" type="button" hidden>Cancel</button>
-        </div>
-        <p id="progress" class="site-note" role="status"></p>
-        <p id="audit-error" class="error" role="alert"></p>
-        <div class="field file by-html">
-          <label for="source-file">Or audit a local file</label>
-          <input id="source-file" type="file" accept=".html,.htm">
-        </div>
-      </form>
+      <div class="tool">
+        <!-- Without autocomplete="off", browsers write what is typed here to disk, so that they can restore the tab. -->
+        <form id="source" class="site-panel" autocomplete="off" novalidate inert>
+          <fieldset class="choice">
+            <legend class="unseen">What to check</legend>
+            <label id="address-label"><input type="radio" name="source" value="address" checked>Web address</label>
+            <label id="html-label"><input type="radio" name="source" value="html">Page HTML</label>
+          </fieldset>
+          <div class="field">
+            <input id="source-address" class="by-address" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-labelledby="address-label" aria-describedby="audit-error address-note">
+            <textarea id="source-html" class="by-html" rows="10" autocomplete="off" spellcheck="false" autocapitalize="off" aria-labelledby="html-label" aria-describedby="audit-error source-note"></textarea>
+            <p id="audit-error" class="error" role="alert"></p>
+            <p id="address-note" class="site-note by-address"><strong id="address-sent">The address</strong> goes to Microlink, an outside service, which opens it in Chrome. Public pages only. Your network gets 5 a day. <span id="address-query" hidden>The part after the ? may be private, or work only once.</span> <span id="address-part" hidden>The part after the # isn’t sent. If the page needs it, paste its HTML instead.</span></p>
+            <button id="address-all" class="site-action quiet by-address" type="button" aria-expanded="false" aria-controls="address-sent" hidden></button>
+            <p id="source-note" class="site-note by-html">Put your CSS in a &lt;style&gt; element. Linked files aren’t fetched. Nothing is uploaded or saved.</p>
+          </div>
+          <div class="actions">
+            <button id="audit" class="site-action" type="submit"><span class="by-address">Check with Microlink</span><span class="by-html">Check this page</span></button>
+            <button id="sample" class="site-action quiet" type="button">Try a page with faults</button>
+            <button id="cancel" class="site-action quiet" type="button" hidden>Cancel</button>
+          </div>
+          <p id="progress" class="site-note" role="status"></p>
+          <div class="field file by-html">
+            <label for="source-file">Or check a local file</label>
+            <input id="source-file" type="file" accept=".html,.htm" autocomplete="off" aria-describedby="file-error file-note">
+            <p id="file-error" class="error" role="alert"></p>
+            <p id="file-note" class="site-note">A .html or .htm file, saved as UTF-8, up to 4 MiB.</p>
+          </div>
+        </form>
+        <p id="unready" class="site-panel"><strong>The quick check needs JavaScript.</strong> If it doesn’t appear in a moment, reload the page or run the full audit below.</p>
+      </div>
     </section>
 
     <section id="results" class="split" aria-labelledby="findings-title" hidden>
       <div>
         <h2 id="findings-title" tabindex="-1"></h2>
+        <p id="stale" role="status"></p>
         <p id="detour"></p>
         <p id="measured" class="site-note"></p>
         <p id="unmeasured"></p>
         <a class="site-action quiet" href="#full-audit">Run the full audit</a>
-        <p id="stale" class="site-note" role="status"></p>
         <div id="findings"></div>
       </div>
       <figure id="page-preview" class="site-panel preview"></figure>
@@ -83,7 +89,7 @@
     <section id="full-audit" class="split" aria-labelledby="full-audit-title" tabindex="-1">
       <div>
         <h2 id="full-audit-title">Run the full audit on your computer</h2>
-        <p class="site-lead">This quick check tests part of at most 18 of 189 rules. The local version covers every rule that applies to your design, keeps your evidence and gives a verdict.</p>
+        <p class="site-lead">This quick check tests part of at most 18 of 189 rules. The full audit is free. It covers every rule that applies to your design, keeps your evidence and gives a verdict.</p>
       </div>
       <div>
         <div class="command">
@@ -94,11 +100,11 @@
         </div>
         <div class="command">
           <h3 id="command-label">By hand</h3>
-          <pre id="agent-command" tabindex="-1">uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.1.0 designverify audit page.html</pre>
+          <pre id="agent-command" tabindex="-1">uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify audit page.html</pre>
           <button class="site-action quiet" type="button" data-copy="agent-command" aria-describedby="command-label" hidden>Copy</button>
           <span role="status"></span>
         </div>
-        <p>You need <a href="https://docs.astral.sh/uv/">uv</a> and Google Chrome.</p>
+        <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>, which runs Python programs.</p>
       </div>
     </section>
   </main>

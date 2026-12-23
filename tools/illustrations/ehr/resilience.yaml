@@ -38,7 +38,7 @@
   do: |-
     <div class="sample ui">
       <div class="ui-stack"><span class="ui-label">If access is confirmed</span><div class="ui-bar">North · Open reminders</div></div>
-      <div class="ui-stack"><b>Request · 16 June at 10:30</b><span>Mira Bell · 12 Feb 1988</span><span>MRN D-1042</span></div>
+      <div class="ui-stack"><b>Request · 16 June at 10:30</b><span>Mira Bell · 12 Feb 1988</span><span>Record number D-1042</span></div>
       <div class="ui-panel ui-stack"><span class="ui-label">Chart opened from link</span><b>Mira Bell · D-1042</b><span>Born 12 Feb 1988</span><span class="ui-action">Verify chart</span></div>
       <div class="ui-stack"><span class="ui-label">After verification</span><span>Left voicemail reminder.</span><span class="ui-secondary">Review contact note</span></div>
       <div class="ui-box ui-stack"><span class="ui-label">If access is denied</span><span>Your account can’t open this link.</span><span class="ui-secondary">Back to my queue</span></div>
@@ -47,7 +47,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-stack"><span class="ui-label">If access is confirmed</span><div class="ui-bar">North · Open reminders</div></div>
-      <div class="ui-stack"><b>Request · 16 June at 10:30</b><span>Mira Bell · 12 Feb 1988</span><span>MRN D-1042</span></div>
+      <div class="ui-stack"><b>Request · 16 June at 10:30</b><span>Mira Bell · 12 Feb 1988</span><span>Record number D-1042</span></div>
       <div class="ui-panel ui-stack"><span class="ui-label">Last chart with this name</span><b>Mira Bell · D-2071</b><span>Born 3 Nov 1970</span><span class="ui-action">Verify chart</span></div>
       <div class="ui-stack"><span class="ui-label">After verification</span><b class="ui-bad">Wrong chart · Save blocked</b><span class="ui-secondary">Search for D-1042</span></div>
       <div class="ui-box ui-stack"><span class="ui-label">If access is denied</span><span>Your account can’t open this link.</span><span class="ui-secondary">Back to my queue</span></div>

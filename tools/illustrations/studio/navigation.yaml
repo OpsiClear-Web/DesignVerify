@@ -79,29 +79,29 @@
       <div class="ui-bar">Time ↑ · Cue number ↑</div>
       <div class="ui-stack">
         <span class="ui-label">Before sync</span>
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#4 · Lights</b></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#7 · Choir</b></div>
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Synced · 1 new cue</span>
-        <div class="ui-row"><span class="ui-mono">01:10</span><span>#9 · Count in</span></div>
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
+        <div class="ui-row"><span class="ui-mono">01:16</span><span>#9 · Count in</span></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#4 · Lights</b></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#7 · Choir</b></div>
       </div>
     </div>
-  why: "Cue numbers break the tie at 01:12, so stepping forward from Lights still lands on Choir."
+  why: "Cue numbers break the tie at 01:18, so stepping forward from Lights still lands on Choir."
   avoid: |-
     <div class="sample ui">
       <div class="ui-bar">Time ↑</div>
       <div class="ui-stack">
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#4 · Lights</b></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#7 · Choir</b></div>
       </div>
       <div class="ui-panel ui-stack">
         <span class="ui-label">Synced · 1 new cue</span>
-        <div class="ui-row"><span class="ui-mono">01:10</span><span>#9 · Count in</span></div>
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#7 · Choir</b></div>
-        <div class="ui-row"><span class="ui-mono">01:12</span><b>#4 · Lights</b></div>
+        <div class="ui-row"><span class="ui-mono">01:16</span><span>#9 · Count in</span></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#7 · Choir</b></div>
+        <div class="ui-row"><span class="ui-mono">01:18</span><b>#4 · Lights</b></div>
       </div>
     </div>
   risk: "Sync reverses the chorus pair, so advancing from Lights now skips the choir entrance."

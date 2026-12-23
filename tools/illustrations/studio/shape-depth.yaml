@@ -43,7 +43,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">Headphones</b><span class="ui-tag">Mix A</span></div>
-      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:0;text-align:center;font-size:.8125rem">
+      <div class="ui-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:0;text-align:center">
         <div class="ui-stack" style="justify-items:center;padding:10px 0;border:2px solid #797588;border-radius:8px 0 0 8px"><b>Vocals</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="15" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 23h22" stroke="white" stroke-width="2"/></svg><span>−2 dB</span></div>
         <div class="ui-stack" style="justify-items:center;padding:10px 0;border:2px solid #797588"><b>Drums</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="51" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 59h22" stroke="white" stroke-width="2"/></svg><span>−8 dB</span></div>
         <div class="ui-stack" style="justify-items:center;padding:10px 0;border:2px solid #797588;border-radius:0 8px 8px 0"><b>Bass</b><svg aria-hidden="true" width="38" height="88" viewBox="0 0 38 88"><path d="M19 4v80" stroke="#777184" stroke-width="4"/><rect x="3" y="39" width="32" height="16" rx="4" fill="var(--blue)"/><path d="M8 47h22" stroke="white" stroke-width="2"/></svg><span>−6 dB</span></div>
@@ -217,12 +217,12 @@
     </div>
   risk: "A cable painted across Echo looks like a connection, and the guide strikes through the effect name."
 - id: depth-elevation
-  title: "Keep export help above the mixer"
+  title: "Keep export help above the dialog"
   lead: "You open the help tip in Export to find out what a reverb tail adds to the file."
   do: |-
     <div class="sample ui">
       <div style="position:relative;isolation:isolate;background:#e9e2ff;padding:10px;border-radius:10px">
-        <div class="ui-row"><b>Nightfall</b><span>03:42</span></div>
+        <div class="ui-row"><b>Nightfall</b><span>02:38</span></div>
         <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
         <div style="position:absolute;inset:0;background:#1916308c;border-radius:10px" aria-hidden="true"></div>
         <div class="ui-stack" style="position:relative;gap:12px;padding:12px;background:white;border-radius:10px;box-shadow:0 6px 18px #17153266">
@@ -236,24 +236,27 @@
         </div>
       </div>
     </div>
-  why: "The mix falls behind the scrim, and the tip floats above the dialog with its pointer aimed at Help."
+  why: "The mix dims behind the dialog, and the tip floats above both with its pointer aimed at Help."
   avoid: |-
     <div class="sample ui">
       <div style="position:relative;isolation:isolate;background:#e9e2ff;padding:10px;border-radius:10px">
-        <div class="ui-row"><b>Nightfall</b><span>03:42</span></div>
+        <div class="ui-row"><b>Nightfall</b><span>02:38</span></div>
         <svg aria-hidden="true" class="ui-plot" viewBox="0 0 280 56"><use href="#studio-wave"/></svg>
         <div style="position:absolute;inset:0;background:#1916308c;border-radius:10px" aria-hidden="true"></div>
         <div style="position:relative">
-          <div class="ui-bar" style="position:absolute;right:10px;left:10px;bottom:calc(100% - 40px);box-shadow:0 4px 12px #19163366;font-size:.8125rem">Keeps the echo after the last note.<span aria-hidden="true" style="position:absolute;top:100%;right:7px;border:7px solid transparent;border-top-color:var(--ink)"></span></div>
+          <div class="ui-bar" style="position:absolute;right:10px;width:200px;bottom:calc(100% - 22px);box-shadow:0 4px 12px #19163366;font-size:.8125rem">Keeps the reverb as it fades after the last note.<span aria-hidden="true" style="position:absolute;top:100%;right:7px;border:7px solid transparent;border-top-color:var(--ink)"></span></div>
           <div class="ui-stack" style="position:relative;gap:12px;padding:12px;background:white;border-radius:10px;box-shadow:0 6px 18px #17153266">
             <b class="ui-title">Export mix</b>
-            <div class="ui-row"><span>Reverb tail</span><b style="width:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--blue);color:white">?</b></div>
-            <div class="ui-row"><span class="ui-tag">Include</span><span class="ui-action">Export</span></div>
+            <div class="ui-stack">
+              <div class="ui-stack" style="grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px"><span>Reverb tail</span><b class="ui-secondary">Help</b></div>
+              <div class="ui-row ui-field"><span>Include</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M2 5L8 11L14 5" stroke="var(--blue)" stroke-width="2" fill="none"/></svg></div>
+            </div>
+            <span class="ui-action" style="justify-self:end">Export mix</span>
           </div>
         </div>
       </div>
     </div>
-  risk: "The dialog hides its own explanation, so you have to guess whether the last echo will be cut off."
+  risk: "The dialog covers the end of its own explanation, so you have to guess whether the last echo will be cut off."
 - id: depth-effects
   title: "Mark both ends of the loop"
   lead: "A producer sets bars 2 and 3 of the vocal take to repeat. Which part will play again?"

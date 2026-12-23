@@ -176,7 +176,7 @@
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><span class="ui-label">Recipient</span><span class="ui-sub">Selected: e</span></div>
-      <div class="ui-field" style="font-size:22px">Andr<span style="background:var(--tag);border-right:2px solid var(--blue)">e&#x301;</span> Vale</div>
+      <div class="ui-field" style="font-size:22px">Andr<span style="background:linear-gradient(transparent 45%,var(--tag) 45%);border-right:2px solid var(--blue)">e&#x301;</span> Vale</div>
       <div class="ui-line"><span class="ui-key">e</span><span class="ui-key">a</span><span>↓</span></div>
       <div class="ui-panel" style="font-size:22px">Andrea&#x301;<span style="border-left:2px solid var(--blue)"> Vale</span></div>
     </div>

@@ -141,7 +141,7 @@
     <div class="sample ui">
       <div class="ui-stack"><b class="ui-title">Tokyo → Kyoto</b><span>Hikari 507 · 09:03</span></div>
       <div class="ui-row ui-box" style="padding:14px 12px;border:3px solid var(--blue)"><b>✓ Reserved seat</b><b>¥14,000</b></div>
-      <div class="ui-row ui-box" style="padding:16px 14px;border-color:var(--control-edge)"><b>Green car</b><b>¥19,000</b></div>
+      <div class="ui-row ui-box" style="padding:16px 14px;border-color:var(--control-edge)"><b>Green car (first class)</b><b>¥19,000</b></div>
       <span class="ui-action" style="width:100%">Continue</span>
     </div>
   why: "A thick outline and a tick mark the reserved seat. Neither fare has a shadow or a gradient, so only the choice stands out."
@@ -149,7 +149,7 @@
     <div class="sample ui">
       <div class="ui-stack"><b class="ui-title">Tokyo → Kyoto</b><span>Hikari 507 · 09:03</span></div>
       <div class="ui-row ui-box" style="padding:14px 12px;border:3px solid var(--blue)"><b>✓ Reserved seat</b><b>¥14,000</b></div>
-      <div class="ui-row ui-box" style="padding:16px 14px;border-color:transparent;background:linear-gradient(#fff,#cfdcff);box-shadow:0 10px 20px #14203566,0 2px 4px #14203540"><b>Green car</b><b>¥19,000</b></div>
+      <div class="ui-row ui-box" style="padding:16px 14px;border-color:transparent;background:linear-gradient(#fff,#cfdcff);box-shadow:0 10px 20px #14203566,0 2px 4px #14203540"><b>Green car (first class)</b><b>¥19,000</b></div>
       <span class="ui-action" style="width:100%">Continue</span>
     </div>
   risk: "Green car is raised by a shadow and a gradient, so it competes with the real choice. Two drawn effects also mean the app isn’t flat."

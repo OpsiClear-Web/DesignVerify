@@ -1,6 +1,6 @@
 - id: state-critical-limits
   title: "Show each singer’s own loudness limit"
-  lead: "Ari and Noor both hear 91 dB(A) in their earphones. Ari agreed to a limit of 85, Noor to 94."
+  lead: "Ari and Noor both hear 91 dB(A) in their earphones. Ari sings for eight hours a day, with a limit of 85. Noor sings for one, with a limit of 94."
   do: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">In-ear feeds</b><span class="ui-sub">Level at the ear</span></div>
@@ -21,7 +21,7 @@
         <b class="ui-good">Within limit</b>
       </div>
     </div>
-  why: "The same level is too loud for Ari and fine for Noor. Each meter carries its own limit and says so in words."
+  why: "The same level is too loud for Ari’s eight hours but within the limit for Noor’s one. Each meter carries its own limit and says so in words."
   avoid: |-
     <div class="sample ui">
       <div class="ui-row"><b class="ui-title">In-ear feeds</b><span class="ui-sub">Level at the ear</span></div>
@@ -178,8 +178,8 @@
   risk: "Leaving out £9.98 of VAT makes the dearer plug-in look like the bargain."
 
 - id: state-paid-placement
-  title: "Say when a plug-in paid for its place"
-  lead: "A producer looks through the featured reverbs. The maker of Tidewater paid for the first place in the row."
+  title: "Say when a maker paid for its place"
+  lead: "A producer looks through the featured reverbs. The maker of Tidewater paid for the first place in the list."
   do: |-
     <div class="sample ui">
       <b class="ui-title">Featured reverbs</b>
@@ -243,8 +243,8 @@
       <div class="ui-bar">Nightfall · Mix 12 · Comments</div>
       <div class="ui-list">
         <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#5a36ab"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">J</text></svg><div class="ui-stack"><b>Jo · 00:42</b><span>Bass sits well here.</span></div></div>
-        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="6" fill="#3b485e"/><path d="M8 15V21M13 10V26M18 13V23M23 7V29M28 14V22" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div class="ui-stack"><b>Mastering tool · 01:12</b><span class="ui-tag">Automated suggestion</span><span>Cut the guitar by 2&nbsp;dB to clear the vocal.</span></div></div>
-        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#117564"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">R</text></svg><div class="ui-stack"><b>Ren · 01:12</b><span>Did you listen on the main speakers?</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="6" fill="#3b485e"/><path d="M8 15V21M13 10V26M18 13V23M23 7V29M28 14V22" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div class="ui-stack"><b>Mastering tool · 00:48</b><span class="ui-tag">Automated suggestion</span><span>Cut the guitar by 2&nbsp;dB to clear the vocal.</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#117564"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">R</text></svg><div class="ui-stack"><b>Ren · 00:48</b><span>Did you listen on the main speakers?</span></div></div>
         <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="6" fill="#3b485e"/><path d="M8 15V21M13 10V26M18 13V23M23 7V29M28 14V22" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><div class="ui-stack"><b>Mastering tool</b><span class="ui-tag">Automated reply</span><span>No. I’m not a person. I measured the file.</span></div></div>
       </div>
     </div>
@@ -254,8 +254,8 @@
       <div class="ui-bar">Nightfall · Mix 12 · Comments</div>
       <div class="ui-list">
         <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#5a36ab"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">J</text></svg><div class="ui-stack"><b>Jo · 00:42</b><span>Bass sits well here.</span></div></div>
-        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#f3c9a5"/><path d="M4 16Q5 2 18 2T32 16Q24 13 21 8Q15 15 4 16Z" fill="#4b2d20"/><path d="M12 25Q18 30 24 25" fill="none" stroke="#4b2d20" stroke-width="2" stroke-linecap="round"/><circle cx="12.500" cy="19" r="1.800" fill="#4b2d20"/><circle cx="23.500" cy="19" r="1.800" fill="#4b2d20"/></svg><div class="ui-stack"><b>Alex · 01:12</b><span class="ui-tag">Mastering</span><span>Cut the guitar by 2&nbsp;dB to clear the vocal.</span></div></div>
-        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#117564"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">R</text></svg><div class="ui-stack"><b>Ren · 01:12</b><span>Did you listen on the main speakers?</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#f3c9a5"/><path d="M4 16Q5 2 18 2T32 16Q24 13 21 8Q15 15 4 16Z" fill="#4b2d20"/><path d="M12 25Q18 30 24 25" fill="none" stroke="#4b2d20" stroke-width="2" stroke-linecap="round"/><circle cx="12.500" cy="19" r="1.800" fill="#4b2d20"/><circle cx="23.500" cy="19" r="1.800" fill="#4b2d20"/></svg><div class="ui-stack"><b>Alex · 00:48</b><span class="ui-tag">Mastering</span><span>Cut the guitar by 2&nbsp;dB to clear the vocal.</span></div></div>
+        <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#117564"/><text x="18" y="24" text-anchor="middle" font-size="16" font-weight="700" fill="white">R</text></svg><div class="ui-stack"><b>Ren · 00:48</b><span>Did you listen on the main speakers?</span></div></div>
         <div class="ui-line" style="flex-wrap:nowrap;align-items:start"><svg aria-hidden="true" style="flex:none" width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#f3c9a5"/><path d="M4 16Q5 2 18 2T32 16Q24 13 21 8Q15 15 4 16Z" fill="#4b2d20"/><path d="M12 25Q18 30 24 25" fill="none" stroke="#4b2d20" stroke-width="2" stroke-linecap="round"/><circle cx="12.500" cy="19" r="1.800" fill="#4b2d20"/><circle cx="23.500" cy="19" r="1.800" fill="#4b2d20"/></svg><div class="ui-stack"><b>Alex</b><span class="ui-tag">Mastering</span><span>Yes, and the guitar was too loud.</span></div></div>
       </div>
     </div>
@@ -266,7 +266,7 @@
   lead: "Reviewers test a rights checker on 100 samples. The team makes it wrongly accuse 20 original ones to see who notices."
   do: |-
     <div class="sample ui">
-      <div class="ui-row"><b class="ui-title">Rights checker trial</b><span class="ui-sub">100 samples</span></div>
+      <div class="ui-row"><b class="ui-title">Rights checker trial</b><span class="ui-sub">100 samples + 20 without advice</span></div>
       <table class="ui-table">
         <thead><tr><th scope="col">Checker’s advice</th><th scope="col" class="ui-num">Reviewers correct</th></tr></thead>
         <tbody>
@@ -275,7 +275,7 @@
           <tr><th scope="row">None, similar samples</th><td class="ui-num">16 of 20</td></tr>
         </tbody>
       </table>
-      <div class="ui-panel ui-stack"><b class="ui-value ui-bad">14 original tracks pulled</b><span>Reviewers did better with no checker.</span><b>Not ready to use</b></div>
+      <div class="ui-panel ui-stack"><b class="ui-value ui-bad">14 original tracks pulled</b><span>With no checker they got 16 of 20 similar samples right, not 6.</span><b>Not ready to use</b></div>
     </div>
   why: "Counting the wrong advice separately shows that reviewers followed it 14 times out of 20."
   avoid: |-
@@ -401,7 +401,7 @@
 
 - id: space-compare-in-view
   title: "See all three mixes before sending one"
-  lead: "The mastering engineer asked for the mix nearest to −14 LUFS. Three mixes of Nightfall are ready."
+  lead: "The mastering engineer asked for the mix nearest to −14 LUFS, a measure of loudness. Closer to 0 is louder. Three mixes of Nightfall are ready."
   do: |-
     <div class="sample ui">
       <b class="ui-title">Nightfall · Loudness</b>
