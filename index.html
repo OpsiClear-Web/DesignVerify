@@ -18,7 +18,9 @@
   const show = font => { root.dataset.font ||= font; };
   root.dataset.font = '';
   // On a slow line, a second after opening the page is all it gets. Elsewhere a busy computer is what takes time, so be patient.
-  const slow = performance.getEntriesByType('navigation')[0]?.responseStart > 400;
+  // Judge the line by how long the server takes to answer. Looking up its address can take seconds on a fast line.
+  const visit = performance.getEntriesByType('navigation')[0];
+  const slow = visit?.responseStart - visit?.requestStart > 400;
   setTimeout(show, slow ? 1000 - performance.now() : 1000, 'arial');
   // When it's too late, this still puts it in the browser's cache for the next page.
   Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
