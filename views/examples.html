@@ -36,9 +36,10 @@
     const article = id ? `${target}, :has(> ${target}), .lean:has(${target})` : '[data-first]';
     const reference = /^(check|principle|evidence|lean)-/.test(id);
     entryStyle.textContent = `
-      main > :is(section, article):not(${article}), .subject:has(h1:empty) ~ section,
-      .guide > .context-bar, main > .help, .applications,
+      main > :is(section, article):not(${article}), .subject:has(h1:empty) ~ section, main > .help, .applications,
       .browsing .masthead .steps${reference ? '' : ' > *'} { display: none; }
+      /* Not display or visibility: WebKit draws nothing at all before it has laid out some 200 letters, and the menu is too few. */
+      .guide > .context-bar { position: absolute; opacity: 0; pointer-events: none; }
     `;
     document.head.append(entryStyle);
     document.documentElement.classList.add('browsing', 'at-entry', 'loading');
@@ -46,7 +47,22 @@
   }
 </script>
 <link rel="stylesheet" href="../site.css">
-<script async src="../fonts/roboto.js" data-mono="later"></script>
+<script data-mono>
+// Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
+// either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
+{
+  const root = document.documentElement;
+  const fonts = ['400 1em Roboto', '700 1em Roboto', '900 1em Roboto'];
+  if ('mono' in document.currentScript.dataset) fonts.push('1em "Roboto Mono"');
+  const show = font => { root.dataset.font ||= font; };
+  root.dataset.font = '';
+  // On a slow line, a second after opening the page is all it gets. Elsewhere a busy computer is what takes time, so be patient.
+  const slow = performance.getEntriesByType('navigation')[0]?.responseStart > 400;
+  setTimeout(show, slow ? 1000 - performance.now() : 1000, 'arial');
+  // When it's too late, this still puts it in the browser's cache for the next page.
+  Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
+}
+</script>
 <style>
   :root {
     --motion-quick: 180ms;

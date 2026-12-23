@@ -2,15 +2,30 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.microlink.io; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9bpSdaN7io0DAVk2Y4hKDygDP2XLoTEaNdC28vI7C1s='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.microlink.io; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Audit a design · DesignVerify</title>
   <link rel="icon" href="icon.svg">
   <meta name="description" content="Enter a web address or paste a page to see which text is too faint, which controls are too small and what has no name. Each finding links to its rule. A pasted page stays in your browser.">
   <link rel="stylesheet" href="site.css">
-  <script async src="fonts/roboto.js" data-mono></script>
   <link rel="stylesheet" href="examples/audit.css">
+  <script data-mono>
+// Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
+// either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
+{
+  const root = document.documentElement;
+  const fonts = ['400 1em Roboto', '700 1em Roboto', '900 1em Roboto'];
+  if ('mono' in document.currentScript.dataset) fonts.push('1em "Roboto Mono"');
+  const show = font => { root.dataset.font ||= font; };
+  root.dataset.font = '';
+  // On a slow line, a second after opening the page is all it gets. Elsewhere a busy computer is what takes time, so be patient.
+  const slow = performance.getEntriesByType('navigation')[0]?.responseStart > 400;
+  setTimeout(show, slow ? 1000 - performance.now() : 1000, 'arial');
+  // When it's too late, this still puts it in the browser's cache for the next page.
+  Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
+}
+</script>
   <script defer src="tools/colour.js"></script>
   <script defer src="tools/pagecheck.js"></script>
   <script defer src="tools/findings.js"></script>

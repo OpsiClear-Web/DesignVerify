@@ -23,7 +23,7 @@ include-package-data = false
 [tool.setuptools.package-data]
 designverify = [
     "index.html", "audit.html", "icon.svg", "*.css", "views/*.html",
-    "fonts/*.woff2", "fonts/roboto.js", "fonts/*-OFL.txt",
+    "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
     "graph/*.yaml", "profiles/default.yaml", "DesignVerify.lean",
     "tools/*.py", "tools/*.js", "tools/verification/*.py",

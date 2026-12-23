@@ -2455,15 +2455,19 @@ def practice(page):
     button("Connect to " + sales).hover()
     expect(page.locator("#cancel")).to_be_in_viewport(ratio=1)
     # With large text the bar must neither resize under the pointer nor cover the inputs.
-    for width, height, scale in ((450, 700, 1.5), (450, 700, 2), (455, 256, 2), (341, 192, 1.5), (320, 568, 1)):
+    for width, height, scale, font in ((450, 700, 1.5, None), (450, 700, 2, None), (390, 844, 2, "Verdana"), (455, 256, 2, None),
+                                       (341, 192, 1.5, None), (320, 568, 1, None)):
         page.set_viewport_size({"width": width, "height": height})
         page.goto(TRIAL)
+        if font:
+            page.add_style_tag(content=f"* {{ font-family: {font} !important }}")
         page.evaluate("size => document.documentElement.style.fontSize = size", f"{scale * 100}%")
-        button("Connect from " + total).click()
-        bar = page.locator("#guide").bounding_box()["height"]
+        # Read the height within the press itself: a frame later, the page may already have changed it.
+        bar = button("Connect from " + total).evaluate(
+            "source => { source.click(); return document.querySelector('#guide').getBoundingClientRect().height; }")
         for target in (returns, sales):
             button("Connect to " + target).hover()
-            assert page.locator("#guide").bounding_box()["height"] == bar, (width, scale)
+            assert page.locator("#guide").bounding_box()["height"] == bar, (width, scale, font)
         page.wait_for_timeout(600)  # Cancel can stand where the button was. A faster press counts as a double click.
         page.locator("#cancel").click()
         page.wait_for_timeout(600)

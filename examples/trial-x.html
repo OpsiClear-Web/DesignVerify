@@ -6,7 +6,22 @@
 <title>Field mapping</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../site.css">
-<script async src="../fonts/roboto.js"></script>
+<script>
+// Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
+// either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
+{
+  const root = document.documentElement;
+  const fonts = ['400 1em Roboto', '700 1em Roboto', '900 1em Roboto'];
+  if ('mono' in document.currentScript.dataset) fonts.push('1em "Roboto Mono"');
+  const show = font => { root.dataset.font ||= font; };
+  root.dataset.font = '';
+  // On a slow line, a second after opening the page is all it gets. Elsewhere a busy computer is what takes time, so be patient.
+  const slow = performance.getEntriesByType('navigation')[0]?.responseStart > 400;
+  setTimeout(show, slow ? 1000 - performance.now() : 1000, 'arial');
+  // When it's too late, this still puts it in the browser's cache for the next page.
+  Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
+}
+</script>
 <script defer fetchpriority="high" src="demos.js"></script>
 <script defer fetchpriority="high" src="practice.js"></script>
 <style>
@@ -187,7 +202,8 @@ noscript p { margin-block-end:var(--space-6) }
   .destination button::after { inset:0 -8px 0 0 }
   /* A line can run off this screen, so its row says where it goes. */
   .workspace:not(.text) .end { display:grid; flex-basis:100%; color:var(--muted); font:var(--detail) }
-  .guide { display:grid; grid-template-columns:minmax(0,1fr) auto }
+  /* Cancel goes below the message when the two don't fit side by side. */
+  #message { flex-basis:11rem }
   .history button { flex:1 1 17rem }
 }
 /* The editor is taller than a phone. Keep the next step, and the way back from it, in sight at the bottom. */
@@ -196,10 +212,11 @@ noscript p { margin-block-end:var(--space-6) }
   .pinned:not(.practicing) .inspector, .pinned #practice-footer { padding-block-end:calc(var(--strip) + var(--space-3)) }
   .pinned .guide { position:fixed; inset:auto 0 0; z-index:1; margin:0; border-width:var(--line) 0 0; border-radius:0 }
   .pinned:not(.measuring) :is(#cancel[hidden], .rooms) { display:none !important }
-  .guide .task, .exercise .task { grid-column:1 / -1 }
+  .guide .task { flex:1 0 100% }
+  .exercise .task { grid-column:1 / -1 }
   .exercise h1 { grid-column:auto }
   #restart { grid-area:1 / 2 }
-  .guide .history { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 }
+  .guide .history { flex:1 0 100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0 }
   .guide .history button { flex-wrap:wrap }
   .guide .history [data-room] { flex:1 1 6em; align-items:center }
 }
@@ -225,6 +242,12 @@ noscript p { margin-block-end:var(--space-6) }
   .field button { width:100% }
   dl { grid-template-columns:minmax(0,1fr); gap:var(--space-1) }
   dd + dt { margin-block-start:var(--space-2) }
+}
+/* Too narrow for the task, or the title, beside Restart practice. */
+@media (max-width:24rem) and (max-height:31.98rem), (max-width:18rem) {
+  .exercise { grid-template-columns:minmax(0,1fr) }
+  .exercise h1, .exercise .task { grid-column:1 }
+  #restart { grid-area:3 / 1; justify-self:start }
 }
 @media (hover:none) and (pointer:coarse) {
   kbd { display:none }
@@ -654,7 +677,10 @@ function placeStrip() {
   // Moving an element drops its focus.
   if (held !== document.activeElement) held.focus({preventScroll:true});
 }
-phone.onchange = placeStrip;
+phone.onchange = () => {
+  placeStrip();
+  pinBar(); // The resize was judged with the old contents.
+};
 placeStrip();
 resetEditor();
 // The editor works without the two deferred files. Only the exercise needs them, and they have run by now or failed.
@@ -669,16 +695,16 @@ layout.observe(byId('nodes'));
 // Once the bar has been too tall for this window it stays in the page, so that it can't come and go.
 const root = document.documentElement;
 function measureBar() {
-  const bar = byId('guide').offsetHeight;
+  // Judge the bar with every step and Cancel in it, so that a choice can't be what makes it too tall.
+  root.classList.add('measuring');
+  const tallest = byId('guide').offsetHeight;
   const field = Math.max(...[...outputs.values(), ...inputs.values()].map(({row}) => row.offsetHeight));
-  if (innerHeight - bar < field + 24) root.classList.remove('pinned');
-  root.style.setProperty('--strip', `${bar}px`);
+  if (innerHeight - tallest < field + 24) root.classList.remove('pinned');
+  root.classList.remove('measuring');
+  root.style.setProperty('--strip', `${byId('guide').offsetHeight}px`);
 }
 function pinBar() {
-  // Judge the bar as it is with Cancel in it, so that choosing a field can't be what makes it too tall.
-  root.classList.add('pinned', 'measuring');
-  measureBar();
-  root.classList.remove('measuring');
+  root.classList.add('pinned');
   measureBar();
 }
 pinBar();

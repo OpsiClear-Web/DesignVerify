@@ -1,4 +1,6 @@
 """Run uv run tools/smoke_demos.py after building the guide pages."""
+import base64
+import hashlib
 import re
 import wave
 from collections import Counter
@@ -164,9 +166,14 @@ def style_sources():
                     or re.search(r'gap|padding|(?<!scroll-)margin|radius', prop) and re.search(r'\dpx', value)):
                 typed.append(f'{name}: {prop}: {value.strip()}')
     assert not typed, 'Use a token from site.css:\n' + '\n'.join(typed)
+    fonts = '>\n' + (ROOT / 'fonts/roboto.js').read_text(encoding='utf-8') + '</script>'
+    allowed = base64.b64encode(hashlib.sha256(fonts[1:-len('</script>')].encode()).digest()).decode()
+    assert f"script-src 'self' 'sha256-{allowed}';" in (ROOT / 'audit.html').read_text(encoding='utf-8'), f'audit.html must allow sha256-{allowed}'
+    assert fonts in (ROOT / 'examples/trial-x.html').read_text(encoding='utf-8'), 'trial-x.html must have fonts/roboto.js as it is'
     for path in pages + [ROOT / name for name in ('index.html', 'audit.html', 'views/rules.html', 'views/cases.html', 'views/examples.html')]:
         text = path.read_text(encoding='utf-8')
-        assert re.search(r'site\.css">[^§]*?<script async src="[^"]*fonts/roboto\.js"', text), f'{path.name} must load its fonts after site.css'
+        before, found, _ = text.partition(fonts)
+        assert found and 'site.css">' in before, f'{path.name} must have fonts/roboto.js as it is, after site.css'
         icon = re.search(r'<link rel="icon" href="([^"]+)">', text)
         assert icon and (path.parent / icon[1]).is_file(), f'{path.name} must link icon.svg'
     # Study pages don't hint at the site.
@@ -260,7 +267,7 @@ def unseen_press(page):
     fresh.wait_for_function("document.querySelector('#pay')?.getClientRects().length")
     pay = fresh.evaluate("(({x, y, width, height}) => [x + width / 2, y + height / 2])(document.querySelector('#pay').getBoundingClientRect())")
     for step in ('Review order', 'Payment pending'):
-        assert (fresh.evaluate('document.documentElement.dataset.font') is None) == (step == 'Review order')
+        assert (fresh.evaluate('document.documentElement.dataset.font') == '') == (step == 'Review order')
         fresh.mouse.click(*pay)
         expect(fresh.locator('#stage')).to_have_text(step)
         fresh.wait_for_timeout(1500)
@@ -272,7 +279,7 @@ def unseen_press(page):
 def missing_files(page):
     """A file that never comes holds the page back for about a second. The page then keeps Arial, even if Roboto arrives later."""
     held = []
-    for url, pattern, font in ((HOME, '**/*.woff2', 'arial'), (GUIDE + '#ehr-color-contrast', '**/*.woff2', 'arial'), (HOME, '**/roboto.js', None),
+    for url, pattern, font in ((HOME, '**/*.woff2', 'arial'), (GUIDE + '#ehr-color-contrast', '**/*.woff2', 'arial'), (HOME, '**/*.js', 'roboto'),
                                (DEMOS + '/ehr.html', '**/demos.js', 'roboto'), (TRIAL + '#practice', '**/demos.js', 'roboto')):
         fresh = page.context.browser.new_page(viewport={'width': 1366, 'height': 768})
         fresh.route(pattern, lambda route: held.append(route))
@@ -280,7 +287,7 @@ def missing_files(page):
         fresh.wait_for_function("[...document.querySelectorAll('h1, h2')].some(el => el.getClientRects().length)")
         practice = url.endswith('/ehr.html')
         fresh.wait_for_timeout(5500 if practice else 1500)
-        state = fresh.evaluate("""() => ({font: document.documentElement.dataset.font ?? null, hidden: [...document.querySelectorAll('.site, .site-wait')]
+        state = fresh.evaluate("""() => ({font: document.documentElement.dataset.font ?? null, hidden: [...document.querySelectorAll('.site > *, .site-wait')]
             .filter(el => getComputedStyle(el).opacity !== '1').map(el => el.className)})""")
         assert state == {'font': font, 'hidden': []}, (url, pattern, state)
         assert not practice or 'hasn’t loaded' in fresh.locator('.brief').evaluate("el => getComputedStyle(el, '::after').content"), url

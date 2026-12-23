@@ -628,16 +628,21 @@ class WebKitTests(Page):
         self.expect("#audit").to_be_in_viewport(ratio=1)
 
     def test_going_back_in_the_reader_returns_to_the_link_that_was_pressed(self):
-        self.open(self.browser, url=(ROOT / "views/examples.html").as_uri() + "#ehr-color-contrast")
-        lesson = self.page.locator("#ehr-color-contrast")
-        lesson.get_by_text("Fix, reasons and sources", exact=True).click()
-        source = lesson.get_by_role("link", name="WCAG 2.2 SC 1.4.3 (AA)", exact=True)
-        for back in (self.page.go_back, self.page.locator("#reference-back").click):
-            source.click()
-            self.expect("[id='evidence-wcag-1.4.3']").to_be_focused()
-            back()
-            expect(source).to_be_focused(timeout=5000)
-            expect(source).to_be_in_viewport()
+        for back in ("Back", "#reference-back"):
+            with self.subTest(back):
+                # In a new page each time, because the reader ignores a second press on a link within half a second.
+                self.open(self.browser, url=(ROOT / "views/examples.html").as_uri() + "#ehr-color-contrast")
+                lesson = self.page.locator("#ehr-color-contrast")
+                lesson.get_by_text("Fix, reasons and sources", exact=True).click()
+                source = lesson.get_by_role("link", name="WCAG 2.2 SC 1.4.3 (AA)", exact=True)
+                source.click()
+                self.expect("[id='evidence-wcag-1.4.3']").to_be_focused()
+                if back == "Back":
+                    self.page.go_back()
+                else:
+                    self.page.locator(back).click()
+                expect(source).to_be_focused(timeout=5000)
+                expect(source).to_be_in_viewport()
 
     def test_both_ways_to_audit_work_in_webkit(self):
         self.open(self.browser)

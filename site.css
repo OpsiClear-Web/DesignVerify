@@ -1,27 +1,29 @@
 /* The site design system: tokens, base elements and components. Pages only lay things out. */
+
+/* Not "optional": WebKit and Firefox give up on that after a tenth of a second. fonts/roboto.js sees that nothing is swapped. */
 @font-face {
   font-family: "Roboto";
   src: url("fonts/roboto-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
-  font-display: optional;
+  font-display: swap;
 }
 @font-face {
   font-family: "Roboto";
   src: url("fonts/roboto-latin-700-normal.woff2") format("woff2");
   font-weight: 700;
-  font-display: optional;
+  font-display: swap;
 }
 @font-face {
   font-family: "Roboto";
   src: url("fonts/roboto-latin-900-normal.woff2") format("woff2");
   font-weight: 900;
-  font-display: optional;
+  font-display: swap;
 }
 @font-face {
   font-family: "Roboto Mono";
   src: url("fonts/roboto-mono-latin-400-normal.woff2") format("woff2");
   font-weight: 400;
-  font-display: optional;
+  font-display: swap;
 }
 /* Arial with Roboto's widths and heights, for when Roboto is late. */
 @font-face {
@@ -96,21 +98,15 @@
   :root { --site-gutter: var(--site-space-4); --size-hero: min(13.5vw, 5.625rem); }
 }
 
-/* fonts/roboto.js decides once per visit. */
+/* fonts/roboto.js, copied into each page, decides once per visit. */
 :root[data-font="roboto"] {
   --site-font: "Roboto", "Roboto Fallback", Arial, sans-serif;
   --site-mono: "Roboto Mono", ui-monospace, monospace;
 }
-@media (scripting: none) {
-  :root {
-    --site-font: "Roboto", "Roboto Fallback", Arial, sans-serif;
-    --site-mono: "Roboto Mono", ui-monospace, monospace;
-  }
-}
-/* Hide the page until its font is chosen, and .site-wait with all that follows it until its script is ready. After a second,
-   show them anyway. */
+/* Hide the page while its font is chosen, and .site-wait with all that follows it until its script is ready. These end by
+   themselves. Not <body> itself: WebKit runs no animation before something in a visible <body> has been laid out. */
 @media screen and (scripting: enabled) {
-  :root:not([data-font]) .site { animation: site-wait 0s var(--font-wait, 1s) backwards; }
+  :root[data-font=""] .site > * { animation: site-wait 0s 3s backwards; }
   .site-wait.site-wait, .site-wait ~ * { animation: site-wait 0s 1s backwards; }
 }
 /* Nothing can be pressed before it can be seen. Not visibility: a page that restores the focus on Back would lose it. */

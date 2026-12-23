@@ -1658,7 +1658,8 @@ def _directory_page(current, content, *, styles=("site.css", "directories.css"))
 <title>{current} · DesignVerify</title>
 <link rel="icon" href="../icon.svg">
 {sheets}
-<script async src="../fonts/roboto.js"></script>
+<script>
+{(ROOT / "fonts" / "roboto.js").read_text(encoding="utf-8")}</script>
 </head>
 <body class="site">
 <a class="site-skip" href="#main">Skip to content</a>
@@ -1846,6 +1847,7 @@ def _cases_directory(screens, journeys, template):
 def view_examples(template, motion_css, first_screen, domains, goals, rows, screens, journeys, lessons, references):
     slots = {
         "/* MOTION_TOKENS */": motion_css,
+        "/* FONTS */": (ROOT / "fonts" / "roboto.js").read_text(encoding="utf-8"),
         "#FIRST_SCREEN": f"#{_example_anchor(next(iter(EXAMPLE_DOMAINS)), first_screen)}",
         "<!-- DOMAINS -->": "\n        ".join(domains),
         "<!-- GOALS -->": "\n".join(goals),

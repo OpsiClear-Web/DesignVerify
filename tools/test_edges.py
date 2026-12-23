@@ -993,9 +993,8 @@ class ExampleTests(unittest.TestCase):
             page = pages[f"{name}.html"]
             self.assertIn('href="#main">Skip to content</a>', page)
             self.assertIn('<main id="main" tabindex="-1">', page)
-            # The content never waits for a script.
-            before = page.split("</main>", 1)[0]
-            self.assertEqual(before.count("<script"), before.count("<script async "))
+            # The content never waits for a script file.
+            self.assertNotIn("<script src=", page.split("</main>", 1)[0])
 
     def test_practice_links_reach_a_page_that_names_the_same_task(self):
         examples = build.ROOT / "examples"
