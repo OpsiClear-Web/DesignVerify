@@ -270,3 +270,94 @@
       </svg>
     </div>
   risk: "The circle follows first place instead of Phone. Trusting the key suggests a rise from nine to ten, but Tuesday’s ten bookings came from the web."
+
+
+- id: color-value-hierarchy
+  title: "Separate allergy warnings from routine ward tags"
+  lead: "A nurse glances across a patient banner before handing over medication."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>M. Sato · D-1042</b><span class="ui-tag" style="background:#991b1b;color:#fff">! Penicillin allergy</span></div>
+      <div class="ui-row"><span class="ui-sub">Ward 4B · Dr. Lin</span><span class="ui-tag" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1">Routine care</span></div>
+    </div>
+  why: "In greyscale the dark warning fill stays sharply distinct from the pale bordered ward tag."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>M. Sato · D-1042</b><span class="ui-tag" style="background:#dc2626;color:#fff">Penicillin allergy</span></div>
+      <div class="ui-row"><span class="ui-sub">Ward 4B · Dr. Lin</span><span class="ui-tag" style="background:#0284c7;color:#fff">Routine care</span></div>
+    </div>
+  risk: "Both solid fills share similar luminance (~4.6:1 on white), so the allergy tag collapses into routine metadata in greyscale."
+
+- id: color-ordered-scale
+  title: "Keep hourly fever heatmaps monotonic in lightness"
+  lead: "A clinician scans four hours of ward temperatures to spot the peak reading."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Temp · Bed 12</b><span class="ui-sub">°C (36–40)</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center">
+        <b style="background:#fef3c7;color:#111;padding:6px 0">36.8</b>
+        <b style="background:#fdba74;color:#111;padding:6px 0">37.6</b>
+        <b style="background:#ea580c;color:#fff;padding:6px 0">38.7</b>
+        <b style="background:#7c2d12;color:#fff;padding:6px 0">39.8</b>
+      </div>
+      <div class="ui-row ui-sub"><span>Cooler / lighter</span><span>Hotter / darker</span></div>
+    </div>
+  why: "Each higher temperature is strictly darker, so the 39.8 °C peak stands out immediately."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Temp · Bed 12</b><span class="ui-sub">°C (36–40)</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center">
+        <b style="background:#00ff00;color:#111;padding:6px 0">36.8</b>
+        <b style="background:#ffff00;color:#111;padding:6px 0">37.6</b>
+        <b style="background:#ff8000;color:#111;padding:6px 0">38.7</b>
+        <b style="background:#ff0000;color:#fff;padding:6px 0">39.8</b>
+      </div>
+      <div class="ui-row ui-sub"><span>HSL L=50% ramp</span><span>Peak 39.8</span></div>
+    </div>
+  risk: "At equal HSL lightness 50%, 37.6 °C yellow looks far brighter than the actual 39.8 °C fever peak."
+
+- id: color-unique-target-cue
+  title: "Reserve one unshared cue for critical unread labs"
+  lead: "A resident scans incoming lab results for the rare result that is both critical and unread."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-list">
+        <div class="ui-row"><span>Na+ 140 · Routine</span><span class="ui-sub">Reviewed</span></div>
+        <div class="ui-row"><span>WBC 11.2 · Routine</span><span class="ui-sub">Unread</span></div>
+        <div class="ui-row"><span>K+ 6.1 · Critical</span><span class="ui-sub">Reviewed</span></div>
+        <div class="ui-row" style="border-left:5px solid #991b1b;padding-left:8px"><b>K+ 6.4 · Critical</b><b style="color:#991b1b">● Unread</b></div>
+      </div>
+    </div>
+  why: "The solid red marker belongs only to Critical + Unread, eliminating conjunction scanning under low prevalence."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-list">
+        <div class="ui-row"><span>K+ 6.1</span><span class="ui-tag" style="border:2px solid #b91c1c;color:#b91c1c;background:#fff">Critical · Reviewed</span></div>
+        <div class="ui-row"><span>WBC 11.2</span><span class="ui-tag" style="background:#1d4ed8;color:#fff">Routine · Unread</span></div>
+        <div class="ui-row"><span>Na+ 140</span><span class="ui-tag" style="border:2px solid #1d4ed8;color:#1d4ed8;background:#fff">Routine · Reviewed</span></div>
+        <div class="ui-row"><span>K+ 6.4</span><span class="ui-tag" style="background:#b91c1c;color:#fff">Critical · Unread</span></div>
+      </div>
+    </div>
+  risk: "Red and solid fill both appear on routine or reviewed labs, forcing slower row-by-row conjunction checks."
+
+- id: color-semantic-polarity
+  title: "Keep safe and destructive cues uninverted"
+  lead: "A clinician closes an unsaved discharge note and decides whether to discard it."
+  do: |-
+    <div class="sample ui">
+      <b>Discard unsaved discharge draft?</b>
+      <div class="ui-line">
+        <span class="ui-secondary" style="background:#fff;color:#1e293b;border:1px solid #94a3b8">Keep editing</span>
+        <span class="ui-action" style="background:#991b1b;color:#fff">! Discard draft</span>
+      </div>
+    </div>
+  why: "Safe Keep editing stays neutral while irreversible Discard draft uses the warning colour and symbol."
+  avoid: |-
+    <div class="sample ui">
+      <b>Discard unsaved discharge draft?</b>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#b91c1c;color:#fff">× Keep editing</span>
+        <span class="ui-action" style="background:#15803d;color:#fff">✓ Discard draft</span>
+      </div>
+    </div>
+  risk: "Green with a tick encourages clicking the irreversible discard action, inverting learned safety polarity."

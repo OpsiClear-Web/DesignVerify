@@ -281,29 +281,99 @@
       </div>
     </div>
   risk: "Filtering shrinks the scale to ±1 dB, so the same vocal boost suddenly looks twice as large."
-  variants:
-    - key: spectrogram-lightness
-      title: "Make louder always look lighter"
-      lead: "An engineer wants to soften the loudest moment of a cymbal hit. When is it?"
-      do: |-
-        <div class="sample ui">
-          <div class="ui-row"><b class="ui-title">Cymbal hit</b><span class="ui-sub">Spectrogram</span></div>
-          <svg class="ui-plot" viewBox="0 0 280 118" role="img" aria-label="The lightest block is at 3 seconds, the loudest moment. The blocks at 6 seconds are a middle purple.">
-            <path fill="#42257d" d="M40 0h30v24h-30ZM70 0h30v24h-30ZM130 0h30v24h-30ZM160 0h30v24h-30ZM220 0h30v24h-30ZM250 0h30v24h-30ZM40 24h30v24h-30ZM160 24h30v24h-30ZM250 24h30v24h-30ZM40 48h30v24h-30ZM250 48h30v24h-30ZM40 72h30v24h-30ZM160 72h30v24h-30ZM250 72h30v24h-30Z"/><path fill="#7447b5" d="M100 0h30v24h-30ZM190 0h30v24h-30ZM70 24h30v24h-30ZM130 24h30v24h-30ZM220 24h30v24h-30ZM70 48h30v24h-30ZM160 48h30v24h-30ZM220 48h30v24h-30ZM70 72h30v24h-30ZM130 72h30v24h-30ZM220 72h30v24h-30Z"/><path fill="#a97fd6" d="M190 24h30v24h-30ZM190 48h30v24h-30ZM190 72h30v24h-30Z"/><path fill="#d9c2f0" d="M100 24h30v24h-30ZM130 48h30v24h-30ZM100 72h30v24h-30Z"/><path fill="#fdfaff" d="M100 48h30v24h-30Z"/>
-            <g fill="var(--ink)" font-size="15"><text x="0" y="17">High</text><text x="0" y="89">Low</text><g text-anchor="middle"><text x="115" y="114">3 s</text><text x="205" y="114">6 s</text></g></g>
-          </svg>
-          <div class="ui-line" style="flex-wrap:nowrap"><span>−60&nbsp;dB</span><div style="flex:1;height:16px;border:1px solid var(--control-edge);background:linear-gradient(to right,#1b1035,#42257d,#7447b5,#a97fd6,#d9c2f0,#fdfaff)"></div><span>0&nbsp;dB</span></div>
-          <div class="ui-panel ui-row"><span>Engineer’s answer</span><b>3 s</b></div>
-        </div>
-      why: "Each step up in level is lighter than the last. The loudest block, at 3 s, is also the lightest."
-      avoid: |-
-        <div class="sample ui">
-          <div class="ui-row"><b class="ui-title">Cymbal hit</b><span class="ui-sub">Spectrogram</span></div>
-          <svg class="ui-plot" viewBox="0 0 280 118" role="img" aria-label="The loudest block, at 3 seconds, is dark red. The middling blocks at 6 seconds are bright yellow.">
-            <path fill="#0066ff" d="M40 0h30v24h-30ZM70 0h30v24h-30ZM130 0h30v24h-30ZM160 0h30v24h-30ZM220 0h30v24h-30ZM250 0h30v24h-30ZM40 24h30v24h-30ZM160 24h30v24h-30ZM250 24h30v24h-30ZM40 48h30v24h-30ZM250 48h30v24h-30ZM40 72h30v24h-30ZM160 72h30v24h-30ZM250 72h30v24h-30Z"/><path fill="#00d9c0" d="M100 0h30v24h-30ZM190 0h30v24h-30ZM70 24h30v24h-30ZM130 24h30v24h-30ZM220 24h30v24h-30ZM70 48h30v24h-30ZM160 48h30v24h-30ZM220 48h30v24h-30ZM70 72h30v24h-30ZM130 72h30v24h-30ZM220 72h30v24h-30Z"/><path fill="#ffee00" d="M190 24h30v24h-30ZM190 48h30v24h-30ZM190 72h30v24h-30Z"/><path fill="#ff5a00" d="M100 24h30v24h-30ZM130 48h30v24h-30ZM100 72h30v24h-30Z"/><path fill="#7a0000" d="M100 48h30v24h-30Z"/>
-            <g fill="var(--ink)" font-size="15"><text x="0" y="17">High</text><text x="0" y="89">Low</text><g text-anchor="middle"><text x="115" y="114">3 s</text><text x="205" y="114">6 s</text></g></g>
-          </svg>
-          <div class="ui-line" style="flex-wrap:nowrap"><span>−60&nbsp;dB</span><div style="flex:1;height:16px;border:1px solid var(--control-edge);background:linear-gradient(to right,#00006b,#0066ff,#00d9c0,#ffee00,#ff5a00,#7a0000)"></div><span>0&nbsp;dB</span></div>
-          <div class="ui-panel ui-row"><span>Engineer’s answer</span><b class="ui-bad">6 s</b></div>
-        </div>
-      risk: "Yellow marks a middling level but looks brightest, so the eye goes to 6 s. The loudest block, at 3 s, is dark red."
+
+- id: color-ordered-scale
+  title: "Make louder always look lighter"
+  lead: "An engineer wants to soften the loudest moment of a cymbal hit. When is it?"
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Cymbal hit</b><span class="ui-sub">Spectrogram</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 118" role="img" aria-label="The lightest block is at 3 seconds, the loudest moment. The blocks at 6 seconds are a middle purple.">
+        <path fill="#42257d" d="M40 0h30v24h-30ZM70 0h30v24h-30ZM130 0h30v24h-30ZM160 0h30v24h-30ZM220 0h30v24h-30ZM250 0h30v24h-30ZM40 24h30v24h-30ZM160 24h30v24h-30ZM250 24h30v24h-30ZM40 48h30v24h-30ZM250 48h30v24h-30ZM40 72h30v24h-30ZM160 72h30v24h-30ZM250 72h30v24h-30Z"/><path fill="#7447b5" d="M100 0h30v24h-30ZM190 0h30v24h-30ZM70 24h30v24h-30ZM130 24h30v24h-30ZM220 24h30v24h-30ZM70 48h30v24h-30ZM160 48h30v24h-30ZM220 48h30v24h-30ZM70 72h30v24h-30ZM130 72h30v24h-30ZM220 72h30v24h-30Z"/><path fill="#a97fd6" d="M190 24h30v24h-30ZM190 48h30v24h-30ZM190 72h30v24h-30Z"/><path fill="#d9c2f0" d="M100 24h30v24h-30ZM130 48h30v24h-30ZM100 72h30v24h-30Z"/><path fill="#fdfaff" d="M100 48h30v24h-30Z"/>
+        <g fill="var(--ink)" font-size="15"><text x="0" y="17">High</text><text x="0" y="89">Low</text><g text-anchor="middle"><text x="115" y="114">3 s</text><text x="205" y="114">6 s</text></g></g>
+      </svg>
+      <div class="ui-line" style="flex-wrap:nowrap"><span>−60&nbsp;dB</span><div style="flex:1;height:16px;border:1px solid var(--control-edge);background:linear-gradient(to right,#1b1035,#42257d,#7447b5,#a97fd6,#d9c2f0,#fdfaff)"></div><span>0&nbsp;dB</span></div>
+      <div class="ui-panel ui-row"><span>Engineer’s answer</span><b>3 s</b></div>
+    </div>
+  why: "Each step up in level is lighter than the last. The loudest block, at 3 s, is also the lightest."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b class="ui-title">Cymbal hit</b><span class="ui-sub">Spectrogram</span></div>
+      <svg class="ui-plot" viewBox="0 0 280 118" role="img" aria-label="The loudest block, at 3 seconds, is dark red. The middling blocks at 6 seconds are bright yellow.">
+        <path fill="#0066ff" d="M40 0h30v24h-30ZM70 0h30v24h-30ZM130 0h30v24h-30ZM160 0h30v24h-30ZM220 0h30v24h-30ZM250 0h30v24h-30ZM40 24h30v24h-30ZM160 24h30v24h-30ZM250 24h30v24h-30ZM40 48h30v24h-30ZM250 48h30v24h-30ZM40 72h30v24h-30ZM160 72h30v24h-30ZM250 72h30v24h-30Z"/><path fill="#00d9c0" d="M100 0h30v24h-30ZM190 0h30v24h-30ZM70 24h30v24h-30ZM130 24h30v24h-30ZM220 24h30v24h-30ZM70 48h30v24h-30ZM160 48h30v24h-30ZM220 48h30v24h-30ZM70 72h30v24h-30ZM130 72h30v24h-30ZM220 72h30v24h-30Z"/><path fill="#ffee00" d="M190 24h30v24h-30ZM190 48h30v24h-30ZM190 72h30v24h-30Z"/><path fill="#ff5a00" d="M100 24h30v24h-30ZM130 48h30v24h-30ZM100 72h30v24h-30Z"/><path fill="#7a0000" d="M100 48h30v24h-30Z"/>
+        <g fill="var(--ink)" font-size="15"><text x="0" y="17">High</text><text x="0" y="89">Low</text><g text-anchor="middle"><text x="115" y="114">3 s</text><text x="205" y="114">6 s</text></g></g>
+      </svg>
+      <div class="ui-line" style="flex-wrap:nowrap"><span>−60&nbsp;dB</span><div style="flex:1;height:16px;border:1px solid var(--control-edge);background:linear-gradient(to right,#00006b,#0066ff,#00d9c0,#ffee00,#ff5a00,#7a0000)"></div><span>0&nbsp;dB</span></div>
+      <div class="ui-panel ui-row"><span>Engineer’s answer</span><b class="ui-bad">6 s</b></div>
+    </div>
+  risk: "Yellow marks a middling level but looks brightest, so the eye goes to 6 s. The loudest block, at 3 s, is dark red."
+
+
+- id: color-value-hierarchy
+  title: "Separate Record from Loop on a dark transport bar"
+  lead: "An engineer prepares a vocal take in a dim control room."
+  do: |-
+    <div class="sample ui" style="background:#111216;color:#e6eaf0">
+      <div class="ui-row"><b>Vocals · Take 4</b><span class="ui-mono">01:24.0</span></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#ef4444;color:#111216">● Record</span>
+        <span class="ui-secondary" style="background:#1f222a;color:#e6eaf0;border:1px solid #6b7280">Loop</span>
+      </div>
+    </div>
+  why: "Solid bright Record clearly outranks the low-luminance outlined Loop control even in greyscale."
+  avoid: |-
+    <div class="sample ui" style="background:#111216;color:#e6eaf0">
+      <div class="ui-row"><b>Vocals · Take 4</b><span class="ui-mono">01:24.0</span></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#ef4444;color:#111216">● Record</span>
+        <span class="ui-action" style="background:#06b6d4;color:#111216">Loop</span>
+      </div>
+    </div>
+  risk: "Red #ef4444 and cyan #06b6d4 sit close in luminance on dark chrome, collapsing priority in greyscale."
+
+- id: color-unique-target-cue
+  title: "Isolate armed clipping tracks with one unique cue"
+  lead: "A mix engineer scans a 16-channel strip for the one track that is both armed and clipping."
+  do: |-
+    <div class="sample ui" style="background:#171824;color:#e6eaf0">
+      <div class="ui-list">
+        <div class="ui-row"><span>Kick · Safe</span><span class="ui-sub">Armed</span></div>
+        <div class="ui-row"><span>Snare · Clip</span><span class="ui-sub">Playback</span></div>
+        <div class="ui-row"><span>Bass · Safe</span><span class="ui-sub">Playback</span></div>
+        <div class="ui-row" style="border-left:5px solid #f87171;padding-left:8px"><b>Vocals · Armed</b><b style="color:#fca5a5">▲ Clip</b></div>
+      </div>
+    </div>
+  why: "The solid red bar and triangle mark only the armed clipping track, so it pops out before the take starts."
+  avoid: |-
+    <div class="sample ui" style="background:#171824;color:#e6eaf0">
+      <div class="ui-list">
+        <div class="ui-row"><span>Kick</span><span class="ui-tag" style="border:2px solid #f87171;color:#fca5a5;background:transparent">Clip · Playback</span></div>
+        <div class="ui-row"><span>Snare</span><span class="ui-tag" style="background:#60a5fa;color:#111">Safe · Armed</span></div>
+        <div class="ui-row"><span>Bass</span><span class="ui-tag" style="border:2px solid #60a5fa;color:#93c5fd;background:transparent">Safe · Playback</span></div>
+        <div class="ui-row"><span>Vocals</span><span class="ui-tag" style="background:#f87171;color:#111">Clip · Armed</span></div>
+      </div>
+    </div>
+  risk: "Shared fill and red colour across routine channels force slower conjunction checks during recording."
+
+- id: color-semantic-polarity
+  title: "Keep Replace master distinct from Keep take"
+  lead: "An engineer confirms whether to overwrite a saved vocal take."
+  do: |-
+    <div class="sample ui" style="background:#171824;color:#e6eaf0">
+      <b>Overwrite master Take 3?</b>
+      <div class="ui-line">
+        <span class="ui-secondary" style="background:#1f222a;color:#e6eaf0;border:1px solid #6b7280">Keep Take 3</span>
+        <span class="ui-action" style="background:#ef4444;color:#111216">! Replace take</span>
+      </div>
+      <span class="ui-sub">Red Record on transport remains a standard studio cue.</span>
+    </div>
+  why: "Safe Keep stays neutral and destructive Replace uses warning styling without banning red for Record elsewhere."
+  avoid: |-
+    <div class="sample ui" style="background:#171824;color:#e6eaf0">
+      <b>Overwrite master Take 3?</b>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#ef4444;color:#111216">× Keep Take 3</span>
+        <span class="ui-action" style="background:#4ade80;color:#111216">✓ Replace take</span>
+      </div>
+    </div>
+  risk: "Green with a tick on overwrite invites losing the approved master take."

@@ -20,12 +20,12 @@
 
 | Principle | Measure | Statistic | Input | Grade | Local target | Adopted rules |
 | --- | --- | --- | --- | --- | --- | --- |
-| [Proximity](principles.md#principle-proximity) | nearer peer share | proportion | layout | heuristic | — | 7 |
-| [Contrast](principles.md#principle-contrast) | contrast ratio coverage | proportion | layout | grounded | 1.0 | 19 |
-| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 50 |
+| [Proximity](principles.md#principle-proximity) | nearer peer share | proportion | layout | heuristic | — | 9 |
+| [Contrast](principles.md#principle-contrast) | contrast ratio coverage | proportion | layout | grounded | 1.0 | 21 |
+| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 52 |
 | [Forgiveness](principles.md#principle-forgiveness) | safeguard coverage | proportion | actions | heuristic | 1.0 | 57 |
-| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 43 |
-| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 48 |
+| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 46 |
+| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 49 |
 
 ### <a id="principle-proximity"></a>Proximity
 
@@ -97,19 +97,19 @@ Do peers line up on the axis people use to scan or compare them?
 
 Can people tell what matters first and where to find the next level of detail?
 
-**Review prompt** (25 adopted rules): Name the task, equally valid starts and facts needed before acting. Show each person one whole default page for the first impression. Ask where they are, what it is for and where to start. Can they identify the target and consequences with optional detail closed? Separately at wide and narrow widths, try finding a deferred command and its supporting information by keyboard, pausing and returning. Record misses, delays and unreachable steps.
+**Review prompt** (26 adopted rules): Name the task, equally valid starts and facts needed before acting. Show each person one whole default page for the first impression. Ask where they are, what it is for and where to start. Can they identify the target and consequences with optional detail closed? Separately at wide and narrow widths, try finding a deferred command and its supporting information by keyboard, pausing and returning. Record misses, delays and unreachable steps.
 
 ### <a id="principle-emphasis"></a>Emphasis
 
 Does the cue needed right now stand out from plausible distractions?
 
-**Review prompt** (10 adopted rules): Ask people to find the selected item among peers. Record first selections, misses and search time. Look for rivals in shape, repeated colour, area, artwork, heavy type and motion. Vary one cue in fresh full views, holding task, facts and positions fixed. Does it clarify a role or distract from an equally valid choice? Try each alternative as target. Palette size alone does not establish what stands out.
+**Review prompt** (11 adopted rules): Ask people to find the selected item among peers. Record first selections, misses and search time. Look for rivals in shape, repeated colour, area, artwork, heavy type and motion. Vary one cue in fresh full views, holding task, facts and positions fixed. Does it clarify a role or distract from an equally valid choice? Try each alternative as target. Palette size alone does not establish what stands out.
 
 ### <a id="principle-proportion"></a>Proportion
 
 Are text, controls and their hit areas sized for their different uses?
 
-**Review prompt** (13 adopted rules): At intended viewing distances and text scales, have people read a passage and record lost lines or clipped words. Separately inspect the actual hit regions and gaps, then activate adjacent controls with each supported pointer and record wrong hits. A glyph is not its hit area; a bounding box cannot establish shape, overlap or an exception.
+**Review prompt** (15 adopted rules): At intended viewing distances and text scales, have people read a passage and record lost lines or clipped words. Separately inspect the actual hit regions and gaps, then activate adjacent controls with each supported pointer and record wrong hits. A glyph is not its hit area; a bounding box cannot establish shape, overlap or an exception.
 
 ### <a id="principle-balance"></a>Balance
 
@@ -133,7 +133,7 @@ Do repeated intervals make patterns and their breaks easy to follow?
 
 Can people follow the intended path without losing their place?
 
-**Review prompt** (24 adopted rules): List the steps whose order matters. Check programmatic reading order and keyboard traversal separately for lost context, skips and traps. Trace a specified graph route on the actual drawing and record wrong turns or endpoints. For motion, include an unrelated update. Ask which object changed because of the action and which merely changed later. Compare errors and time with an instant update. Interrupt and repeat with reduced motion, checking the result, focus and next available action.
+**Review prompt** (25 adopted rules): List the steps whose order matters. Check programmatic reading order and keyboard traversal separately for lost context, skips and traps. Trace a specified graph route on the actual drawing and record wrong turns or endpoints. For motion, include an unrelated update. Ask which object changed because of the action and which merely changed later. Compare errors and time with an instant update. Interrupt and repeat with reduced motion, checking the result, focus and next available action.
 
 ### <a id="principle-unity"></a>Unity
 

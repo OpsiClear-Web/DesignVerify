@@ -13,7 +13,7 @@ from formal import example
 
 # Bind the model to adopted rules, not to an arbitrary catalog of the same size.
 _BINDINGS = {
-    "space-grid": ("must", "auto", None),
+    "space-grid": ("should", "auto", None),
     "space-no-overlap": ("must", "auto", None),
     "type-box-height": ("must", "auto", None),
     "color-contrast": ("must", "auto", None),
@@ -25,7 +25,7 @@ _BINDINGS = {
     "type-stem-floor": ("must", "auto", None),
     "space-soft-keyboard": ("must", "visual", None),
     "space-zones": ("should", "review", "platform:desktop"),
-    "type-families": ("must", "review", "style:utility"),
+    "type-families": ("should", "review", "style:utility"),
     "type-mono-scale": ("should", "auto", "style:utility"),
     "type-role-count": ("should", "review", "style:utility"),
     "type-card-tiers": ("should", "review", "style:utility"),

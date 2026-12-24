@@ -275,30 +275,6 @@
     </div>
   risk: "Shrinking the lot to 9 px puts its modelled stroke below one device pixel even though both heavier styles still clear the mark."
 
-- id: type-weight-before-size
-  title: "Keep the balance beside its label"
-  lead: "A shopper uses a $20 gift card and checks how much of the lamp price will go on a debit card."
-  do: |-
-    <div class="sample ui" style="max-width:248px;font-size:14px">
-      <div class="ui-stack" style="color:var(--muted)">
-        <div class="ui-row"><span>Arc lamp</span><span>$68.00</span></div>
-        <div class="ui-row"><span>Gift card</span><span>−$20.00</span></div>
-      </div>
-      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:10px;font-weight:700"><span>Pay today</span><span>$48.00</span></div>
-      <span class="ui-action">Place order</span>
-    </div>
-  why: "Darker, heavier type picks out the $48 balance without changing the 14 px row size or separating it from Pay today."
-  avoid: |-
-    <div class="sample ui" style="max-width:248px;font-size:14px">
-      <div class="ui-stack" style="color:var(--muted)">
-        <div class="ui-row"><span>Arc lamp</span><span>$68.00</span></div>
-        <div class="ui-row"><span>Gift card</span><span>−$20.00</span></div>
-      </div>
-      <div class="ui-row" style="border-top:1px solid var(--line);padding-top:10px;font-size:32px"><span>Pay today</span><span>$48.00</span></div>
-      <span class="ui-action">Place order</span>
-    </div>
-  risk: "The enlarged balance wraps away from Pay today and falls out of the price column."
-
 - id: type-line-height
   title: "Set a rhythm for the care guide"
   lead: "A shopper checks how to wash a new linen towel without damaging the fibres."

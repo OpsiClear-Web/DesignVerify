@@ -1713,7 +1713,8 @@ class GraphTests(unittest.TestCase):
         rid = "space-proximity-ratio"
         model = dict(via="model", claim="The shorter gap stays shorter.",
                      assumes="Bounded endpoint errors and enough separation.", open="Inspect the actual gaps.")
-        rule = dict(self.rule, id=rid, proofs=["proximity_robust"], model=model)
+        rule = dict(self.rule, id=rid,
+                    proofs=["proximity_robust", "gutter_anisotropy_robust", "edge_center_conflict"], model=model)
         self.assertEqual(self.rule_errors({rid: rule}), [])
         local = dict(rule, rule="Align 2 labels.")
         self.assertIn("chosen: true", " ".join(self.rule_errors({rid: local})))

@@ -33,6 +33,7 @@
   chosen: true
   params: [viewing.distance_cm, viewing.css_px_per_inch, fonts.sans.x_height, type_roles]
   check: auto
+  tier: tier1
 - id: type-caps-size
   title: Make all-caps labels large enough to recognise
   model:
@@ -50,6 +51,7 @@
   chosen: true
   params: [viewing.distance_cm, viewing.css_px_per_inch, fonts.sans.cap_height, type_roles]
   check: auto
+  tier: tier1
 - id: type-scale-step
   title: Leave a clear step between text sizes
   model:
@@ -66,6 +68,7 @@
   chosen: true
   params: [type_roles]
   check: auto
+  tier: H2
 - id: type-role-count
   title: Keep to a small set of text styles, each with a purpose
   model:
@@ -75,7 +78,7 @@
     assumes: "One identifier per configured role name."
     open: "Distinct purposes and consistent use at equal priority."
   metric: "Count named roles, distinct purposes and equal-priority content groups split across multiple roles."
-  rule: "Use {roles_min} to {roles_max} named type roles with distinct purposes. Reuse one role for content of equal visual priority."
+  rule: "As a local review trigger, check utility designs with fewer than {roles_min} or more than {roles_max} named type roles. Confirm each role has a distinct purpose and reuse one role for content of equal visual priority."
   level: should
   elements: [type]
   principles: [repetition, hierarchy]
@@ -83,6 +86,7 @@
   chosen: true
   params: [type_roles]
   check: review
+  tier: H4
 - id: type-card-tiers
   title: Limit how many text levels a dense card has
   model:
@@ -92,12 +96,13 @@
     assumes: "A consistent text-tier classification and one whole count per sampled card."
     open: "Inspect which roles the tiers serve and whether any are misclassified."
   metric: "Count distinct text tiers per dense card and name any beyond eyebrow, title and supporting detail."
-  rule: "Use at most {card_tiers} text tiers on dense cards: eyebrow, title and supporting detail."
+  rule: "As a local review trigger, check dense cards with more than {card_tiers} text tiers (such as eyebrow, title and supporting detail). Confirm readers can still scan the primary fact without crowding."
   level: should
   elements: [type]
   principles: [hierarchy]
   chosen: true
   check: review
+  tier: H4
 - id: type-face
   title: Choose a typeface by testing it on real labels
   metric: "Verify the rendered fonts and score readings independently. Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects."
@@ -108,6 +113,7 @@
   evidence: [dobres-2016, arditi-cho-2005, legge-bigelow-2011]
   chosen: true
   check: review
+  tier: H2
 - id: type-glyph-distinct
   title: Make lookalike letters and digits easy to tell apart
   model:
@@ -122,6 +128,7 @@
   principles: [contrast, legibility]
   chosen: true
   check: user-test
+  tier: tier0-normative
 - id: type-families
   title: Pair an interface font with a fixed-width font
   model:
@@ -131,11 +138,12 @@
     assumes: "Separate sans and mono declarations with role weights requested only of sans."
     open: "CSS weight validity, font bytes, actual loading, fallback, glyphs and synthesis."
   metric: "Count rendered UI and monospace families separately from script fallbacks, plus text runs using synthetic bold or missing glyphs."
-  rule: "Use a primary UI sans, with fallbacks for script coverage. If the design shows code, or IDs that people compare or copy character by character, set those in a monospace family. Use supplied weights, not synthetic bold."
-  level: must
+  rule: "Choose a primary UI typeface with fallbacks for script coverage. If the design shows code, or IDs that people compare or copy character by character, set those in a monospace family. Use supplied weights, not synthetic bold."
+  level: should
   elements: [type]
   principles: [repetition, unity]
   check: review
+  tier: H2
 - id: type-stem-floor
   title: Keep letter strokes thick enough for the screen
   model:
@@ -153,16 +161,7 @@
   chosen: true
   params: [fonts.sans.stem, display.dpr_min, type_roles]
   check: auto
-- id: type-weight-before-size
-  title: Try weight or brightness before making text bigger
-  metric: "Assign the variants in advance. Compare intended first selections / attempts, letter confusions and minimum contrast across weight, luminance and size variants."
-  rule: "In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast."
-  level: should
-  elements: [type, color]
-  principles: [hierarchy, emphasis]
-  evidence: [bernard-2013]
-  chosen: true
-  check: review
+  tier: tier1
 - id: type-line-height
   title: Match line spacing to the kind of text
   model:
@@ -178,6 +177,7 @@
   evidence: [font-metrics]
   chosen: true
   check: auto
+  tier: tier1
 - id: type-box-height
   title: Leave room for tall letters, tails and accents
   model:
@@ -194,6 +194,7 @@
   evidence: [font-metrics]
   chosen: true
   check: auto
+  tier: tier1
 - id: type-spacing-override
   title: Keep working when people increase text spacing
   model:
@@ -208,6 +209,7 @@
   principles: [forgiveness, legibility]
   evidence: [wcag-1.4.12]
   check: visual
+  tier: tier0
 - id: type-measure
   title: Keep lines of prose to a moderate length
   model:
@@ -224,6 +226,7 @@
   evidence: [atilgan-2020, return-sweep, dyson-haselgrove-2001, wcag-1.4.10]
   chosen: true
   check: auto
+  tier: H2
 - id: type-flush-left
   title: Align prose to the reading start and numbers by digit
   model:
@@ -239,6 +242,7 @@
   evidence: [return-sweep]
   chosen: true
   check: review
+  tier: H2
 - id: type-case
   title: Save all caps for short labels
   model:
@@ -254,6 +258,7 @@
   evidence: [tinker-1963, arditi-cho-2007]
   chosen: true
   check: review
+  tier: H2
 - id: type-tracking
   title: Set letter spacing to suit the size and use of text
   model:
@@ -262,26 +267,14 @@
     assumes: "Measured Latin spacing in em, with normal spacing recorded separately."
     open: "Check normal body spacing and inspect rendered letter pairs for collisions."
   metric: "Record Latin tracking in em by role and size, noting normal spacing separately, and count rendered letter pairs with overlapping ink."
-  rule: "Default Latin tracking: +0.04 to +0.08 em on small all-caps labels, normal on body text, -0.025 to -0.015 em on display text from 20 px. Check rendered pairs for collisions."
+  rule: "Prevent adjacent glyphs from colliding or breaking apart across supported scripts. For bicameral Latin text, a local starting range is +0.04 to +0.08 em on small all-caps labels, normal on body text, and -0.025 to -0.015 em on display text from 20 px; check rendered pairs for collisions."
   level: should
   elements: [type]
   principles: [proportion]
   evidence: [crowding]
   chosen: true
   check: auto
-- id: type-glyph-conventions
-  title: Use real ellipses, arrows and separator dots in text
-  model:
-    via: projection
-    claim: "If the projection passes, reported separator, ellipsis and arrow strings match the eligible source assignments by occurrence."
-    assumes: "Occurrence IDs paired with exact characters including spaces, classified as prose or code."
-    open: "Verify context classification, unlisted occurrences and the displayed glyphs."
-  metric: "Tally unspaced or substituted metadata separators, three-dot ellipses and ASCII arrows outside code, plus substituted arrow glyphs in code."
-  rule: "Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code."
-  level: should
-  elements: [type]
-  principles: [repetition]
-  check: review
+  tier: H2
 - id: type-tabular-numerals
   title: Use equal-width digits in columns and live numbers
   model:
@@ -290,13 +283,14 @@
     assumes: "Widest minus narrowest digit advance in CSS pixels per rendered number style."
     open: "Measure all digits in the actual fonts used for changing and columnar numbers."
   metric: "Measure widest minus narrowest rendered digit advance in CSS px for each changing or columnar number style."
-  rule: "Numbers that change or sit in columns use tabular figures."
-  level: must
+  rule: "Where numbers change live or sit in columns for comparison, use tabular figures."
+  level: should
   elements: [type]
   principles: [alignment]
   tag: principle
   why: "With equal digit widths, replacing a digit does not change the width of the number."
   check: auto
+  tier: H2
 - id: type-mono-scale
   title: Match code text to the size of the words around it
   model:
@@ -314,6 +308,7 @@
   chosen: true
   params: [fonts.sans.x_height, fonts.mono.x_height]
   check: auto
+  tier: H2
 - id: type-qualified-names
   title: Show the name first, with its path in a quieter colour
   model:
@@ -322,11 +317,12 @@
     assumes: "Stable name-part IDs paired with approved ink roles for each qualified name."
     open: "Check rendered contrast and whether the qualifier follows or sits below the name."
   metric: "Count qualified names with incorrect local or path ink roles, missing qualifiers or qualifiers preceding the local name."
-  rule: "Show the local name in primary ink and the namespace or path in secondary ink below or after it."
+  rule: "Distinguish the local name from its namespace or path so people can scan the name first without losing context, regardless of layout or theme."
   level: should
   elements: [type, color]
   principles: [hierarchy]
   check: review
+  tier: H2
 - id: type-title-priority
   title: Shorten the details before the name
   model:
@@ -342,6 +338,7 @@
   evidence: [npsa-screen-doses, nasa-display-standard]
   chosen: true
   check: visual
+  tier: H2
 - id: type-path-truncation
   title: Shorten long paths in the middle, not at the ends
   model:
@@ -357,6 +354,7 @@
   evidence: [info-scent]
   chosen: true
   check: visual
+  tier: tier0
 - id: type-grapheme-integrity
   title: Never split an emoji or accented character
   model:
@@ -372,6 +370,7 @@
   evidence: [unicode-graphemes]
   chosen: true
   check: auto
+  tier: tier0
 - id: type-pill-labels
   title: Keep badge labels short and let them grow
   model:
@@ -387,6 +386,7 @@
   principles: [alignment, rhythm]
   chosen: true
   check: visual
+  tier: H2
 - id: type-error-wrap
   title: Wrap error text instead of cutting it off
   model:
@@ -400,6 +400,7 @@
   elements: [type, state]
   principles: [feedback, legibility]
   check: visual
+  tier: H2
 - id: type-zoom-slots
   title: Use a fixed set of text sizes when zooming
   model:
@@ -415,6 +416,7 @@
   chosen: true
   params: [zoom.slots]
   check: auto
+  tier: tier1
 - id: type-optical-centre
   title: Centre labels by their visible shape, not their box
   model:
@@ -424,7 +426,7 @@
     assumes: "Shared baseline, upward axis, em metrics and positive descent magnitude."
     open: "Rendered ink centres, icon alignment and optical judgement."
   metric: "Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate."
-  rule: "Centre single-line labels and icons on their ink, to within 1 CSS px, or a twentieth of the ink’s height if that is larger. Estimate the cap centre's offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result."
+  rule: "Centre single-line labels and icons on their ink, to within 1 CSS px, or a twentieth of the ink’s height if that is larger, without compromising legibility or clipping. Estimate the cap centre's offset above the box centre as (cap_height - ascent + descent) * size / 2; check the rendered result."
   level: should
   elements: [type, shape]
   principles: [alignment, balance]
@@ -432,6 +434,7 @@
   chosen: true
   params: [fonts.sans]
   check: visual
+  tier: H2
 - id: type-scripts
   title: Display every supported writing system without clipping
   model:
@@ -445,6 +448,7 @@
   elements: [type]
   principles: [legibility, forgiveness]
   check: visual
+  tier: tier1
 - id: type-language
   title: Tell assistive technology which language text is in
   model:
@@ -459,6 +463,7 @@
   principles: [legibility, forgiveness]
   evidence: [wcag-3.1.1, wcag-3.1.2]
   check: review
+  tier: tier0
 - id: type-local-formats
   title: Use local formats for numbers, money, dates and times
   model:
@@ -473,6 +478,7 @@
   principles: [legibility, predictability, repetition]
   chosen: true
   check: auto
+  tier: H1
 - id: type-bidirectional
   title: Keep IDs and paths in order in right-to-left text
   model:
@@ -486,6 +492,7 @@
   elements: [type, space]
   principles: [legibility, movement]
   check: visual
+  tier: tier0
 - id: type-user-scaling
   title: Keep everything usable with larger text or a narrow screen
   model:
@@ -500,6 +507,7 @@
   principles: [forgiveness, legibility]
   evidence: [wcag-1.4.4, wcag-1.4.10, wcag-1.4.5, viewport-setting]
   check: visual
+  tier: tier0
 - id: type-zoom-floor
   title: Switch to a summary before labels get too small
   model:
@@ -517,6 +525,7 @@
   chosen: true
   params: [type_roles, zoom.slots]
   check: visual
+  tier: tier1
 - id: type-critical-amounts
   title: Write critical amounts as 0.5 and 5, never .5 or 5.0
   model:
@@ -532,6 +541,7 @@
   evidence: [npsa-screen-doses, ismp-error-prone, joint-commission-doses, nasa-display-standard]
   chosen: true
   check: auto
+  tier: tier1
 - id: type-abbreviations
   title: Explain abbreviations and jargon on the page
   metric: "Before looking at the page, agree the words its intended readers know. List every other abbreviation and specialist term. Count those with no full form or meaning at first use, either in the text or in help on the same page that also opens by keyboard and touch / terms listed. A link to another page is not enough. Then ask readers what each one means."
@@ -542,6 +552,7 @@
   evidence: [grossman-liu-2022, wcag-3.1.4, govuk-abbreviations]
   chosen: true
   check: review
+  tier: tier0-normative
 
 # ============================== COLOR ==============================
 - id: color-contrast
@@ -551,7 +562,7 @@
     claim: "For ordinary text, a fixed ink passes the band check exactly when it meets contrast at every luminance in that band. Each background admits some ink, but no one ink works across the full range. On a gradient, text lighter than both stops passes between them if it passes at each stop with a tiny margin to spare. Dark text can pass at both stops and fail between them, and evenly spaced samples limit by how much."
     computed: "Converts the two profile palettes from sRGB and checks discrete pairs on each surface: {text_ratio}:1 for ink, {ui_ratio}:1 for borders and focus."
     assumes: "Normalised rational ink and background luminances, an ordered closed band and the ordinary-text contrast criterion. Gradients mix gamma-encoded sRGB, and the curve from colour value to light rises and bends upwards to within one part in 100 million."
-    open: "Verify actual backgrounds, composites, run styles, sample coverage, exceptions and changes on focus."
+    open: "Verify actual backgrounds, composites, run styles, sample coverage, exceptions and changes on focus. Note that WCAG sRGB relative luminance ratios diverge from human perception on some dark-mode and chromatic pairs compared with perceptual models."
   metric: "Passing pairs / supplied pairs; incomplete colour data leaves the share unknown. Report minimum unrounded contrast by class and state. Classify each run or sample separately, including mixed canvas text and graphics. For dark text on a gradient take 20 even steps between neighbouring stops; they can miss up to 0.02 of the ratio."
   rule: "Check composited adjacent colours in each state, including focus. On a gradient check light text at every stop, and dark text between the stops as well. Require {text_ratio}:1 for ordinary text, including applicable canvas labels and images of text. Require {ui_ratio}:1 for large text (at least {large_pt} pt or {bold_pt} pt bold) and essential non-text cues for controls, states and graphics. Use each run’s size and weight; count weights from {bold_weight} as bold locally. Never round up to pass."
   level: must
@@ -561,23 +572,25 @@
   chosen: true
   params: [color]
   check: auto
+  tier: tier1
 - id: color-polarity
   title: Offer a light theme and limit text brightness in dark mode
   model:
     via: profile
-    claim: "The ink lies inside the band by the specified margin exactly when all luminance changes up to that margin stay in range."
+    claim: "The ink lies inside the band by the specified margin exactly when all luminance changes up to that margin stay in range. On dark grounds WCAG sRGB contrast compresses the dark-end luminance span relative to white grounds by factor r, and swapping ink with ground leaves contrast unchanged."
     computed: "Converts the configured dark-theme ink to relative luminance and compares it with the inclusive {ink_min}–{ink_max} band, without adding a margin."
-    assumes: "A supplied dark-theme ink luminance and a nonnegative margin."
-    open: "Light theme availability, actual compositing and user preference."
-  metric: "Record light theme availability and the minimum and maximum relative luminance of dark theme primary ink."
-  rule: "Offer a light theme. For the dark theme, use a local target of {ink_min}-{ink_max} for primary ink relative luminance."
+    assumes: "A supplied dark-theme ink luminance and a nonnegative margin; contrast ratio r > 0."
+    open: "Light theme availability, ambient illumination, ocular media scatter, actual compositing and user preference. Do not encode uncalibrated dark-mode font-weight multipliers or unstandardized contrast formulas."
+  metric: "Record light theme availability, ambient viewing conditions and the minimum and maximum relative luminance of dark theme primary ink."
+  rule: "When offering a dark theme, use a local target of {ink_min}-{ink_max} for primary ink relative luminance to limit halation, and check readability on real displays across bright and dim ambient light. Offer a light theme where long reading or bright environments require it, and keep dark mode available where reduced glare helps readers."
   level: should
   elements: [color]
   principles: [contrast, legibility]
-  evidence: [piepenbrock-2014]
+  evidence: [piepenbrock-2014, dobres-2017, legge-1985-low-vision, palmen-2023]
   chosen: true
   params: [color.dark, color.light]
-  check: auto
+  check: review
+  tier: tier1
 - id: color-tokens
   title: Name colours by their job, not their raw value
   model:
@@ -586,11 +599,12 @@
     assumes: "Both theme key lists permute the same nonempty list of distinct roles."
     open: "Audit component declarations for raw values and incorrect semantic references."
   metric: "Divide component colour declarations lacking a semantic role reference by all component colour declarations."
-  rule: "Components reference colours by semantic role, never by raw value."
-  level: must
+  rule: "Prefer naming colours by semantic role rather than raw literals so themes stay consistent; a raw colour value alone is not a user-facing fault."
+  level: should
   elements: [color]
   principles: [repetition, unity]
   check: auto
+  tier: H3
 - id: color-not-alone
   title: Don’t rely on colour, shape, place or sound alone
   model:
@@ -606,6 +620,7 @@
   evidence: [wcag-1.4.1, wcag-1.3.3]
   chosen: true
   check: visual
+  tier: tier0
 - id: color-forced-colors
   title: Stay usable when the system replaces your colours
   model:
@@ -621,6 +636,7 @@
   evidence: [css-forced-colors]
   chosen: true
   check: visual
+  tier: tier1
 - id: color-accent-budget
   title: Limit strong accent colours in each area
   model:
@@ -630,57 +646,62 @@
     assumes: "Regions, saturation criterion and method for counting distinct colours fixed before comparison."
     open: "Ask people to find ‘Resume’ on the full page. Keep palette, labels, positions and passing contrast fixed. Change only whether badges repeat the button colour. Separately vary only the gap to the target. Which cues compete?"
   metric: "Per region count distinct saturated accents, uses of each and visible area covered (%). If the design has none, count solid buttons instead. For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions."
-  rule: "Use a local budget of at most {accent_limit} distinct saturated colours per viewport region. If the design has no saturated colour, allow at most {accent_limit} solid buttons there instead. Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions."
+  rule: "As a local review trigger, check viewport regions with more than {accent_limit} distinct saturated colours (or solid buttons when no saturated colour is used). Palette size alone says nothing about repeated or extensive emphasis. Check that task cues stand out and preserve essential state and data distinctions."
   level: should
   elements: [color]
   principles: [emphasis]
   evidence: [treisman-gelade-1980, rosenholtz-2007, mairena-2020]
   chosen: true
   check: visual
+  tier: H4
 - id: color-palette
   title: Reuse one palette and keep status colours for status
   model:
     via: projection
     claim: "If the projection passes, reported component and meaning assignments to palette entries match the approved set."
     assumes: "Use-site IDs paired with their meanings and named palette entries."
-    open: "Check rendered values, non-colour cues and contrast separately. Keep swatches, labels and positions fixed. Vary only the surrounds, then in a separate comparison only the preceding view. Can people tell which finishes match?"
-  metric: "Count off-palette colours and unrelated uses of status colours. By viewing condition record false mismatches / identical pairs, false matches / different pairs and omissions / all pairs. Under each simulation record indistinguishable pairs / rendered pairs."
-  rule: "Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Inspect rendered combinations for indistinguishable pairs under colour-vision-deficiency simulations."
+    open: "Check rendered values, surround shifts, mark-size colour separation, non-colour cues and contrast separately. Keep swatches, labels and positions fixed. Vary only the surrounds, then in a separate comparison only the preceding view. Can people tell which finishes match?"
+  metric: "Count off-palette colours and unrelated uses of status colours. By viewing condition record false mismatches / identical pairs, false matches / different pairs and omissions / all pairs. Under each simulation record indistinguishable pairs / rendered pairs, including thin lines and small marks."
+  rule: "Reuse a named palette across controls, charts and graphs. Reserve warning, error and success colours for those meanings, not unrelated categories. Check identical colour tokens across differing light, dark and coloured surrounds for simultaneous-contrast shifts, and widen separation for thin lines and small marks where perceived difference shrinks. Inspect rendered combinations for indistinguishable pairs under colour-vision-deficiency simulations."
   level: should
   elements: [color]
   principles: [contrast, repetition]
-  evidence: [newton-colour-circle, goethe-afterimages, chevreul-simultaneous-contrast, albers-interaction-of-color]
+  evidence: [newton-colour-circle, goethe-afterimages, chevreul-simultaneous-contrast, albers-interaction-of-color, fairchild-2013, kingdom-2011, ware-1988, szafir-2018, cam16-2017, hunt-1952]
   chosen: true
   check: visual
+  tier: H3
 - id: color-light-theme
   title: Give every colour role a match in light and dark themes
   model:
     via: model
     claim: "Changing between matched themes preserves which role lookups resolve."
     assumes: "A nonempty set of declared roles. Each theme lists every role exactly once and no others."
-    open: "Compare actual ink, surface, border and interaction role inventories across themes."
+    open: "Compare actual ink, surface, border and interaction role inventories across themes. Re-inspect perceived colourfulness under dark versus light adaptation rather than copying identical sRGB saturation values blindly."
   metric: "Divide roles missing from either theme by the number of distinct roles across both themes, by role family."
-  rule: "If a design has both a light and a dark theme, match their roles for ink, surface levels, borders and interaction states. Flag any missing counterparts."
+  rule: "If a design has both a light and a dark theme, match their roles for ink, surface levels, borders and interaction states. Flag any missing counterparts and verify that chromatic tokens remain distinguishable and comfortable under each theme’s adapting luminance."
   level: should
   elements: [color, depth]
   principles: [unity, repetition]
+  evidence: [hunt-1952]
   params: [color]
   check: auto
+  tier: H3
 - id: color-data-encoding
   title: Keep chart colours meaning the same thing in every view
   model:
     via: model
-    claim: "Mixing two colours returns both ends and keeps each single channel in order between them."
-    assumes: "An increasing scalar channel and ordered interpolation positions."
-    open: "Order in each channel isn’t order in lightness when channels move in opposite directions, so measure lightness. Test category distinctions, reference labels and mapping consistency across views."
-  metric: "Record reversed, tied or unreadable ordinal pairs / pairs presented, category confusions, missing reference labels and mapping or legend discrepancies across views. Sample each continuous legend at 11 or more evenly spaced points and count reversals of CIELAB lightness."
-  rule: "Use distinct hues for categories, or direct labels, markers or patterns where the design has one hue or none. For ordinal and continuous data use lightness that only rises or only falls (darker need not mean more). Give diverging scales a labelled reference value, with lightness changing one way on each side of it. Filter, reorder and compare views: keep colour, symbol and scale mappings stable for the same data and show them in the legend."
+    claim: "With stable IDs and matched role tables, filtering views and switching themes preserve which key maps to which displayed meaning."
+    assumes: "Matched key-to-encoding assignments across filtered, reordered and compared views."
+    open: "Inspect actual legend keys, colour swaps, symbol changes and rescaled extents across every view transition."
+  metric: "Count mapping or legend discrepancies across filtered, reordered and compared views / distinct series or categories shown."
+  rule: "Filter, reorder and compare views: keep colour, symbol, category and scale mappings stable for the same data across every view and show them in the legend. Use color-ordered-scale to check monotonic lightness on sequential and diverging ramps."
   level: should
   elements: [color, shape]
   principles: [contrast, legibility, repetition]
-  evidence: [golebiowska-coltekin-2022, schloss-2019, colorbrewer, crameri-2020]
+  evidence: [golebiowska-coltekin-2022, colorbrewer, crameri-2020]
   chosen: true
   check: visual
+  tier: H6
 
 # ============================== SPACE ==============================
 - id: space-grid
@@ -692,40 +713,43 @@
     assumes: "Positive integer unit and positive rational factor in the model. A fractional CSS unit contributes its denominator to the factor."
     open: "Check captured scales, origins and actual grid multiples. Separately, try modular alignment, a golden rectangle or rule-of-thirds placement one at a time. Compare clipping and wrong first choices with a layout fitted to the content."
   metric: "Record maximum deviation from a grid multiple (CSS px) and grid pitch minus the nearest whole device pixel per effective scale. Check exact products before rounding for display."
-  rule: "Use grid multiples for fixed layout dimensions and spacing tokens. If the design declares no grid unit, test 4 CSS px. At each supported effective scale the grid pitch must span whole device pixels. Line heights may fall off the grid, and text boxes may grow off it."
-  level: must
+  rule: "When a design declares a grid unit, use grid multiples for fixed layout dimensions and spacing tokens; at each supported effective scale the grid pitch must span whole device pixels. If no grid unit is declared in the profile check, test 4 CSS px as a local reference. Line heights may fall off the grid, and text boxes may grow off it."
+  level: should
   elements: [space, type]
   principles: [rhythm, alignment]
   evidence: [dpi-lcm, swiss-modular-grid, mcmanus-2010, amirshahi-2014]
   chosen: true
   params: [grid.unit, display.scale_factors, spacing]
   check: auto
+  tier: H3
 - id: space-proximity-ratio
   title: Leave more space between groups than inside them
   model:
     via: model
-    claim: "The shorter of two axis gaps stays shorter after bounded endpoint movement."
-    assumes: "The original gap difference exceeds four times the per-coordinate error bound."
-    open: "Check the outer-to-inner token ratio, zero padding and perceived grouping separately."
+    claim: "The shorter of two axis gaps stays shorter after bounded endpoint movement, and a wider perpendicular gutter stays wider under bounded drift. Wide cards can still reverse edge-gap versus centre-distance order."
+    assumes: "The original gap difference exceeds four times the per-coordinate error bound (or twice the drift bound for perpendicular gutters)."
+    open: "Check the outer-to-inner token ratio, zero padding, wide-card edge-versus-centre conflicts and perceived grouping separately."
   metric: "For each group, at each layout width, record the smallest gap to its neighbours and its largest inner padding in CSS px. Divide the former by the latter and report the lowest result, flagging zero denominators."
   rule: "Set the smallest gap around each group to at least {gap_ratio}× the group’s largest inner padding. This local ratio compares spacing tokens, not perceived group membership."
   level: should
   elements: [space]
   principles: [proximity]
-  evidence: [gestalt-proximity]
+  evidence: [gestalt-proximity, cohn-2013]
   chosen: true
   params: [spacing]
   check: auto
+  tier: H4
 - id: space-common-region
   title: Group with space first, then add a heading or box
-  metric: "Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue. For each label and heading, compare the visible gap to its own content with the gap to any other and count those not nearer their own."
-  rule: "Start with spacing: put each label and heading nearer its own content than any other. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels."
+  metric: "Keep positions fixed and vary a gap in the outline between groups. Ask which side owns the edge and which control each label describes. Before and after reflow, compare wrong, uncertain or missing matches / assigned matches, errors and seconds per attempt with and without each grouping cue. For each label and heading, compare the visible gap to its own content with the gap to any other and count those not nearer their own. For ordered 2D panel grids, compare row-gutter and column-gutter widths along the script’s scan order."
+  rule: "Start with spacing: put each label and heading nearer its own content than any other. When a 2D layout has an intended row or column scan order (respecting script direction), make between-group gutters clearly wider than within-group gaps; exclude order-independent tile grids and bi-axial tables. If membership is unclear, add a heading, enclosure, background or connector. Recheck label-to-control matches after reflow. Remove duplicate labels and nested groups that do not help; keep required labels."
   level: should
   elements: [space, shape]
   principles: [proximity, unity]
-  evidence: [gestalt-proximity, common-region, gestalt-organisation, label-proximity]
+  evidence: [gestalt-proximity, common-region, gestalt-organisation, label-proximity, cohn-2013]
   chosen: true
   check: visual
+  tier: H6
 - id: space-alignment-axes
   title: Line up matching fields across rows and columns
   model:
@@ -741,21 +765,23 @@
   evidence: [parush-1998]
   chosen: true
   check: visual
+  tier: tier0
 - id: space-no-overlap
   title: Don’t let cards, labels or links collide
   model:
     via: model
-    claim: "Peer boxes overlap in positive area exactly when they share a positive length on both axes."
-    assumes: "Axis-aligned peer rectangles in common coordinates, excluding containment and intentional overlays. Edge contact has zero area."
-    open: "Verify exclusions, peer coverage, visible routes and apparent false attachments after reflow, movement or collapse."
-  metric: "Positive-area overlaps / non-contained same-layer peer pairs excluding intentional overlays. Count missing visible routes, unrelated node interior crossings and apparent false attachments separately."
-  rule: "After content changes and reflow, prevent collisions between peer cards, labels and controls. Exclude containment and intentional overlays. Route visible links clear of unrelated visible node interiors, including after moves where supported. At collapse use summary boundaries, not hidden descendants. An edge must not look attached to a node it passes."
+    claim: "Peer boxes overlap in positive area exactly when they share a positive length on both axes. Clearance trichotomy separates overlap, zero-gap tangents and positive gaps that survive bounded jitter."
+    assumes: "Axis-aligned peer rectangles in common coordinates, excluding containment, intentional overlays and intentional padded seams. Edge contact has zero area."
+    open: "Verify exclusions, accidental grazing tangents, peer coverage, visible routes and apparent false attachments after reflow, movement or collapse."
+  metric: "Positive-area overlaps / non-contained same-layer peer pairs excluding intentional overlays. Separately count accidental zero-gap tangents between unrelated peers, missing visible routes, unrelated node interior crossings and apparent false attachments."
+  rule: "After content changes and reflow, prevent collisions and accidental grazing-edge tangents between unrelated peer cards, labels and controls. Exclude containment, intentional overlays and intentional single-seam flush joins with padded contents (such as tables, segmented controls and hairline grids). Route visible links clear of unrelated visible node interiors, including after moves where supported. At collapse use summary boundaries, not hidden descendants. An edge must not look attached to a node it passes."
   level: must
   elements: [space, depth, shape]
   principles: [hierarchy, legibility, movement]
-  evidence: [ware-2002]
+  evidence: [ware-2002, flom-1963, field-hayes-hess-1993, biederman-1987]
   chosen: true
   check: auto
+  tier: tier0
 - id: space-card-height
   title: Let card height follow its rows and grow with content
   model:
@@ -772,6 +798,7 @@
   chosen: true
   params: [card.anatomy, grid.unit]
   check: auto
+  tier: H3
 - id: space-aspect-ratio
   title: Choose the layout that fits the view and stays readable
   model:
@@ -787,6 +814,7 @@
   evidence: [vitruvius-proportion]
   chosen: true
   check: visual
+  tier: H6
 - id: space-zones
   title: Keep the main areas of the screen in the same place
   model:
@@ -802,6 +830,7 @@
   evidence: [scarr-2013]
   chosen: true
   check: review
+  tier: H6
 - id: space-scale
   title: Pick gaps and padding from a set scale
   model:
@@ -817,6 +846,7 @@
   chosen: true
   params: [spacing]
   check: auto
+  tier: H3
 - id: space-balance
   title: Move unused space to where content is crowded
   model:
@@ -832,6 +862,7 @@
   evidence: [ma-yuan-moonlight]
   chosen: true
   check: visual
+  tier: H6
 - id: space-responsive-priority
   title: Collapse secondary content first, and keep it reachable
   model:
@@ -847,6 +878,7 @@
   evidence: [sweller-cognitive-load, hidden-navigation]
   chosen: true
   check: visual
+  tier: H6
 - id: space-device-orientation
   title: Support both portrait and landscape
   model:
@@ -862,6 +894,7 @@
   evidence: [wcag-1.3.4, uswds-continuity]
   chosen: true
   check: review
+  tier: tier0
 - id: space-mental-map
   title: Keep other items in place when the graph changes
   model:
@@ -878,6 +911,7 @@
   evidence: [graph-orientation]
   chosen: true
   check: auto
+  tier: tier0
 - id: space-soft-keyboard
   title: Keep edits and fixes in reach above the on-screen keyboard
   model:
@@ -893,6 +927,7 @@
   evidence: [windows-touch-keyboard]
   chosen: true
   check: visual
+  tier: tier0
 - id: space-control-order
   title: Put controls in the same order as what they change
   model:
@@ -908,6 +943,7 @@
   evidence: [faa-hf-std-001b, four-burner-stoves, apple-sliders, nasa-crew-interfaces]
   chosen: true
   check: visual
+  tier: H6
 - id: space-compare-in-view
   title: Keep what people must compare in one view
   model:
@@ -923,6 +959,7 @@
   evidence: [nureg-0700, smith-mosier-1986, content-dispersion, nasa-crew-interfaces, w3c-no-memory]
   chosen: true
   check: visual
+  tier: tier0
 
 # ============================== SHAPE ==============================
 - id: shape-signifiers
@@ -940,6 +977,7 @@
   evidence: [mackamul-2023, gibson-affordances, norman-signifiers, control-look]
   chosen: true
   check: visual
+  tier: H6
 - id: shape-single-divider
   title: Use a single line where two areas meet
   model:
@@ -949,13 +987,14 @@
     assumes: "Separate rendered stroke counts for the sampled shared boundaries."
     open: "Mask labels on a copy and reduce pictures to blocks of tone. Predict groups from lines, shapes, colour, value, texture and negative space. Restore labels, subject matter and interaction. If one stroke works as well as two, is spacing alone enough or does the remaining group border matter? Compare at the same spacing."
   metric: "Count shared boundaries with multiple strokes / boundaries inspected. Compare wrong groupings / assignments and section misidentifications / prompts. For each pair, record rated appeal separately from completion, errors and seconds per attempt. Flag any incomplete task, extra error or slower attempt, even if the average improves."
-  rule: "Avoid doubled borders at shared boundaries. Name one optional cue and the benefit you expect it to provide. Repeat the same task from the same state without just that cue. Keep ornament that aids orientation, section recognition or grouping. Preserve required facts, actions, recovery paths and control, focus, state and safety cues."
+  rule: "Test optional chrome by removing one cue and repeating the same task from the same state. Keep ornament that aids orientation, section recognition or grouping; drop redundant separators such as doubled borders at shared boundaries. Preserve required facts, actions, recovery paths and control, focus, state and safety cues."
   level: should
   elements: [shape]
   principles: [unity]
   evidence: [tufte-data-ink, bell-significant-form, getty-formal-analysis, occams-razor, nielsen-heuristics, schlamann-2026]
   chosen: true
   check: visual
+  tier: H3
 - id: shape-identity-cue
   title: Give each card type one consistent visual marker
   model:
@@ -971,6 +1010,7 @@
   evidence: [gestalt-organisation]
   chosen: true
   check: visual
+  tier: H3
 - id: shape-identity-stability
   title: Track objects by permanent ID, not by name or position
   model:
@@ -985,6 +1025,7 @@
   principles: [unity, predictability]
   chosen: true
   check: auto
+  tier: tier0
 - id: shape-label-association
   title: Make clear which object each label belongs to
   metric: "Count wrong, ambiguous or missing label-to-object matches / expected matches after each view or routing change."
@@ -995,6 +1036,7 @@
   evidence: [common-region]
   chosen: true
   check: visual
+  tier: H6
 - id: shape-edge-crossings
   title: Reduce crossings on the path people need to follow
   model:
@@ -1011,6 +1053,7 @@
   evidence: [purchase-1997, ware-2002, huang-2008, planarity-bound]
   chosen: true
   check: auto
+  tier: tier0
 - id: shape-edge-continuity
   title: Draw links with few bends and clear crossing angles
   model:
@@ -1027,6 +1070,7 @@
   evidence: [ware-2002, huang-2008]
   chosen: true
   check: auto
+  tier: tier0
 - id: shape-edge-direction
   title: Show each separate link and which way it points
   model:
@@ -1042,6 +1086,7 @@
   principles: [movement, legibility]
   chosen: true
   check: user-test
+  tier: tier0
 - id: shape-hidden-continuation
   title: Show where a link goes when it leaves the view
   model:
@@ -1056,6 +1101,7 @@
   principles: [movement, feedback]
   chosen: true
   check: review
+  tier: tier0
 - id: shape-dense-graph
   title: Make the chosen route stand out from end to end
   model:
@@ -1071,6 +1117,7 @@
   evidence: [treisman-gelade-1980, ware-2002, wcag-1.4.11]
   chosen: true
   check: visual
+  tier: H6
 - id: shape-anchor-inset
   title: Space connection points evenly, clear of the corners
   model:
@@ -1087,6 +1134,7 @@
   why: "Fixed end centres and radii leave a fixed sum of clearances. Equal centre spacing can still overlap larger neighbours."
   chosen: true
   check: auto
+  tier: tier0
 - id: shape-groups
   title: Keep outside links visible when a group collapses
   model:
@@ -1102,6 +1150,7 @@
   principles: [proximity, unity]
   chosen: true
   check: auto
+  tier: tier0
 - id: shape-aggregation
   title: Show what a combined item or link stands for
   model:
@@ -1117,6 +1166,7 @@
   principles: [hierarchy, feedback, unity]
   chosen: true
   check: review
+  tier: tier0
 - id: shape-icons
   title: Keep text labels on icons people may not recognise
   model:
@@ -1125,13 +1175,14 @@
     assumes: "An independent plan by input and state, with distinct IDs for each combination of icon instance, wording and placement (fixed label or tooltip)."
     open: "Check risk, unaided recognition by intended users and actual rendering. Inspect computed names with help closed. Try hover and keyboard focus separately, then switch inputs."
   metric: "Before help appears, compare wrong or missing identifications / presentations by label pattern, familiarity and input. Count missing or wrong names and required labels / controls. Per trigger, tally missed reveals, early closures on entry or pause, unintended activations and failed Escape dismissals / attempts. Measure grid and stroke deviations in CSS px."
-  rule: "Give every button an accessible name containing any visible label. Keep action or object labels visible for unfamiliar, ambiguous or high-stakes icons and for touch, mixed or non-hover input. Only on compact desktop toolbars with reliable hover may a tooltip replace fixed text for familiar, low-risk actions users recognise unaided. Show the action name on hover and keyboard focus without activating. Keep it open as the pointer enters and while hovered or focused. Escape dismisses it. Use a shared icon size grid and stroke weight."
+  rule: "Give every button an accessible name containing any visible label. Keep action or object labels visible for unfamiliar, ambiguous or high-stakes icons and for touch, mixed or non-hover input. Only on compact desktop toolbars with reliable hover may a tooltip replace fixed text for familiar, low-risk actions users recognise unaided. Show the action name on hover and keyboard focus without activating. Keep it open as the pointer enters and while hovered or focused. Escape dismisses it. Use a shared icon size grid and stroke weight for peers in the same state."
   level: should
   elements: [shape, type]
   principles: [repetition, legibility]
   evidence: [icon-meaning, carbon-icon-buttons, wcag-4.1.2, wcag-2.5.3, wcag-1.4.13]
   chosen: true
   check: visual
+  tier: H6
 - id: shape-text-alternatives
   title: Describe images, charts and recordings in text
   metric: "Use assistive technology to count missing or distorted facts and relationships, misnamed controls and exposed decorations by content type. Play each recording and count missing captions, picture descriptions and transcripts."
@@ -1141,6 +1192,7 @@
   principles: [unity, legibility]
   evidence: [wcag-1.1.1, wcag-1.2]
   check: review
+  tier: tier0-normative
 - id: shape-radius-stroke
   title: Take corner and border sizes from a shared set
   model:
@@ -1157,21 +1209,23 @@
   chosen: true
   params: [shape.radius, shape.stroke]
   check: auto
+  tier: H3
 - id: shape-data-integrity
   title: Draw chart marks in true proportion to their values
   model:
     via: scale
-    claim: "If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero. On two axes that both start at zero, any two positive series can be made to meet at any chosen time."
+    claim: "If the scale check passes, reported marks match every source magnitude times one positive factor, including any supplied zero. Scaling radius linearly squares area ratios; area-proportional circles preserve value ratios. Extruding a smaller front slice beyond the value gap distorts order. On two axes that both start at zero, any two positive series can be made to meet at any chosen time."
     assumes: "Aligned source and mark sequences in declared units, using length or area as encoded. For two axes, a free choice of one scale."
-    open: "Inspect the actual baseline, units and shared scales across comparison views."
-  metric: "Measure maximum plotted value error and bar baseline offset in source units; count missing units, disproportionate marks and mismatched comparison scales. Count charts with separate value axes for different series, and compared parts with neither a common baseline nor printed values."
-  rule: "Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; keep encoded lengths and areas proportional to magnitude and use common scales for direct comparisons. Do not put two series on separate value axes in one chart; a second axis may only repeat the same series in another unit. Give the parts people are asked to compare a common baseline, or print their values."
+    open: "Inspect the actual baseline, units, area-versus-radius encoding, perspective extrusion and shared scales across comparison views."
+  metric: "Measure maximum plotted value error and bar baseline offset in source units; count missing units, radius-scaled 2D symbols, 3D-extruded 1D/2D charts and mismatched comparison scales. Count charts with separate value axes for different series, and compared parts with neither a common baseline nor printed values."
+  rule: "Check plotted values against the source and label quantities and units. Start bars at zero when their length represents magnitude; scale 2D bubbles and pictograms by area, never radius (disclose any floor radius or log scale). Keep 1D and 2D quantitative charts flat instead of adding 3D perspective extrusion (genuinely 3D spatial or volumetric data is exempt). Use common scales for direct comparisons. Do not put two series on separate value axes in one chart; a second axis may only repeat the same series in another unit. Give the parts people are asked to compare a common baseline, or print their values."
   level: should
   elements: [shape, type]
   principles: [proportion, legibility]
-  evidence: [heer-bostock-2010, correll-2020, ons-chart-scales, ons-chart-axes, dual-axis-charts]
+  evidence: [heer-bostock-2010, correll-2020, ons-chart-scales, ons-chart-axes, dual-axis-charts, bertin-1967, stevens-1957, cleveland-mcgill-1984, siegrist-1996]
   chosen: true
   check: review
+  tier: tier1
 - id: shape-line-meaning
   title: Use a line only where order and spacing are real
   model:
@@ -1187,6 +1241,7 @@
   evidence: [zacks-tversky-1999, eu-time-scales, ons-chart-axes]
   chosen: true
   check: review
+  tier: H6
 
 # ============================== DEPTH ==============================
 - id: depth-z-order
@@ -1204,23 +1259,25 @@
   principles: [hierarchy]
   params: [depth.z_order]
   check: auto
+  tier: tier0
 - id: depth-figure-ground
   title: Make panels distinct and keep backgrounds from hiding text
   model:
     via: profile
-    claim: "The absolute step between adjacent configured surfaces is positive exactly when their luminances differ."
+    claim: "The absolute step between adjacent configured surfaces is positive exactly when their luminances differ. Passing mean luminance does not guarantee worst-case local contrast over patterned backgrounds; reducing 1D pattern amplitude preserves or improves contrast."
     computed: "Checks the configured palettes. The strict comparison calculates absolute luminance differences between successive surface levels, without prescribing a minimum."
-    assumes: "Supplied opaque luminances for the four named surface levels in each theme."
-    open: "Keep the same positive surface step, border and controls. Shift a background stripe from alignment with a panel edge to alignment with a row inside it. Which controls appear to belong to the panel?"
-  metric: "Record absolute relative luminance difference per rendered adjacent surface pair, separating bordered pairs. Count masked foreground items and record wrong or missed panel assignments / attempts."
-  rule: "Distinguish adjacent surface levels with a luminance step or border. Keep background detail from masking text and other foreground content, including over the busiest parts of textures and images."
+    assumes: "Supplied opaque luminances for the four named surface levels in each theme, and local minimum/maximum background luminance bounds."
+    open: "1D amplitude bounds do not prove 2D Fourier spatial-frequency masking. Inspect rendered text over stroke-scale (~1–4 cycles per character) textures and shift a background stripe from a panel edge to inside a row to check ownership."
+  metric: "Record absolute relative luminance difference per rendered adjacent surface pair, separating bordered pairs. Over textures and photos, sample worst-case local pixel luminance [L_min, L_max] rather than the mean. Count masked foreground items and record wrong or missed panel assignments / attempts."
+  rule: "Distinguish adjacent surface levels with a luminance step or border. Keep background detail from masking text and other foreground content by checking worst-case local pixel luminance rather than the mean, especially against stroke-scale (~1–4 cycles per character) patterns. Relieve masking with an opaque backing, lower pattern contrast or scale separation."
   level: must
   elements: [depth, color]
   principles: [contrast, hierarchy]
-  evidence: [scharff-2000, chiaroscuro]
+  evidence: [scharff-2000, chiaroscuro, campbell-robson-1968, legge-1985-normal, solomon-pelli-1994, majaj-2002]
   chosen: true
   params: [color.dark, color.light]
   check: visual
+  tier: tier1
 - id: depth-effects
   title: Keep labels clear with visual effects on or off
   model:
@@ -1236,6 +1293,7 @@
   evidence: [css-forced-colors, wcag-1.4.3, wcag-1.4.11, animation-paint]
   chosen: true
   check: visual
+  tier: tier1
 - id: depth-elevation
   title: Stack menus and dialogs above what opened them
   model:
@@ -1251,6 +1309,7 @@
   evidence: [dark-elevation]
   chosen: true
   check: visual
+  tier: H6
 
 # ============================== TIME ==============================
 - id: time-direct-manipulation
@@ -1264,6 +1323,7 @@
   chosen: true
   params: [display.refresh_hz]
   check: auto
+  tier: tier1
 - id: time-response-tiers
   title: Show more progress detail as a wait gets longer
   model:
@@ -1279,6 +1339,7 @@
   evidence: [latency-limits, task-satisfaction]
   chosen: true
   check: auto
+  tier: tier1
 - id: time-command-speed
   title: Finish routine commands quickly
   metric: "Verify the clock, cutoff and invocation log. Measure from activation to actual effect, failure or cutoff (ms). Report on-time successes / all planned invocations, peak completion time, late successes, failures and unfinished commands separately."
@@ -1289,6 +1350,7 @@
   evidence: [doherty-1982, next-paint]
   chosen: true
   check: auto
+  tier: tier1
 - id: time-first-glance
   title: Check people can tell the purpose and where to start
   metric: "Compare first exposures with and without competing emphasis. Match groups, tasks, facts, state and question load. If several cues change, credit the version rather than one cue. Repeat across tasks, languages and layouts, including LTR and RTL. Record first items indicated and rivals by role. For purpose and starting action separately, record seconds and accepted, wrong or missing responses / assigned questions. Check nonvisual reading order and keyboard focus order separately."
@@ -1299,6 +1361,7 @@
   evidence: [web-glance, nng-f-scanning, z-pattern, w3c-content-load, govuk-benchmark, bentley-2026]
   chosen: true
   check: user-test
+  tier: H6
 - id: time-motion
   title: Cut non-essential motion when people ask for less
   model:
@@ -1316,6 +1379,7 @@
   chosen: true
   params: [motion.duration_ms, motion.easing]
   check: auto
+  tier: tier1
 - id: time-choreography
   title: Animate only to show what changed
   model:
@@ -1331,6 +1395,7 @@
   evidence: [heer-robertson-2007, chevalier-2014, abrams-christ-2003, aristotle-poetics, motion-replay]
   chosen: true
   check: review
+  tier: tier1
 - id: time-flashing
   title: Keep flashing within safe limits
   model:
@@ -1346,6 +1411,7 @@
   principles: [forgiveness]
   evidence: [wcag-2.3.1]
   check: auto
+  tier: tier1
 - id: time-pause
   title: Let people stop movement, updates and sound
   model:
@@ -1360,6 +1426,7 @@
   principles: [forgiveness, legibility]
   evidence: [wcag-2.2.2, wcag-1.4.2]
   check: review
+  tier: tier1
 - id: time-limits
   title: Let people turn off, adjust or extend time limits
   model:
@@ -1375,6 +1442,7 @@
   principles: [forgiveness, predictability]
   evidence: [wcag-2.2.1]
   check: review
+  tier: tier1
 - id: time-session-expiry
   title: Warn before a session ends and restore safe work after
   model:
@@ -1390,6 +1458,7 @@
   evidence: [wcag-2.2.6]
   chosen: true
   check: review
+  tier: tier1
 - id: time-indicator-delay
   title: Skip the loading indicator when work finishes fast
   model:
@@ -1405,6 +1474,7 @@
   evidence: [latency-limits]
   chosen: true
   check: auto
+  tier: tier1
 - id: time-interruption
   title: Don’t let late replies overwrite the current state
   model:
@@ -1420,6 +1490,7 @@
   evidence: [css-transition-events, motion-replay, apg-modal]
   chosen: true
   check: auto
+  tier: H6
 
 # ============================== STATE ==============================
 - id: state-component-states
@@ -1438,6 +1509,7 @@
   evidence: [apg-keyboard]
   chosen: true
   check: visual
+  tier: tier0
 - id: state-target-size
   title: Make controls big enough to tap or click
   model:
@@ -1455,6 +1527,7 @@
   chosen: true
   params: [targets]
   check: auto
+  tier: tier1
 - id: state-pointer-cancellation
   title: Let people slide off a button to cancel a press
   metric: "Count actions executing on press and effects persisting after off-target release; distinguish undoable effects and essential press actions."
@@ -1464,6 +1537,7 @@
   principles: [forgiveness, predictability]
   evidence: [wcag-2.5.2]
   check: review
+  tier: tier1
 - id: state-target-placement
   title: Put actions close by and keep destructive ones apart
   model:
@@ -1480,6 +1554,7 @@
   evidence: [fitts, pointing-speed-accuracy, steering-law, steering-latency, windows-targeting]
   chosen: true
   check: review
+  tier: tier1
 - id: state-primary-actions
   title: Put the most needed actions up front, grouped by task
   metric: "Count distinct, equally prominent alternatives visible for the task across regions, not labels, icons, status or DOM nodes. Check repeated routes separately. For the same task before and after regrouping, compare seconds to first choice, missed and wrong choices / attempts, and failed recoveries / recovery attempts by input, frequency and error cost. Can people find Save and Undo unaided, including by keyboard at narrow widths? Compare uniform and distinct cues for Save and Saved with labels and positions fixed. Across screens count unexplained cue changes / comparable uses per role and state, and conflicting uses / uses per appearance. Count buttons in the strongest style per view or dialog."
@@ -1491,6 +1566,7 @@
              w3c-content-load, one-main-button]
   chosen: true
   check: review
+  tier: H6
 - id: state-navigation-shape
   title: Test menu labels and depth by having people find things
   metric: "Compare similar groups on first use and accept valid alternative paths. Do not credit depth alone if breadth or grouping changes. By destination and menu, compare completions / attempts and record seconds, wrong turns and backtracks per attempt, including failures. For equal assignments, compare people completing every task / participants per menu."
@@ -1501,6 +1577,7 @@
   evidence: [menu-breadth, info-scent, iso-9241-115, govuk-discovery, govuk-benchmark]
   chosen: true
   check: user-test
+  tier: H6
 - id: state-platform-conventions
   title: Don’t override the browser’s or device’s own shortcuts
   model:
@@ -1518,6 +1595,7 @@
   chosen: true
   params: [shortcuts]
   check: review
+  tier: H1
 - id: state-scroll-containment
   title: Scroll or zoom only the area people are using
   model:
@@ -1532,6 +1610,7 @@
   principles: [movement, predictability, forgiveness]
   chosen: true
   check: review
+  tier: tier0
 - id: state-click-not-hover
   title: Don’t act on hover or focus
   model:
@@ -1547,6 +1626,7 @@
   evidence: [wcag-3.2.1, wcag-3.2.2, error-taxonomy, gdpr-consent, edpb-consent]
   chosen: true
   check: review
+  tier: H6
 - id: state-consistency
   title: Make the same action give the same result everywhere
   model:
@@ -1562,6 +1642,7 @@
   evidence: [nielsen-heuristics, service-blueprinting, govuk-joined-service]
   chosen: true
   check: auto
+  tier: H6
 - id: state-single-selection
   title: Show the same selection in every view
   model:
@@ -1576,6 +1657,7 @@
   principles: [unity, feedback]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-empty
   title: Explain an empty pane and offer a next step
   metric: "Try the next action for each cause of emptiness. Count panes missing an explanation, a working next action or both."
@@ -1586,6 +1668,7 @@
   evidence: [nielsen-heuristics]
   chosen: true
   check: visual
+  tier: H6
 - id: state-staged-disclosure
   title: Start with an overview and let people open details
   model:
@@ -1601,6 +1684,7 @@
   evidence: [shneiderman-1996, chinese-handscrolls, govuk-details]
   chosen: true
   check: review
+  tier: H6
 - id: state-search-semantics
   title: Explain what was searched and make every match reachable
   model:
@@ -1615,6 +1699,7 @@
   principles: [feedback, predictability]
   chosen: true
   check: review
+  tier: tier0
 - id: state-active-filters
   title: Keep active filters visible and removable one by one
   model:
@@ -1629,6 +1714,7 @@
   principles: [feedback, forgiveness]
   chosen: true
   check: review
+  tier: tier0
 - id: state-sort-stability
   title: Keep tied rows in the same order after a refresh
   model:
@@ -1643,6 +1729,7 @@
   principles: [predictability]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-reversible-canvas
   title: Let people reset the view or zoom to their selection
   model:
@@ -1658,6 +1745,7 @@
   chosen: true
   params: [graph.minimap_min_nodes]
   check: review
+  tier: H6
 - id: state-semantic-structure
   title: Give screen readers real headings, lists and tables
   model:
@@ -1673,6 +1761,7 @@
   evidence: [wcag-1.3.1, wcag-1.3.2, wcag-2.4.6, split-words]
   chosen: true
   check: review
+  tier: tier0
 - id: state-bypass-blocks
   title: Let keyboard users skip repeated navigation
   model:
@@ -1688,6 +1777,7 @@
   evidence: [wcag-2.4.1]
   chosen: true
   check: review
+  tier: tier0
 - id: state-nonvisual-graph
   title: Offer the graph as text people can navigate
   model:
@@ -1703,6 +1793,7 @@
   evidence: [wcag-1.1.1, wcag-1.3.1, wcag-2.1.1]
   chosen: true
   check: review
+  tier: tier0
 - id: state-keyboard
   title: Make every function work with a keyboard
   model:
@@ -1717,6 +1808,7 @@
   principles: [forgiveness]
   evidence: [wcag-2.1.1]
   check: review
+  tier: tier0
 - id: state-character-shortcuts
   title: Keep plain keys from triggering unwanted shortcuts
   model:
@@ -1731,6 +1823,7 @@
   principles: [forgiveness, predictability]
   evidence: [wcag-2.1.4]
   check: review
+  tier: tier0
 - id: state-focus-order
   title: Move keyboard focus in an order that makes sense
   model:
@@ -1745,6 +1838,7 @@
   principles: [movement, predictability, forgiveness]
   evidence: [wcag-2.4.3, wcag-2.1.2]
   check: review
+  tier: tier0
 - id: state-focus-recovery
   title: Move focus somewhere sensible when its item disappears
   model:
@@ -1760,6 +1854,7 @@
   evidence: [apg-keyboard]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-modal-focus
   title: Keep focus in an open dialog and return it on close
   model:
@@ -1774,6 +1869,7 @@
   principles: [predictability, forgiveness]
   evidence: [apg-modal]
   check: auto
+  tier: tier0
 - id: state-accessible-names
   title: Tell screen readers each control’s name, type and state
   model:
@@ -1790,6 +1886,7 @@
   evidence: [wcag-4.1.2, wai-aria]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-label-in-name
   title: Include the visible label in a control’s spoken name
   model:
@@ -1805,6 +1902,7 @@
   evidence: [wcag-2.5.3]
   chosen: true
   check: review
+  tier: tier0
 - id: state-announcements
   title: Announce results and errors without moving focus
   model:
@@ -1820,6 +1918,7 @@
   evidence: [wcag-4.1.3, wcag-2.2.1, lasting-messages]
   chosen: true
   check: review
+  tier: tier0
 - id: state-focus-visible
   title: Always show where keyboard focus is
   model:
@@ -1836,6 +1935,7 @@
   evidence: [wcag-2.4.7, wcag-1.4.11, wcag-1.4.3, wcag-c40]
   chosen: true
   check: visual
+  tier: tier0
 - id: state-task-model
   title: Watch how people work, then organise around their tasks
   model:
@@ -1851,6 +1951,7 @@
   evidence: [iso-9241-210, iso-9241-115, govuk-discovery, jobs-to-be-done, sullivan-form-function, bauhaus-metal-workshop]
   chosen: true
   check: review
+  tier: H6
 - id: state-absorb-complexity
   title: Prefill safe choices, never paid extras or sharing
   model:
@@ -1866,6 +1967,7 @@
   evidence: [jachimowicz-2019, tesler, icpen-gpen-2024]
   chosen: true
   check: review
+  tier: H6
 - id: state-stable-nouns
   title: Keep names consistent, and tell same-named items apart
   model:
@@ -1881,6 +1983,7 @@
   evidence: [wcag-3.2.4, nielsen-heuristics, furnas-1987, safer-patient-id, lookalike-names]
   chosen: true
   check: review
+  tier: H6
 - id: state-orientation
   title: Show where people are and how to go back
   model:
@@ -1896,6 +1999,7 @@
   evidence: [wcag-2.4.2, wcag-3.2.3, nielsen-heuristics, info-scent, wcag-2.4.5]
   chosen: true
   check: review
+  tier: H6
 - id: state-mode-awareness
   title: Show which mode is on and how to leave it
   model:
@@ -1911,6 +2015,7 @@
   evidence: [error-taxonomy, nasa-crew-interfaces]
   chosen: true
   check: review
+  tier: tier0
 - id: state-recognition
   title: Show what’s possible instead of making people remember
   metric: "Report unaided first-time finds / assigned searches and detours per search by target and view, plus people finding every target / assigned participants. Count hinted finds as misses. Afterward ask how people planned to reach the goal. Distinguish a mistaken plan, choosing the wrong steps and being unable to execute the right ones. Use separate groups for named-command searches, coaching or delayed tests."
@@ -1921,6 +2026,7 @@
   evidence: [nielsen-heuristics, norman-action-cycle, command-retention]
   chosen: true
   check: user-test
+  tier: H6
 - id: state-direct-links
   title: Open the exact item a link points to, after checking access
   model:
@@ -1936,6 +2042,7 @@
   evidence: [proxy-support-2026]
   chosen: true
   check: review
+  tier: tier0
 - id: state-accelerators
   title: Show the shortcut beside each frequent action
   model:
@@ -1951,6 +2058,7 @@
   evidence: [malacria-2013, nielsen-heuristics, host-shortcuts, command-retention]
   chosen: true
   check: review
+  tier: H6
 - id: state-persistence
   title: Keep filters, scroll and layout when people come back
   model:
@@ -1966,6 +2074,7 @@
   evidence: [iso-9241-110, uswds-continuity, heart-goals]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-no-focus-stealing
   title: Don’t let background updates move focus or the page
   model:
@@ -1981,6 +2090,7 @@
   evidence: [nielsen-heuristics, layout-shift-trace]
   chosen: true
   check: review
+  tier: tier0
 - id: state-operational-states
   title: Show whether work is running, done, failed or unknown
   model:
@@ -1996,6 +2106,7 @@
   evidence: [nielsen-heuristics, norman-action-cycle]
   chosen: true
   check: visual
+  tier: tier0
 - id: state-offline
   title: Show what is synced, out of date or still waiting
   model:
@@ -2010,6 +2121,7 @@
   principles: [feedback, forgiveness]
   chosen: true
   check: review
+  tier: tier0
 - id: state-progressive-failure
   title: Keep the rest working when one part fails
   model:
@@ -2025,6 +2137,7 @@
   evidence: [govuk-joined-service]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-permissions
   title: Explain denied access and let people withdraw permission
   model:
@@ -2040,6 +2153,7 @@
   evidence: [gdpr-consent, edpb-consent, wcag-2.1.1]
   chosen: true
   check: review
+  tier: tier0-normative
 - id: state-data-quality
   title: Tell zero, missing and estimated values apart
   model:
@@ -2055,6 +2169,7 @@
   evidence: [error-bar-meaning]
   chosen: true
   check: visual
+  tier: tier0
 - id: state-consequences
   title: Show the full cost and effects before people commit
   model:
@@ -2071,6 +2186,7 @@
              edpb-consent, dmcc-2024, mathur-2019]
   chosen: true
   check: review
+  tier: tier0-normative
 - id: state-bulk-actions
   title: Show what a bulk action will affect and what failed
   model:
@@ -2085,6 +2201,7 @@
   principles: [predictability, feedback, forgiveness]
   chosen: true
   check: review
+  tier: tier0
 - id: state-unsaved-work
   title: Protect unsaved work when someone leaves
   model:
@@ -2099,6 +2216,7 @@
   principles: [feedback, forgiveness]
   chosen: true
   check: review
+  tier: tier0
 - id: state-undo-over-confirm
   title: Offer Undo, and confirm what can’t be undone
   model:
@@ -2114,6 +2232,7 @@
   evidence: [warning-habituation, concurrent-edits, nielsen-heuristics, destructive-default]
   chosen: true
   check: review
+  tier: tier0
 - id: state-editing-history
   title: Name the next Undo and Redo, one clear step at a time
   model:
@@ -2128,6 +2247,7 @@
   principles: [predictability, forgiveness]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-edit-conflict
   title: Show both versions when two edits conflict
   model:
@@ -2143,6 +2263,7 @@
   evidence: [concurrent-edits]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-duplicate-submission
   title: Act once, even after a retry
   model:
@@ -2158,6 +2279,7 @@
   evidence: [idempotent-retry, double-click-time]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-clipboard
   title: Copy exact text and full IDs, even when shortened on screen
   model:
@@ -2173,6 +2295,7 @@
   evidence: [clipboard-outcome]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-export-fidelity
   title: State what an export includes and make the file match
   model:
@@ -2187,6 +2310,7 @@
   principles: [unity, predictability]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-sensitive-data
   title: Collect only needed data and hide private values by default
   model:
@@ -2202,6 +2326,7 @@
   evidence: [gdpr-consent, edpb-consent, icpen-gpen-2024, card-number-display, nist-password-display]
   chosen: true
   check: review
+  tier: tier0-normative
 - id: state-error-message
   title: Say what failed and how to fix it
   metric: "Report unaided recoveries / assigned error trials and people recovering every time / assigned participants. Count assisted attempts and stops as misses. Distinguish missed messages, misunderstood causes and failed remedies. By failure type, record repeated errors and seconds to recovery or stopping per trial. Check for lost work and duplicate effects."
@@ -2212,6 +2337,7 @@
   evidence: [nielsen-heuristics, wcag-3.3.1, wcag-3.3.3, norman-action-cycle]
   chosen: true
   check: user-test
+  tier: tier0-normative
 - id: state-action-labels
   title: Name buttons for what they do, not OK or Yes
   model:
@@ -2227,6 +2353,7 @@
   evidence: [furnas-1987, nielsen-heuristics]
   chosen: true
   check: user-test
+  tier: H6
 - id: state-provenance
   title: Say whether a claim was observed, inferred or simulated
   model:
@@ -2242,6 +2369,7 @@
   evidence: [automation-bias, amershi-2019, xu-2026]
   chosen: true
   check: review
+  tier: H6
 - id: state-contextual-help
   title: Offer short, optional help beside the action
   model:
@@ -2257,6 +2385,7 @@
   evidence: [carroll-rosson-1987, nielsen-heuristics, wiedenbeck-1995, perraud-2024]
   chosen: true
   check: review
+  tier: H6
 - id: state-consistent-help
   title: Keep help in a consistent order across pages
   model:
@@ -2272,6 +2401,7 @@
   principles: [repetition, predictability]
   evidence: [wcag-3.2.6]
   check: review
+  tier: H6
 - id: state-boundary-data
   title: Keep actions reachable with empty, long or invalid data
   model:
@@ -2288,6 +2418,7 @@
   evidence: [boundary-values, boundary-fixtures, npsa-screen-doses, nasa-display-standard]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-gesture-alternative
   title: Offer a simple alternative to pinches, swipes and shakes
   model:
@@ -2302,6 +2433,7 @@
   principles: [forgiveness]
   evidence: [wcag-2.5.1, wcag-2.5.7, wcag-2.5.4]
   check: review
+  tier: tier0
 - id: state-drag-alternative
   title: Offer a way to do every drag without dragging
   model:
@@ -2316,6 +2448,7 @@
   principles: [forgiveness]
   evidence: [wcag-2.5.7, wcag-2.5.1]
   check: review
+  tier: tier0
 - id: state-hover-content
   title: Let people reach and dismiss pop-ups shown on hover
   model:
@@ -2330,6 +2463,7 @@
   principles: [forgiveness, feedback]
   evidence: [wcag-1.4.13]
   check: review
+  tier: tier0
 - id: state-forms
   title: Label every field and explain errors beside it
   model:
@@ -2346,6 +2480,7 @@
   evidence: [wcag-1.3.1, wcag-1.3.5, wcag-3.3.1, wcag-3.3.2, wcag-3.3.3, seckler-2014, choice-controls]
   chosen: true
   check: review
+  tier: tier0
 - id: state-ime-composition
   title: Don’t treat keys for composing characters as commands
   model:
@@ -2361,6 +2496,7 @@
   evidence: [ui-composition-events]
   chosen: true
   check: review
+  tier: tier0
 - id: state-input-normalization
   title: Accept real entries and don’t change what they mean
   model:
@@ -2376,6 +2512,7 @@
   evidence: [unicode-normalization, forgiving-input]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-accessible-authentication
   title: Don’t make sign-in depend on memory or puzzles
   model:
@@ -2390,6 +2527,7 @@
   principles: [forgiveness]
   evidence: [wcag-3.3.8]
   check: review
+  tier: tier0-normative
 - id: state-redundant-entry
   title: Don’t ask for the same information twice without need
   model:
@@ -2404,6 +2542,7 @@
   principles: [forgiveness]
   evidence: [wcag-3.3.7]
   check: review
+  tier: tier0
 - id: state-input-preservation
   title: Keep safe answers editable after a failed submission
   model:
@@ -2419,6 +2558,7 @@
   evidence: [seckler-2014]
   chosen: true
   check: auto
+  tier: tier0
 - id: state-critical-limits
   title: Check critical amounts against the limits that apply
   model:
@@ -2434,6 +2574,7 @@
   evidence: [thimbleby-cairns-2010, pump-limits, nureg-0700, nasa-crew-interfaces]
   chosen: true
   check: review
+  tier: tier1
 - id: state-record-identity
   title: Keep the person or account being changed in view
   model:
@@ -2449,6 +2590,7 @@
   evidence: [safer-patient-id, wrong-patient-orders, nhs-number-check, payee-check]
   chosen: true
   check: review
+  tier: tier0
 - id: state-alert-priority
   title: Interrupt people only for urgent, preventable harm
   model:
@@ -2456,14 +2598,15 @@
     claim: "With harm in 1 case in 1,000 and 1% false alarms, even a perfect detector is right less than one time in ten. If urgent and routine alerts share a look, any rule based on looks is wrong for at least the smaller group."
     assumes: "The three rates describe the people who will see the alert. People judge each alert only by its look."
     open: "The real rates, the severity table, whether overrides were justified and what people actually do."
-  metric: "Agree a severity table before looking at the screens. Replay a normal shift or visit. Count routine alerts that block the task, looks shared by urgent and routine alerts, repeats for a case already dealt with and routine alerts that can’t be put off. Where logs exist, report correct alerts / alerts and overrides / alerts by type."
-  rule: "Block the task only for serious harm that the person can still prevent. Give urgent alerts a look, and any sound, that routine ones never share. Show the rest in place and let people put them off. Do not repeat an alert for a case already dealt with. Never let people turn off the only warning of immediate harm. Confirming someone’s own irreversible action is not an alert."
+  metric: "Agree a severity table before looking at the screens. Replay a normal shift or visit. Count routine alerts that block the task, looks or placement slots shared by urgent alerts with routine notices, promotions or adverts, repeats for a case already dealt with and routine alerts that can’t be put off. Where logs exist, report correct alerts / alerts and overrides / alerts by type."
+  rule: "Block the task only for serious harm that the person can still prevent. Give urgent alerts a look, placement slot and any sound that routine notices, promotions and adverts never share. Show the rest in place and let people put them off. Do not repeat an alert for a case already dealt with. Never let people turn off the only warning of immediate harm. Confirming someone’s own irreversible action is not an alert."
   level: must
   elements: [state, time]
   principles: [emphasis, feedback]
-  evidence: [tiered-alerts, alert-overrides, wcag-2.2.4, nasa-crew-interfaces, warning-habituation]
+  evidence: [tiered-alerts, alert-overrides, wcag-2.2.4, nasa-crew-interfaces, warning-habituation, benway-1998, burke-2005, owens-2011]
   chosen: true
   check: review
+  tier: H6
 - id: state-alarm-persistence
   title: Keep each alarm until it’s over and someone has seen it
   model:
@@ -2479,6 +2622,7 @@
   evidence: [nasa-crew-interfaces, nureg-0700, change-blindness]
   chosen: true
   check: review
+  tier: tier0
 - id: state-total-price
   title: Show the full price from the first price
   model:
@@ -2494,6 +2638,7 @@
   evidence: [dmcc-2024, blake-2021, ftc-dark-patterns-2022, paid-extras-consent]
   chosen: true
   check: review
+  tier: tier0-normative
 - id: state-paid-placement
   title: Label adverts and results someone paid to promote
   model:
@@ -2509,6 +2654,7 @@
   evidence: [ucpd-paid-ranking, dsa-2022, ftc-dark-patterns-2022]
   chosen: true
   check: review
+  tier: tier0-normative
 - id: state-seller-identity
   title: Say who is selling and how to reach a person
   metric: "From a product page, the checkout and an error page, count missing items among the legal name, postal address and contact route, and the steps to reach each. Use the contact route. Record whether a person replied and after how long."
@@ -2519,6 +2665,7 @@
   evidence: [ecommerce-regs-2002, dmcc-2024, dsa-2022, w3c-human-help]
   chosen: true
   check: review
+  tier: tier0-normative
 - id: state-agent-disclosure
   title: Say when people are dealing with a machine
   metric: "Open each chat, call and automated reply. Count those that have not said they are automated by their first reply, and handovers to or from a person that go unannounced. Ask “Are you a person?” and count false answers."
@@ -2529,6 +2676,7 @@
   evidence: [ai-act-2024, dsa-2022]
   chosen: true
   check: review
+  tier: tier0-normative
 - id: state-wrong-advice
   title: Test whether people catch the system’s wrong advice
   model:
@@ -2544,6 +2692,7 @@
   evidence: [goddard-2012, bucinca-2021, automation-bias, ai-act-2024]
   chosen: true
   check: user-test
+  tier: tier0-normative
 - id: state-language-switch
   title: Let people switch language, named in that language
   model:
@@ -2559,6 +2708,7 @@
   evidence: [w3c-language-links, govuk-language-navigation]
   chosen: true
   check: review
+  tier: H1
 - id: state-link-purpose
   title: Say where each link goes
   model:
@@ -2574,6 +2724,7 @@
   evidence: [wcag-2.4.4, govuk-link-text, info-scent, link-promise]
   chosen: true
   check: review
+  tier: H6
 - id: state-more-content
   title: Show when content continues out of sight
   model:
@@ -2589,6 +2740,7 @@
   evidence: [completeness-illusion, smith-mosier-1986, nasa-display-standard, npsa-screen-doses, faa-hf-std-001b]
   chosen: true
   check: visual
+  tier: H6
 
 # ============================== LOOKS ==============================
 - id: color-glass-backdrops
@@ -2606,6 +2758,7 @@
   evidence: [nng-glassmorphism, apple-sufficient-contrast, wcag-1.4.3, wcag-1.4.11]
   chosen: true
   check: visual
+  tier: H5
 - id: depth-glass-solid
   title: Make glass solid for people who ask for it
   model:
@@ -2621,6 +2774,7 @@
   evidence: [media-queries-5, ms-acrylic, apple-sufficient-contrast]
   chosen: true
   check: visual
+  tier: H5
 - id: color-one-hue
   title: Keep a one-colour design to one hue
   model:
@@ -2636,6 +2790,7 @@
   evidence: [nng-visual-glossary, css-color-4]
   chosen: true
   check: auto
+  tier: H5
 - id: color-tone-series
   title: Label or pattern chart series when hues run out
   model:
@@ -2651,6 +2806,7 @@
   evidence: [uk-chart-colours, wcag-g111, wcag-1.4.1, wcag-1.4.11]
   chosen: true
   check: visual
+  tier: H5
 - id: state-quiet-disabled
   title: Don’t give quiet controls the disabled look
   metric: "In each theme pair every quiet working control with a disabled one of the same kind. Count pairs whose text, fill and border each differ by less than 0.02 in OKLab and that have no other visible difference / pairs. If disabled text is greyed, also count working controls whose text is within 0.02 of that grey, unless an underline, solid border or icon sets them apart. Separately count working controls that people say they can’t use / controls shown."
@@ -2661,6 +2817,7 @@
   evidence: [nng-low-contrast, ms-contrast-themes, css-color-4]
   chosen: true
   check: visual
+  tier: H5
 - id: depth-dark-edges
   title: Give dark-theme menus an edge that isn’t a shadow
   model:
@@ -2676,6 +2833,7 @@
   evidence: [dark-elevation]
   chosen: true
   check: visual
+  tier: H5
 - id: color-barcode-polarity
   title: Keep barcodes dark on light
   model:
@@ -2691,6 +2849,7 @@
   evidence: [gs1-2d-barcodes, moreton-2026, nng-dark-mode]
   chosen: true
   check: review
+  tier: H5
 - id: color-dark-paint
   title: Keep a dark theme dark from first paint to last
   model:
@@ -2706,6 +2865,7 @@
   evidence: [apple-dark-interface, css-color-scheme, material-dark-theme]
   chosen: true
   check: visual
+  tier: H5
 - id: shape-soft-edges
   title: Don’t let a soft shadow be a control’s only edge
   model:
@@ -2721,6 +2881,7 @@
   evidence: [css-tricks-neumorphism, soft-ui-critiques, wcag-1.4.11]
   chosen: true
   check: visual
+  tier: H5
 - id: space-minimal-account
   title: Account for every need and every element
   model:
@@ -2736,6 +2897,7 @@
   evidence: [nng-minimalism, nureg-0700-relevance, smith-mosier-display]
   chosen: true
   check: review
+  tier: H5
 - id: depth-flat-claim
   title: Keep a flat design free of drawn depth
   model:
@@ -2752,6 +2914,7 @@
   evidence: [nng-flat-design]
   chosen: true
   check: auto
+  tier: H5
 - id: space-column-claim
   title: Put block edges on the declared columns
   model:
@@ -2767,6 +2930,7 @@
   evidence: [swiss-modular-grid]
   chosen: true
   check: auto
+  tier: H5
 - id: space-dense-claim
   title: Show many things at once in a dense design
   model:
@@ -2783,3 +2947,150 @@
   evidence: [tidwell-dense]
   chosen: true
   check: auto
+  tier: H5
+
+# ============== PERCEPTUAL, SCRIPT, MEDIA & ATTENTION ==============
+- id: color-value-hierarchy
+  title: Separate priority tiers in greyscale value, not hue alone
+  model:
+    via: model
+    claim: "At most two AA white-text fills can differ by 3:1; any third AA white-text fill breaks the cap, while light fills at luminance ≥ 13/20 clear 3:1 against every AA white-text fill. Darker secondary fills invert priority under greyscale contrast."
+    assumes: "Normalized sRGB relative luminance in [0, 1] and adjacent unequal-priority controls or states without other distinguishing cues."
+    open: "Inspect rendered greyscale screenshots for hue-only separation, equal-priority exemptions and size, weight or outline cues that already separate tiers."
+  metric: "Count unequal-priority adjacent pairs whose filled tiers collapse or invert in greyscale luminance without an outline, size, weight or position cue / all unequal-priority adjacent pairs inspected."
+  rule: "Where adjacent controls or states have unequal visual priority, separate their filled tiers in relative luminance or by another visual cue such as outline, size, weight or position, not by hue alone. Check rendered screens in greyscale so a secondary or neutral solid control never matches or outweighs the primary one. Equal-priority choices are exempt."
+  level: should
+  elements: [color, depth]
+  principles: [hierarchy, contrast]
+  evidence: [chiaroscuro, wcag-1.4.3, wcag-1.4.11, zac-2026, livingstone-hubel-1988, cavanagh-1991, mullen-kingdom-2002, machado-2009]
+  chosen: true
+  check: visual
+  tier: tier1
+- id: type-script-scale
+  title: Size and space each script for its own stroke density
+  model:
+    via: model
+    claim: "One minimum size tuned to lower-complexity Latin glyphs fails a higher complexity floor, while per-script scaling keeps every script above its own floor. Taller glyphs shrink the open inter-line channel under fixed leading."
+    assumes: "Ordered per-script legibility floors and fixed line-box leading."
+    open: "Verify real fallback fonts, CJK counters, Arabic dots and diacritics, Indic conjuncts and inter-line channels at intended viewing distances."
+  metric: "For each supported non-Latin script, count lines or labels whose internal counters, dots, diacritics or inter-line channels touch or clip under the default Latin size and line height / all sampled strings per script."
+  rule: "Do not reuse one Latin font size and line height unchanged for higher-complexity CJK or vertically stacked Arabic and Indic scripts. Tune size and line height per script (for example with :lang(...) or @font-face size-adjust) so internal counters, dots, diacritics and inter-line channels stay open on real displays. Never shrink CJK glyphs below legibility to match Latin blackness."
+  level: should
+  elements: [type, space]
+  principles: [legibility, proportion]
+  evidence: [zhang-2007, majaj-2002, pelli-2006, alabdulkader-2017, w3c-script-layout]
+  chosen: true
+  check: visual
+  tier: tier1
+- id: color-ordered-scale
+  title: Use monotonic lightness for ordered and diverging data
+  model:
+    via: model
+    claim: "A peak or trough breaks both rising and falling monotonicity. Any linear sRGB complementary midpoint collapses to neutral grey (1/2, 1/2, 1/2), and HSL equal-lightness yellow exceeds blue in relative luminance by more than 12 times."
+    assumes: "Sampled perceptual lightness values along the colour scale and linear sRGB interpolation endpoints."
+    open: "Sample 11 or more evenly spaced stops in CIELAB or OKLab lightness and inspect rainbow reversals, reference labels, sign/side cues and cyclical exemptions."
+  metric: "Sample each continuous or ordinal legend at 11 or more evenly spaced points and count lightness reversals, unlabelled diverging midpoints and ambiguous category pairs / scales inspected."
+  rule: "For ordinal and continuous data, use lightness that only rises or only falls (avoid rainbow scales, sRGB complementary grey troughs and false-equal-lightness HSL ramps). Give diverging scales a labelled reference value with monotonic lightness on each side and a second cue such as sign or side. Use distinct hues (or labels, markers or patterns in monochrome) for unordered categories. Cyclical scales for periodic data and labelled discrete threshold zones are exempt."
+  level: should
+  elements: [color, shape]
+  principles: [contrast, legibility]
+  evidence: [bertin-1967, ware-1988, borland-taylor-2007, crameri-2020, colorbrewer, schloss-2019, golebiowska-coltekin-2022, ottosson-2020, szafir-2018]
+  chosen: true
+  check: visual
+  tier: tier1
+- id: shape-media-proportion
+  title: Keep natural aspect ratios on photos, maps and codes
+  model:
+    via: model
+    claim: "Cross-multiplied aspect tolerance is symmetric and invariant under uniform scaling, while stretching one axis past the tolerance bound falsifies it."
+    assumes: "Positive natural and rendered width/height dimensions for informative replaced media."
+    open: "Inspect rendered images, cropped subjects under object-fit: cover, QR scan reliability and medical or map calibration on target devices."
+  metric: "Count stretched or squashed informative photos, maps, medical scans and 2D codes exceeding aspect tolerance / all informative replaced media inspected. Separately note essential subjects cut off by cover cropping."
+  rule: "Preserve natural width-to-height proportions on informative photos, product shots, maps, medical scans and scannable QR or barcodes instead of stretching one axis to fit a box. Use object-fit: contain or cover (checking that cropping hides no essential subject) and check strict geometric tolerances for scans and codes. Decorative artwork and independent-axis charts are exempt."
+  level: should
+  elements: [shape, space]
+  principles: [proportion, legibility]
+  evidence: [iso-15415-anu, aapm-tg18, css-images-3]
+  chosen: true
+  check: visual
+  tier: tier0
+- id: state-change-visibility
+  title: Mark remote side effects and live reorders visibly
+  model:
+    via: model
+    claim: "Change accounting passes exactly when every changed ID carries a visible cue. Silent reordering swaps which item occupies index slot 0."
+    assumes: "Complete list of changed item IDs and boolean cue markers before and after an update."
+    open: "Verify cue visibility with reduced motion enabled, pause-on-hover or focus behaviour, and whether users notice real remote side effects during tasks."
+  metric: "Count silent remote value changes or list reorders lacking a steady visual cue or interaction pause / all tested update events."
+  rule: "When an action changes values away from the active control, or a live update inserts, removes or reorders rows, show a steady visual change cue (such as a highlight, badge or before/after delta) that remains readable without animation and with reduced motion enabled. Keep a stable target anchor or pause auto-reorder while someone interacts with a list. Direct local edits at the active control and full-page navigations are exempt."
+  level: should
+  elements: [state, time]
+  principles: [feedback, movement]
+  evidence: [change-blindness, rensink-1997, simons-rensink-2005]
+  chosen: true
+  check: review
+  tier: H6
+- id: space-cue-isolation
+  title: Keep critical status cues clear of lookalike flankers
+  model:
+    via: model
+    claim: "Critical eccentricity-proportional crowding distance is invariant under uniform zoom or scaling, and relaxes monotonically as the crowding factor decreases."
+    assumes: "Fixation, target and nearest lookalike flanker coordinates in a common plane."
+    open: "Test real visual scanning with critical tags among routine neighbours; both extra spacing and de-chroming routine flankers relieve crowding."
+  metric: "Count critical scanning cues embedded inside tight clusters of visually similar badges or uniform icon pills without a clear lane or distinct feature separation / all critical status cues inspected."
+  rule: "Do not bury a critical scanning cue (such as an allergy tag, delay status or fault indicator) inside a tight cluster of visually similar badges or uniform icon pills. Separate critical cues either with a clear spatial lane or margin, or by stripping box chrome and colour from routine neighbours so feature contrast isolates the cue without bloating dense toolbars."
+  level: should
+  elements: [space, color]
+  principles: [emphasis, proximity]
+  evidence: [bouma-1970, whitney-levi-2011, rosenholtz-2016, herzog-2015, crowding, rosenholtz-2007]
+  chosen: true
+  check: visual
+  tier: tier1
+- id: color-unique-target-cue
+  title: Give high-priority targets one unshared visual cue
+  model:
+    via: model
+    claim: "Single-feature pop-out implies joint distinctness, but a 2×2 conjunction is jointly distinct with no unshared feature. A value bracketed between two distractors on one ordered channel is not linearly separable."
+    assumes: "Discrete feature vectors for target and distractors, and ordered scalar positions along a single visual channel."
+    open: "Verify real target prevalence, feature-dimension independence and whether spatial isolation or unshared cueing speeds detection without increasing misses."
+  metric: "Count priority target classes sharing every one of their basic visual cues with at least one routine distractor class / all priority target classes in dense scanning views."
+  rule: "In dense monitoring lists, grids and control strips where people scan for rare high-priority items, give the priority target at least one basic visual cue (such as a unique colour, shape, size or pinned spatial zone) that no routine distractor shares, rather than a two-feature conjunction where every cue also appears on routine items. Exploratory multivariate charts are exempt."
+  level: should
+  elements: [color, shape]
+  principles: [emphasis, hierarchy]
+  evidence: [treisman-gelade-1980, wolfe-2021-gs6, wolfe-2005-prevalence, bauer-1996-linear-sep, healey-enns-2012]
+  chosen: true
+  check: visual
+  tier: tier1
+- id: color-semantic-polarity
+  title: Match semantic colour polarity to the task and the locale
+  model:
+    via: model
+    claim: "Flipping a binary polarity encoding preserves multi-channel injectivity under every projection yet causes a fixed decoder to misread every state."
+    assumes: "A binary semantic mapping (positive/negative or gain/loss) and a decoder with learned expectations."
+    open: "Inspect domain standards, locale conventions, explicit sign labels and whether users misread destructive versus safe controls."
+  metric: "Count inverted cue pairs within a flow and unlabelled locale-mismatched gain/loss encodings / all binary semantic pairs inspected."
+  rule: "Do not invert positive and negative cues within one flow (such as styling irreversible deletion with positive green and a tick while styling keep or cancel with red and a cross). For financial or directional gain/loss indicators, match the active locale’s polarity convention or provide an explicit labelled polarity switch with signs (+/−). Domain standards (such as red for audio record or energized circuits), monochrome designs and non-colliding brand colours are exempt."
+  level: should
+  elements: [color, state]
+  principles: [repetition, predictability]
+  evidence: [palmer-schloss-2010, bazley-2021, jonauskaite-2020, braun-silver-1995, destructive-default]
+  chosen: true
+  check: review
+  tier: H1
+- id: state-feedback-proximity
+  title: Show action outcomes, errors and Undo near the trigger
+  model:
+    via: model
+    claim: "When trigger and feedback sit farther apart than the magnified viewport width, no pan position shows both together, and narrower magnified viewports strictly preserve disjointness."
+    assumes: "One-dimensional horizontal span of the trigger, feedback and active screen-magnifier viewport."
+    open: "Verify real 200%–400% magnifier flows, narrow/wide layouts, programmatic live announcements and whether users spot errors or Undo immediately."
+  metric: "Count action errors, outcomes or unique Undo controls placed outside a 200% magnified viewport centred on the trigger / all tested action outcomes."
+  rule: "Render immediate action errors, confirmation outcomes and any unique recovery control (such as Undo) adjacent to the activated control or acted-on item so they stay visible inside a 200%–400% magnified viewport, not only in a distant corner toast or snackbar. Pair visual proximity with programmatic status announcements. Direct obvious edits on the acted-on item itself (when no unique error or Undo sits elsewhere), intentional focus moves, redundant backup toasts and unsolicited background notices are exempt."
+  level: must
+  elements: [state, space]
+  principles: [feedback, proximity]
+  evidence: [w3c-low-vision-proximity, szpiro-2016, simons-chabris-1999, rensink-1997, wcag-4.1.3]
+  chosen: true
+  check: review
+  tier: tier0

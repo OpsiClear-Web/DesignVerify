@@ -16,30 +16,6 @@
     </div>
   risk: "The capitals crowd each other while wide gaps break up Kyoto and the seat details."
 
-- id: type-glyph-conventions
-  title: "Distinguish a journey from code"
-  lead: "A timetable editor previews a route imported from a plain-text feed."
-  do: |-
-    <div class="sample ui">
-      <div class="ui-row"><span class="ui-label">Feed</span><span class="ui-mono" style="font-variant-ligatures:none">TYO -&gt; KYO</span></div>
-      <div class="ui-panel ui-stack" style="gap:8px">
-        <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo → Kyoto</span></div>
-        <span>Hikari · 08:12 · Car 3</span>
-        <div class="ui-line"><span aria-hidden="true" style="width:1em;height:1em;border:2px solid var(--blue);border-right-color:transparent;border-radius:50%"></span><span>Finding seats…</span></div>
-      </div>
-    </div>
-  why: "The rider sees one arrow, spaced dots and an ellipsis while the feed keeps its two-character operator."
-  avoid: |-
-    <div class="sample ui">
-      <div class="ui-row"><span class="ui-label">Feed</span><span class="ui-mono">TYO → KYO</span></div>
-      <div class="ui-panel ui-stack" style="gap:8px">
-        <div class="ui-route"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rail"/></svg><span>Tokyo -&gt; Kyoto</span></div>
-        <span>Hikari·08:12·Car 3</span>
-        <div class="ui-line"><span aria-hidden="true" style="width:1em;height:1em;border:2px solid var(--blue);border-right-color:transparent;border-radius:50%"></span><span>Finding seats...</span></div>
-      </div>
-    </div>
-  risk: "The journey reads like raw code, the fields run together and the feed loses its ASCII arrow."
-
 - id: type-tabular-numerals
   title: "Keep the minutes in line"
   lead: "A traveller scans Kyoto’s departures. The blue guide marks the colon in the first time."
@@ -397,3 +373,26 @@
       <div class="ui-stack"><span class="ui-label">On selection</span><b class="ui-title">Tokyo → Nagoya → Kyoto → Osaka</b></div>
     </div>
   risk: "At 14 px the names fit, but they fall below the card title minimum and leave the rider without a readable summary."
+
+
+- id: type-script-scale
+  title: "Tune size and leading for Japanese and Arabic board rows"
+  lead: "A multilingual station board displays English, Japanese and Arabic together."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <div class="ui-row"><span style="font-size:14px;line-height:1.4">Kyoto Station</span><b style="font-size:14px">09:12</b></div>
+        <div class="ui-row"><span lang="ja" style="font-size:16px;line-height:1.6">京都駅・新大阪方面</span><b style="font-size:14px">09:12</b></div>
+        <div class="ui-row" dir="rtl"><span lang="ar" style="font-size:17px;line-height:1.8">محطة كيوتو السريعة</span><b style="font-size:14px">09:12</b></div>
+      </div>
+    </div>
+  why: "Per-script sizing and taller line heights keep kanji counters, Arabic dots and inter-line gaps open."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:2px;font-size:12px;line-height:1.15">
+        <div class="ui-row"><span>Kyoto Station</span><b>09:12</b></div>
+        <div class="ui-row"><span lang="ja">京都駅・新大阪方面</span><b>09:12</b></div>
+        <div class="ui-row" dir="rtl"><span lang="ar">محطة كيوتو السريعة</span><b>09:12</b></div>
+      </div>
+    </div>
+  risk: "Reusing compact 12 px / 1.15 Latin defaults crushes kanji interiors and crowds Arabic diacritics across rows."

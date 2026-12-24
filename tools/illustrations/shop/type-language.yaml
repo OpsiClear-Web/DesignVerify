@@ -14,24 +14,6 @@
     </div>
   risk: "The letters in LIGHTING crowd together while the gaps in Arc lamp compete with the space between words."
 
-- id: type-glyph-conventions
-  title: "Trace a return at a glance"
-  lead: "A customer opens Returns from Orders and waits for a refund estimate."
-  do: |-
-    <div class="sample ui">
-      <div class="ui-bar">Orders → Returns</div>
-      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug · 1 item · $24</b></div>
-      <div class="ui-panel">Estimating refund…</div>
-    </div>
-  why: "One arrow shows the route, spaced dots separate the item details and an ellipsis marks the wait."
-  avoid: |-
-    <div class="sample ui">
-      <div class="ui-bar">Orders -&gt; Returns</div>
-      <div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#shop-mug"/></svg><b>Dune mug.1 item.$24</b></div>
-      <div class="ui-panel">Estimating refund...</div>
-    </div>
-  risk: "The route looks like code and the dots run the quantity into the name and price."
-
 - id: type-tabular-numerals
   title: "Line up the cents"
   lead: "A buyer compares three unit prices in a bag summary. The tinted guide marks the first price’s decimal point."

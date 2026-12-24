@@ -103,6 +103,107 @@ theorem mandatory_pass (findings : List (Level × Evidence × Bool))
 
 end DesignVerify
 
+/-! ## Layer 0: Parameter-free core invariants (Is–Ought kernel) -/
+
+namespace DesignVerify
+
+-- A1: Pessimistic unobserved coverage. Incomplete coverage is never complete,
+-- and its observed fraction is strictly below 1.
+def coverageComplete (observed total : Nat) : Bool :=
+  decide (0 < total ∧ observed = total)
+
+theorem coverage_incomplete_blocks {observed total : Nat} (h : observed < total) :
+    coverageComplete observed total = false := by
+  simp [coverageComplete, Nat.ne_of_lt h]
+
+theorem coverage_share_strictly_below_one {observed total : Nat} (h : observed < total) :
+    coverageComplete observed total = false ∧ (observed : Rat) / total < 1 := by
+  have hpos : 0 < total := Nat.lt_of_le_of_lt (Nat.zero_le _) h
+  have hp : 0 < (total : Rat) := Rat.natCast_pos.mpr hpos
+  refine ⟨coverage_incomplete_blocks h, ?_⟩
+  rw [Rat.div_def]
+  have hmul : (observed : Rat) * (total : Rat)⁻¹ < (total : Rat) * (total : Rat)⁻¹ :=
+    Rat.mul_lt_mul_of_pos_right (Rat.natCast_lt_natCast.mpr h) (Rat.inv_pos.mpr hp)
+  simpa only [Rat.mul_inv_cancel _ (Rat.ne_of_lt hp).symm] using hmul
+
+-- A1: Strict lexicographic safety dominance. No amount of passing `should`
+-- checks can override a failed `must` check.
+structure VerdictCounts where
+  mustFailed : Nat
+  shouldFailed : Nat
+  shouldPassed : Nat
+
+def verdictBlocks (v : VerdictCounts) : Bool :=
+  decide (0 < v.mustFailed)
+
+theorem lex_safety_dominates (v : VerdictCounts) (extraPasses : Nat)
+    (h : 0 < v.mustFailed) :
+    verdictBlocks { v with shouldPassed := v.shouldPassed + extraPasses } = true := by
+  simp [verdictBlocks, h]
+
+-- A2: Multi-channel projection injectivity and lossless round-trip.
+def channelInjective {State Cue Obs : Type} (encode : State → Cue) (project : Cue → Obs) : Prop :=
+  ∀ s₁ s₂, project (encode s₁) = project (encode s₂) → s₁ = s₂
+
+def multiChannelInjective {State Cue Obs : Type} (encode : State → Cue)
+    (projections : List (Cue → Obs)) : Prop :=
+  ∀ p ∈ projections, channelInjective encode p
+
+theorem projection_collapse_breaks_distinction {State Cue Obs : Type}
+    (encode : State → Cue) (projections : List (Cue → Obs))
+    (p : Cue → Obs) (hp : p ∈ projections) (s₁ s₂ : State)
+    (hne : s₁ ≠ s₂) (hcol : p (encode s₁) = p (encode s₂)) :
+    ¬ multiChannelInjective encode projections := by
+  intro hinj
+  exact hne (hinj p hp s₁ s₂ hcol)
+
+theorem lossless_roundtrip_injective {State Enc : Type}
+    (encode : State → Enc) (decode : Enc → Option State)
+    (h : ∀ s, decode (encode s) = some s) :
+    ∀ s₁ s₂, encode s₁ = encode s₂ → s₁ = s₂ := by
+  intro s₁ s₂ heq
+  have h1 := h s₁
+  rw [heq, h s₂] at h1
+  exact Option.some.inj h1.symm
+
+-- A3: Parameter-free rational contrast criterion. Layer 1 supplies num / den.
+def contrastMeets (a b num den : Rat) : Bool :=
+  decide (num * (20 * min a b + 1) ≤ den * (20 * max a b + 1))
+
+theorem contrast_threshold_monotone {a b n₁ n₂ d : Rat}
+    (hlo : 0 ≤ min a b) (hle : n₁ ≤ n₂) (hpass : contrastMeets a b n₂ d = true) :
+    contrastMeets a b n₁ d = true := by
+  simp only [contrastMeets, decide_eq_true_eq] at hpass ⊢
+  have hpos : 0 ≤ 20 * min a b + 1 := by grind
+  exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_right hle hpos) hpass
+
+-- A4: Perturbation invariance. One failing transform falsifies invariance.
+def perturbationInvariant {Artifact : Type} (P : Artifact → Prop)
+    (transforms : List (Artifact → Artifact)) (a : Artifact) : Prop :=
+  ∀ t ∈ transforms, P (t a)
+
+theorem perturbation_witness_falsifies {Artifact : Type} (P : Artifact → Prop)
+    (transforms : List (Artifact → Artifact)) (a : Artifact)
+    (t : Artifact → Artifact) (ht : t ∈ transforms) (hfail : ¬ P (t a)) :
+    ¬ perturbationInvariant P transforms a := by
+  intro hinv
+  exact hfail (hinv t ht)
+
+-- A6: Right-inverse reversibility implies the action preserves state identity.
+def rightInverse {S : Type} (act undo : S → S) : Prop :=
+  ∀ s, undo (act s) = s
+
+theorem reversible_action_injective {S : Type} (act undo : S → S)
+    (h : rightInverse act undo) :
+    ∀ s₁ s₂, act s₁ = act s₂ → s₁ = s₂ := by
+  intro s₁ s₂ heq
+  calc
+    s₁ = undo (act s₁) := (h s₁).symm
+    _ = undo (act s₂) := congrArg undo heq
+    _ = s₂ := h s₂
+
+end DesignVerify
+
 namespace DesignVerify
 
 -- Missing trials and inconsistent counts are not measurements of zero.
@@ -162,6 +263,8 @@ theorem equal_spacing_optimal (gaps : List Rat) (hne : gaps ≠ []) :
 -- the conversion from sRGB nor an observer's ability to read the result.
 def contrastAA (a b : Rat) : Bool :=
   decide (9 * (20 * min a b + 1) ≤ 2 * (20 * max a b + 1))
+
+theorem contrast_aa_instance (a b : Rat) : contrastAA a b = contrastMeets a b 9 2 := rfl
 
 theorem contrast_product {L : Rat} (lo : 0 ≤ L) :
     (20 * L + 1) * (21 / (20 * L + 1)) = 21 := by
@@ -3847,6 +3950,354 @@ private def proofDependencies (decls : PHashMap Name ConstantInfo) (indexed : Na
   return deps
 
 -- The hand-written `example`s above are elaboration tests, not retained claims.
+-- Formal perceptual, geometric, chromatic, and attention invariants.
+
+-- 1. Value hierarchy (Notan luminance ceiling, fill cap, polarity escape, inversion).
+theorem aa_white_text_ceiling {y : Rat} (hy : 0 ≤ y) (hy1 : y ≤ 1) (h : apart (9/2) y 1) :
+    y ≤ 11/60 := by
+  have _ := hy
+  simp only [apart, Rat.min_def, Rat.max_def, if_pos hy1] at h
+  grind
+
+theorem aa_white_text_fills_cap {y₁ y₂ y₃ : Rat} (h0 : 0 ≤ y₁) (h12 : y₁ ≤ y₂) (h23 : y₂ ≤ y₃)
+    (h31 : y₃ ≤ 1) (h3 : apart (9/2) y₃ 1) : ¬(apart 3 y₁ y₂ ∧ apart 3 y₂ y₃) := by
+  have hy3 : y₃ ≤ 11/60 := aa_white_text_ceiling (by grind) h31 h3
+  intro ⟨h₁, h₂⟩
+  simp only [apart, Rat.min_def, Rat.max_def, if_pos h12, if_pos h23] at h₁ h₂
+  grind
+
+theorem fill_polarity_escape {y_dark y_light : Rat} (hd : 0 ≤ y_dark) (hd1 : y_dark ≤ 1)
+    (haa : apart (9/2) y_dark 1) (hl : 13/20 ≤ y_light) : apart 3 y_dark y_light := by
+  have hy : y_dark ≤ 11/60 := aa_white_text_ceiling hd hd1 haa
+  have hle : y_dark ≤ y_light := by grind
+  simp only [apart, Rat.min_def, Rat.max_def, if_pos hle]
+  grind
+
+theorem luminance_hierarchy_inversion {y_p y_s y_bg : Rat} (hs : 0 ≤ y_s)
+    (hord : y_s < y_p) (hbg : y_p ≤ y_bg) :
+    (y_bg + 1/20) / (y_p + 1/20) < (y_bg + 1/20) / (y_s + 1/20) := by
+  have hp_pos : 0 < y_p + 1/20 := by grind
+  have hs_pos : 0 < y_s + 1/20 := by grind
+  have hbg_pos : 0 < y_bg + 1/20 := by grind
+  have h1 : (y_bg + 1/20) * (y_s + 1/20) < (y_bg + 1/20) * (y_p + 1/20) :=
+    Rat.mul_lt_mul_of_pos_left (by grind) hbg_pos
+  have h2 := Rat.mul_lt_mul_of_pos_right h1 (Rat.inv_pos.mpr hs_pos)
+  rw [Rat.div_lt_iff hp_pos, Rat.div_def]
+  have lhs : (y_bg + 1/20) * (y_s + 1/20) * (y_s + 1/20)⁻¹ = y_bg + 1/20 := by
+    rw [Rat.mul_assoc, Rat.mul_inv_cancel _ (Rat.ne_of_lt hs_pos).symm, Rat.mul_one]
+  have rhs : (y_bg + 1/20) * (y_p + 1/20) * (y_s + 1/20)⁻¹ =
+      (y_bg + 1/20) * (y_s + 1/20)⁻¹ * (y_p + 1/20) := by
+    rw [Rat.mul_assoc, Rat.mul_comm (y_p + 1/20) (y_s + 1/20)⁻¹, ← Rat.mul_assoc]
+  rw [lhs, rhs] at h2
+  exact h2
+
+-- 2. Cross-script scale & line-channel floors.
+def scriptFloorOK (size floor : Rat) : Bool :=
+  decide (floor ≤ size)
+
+theorem single_script_floor_fails {s_latin s_complex : Rat} (h : s_latin < s_complex) :
+    scriptFloorOK s_latin s_latin = true ∧ scriptFloorOK s_latin s_complex = false := by
+  simp only [scriptFloorOK, decide_eq_true_eq, decide_eq_false_iff_not]
+  grind
+
+theorem floor_safe_script_scaling {size f₁ f₂ scale : Rat}
+    (h1 : f₁ ≤ size) (h2 : f₂ ≤ size * scale) :
+    scriptFloorOK size f₁ = true ∧ scriptFloorOK (size * scale) f₂ = true := by
+  simp only [scriptFloorOK, decide_eq_true_eq]
+  exact ⟨h1, h2⟩
+
+theorem line_channel_compression {leading glyph₁ glyph₂ : Rat} (h : glyph₁ < glyph₂) :
+    leading - glyph₂ < leading - glyph₁ := by
+  grind
+
+-- 3. Ordered colour scales, sRGB grey midpoint & HSL false lightness.
+def monotoneUp (xs : List Rat) : Bool :=
+  match xs with
+  | [] => true
+  | [_] => true
+  | a :: b :: rest => decide (a ≤ b) && monotoneUp (b :: rest)
+
+def monotoneDown (xs : List Rat) : Bool :=
+  match xs with
+  | [] => true
+  | [_] => true
+  | a :: b :: rest => decide (b ≤ a) && monotoneDown (b :: rest)
+
+theorem peak_luminance_collision {a b c : Rat} (h₁ : a < b) (h₂ : c < b) :
+    monotoneUp [a, b, c] = false ∧ monotoneDown [a, b, c] = false := by
+  simp only [monotoneUp, monotoneDown, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+  grind
+
+theorem trough_luminance_collision {a b c : Rat} (h₁ : b < a) (h₂ : b < c) :
+    monotoneUp [a, b, c] = false ∧ monotoneDown [a, b, c] = false := by
+  simp only [monotoneUp, monotoneDown, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+  grind
+
+theorem srgb_complementary_midpoint_grey (c₁ c₂ : Rat × Rat × Rat)
+    (hc : c₁.1 + c₂.1 = 1 ∧ c₁.2.1 + c₂.2.1 = 1 ∧ c₁.2.2 + c₂.2.2 = 1) :
+    ((c₁.1 + c₂.1) / 2, (c₁.2.1 + c₂.2.1) / 2, (c₁.2.2 + c₂.2.2) / 2) = (1/2, 1/2, 1/2) := by
+  rw [hc.1, hc.2.1, hc.2.2]
+
+theorem hsl_equal_lightness_luminance_gap :
+    12 * ((2126/10000 : Rat) * 0 + (7152/10000) * 0 + (722/10000) * 1) <
+      (2126/10000 : Rat) * 1 + (7152/10000) * 1 + (722/10000) * 0 := by
+  decide +kernel
+
+-- 4. Media aspect ratio fidelity (symmetric cross-multiplied check).
+def aspectWithin (wn hn wr hr num den : Rat) : Bool :=
+  decide (0 < wn ∧ 0 < hn ∧ 0 < wr ∧ 0 < hr ∧ 0 < den ∧ den ≤ num ∧
+    den * (wn * hr) ≤ num * (wr * hn) ∧ den * (wr * hn) ≤ num * (wn * hr))
+
+theorem aspect_within_symmetric (wn hn wr hr num den : Rat) :
+    aspectWithin wn hn wr hr num den = aspectWithin wr hr wn hn num den := by
+  simp only [aspectWithin, decide_eq_decide]
+  constructor <;> rintro ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ <;>
+    exact ⟨h3, h4, h1, h2, h5, h6, h8, h7⟩
+
+theorem aspect_uniform_scale_invariant {wn hn wr hr num den k : Rat} (hk : 0 < k) :
+    aspectWithin wn hn (k * wr) (k * hr) num den = aspectWithin wn hn wr hr num den := by
+  have scalePos (x : Rat) : 0 < k * x ↔ 0 < x := by
+    constructor
+    · intro h
+      by_cases hx : 0 < x
+      · exact hx
+      · have hle : 0 ≤ -x := by grind
+        have hprod : 0 ≤ k * (-x) := Rat.mul_nonneg (Rat.le_of_lt hk) hle
+        rw [Rat.mul_neg] at hprod
+        grind
+    · intro h
+      exact Rat.mul_pos hk h
+  have scaleLe (a b : Rat) : k * a ≤ k * b ↔ a ≤ b := by
+    constructor
+    · intro h
+      by_cases hab : a ≤ b
+      · exact hab
+      · have hlt : b < a := by grind
+        have hprod : k * b < k * a := Rat.mul_lt_mul_of_pos_left hlt hk
+        grind
+    · intro h
+      exact Rat.mul_le_mul_of_nonneg_left h (Rat.le_of_lt hk)
+  simp only [aspectWithin, decide_eq_decide, scalePos]
+  have e1 : den * (wn * (k * hr)) = k * (den * (wn * hr)) := by grind
+  have e2 : num * (k * wr * hn) = k * (num * (wr * hn)) := by grind
+  have e3 : den * (k * wr * hn) = k * (den * (wr * hn)) := by grind
+  have e4 : num * (wn * (k * hr)) = k * (num * (wn * hr)) := by grind
+  rw [e1, e2, e3, e4, scaleLe, scaleLe]
+
+theorem aspect_axis_stretch_falsifies {wn hn num den s : Rat}
+    (hwn : 0 < wn) (hhn : 0 < hn) (hd : 0 < den) (hnum : den ≤ num) (hs : num < s * den) :
+    aspectWithin wn hn (s * wn) hn num den = false := by
+  simp only [aspectWithin, decide_eq_false_iff_not]
+  rintro ⟨_, _, _, _, _, _, _, hbad⟩
+  have hpos : 0 < wn * hn := Rat.mul_pos hwn hhn
+  have _ := hd
+  have _ := hnum
+  have hlt : num * (wn * hn) < (s * den) * (wn * hn) :=
+    Rat.mul_lt_mul_of_pos_right hs hpos
+  have heq : den * (s * wn * hn) = (s * den) * (wn * hn) := by grind
+  rw [heq] at hbad
+  grind
+
+-- 5. Change visibility & silent slot-reuse after reorder.
+def changesAccounted (changed : List Nat) (marked : Nat → Bool) : Bool :=
+  changed.all marked
+
+theorem changes_accounted_exact (changed : List Nat) (marked : Nat → Bool) :
+    changesAccounted changed marked = true ↔ ∀ id ∈ changed, marked id = true := by
+  simp only [changesAccounted, List.all_eq_true]
+
+theorem slot_reuse_misaddresses_after_reorder {α : Type} (a b : α) (hne : a ≠ b) :
+    [a, b][0]? = some a ∧ [b, a][0]? = some b ∧ [a, b][0]? ≠ [b, a][0]? := by
+  refine ⟨rfl, rfl, ?_⟩
+  intro h
+  exact hne (Option.some.inj h)
+
+-- 6. Scale-invariant Bouma eccentricity crowding.
+def sqDist (x₁ y₁ x₂ y₂ : Rat) : Rat :=
+  (x₁ - x₂) * (x₁ - x₂) + (y₁ - y₂) * (y₁ - y₂)
+
+def boumaClear (fx fy tx ty nx ny k : Rat) : Bool :=
+  decide (k * k * sqDist fx fy tx ty ≤ sqDist tx ty nx ny)
+
+theorem bouma_scale_invariant {fx fy tx ty nx ny k s : Rat} (hs : s ≠ 0) :
+    boumaClear (s * fx) (s * fy) (s * tx) (s * ty) (s * nx) (s * ny) k =
+      boumaClear fx fy tx ty nx ny k := by
+  have hs2 : 0 < s * s := by
+    by_cases hpos : 0 < s
+    · exact Rat.mul_pos hpos hpos
+    · have hneg : 0 < -s := by grind
+      simpa only [Rat.neg_mul, Rat.mul_neg, Rat.neg_neg] using Rat.mul_pos hneg hneg
+  have sqScale (a b c d : Rat) :
+      sqDist (s * a) (s * b) (s * c) (s * d) = (s * s) * sqDist a b c d := by
+    simp only [sqDist]
+    grind
+  simp only [boumaClear, decide_eq_decide, sqScale]
+  have e : k * k * (s * s * sqDist fx fy tx ty) = s * s * (k * k * sqDist fx fy tx ty) := by grind
+  rw [e]
+  constructor
+  · intro h
+    by_cases hle : k * k * sqDist fx fy tx ty ≤ sqDist tx ty nx ny
+    · exact hle
+    · have h1 : sqDist tx ty nx ny < k * k * sqDist fx fy tx ty := by grind
+      have h2 : s * s * sqDist tx ty nx ny < s * s * (k * k * sqDist fx fy tx ty) :=
+        Rat.mul_lt_mul_of_pos_left h1 hs2
+      grind
+  · intro h
+    exact Rat.mul_le_mul_of_nonneg_left h (Rat.le_of_lt hs2)
+
+theorem bouma_eccentricity_monotone {fx fy tx ty nx ny k₁ k₂ : Rat}
+    (hk₁ : 0 ≤ k₁) (hle : k₁ ≤ k₂) (hpass : boumaClear fx fy tx ty nx ny k₂ = true) :
+    boumaClear fx fy tx ty nx ny k₁ = true := by
+  simp only [boumaClear, decide_eq_true_eq] at hpass ⊢
+  have hd : 0 ≤ sqDist fx fy tx ty := by
+    simp only [sqDist]
+    have sqNonneg (z : Rat) : 0 ≤ z * z := by
+      by_cases hp : 0 ≤ z
+      · exact Rat.mul_nonneg hp hp
+      · have hn : 0 ≤ -z := by grind
+        simpa only [Rat.neg_mul, Rat.mul_neg, Rat.neg_neg] using Rat.mul_nonneg hn hn
+    exact Rat.add_nonneg (sqNonneg _) (sqNonneg _)
+  have hk2 : k₁ * k₁ ≤ k₂ * k₂ := by
+    have h1 : k₁ * k₁ ≤ k₁ * k₂ := Rat.mul_le_mul_of_nonneg_left hle hk₁
+    have h2 : k₁ * k₂ ≤ k₂ * k₂ := Rat.mul_le_mul_of_nonneg_right hle (by grind)
+    exact Rat.le_trans h1 h2
+  exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_right hk2 hd) hpass
+
+-- 7. Guided Search 6.0 single-feature pop-out vs conjunction quantifier gap.
+def singleFeaturePopout {α : Type} [DecidableEq α] (target : List α)
+    (distractors : List (List α)) : Prop :=
+  ∃ i, i < target.length ∧ ∀ d ∈ distractors, d[i]? ≠ target[i]?
+
+def jointDistinct {α : Type} [DecidableEq α] (target : List α)
+    (distractors : List (List α)) : Prop :=
+  ∀ d ∈ distractors, d ≠ target
+
+theorem single_feature_implies_joint {α : Type} [DecidableEq α] (target : List α)
+    (distractors : List (List α)) (h : singleFeaturePopout target distractors) :
+    jointDistinct target distractors := by
+  obtain ⟨i, _, hi⟩ := h
+  intro d hd heq
+  exact hi d hd (by rw [heq])
+
+theorem conjunction_quantifier_gap :
+    jointDistinct [0, 0] [[0, 1], [1, 0]] ∧ ¬ singleFeaturePopout [0, 0] [[0, 1], [1, 0]] := by
+  constructor
+  · intro d hd
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl <;> decide
+  · rintro ⟨i, hi, hall⟩
+    have hlen : i < 2 := hi
+    by_cases h0 : i = 0
+    · subst h0
+      exact hall [0, 1] (by simp) rfl
+    · have h1 : i = 1 := by omega
+      subst h1
+      exact hall [1, 0] (by simp) rfl
+
+theorem ordered_channel_bracket_unseparable {t d₁ d₂ : Rat} (h : d₁ < t ∧ t < d₂) :
+    ¬((∀ x ∈ [d₁, d₂], x < t) ∨ (∀ x ∈ [d₁, d₂], t < x)) := by
+  rintro (hlo | hhi)
+  · have := hlo d₂ (by simp); grind
+  · have := hhi d₁ (by simp); grind
+
+-- 8. Semantic polarity flip preserves multi-channel injectivity yet inverts decoder.
+theorem polarity_flip_keeps_multi_channel {Cue Obs : Type} (encode : Bool → Cue)
+    (projections : List (Cue → Obs)) (hinj : multiChannelInjective encode projections) :
+    multiChannelInjective (fun b => encode (Bool.not b)) projections := by
+  intro p hp b₁ b₂ heq
+  have hnb := hinj p hp (Bool.not b₁) (Bool.not b₂) heq
+  cases b₁ <;> cases b₂ <;> cases hnb <;> rfl
+
+theorem polarity_flip_misleads_decoder {Cue : Type} (encode : Bool → Cue)
+    (decode : Cue → Bool) (h : ∀ b, decode (encode b) = b) (b : Bool) :
+    decode (encode (Bool.not b)) ≠ b := by
+  rw [h (Bool.not b)]
+  cases b <;> decide
+
+-- 9. Pan-agnostic screen-magnifier viewport disjointness.
+def coVisible (x₁ x₂ viewW : Rat) : Bool :=
+  decide (axisGap x₁ x₂ ≤ viewW)
+
+theorem magnified_disjoint_if_far {x₁ x₂ viewW vx : Rat} (hfar : viewW < axisGap x₁ x₂) :
+    ¬((vx ≤ x₁ ∧ x₁ ≤ vx + viewW) ∧ (vx ≤ x₂ ∧ x₂ ≤ vx + viewW)) := by
+  simp only [axisGap, Rat.max_def] at hfar
+  grind
+
+theorem magnified_miss_monotone {x₁ x₂ w₁ w₂ : Rat} (hle : w₁ ≤ w₂)
+    (hmiss : coVisible x₁ x₂ w₂ = false) : coVisible x₁ x₂ w₁ = false := by
+  simp only [coVisible, decide_eq_false_iff_not] at hmiss ⊢
+  grind
+
+-- 10. Upgrades to existing rule models: tangents, polarity gap, lattice gutters,
+--     local pattern amplitude, area scaling & 3D extrusion distortion.
+def spanClearance (x w a u : Rat) : Rat :=
+  max (a - (x + w)) (x - (a + u))
+
+theorem peer_clearance_trichotomy {x w a u : Rat} (hw : 0 < w) (hu : 0 < u) :
+    (spanClearance x w a u < 0 ↔ x < a + u ∧ a < x + w) ∧
+    (spanClearance x w a u = 0 ↔ x + w = a ∨ a + u = x) ∧
+    (0 < spanClearance x w a u ↔ x + w < a ∨ a + u < x) := by
+  simp only [spanClearance, Rat.max_def]
+  have _ := hw
+  have _ := hu
+  grind
+
+theorem peer_separated_perturbation {x w a u ε : Rat}
+    (hgap : ε < spanClearance x w a u) :
+    ∀ δ : Rat, axisGap δ 0 ≤ ε → 0 < spanClearance (x + δ) w a u := by
+  intro δ hδ
+  simp only [spanClearance, axisGap, Rat.max_def] at hgap hδ ⊢
+  grind
+
+theorem wcag_dark_gap_asymmetry {r : Rat} (hr : 0 < r) :
+    (21 - r) / 20 = r * ((21 - r) / (20 * r)) := by
+  have hrne : r ≠ 0 := (Rat.ne_of_lt hr).symm
+  grind
+
+theorem polarity_floor_separates_swap {lo hi a b : Rat}
+    (hlo : a < lo) (hhi : lo ≤ b ∧ b ≤ hi) :
+    withinBounds (lo, hi) b = true ∧ withinBounds (lo, hi) a = false := by
+  simp only [withinBounds, decide_eq_true_eq, decide_eq_false_iff_not]
+  grind
+
+theorem gutter_anisotropy_robust {gx gy m : Rat} (h : gx + 2 * m < gy) :
+    ∀ dx dy : Rat, axisGap dx 0 ≤ m → axisGap dy 0 ≤ m → gx + dx < gy + dy := by
+  intro dx dy hdx hdy
+  simp only [axisGap, Rat.max_def] at hdx hdy
+  grind
+
+theorem edge_center_conflict {w h gx gy : Rat} (hg : gx < gy) (hwide : gy + h < gx + w) :
+    gy + h < gx + w ∧ gx < gy :=
+  ⟨hwide, hg⟩
+
+theorem pattern_mean_insufficient {lmin lmax ink r : Rat}
+    (hfail : ¬ apart r ink lmax) :
+    ¬ (apart r ink lmin ∧ apart r ink lmax) := by
+  intro hboth
+  exact hfail hboth.2
+
+theorem pattern_amplitude_monotone {m a₁ a₂ ink r : Rat}
+    (hle : a₁ ≤ a₂) (hr : 0 ≤ r) (hhi : m + a₂ ≤ ink) (hpass : apart r ink (m + a₂)) :
+    apart r ink (m + a₁) := by
+  have h1 : m + a₁ ≤ ink := by grind
+  rw [contrast_ignores_order] at hpass ⊢
+  simp only [apart, Rat.min_def, Rat.max_def, if_pos h1, if_pos hhi] at hpass ⊢
+  exact Rat.le_trans (Rat.mul_le_mul_of_nonneg_left (by grind) hr) hpass
+
+theorem linear_radius_squares_area {k : Rat} (hk : 1 < k) : k < k * k := by
+  have hpos : 0 < k := by grind
+  simpa only [Rat.mul_one] using Rat.mul_lt_mul_of_pos_left hk hpos
+
+theorem area_scale_exact {v₁ v₂ r₁ r₂ c : Rat}
+    (h1 : r₁ * r₁ = c * v₁) (h2 : r₂ * r₂ = c * v₂) :
+    r₁ * r₁ * v₂ = r₂ * r₂ * v₁ := by
+  rw [h1, h2]
+  grind
+
+theorem extruded_pie_distorts_order {a b δ : Rat} (hdepth : b - a < δ) :
+    b < a + δ := by
+  grind
+
 -- Audit this module's kernel declarations, including private helpers and unused
 -- axioms. The CLI adds GeneratedChecks.c0, c1, ... only to its stdin module.
 private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Command.CommandElabM Unit := do
@@ -3860,7 +4311,18 @@ private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Comma
       `DesignVerify.grid_integral, `DesignVerify.undo_independent, `DesignVerify.undo_conflict,
       `DesignVerify.partition_exact, `DesignVerify.covers_exact, `DesignVerify.covers_sufficient,
       `DesignVerify.covers_level_policy, `DesignVerify.covers_valid_observations,
-      `DesignVerify.covers_all_passed] do
+      `DesignVerify.covers_all_passed,
+      `DesignVerify.coverage_incomplete_blocks, `DesignVerify.coverage_share_strictly_below_one,
+      `DesignVerify.lex_safety_dominates, `DesignVerify.projection_collapse_breaks_distinction,
+      `DesignVerify.lossless_roundtrip_injective, `DesignVerify.contrast_threshold_monotone,
+      `DesignVerify.contrast_aa_instance, `DesignVerify.perturbation_witness_falsifies,
+      `DesignVerify.reversible_action_injective,
+      `DesignVerify.aa_white_text_ceiling, `DesignVerify.aa_white_text_fills_cap,
+      `DesignVerify.conjunction_quantifier_gap, `DesignVerify.bouma_scale_invariant,
+      `DesignVerify.magnified_disjoint_if_far, `DesignVerify.polarity_flip_keeps_multi_channel,
+      `DesignVerify.aspect_uniform_scale_invariant, `DesignVerify.peer_clearance_trichotomy,
+      `DesignVerify.wcag_dark_gap_asymmetry, `DesignVerify.pattern_mean_insufficient,
+      `DesignVerify.linear_radius_squares_area] do
     unless (decls.find? name).any (·.isTheorem) do
       throwError "missing required theorem {name}"
   for i in [:expected] do

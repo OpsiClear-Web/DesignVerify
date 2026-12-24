@@ -332,30 +332,6 @@
     </div>
   risk: "Only the regular batch number drops below the mark at 10 px. Checking the bold form name alone would miss the risk to the digits that distinguish the scans."
 
-- id: type-weight-before-size
-  title: "Keep the proposed time beside its label"
-  lead: "A scheduler compares the booked slot with a proposed move on the same day. Which time would replace 09:15?"
-  do: |-
-    <div class="sample ui" style="font-size:14px">
-      <div class="ui-stack"><b>Dan Webb · D-8366</b><span>Move visit · 18 June</span></div>
-      <div class="ui-panel ui-stack" style="max-width:216px">
-        <div class="ui-row" style="color:var(--muted)"><span>Booked</span><span>09:15</span></div>
-        <div class="ui-row" style="color:var(--ink);font-weight:700"><span>Proposed</span><span>15:30</span></div>
-      </div>
-      <span class="ui-action">Review move</span>
-    </div>
-  why: "Darker, heavier text distinguishes the proposal at 14 px. Both times stay in the same column, so the scheduler can compare them before review."
-  avoid: |-
-    <div class="sample ui" style="font-size:14px">
-      <div class="ui-stack"><b>Dan Webb · D-8366</b><span>Move visit · 18 June</span></div>
-      <div class="ui-panel ui-stack" style="max-width:216px">
-        <div class="ui-row" style="color:var(--muted)"><span>Booked</span><span>09:15</span></div>
-        <div class="ui-row" style="color:var(--ink);font-size:32px"><span>Proposed</span><span>15:30</span></div>
-      </div>
-      <span class="ui-action">Review move</span>
-    </div>
-  risk: "At 32 px the proposed time drops onto a line of its own. Looking down the time column now reveals only the old booking."
-
 - id: type-line-height
   title: "Follow the instructions for a returned letter"
   lead: "A clerk checks a returned envelope against the mail log before recording the return."

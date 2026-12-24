@@ -431,3 +431,43 @@
       <span class="ui-action" style="justify-self:end">Retry all</span>
     </div>
   risk: "The two visible ticks hide a four-slip job, and retrying everything could print two duplicates."
+
+
+- id: state-change-visibility
+  title: "Flag live platform changes steadily without relying on motion"
+  lead: "A waiting passenger checks their Kyoto departure as the board refreshes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>09:12 · Kyoto</b><span class="ui-tag" style="background:#fef3c7;color:#92400e">Changed · 4 → 9</span></div>
+      <div class="ui-sub">Platform 9 · updated 12 s ago (steady cue)</div>
+    </div>
+  why: "The before-and-after platform delta stays visible even with reduced motion enabled or if the passenger looked away."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>09:12 · Kyoto</b><b>Platform 9</b></div>
+      <div class="ui-sub">On time · Reserved</div>
+    </div>
+  risk: "Silently replacing 4 with 9 hides the gate change from anyone who glanced away during the refresh."
+
+- id: state-feedback-proximity
+  title: "Show seat-hold errors inside the magnified seat view"
+  lead: "A traveller zooms to 200% and clicks Hold on seat 4B after it sells out."
+  do: |-
+    <div class="sample ui">
+      <div style="border:2px dashed #2563eb;border-radius:6px;padding:8px" class="ui-stack">
+        <span class="ui-label">200% zoomed view</span>
+        <div class="ui-row"><b>Seat 4B</b><span class="ui-action">Hold 4B</span></div>
+        <div class="ui-bad">4B just sold · Choose 4C instead</div>
+      </div>
+    </div>
+  why: "The rejection message and next step sit right beside the Hold button inside the magnified viewport."
+  avoid: |-
+    <div class="sample ui">
+      <div style="border:2px dashed #2563eb;border-radius:6px;padding:8px" class="ui-stack">
+        <span class="ui-label">200% zoomed view</span>
+        <div class="ui-row"><b>Seat 4B</b><span class="ui-action">Hold 4B</span></div>
+        <span class="ui-sub">No inline feedback</span>
+      </div>
+      <div class="ui-panel ui-row" style="margin-top:8px"><span class="ui-sub">Offscreen corner toast:</span><b class="ui-bad">4B sold</b></div>
+    </div>
+  risk: "A corner toast sits completely outside the 200% viewport, leaving the passenger unsure why Hold did nothing."

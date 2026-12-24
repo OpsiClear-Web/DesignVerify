@@ -635,9 +635,9 @@ def step(report, sources, current):
 
 
 # What `check` has to sample before silence about a rule says anything. `looks` counts it for the rules of claimed looks.
-_SAMPLES = dict.fromkeys(("color-contrast", "type-user-scaling", "type-language", "state-orientation", "shape-text-alternatives",
-                          "state-semantic-structure", "state-bypass-blocks", "time-limits", "color-not-alone",
-                          "state-platform-conventions"), "text_runs")
+_SAMPLES = dict.fromkeys(("color-contrast", "type-user-scaling", "type-spacing-override", "type-language", "state-orientation",
+                          "shape-text-alternatives", "shape-signifiers", "state-semantic-structure", "state-bypass-blocks",
+                          "time-limits", "color-not-alone", "state-platform-conventions"), "text_runs")
 _SAMPLES |= dict.fromkeys(("state-target-size", "state-label-in-name", "state-focus-order", "state-accessible-names",
                            "state-link-purpose", "state-forms"), "targets")
 

@@ -205,3 +205,48 @@
       </div>
     </div>
   risk: "After filtering, eight mugs get the darkest tile even though the key promises at least ten."
+
+
+- id: color-value-hierarchy
+  title: "Keep Add to bag stronger than Free returns"
+  lead: "A shopper scans a product card for the buying button beside a policy badge."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Ceramic pour-over mug</b><b>£28</b></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#111827;color:#fff">Add to bag</span>
+        <span class="ui-tag" style="background:#f3f4f6;color:#374151;border:1px solid #d1d5db">Free returns</span>
+      </div>
+    </div>
+  why: "The dark solid Add to bag control outranks the pale policy tag under colour or greyscale viewing."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Ceramic pour-over mug</b><b>£28</b></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#2563eb;color:#fff">Add to bag</span>
+        <span class="ui-tag" style="background:#0f766e;color:#fff">Free returns</span>
+      </div>
+    </div>
+  risk: "Both solid fills carry similar dark luminance, so the policy badge visually competes with the purchase button."
+
+- id: color-semantic-polarity
+  title: "Do not style Cancel plan as a green confirmation"
+  lead: "A customer opens the subscription dialog to check their renewal date."
+  do: |-
+    <div class="sample ui">
+      <b>End your monthly coffee plan?</b>
+      <div class="ui-line">
+        <span class="ui-secondary" style="background:#fff;color:#1f2937;border:1px solid #9ca3af">Keep plan</span>
+        <span class="ui-action" style="background:#991b1b;color:#fff">! Cancel plan</span>
+      </div>
+    </div>
+  why: "Keep plan reads as the neutral non-destructive path, and Cancel plan signals the irreversible loss."
+  avoid: |-
+    <div class="sample ui">
+      <b>End your monthly coffee plan?</b>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#b91c1c;color:#fff">× Keep plan</span>
+        <span class="ui-action" style="background:#15803d;color:#fff">✓ Cancel plan</span>
+      </div>
+    </div>
+  risk: "Inverted red and green cues nudge people who want to keep the subscription into cancelling it."

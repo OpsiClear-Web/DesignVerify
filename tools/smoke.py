@@ -472,7 +472,7 @@ def name_basis(lesson):
     else:
         expect(lesson.locator(rule)).to_have_count(1)
     expect(rule.locator(".rule-statement")).to_have_text(
-        "Show the local name in primary ink and the namespace or path in secondary ink below or after it.")
+        "Distinguish the local name from its namespace or path so people can scan the name first without losing context, regardless of layout or theme.")
     expect(rule.locator(".verification")).to_contain_text("Count qualified names")
     expect(rule.locator('.verification a[href="#check-review"]')).to_be_visible()
     detail = rule.locator(".basis")
@@ -729,11 +729,11 @@ def guide_entry(page, orders):
     query.fill("undo")
     expect(page.locator('#rule-list code:text-is("state-direct-links")')).to_be_hidden()
     # These words are in the requirement, not the title shown in the row.
-    query.fill("namespace secondary ink")
+    query.fill("namespace context theme")
     found = page.locator("#rule-list li:visible").filter(has=page.locator('code:text-is("type-qualified-names")'))
     expect(found).to_be_visible()
     expect(found.locator("small")).to_be_hidden()
-    expect(found.locator("p")).not_to_contain_text(re.compile("namespace|secondary|ink", re.I))
+    expect(found.locator("p")).not_to_contain_text(re.compile("namespace|context|theme", re.I))
     query.fill("stockroom pick list")
     match = page.locator("#rule-list a:visible")
     expect(match).to_have_count(1)

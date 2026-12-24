@@ -22,30 +22,6 @@
     </div>
   risk: "The capitals crowd the hyphen in CHECK-IN, while the wide gaps force the clerk to piece the chart number together digit by digit."
 
-- id: type-glyph-conventions
-  title: "Read a fax route without decoding the import rule"
-  lead: "A records clerk compares an imported routing rule with the live status of a three-page fax."
-  do: |-
-    <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Import rule</span><code class="ui-mono">FAX -&gt; RECORDS</code></div>
-      <div class="ui-panel ui-stack">
-        <b>Fax → Records</b>
-        <span>Fax 84 · 3 pages · PDF</span>
-        <span>Checking for duplicates…</span>
-      </div>
-    </div>
-  why: "The import rule keeps its literal characters. In the preview, an arrow points to Records, spaced dots separate the facts and an ellipsis marks work in progress."
-  avoid: |-
-    <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Import rule</span><code class="ui-mono">FAX -&gt; RECORDS</code></div>
-      <div class="ui-panel ui-stack">
-        <b>Fax -&gt; Records</b>
-        <span>Fax 84.3 pages.PDF</span>
-        <span>Checking for duplicates...</span>
-      </div>
-    </div>
-  risk: "The preview still looks like the import rule, and 84.3 looks like a single reference rather than fax 84 and its page count."
-
 - id: type-tabular-numerals
   title: "Hold the hundreds steady as a scan batch empties"
   lead: "A clerk watches the count of forms left to index. The guide marks the left edge of the hundreds digit in the first reading."
@@ -472,3 +448,26 @@
       </div>
     </div>
   risk: "The day view squeezes the event title into a 14 px slot. It falls below the title minimum even though selection already provides a readable alternative."
+
+
+- id: type-script-scale
+  title: "Give non-Latin dosing lines open size and line height"
+  lead: "A multilingual discharge sheet prints medication instructions in three scripts."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:8px">
+        <span style="font-size:14px;line-height:1.45">Take 1 tablet twice daily</span>
+        <span lang="zh-Hant" style="font-size:16px;line-height:1.65">每日兩次，每次服用一錠</span>
+        <span lang="ar" dir="rtl" style="font-size:17px;line-height:1.8">تناول قرصاً واحداً مرتين يومياً</span>
+      </div>
+    </div>
+  why: "Each script receives its own size and leading so strokes and vowel marks stay distinct during reading."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-stack" style="gap:0;font-size:12px;line-height:1.15">
+        <span>Take 1 tablet twice daily</span>
+        <span lang="zh-Hant">每日兩次，每次服用一錠</span>
+        <span lang="ar" dir="rtl">تناول قرصاً واحداً مرتين يومياً</span>
+      </div>
+    </div>
+  risk: "Uniform tight Latin metrics pack Chinese strokes and Arabic marks together, raising misread risk."

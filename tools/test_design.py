@@ -302,7 +302,7 @@ class DesignCommandTests(unittest.TestCase):
                 else:
                     self.assertNotIn("type-mono-scale", checks)
                 explanation = self.command(*flags, "--explain", "type-families")
-                self.assertIn("type-families [MUST]", explanation)
+                self.assertIn("type-families [SHOULD]", explanation)
                 self.assertIn(f"{status} (Style: utility)", explanation)
                 if style is None:
                     self.assertIn("style: unconfirmed", explanation)

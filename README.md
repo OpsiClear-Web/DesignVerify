@@ -2,7 +2,7 @@
 
 Websites made by humans or AI can look good and still hide small flaws. These flaws are hard to see by eye. Examples include low contrast, small buttons, missing names, broken zoom layout and unclear states.
 
-DesignVerify finds measurable flaws with 189 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
+DesignVerify finds measurable flaws with 196 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
 
 - **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
 - **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
@@ -88,6 +88,8 @@ This is interface practice, not clinical advice.
 
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
+- [First principles and rule audit](docs/axioms.md): axiom families, self-critique, admission gates and catalogue audit
+- [Bias-free constitution and heuristic classification](docs/constitution.md): four-tier separation of formal laws, empirical parameters, practical heuristics and excluded myths
 - [Release verification](docs/release.md): optional approval and evidence for a specific build
 - [Change DesignVerify](docs/authoring.md): sources, builds and tests
 

@@ -356,3 +356,41 @@
       <div class="ui-box ui-stack"><span class="ui-label">After retry · Page 2</span><div class="ui-row"><b>Arc lamp</b><span>$68 → $72</span></div><div class="ui-row"><b>Reed tray</b><span>$32 → $34</span></div></div>
     </div>
   risk: "The seller cannot see that the hidden lamp succeeded, so Run again adds another $2 to it."
+
+
+- id: state-change-visibility
+  title: "Mark silent remote total changes when shipping drops a promo"
+  lead: "A shopper switches from Standard to Express shipping on the checkout page."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span>Shipping</span><b>Express selected</b></div>
+      <div class="ui-row"><b>Total £64</b><span class="ui-tag" style="background:#fef3c7;color:#92400e">Updated +£16 · promo dropped</span></div>
+    </div>
+  why: "A steady badge explains both the £16 rise and the dropped promo code without depending on an animation flash."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><span>Shipping</span><b>Express selected</b></div>
+      <div class="ui-row"><b>Total £64</b><span class="ui-sub">GBP incl. tax</span></div>
+    </div>
+  risk: "Switching shipping silently removes the promo and jumps the total away from the selector without telling the buyer."
+
+- id: state-feedback-proximity
+  title: "Keep Undo inside the removed basket row"
+  lead: "A buyer at 200% zoom accidentally clicks Remove on a gift item."
+  do: |-
+    <div class="sample ui">
+      <div style="border:2px dashed #2563eb;border-radius:6px;padding:8px" class="ui-stack">
+        <span class="ui-label">200% zoomed view</span>
+        <div class="ui-row"><span>Porcelain mug removed</span><span class="ui-action">Undo</span></div>
+      </div>
+    </div>
+  why: "Placing Undo in the same row slot keeps recovery right inside the magnified view."
+  avoid: |-
+    <div class="sample ui">
+      <div style="border:2px dashed #2563eb;border-radius:6px;padding:8px" class="ui-stack">
+        <span class="ui-label">200% zoomed view</span>
+        <span class="ui-sub">Row disappeared</span>
+      </div>
+      <div class="ui-panel ui-row" style="margin-top:8px"><span class="ui-sub">Top-right toast:</span><b>Removed · Undo</b></div>
+    </div>
+  risk: "When the only Undo sits in a distant corner toast, zoomed-in users cannot see or reach it before it expires."

@@ -33,7 +33,7 @@ POINTERS = ("mouse", "touch", "pen")
 _INPUTS = (*POINTERS, "keyboard")
 # What to ask when a brief leaves a feature or the style undecided.
 QUESTIONS = {
-    "alerts": "Does it raise alarms, or show live values that can turn dangerous while nobody is looking?",
+    "alerts": "Does it raise alarms, urgent notices, or show live values that can turn dangerous while nobody is looking?",
     "amounts": "Do people enter or read an amount where a slip of ten times does serious harm, such as a dose, a speed "
                "or a bank transfer?",
     "authentication": "Do people sign in?",
@@ -48,6 +48,7 @@ QUESTIONS = {
     "graph": "Does it show items joined by links, as in a diagram?",
     "help": "Does it offer help or a way to contact someone?",
     "languages": "Is it offered in more than one language?",
+    "media": "Does it show photos, maps, medical images, icons or scannable codes whose proportions matter?",
     "motion": "Does anything animate?",
     "offline": "Must it cope when the connection drops?",
     "overlay": "Does it open menus, dialogs, tooltips or pop-ups of its own? A list or date picker that the browser draws doesn't count.",
@@ -59,6 +60,7 @@ QUESTIONS = {
     "sharing": "Can people export or share data?",
     "style": "Is it a dense working tool? If so, set `style: utility`. Otherwise, set `style: editorial`.",
     "timeouts": "Can a task or session run out of time?",
+    "updates": "Can live updates, reorders or remote side effects change values away from the control someone just used?",
 }
 _FEATURES = tuple(name for name in QUESTIONS if name != "style")
 _STYLES = ("utility", "editorial")

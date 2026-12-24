@@ -524,6 +524,12 @@ PAGES = {
     "colours in other spaces": page("", "".join(f"<p style='{css[3:-1]}'>Text</p>" for css, _ in SURE.values() if "(" in css and "::" not in css)),
     "a panel that scrolls": page(".panel {height:60px;overflow:auto} button {width:14px;height:14px;padding:0}",
                                  '<div class="panel"><p>Top</p><div style="height:2000px"></div><button aria-label="Delete">x</button></div>'),
+    "spacing, hollow controls and sticky overlays": page(
+        ".clip {height:20px;line-height:1.1;overflow:hidden} .bar {position:fixed;top:0;left:0;width:200px;height:60px;background:#fff;z-index:2} "
+        ".cov {position:absolute;top:10px;left:10px;width:80px;height:36px}",
+        '<div class="bar">Header</div><button class="cov">Covered</button>'
+        '<div class="clip">Short label</div>'
+        '<div style="cursor:pointer">Fake button</div><span onclick="go()">Act</span>'),
     "a row pushed off the side": page("main {overflow-x:hidden} .row {display:grid;grid-template-columns:repeat(3,400px)}",
                                       '<main><div class="row"><b>Name</b><b>Dose</b><button>Approve</button></div></main>'),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
@@ -1455,3 +1461,12 @@ class PageObservationTests(LocalPage):
         # The lightest grey that passes on white is #767676.
         self.assertEqual([row["where"] for row in report["findings"] if row["where"].startswith("grey")],
                          [f"grey {n}" for n in range(0x77, 256)])
+
+    def test_pessimistic_coverage_counts_track_unmeasured_and_unknown(self):
+        complete = self.check(page("", '<p>Plain text</p><button style="width:48px;height:48px;background:#fff;color:#111">OK</button>'))["counts"]
+        self.assertEqual((complete["text_coverage"], complete["target_coverage"], complete["complete"]), (1, 1, True))
+        partial = self.check(page("", '<p style="background:linear-gradient(#fff,#ccc)">Unclear</p><button style="width:48px;height:48px;background:#fff;color:#111">OK</button>'))["counts"]
+        self.assertEqual((partial["text_coverage"], partial["target_coverage"], partial["complete"]), (0.5, 1, False))
+        self.assertGreater(partial["UNKNOWN"], 0)
+        look_unknown = self.check('<link rel="stylesheet" href="gone.css"><p>Text</p>', looks=["flat"])["counts"]
+        self.assertFalse(look_unknown["complete"])

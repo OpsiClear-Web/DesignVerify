@@ -10,10 +10,12 @@ window.AuditFindings = (() => {
     'state-forms': 'Label every field and explain errors beside it',
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
     'type-user-scaling': 'Keep everything usable with larger text or a narrow screen',
+    'type-spacing-override': 'Keep working when people increase text spacing',
     'type-language': 'Tell assistive technology which language text is in',
     'state-orientation': 'Show where people are and how to go back',
     'state-semantic-structure': 'Give screen readers real headings, lists and tables',
     'color-not-alone': 'Don’t rely on colour, shape, place or sound alone',
+    'shape-signifiers': 'Show what can be tapped or dragged without hovering',
     'state-link-purpose': 'Say where each link goes',
     'state-bypass-blocks': 'Let keyboard users skip repeated navigation',
     'time-limits': 'Let people turn off, adjust or extend time limits',
@@ -122,7 +124,10 @@ window.AuditFindings = (() => {
     'autocomplete-missing': [forms, 'No hint', 'No autocomplete attribute says what to fill in here'],
     'no-heading': [structure, 'No heading', 'Nothing on the page is marked as a heading'],
     'broken-fragment': [links, 'Broken', 'It points to a place that isn’t on the page'],
-    'focus-hidden': ['state-focus-order', 'Out of sight', 'The keyboard reaches it, but it’s out of sight here. Tab to it and check that you can see where you are']
+    'focus-hidden': ['state-focus-order', 'Out of sight', 'The keyboard reaches it, but it’s out of sight here. Tab to it and check that you can see where you are'],
+    'focus-obscured': ['state-focus-order', 'Covered', 'A fixed or sticky overlay covers this control'],
+    'text-spacing-clipped': ['type-spacing-override', 'Clipped', 'Text is cut off when line, letter and word spacing increase'],
+    'clickable-non-control': ['shape-signifiers', 'Fake control', 'Looks or acts clickable, with no button or link role and no keyboard focus']
   };
 
   // What wasn't measured, by the engine's code for the reason.
@@ -296,7 +301,7 @@ window.AuditFindings = (() => {
       below, review, missed: rows, facts: [...notes],
       counts: {below: total(below), review: total(review), missed: total(rows), text: counts.text_runs > 0, tested: Object.keys(rules).length, unstyled, unscripted: left.scripts > 0},
       measured: `Measured at 1280 px wide: ${plural(elements(text_runs).length, 'piece of text', 'pieces of text')} and ${
-        plural(targets.length - covered, 'control')}.${narrow ? ' Measured at 320 px: whether the page still fits.' : ''}`
+        plural(targets.length - covered, 'control')}.${narrow ? ' Measured at 320 px and increased text spacing: whether the page still fits.' : ''}`
     };
   }
 

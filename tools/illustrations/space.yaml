@@ -465,3 +465,27 @@
       </div>
     </div>
   risk: "Rearranging the remaining stops sends Kyoto across the map and forces the rider to find it again."
+
+
+- id: space-cue-isolation
+  title: "Isolate Platform changed from routine trip tags"
+  lead: "A commuter hurrying down the concourse scans a departure card for changes."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>09:12 · Kyoto</b><span class="ui-tag" style="background:#9a3412;color:#fff">Platform 9</span></div>
+      <div class="ui-sub">Rapid · Reserved · Car 6 · Wi-Fi · Bike OK</div>
+    </div>
+  why: "Stripping pill boxes from routine facts lets the single platform-change tag stand clear without extra width."
+  avoid: |-
+    <div class="sample ui">
+      <b>09:12 · Kyoto</b>
+      <div class="ui-line" style="gap:4px">
+        <span class="ui-tag" style="background:#e2e8f0;color:#1e293b">Rapid</span>
+        <span class="ui-tag" style="background:#e2e8f0;color:#1e293b">Reserved</span>
+        <span class="ui-tag" style="background:#e2e8f0;color:#1e293b">Car 6</span>
+        <span class="ui-tag" style="background:#fed7aa;color:#7c2d12">Plat 9</span>
+        <span class="ui-tag" style="background:#e2e8f0;color:#1e293b">Wi-Fi</span>
+        <span class="ui-tag" style="background:#e2e8f0;color:#1e293b">Bike OK</span>
+      </div>
+    </div>
+  risk: "Five lookalike pills surround Platform 9 and pool with it in peripheral vision, hiding the platform change."

@@ -30,6 +30,13 @@
   rules: [time-interruption, state-operational-states, state-progressive-failure,
           state-empty, state-error-message, type-error-wrap, state-boundary-data]
 
+- id: feedback-in-view
+  priority: safety
+  intent: See action outcomes, errors and Undo where I acted
+  symptom: The error message or Undo appeared outside my zoomed view.
+  remedy: Render errors, confirmation messages and unique Undo links inline beside the control or acted-on item. Keep corner toasts strictly as redundant copies, paired with a live status announcement.
+  rules: [state-feedback-proximity]
+
 - id: value-integrity
   priority: safety
   intent: Keep the meaning of entered and copied values
@@ -76,7 +83,7 @@
   symptom: The chart makes missing or estimated figures look real.
   remedy: Trace each mark through the legend and scale to a source-linked table with row and column headers and units. Total the records in scope, not repeated displays. Plot dates on a time scale and split two measures into two charts. Keep scales, legend keys and tie-breakers stable. Label estimates, simulations and sample data; leave gaps for missing values.
   rules: [state-data-quality, state-provenance, shape-data-integrity, shape-line-meaning,
-          color-data-encoding, state-sort-stability]
+          color-data-encoding, color-ordered-scale, state-sort-stability]
 
 - id: authorised-destination
   priority: safety
@@ -324,6 +331,29 @@
   remedy: Put the switch in the same place on every page, with each language written in itself and marked with its language code. Link to the same page, not the home page, and carry the form’s answers across.
   rules: [state-language-switch]
 
+- id: script-legibility
+  priority: access
+  when: languages
+  intent: Read each script without crushed strokes or colliding lines
+  symptom: Non-Latin characters look cramped or their strokes blur together.
+  remedy: Set font size and line height per script with :lang(...) rules or @font-face size-adjust. Open leading so stacked marks, dots and inter-line channels stay separated on real displays.
+  rules: [type-script-scale]
+
+- id: true-media-proportions
+  priority: access
+  when: media
+  intent: See photos, scans and codes without stretching one axis
+  symptom: Photos, scans or QR codes look stretched and fail to read.
+  remedy: Size informative media with object-fit contain or cover and preserve natural aspect ratios. Check cropped subjects stay intact and scan codes meet strict square tolerances.
+  rules: [shape-media-proportion]
+
+- id: polarity-legibility
+  priority: access
+  intent: Read comfortably in light or dark mode without halation
+  symptom: Dark mode text blurs or glows, and there is no light option.
+  remedy: Offer a light theme alongside dark mode where reading conditions vary. Keep dark-theme primary ink within the target luminance band and inspect real displays in bright and dim rooms.
+  rules: [color-polarity]
+
 - id: wayfinding
   priority: task
   intent: Find the right workspace and return to my place
@@ -393,12 +423,42 @@
   remedy: Stop a full-height first section short of the bottom edge by more than the gap beneath it, so that the next block always shows. In a row of cards, let the card width change with the window so that one is always partly cut.
   rules: [state-more-content]
 
+- id: visible-changes
+  priority: task
+  when: updates
+  intent: Spot remote side effects and live row reorders reliably
+  symptom: Something changed or reordered and I didn’t notice.
+  remedy: Show a steady highlight, badge or before/after delta beside affected values that works without animation. Pause live reordering while a row is hovered or focused.
+  rules: [state-change-visibility]
+
+- id: spot-priority-targets
+  priority: task
+  when: style:utility
+  intent: Find rare high-priority targets in a single glance
+  symptom: Rare critical items blend into routine coloured tags.
+  remedy: Reserve one unshared visual cue (colour, shape, size or pinned lane) exclusively for priority targets instead of mixing shared traits across routine rows.
+  rules: [color-unique-target-cue]
+
 - id: visual-hierarchy
   priority: clarity
   intent: Recognise the task and its most important information
   symptom: I don’t know where to look first.
-  remedy: Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
-  rules: [time-first-glance, type-scale-step, type-weight-before-size, type-case, type-tracking]
+  remedy: Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Check filled control tiers in greyscale so secondary actions never outweigh primary ones. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
+  rules: [time-first-glance, type-scale-step, type-case, type-tracking, color-value-hierarchy]
+
+- id: clear-status-cues
+  priority: clarity
+  intent: Spot critical status cues without crowding from lookalikes
+  symptom: Important status badges vanish inside a wall of pills.
+  remedy: Give critical status tags a clear lane or strip boxes and bright fills from routine neighbour metadata so the critical cue stands out even in compact layouts.
+  rules: [space-cue-isolation]
+
+- id: semantic-polarity
+  priority: clarity
+  intent: Read positive, negative and directional colour cues accurately
+  symptom: Red and green mean the opposite of what I expect here.
+  remedy: Match destructive versus safe button styling within each flow. For gain and loss figures, follow the active locale or provide a labelled polarity toggle alongside explicit signs.
+  rules: [color-semantic-polarity]
 
 - id: utility-type
   priority: clarity
@@ -443,7 +503,7 @@
   intent: Recognise the same states across themes
   symptom: The same status looks different in dark mode.
   remedy: Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
-  rules: [color-tokens, color-palette, color-light-theme, color-polarity, state-component-states]
+  rules: [color-tokens, color-palette, color-light-theme, state-component-states]
 
 - id: visual-finish
   priority: expression
@@ -451,7 +511,7 @@
   symptom: The icons and shapes don’t look like one set.
   remedy: Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
   rules: [shape-identity-cue, shape-radius-stroke, shape-single-divider,
-          type-optical-centre, type-glyph-conventions]
+          type-optical-centre]
 
 # Looks. A brief claims one, or its theme sets it; graph/looks.yaml says what each word means.
 - id: glass-legibility

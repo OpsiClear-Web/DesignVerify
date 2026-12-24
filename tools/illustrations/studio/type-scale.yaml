@@ -269,30 +269,6 @@
     </div>
   risk: "The 10 px ruler clears the line on the 2× monitor, but its modelled stem drops to 0.90 device pixels on the laptop."
 
-- id: type-weight-before-size
-  title: "Keep Armed on its track"
-  lead: "A musician checks that only the vocal input is ready to record in a compact mixer."
-  do: |-
-    <div class="sample ui" style="max-width:228px">
-      <div class="ui-bar">Record inputs</div>
-      <div class="ui-list" style="font-size:14px;color:var(--muted)">
-        <div class="ui-row" style="font-weight:700;color:var(--ink)"><span>Vocals · In 1</span><span>Armed</span></div>
-        <div class="ui-row"><span>Guitar · In 2</span><span>Safe</span></div>
-        <div class="ui-row"><span>Bass · In 3</span><span>Safe</span></div>
-      </div>
-    </div>
-  why: "Darker, heavier text draws attention to the whole 14 px row. Armed stays beside the track and input it describes."
-  avoid: |-
-    <div class="sample ui" style="max-width:228px">
-      <div class="ui-bar">Record inputs</div>
-      <div class="ui-list" style="font-size:14px;color:var(--muted)">
-        <div class="ui-row"><span>Vocals · In 1</span><span style="font-size:36px">Armed</span></div>
-        <div class="ui-row"><span>Guitar · In 2</span><span>Safe</span></div>
-        <div class="ui-row"><span>Bass · In 3</span><span>Safe</span></div>
-      </div>
-    </div>
-  risk: "At 36 px, Armed dwarfs the input name and leaves little room for the two to stay on the same line."
-
 - id: type-line-height
   title: "Give export advice room without spreading out the controls"
   lead: "A producer adds a short tail to an export so the final chord can fade naturally."

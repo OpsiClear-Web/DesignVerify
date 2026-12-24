@@ -482,3 +482,27 @@
       </svg>
     </div>
   risk: "Ribbon takes the set’s old spot, so another click there targets the wrong item."
+
+
+- id: space-cue-isolation
+  title: "Isolate late delivery warnings from promo badges"
+  lead: "A shopper reviews a gift basket row before paying for express delivery."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Porcelain teapot</b><b>£64</b></div>
+      <div class="ui-sub">In stock · Gift wrap · Free return · Reward pts</div>
+      <div class="ui-line"><span class="ui-tag" style="background:#9a3412;color:#fff">Arrives 27 Dec</span></div>
+    </div>
+  why: "Separating the late-arrival notice onto its own clear row keeps routine specs from masking the date."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Porcelain teapot</b><b>£64</b></div>
+      <div class="ui-line" style="gap:4px">
+        <span class="ui-tag">In stock</span>
+        <span class="ui-tag">Gift wrap</span>
+        <span class="ui-tag" style="background:#ffedd5;color:#9a3412">27 Dec</span>
+        <span class="ui-tag">Free return</span>
+        <span class="ui-tag">Points</span>
+      </div>
+    </div>
+  risk: "Surrounded by matching promo pills, the post-holiday arrival warning blends into the badge strip."

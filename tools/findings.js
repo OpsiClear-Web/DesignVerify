@@ -32,7 +32,7 @@ function contrastFloor({text_px, weight}, limits) {
 //   light, dark  the screens in each colour scheme; `dark` is null when the page has no dark scheme
 //   reflow       what a narrow viewport cuts off
 //   whole        false for a section on its own, which can't show what only a whole page has
-function judgePage({light, dark, reflow, whole = true}, limits) {
+function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, limits) {
     const findings = [], observations = {text_runs: [], targets: []};
     // `numbers` are the measurements behind a finding, for a page to put in its own words.
     const add = (status, rule, where, observed, expected, next, numbers) =>
@@ -140,7 +140,7 @@ function judgePage({light, dark, reflow, whole = true}, limits) {
 
     const day = merge(light), night = dark && merge(dark);
     const unstyled = day.missing.has('styles'), {target_px} = limits;
-    const size = `hit area at least ${target_px} × ${target_px} CSS px`, unloaded = [], unstyledBoxes = [], inline = [];
+    const size = `hit area at least ${target_px} × ${target_px} CSS px`, unloaded = [], unstyledBoxes = [], inline = [], obscured = [];
 
     function judgeSize(target) {
         const {where, x, y, w, h, hit, square = null, sentence, label_bounds, text_px} = target;
@@ -176,7 +176,10 @@ function judgePage({light, dark, reflow, whole = true}, limits) {
         // Without its picture or the page's styles, a control could have any size.
         if (target.picture) unloaded.push(where);
         else if (unstyled) unstyledBoxes.push(where);
-        else if (target.w) judgeSize(target);
+        else if (target.w) {
+            judgeSize(target);
+            if (!target.hit && target.obscured) obscured.push(where);
+        }
         if (target.nameIssue)
             add('REVIEW', 'state-label-in-name', where, 'visible wording missing from the ARIA name',
                 'an accessible name containing the visible label',
@@ -235,7 +238,8 @@ function judgePage({light, dark, reflow, whole = true}, limits) {
         'link-in-text-block': ['color-not-alone', 'wrong', 'told apart only by its colour', 'an underline or another cue besides colour', 'Underline the link.'],
         accesskeys: ['state-platform-conventions', 'wrong', 'access key that another control has too', 'a key for one control only', 'Give it another key or none.'],
         'paste-preventing-inputs': ['state-platform-conventions', 'wrong', 'field that refuses pasted text', 'pasting works', 'Remove the onpaste handler.'],
-        tabindex: ['state-focus-order', 'doubt', 'tabindex above 0', 'keyboard focus in the order of the page', 'Use 0, and put the element where it belongs in the source.']
+        tabindex: ['state-focus-order', 'doubt', 'tabindex above 0', 'keyboard focus in the order of the page', 'Use 0, and put the element where it belongs in the source.'],
+        'clickable-non-control': ['shape-signifiers', 'doubt', 'element looks or acts clickable without a button or link role or keyboard focus', 'a native button or link, or an interactive role with keyboard support', 'Use a native <button> or <a href>, or add a role, tabindex="0" and keyboard activation.']
     };
     function judgeMarkup() {
         const alike = new Map(), outside = whole ? [] : ['broken-fragment', 'skip-link', 'no-heading'];
@@ -295,6 +299,11 @@ function judgePage({light, dark, reflow, whole = true}, limits) {
         if (same?.foreground !== run.foreground || same.background.join() !== run.background.join()) judgeText(run, 'dark');
     }
     for (const target of day.targets.values()) judgeTarget(target);
+    if (obscured.length)
+        add('REVIEW', 'state-focus-order', obscured[0], `${some(obscured.length, 'control')} covered by a fixed or sticky overlay`,
+            'every focusable control stays visible and uncovered',
+            'Add scroll-margin or adjust sticky/fixed bars so focused controls are not hidden behind them.',
+            {audit: 'focus-obscured', count: obscured.length, places: obscured});
     if (inline.length) {
         const least = inline.reduce((a, b) => Math.min(b.w, b.h) < Math.min(a.w, a.h) ? b : a);
         add('REVIEW', 'state-target-size', inline[0].where, `${some(inline.length, 'link')} below the minimum, perhaps in a sentence`, size,
@@ -350,6 +359,13 @@ function judgePage({light, dark, reflow, whole = true}, limits) {
         add('REVIEW', 'type-user-scaling', lost[0], `${some(elements(lost), 'element')} pushed out of reach at 320 CSS px wide`, kept,
             'Wrap or stack the row, or let its box scroll. If this is a drawer or a carousel, check that a control brings it back.',
             {count: elements(lost), places: lost, out_of_reach: true});
+    if (!unstyled && spacing?.cut?.length) {
+        const cutIds = spacing.cut;
+        add('REVIEW', 'type-spacing-override', cutIds[0], `text in ${some(elements(cutIds), 'element')} cut off when text spacing increases`,
+            'text remains unclipped at 1.5 line height, 0.12 em letter spacing, 0.16 em word spacing and 2 em paragraph spacing',
+            'Avoid fixed heights with overflow: hidden on text containers so spacing overrides do not clip content.',
+            {audit: 'text-spacing-clipped', count: elements(cutIds), places: cutIds});
+    }
     // A script could still set either one. A stylesheet can't.
     const unless = missing(['scripts']), status = unless.length ? 'REVIEW' : 'FAIL', open = unless.length && {unless};
     const {language, lang_given, title} = day.page;
@@ -382,5 +398,10 @@ function judgePage({light, dark, reflow, whole = true}, limits) {
                     targets: observations.targets.length,
                     targets_unmeasured: day.unseen.size + unloaded.length + unstyledBoxes.length, FAIL: 0, REVIEW: 0, UNKNOWN: 0};
     for (const finding of findings) counts[finding.status]++;
+    const textTotal = counts.text_runs + counts.text_unmeasured;
+    const targetTotal = counts.targets + counts.targets_unmeasured;
+    counts.text_coverage = textTotal ? counts.text_runs / textTotal : null;
+    counts.target_coverage = targetTotal ? counts.targets / targetTotal : null;
+    counts.complete = counts.text_unmeasured === 0 && counts.targets_unmeasured === 0 && counts.UNKNOWN === 0;
     return {counts, observations, findings};
 }

@@ -252,40 +252,6 @@
     </div>
   risk: "Reducing regular text to 10 px puts its stroke below the line, a problem a 2× preview could hide."
 
-- id: type-weight-before-size
-  title: "Emphasise the pass without enlarging it"
-  lead: "A rider comparing Nara fares needs to see both prices side by side."
-  do: |-
-    <div class="sample ui">
-      <b class="ui-title">Nara fares</b>
-      <div class="ui-grid">
-        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 12h19m-6-6 6 6-6 6"/></svg>
-          <span style="color:var(--muted)">One way</span><span class="ui-mono">¥720</span>
-        </div>
-        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 7h19l-5-5m6 15H3l5 5"/></svg>
-          <b style="color:var(--ink)">Day pass</b><span class="ui-mono">¥1,800</span>
-        </div>
-      </div>
-    </div>
-  why: "Darker bold type draws attention to Day pass while the prices stay level."
-  avoid: |-
-    <div class="sample ui">
-      <b class="ui-title">Nara fares</b>
-      <div class="ui-grid">
-        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 12h19m-6-6 6 6-6 6"/></svg>
-          <span style="color:var(--muted)">One way</span><span class="ui-mono">¥720</span>
-        </div>
-        <div class="ui-box ui-stack" style="padding:9px 6px;align-content:start;gap:8px">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--blue)"><path d="M2 7h19l-5-5m6 15H3l5 5"/></svg>
-          <span style="font-size:2rem;line-height:1.15;color:var(--muted)">Day pass</span><span class="ui-mono">¥1,800</span>
-        </div>
-      </div>
-    </div>
-  risk: "Enlarging the label pushes the pass price below the single fare and makes comparison harder."
-
 - id: type-line-height
   title: "Fit line spacing to the task"
   lead: "Each figure beside the pass shows line height as a multiple of the text size."

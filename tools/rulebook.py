@@ -5,6 +5,17 @@ from model_checks import computation
 
 
 EVIDENCE_KINDS = {"empirical": "Study", "principle": "Derivation", "standard": "Standard", "heuristic": "Heuristic"}
+TIERS = {
+    "tier0": "Tier 0 · Formal constitution (parameter-free invariant)",
+    "tier0-normative": "Tier 0-N · Normative agency and disclosure",
+    "tier1": "Tier 1 · Bounded physical and biological parameters",
+    "H1": "Tier 2 (H1) · Cultural and locale convention",
+    "H2": "Tier 2 (H2) · Script-family typography default",
+    "H3": "Tier 2 (H3) · Architecture and design-system hygiene",
+    "H4": "Tier 2 (H4) · Local review trigger",
+    "H5": "Tier 2 (H5) · Self-declared look contract",
+    "H6": "Tier 2 (H6) · Task, attention and mental-model heuristic",
+}
 
 
 def support(refs, evidence):
@@ -85,6 +96,9 @@ def describe(rule, decision, evidence, checks):
         "basis": basis(rule, evidence), "evidence": [evidence[ref] for ref in rule.get("evidence", ())],
         "remedy": remedy,
     }
+    if tier := rule.get("tier"):
+        entry["tier"] = tier
+        entry["tier_label"] = TIERS[tier]
     if "model" in rule:
         entry["model"] = model_record(rule)
         entry["proofs"] = rule["proofs"]

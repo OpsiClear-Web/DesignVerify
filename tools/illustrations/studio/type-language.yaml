@@ -14,22 +14,6 @@
     </div>
   risk: "The narrow strokes in LIVE SINGLE and Mira Sol crowd together while the song title spreads apart."
 
-- id: type-glyph-conventions
-  title: "Separate patch code from the signal path"
-  lead: "An engineer checks the preview of a text patch that sends Bass into a tape effect."
-  do: |-
-    <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Patch source</span><div class="ui-bar ui-mono" style="font-variant-ligatures:none">bass -&gt; tape</div></div>
-      <div class="ui-panel ui-stack"><b class="ui-title">Bass → Tape</b><span>Mono · 48 kHz · 24 bit</span><span class="ui-sub">Loading effect…</span></div>
-    </div>
-  why: "The source keeps its two-character operator while the preview uses an arrow, spaced dots and a single ellipsis."
-  avoid: |-
-    <div class="sample ui">
-      <div class="ui-stack"><span class="ui-label">Patch source</span><div class="ui-bar ui-mono">bass → tape</div></div>
-      <div class="ui-panel ui-stack"><b class="ui-title">Bass -&gt; Tape</b><span>Mono.48 kHz.24 bit</span><span class="ui-sub">Loading effect...</span></div>
-    </div>
-  risk: "The source no longer shows what to type, and the preview runs the channel and format details together."
-
 - id: type-tabular-numerals
   title: "Keep the peak meter steady"
   lead: "The three rows show one vocal meter as a phrase fades, earliest reading first. The guide marks the last reading’s decimal point."

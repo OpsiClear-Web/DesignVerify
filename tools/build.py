@@ -29,7 +29,7 @@ import model_checks  # noqa: E402
 from decisions import scope_label  # noqa: E402
 from measure import MEASURES, exact, load_yaml as load, nonblank as text, px_deg  # noqa: E402
 from policy import LIMITS, colour, luminance, luminance_ratio, render  # noqa: E402
-from rulebook import EVIDENCE_KINDS, basis, describe, local_note, support  # noqa: E402
+from rulebook import EVIDENCE_KINDS, TIERS, basis, describe, local_note, support  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 GRAPH, VIEWS, PROFILES = ROOT / "graph", ROOT / "views", ROOT / "profiles"
@@ -158,7 +158,7 @@ def validate(rules, elements, principles, evidence, checks, profile, proof_lines
     titles = {}
     for rid, r in rules.items():
         fields(rid, r, ("id", "rule"), ("title", "elements", "principles", "evidence", "params", "level",
-                                        "status", "check", "tag", "why", "chosen", "metric", "proofs", "model"))
+                                        "status", "check", "tag", "why", "chosen", "metric", "proofs", "model", "tier"))
         refs(errors, rid, r, "elements", elements, required=True)
         refs(errors, rid, r, "principles", principles, required=True)
         sources = refs(errors, rid, r, "evidence", evidence)
@@ -184,6 +184,8 @@ def validate(rules, elements, principles, evidence, checks, profile, proof_lines
                 errors.append(f"{rid}: use tag: principle with a why instead of evidence")
         if "chosen" in r and not isinstance(r["chosen"], bool):
             errors.append(f"{rid}: chosen must be a boolean")
+        if "tier" in r and r["tier"] not in TIERS:
+            errors.append(f"{rid}: tier must be one of {', '.join(TIERS)}")
         if (live and text(r.get("rule")) and re.search(r"\d", r["rule"])
                 and r.get("chosen") is not True and r.get("tag") != "principle"
                 and not support(sources, evidence).intersection(("standard", "principle"))):
@@ -811,9 +813,15 @@ def _prose(record, key):
     return _FOREIGN.sub(mark, _unsplit(record[key]))
 
 
+_BLOCK_TAGS = (r"(?:div|svg|g|path|rect|circle|line|ellipse|polygon|polyline|defs|use|"
+                r"table|thead|tbody|tr|td|th|ul|ol|li|p)")
+
+
 def _compact(markup):
-    """Leave the indentation of a drawing in its source. A line break still separates words."""
-    return re.sub(r"\n\s+", "\n", markup)
+    """Leave the indentation of a drawing in its source. Collapse newlines only beside block or SVG tags."""
+    out = re.sub(r"\n\s+", "\n", markup)
+    return re.sub(rf"(</?{_BLOCK_TAGS}\b[^>]*>)\n(?=</?{_BLOCK_TAGS}\b)|(</{_BLOCK_TAGS}>)\n(?=<)",
+                  lambda m: m[1] or m[2], out)
 
 
 # The reader is one file, and all of it must arrive before its search works. It may have 4 MiB, less 50 KB to spare.
@@ -1404,16 +1412,56 @@ def _example_references(checks, principles, evidence):
 
 def _example_lean(proof_lines):
     # Link by theorem name so a saved fragment survives edits above the declaration.
+    # Omit comments, elaboration tests, private helpers and proof tactic scripts so the reader stays under 4 MiB.
     source = (ROOT / "DesignVerify.lean").read_text(encoding="utf-8")
     lines = formal.theorem_lines(source)
     if proof_lines is not None and proof_lines != lines:
         raise ValueError("DesignVerify.lean: theorem locations changed during the build")
-    code = escape(source, quote=False).split("\n")
-    for name, n in lines.items():
-        code[n - 1] = (f'<span id="lean-{name}" tabindex="-1" data-location="DesignVerify.lean:{n}">'
-                       f'{code[n - 1]}</span>')
-    return lines, ('<article class="reference lean"><h2>DesignVerify.lean</h2>\n<pre><code>'
-                   + "\n".join(code) + "</code></pre></article>")
+    out, skip_indent, in_block_comment = [], False, False
+    for idx, raw in enumerate(source.splitlines(), 1):
+        stripped = raw.strip()
+        if in_block_comment:
+            if "-/" in stripped:
+                in_block_comment = False
+            continue
+        if stripped.startswith("/-"):
+            if "-/" not in stripped[2:]:
+                in_block_comment = True
+            continue
+        is_top = bool(raw) and not raw[0].isspace()
+        if is_top:
+            skip_indent = False
+            if (not stripped or stripped.startswith("--") or stripped.startswith("example")
+                    or stripped.startswith("private ") or stripped.startswith("run_cmd")
+                    or stripped.startswith("import ") or stripped.startswith("open ")
+                    or stripped.startswith("variable ")
+                    or stripped in ("section", "end", "namespace DesignVerify", "end DesignVerify")):
+                if stripped.startswith(("example", "private ")):
+                    skip_indent = True
+                continue
+            line_html = escape(raw, quote=False)
+            if re.search(r":=\s*by\b", raw):
+                line_html = re.sub(r":=\s*by\b.*$", ":= by …", line_html)
+                skip_indent = True
+            match = re.match(r"^theorem\s+([a-z][a-z0-9_]*)\b", raw)
+            if match and match.group(1) in lines:
+                name = match.group(1)
+                line_html = (f'<span id="lean-{name}" tabindex="-1" data-location="DesignVerify.lean:{idx}">'
+                             f'{line_html}</span>')
+            out.append(line_html)
+        else:
+            if skip_indent or not stripped or stripped.startswith("--"):
+                continue
+            if re.search(r":=\s*by\b", raw):
+                out.append(re.sub(r":=\s*by\b.*$", ":= by …", escape(raw, quote=False)))
+                skip_indent = True
+            else:
+                out.append(escape(raw, quote=False))
+    return lines, ('<article class="reference lean"><h2>DesignVerify.lean</h2>\n'
+                   '<p class="site-note">Public definitions and theorem statements from DesignVerify.lean. '
+                   'Proof scripts and elaboration tests are omitted here; see DesignVerify.lean in the repository '
+                   'for the full machine-checked source.</p>\n<pre><code>'
+                   + "\n".join(out) + "</code></pre></article>")
 
 
 _MODEL_LIMIT = "Lean does not verify the product, the observations or the Python checks."
@@ -1542,6 +1590,8 @@ def _example_basis(rule, entry, checks, principles, proof_lines, dependencies, a
 <p><strong>One way to fix it:</strong> {_unsplit(entry["remedy"])}</p>
 <p class="rule-principles"><strong>Principles:</strong> {questions}</p>
 <p><button class="rule" type="button" data-rule="{rid}">{rid}</button> <span class="source-kind site-kicker">{escape(entry["basis"])}</span></p>"""]
+    if "tier_label" in entry:
+        parts.append(f'<p class="rule-tier"><strong>Tier:</strong> {escape(entry["tier_label"])}</p>')
     notes = [f"{kind}: {_BASIS_MEANINGS[kind]}." for kind in entry["basis"].split(" + ") if kind in _BASIS_MEANINGS]
     if note := local_note(rule):
         notes.append(note)
@@ -2024,6 +2074,8 @@ def _rule_entry(rule, decision, principles, evidence, checks, proof_lines, depen
         yield f"- **{label}:** {escape(render(entry['verification']), quote=False)}"
     citations = sources(rule, evidence)
     yield f"- **Evidence:** {entry['basis']}" + (f" · {citations}" if citations else "")
+    if "tier_label" in entry:
+        yield f"- **Tier:** {escape(entry['tier_label'], quote=False)}"
     if entry["remedy"]:
         yield f"- **Optional remedy:** {escape(entry['remedy'], quote=False)}"
 

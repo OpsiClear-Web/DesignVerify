@@ -1,6 +1,6 @@
 # Measurements
 
-[DesignVerify](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release)
+[DesignVerify](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release) · [First principles](axioms.md) · [Constitution](constitution.md)
 
 Measuring is one step of an audit. A measured failure can make a rule **failed**, but no measurement here makes a rule **verified**: that takes [recorded evidence](guide.md#verify-with-evidence).
 
@@ -68,8 +68,9 @@ At 320 × 800 it checks document overflow, text cut off by a box that hides its 
 - links that lead nowhere, say only “here” or “more”, or differ from the words around them only by a faint colour
 - a page that reloads or moves on by itself, a shared access key, blocked pasting and `tabindex` above 0
 - controls that the keyboard reaches out of sight, unless a style shows them on focus, as with a skip link, or a visible label stands in for them, as with a tick box
+- clickable non-controls without a button or link role or keyboard focus, controls covered by a fixed or sticky overlay, and text clipped under WCAG 1.4.12 text-spacing overrides
 
-These findings carry [Lighthouse's](https://developer.chrome.com/docs/lighthouse/accessibility/scoring) id in `audit`, or one of ours: `placeholder-only`, `broken-fragment`, `no-heading`, `focus-hidden` and `autocomplete-missing`. Hidden and inert parts aren't judged. The checker stays silent where it can't be sure, so another tool can report more: inside a shadow root, for a name that only a style hides or draws, for a list with a role of its own, and for an image 1 px wide.
+These findings carry [Lighthouse's](https://developer.chrome.com/docs/lighthouse/accessibility/scoring) id in `audit`, or one of ours: `placeholder-only`, `broken-fragment`, `no-heading`, `focus-hidden`, `focus-obscured`, `text-spacing-clipped`, `clickable-non-control` and `autocomplete-missing`. Hidden and inert parts aren't judged. The checker stays silent where it can't be sure, so another tool can report more: inside a shadow root, for a name that only a style hides or draws, for a list with a role of its own, and for an image 1 px wide.
 
 Each screen measures up to 4,096 text runs and targets together and counts the rest. After the page, the checker goes through what scrolls by itself, such as a list in a dialog, in up to 12 steps. Text and controls that never come into view are counted too. These, and a page script that wasn't run, leave an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check computed accessible names, screen-reader behaviour and keyboard interaction separately.
 
@@ -100,7 +101,7 @@ Check the label and whose data it requests: `type="email"` fits both your addres
 
 **The first line counts elements,** in the words of the Audit page: how many failed, need review or weren't measured. Then it gives the number of rules that weren't tested at all. If nothing failed but the page has scripts, it says “without the page's scripts”, because they may build most of the page. An element with two pieces of text counts once under each finding, and so does a fault of the whole page. Each element is named by its tag, its ID or first class and how its text begins, such as `button.x “×” × 3` for three alike. A control without text goes by the `alt` or label of what it holds. A long name ends at a whole word.
 
-With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
+With `--json`, read `scope` and `verdict` first. The verdict is `failed` or `unverified`, never `verified`, so exit 0 isn't a pass. `counts` includes pessimistic coverage fields (`text_coverage`, `target_coverage` and `complete`, which is `false` whenever any text or control is unmeasured or any finding is `UNKNOWN`). `observations` gives anonymised measurements even without a failure. Both lists include `where` and a box (`x`, `y`, `w`, `h` in CSS px), not page text, URLs or element IDs.
 
 - `text_runs`: compare the unrounded `ratio` with `minimum_ratio` for the reported `criterion` (`text` or `large_text`). For `unclassified`, the minimum is `null` until you know whether it is text or a symbol. Check `foreground`, `background`, `text_px` and `weight` to understand the measurement.
 - `scheme` in a text run is `light` or `dark`. Dark runs appear only where the colours differ.

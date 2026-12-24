@@ -294,3 +294,28 @@
       </div>
     </div>
   risk: "The confetti layer crosses the focus ring and catches the tap. The same button only works once the layer is gone."
+
+
+- id: shape-media-proportion
+  title: "Preserve product photo proportions in wide cards"
+  lead: "A buyer checks the silhouette of a tall ceramic pitcher in a landscape grid card."
+  do: |-
+    <div class="sample ui">
+      <b>Tall stoneware pitcher · £38</b>
+      <svg class="ui-plot" viewBox="0 0 220 96" role="img" aria-label="Proportionally scaled tall pitcher inside a wide card frame">
+        <rect width="220" height="96" fill="#f8fafc" stroke="#cbd5e1"/>
+        <path d="M98 16h24l4 60H94z" fill="#334155"/><path d="M122 26c14 0 14 26 0 28" fill="none" stroke="#334155" stroke-width="4"/>
+      </svg>
+      <div class="ui-sub">object-fit: contain · true silhouette</div>
+    </div>
+  why: "Containing the image inside the landscape box keeps its true height-to-width silhouette intact."
+  avoid: |-
+    <div class="sample ui">
+      <b>Tall stoneware pitcher · £38</b>
+      <svg class="ui-plot" viewBox="0 0 220 96" role="img" aria-label="Squashed wide pitcher stretched horizontally to fill the card">
+        <rect width="220" height="96" fill="#f8fafc" stroke="#cbd5e1"/>
+        <path d="M40 24h140l12 52H28z" fill="#334155"/><path d="M180 32c22 0 22 26 0 28" fill="none" stroke="#334155" stroke-width="4"/>
+      </svg>
+      <div class="ui-bad">object-fit: fill · squashed silhouette</div>
+    </div>
+  risk: "Default fill stretching turns a tall narrow pitcher into a wide squat jug, misleading shoppers about the item."

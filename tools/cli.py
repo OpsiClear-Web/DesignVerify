@@ -533,6 +533,8 @@ def _explanation(rule):
     yield f"Applicability: {rule['applicability']}"
     yield f"How to verify: {rule['verification']}"
     yield f"Evidence: {rule['basis']}"
+    if tier_label := rule.get("tier_label"):
+        yield f"Tier: {tier_label}"
     yield from _sources(rule["evidence"])
     yield from model_lines(rule)
     yield f"Remedy: {rule['remedy']}"

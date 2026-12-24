@@ -27,14 +27,10 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Continuous reading in print, not recognition of short labels on a screen or a maximum length for capitals.
   - Source: [Tinker (1963), Legibility of Print](https://gwern.net/doc/design/typography/1963-tinker-legibilityofprint.pdf)
   - Used by: [`type-case`](rules.md#rule-type-case)
-- <a id="evidence-bernard-2013"></a>**`bernard-2013`** Excessive stroke boldness slowed reading in a word-at-a-time Courier task, especially in peripheral vision.
-  - Limits: Not an optimal weight, hierarchy strategy or result for every font.
-  - Source: [Bernard et al. (2013)](https://pubmed.ncbi.nlm.nih.gov/23523572/)
-  - Used by: [`type-weight-before-size`](rules.md#rule-type-weight-before-size)
 - <a id="evidence-crowding"></a>**`crowding`** Nearby letters can impair recognition, especially away from fixation.
   - Limits: Chung found no reading-speed gain beyond standard spacing in a word-at-a-time Courier task. Crowding does not prescribe a tracking or line-height value.
   - Source: [Pelli et al. (2007)](https://doi.org/10.1167/7.2.20); [Chung (2002)](https://pubmed.ncbi.nlm.nih.gov/11923275/)
-  - Used by: [`type-tracking`](rules.md#rule-type-tracking)
+  - Used by: [`type-tracking`](rules.md#rule-type-tracking), [`space-cue-isolation`](rules.md#rule-space-cue-isolation)
 - <a id="evidence-atilgan-2020"></a>**`atilgan-2020`** On small displays or with magnification, enlarging print can leave too few characters per line for a reader to sustain their maximum reading speed.
   - Limits: Tested reading speed across display formats and vision groups, not a minimum viewport width or a reason to restrict zoom.
   - Source: [Atilgan et al. (2020)](https://pubmed.ncbi.nlm.nih.gov/33168745/)
@@ -54,7 +50,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-treisman-gelade-1980"></a>**`treisman-gelade-1980`** A distinctive feature can guide search among distractors. Some combinations of features were also found efficiently.
   - Limits: Neither automatic pop-out nor strictly serial search is guaranteed. These tasks do not set an accent count or require a single focal point.
   - Source: [Treisman &amp; Gelade (1980)](https://pubmed.ncbi.nlm.nih.gov/7351125/); [Wolfe, Cave &amp; Franzel (1989)](https://pubmed.ncbi.nlm.nih.gov/2527952/)
-  - Used by: [`color-accent-budget`](rules.md#rule-color-accent-budget), [`shape-dense-graph`](rules.md#rule-shape-dense-graph)
+  - Used by: [`color-accent-budget`](rules.md#rule-color-accent-budget), [`shape-dense-graph`](rules.md#rule-shape-dense-graph), [`color-unique-target-cue`](rules.md#rule-color-unique-target-cue)
 - <a id="evidence-mairena-2020"></a>**`mairena-2020`** When one mark was emphasised, time to locate it and prominence ratings varied with the technique and strength of emphasis, including colour difference and mark area.
   - Limits: Single targets in static visualisations, not repeated calls to action, a universal ordering of cues or an accent quota.
   - Source: [Mairena et al. (2020), Graphics Interface, studies 1–2](https://graphicsinterface.org/proceedings/gi2020/gi2020-33/), [methods and results](https://graphicsinterface.org/wp-content/uploads/gi2020-33.pdf)
@@ -62,7 +58,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-rosenholtz-2007"></a>**`rosenholtz-2007`** Image-based clutter measures correlated with search performance in complex scenes. A separate experiment suggested that colour variability matters for clutter.
   - Limits: Counting distinct accents in a region does not compute Feature Congestion. The study sets no palette limit and does not predict which control a person will find.
   - Source: [Rosenholtz, Li &amp; Nakano (2007), Measuring visual clutter](https://doi.org/10.1167/7.2.17)
-  - Used by: [`color-accent-budget`](rules.md#rule-color-accent-budget)
+  - Used by: [`color-accent-budget`](rules.md#rule-color-accent-budget), [`space-cue-isolation`](rules.md#rule-space-cue-isolation)
 - <a id="evidence-web-glance"></a>**`web-glance`** Viewers could classify web pages above chance after a brief glimpse. Viewing patterns also differed by task in ways not explained by simply reweighting visual features.
   - Limits: Recognising a page category is not finding the correct action. No universal time limit or prominence formula follows.
   - Source: [Jahanian et al. (2018)](https://pubmed.ncbi.nlm.nih.gov/29774229/); [Betz et al. (2010)](https://pubmed.ncbi.nlm.nih.gov/20377292/)
@@ -90,11 +86,11 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-golebiowska-coltekin-2022"></a>**`golebiowska-coltekin-2022`** Participants consistently ordered the tested sequential colours, usually interpreting darker colours as more, but showed little agreement on rainbow colour order. Sequential schemes aided most quantitative map-reading tasks.
   - Limits: On these choropleth and isarithmic maps, rainbow colours were competitive for retrieving specific values. The study does not establish a universally best palette or isolate lightness from every other colour property.
   - Source: [Gołębiowska &amp; Çöltekin (2022), IEEE TVCG](https://doi.org/10.1109/TVCG.2020.3035823), [author abstract](https://content.ieeevis.org/year/2021/paper_v-tvcg-9249052.html): “there is little to no agreement in ordering of rainbow colors”.
-  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding)
+  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
 - <a id="evidence-schloss-2019"></a>**`schloss-2019`** Readers identified which side of a colour map represented more sightings faster when darker colours meant more and opacity appeared constant. With apparent opacity variation on dark backgrounds, the faster mapping reversed.
   - Limits: Response times for correct comparisons using the tested colour maps and legends, not a universal direction for lightness or an accuracy guarantee.
   - Source: [Schloss et al. (2019), IEEE TVCG, experiment 2](https://doi.org/10.1109/TVCG.2018.2865147), [§4.2, Fig. 8](https://schlosslab.discovery.wisc.edu/wp-content/uploads/2018/09/SchlossGramazioSilvermanParkerWanginPress.pdf): “For color scales that appeared to vary in opacity on dark backgrounds […] RTs were faster for light-more encoding”.
-  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding)
+  - Used by: [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
 - <a id="evidence-mcmanus-2010"></a>**`mcmanus-2010`** Preferences for rectangle proportions were weak across the group but strong and varied among individuals.
   - Limits: The golden ratio (φ ≈ 1.618, long side / short side) is one candidate proportion, not a universal standard of beauty or a type scale.
   - Source: [McManus, Cook &amp; Hunt (2010), Beyond the Golden Section and Normative Aesthetics](https://doi.org/10.1037/a0017316)
@@ -182,7 +178,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-zac-2026"></a>**`zac-2026`** In a randomised UK investment offer experiment, 48.8% reached the payment page with neutral choices, 70.5% with a faint Reject button, 61.3% with extra steps to refuse and 55.4% with confirmshaming (loaded wording).
   - Limits: Unadjusted group rates. The extra refusal steps also promoted the offer and asked for reasons, so the effect of extra clicks alone is unknown. Absolute gaps narrowed at amount selection. The offer was fictitious and nobody was charged.
   - Source: [Zac et al. (2026 issue, online 2025), Behavioural Public Policy, §§3.2 and 5.1, Tables 1 and 3](https://doi.org/10.1017/bpp.2024.49)
-  - Used by: [`state-consequences`](rules.md#rule-state-consequences)
+  - Used by: [`state-consequences`](rules.md#rule-state-consequences), [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy)
 - <a id="evidence-schaffner-2026"></a>**`schaffner-2026`** In a review of 27 papers, deceptive designs significantly changed behaviour in 86 of 101 controlled comparisons from 23 papers, most often on privacy choices. Of 27 intervention tests from five of those 23 papers, four found significant mitigation, all involving privacy-goal instructions in one paper.
   - Limits: Mostly immediate outcomes. These counts are not independent replications, a pooled effect size or the proportion of users harmed. Nonsignificance does not establish ineffectiveness.
   - Source: [Schaffner, Heysen &amp; Chetty (2026), CHI, systematic review](https://doi.org/10.1145/3772318.3790383), [§§5.2–5.3 and 6.2](https://www.marshini.net/_files/ugd/15c022_336085bdf00349be8fef4d7617600bcb.pdf)
@@ -322,7 +318,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-change-blindness"></a>**`change-blindness`** In naval display studies, people needed two or more guesses to find a changed object on nearly a third of trials. Without a log they identified 34% of critical changes. An explicit log of changes helped; adding alert circles to the map did not improve on it.
   - Limits: Simulated naval tasks, not clinics or shops. The studies do not say which changes are critical.
   - Source: [DiVita et al. (2004), Human Factors, abstract](https://pubmed.ncbi.nlm.nih.gov/15359671/); [Smallman &amp; St. John (2005)](https://www.interruptions.net/literature/Smallman-Foundations_of_Augmented_Cognition05.pdf)
-  - Used by: [`state-alarm-persistence`](rules.md#rule-state-alarm-persistence)
+  - Used by: [`state-alarm-persistence`](rules.md#rule-state-alarm-persistence), [`state-change-visibility`](rules.md#rule-state-change-visibility)
 - <a id="evidence-tiered-alerts"></a>**`tiered-alerts`** Clinicians accepted 29% of drug interaction alerts at a hospital that showed them by severity and 10% at one that showed them all alike. For the most severe alerts it was 100% against 34%, but there the first system used a hard stop.
   - Limits: Two hospitals compared after the fact, so other differences could explain the gap. Accepting an alert does not make it right.
   - Source: [Paterno et al. (2009), JAMIA](https://pmc.ncbi.nlm.nih.gov/articles/PMC2605599/), [abstract](https://pubmed.ncbi.nlm.nih.gov/18952941/)
@@ -371,6 +367,190 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: The sites were chosen for the label, so shared traits describe it and do not show better results. The article says necessity is hard to judge without the site’s users, tasks and designers.
   - Source: [Kate Moran, Nielsen Norman Group (2015), The Characteristics of Minimalism in Web Design](https://www.nngroup.com/articles/characteristics-minimalism/)
   - Used by: [`space-minimal-account`](rules.md#rule-space-minimal-account), [`look:minimal`](rules.md#look-minimal)
+- <a id="evidence-livingstone-hubel-1988"></a>**`livingstone-hubel-1988`** Form, motion and depth cues degrade at isoluminance because luminance and chromatic pathways separate early in primate vision.
+  - Limits: Physiological and psychophysical stimuli, not a universal UI hue rule.
+  - Source: [Livingstone &amp; Hubel (1988), Science](https://doi.org/10.1126/science.3283936)
+  - Used by: [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy)
+- <a id="evidence-cavanagh-1991"></a>**`cavanagh-1991`** Equiluminant boundaries impair form, depth and motion segregation compared with luminance-defined boundaries.
+  - Limits: Psychophysical boundary tasks, not a rule against colour contrast when luminance already separates priority.
+  - Source: Cavanagh (1991), Vision at equiluminance, in Vision and Visual Dysfunction, Vol. 5: Limits of Vision (ISBN 978-0-333-49673-2)
+  - Used by: [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy)
+- <a id="evidence-mullen-kingdom-2002"></a>**`mullen-kingdom-2002`** Red-green chromatic sensitivity falls steeply with retinal eccentricity compared with luminance sensitivity.
+  - Limits: Retinal eccentricity measurements, not a standalone UI colour cutoff.
+  - Source: [Mullen &amp; Kingdom (2002), Visual Neuroscience](https://doi.org/10.1017/S0952523802191103)
+  - Used by: [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy)
+- <a id="evidence-machado-2009"></a>**`machado-2009`** Dichromatic and anomalous trichromatic colour vision collapse hue differences while largely preserving luminance order.
+  - Limits: Physiological colour-vision-deficiency simulation model, not an exact prediction for every individual observer.
+  - Source: [Machado, Oliveira &amp; Fernandes (2009), IEEE TVCG](https://doi.org/10.1109/TVCG.2009.113)
+  - Used by: [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy)
+- <a id="evidence-zhang-2007"></a>**`zhang-2007`** Visual acuity thresholds for Chinese characters rise steeply with stroke count and internal complexity.
+  - Limits: Isolated Chinese characters under acuity testing, not a single universal CJK CSS multiplier.
+  - Source: [Zhang et al. (2007), IOVS](https://doi.org/10.1167/iovs.06-1195)
+  - Used by: [`type-script-scale`](rules.md#rule-type-script-scale)
+- <a id="evidence-majaj-2002"></a>**`majaj-2002`** Letter identification depends on spatial-frequency channels tied to stroke frequency rather than bounding-box height alone.
+  - Limits: Controlled letter identification tasks, not a direct CSS font-size formula.
+  - Source: [Majaj, Pelli, Kurshan &amp; Palomares (2002), Vision Research](https://doi.org/10.1016/s0042-6989(02)00045-7)
+  - Used by: [`depth-figure-ground`](rules.md#rule-depth-figure-ground), [`type-script-scale`](rules.md#rule-type-script-scale)
+- <a id="evidence-pelli-2006"></a>**`pelli-2006`** Identification efficiency across scripts scales inversely with glyph perimetric complexity.
+  - Limits: Isolated glyph recognition efficiency across alphabets, not a universal font-scaling multiplier.
+  - Source: [Pelli, Burns, Farell &amp; Moore-Page (2006), Vision Research](https://doi.org/10.1016/j.visres.2006.04.023)
+  - Used by: [`type-script-scale`](rules.md#rule-type-script-scale)
+- <a id="evidence-alabdulkader-2017"></a>**`alabdulkader-2017`** Arabic cursive joining, dots and diacritics require distinct reading-acuity calibration compared with Latin print.
+  - Limits: Standardized Arabic acuity chart calibration, not a single CSS line-height constant.
+  - Source: [Alabdulkader &amp; Leat (2017), Optometry and Vision Science](https://doi.org/10.1097/OPX.0000000000001103)
+  - Used by: [`type-script-scale`](rules.md#rule-type-script-scale)
+- <a id="evidence-ware-1988"></a>**`ware-1988`** Univariate colour scales fail on metric reading when surround simultaneous contrast shifts apparent lightness or when lightness is non-monotonic.
+  - Limits: Univariate map tasks, not a single colour-space prescription.
+  - Source: [Ware (1988), IEEE Computer Graphics and Applications](https://doi.org/10.1109/38.7760)
+  - Used by: [`color-palette`](rules.md#rule-color-palette), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
+- <a id="evidence-borland-taylor-2007"></a>**`borland-taylor-2007`** Rainbow colour maps reverse perceptual luminance order, create false visual boundaries and obscure small quantitative differences.
+  - Limits: Scientific visualization comparisons; does not prohibit cyclical scales for periodic data.
+  - Source: [Borland &amp; Taylor (2007), IEEE Computer Graphics and Applications](https://doi.org/10.1109/MCG.2007.323435)
+  - Used by: [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
+- <a id="evidence-szafir-2018"></a>**`szafir-2018`** Perceived colour difference shrinks sharply as mark size decreases (thin lines, small points, narrow bars), requiring wider separation for small marks than for large patches.
+  - Limits: Visualization mark-size discrimination models, not a single UI token table.
+  - Source: [Szafir (2018), IEEE TVCG](https://doi.org/10.1109/TVCG.2017.2744359)
+  - Used by: [`color-palette`](rules.md#rule-color-palette), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
+- <a id="evidence-fairchild-2013"></a>**`fairchild-2013`** Simultaneous contrast, chromatic adaptation and surround luminance shift perceived lightness and chroma across light and dark backgrounds.
+  - Limits: Colour-appearance reference synthesis; does not yield a single static CSS rule.
+  - Source: Fairchild (2013), Color Appearance Models (3rd ed.), Wiley (ISBN 978-1-119-96703-3)
+  - Used by: [`color-palette`](rules.md#rule-color-palette)
+- <a id="evidence-kingdom-2011"></a>**`kingdom-2011`** Identical luminance patches appear lighter on dark surrounds and darker on light surrounds due to local contrast mechanisms.
+  - Limits: Psychophysical lightness and brightness review, not a fixed border-width formula.
+  - Source: [Kingdom (2011), Vision Research](https://doi.org/10.1016/j.visres.2010.09.012)
+  - Used by: [`color-palette`](rules.md#rule-color-palette)
+- <a id="evidence-hunt-1952"></a>**`hunt-1952`** Perceived colourfulness changes with adapting luminance, so identical sRGB chroma looks different on light versus dark adapting grounds.
+  - Limits: Colour-adaptation experiments; requires visual inspection across real themes rather than a fixed saturation multiplier.
+  - Source: [Hunt (1952), JOSA](https://doi.org/10.1364/JOSA.42.000190)
+  - Used by: [`color-palette`](rules.md#rule-color-palette), [`color-light-theme`](rules.md#rule-color-light-theme)
+- <a id="evidence-rensink-1997"></a>**`rensink-1997`** Viewers routinely fail to detect large scene changes occurring during a brief disruption or outside focused attention unless a local cue draws attention.
+  - Limits: Flicker-paradigm change-detection experiments, not a prescription for motion or animation.
+  - Source: [Rensink, O'Regan &amp; Clark (1997), Psychological Science](https://doi.org/10.1111/j.1467-9280.1997.tb00427.x)
+  - Used by: [`state-change-visibility`](rules.md#rule-state-change-visibility), [`state-feedback-proximity`](rules.md#rule-state-feedback-proximity)
+- <a id="evidence-simons-rensink-2005"></a>**`simons-rensink-2005`** Change blindness persists across cuts, refreshes and spatial shifts even for central task objects when no persistent visual cue marks what changed.
+  - Limits: Review of change-blindness studies; steady cues still require empirical verification in real tasks.
+  - Source: [Simons &amp; Rensink (2005), Trends in Cognitive Sciences](https://doi.org/10.1016/j.tics.2004.11.006)
+  - Used by: [`state-change-visibility`](rules.md#rule-state-change-visibility)
+- <a id="evidence-bouma-1970"></a>**`bouma-1970`** Recognition of a peripheral target fails when similar flankers fall within a critical spacing proportional to eccentricity from fixation.
+  - Limits: Parafoveal letter recognition; critical spacing varies with target-flanker similarity and grouping, not a fixed pixel minimum.
+  - Source: [Bouma (1970), Nature](https://doi.org/10.1038/226177a0)
+  - Used by: [`space-cue-isolation`](rules.md#rule-space-cue-isolation)
+- <a id="evidence-whitney-levi-2011"></a>**`whitney-levi-2011`** Visual crowding is a scale-invariant, eccentricity-dependent bottleneck on object recognition in peripheral vision that is relieved by spacing or target-flanker feature segregation.
+  - Limits: Vision-science synthesis; does not specify a global screen density cap.
+  - Source: [Whitney &amp; Levi (2011), Trends in Cognitive Sciences](https://doi.org/10.1016/j.tics.2011.02.005)
+  - Used by: [`space-cue-isolation`](rules.md#rule-space-cue-isolation)
+- <a id="evidence-rosenholtz-2016"></a>**`rosenholtz-2016`** Peripheral vision pools summary statistics over local regions, so visually similar neighbouring clutter impairs peripheral scanning and target localization.
+  - Limits: Peripheral vision theory; does not validate a single global clutter score across all task types.
+  - Source: [Rosenholtz (2016), Annual Review of Vision Science](https://doi.org/10.1146/annurev-vision-082114-035733)
+  - Used by: [`space-cue-isolation`](rules.md#rule-space-cue-isolation)
+- <a id="evidence-herzog-2015"></a>**`herzog-2015`** Visual grouping and feature segregation can relieve crowding (uncrowding) without increasing empty space, proving that naive local-flanker pixel rules are incomplete.
+  - Limits: Vernier and shape crowding experiments; demonstrates why feature separation and clear spacing are both valid remedies.
+  - Source: [Herzog, Sayim, Chicherov &amp; Manassi (2015), Journal of Vision](https://doi.org/10.1167/15.6.5)
+  - Used by: [`space-cue-isolation`](rules.md#rule-space-cue-isolation)
+- <a id="evidence-wolfe-2021-gs6"></a>**`wolfe-2021-gs6`** Visual search is efficiently guided by a single unique basic feature (such as colour, size or spatial position), whereas targets defined only by a conjunction of shared features require slower guided or serial inspection.
+  - Limits: Visual search model; not a prohibition on multi-attribute tables when users inspect rows sequentially.
+  - Source: [Wolfe (2021), Psychonomic Bulletin &amp; Review](https://doi.org/10.3758/s13423-020-01859-9)
+  - Used by: [`color-unique-target-cue`](rules.md#rule-color-unique-target-cue)
+- <a id="evidence-wolfe-2005-prevalence"></a>**`wolfe-2005-prevalence`** Rare targets (low prevalence) suffer sharply higher miss rates during visual search, especially when targets lack an unmistakable single-feature cue.
+  - Limits: Baggage-screening and laboratory visual search tasks; illustrates rare-target risk in monitoring and clinical queues.
+  - Source: [Wolfe, Horowitz &amp; Kenner (2005), Nature](https://doi.org/10.1038/435439a)
+  - Used by: [`color-unique-target-cue`](rules.md#rule-color-unique-target-cue)
+- <a id="evidence-bauer-1996-linear-sep"></a>**`bauer-1996-linear-sep`** A target hue or lightness bracketed between two distractor values in colour space is not linearly separable and resists fast single-feature search.
+  - Limits: Colour-space visual search experiments, not a fixed palette size limit.
+  - Source: [Bauer, Jolicoeur &amp; Cowan (1996), Vision Research](https://doi.org/10.1016/0042-6989(95)00207-3)
+  - Used by: [`color-unique-target-cue`](rules.md#rule-color-unique-target-cue)
+- <a id="evidence-healey-enns-2012"></a>**`healey-enns-2012`** Preattentive visual features support rapid target detection only when distractors do not share the target’s distinguishing feature across irrelevant dimensions.
+  - Limits: Visualization and perception review; exploratory multivariate charts may still use conjunctions when speeded detection is not the goal.
+  - Source: [Healey &amp; Enns (2012), IEEE TVCG](https://doi.org/10.1109/TVCG.2012.127)
+  - Used by: [`color-unique-target-cue`](rules.md#rule-color-unique-target-cue)
+- <a id="evidence-palmer-schloss-2010"></a>**`palmer-schloss-2010`** Colour preferences and semantic associations arise from learned ecological and cultural valence rather than innate universal colour-emotion laws.
+  - Limits: Preference and ecological-association experiments; rules out universal colour-emotion claims while explaining strong learned semantic priors.
+  - Source: [Palmer &amp; Schloss (2010), PNAS](https://doi.org/10.1073/pnas.0906172107)
+  - Used by: [`color-semantic-polarity`](rules.md#rule-color-semantic-polarity)
+- <a id="evidence-bazley-2021"></a>**`bazley-2021`** Colour coding of financial gains and losses alters risk perception and varies by cultural convention (for example red for loss in North America and Europe versus red for gain in mainland China, Japan and South Korea).
+  - Limits: Financial decision experiments; demonstrates why semantic gain/loss colour mappings must respect locale or explicit labelled choice rather than Western defaults.
+  - Source: [Bazley, Cronqvist &amp; Mormann (2021), Management Science](https://doi.org/10.1287/mnsc.2020.3747)
+  - Used by: [`color-semantic-polarity`](rules.md#rule-color-semantic-polarity)
+- <a id="evidence-jonauskaite-2020"></a>**`jonauskaite-2020`** Colour associations vary measurably with linguistic and geographic context across 30 nations, refuting naive universal colour-meaning dogma.
+  - Limits: Cross-cultural colour-term association survey, not a visual-contrast or hazard-compliance study.
+  - Source: [Jonauskaite et al. (2020), Psychological Science](https://doi.org/10.1177/0956797620948810)
+  - Used by: [`color-semantic-polarity`](rules.md#rule-color-semantic-polarity)
+- <a id="evidence-braun-silver-1995"></a>**`braun-silver-1995`** Mismatching warning colours with signal words reduces perceived hazard and behavioural compliance.
+  - Limits: English-language warning label experiments; supports internal polarity consistency rather than mandating red in every domain.
+  - Source: [Braun &amp; Silver (1995), Ergonomics](https://doi.org/10.1080/00140139508925263)
+  - Used by: [`color-semantic-polarity`](rules.md#rule-color-semantic-polarity)
+- <a id="evidence-szpiro-2016"></a>**`szpiro-2016`** Low-vision users relying on screen magnifiers frequently miss off-field visual updates and corner notifications because their magnified viewport covers only a small fraction of the screen.
+  - Limits: Qualitative and observational study of low-vision computing users, not a single distance constant.
+  - Source: [Szpiro, Hashash, Zhao &amp; Azenkot (2016), ASSETS '16](https://doi.org/10.1145/2982142.2982168)
+  - Used by: [`state-feedback-proximity`](rules.md#rule-state-feedback-proximity)
+- <a id="evidence-simons-chabris-1999"></a>**`simons-chabris-1999`** People focused on a task routinely miss salient unexpected visual events occurring away from their focus of attention (inattentional blindness).
+  - Limits: Dynamic attention experiments; motivates placing action outcomes near the acted-on control rather than in a distant corner.
+  - Source: [Simons &amp; Chabris (1999), Perception](https://doi.org/10.1068/p281059)
+  - Used by: [`state-feedback-proximity`](rules.md#rule-state-feedback-proximity)
+- <a id="evidence-flom-1963"></a>**`flom-1963`** Adjacent contours placed immediately next to a target contour degrade visual resolution through contour interaction even without overlapping its interior.
+  - Limits: Landolt-C acuity bar experiments; explains accidental visual tangents without prohibiting intentional padded seams.
+  - Source: [Flom, Weymouth &amp; Kahneman (1963), JOSA](https://doi.org/10.1364/josa.53.001026)
+  - Used by: [`space-no-overlap`](rules.md#rule-space-no-overlap)
+- <a id="evidence-field-hayes-hess-1993"></a>**`field-hayes-hess-1993`** Aligned or touching contour segments are grouped into continuous perceptual paths by local association fields.
+  - Limits: Gabor-path contour integration tasks; explains false continuation across grazing unrelated edges.
+  - Source: [Field, Hayes &amp; Hess (1993), Vision Research](https://doi.org/10.1016/0042-6989(93)90156-Q)
+  - Used by: [`space-no-overlap`](rules.md#rule-space-no-overlap)
+- <a id="evidence-biederman-1987"></a>**`biederman-1987`** Human object recognition treats accidental contour coincidences (collinear joins, T-junctions, vertex contacts) as non-accidental structural attachments.
+  - Limits: Object-recognition theory; explains why grazing unrelated edges read as joined objects.
+  - Source: [Biederman (1987), Psychological Review](https://doi.org/10.1037/0033-295X.94.2.115)
+  - Used by: [`space-no-overlap`](rules.md#rule-space-no-overlap)
+- <a id="evidence-dobres-2017"></a>**`dobres-2017`** Contrast polarity, ambient illumination and letter size interact strongly on glance legibility; dark-background text requires larger size or careful luminance control in bright light.
+  - Limits: Glance-reading lab conditions, not a single universal dark-mode luminance formula.
+  - Source: [Dobres, Chahine &amp; Reimer (2017), Applied Ergonomics](https://doi.org/10.1016/j.apergo.2016.11.001)
+  - Used by: [`color-polarity`](rules.md#rule-color-polarity)
+- <a id="evidence-legge-1985-low-vision"></a>**`legge-1985-low-vision`** Readers with cloudy ocular media (such as cataracts) can read faster with light-on-dark polarity due to reduced light scatter, whereas normally sighted readers often benefit from dark-on-light.
+  - Limits: Clinical low-vision reading tests; establishes why offering polarity choice matters rather than banning dark mode.
+  - Source: [Legge, Rubin, Pelli &amp; Schleske (1985), Vision Research (II. Low vision)](https://doi.org/10.1016/0042-6989(85)90118-X)
+  - Used by: [`color-polarity`](rules.md#rule-color-polarity)
+- <a id="evidence-palmen-2023"></a>**`palmen-2023`** Adjusting font grade or weight across light and dark polarities produced small, mixed, reader-dependent effects rather than justifying a universal dark-mode weight-reduction multiplier.
+  - Limits: Tested web reading tasks; warns against encoding uncalibrated dark-mode weight rules.
+  - Source: [Palmén, Gilbert &amp; Crossland (2023), CHI '23](https://doi.org/10.1145/3544548.3581552)
+  - Used by: [`color-polarity`](rules.md#rule-color-polarity)
+- <a id="evidence-cohn-2013"></a>**`cohn-2013`** In 2D panel layouts, readers’ scan path (row-first versus column-first) flips when gutter geometry and staggered boundaries conflict with default reading order.
+  - Limits: Western sequential comic-panel reading tasks; exact reading direction depends on script (LTR, RTL, vertical).
+  - Source: [Cohn (2013), Frontiers in Psychology](https://doi.org/10.3389/fpsyg.2013.00186)
+  - Used by: [`space-proximity-ratio`](rules.md#rule-space-proximity-ratio), [`space-common-region`](rules.md#rule-space-common-region)
+- <a id="evidence-campbell-robson-1968"></a>**`campbell-robson-1968`** Human vision processes patterns through band-limited spatial-frequency channels, so contrast detection depends on spatial-frequency overlap rather than mean luminance alone.
+  - Limits: Sinusoidal and square-wave grating thresholds, not a 2D page score.
+  - Source: [Campbell &amp; Robson (1968), Journal of Physiology](https://doi.org/10.1113/jphysiol.1968.sp008574)
+  - Used by: [`depth-figure-ground`](rules.md#rule-depth-figure-ground)
+- <a id="evidence-legge-1985-normal"></a>**`legge-1985-normal`** Fluent letter identification relies on a narrow spatial-frequency band around roughly 2 cycles per letter width.
+  - Limits: Filtered-text reading speed experiments, not an exact CSS pattern ban.
+  - Source: [Legge, Pelli, Rubin &amp; Schleske (1985), Vision Research (I. Normal vision)](https://doi.org/10.1016/0042-6989(85)90117-8)
+  - Used by: [`depth-figure-ground`](rules.md#rule-depth-figure-ground)
+- <a id="evidence-solomon-pelli-1994"></a>**`solomon-pelli-1994`** Background noise masks letter identification most strongly at the letter’s stroke spatial-frequency band (~1–4 cycles per character), while much coarser or finer textures mask far less.
+  - Limits: Band-pass noise masking experiments; explains why opaque backing, lower modulation or scale separation all relieve masking.
+  - Source: [Solomon &amp; Pelli (1994), Nature](https://doi.org/10.1038/369395a0)
+  - Used by: [`depth-figure-ground`](rules.md#rule-depth-figure-ground)
+- <a id="evidence-stevens-1957"></a>**`stevens-1957`** Perceived magnitude follows a power law where apparent area grows sublinearly with true area (~0.7 exponent), so scaling radius linearly rather than area severely exaggerates perceived differences.
+  - Limits: Psychophysical magnitude estimation; supports encoding area proportionally to value, never radius.
+  - Source: [Stevens (1957), Psychological Review](https://doi.org/10.1037/h0046162)
+  - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity)
+- <a id="evidence-cleveland-mcgill-1984"></a>**`cleveland-mcgill-1984`** Quantitative accuracy is highest for position on a common scale and declines for length without a common baseline, angle, area and volume.
+  - Limits: Elementary graphical perception tasks, not a ban on area or bubble marks when encoded faithfully.
+  - Source: [Cleveland &amp; McGill (1984), JASA](https://doi.org/10.1080/01621459.1984.10478080)
+  - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity)
+- <a id="evidence-siegrist-1996"></a>**`siegrist-1996`** Adding perspective 3D extrusion to 2D pie and bar charts systematically distorts perceived proportions in favour of foreground slices.
+  - Limits: Static 3D versus 2D quantitative charts; does not restrict genuinely 3D spatial or volumetric data.
+  - Source: [Siegrist (1996), Behaviour &amp; Information Technology](https://doi.org/10.1080/014492996120300)
+  - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity)
+- <a id="evidence-benway-1998"></a>**`benway-1998`** Users actively ignore prominent banner-like boxes placed in advert-like slots even when those banners contain needed task links or warnings.
+  - Limits: Web search tasks; shows why urgent notices must not mimic promotional banners or ad slots.
+  - Source: [Benway (1998), Proc. HFES Annual Meeting](https://doi.org/10.1177/154193129804200504)
+  - Used by: [`state-alert-priority`](rules.md#rule-state-alert-priority)
+- <a id="evidence-burke-2005"></a>**`burke-2005`** Banner-like advertisements increase visual-search workload while remaining largely ignored and forgotten.
+  - Limits: Web visual search with static and animated banners; reinforces keeping urgent alerts distinct from promotional styling.
+  - Source: [Burke, Hornof, Nilsen &amp; Gorman (2005), ACM TOCHI](https://doi.org/10.1145/1121112.1121116)
+  - Used by: [`state-alert-priority`](rules.md#rule-state-alert-priority)
+- <a id="evidence-owens-2011"></a>**`owens-2011`** Banner blindness extends to text-only notices placed in customary promotional or right-rail ad slots.
+  - Limits: Web eye-tracking study; shows slot as well as visual styling triggers dismissal.
+  - Source: [Owens, Chaparro &amp; Palmer (2011), Journal of Usability Studies](https://uxpajournal.org/wp-content/uploads/pdf/JUS_Owens_May_2011.pdf)
+  - Used by: [`state-alert-priority`](rules.md#rule-state-alert-priority)
 
 ## Derivation
 
@@ -398,6 +578,10 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Approximate coverage assumes independent units with a common success probability. For timed events the interval concerns the chance of meeting a budget, not timestamps or durations. For people it concerns the chance of getting every task right: at 90% per independent attempt, 90% for one versus 81% for two.
   - Source: [Wilson (1927)](https://doi.org/10.1080/01621459.1927.10502953); [NIST, binomial model](https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm)
   - Used by: [`measure:feedback`](principles.md#principle-feedback), [`measure:legibility`](principles.md#principle-legibility), [`measure:predictability`](principles.md#principle-predictability)
+- <a id="evidence-ottosson-2020"></a>**`ottosson-2020`** Perceptually uniform lightness and chroma interpolation avoids the grey luminance trough and false lightness plateaus produced by linear sRGB or HSL interpolation.
+  - Limits: Perceptual colour-space derivation; does not require a specific CSS colour syntax if rendered outputs preserve monotonic lightness.
+  - Source: [Ottosson (2020), A perceptual color space for image processing (Oklab)](https://bottosson.github.io/posts/oklab/)
+  - Used by: [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
 
 ## Standard
 
@@ -464,7 +648,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-1.4.3"></a>**`wcag-1.4.3`** Text and images of text need contrast of at least 4.5:1 (3:1 for large text) at AA and 7:1 (4.5:1 for large text) at AAA. Large means at least 18 pt, 14 pt bold or equivalent size for CJK fonts.
   - Limits: Includes focused text and labels drawn in graphics. Excludes logotypes and incidental text: inactive components, pure decoration, invisible text or text in a picture with significant other visual content. Do not round up to pass.
   - Source: WCAG 2.2 [SC 1.4.3 (AA)](https://www.w3.org/TR/WCAG22/#contrast-minimum), [SC 1.4.6 (AAA)](https://www.w3.org/TR/WCAG22/#contrast-enhanced); W3C on [focused text and rounding](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html#intent) and [text within graphics](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#required-for-understanding)
-  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`measure:contrast`](principles.md#principle-contrast)
+  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy), [`measure:contrast`](principles.md#principle-contrast)
 - <a id="evidence-wcag-1.4.4"></a>**`wcag-1.4.4`** Text can be resized up to 200% without assistive technology or loss of content or functionality.
   - Limits: Excludes captions and images of text. Resizing alone does not establish reflow.
   - Source: [WCAG 2.2 SC 1.4.4 (AA)](https://www.w3.org/TR/WCAG22/#resize-text)
@@ -476,7 +660,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-1.4.11"></a>**`wcag-1.4.11`** Visual information needed to identify controls and states, including focus, and parts of graphics needed for understanding require at least 3:1 contrast against adjacent colours.
   - Limits: Use adjacent colours in the same state, not the change between states. Excludes inactive controls, unmodified user-agent appearance and graphics whose particular presentation is essential.
   - Source: [WCAG 2.2 SC 1.4.11 (AA)](https://www.w3.org/TR/WCAG22/#non-text-contrast); W3C [focus examples](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#related-focus) and [counterexamples, Figs. 18–19](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html#relationship-with-non-text-contrast)
-  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`shape-dense-graph`](rules.md#rule-shape-dense-graph), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`color-tone-series`](rules.md#rule-color-tone-series), [`shape-soft-edges`](rules.md#rule-shape-soft-edges), [`measure:contrast`](principles.md#principle-contrast)
+  - Used by: [`color-contrast`](rules.md#rule-color-contrast), [`shape-dense-graph`](rules.md#rule-shape-dense-graph), [`depth-effects`](rules.md#rule-depth-effects), [`state-focus-visible`](rules.md#rule-state-focus-visible), [`color-glass-backdrops`](rules.md#rule-color-glass-backdrops), [`color-tone-series`](rules.md#rule-color-tone-series), [`shape-soft-edges`](rules.md#rule-shape-soft-edges), [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy), [`measure:contrast`](principles.md#principle-contrast)
 - <a id="evidence-wcag-1.4.12"></a>**`wcag-1.4.12`** In supporting markup, no content or functionality is lost when only these spacings are set together to at least these multiples of font size: line height 1.5, after paragraphs 2, letters 0.12, words 0.16.
   - Limits: Tests overrides, not default typography. Only properties used by the language and script apply.
   - Source: [WCAG 2.2 SC 1.4.12 (AA)](https://www.w3.org/TR/WCAG22/#text-spacing)
@@ -612,7 +796,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-4.1.3"></a>**`wcag-4.1.3`** In markup, roles or properties make status messages programmatically determinable so assistive technology can present them without moving focus to the message.
   - Limits: Covers non-context-changing messages about success, results, waiting, progress or errors. It does not require a message for every update or guarantee a spoken announcement.
   - Source: [WCAG 2.2 SC 4.1.3 (AA)](https://www.w3.org/TR/WCAG22/#status-messages)
-  - Used by: [`state-announcements`](rules.md#rule-state-announcements)
+  - Used by: [`state-announcements`](rules.md#rule-state-announcements), [`state-feedback-proximity`](rules.md#rule-state-feedback-proximity)
 - <a id="evidence-wai-aria"></a>**`wai-aria`** Roles describe element semantics and determine applicable states, properties and naming rules. Authors supply required states and properties unless native semantics already provide them.
   - Limits: ARIA semantics do not implement keyboard behaviour, focus management or hit testing.
   - Source: W3C WAI-ARIA 1.2 [Using WAI-ARIA](https://www.w3.org/TR/wai-aria-1.2/#usage), [Role characteristics](https://www.w3.org/TR/wai-aria-1.2/#Properties)
@@ -749,6 +933,30 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: The UK rule leaves out contracts whose main service is banking, credit, insurance, a personal pension, investment or payment. Neither law sets a layout.
   - Source: [Consumer Contracts Regulations 2013, reg. 40](https://www.legislation.gov.uk/uksi/2013/3134/regulation/40); [Directive 2011/83/EU, art. 22](https://www.legislation.gov.uk/eudr/2011/83/article/22)
   - Used by: [`state-total-price`](rules.md#rule-state-total-price)
+- <a id="evidence-w3c-script-layout"></a>**`w3c-script-layout`** Chinese, Japanese and Arabic scripts have distinct line-height, inter-line channel and glyph-box requirements compared with Latin defaults.
+  - Limits: Script layout specifications; they do not fix one ratio for all fonts or viewports.
+  - Source: W3C Internationalization Layout Requirements: [CLREQ](https://www.w3.org/TR/clreq/), [JLREQ](https://www.w3.org/TR/jlreq/) and [ALREQ](https://www.w3.org/TR/alreq/)
+  - Used by: [`type-script-scale`](rules.md#rule-type-script-scale)
+- <a id="evidence-cam16-2017"></a>**`cam16-2017`** Colour appearance (lightness, colourfulness, hue) depends on surround luminance and adaptation state, not isolated RGB triples.
+  - Limits: CIE colour-appearance model; parameters depend on real viewing conditions.
+  - Source: [Li et al. (2017), Color Research &amp; Application](https://doi.org/10.1002/col.22131)
+  - Used by: [`color-palette`](rules.md#rule-color-palette)
+- <a id="evidence-iso-15415-anu"></a>**`iso-15415-anu`** Excessive axial nonuniformity (horizontal-to-vertical aspect distortion) degrades 2D barcode and QR code decoding reliability.
+  - Limits: 2D optical symbol verification, not decorative imagery or independent-axis plots.
+  - Source: [ISO/IEC 15415](https://www.iso.org/standard/84883.html), Bar code symbol print quality test specification — Two-dimensional symbols
+  - Used by: [`shape-media-proportion`](rules.md#rule-shape-media-proportion)
+- <a id="evidence-aapm-tg18"></a>**`aapm-tg18`** Diagnostic imaging displays limit geometric aspect distortion (within 2% for primary diagnostic displays) so anatomy is not mismeasured.
+  - Limits: Medical imaging display tolerances; ordinary UI photos tolerate slightly looser tolerances, while scans and maps require strict aspect fidelity.
+  - Source: [Samei et al. (2005), AAPM TG18 Executive Summary, Medical Physics](https://doi.org/10.1118/1.1861159)
+  - Used by: [`shape-media-proportion`](rules.md#rule-shape-media-proportion)
+- <a id="evidence-css-images-3"></a>**`css-images-3`** Replaced media preserves its natural aspect ratio when sized with contain, cover or scale-down, whereas stretched width/height boxes with default fill distort aspect ratio.
+  - Limits: CSS layout specification; cover preserves proportion by cropping, which must still not cut off essential detail.
+  - Source: [W3C CSS Images Module Level 3 — object-fit](https://www.w3.org/TR/css3-images/#the-object-fit)
+  - Used by: [`shape-media-proportion`](rules.md#rule-shape-media-proportion)
+- <a id="evidence-w3c-low-vision-proximity"></a>**`w3c-low-vision-proximity`** Users viewing a page under 200%–400% screen magnification miss errors, status messages and actions placed far from the control they just activated.
+  - Limits: Low-vision accessibility user-needs note; does not dictate one pixel distance for all viewport sizes.
+  - Source: [W3C Accessibility Requirements for People with Low Vision](https://www.w3.org/TR/low-vision-needs/) (Proximity of Related Information)
+  - Used by: [`state-feedback-proximity`](rules.md#rule-state-feedback-proximity)
 
 ## Heuristic
 
@@ -823,7 +1031,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-chiaroscuro"></a>**`chiaroscuro`** The National Gallery describes how Leonardo used light and dark to model volume and Caravaggio used them for dramatic effect.
   - Limits: Painting technique. Inspect what the pattern of tones brings forward; it supplies no minimum luminance step or substitute for contrast checks.
   - Source: [National Gallery, London, Chiaroscuro](https://www.nationalgallery.org.uk/paintings/glossary/chiaroscuro)
-  - Used by: [`depth-figure-ground`](rules.md#rule-depth-figure-ground)
+  - Used by: [`depth-figure-ground`](rules.md#rule-depth-figure-ground), [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy)
 - <a id="evidence-alberti-composition"></a>**`alberti-composition`** Alberti builds a painted narrative from its parts, welcomes variety suited to the action and describes gestures that direct the viewer’s attention.
   - Limits: Composition of a painting. Test whether differences in emphasis clarify roles; no fixed number of controls or focal points follows.
   - Source: [Alberti, On Painting, II §§35, 40, 42](https://projects.mcah.columbia.edu/arthumanities/websites/raphmon/pdf/art_hum_reading_09.pdf)
@@ -895,7 +1103,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-colorbrewer"></a>**`colorbrewer`** Use hue to distinguish categories, lightness to order values and a meaningful reference for diverging scales.
   - Limits: Cartographic guidance, not a guarantee that a palette or legend is accessible in a particular interface.
   - Source: [ColorBrewer, Color scheme types](https://colorbrewer2.org/learnmore/schemes_full.html)
-  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding)
+  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
 - <a id="evidence-ons-chart-scales"></a>**`ons-chart-scales`** Start bar axes at zero and use the same axis scales across small multiples for direct comparison.
   - Limits: Chart guidance, not a zero-baseline requirement for all plots or a check on the underlying values.
   - Source: UK Office for National Statistics, [bar charts](https://service-manual.ons.gov.uk/data-visualisation/chart-types/bar-charts), [small multiples](https://service-manual.ons.gov.uk/data-visualisation/chart-types/small-multiple-charts)
@@ -1071,7 +1279,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-destructive-default"></a>**`destructive-default`** Apple advises against giving a destructive button the primary role, and Microsoft against making a destructive response the default unless it is easy to undo. W3C suggests putting first focus on the least destructive action.
   - Limits: Platform and pattern guidance, not error rates. Reversible actions may be the default.
   - Source: [Apple, Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons); [Microsoft, Dialog boxes, Default values](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-dialog-box); [W3C APG, Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
-  - Used by: [`state-undo-over-confirm`](rules.md#rule-state-undo-over-confirm)
+  - Used by: [`state-undo-over-confirm`](rules.md#rule-state-undo-over-confirm), [`color-semantic-polarity`](rules.md#rule-color-semantic-polarity)
 - <a id="evidence-forgiving-input"></a>**`forgiving-input`** W3C says to accept format variations in values such as addresses and card numbers, and punctuation and spaces in names. GOV.UK and the NHS accept spaces and dashes in card and NHS numbers.
   - Limits: Guidance, not a WCAG requirement. It does not settle an entry that could mean two things.
   - Source: W3C, [Accept different input formats](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o4p08-input-formats/) and [Personal names around the world](https://www.w3.org/International/questions/qa-personal-names); [GOV.UK, Payment card details](https://design-system.service.gov.uk/patterns/payment-card-details/); [NHS, Ask for NHS numbers](https://service-manual.nhs.uk/design-system/patterns/ask-for-nhs-numbers)
@@ -1087,7 +1295,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-crameri-2020"></a>**`crameri-2020`** For ordered data, lightness should change steadily along a colour scale so that it creates no false edges.
   - Limits: A perspective article on scientific figures. It sets no pass mark for how even the steps must be.
   - Source: [Crameri, Shephard &amp; Heron (2020), Nature Communications](https://www.nature.com/articles/s41467-020-19160-7); [Matplotlib, Choosing colormaps](https://matplotlib.org/stable/users/explain/colors/colormaps.html)
-  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding)
+  - Used by: [`color-data-encoding`](rules.md#rule-color-data-encoding), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
 - <a id="evidence-label-proximity"></a>**`label-proximity`** Place a field’s label closer to it than to other fields, and a heading closer to the text it introduces than to the text before it.
   - Limits: Guidance on order, not a tested ratio. The US Web Design System suggests at least 1.5 times the space above a heading as below.
   - Source: [Nielsen Norman Group, Group Form Elements Effectively Using White Space](https://www.nngroup.com/articles/form-design-white-space/); [U.S. Web Design System, Typography](https://designsystem.digital.gov/components/typography/)
@@ -1196,6 +1404,10 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: The first point is a W3C draft’s description of browsers, some of which ignore a cap on zoom. The advice to use width=device-width is MDN’s, not a WCAG requirement.
   - Source: [W3C, CSS Viewport Module Level 1, draft](https://www.w3.org/TR/css-viewport-1/); [W3C ACT rule b4f0c3](https://www.w3.org/WAI/standards-guidelines/act/rules/b4f0c3/); [MDN, viewport](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport)
   - Used by: [`type-user-scaling`](rules.md#rule-type-user-scaling)
+- <a id="evidence-bertin-1967"></a>**`bertin-1967`** Visual variables differ in whether they convey ordered, quantitative or associative distinctions; value (lightness) is ordered while hue alone is primarily associative.
+  - Limits: Cartographic and graphical theory, not an empirical threshold for every display.
+  - Source: Bertin (1967/1983), Semiology of Graphics: Diagrams, Networks, Maps, University of Wisconsin Press (ISBN 978-0-299-09060-9)
+  - Used by: [`shape-data-integrity`](rules.md#rule-shape-data-integrity), [`color-ordered-scale`](rules.md#rule-color-ordered-scale)
 
 ## Needs verification
 

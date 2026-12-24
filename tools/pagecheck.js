@@ -6,7 +6,7 @@
 //   advance   only scroll to the next screen, and return whether there was one
 //   reflow    only return what a narrow viewport cuts off
 //   names     only say what the author would look for in the source to find each of these places
-function samplePage(win, {floor, captions = true, advance = false, reflow = false, names} = {}) {
+function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, names} = {}) {
     const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
     const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
@@ -572,7 +572,57 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const wait = parseFloat(attribute(el, 'content'));
             return wait > 0 && wait <= 72000 && !closest(el, 'noscript');
         })) note('meta-refresh');
+        // Hollow/facade controls: look or act clickable without a button/link role or keyboard focus.
+        for (const el of all('*')) {
+            if (!met(el) || matches(el, 'html,body,svg,svg *,math,math *') || matches(el, controls) ||
+                closest(el, `${controls},label,summary`) || role(el) || stops(el)) continue;
+            const hasClick = attribute(el, 'onclick') !== null || attribute(el, 'dv-onclick') !== null;
+            const ptr = getComputedStyle(el).cursor === 'pointer' && (!parentOf(el) || getComputedStyle(parentOf(el)).cursor !== 'pointer');
+            if (hasClick || ptr && speaks(el)) note('clickable-non-control', el);
+        }
         return found;
+    }
+    // Check whether WCAG 1.4.12 text-spacing overrides clip any text that was not already clipped.
+    function spacingClipped() {
+        const flowX = el => getComputedStyle(el).overflowX, flowY = el => getComputedStyle(el).overflowY;
+        function clippedTextIds() {
+            const clippedIds = new Set();
+            const walker = treeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let node = walker.currentNode; node; node = walker.nextNode()) {
+                if (!/\S/.test(node.data)) continue;
+                const el = parentOf(node);
+                if (!el || closest(el, 'head,script,style,template') || !visible(el)) continue;
+                range.selectNodeContents(node);
+                const lines = Array.from(range.getClientRects(), plain);
+                if (!lines.length) continue;
+                for (let box = el; box; box = holder(box)) {
+                    const fx = flowX(box), fy = flowY(box);
+                    const cx = /hidden|clip/.test(fx) && !/auto|scroll/.test(fx);
+                    const cy = /hidden|clip/.test(fy) && !/auto|scroll/.test(fy);
+                    if (!cx && !cy) continue;
+                    const r = boxOf(box);
+                    if (r.width <= 1 || r.height <= 1) break;
+                    if (lines.some(l => cx && (l.right > r.right + 1 || l.left < r.left - 1) ||
+                                        cy && (l.bottom > r.bottom + 1 || l.top < r.top - 1))) {
+                        clippedIds.add(textId(el, node));
+                        break;
+                    }
+                }
+            }
+            return clippedIds;
+        }
+        const before = clippedTextIds();
+        const sheet = page('createElement')('style');
+        setAttribute(sheet, 'data-dv-spacing', '1');
+        sheet.textContent = '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+        own(Node, 'appendChild')(page('head')() || root, sheet);
+        let after;
+        try {
+            after = clippedTextIds();
+        } finally {
+            own(Element, 'remove')(sheet);
+        }
+        return {cut: [...after].filter(id => !before.has(id))};
     }
     // Overlap screens so that a control on one edge is whole on the next. A locked
     // page can't be scrolled by its reader, so don't scroll it here.
@@ -644,6 +694,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     }
     if (advance) return nextScreen();
     if (reflow) return cutOff();
+    if (spacing) return spacingClipped();
     if (names) return names.map(nameOf);
 
     const gap = (code, el) => missing.push([el ? where(el) : 'document', code]);
@@ -1000,6 +1051,16 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const hit = covers(screen, area) && (matches(node, toggle) ? [.5, .1, .3, .7, .9] : [.5])
             .some(share => reaches(elementFromPoint(area.x + area.width * share, area.y + area.height / 2), node));
         const target = {where: where(node), ...placed(area), hit};
+        if (!hit && covers(screen, area) && stop) {
+            const top = elementFromPoint(area.x + area.width * .5, area.y + area.height / 2);
+            for (let up = top; up && up !== root; up = parentOf(up)) {
+                const us = getComputedStyle(up);
+                if ((us.position === 'fixed' || us.position === 'sticky') && !contains(up, node)) {
+                    target.obscured = true;
+                    break;
+                }
+            }
+        }
         if (Math.min(area.width, area.height) < floor) {
             target.square = hit && hitSquare(node, area, floor) ? floor : null;
             target.sentence = inSentence(node);

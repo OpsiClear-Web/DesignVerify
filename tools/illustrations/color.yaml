@@ -269,3 +269,101 @@
       </div>
     </div>
   risk: "Filtering gives Osaka the Nara symbols and doubles the apparent distance from the on-time mark."
+
+
+- id: color-value-hierarchy
+  title: "Keep Pay heavier than Cancel in greyscale"
+  lead: "A commuter reaches for the primary action at checkout. Both buttons pass 4.5:1 text contrast."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Hikari 511 · Seat 4A</b><b>¥14,170</b></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#1d4ed8;color:#fff">Pay ¥14,170</span>
+        <span class="ui-secondary" style="background:#fff;color:#334155;border:1px solid #94a3b8">Cancel</span>
+      </div>
+      <div class="ui-panel ui-row"><span>Greyscale fill</span><b>Dark vs light</b></div>
+    </div>
+  why: "The solid dark Pay button stays unmistakable in greyscale while Cancel recedes to an outlined light surface."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Hikari 511 · Seat 4A</b><b>¥14,170</b></div>
+      <div class="ui-line">
+        <span class="ui-action" style="background:#2563eb;color:#fff">Pay ¥14,170</span>
+        <span class="ui-action" style="background:#475569;color:#fff">Cancel</span>
+      </div>
+      <div class="ui-panel ui-row"><span>Greyscale fill</span><b class="ui-bad">Cancel is darker</b></div>
+    </div>
+  risk: "Under luminance projection, slate #475569 is darker than blue #2563eb, so Cancel outweighs Pay."
+
+- id: color-ordered-scale
+  title: "Keep diverging delay ramps clear around zero"
+  lead: "A dispatcher scans arrival deltas across four regional trains."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Arrival delta</b><span class="ui-sub">0 = on time</span></div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center">
+        <b style="background:#1e3a8a;color:#fff;padding:6px 0">−10</b>
+        <b style="background:#93c5fd;color:#111;padding:6px 0">−4</b>
+        <b style="background:#f1f5f9;color:#111;border:1px solid #cbd5e1;padding:6px 0">0</b>
+        <b style="background:#fdba74;color:#111;padding:6px 0">+4</b>
+        <b style="background:#9a3412;color:#fff;padding:6px 0">+10</b>
+      </div>
+      <div class="ui-row ui-sub"><span>− Early</span><span>On time</span><span>+ Late</span></div>
+    </div>
+  why: "Lightness falls smoothly outward on both sides of a labelled zero, paired with minus and plus signs."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Arrival delta</b><span class="ui-sub">Early to late</span></div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center">
+        <b style="background:#1d4ed8;color:#fff;padding:6px 0">−10</b>
+        <b style="background:#22c55e;color:#111;padding:6px 0">−4</b>
+        <b style="background:#fde047;color:#111;padding:6px 0">0</b>
+        <b style="background:#f97316;color:#111;padding:6px 0">+4</b>
+        <b style="background:#991b1b;color:#fff;padding:6px 0">+10</b>
+      </div>
+      <div class="ui-row ui-sub"><span>Early</span><span>Late</span></div>
+    </div>
+  risk: "The yellow midpoint looks brightest even though it means zero delay, and hue alone hides direction in greyscale."
+
+- id: color-unique-target-cue
+  title: "Give unacknowledged signal faults one unique cue"
+  lead: "A controller scans a live corridor board for the one rare fault nobody has acknowledged yet."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-list">
+        <div class="ui-row"><b>Track 1 · Normal</b><span class="ui-sub">Reviewed</span></div>
+        <div class="ui-row"><b>Track 2 · Delay 4 min</b><span class="ui-sub">Reviewed</span></div>
+        <div class="ui-row"><b>Track 3 · Minor notice</b><span class="ui-sub">Unread</span></div>
+        <div class="ui-row" style="border-left:5px solid #b91c1c;padding-left:8px"><b>Track 4 · Signal fault</b><b style="color:#b91c1c">▲ Unacked</b></div>
+      </div>
+    </div>
+  why: "The solid red bar and triangle appear only on the unacknowledged signal fault, so it stands out without checking two traits."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-list">
+        <div class="ui-row"><b>Track 1</b><span class="ui-tag" style="border:2px solid #b91c1c;color:#b91c1c;background:#fff">Fault · Acked</span></div>
+        <div class="ui-row"><b>Track 2</b><span class="ui-tag" style="background:#1d4ed8;color:#fff">Notice · Unread</span></div>
+        <div class="ui-row"><b>Track 3</b><span class="ui-tag" style="border:2px solid #1d4ed8;color:#1d4ed8;background:#fff">Notice · Acked</span></div>
+        <div class="ui-row"><b>Track 4</b><span class="ui-tag" style="background:#b91c1c;color:#fff">Fault · Unread</span></div>
+      </div>
+    </div>
+  risk: "Both red and solid fill appear on routine rows, forcing a slower conjunction check that misses rare faults."
+
+- id: color-semantic-polarity
+  title: "Label fare-change polarity for the active locale"
+  lead: "A traveller checks whether the Tokyo–Kyoto fare rose or fell after switching to Japanese locale."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Tokyo → Kyoto · ja-JP</b><span class="ui-tag">Sign + locale</span></div>
+      <div class="ui-row"><span>Shinkansen Nozomi</span><b style="color:#15803d">−¥800 cheaper</b></div>
+      <div class="ui-row"><span>Green Car upgrade</span><b style="color:#b91c1c">+¥2,400 higher</b></div>
+      <span class="ui-sub">Colour polarity: lower = green, higher = red (switchable)</span>
+    </div>
+  why: "Explicit signs, words and a stated polarity rule prevent misreading red or green across regional markets."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Tokyo → Kyoto · ja-JP</b><span class="ui-tag">Market</span></div>
+      <div class="ui-row"><span>Shinkansen Nozomi</span><b style="color:#15803d">¥800</b></div>
+      <div class="ui-row"><span>Green Car upgrade</span><b style="color:#b91c1c">¥2,400</b></div>
+    </div>
+  risk: "Without signs or a stated polarity rule, readers accustomed to red-up/green-down read the price change backwards."

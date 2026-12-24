@@ -490,3 +490,26 @@
       </svg>
     </div>
   risk: "Closing the gap moves Form 9 into Fax 4’s old position. The selected file is still present, but the clerk must find it again."
+
+
+- id: space-cue-isolation
+  title: "Keep allergy tags clear of routine banner pills"
+  lead: "A clinician opens a chart banner before ordering an antibiotic."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>M. Sato · 44 y</b><span class="ui-tag" style="background:#991b1b;color:#fff">! Penicillin</span></div>
+      <div class="ui-sub">Ward 4B · Dr. Lin · Outpatient · English</div>
+    </div>
+  why: "De-chroming routine demographics keeps the allergy warning uncrowded even inside a narrow chart header."
+  avoid: |-
+    <div class="sample ui">
+      <b>M. Sato · 44 y</b>
+      <div class="ui-line" style="gap:4px">
+        <span class="ui-tag">Ward 4B</span>
+        <span class="ui-tag">Dr. Lin</span>
+        <span class="ui-tag" style="background:#fee2e2;color:#991b1b">Penicillin</span>
+        <span class="ui-tag">Outpatient</span>
+        <span class="ui-tag">English</span>
+      </div>
+    </div>
+  risk: "Packing identical pill borders tightly around the allergy tag causes peripheral crowding and slows scanning."

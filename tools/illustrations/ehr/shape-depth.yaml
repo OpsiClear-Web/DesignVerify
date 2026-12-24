@@ -406,3 +406,30 @@
       </div>
     </div>
   risk: "Without shadows, the only difference between the two rows is the letter number. The clerk could leave L-26 unopened."
+
+
+- id: shape-media-proportion
+  title: "Keep diagnostic scan previews undistorted"
+  lead: "A clinician previews a chest scan thumbnail alongside its calibration scale."
+  do: |-
+    <div class="sample ui">
+      <b>Chest radiograph · D-1042</b>
+      <svg class="ui-plot" viewBox="0 0 220 96" role="img" aria-label="Undistorted circular phantom and vertical ruler inside radiograph frame">
+        <rect width="220" height="96" fill="#0f172a"/>
+        <circle cx="110" cy="48" r="28" fill="none" stroke="#e2e8f0" stroke-width="3"/>
+        <path d="M180 20v56m-4-56h8m-8 56h8" stroke="#93c5fd" stroke-width="2"/>
+      </svg>
+      <div class="ui-sub">1:1 pixel ratio · true anatomy</div>
+    </div>
+  why: "Preserving natural aspect ratio keeps circles circular and measurements valid across preview and full views."
+  avoid: |-
+    <div class="sample ui">
+      <b>Chest radiograph · D-1042</b>
+      <svg class="ui-plot" viewBox="0 0 220 96" role="img" aria-label="Horizontally stretched oval phantom distorting width measurement">
+        <rect width="220" height="96" fill="#0f172a"/>
+        <ellipse cx="110" cy="48" rx="64" ry="22" fill="none" stroke="#e2e8f0" stroke-width="3"/>
+        <path d="M196 20v56m-4-56h8m-8 56h8" stroke="#93c5fd" stroke-width="2"/>
+      </svg>
+      <div class="ui-bad">Stretched 1.4:1 · distorted ratio</div>
+    </div>
+  risk: "Anisotropic scaling warps anatomical width-to-height ratios and invalidates visual estimation."

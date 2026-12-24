@@ -446,3 +446,28 @@
       </div>
     </div>
   risk: "The translucent label depends on the blur. Without it, the track markings cut straight through the exit number."
+
+
+- id: shape-media-proportion
+  title: "Keep ticket QR codes strictly square"
+  lead: "A passenger opens a mobile gate pass inside a compact wallet banner."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Gate Pass · Seat 4A</b><span>Tokyo → Kyoto</span></div>
+      <svg class="ui-plot" viewBox="0 0 100 100" style="width:92px;height:92px;margin:0 auto" role="img" aria-label="Square 1:1 QR code preserving module proportions">
+        <rect width="100" height="100" fill="#fff" stroke="#111" stroke-width="2"/>
+        <path d="M10 10h26v26H10zM64 10h26v26H64zM10 64h26v26H10zM46 14h10v10H46zM46 34h10v18H46zM16 46h20v10H16zM64 46h12v12H64zM80 64h10v26H80zM48 64h14v12H48zM64 80h12v10H64z" fill="#111"/>
+      </svg>
+      <div class="ui-sub" style="text-align:center">Ratio 1:1 · scans first try</div>
+    </div>
+  why: "Locking both axes to the natural 1:1 aspect ratio keeps every finder square undistorted for gate scanners."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-row"><b>Gate Pass · Seat 4A</b><span>Tokyo → Kyoto</span></div>
+      <svg class="ui-plot" viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:56px" role="img" aria-label="Horizontally stretched QR code breaking square axial uniformity">
+        <rect width="100" height="100" fill="#fff" stroke="#111" stroke-width="2"/>
+        <path d="M10 10h26v26H10zM64 10h26v26H64zM10 64h26v26H10zM46 14h10v10H46zM46 34h10v18H46zM16 46h20v10H16zM64 46h12v12H64zM80 64h10v26H80zM48 64h14v12H48zM64 80h12v10H64z" fill="#111"/>
+      </svg>
+      <div class="ui-bad" style="text-align:center">Stretched 3:1 · axial distortion</div>
+    </div>
+  risk: "Stretching one axis to fill the card width breaks axial uniformity and causes ticket-gate scanners to reject the code."

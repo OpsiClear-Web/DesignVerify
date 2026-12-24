@@ -78,6 +78,11 @@
 <li id="rule-state-boundary-data" tabindex="-1" data-symptom="I can’t tell whether it worked or what to fix."><a href="examples.html#ehr-state-boundary-data">Keep actions reachable with empty, long or invalid data</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
+<details class="goal"><summary>The error message or Undo appeared outside my zoomed view.</summary>
+<ul class="site-rows" id="goal-feedback-in-view" tabindex="-1" aria-label="The error message or Undo appeared outside my zoomed view.">
+<li id="rule-state-feedback-proximity" tabindex="-1" data-symptom="The error message or Undo appeared outside my zoomed view."><a href="examples.html#ehr-state-feedback-proximity">Show action outcomes, errors and Undo near the trigger</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
 <details class="goal"><summary>What I typed or pasted came out changed.</summary>
 <ul class="site-rows" id="goal-value-integrity" tabindex="-1" aria-label="What I typed or pasted came out changed.">
 <li id="rule-state-ime-composition" tabindex="-1" data-symptom="What I typed or pasted came out changed."><a href="examples.html#ehr-state-ime-composition">Don’t treat keys for composing characters as commands</a> <span class="row-meta site-note">Required</span></li>
@@ -122,6 +127,7 @@
 <li id="rule-shape-data-integrity" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-shape-data-integrity">Draw chart marks in true proportion to their values</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
 <li id="rule-shape-line-meaning" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-shape-line-meaning">Use a line only where order and spacing are real</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
 <li id="rule-color-data-encoding" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-color-data-encoding">Keep chart colours meaning the same thing in every view</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
+<li id="rule-color-ordered-scale" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-color-ordered-scale">Use monotonic lightness for ordered and diverging data</a> <span class="row-meta site-note">Recommended · Feature: data</span></li>
 <li id="rule-state-sort-stability" tabindex="-1" data-symptom="The chart makes missing or estimated figures look real."><a href="examples.html#ehr-state-sort-stability">Keep tied rows in the same order after a refresh</a> <span class="row-meta site-note">Required · House rule · Feature: data</span></li>
 </ul>
 </details>
@@ -338,6 +344,21 @@
 <li id="rule-state-language-switch" tabindex="-1" data-symptom="It opened in a language I can’t read."><a href="examples.html#ehr-state-language-switch">Let people switch language, named in that language</a> <span class="row-meta site-note">Required · Feature: languages</span></li>
 </ul>
 </details>
+<details class="goal"><summary>Non-Latin characters look cramped or their strokes blur together.</summary>
+<ul class="site-rows" id="goal-script-legibility" tabindex="-1" aria-label="Non-Latin characters look cramped or their strokes blur together.">
+<li id="rule-type-script-scale" tabindex="-1" data-symptom="Non-Latin characters look cramped or their strokes blur together."><a href="examples.html#ehr-type-script-scale">Size and space each script for its own stroke density</a> <span class="row-meta site-note">Recommended · Feature: languages</span></li>
+</ul>
+</details>
+<details class="goal"><summary>Photos, scans or QR codes look stretched and fail to read.</summary>
+<ul class="site-rows" id="goal-true-media-proportions" tabindex="-1" aria-label="Photos, scans or QR codes look stretched and fail to read.">
+<li id="rule-shape-media-proportion" tabindex="-1" data-symptom="Photos, scans or QR codes look stretched and fail to read."><a href="examples.html#ehr-shape-media-proportion">Keep natural aspect ratios on photos, maps and codes</a> <span class="row-meta site-note">Recommended · Feature: media</span></li>
+</ul>
+</details>
+<details class="goal"><summary>Dark mode text blurs or glows, and there is no light option.</summary>
+<ul class="site-rows" id="goal-polarity-legibility" tabindex="-1" aria-label="Dark mode text blurs or glows, and there is no light option.">
+<li id="rule-color-polarity" tabindex="-1" data-symptom="Dark mode text blurs or glows, and there is no light option."><a href="examples.html#ehr-color-polarity">Offer a light theme and limit text brightness in dark mode</a> <span class="row-meta site-note">Recommended</span></li>
+</ul>
+</details>
 <details class="goal"><summary>The text disappears when something else scrolls behind it.</summary>
 <ul class="site-rows" id="goal-glass-legibility" tabindex="-1" aria-label="The text disappears when something else scrolls behind it.">
 <li id="rule-color-glass-backdrops" tabindex="-1" data-symptom="The text disappears when something else scrolls behind it."><a href="examples.html#ehr-color-glass-backdrops">Check text on glass over black and over white</a> <span class="row-meta site-note">Required · Look: glass</span></li>
@@ -433,6 +454,16 @@
 <li id="rule-state-more-content" tabindex="-1" data-symptom="I didn’t realise there was more below."><a href="examples.html#ehr-state-more-content">Show when content continues out of sight</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
+<details class="goal"><summary>Something changed or reordered and I didn’t notice.</summary>
+<ul class="site-rows" id="goal-visible-changes" tabindex="-1" aria-label="Something changed or reordered and I didn’t notice.">
+<li id="rule-state-change-visibility" tabindex="-1" data-symptom="Something changed or reordered and I didn’t notice."><a href="examples.html#ehr-state-change-visibility">Mark remote side effects and live reorders visibly</a> <span class="row-meta site-note">Recommended · Feature: updates</span></li>
+</ul>
+</details>
+<details class="goal"><summary>Rare critical items blend into routine coloured tags.</summary>
+<ul class="site-rows" id="goal-spot-priority-targets" tabindex="-1" aria-label="Rare critical items blend into routine coloured tags.">
+<li id="rule-color-unique-target-cue" tabindex="-1" data-symptom="Rare critical items blend into routine coloured tags."><a href="examples.html#ehr-color-unique-target-cue">Give high-priority targets one unshared visual cue</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
+</ul>
+</details>
 <details class="goal"><summary>My ticket’s code won’t scan in dark mode.</summary>
 <ul class="site-rows" id="goal-dark-barcodes" tabindex="-1" aria-label="My ticket’s code won’t scan in dark mode.">
 <li id="rule-color-barcode-polarity" tabindex="-1" data-symptom="My ticket’s code won’t scan in dark mode."><a href="examples.html#ehr-color-barcode-polarity">Keep barcodes dark on light</a> <span class="row-meta site-note">Required · Look: dark</span></li>
@@ -452,14 +483,24 @@
 <ul class="site-rows" id="goal-visual-hierarchy" tabindex="-1" aria-label="I don’t know where to look first.">
 <li id="rule-time-first-glance" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-time-first-glance">Check people can tell the purpose and where to start</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-type-scale-step" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-scale-step">Leave a clear step between text sizes</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-weight-before-size" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-weight-before-size">Try weight or brightness before making text bigger</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-type-case" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-case">Save all caps for short labels</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-type-tracking" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-type-tracking">Set letter spacing to suit the size and use of text</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-color-value-hierarchy" tabindex="-1" data-symptom="I don’t know where to look first."><a href="examples.html#ehr-color-value-hierarchy">Separate priority tiers in greyscale value, not hue alone</a> <span class="row-meta site-note">Recommended</span></li>
+</ul>
+</details>
+<details class="goal"><summary>Important status badges vanish inside a wall of pills.</summary>
+<ul class="site-rows" id="goal-clear-status-cues" tabindex="-1" aria-label="Important status badges vanish inside a wall of pills.">
+<li id="rule-space-cue-isolation" tabindex="-1" data-symptom="Important status badges vanish inside a wall of pills."><a href="examples.html#ehr-space-cue-isolation">Keep critical status cues clear of lookalike flankers</a> <span class="row-meta site-note">Recommended</span></li>
+</ul>
+</details>
+<details class="goal"><summary>Red and green mean the opposite of what I expect here.</summary>
+<ul class="site-rows" id="goal-semantic-polarity" tabindex="-1" aria-label="Red and green mean the opposite of what I expect here.">
+<li id="rule-color-semantic-polarity" tabindex="-1" data-symptom="Red and green mean the opposite of what I expect here."><a href="examples.html#ehr-color-semantic-polarity">Match semantic colour polarity to the task and the locale</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>Codes look bigger or smaller than the words beside them.</summary>
 <ul class="site-rows" id="goal-utility-type" tabindex="-1" aria-label="Codes look bigger or smaller than the words beside them.">
-<li id="rule-type-families" tabindex="-1" data-symptom="Codes look bigger or smaller than the words beside them."><a href="examples.html#ehr-type-families">Pair an interface font with a fixed-width font</a> <span class="row-meta site-note">Required · House rule · Style: utility</span></li>
+<li id="rule-type-families" tabindex="-1" data-symptom="Codes look bigger or smaller than the words beside them."><a href="examples.html#ehr-type-families">Pair an interface font with a fixed-width font</a> <span class="row-meta site-note">Recommended · House rule · Style: utility</span></li>
 <li id="rule-type-mono-scale" tabindex="-1" data-symptom="Codes look bigger or smaller than the words beside them."><a href="examples.html#ehr-type-mono-scale">Match code text to the size of the words around it</a> <span class="row-meta site-note">Recommended · Style: utility</span></li>
 </ul>
 </details>
@@ -492,22 +533,21 @@
 <div class="goals">
 <details class="goal"><summary>Things don’t line up, and I can’t see what goes together.</summary>
 <ul class="site-rows" id="goal-spacing-and-alignment" tabindex="-1" aria-label="Things don’t line up, and I can’t see what goes together.">
-<li id="rule-space-grid" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-grid">Line up fixed sizes and spacing to a shared grid</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-space-grid" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-grid">Line up fixed sizes and spacing to a shared grid</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-space-scale" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-scale">Pick gaps and padding from a set scale</a> <span class="row-meta site-note">Recommended · House rule</span></li>
 <li id="rule-space-card-height" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-card-height">Let card height follow its rows and grow with content</a> <span class="row-meta site-note">Recommended · House rule</span></li>
 <li id="rule-space-proximity-ratio" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-proximity-ratio">Leave more space between groups than inside them</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-space-common-region" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-common-region">Group with space first, then add a heading or box</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-space-alignment-axes" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-space-alignment-axes">Line up matching fields across rows and columns</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-type-flush-left" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-type-flush-left">Align prose to the reading start and numbers by digit</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-tabular-numerals" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-type-tabular-numerals">Use equal-width digits in columns and live numbers</a> <span class="row-meta site-note">Required · Derivation</span></li>
+<li id="rule-type-tabular-numerals" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together."><a href="examples.html#ehr-type-tabular-numerals">Use equal-width digits in columns and live numbers</a> <span class="row-meta site-note">Recommended · Derivation</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The same status looks different in dark mode.</summary>
 <ul class="site-rows" id="goal-stable-themes" tabindex="-1" aria-label="The same status looks different in dark mode.">
-<li id="rule-color-tokens" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-tokens">Name colours by their job, not their raw value</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-color-tokens" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-tokens">Name colours by their job, not their raw value</a> <span class="row-meta site-note">Recommended · House rule</span></li>
 <li id="rule-color-palette" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-palette">Reuse one palette and keep status colours for status</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-color-light-theme" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-light-theme">Give every colour role a match in light and dark themes</a> <span class="row-meta site-note">Recommended · House rule</span></li>
-<li id="rule-color-polarity" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-polarity">Offer a light theme and limit text brightness in dark mode</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-color-light-theme" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-color-light-theme">Give every colour role a match in light and dark themes</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-state-component-states" tabindex="-1" data-symptom="The same status looks different in dark mode."><a href="examples.html#ehr-state-component-states">Give each control state its own clear look</a> <span class="row-meta site-note">Required</span></li>
 </ul>
 </details>
@@ -527,7 +567,6 @@
 <li id="rule-shape-radius-stroke" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-shape-radius-stroke">Take corner and border sizes from a shared set</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-shape-single-divider" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-shape-single-divider">Use a single line where two areas meet</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-type-optical-centre" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-type-optical-centre">Centre labels by their visible shape, not their box</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-glyph-conventions" tabindex="-1" data-symptom="The icons and shapes don’t look like one set."><a href="examples.html#ehr-type-glyph-conventions">Use real ellipses, arrows and separator dots in text</a> <span class="row-meta site-note">Recommended · House rule</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It’s called monochrome, but I can see a second colour.</summary>
@@ -613,7 +652,7 @@
 <dd><ul class="site-rows">
 <li><a href="examples.html#ehr-color-contrast">Keep text readable against its background</a> <span class="row-meta site-note">Required</span></li>
 <li><a href="examples.html#ehr-color-polarity">Offer a light theme and limit text brightness in dark mode</a> <span class="row-meta site-note">Recommended</span></li>
-<li><a href="examples.html#ehr-color-light-theme">Give every colour role a match in light and dark themes</a> <span class="row-meta site-note">Recommended · House rule</span></li>
+<li><a href="examples.html#ehr-color-light-theme">Give every colour role a match in light and dark themes</a> <span class="row-meta site-note">Recommended</span></li>
 <li><a href="examples.html#ehr-depth-elevation">Stack menus and dialogs above what opened them</a> <span class="row-meta site-note">Required</span></li>
 <li><a href="examples.html#ehr-depth-figure-ground">Make panels distinct and keep backgrounds from hiding text</a> <span class="row-meta site-note">Required</span></li>
 </ul></dd>
@@ -723,6 +762,8 @@
 <li><a href="examples.html#ehr-color-accent-budget">Limit strong accent colours in each area</a> <span class="row-meta site-note">Recommended</span></li>
 <li><a href="examples.html#ehr-time-first-glance">Check people can tell the purpose and where to start</a> <span class="row-meta site-note">Recommended</span></li>
 <li><a href="examples.html#ehr-space-alignment-axes">Line up matching fields across rows and columns</a> <span class="row-meta site-note">Recommended</span></li>
+<li><a href="examples.html#ehr-space-cue-isolation">Keep critical status cues clear of lookalike flankers</a> <span class="row-meta site-note">Recommended</span></li>
+<li><a href="examples.html#ehr-color-unique-target-cue">Give high-priority targets one unshared visual cue</a> <span class="row-meta site-note">Recommended</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
 <dd>A full screen isn’t always a useful one. Check that people find the right item, not only that there are many.</dd>

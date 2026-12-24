@@ -40,11 +40,6 @@
   claim: "Readers were slower with all-capital passages than with conventional case in the print experiments reviewed."
   scope: "Continuous reading in print, not recognition of short labels on a screen or a maximum length for capitals."
   cite: "[Tinker (1963), Legibility of Print](https://gwern.net/doc/design/typography/1963-tinker-legibilityofprint.pdf)"
-- id: bernard-2013
-  kind: empirical
-  claim: "Excessive stroke boldness slowed reading in a word-at-a-time Courier task, especially in peripheral vision."
-  scope: "Not an optimal weight, hierarchy strategy or result for every font."
-  cite: "[Bernard et al. (2013)](https://pubmed.ncbi.nlm.nih.gov/23523572/)"
 - id: crowding
   kind: empirical
   claim: "Nearby letters can impair recognition, especially away from fixation."
@@ -1520,3 +1515,275 @@
   claim: "Mobile browsers generally lay out a page without a viewport setting about 980 to 1024 px wide and then shrink it to fit. A setting that switches zooming off, or caps it below 200%, fails W3C’s test for WCAG 1.4.4."
   scope: "The first point is a W3C draft’s description of browsers, some of which ignore a cap on zoom. The advice to use width=device-width is MDN’s, not a WCAG requirement."
   cite: "[W3C, CSS Viewport Module Level 1, draft](https://www.w3.org/TR/css-viewport-1/); [W3C ACT rule b4f0c3](https://www.w3.org/WAI/standards-guidelines/act/rules/b4f0c3/); [MDN, viewport](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/viewport)"
+
+# --- Perceptual foundations, scripts, media, attention and graphics ---------
+- id: livingstone-hubel-1988
+  kind: empirical
+  claim: "Form, motion and depth cues degrade at isoluminance because luminance and chromatic pathways separate early in primate vision."
+  scope: "Physiological and psychophysical stimuli, not a universal UI hue rule."
+  cite: "[Livingstone & Hubel (1988), Science](https://doi.org/10.1126/science.3283936)"
+- id: cavanagh-1991
+  kind: empirical
+  claim: "Equiluminant boundaries impair form, depth and motion segregation compared with luminance-defined boundaries."
+  scope: "Psychophysical boundary tasks, not a rule against colour contrast when luminance already separates priority."
+  cite: "Cavanagh (1991), Vision at equiluminance, in Vision and Visual Dysfunction, Vol. 5: Limits of Vision (ISBN 978-0-333-49673-2)"
+- id: mullen-kingdom-2002
+  kind: empirical
+  claim: "Red-green chromatic sensitivity falls steeply with retinal eccentricity compared with luminance sensitivity."
+  scope: "Retinal eccentricity measurements, not a standalone UI colour cutoff."
+  cite: "[Mullen & Kingdom (2002), Visual Neuroscience](https://doi.org/10.1017/S0952523802191103)"
+- id: machado-2009
+  kind: empirical
+  claim: "Dichromatic and anomalous trichromatic colour vision collapse hue differences while largely preserving luminance order."
+  scope: "Physiological colour-vision-deficiency simulation model, not an exact prediction for every individual observer."
+  cite: "[Machado, Oliveira & Fernandes (2009), IEEE TVCG](https://doi.org/10.1109/TVCG.2009.113)"
+- id: zhang-2007
+  kind: empirical
+  claim: "Visual acuity thresholds for Chinese characters rise steeply with stroke count and internal complexity."
+  scope: "Isolated Chinese characters under acuity testing, not a single universal CJK CSS multiplier."
+  cite: "[Zhang et al. (2007), IOVS](https://doi.org/10.1167/iovs.06-1195)"
+- id: majaj-2002
+  kind: empirical
+  claim: "Letter identification depends on spatial-frequency channels tied to stroke frequency rather than bounding-box height alone."
+  scope: "Controlled letter identification tasks, not a direct CSS font-size formula."
+  cite: "[Majaj, Pelli, Kurshan & Palomares (2002), Vision Research](https://doi.org/10.1016/s0042-6989(02)00045-7)"
+- id: pelli-2006
+  kind: empirical
+  claim: "Identification efficiency across scripts scales inversely with glyph perimetric complexity."
+  scope: "Isolated glyph recognition efficiency across alphabets, not a universal font-scaling multiplier."
+  cite: "[Pelli, Burns, Farell & Moore-Page (2006), Vision Research](https://doi.org/10.1016/j.visres.2006.04.023)"
+- id: alabdulkader-2017
+  kind: empirical
+  claim: "Arabic cursive joining, dots and diacritics require distinct reading-acuity calibration compared with Latin print."
+  scope: "Standardized Arabic acuity chart calibration, not a single CSS line-height constant."
+  cite: "[Alabdulkader & Leat (2017), Optometry and Vision Science](https://doi.org/10.1097/OPX.0000000000001103)"
+- id: w3c-script-layout
+  kind: standard
+  claim: "Chinese, Japanese and Arabic scripts have distinct line-height, inter-line channel and glyph-box requirements compared with Latin defaults."
+  scope: "Script layout specifications; they do not fix one ratio for all fonts or viewports."
+  cite: "W3C Internationalization Layout Requirements: [CLREQ](https://www.w3.org/TR/clreq/), [JLREQ](https://www.w3.org/TR/jlreq/) and [ALREQ](https://www.w3.org/TR/alreq/)"
+- id: bertin-1967
+  kind: heuristic
+  claim: "Visual variables differ in whether they convey ordered, quantitative or associative distinctions; value (lightness) is ordered while hue alone is primarily associative."
+  scope: "Cartographic and graphical theory, not an empirical threshold for every display."
+  cite: "Bertin (1967/1983), Semiology of Graphics: Diagrams, Networks, Maps, University of Wisconsin Press (ISBN 978-0-299-09060-9)"
+- id: ware-1988
+  kind: empirical
+  claim: "Univariate colour scales fail on metric reading when surround simultaneous contrast shifts apparent lightness or when lightness is non-monotonic."
+  scope: "Univariate map tasks, not a single colour-space prescription."
+  cite: "[Ware (1988), IEEE Computer Graphics and Applications](https://doi.org/10.1109/38.7760)"
+- id: borland-taylor-2007
+  kind: empirical
+  claim: "Rainbow colour maps reverse perceptual luminance order, create false visual boundaries and obscure small quantitative differences."
+  scope: "Scientific visualization comparisons; does not prohibit cyclical scales for periodic data."
+  cite: "[Borland & Taylor (2007), IEEE Computer Graphics and Applications](https://doi.org/10.1109/MCG.2007.323435)"
+- id: ottosson-2020
+  kind: principle
+  claim: "Perceptually uniform lightness and chroma interpolation avoids the grey luminance trough and false lightness plateaus produced by linear sRGB or HSL interpolation."
+  scope: "Perceptual colour-space derivation; does not require a specific CSS colour syntax if rendered outputs preserve monotonic lightness."
+  cite: "[Ottosson (2020), A perceptual color space for image processing (Oklab)](https://bottosson.github.io/posts/oklab/)"
+- id: szafir-2018
+  kind: empirical
+  claim: "Perceived colour difference shrinks sharply as mark size decreases (thin lines, small points, narrow bars), requiring wider separation for small marks than for large patches."
+  scope: "Visualization mark-size discrimination models, not a single UI token table."
+  cite: "[Szafir (2018), IEEE TVCG](https://doi.org/10.1109/TVCG.2017.2744359)"
+- id: cam16-2017
+  kind: standard
+  claim: "Colour appearance (lightness, colourfulness, hue) depends on surround luminance and adaptation state, not isolated RGB triples."
+  scope: "CIE colour-appearance model; parameters depend on real viewing conditions."
+  cite: "[Li et al. (2017), Color Research & Application](https://doi.org/10.1002/col.22131)"
+- id: fairchild-2013
+  kind: empirical
+  claim: "Simultaneous contrast, chromatic adaptation and surround luminance shift perceived lightness and chroma across light and dark backgrounds."
+  scope: "Colour-appearance reference synthesis; does not yield a single static CSS rule."
+  cite: "Fairchild (2013), Color Appearance Models (3rd ed.), Wiley (ISBN 978-1-119-96703-3)"
+- id: kingdom-2011
+  kind: empirical
+  claim: "Identical luminance patches appear lighter on dark surrounds and darker on light surrounds due to local contrast mechanisms."
+  scope: "Psychophysical lightness and brightness review, not a fixed border-width formula."
+  cite: "[Kingdom (2011), Vision Research](https://doi.org/10.1016/j.visres.2010.09.012)"
+- id: hunt-1952
+  kind: empirical
+  claim: "Perceived colourfulness changes with adapting luminance, so identical sRGB chroma looks different on light versus dark adapting grounds."
+  scope: "Colour-adaptation experiments; requires visual inspection across real themes rather than a fixed saturation multiplier."
+  cite: "[Hunt (1952), JOSA](https://doi.org/10.1364/JOSA.42.000190)"
+- id: iso-15415-anu
+  kind: standard
+  claim: "Excessive axial nonuniformity (horizontal-to-vertical aspect distortion) degrades 2D barcode and QR code decoding reliability."
+  scope: "2D optical symbol verification, not decorative imagery or independent-axis plots."
+  cite: "[ISO/IEC 15415](https://www.iso.org/standard/84883.html), Bar code symbol print quality test specification — Two-dimensional symbols"
+- id: aapm-tg18
+  kind: standard
+  claim: "Diagnostic imaging displays limit geometric aspect distortion (within 2% for primary diagnostic displays) so anatomy is not mismeasured."
+  scope: "Medical imaging display tolerances; ordinary UI photos tolerate slightly looser tolerances, while scans and maps require strict aspect fidelity."
+  cite: "[Samei et al. (2005), AAPM TG18 Executive Summary, Medical Physics](https://doi.org/10.1118/1.1861159)"
+- id: css-images-3
+  kind: standard
+  claim: "Replaced media preserves its natural aspect ratio when sized with contain, cover or scale-down, whereas stretched width/height boxes with default fill distort aspect ratio."
+  scope: "CSS layout specification; cover preserves proportion by cropping, which must still not cut off essential detail."
+  cite: "[W3C CSS Images Module Level 3 — object-fit](https://www.w3.org/TR/css3-images/#the-object-fit)"
+- id: rensink-1997
+  kind: empirical
+  claim: "Viewers routinely fail to detect large scene changes occurring during a brief disruption or outside focused attention unless a local cue draws attention."
+  scope: "Flicker-paradigm change-detection experiments, not a prescription for motion or animation."
+  cite: "[Rensink, O'Regan & Clark (1997), Psychological Science](https://doi.org/10.1111/j.1467-9280.1997.tb00427.x)"
+- id: simons-rensink-2005
+  kind: empirical
+  claim: "Change blindness persists across cuts, refreshes and spatial shifts even for central task objects when no persistent visual cue marks what changed."
+  scope: "Review of change-blindness studies; steady cues still require empirical verification in real tasks."
+  cite: "[Simons & Rensink (2005), Trends in Cognitive Sciences](https://doi.org/10.1016/j.tics.2004.11.006)"
+- id: bouma-1970
+  kind: empirical
+  claim: "Recognition of a peripheral target fails when similar flankers fall within a critical spacing proportional to eccentricity from fixation."
+  scope: "Parafoveal letter recognition; critical spacing varies with target-flanker similarity and grouping, not a fixed pixel minimum."
+  cite: "[Bouma (1970), Nature](https://doi.org/10.1038/226177a0)"
+- id: whitney-levi-2011
+  kind: empirical
+  claim: "Visual crowding is a scale-invariant, eccentricity-dependent bottleneck on object recognition in peripheral vision that is relieved by spacing or target-flanker feature segregation."
+  scope: "Vision-science synthesis; does not specify a global screen density cap."
+  cite: "[Whitney & Levi (2011), Trends in Cognitive Sciences](https://doi.org/10.1016/j.tics.2011.02.005)"
+- id: rosenholtz-2016
+  kind: empirical
+  claim: "Peripheral vision pools summary statistics over local regions, so visually similar neighbouring clutter impairs peripheral scanning and target localization."
+  scope: "Peripheral vision theory; does not validate a single global clutter score across all task types."
+  cite: "[Rosenholtz (2016), Annual Review of Vision Science](https://doi.org/10.1146/annurev-vision-082114-035733)"
+- id: herzog-2015
+  kind: empirical
+  claim: "Visual grouping and feature segregation can relieve crowding (uncrowding) without increasing empty space, proving that naive local-flanker pixel rules are incomplete."
+  scope: "Vernier and shape crowding experiments; demonstrates why feature separation and clear spacing are both valid remedies."
+  cite: "[Herzog, Sayim, Chicherov & Manassi (2015), Journal of Vision](https://doi.org/10.1167/15.6.5)"
+- id: wolfe-2021-gs6
+  kind: empirical
+  claim: "Visual search is efficiently guided by a single unique basic feature (such as colour, size or spatial position), whereas targets defined only by a conjunction of shared features require slower guided or serial inspection."
+  scope: "Visual search model; not a prohibition on multi-attribute tables when users inspect rows sequentially."
+  cite: "[Wolfe (2021), Psychonomic Bulletin & Review](https://doi.org/10.3758/s13423-020-01859-9)"
+- id: wolfe-2005-prevalence
+  kind: empirical
+  claim: "Rare targets (low prevalence) suffer sharply higher miss rates during visual search, especially when targets lack an unmistakable single-feature cue."
+  scope: "Baggage-screening and laboratory visual search tasks; illustrates rare-target risk in monitoring and clinical queues."
+  cite: "[Wolfe, Horowitz & Kenner (2005), Nature](https://doi.org/10.1038/435439a)"
+- id: bauer-1996-linear-sep
+  kind: empirical
+  claim: "A target hue or lightness bracketed between two distractor values in colour space is not linearly separable and resists fast single-feature search."
+  scope: "Colour-space visual search experiments, not a fixed palette size limit."
+  cite: "[Bauer, Jolicoeur & Cowan (1996), Vision Research](https://doi.org/10.1016/0042-6989(95)00207-3)"
+- id: healey-enns-2012
+  kind: empirical
+  claim: "Preattentive visual features support rapid target detection only when distractors do not share the target’s distinguishing feature across irrelevant dimensions."
+  scope: "Visualization and perception review; exploratory multivariate charts may still use conjunctions when speeded detection is not the goal."
+  cite: "[Healey & Enns (2012), IEEE TVCG](https://doi.org/10.1109/TVCG.2012.127)"
+- id: palmer-schloss-2010
+  kind: empirical
+  claim: "Colour preferences and semantic associations arise from learned ecological and cultural valence rather than innate universal colour-emotion laws."
+  scope: "Preference and ecological-association experiments; rules out universal colour-emotion claims while explaining strong learned semantic priors."
+  cite: "[Palmer & Schloss (2010), PNAS](https://doi.org/10.1073/pnas.0906172107)"
+- id: bazley-2021
+  kind: empirical
+  claim: "Colour coding of financial gains and losses alters risk perception and varies by cultural convention (for example red for loss in North America and Europe versus red for gain in mainland China, Japan and South Korea)."
+  scope: "Financial decision experiments; demonstrates why semantic gain/loss colour mappings must respect locale or explicit labelled choice rather than Western defaults."
+  cite: "[Bazley, Cronqvist & Mormann (2021), Management Science](https://doi.org/10.1287/mnsc.2020.3747)"
+- id: jonauskaite-2020
+  kind: empirical
+  claim: "Colour associations vary measurably with linguistic and geographic context across 30 nations, refuting naive universal colour-meaning dogma."
+  scope: "Cross-cultural colour-term association survey, not a visual-contrast or hazard-compliance study."
+  cite: "[Jonauskaite et al. (2020), Psychological Science](https://doi.org/10.1177/0956797620948810)"
+- id: braun-silver-1995
+  kind: empirical
+  claim: "Mismatching warning colours with signal words reduces perceived hazard and behavioural compliance."
+  scope: "English-language warning label experiments; supports internal polarity consistency rather than mandating red in every domain."
+  cite: "[Braun & Silver (1995), Ergonomics](https://doi.org/10.1080/00140139508925263)"
+- id: w3c-low-vision-proximity
+  kind: standard
+  claim: "Users viewing a page under 200%–400% screen magnification miss errors, status messages and actions placed far from the control they just activated."
+  scope: "Low-vision accessibility user-needs note; does not dictate one pixel distance for all viewport sizes."
+  cite: "[W3C Accessibility Requirements for People with Low Vision](https://www.w3.org/TR/low-vision-needs/) (Proximity of Related Information)"
+- id: szpiro-2016
+  kind: empirical
+  claim: "Low-vision users relying on screen magnifiers frequently miss off-field visual updates and corner notifications because their magnified viewport covers only a small fraction of the screen."
+  scope: "Qualitative and observational study of low-vision computing users, not a single distance constant."
+  cite: "[Szpiro, Hashash, Zhao & Azenkot (2016), ASSETS '16](https://doi.org/10.1145/2982142.2982168)"
+- id: simons-chabris-1999
+  kind: empirical
+  claim: "People focused on a task routinely miss salient unexpected visual events occurring away from their focus of attention (inattentional blindness)."
+  scope: "Dynamic attention experiments; motivates placing action outcomes near the acted-on control rather than in a distant corner."
+  cite: "[Simons & Chabris (1999), Perception](https://doi.org/10.1068/p281059)"
+- id: flom-1963
+  kind: empirical
+  claim: "Adjacent contours placed immediately next to a target contour degrade visual resolution through contour interaction even without overlapping its interior."
+  scope: "Landolt-C acuity bar experiments; explains accidental visual tangents without prohibiting intentional padded seams."
+  cite: "[Flom, Weymouth & Kahneman (1963), JOSA](https://doi.org/10.1364/josa.53.001026)"
+- id: field-hayes-hess-1993
+  kind: empirical
+  claim: "Aligned or touching contour segments are grouped into continuous perceptual paths by local association fields."
+  scope: "Gabor-path contour integration tasks; explains false continuation across grazing unrelated edges."
+  cite: "[Field, Hayes & Hess (1993), Vision Research](https://doi.org/10.1016/0042-6989(93)90156-Q)"
+- id: biederman-1987
+  kind: empirical
+  claim: "Human object recognition treats accidental contour coincidences (collinear joins, T-junctions, vertex contacts) as non-accidental structural attachments."
+  scope: "Object-recognition theory; explains why grazing unrelated edges read as joined objects."
+  cite: "[Biederman (1987), Psychological Review](https://doi.org/10.1037/0033-295X.94.2.115)"
+- id: dobres-2017
+  kind: empirical
+  claim: "Contrast polarity, ambient illumination and letter size interact strongly on glance legibility; dark-background text requires larger size or careful luminance control in bright light."
+  scope: "Glance-reading lab conditions, not a single universal dark-mode luminance formula."
+  cite: "[Dobres, Chahine & Reimer (2017), Applied Ergonomics](https://doi.org/10.1016/j.apergo.2016.11.001)"
+- id: legge-1985-low-vision
+  kind: empirical
+  claim: "Readers with cloudy ocular media (such as cataracts) can read faster with light-on-dark polarity due to reduced light scatter, whereas normally sighted readers often benefit from dark-on-light."
+  scope: "Clinical low-vision reading tests; establishes why offering polarity choice matters rather than banning dark mode."
+  cite: "[Legge, Rubin, Pelli & Schleske (1985), Vision Research (II. Low vision)](https://doi.org/10.1016/0042-6989(85)90118-X)"
+- id: palmen-2023
+  kind: empirical
+  claim: "Adjusting font grade or weight across light and dark polarities produced small, mixed, reader-dependent effects rather than justifying a universal dark-mode weight-reduction multiplier."
+  scope: "Tested web reading tasks; warns against encoding uncalibrated dark-mode weight rules."
+  cite: "[Palmén, Gilbert & Crossland (2023), CHI '23](https://doi.org/10.1145/3544548.3581552)"
+- id: cohn-2013
+  kind: empirical
+  claim: "In 2D panel layouts, readers’ scan path (row-first versus column-first) flips when gutter geometry and staggered boundaries conflict with default reading order."
+  scope: "Western sequential comic-panel reading tasks; exact reading direction depends on script (LTR, RTL, vertical)."
+  cite: "[Cohn (2013), Frontiers in Psychology](https://doi.org/10.3389/fpsyg.2013.00186)"
+- id: campbell-robson-1968
+  kind: empirical
+  claim: "Human vision processes patterns through band-limited spatial-frequency channels, so contrast detection depends on spatial-frequency overlap rather than mean luminance alone."
+  scope: "Sinusoidal and square-wave grating thresholds, not a 2D page score."
+  cite: "[Campbell & Robson (1968), Journal of Physiology](https://doi.org/10.1113/jphysiol.1968.sp008574)"
+- id: legge-1985-normal
+  kind: empirical
+  claim: "Fluent letter identification relies on a narrow spatial-frequency band around roughly 2 cycles per letter width."
+  scope: "Filtered-text reading speed experiments, not an exact CSS pattern ban."
+  cite: "[Legge, Pelli, Rubin & Schleske (1985), Vision Research (I. Normal vision)](https://doi.org/10.1016/0042-6989(85)90117-8)"
+- id: solomon-pelli-1994
+  kind: empirical
+  claim: "Background noise masks letter identification most strongly at the letter’s stroke spatial-frequency band (~1–4 cycles per character), while much coarser or finer textures mask far less."
+  scope: "Band-pass noise masking experiments; explains why opaque backing, lower modulation or scale separation all relieve masking."
+  cite: "[Solomon & Pelli (1994), Nature](https://doi.org/10.1038/369395a0)"
+- id: stevens-1957
+  kind: empirical
+  claim: "Perceived magnitude follows a power law where apparent area grows sublinearly with true area (~0.7 exponent), so scaling radius linearly rather than area severely exaggerates perceived differences."
+  scope: "Psychophysical magnitude estimation; supports encoding area proportionally to value, never radius."
+  cite: "[Stevens (1957), Psychological Review](https://doi.org/10.1037/h0046162)"
+- id: cleveland-mcgill-1984
+  kind: empirical
+  claim: "Quantitative accuracy is highest for position on a common scale and declines for length without a common baseline, angle, area and volume."
+  scope: "Elementary graphical perception tasks, not a ban on area or bubble marks when encoded faithfully."
+  cite: "[Cleveland & McGill (1984), JASA](https://doi.org/10.1080/01621459.1984.10478080)"
+- id: siegrist-1996
+  kind: empirical
+  claim: "Adding perspective 3D extrusion to 2D pie and bar charts systematically distorts perceived proportions in favour of foreground slices."
+  scope: "Static 3D versus 2D quantitative charts; does not restrict genuinely 3D spatial or volumetric data."
+  cite: "[Siegrist (1996), Behaviour & Information Technology](https://doi.org/10.1080/014492996120300)"
+- id: benway-1998
+  kind: empirical
+  claim: "Users actively ignore prominent banner-like boxes placed in advert-like slots even when those banners contain needed task links or warnings."
+  scope: "Web search tasks; shows why urgent notices must not mimic promotional banners or ad slots."
+  cite: "[Benway (1998), Proc. HFES Annual Meeting](https://doi.org/10.1177/154193129804200504)"
+- id: burke-2005
+  kind: empirical
+  claim: "Banner-like advertisements increase visual-search workload while remaining largely ignored and forgotten."
+  scope: "Web visual search with static and animated banners; reinforces keeping urgent alerts distinct from promotional styling."
+  cite: "[Burke, Hornof, Nilsen & Gorman (2005), ACM TOCHI](https://doi.org/10.1145/1121112.1121116)"
+- id: owens-2011
+  kind: empirical
+  claim: "Banner blindness extends to text-only notices placed in customary promotional or right-rail ad slots."
+  scope: "Web eye-tracking study; shows slot as well as visual styling triggers dismissal."
+  cite: "[Owens, Chaparro & Palmer (2011), Journal of Usability Studies](https://uxpajournal.org/wp-content/uploads/pdf/JUS_Owens_May_2011.pdf)"

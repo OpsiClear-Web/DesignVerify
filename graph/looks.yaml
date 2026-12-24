@@ -72,5 +72,5 @@
   set_by: density:high
   evidence: [tidwell-dense]
   claim: space-dense-claim
-  watch: [state-target-size, space-compare-in-view, state-target-placement, color-accent-budget, time-first-glance, space-alignment-axes]
+  watch: [state-target-size, space-compare-in-view, state-target-placement, color-accent-budget, time-first-glance, space-alignment-axes, space-cue-isolation, color-unique-target-cue]
   beware: "A full screen isn’t always a useful one. Check that people find the right item, not only that there are many."

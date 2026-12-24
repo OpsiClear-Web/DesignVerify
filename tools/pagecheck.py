@@ -46,9 +46,9 @@ _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
 # A section on its own has none of these. examples/audit-frame.js looks for the same.
 _WHOLE = re.compile(r"<(?:!doctype|html|head|title|body)\b", re.I)
 # What findings.js can report on. It observes part of each rule, never the whole.
-RULES = frozenset({"color-contrast", "state-target-size", "type-user-scaling", "type-language", "state-orientation",
+RULES = frozenset({"color-contrast", "state-target-size", "type-user-scaling", "type-spacing-override", "type-language", "state-orientation",
                    "state-label-in-name", "state-focus-order", "state-focus-visible", "state-forms", "type-optical-centre",
-                   "state-accessible-names", "shape-text-alternatives", "state-semantic-structure", "state-link-purpose",
+                   "state-accessible-names", "shape-text-alternatives", "shape-signifiers", "state-semantic-structure", "state-link-purpose",
                    "state-bypass-blocks", "time-limits", "color-not-alone", "state-platform-conventions"})
 # Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.
 _SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js", "blueprint.js")
@@ -380,6 +380,7 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
     blueprint = await evaluate("extractBlueprint(globalThis)") if decompose else None
     light, dark = await screens(), None
     await evaluate("scrollTo({top: 0, behavior: 'instant'})")
+    spacing = await sample(spacing=True)
     await page.set_viewport_size({"width": 320, "height": 800})
     await settle()
     reflow = await sample(reflow=True)
@@ -407,7 +408,7 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks):
     if night:
         faces.append((night, await judge(night, claims=looks)))
     has = await evaluate(f"pageLooks({', '.join(json.dumps(judged) for _, judged in faces)})")
-    samples = dict(light=light, dark=dark, reflow=reflow, whole=bool(_WHOLE.search(body)))
+    samples = dict(light=light, dark=dark, reflow=reflow, spacing=spacing, whole=bool(_WHOLE.search(body)))
     report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
     places = sorted({place for found in (report, *(judged for _, judged in faces)) for row in found["findings"]
                      for place in row.get("places") or [row["where"]]})
@@ -484,6 +485,8 @@ def _hold_to_claims(report, faces, claimed):
                 row |= dict(scheme=scheme, observed=f"dark scheme: {row['observed']}")
             report["findings"].append(row)
             report["counts"][row["status"]] += 1
+            if row["status"] == "UNKNOWN":
+                report["counts"]["complete"] = False
         for row in judged["looks"]:
             if row["claimed"]:
                 tried.update(row["tried"])
@@ -498,8 +501,9 @@ async def _inspect(browser, source, bounds, *, touch=False, decompose=False, loo
         raise ValueError(_DISAGREE)
     _hold_to_claims(report, faces, looks)
     scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if samples['dark'] else 'light'}, up to "
-             f"{_SCREENS} screens) and at 320 × 800. Text on flat colours, control boxes ({'touch' if touch else 'pointer'}, {bounds['target_px']} "
-             "CSS px), button captions, ARIA names, autofill hints, faults in the markup, language, title, phone viewport, overflow and looks. "
+             f"{_SCREENS} screens), at increased text spacing and at 320 × 800. Text on flat colours, control boxes ({'touch' if touch else 'pointer'}, "
+             f"{bounds['target_px']} CSS px), button captions, ARIA names, autofill hints, clickable non-controls, fixed or sticky overlay occlusion, "
+             "faults in the markup, language, title, phone viewport, overflow and looks. "
              "Nothing was clicked or typed. Not compliance or release approval.")
     return dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
 

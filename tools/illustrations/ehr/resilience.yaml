@@ -300,3 +300,48 @@
       <div class="ui-box ui-stack"><span class="ui-label">After refilling</span><span class="ui-action">Print selection again</span><b>5 envelopes</b><span>E-31 and E-33 printed twice</span><span>E-34 printed once</span></div>
     </div>
   risk: "The preview hides two selected jobs and the error never names the failed one. Printing the selection again produces duplicate envelopes for E-31 and E-33."
+
+
+- id: state-change-visibility
+  title: "Pause silent row reordering and mark urgent queue inserts"
+  lead: "A triage nurse reaches to click the top row while a live urgent patient arrives."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-row"><span class="ui-label">Queue paused while focused</span><span class="ui-tag" style="background:#fef3c7;color:#92400e">1 new urgent</span></div>
+      <div class="ui-list">
+        <div class="ui-row" style="border:2px solid #2563eb;padding:4px"><b>Row 1 · K. Patel</b><span>Focused</span></div>
+        <div class="ui-row"><span>Row 2 · H. Sato</span><span class="ui-sub">Waiting</span></div>
+      </div>
+    </div>
+  why: "Holding slot 1 steady while announcing the new urgent arrival prevents clicking the wrong patient."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-list">
+        <div class="ui-row"><b>Row 1 · J. Mora (inserted)</b><span>Urgent</span></div>
+        <div class="ui-row"><span>Row 2 · K. Patel (shifted)</span><span class="ui-sub">Waiting</span></div>
+      </div>
+    </div>
+  risk: "Silent reordering drops a different patient under the nurse’s cursor with no steady marker explaining the shift."
+
+- id: state-feedback-proximity
+  title: "Show Save note failures beside the Save button"
+  lead: "A clinician working at 200% zoom presses Save note when a required field fails validation."
+  do: |-
+    <div class="sample ui">
+      <div style="border:2px dashed #2563eb;border-radius:6px;padding:8px" class="ui-stack">
+        <span class="ui-label">200% zoomed view</span>
+        <div class="ui-row"><b>Discharge note · D-1042</b><span class="ui-action">Save note</span></div>
+        <div class="ui-bad">Not saved · Add allergy status</div>
+      </div>
+    </div>
+  why: "The validation error appears right below Save note so magnified and wide-screen readers see it immediately."
+  avoid: |-
+    <div class="sample ui">
+      <div style="border:2px dashed #2563eb;border-radius:6px;padding:8px" class="ui-stack">
+        <span class="ui-label">200% zoomed view</span>
+        <div class="ui-row"><b>Discharge note · D-1042</b><span class="ui-action">Save note</span></div>
+        <span class="ui-sub">Nothing visible here</span>
+      </div>
+      <div class="ui-panel ui-row" style="margin-top:8px"><span class="ui-sub">Bottom-right corner toast:</span><b class="ui-bad">Save failed</b></div>
+    </div>
+  risk: "Putting the only failure notice in a distant corner toast leaves the clinician believing the note saved."
