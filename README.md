@@ -1,8 +1,8 @@
 # DesignVerify
 
-DesignVerify flags hidden, small, parasitic design flaws that pass the eye in both human-made and LLM-generated interfaces. It doesn't guarantee a good-looking design or choose the style—it finds measurable flaws using 189 formalised rules, each with its basis and a way to test it. Audit a design you already have, or give the rules to whoever designs the next one.
+Websites made by humans or AI can look good and still hide small flaws. These flaws are hard to see by eye. Examples include low contrast, small buttons, missing names, broken zoom layout and unclear states.
 
-Polished screens often look right at a glance while hiding faint contrast, tiny tap targets, missing accessible names, broken reflow or ambiguous state—the subtle, measurable defects that cause costly mistakes: the wrong patient's chart, a second charge, a lost booking.
+DesignVerify finds measurable flaws with 189 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
 
 - **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
 - **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
@@ -31,7 +31,7 @@ If the page uses files from a folder above it, such as `../site.css`, add `--roo
 
 ## Zero trust, applied to design
 
-1. **Nothing passes by eye or on trust.** Not because it looks clean, not because of who or which model generated it, which design system it uses or that it passed before.
+1. **Nothing passes by eye or on trust.** Appearance, author, AI model, design system and past results are not proof.
 2. **Untested is not a pass.** Every rule that applies starts as unverified.
 3. **Evidence, not opinion.** Say what was observed, where and how, so someone else can repeat it.
 4. **Evidence expires.** Change the page, the brief or the rules and it has to be checked again. Naming another feature in the brief only adds rules to check.

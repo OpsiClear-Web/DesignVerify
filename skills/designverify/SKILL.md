@@ -1,11 +1,11 @@
 ---
 name: designverify
-description: Flag hidden, measurable design flaws that pass the eye in LLM-generated and human-made interfaces using formalised rules, or set tested limits before another skill designs one. Does not choose a style or guarantee a good-looking design.
+description: Find hidden, measurable flaws in human or AI-made interfaces with formal rules, or set required limits before design starts. Does not choose a style or make a design look good.
 ---
 
 # DesignVerify
 
-Polished interfaces—human-made or LLM-generated—can hide small, parasitic flaws that escape the eye. DesignVerify doesn't guarantee a good-looking design; it finds measurable faults with formalised rules and evidence.
+Interfaces made by humans or AI can look good and still hide small flaws. DesignVerify does not make a design look good. It finds measurable faults with formal rules and evidence.
 
 You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `audit` start their own Chrome, without a window. In a checkout, `uv run designverify` is enough.
 

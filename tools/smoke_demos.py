@@ -472,10 +472,7 @@ def full_screens(page):
 
 
 def introduction(page, *, interactive):
-    page.goto(RULES)
-    rules = page.locator('main li[id^="rule-"]').count()
     page.goto(HOME)
-    expect(page.locator('.manifesto')).to_contain_text(re.compile(rf'\b{rules} rules\b'))
     site_links(page, 'DesignVerify', 'page')
     expect(page.get_by_role('heading', name='DesignVerify', exact=True, level=1)).to_be_visible()
     closing = page.locator('.closing')

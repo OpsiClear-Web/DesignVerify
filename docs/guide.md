@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md)
 
-Human-made and LLM-generated interfaces often look polished at first glance while hiding small, parasitic flaws that break real tasks. DesignVerify doesn't guarantee a good-looking design or choose your style—it finds measurable flaws with formalised rules, sources and tests.
+Interfaces made by humans or AI can look good and still hide small flaws. DesignVerify does not choose a style or make a design look good. It finds measurable flaws with formal rules, sources and tests.
 
 - **Audit:** [In full, by hand](#verify-with-evidence) · [In full, with an agent](../skills/designverify/SKILL.md) · [A quick check in your browser](#audit-a-page-in-your-browser) · [One page from the command line](measurements.md#inspect-one-page) · [A claimed look](#check-a-claimed-look)
 - **Explore:** [Visual guide](#use-the-visual-guide) · [Read one rule](#read-a-rule-critically)
