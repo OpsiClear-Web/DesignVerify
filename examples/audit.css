@@ -10,11 +10,12 @@ html { scroll-padding-block: var(--site-space-2); }
   gap: var(--site-space-16);
 }
 .split > * { min-width: 0; }
-.start { padding-block: var(--site-space-6) var(--site-space-14); }
+.start { padding-block: var(--site-space-8) var(--site-space-20); }
 /* Level with the choice beside it, and still there when that panel changes height. */
 .start > div { padding-block-start: clamp(var(--site-space-3), 2.5vw, var(--site-space-7)); }
 .start > div > * + * { margin-top: var(--site-space-5); }
 main > section:not(.start) { border-top: var(--site-line) solid var(--site-hairline); padding-block: var(--site-space-12) var(--site-space-14); }
+#full-audit { padding-top: var(--site-space-20); }
 
 /* A note stands in for the form until the last script has run. It is as tall, so nothing moves when they change places. */
 .tool { display: grid; }
@@ -70,6 +71,7 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 #results h2 ~ p:not(:empty) { margin-top: var(--site-space-3); }
 #results h2 ~ a { margin-top: var(--site-space-5); }
 #findings h3 { margin-top: var(--site-space-8); }
+#findings > h3:first-child { margin-top: var(--site-space-6); }
 #findings h3 + ul { margin-top: var(--site-space-2); }
 #findings ul + h4 { margin-top: var(--site-space-3); }
 #findings h4 a { padding-block: var(--site-space-2); }
@@ -167,7 +169,7 @@ main p > a {
   padding: var(--site-space-3) var(--site-space-4);
   margin: calc(-1 * var(--site-space-3)) calc(-1 * var(--site-space-4));
 }
-.command { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-3); margin-bottom: var(--site-space-7); }
+.command { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-3); margin-bottom: var(--site-space-10); }
 /* A script adds the button. Keep its place until then. */
 .command .site-action[hidden] { display: inline-flex !important; visibility: hidden; }
 .command h3 { order: -2; display: flex; align-items: center; min-height: var(--site-target); margin-inline-end: auto; }
@@ -180,6 +182,7 @@ main p > a {
   background: var(--site-tint);
   white-space: pre-wrap;
 }
+.command .keep { white-space: nowrap; }
 
 /* Without room for both pictures, the close-up is enough: Up and Down take it from one place to the next. The whole
    page keeps its size, because the outlines are measured on it. */
@@ -191,6 +194,7 @@ main p > a {
   .start { padding-block: var(--site-space-4) var(--site-space-10); }
   .start > div > * + * { margin-top: var(--site-space-3); }
   main > section:not(.start) { padding-block: var(--site-space-8) var(--site-space-10); }
+  #full-audit { padding-top: var(--site-space-8); }
   #findings li { grid-template-columns: 5.5rem minmax(0, 1fr); }
   /* The picture is docked below the list, so that a finding and its place are in view together. */
   #results { display: block; }

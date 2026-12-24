@@ -1833,15 +1833,22 @@ def _cases_directory(screens, journeys, template):
                       "Nothing on the lines says. Connect the fields yourself in the corrected version.",
                       '<a class="site-action" href="../examples/trial-x.html#practice">Practise: Connect the right amount</a>')
     drawings = "\n".join(sections)
+    jumps = [f'<li><a href="#case-{domain}">{escape(product)}</a></li>' for domain, product in EXAMPLE_DOMAINS.items()]
+    jumps.append('<li><a href="#case-mapping">Field mapping</a></li>')
     return _directory_page("Cases", f"""{_shared_symbols(template, drawings)}
 <header class="intro">
 <h1>Cases</h1>
-<p class="site-lead">Follow one of five failures, then practise the recovery.</p>
+<div><p class="site-lead">Follow one of five failures, then practise the recovery.</p>
+<nav class="claims" aria-label="Cases">
+<ul>
+{chr(10).join(jumps)}
+</ul></nav></div>
 </header>
 {drawings}
 <section class="case" id="case-mapping" tabindex="-1" aria-labelledby="title-case-mapping">
 {band}
-</section>""", styles=("site.css", "samples.css", "directories.css"))
+</section>
+<footer><a href="../audit.html">Audit a design</a></footer>""", styles=("site.css", "samples.css", "directories.css"))
 
 
 def view_examples(template, motion_css, first_screen, domains, goals, rows, screens, journeys, lessons, references):

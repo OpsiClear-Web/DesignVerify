@@ -968,6 +968,11 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(mapping.count('<svg class="field-map"'), 1)
         self.assertIn('href="../examples/counterexample.html"', mapping)
         self.assertIn('href="../examples/trial-x.html#practice"', mapping)
+        jump_nav = cases.split('<nav class="claims" aria-label="Cases">', 1)[1].split("</nav>", 1)[0]
+        for domain, product in self.domains.items():
+            self.assertIn(f'<li><a href="#case-{domain}">{build.escape(product)}</a></li>', jump_nav)
+        self.assertIn('<li><a href="#case-mapping">Field mapping</a></li>', jump_nav)
+        self.assertIn('<footer><a href="../audit.html">Audit a design</a></footer>', cases)
 
     def test_an_unknown_symbol_in_a_drawing_cannot_ship_blank(self):
         journey = self.journey(subject="rail")

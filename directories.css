@@ -4,14 +4,14 @@ main {
 }
 main [id] { scroll-margin-top: var(--site-space-6); }
 /* The bar marks what a link points to. The tint alone is too faint to see. */
-main :where(.topic:target > header h2, .goal ul:target, .look > div:target, li:target, figure:target) {
+main :where(.topic:target > header h2, .case:target .band > header h2, .goal ul:target, .look > div:target, li:target, figure:target) {
   background: var(--site-tint);
   box-shadow: 0 0 0 var(--site-space-2) var(--site-tint),
     calc(-1 * (var(--site-space-2) + var(--site-line-strong))) 0 var(--site-ink);
 }
 /* The bar also shows where the keyboard landed. A ring around it would only double it. */
 @media (forced-colors: none) {
-  main :is(.topic, .goal ul, .look > div, li, figure):target:focus-visible { outline: none; }
+  main :is(.topic, .case, .goal ul, .look > div, li, figure):target:focus-visible { outline: none; }
 }
 
 /* The page title shares its columns with the first section. */
@@ -27,6 +27,7 @@ main :where(.topic:target > header h2, .goal ul:target, .look > div:target, li:t
 
 /* One click from the top of Rules to the audit of a claimed look. */
 .claims { margin-top: var(--site-space-7); }
+.intro:has(+ .case) .claims { margin-top: var(--site-space-3); }
 .claims ul { display: flex; flex-wrap: wrap; margin-inline: calc(-1 * var(--site-space-3)); }
 .claims a { justify-content: center; padding-inline: var(--site-space-3); }
 .claims + .site-note { margin-top: var(--site-space-7); }
@@ -102,10 +103,10 @@ main footer {
 }
 
 /* Cases: the failure and the screen it happens on, then the rest of the product. */
-.case + .case { margin-top: var(--section-space); }
-.case:last-child { margin-bottom: var(--section-space); }
-.band { row-gap: var(--site-space-4); }
-.band > header { align-self: end; }
+.case { padding-top: var(--site-space-12); border-top: var(--site-line) solid var(--site-hairline); }
+.case + .case { margin-top: var(--site-space-16); }
+.band { grid-template-rows: auto 1fr; row-gap: var(--site-space-4); }
+.band > header { padding-top: clamp(var(--site-space-3), 2.5vw, var(--site-space-7)); }
 .band h2 { margin-top: var(--site-space-3); }
 .band .site-action { margin-top: var(--site-space-5); }
 .band figure { grid-area: 1 / 2 / 3 / 3; container-type: inline-size; }
@@ -120,6 +121,7 @@ main footer {
 /* A press on the drawing opens the exercise, as the button beside it does. */
 @media (scripting: enabled) {
   .case :is(.sample, .field-map) { cursor: pointer; }
+  .case :is(.sample, .field-map):hover { box-shadow: 0 0 0 var(--site-line-hover) var(--site-ink); }
   .band:has(:is(.sample, .field-map):hover) .site-action { background: var(--site-press); }
 }
 /* One outline marks the failure: the wrong chart, or the block that reports it. It's thinner than a focus ring. */
@@ -161,6 +163,10 @@ main footer {
   main { --section-space: var(--site-space-16); --column-gap: var(--site-space-5); }
   .intro, .band { grid-template-columns: minmax(0, 1fr); }
   .intro { row-gap: var(--site-space-2); padding-block: var(--site-space-7); }
+  .case { padding-top: var(--site-space-8); }
+  .case + .case { margin-top: var(--site-space-12); }
+  .band { grid-template-rows: auto; }
+  .band > header { padding-top: 0; }
   .band figure { grid-area: auto; }
 }
 @media (max-width: 36rem) {

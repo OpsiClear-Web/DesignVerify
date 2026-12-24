@@ -1,6 +1,6 @@
 main { width: auto; }
 .landing { border-bottom: var(--site-line) solid var(--site-hairline); }
-.manifesto, .intro, .method, .issues {
+.manifesto, .landing-cue, .intro, .method, .issues {
   width: min(var(--site-width), 100% - 2 * var(--site-gutter));
   margin-inline: auto;
 }
@@ -65,19 +65,24 @@ main { width: auto; }
   /* Even halves, so that a late font moves nothing. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
   gap: var(--site-space-16);
-  padding-block: clamp(2rem, 17svh - 4.5rem, 6rem);
+  padding-block: clamp(var(--site-space-6), 13svh - var(--site-space-10), var(--site-space-20)) var(--site-space-4);
 }
 .manifesto h1 { margin: var(--site-space-2) 0 0 -.05em; font-size: var(--size-hero); }
 /* Without this, Roboto's f runs into the y. */
 .manifesto h1 span { margin-right: .045em; }
 .landing-links { display: flex; flex-wrap: wrap; gap: var(--site-space-1) var(--site-space-8); margin-top: var(--site-space-4); }
 .landing-links a { gap: var(--site-space-2); }
-.landing-links svg, .chart svg {
+.landing-links svg, .landing-cue svg, .chart svg {
   flex: none;
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+.landing-cue { padding-bottom: var(--site-space-4); }
+.landing-cue a { gap: var(--site-space-2); color: var(--site-muted); }
+.landing-cue a:not(:hover, :active) { text-decoration: none; }
+.landing-cue a:hover { color: var(--site-ink); }
+.landing-cue a:active { color: var(--site-muted); }
 
 .intro, .method {
   display: grid;
@@ -183,9 +188,10 @@ main { width: auto; }
 
 /* In rem, so that larger text stacks the columns too. */
 @media (width < 60rem) {
-  .manifesto, .intro, .method, .issues { max-width: 36rem; }
+  .manifesto, .landing-cue, .intro, .method, .issues { max-width: 36rem; }
   .manifesto, .intro, .method { grid-template-columns: minmax(0, 1fr); gap: var(--site-space-5); }
   .manifesto { padding-block: clamp(var(--site-space-6), 5svh, var(--site-space-12)); }
+  .landing-cue { display: none; }
   .intro { padding-block: var(--site-space-7) var(--site-space-10); }
   .intro, .method { gap: var(--site-space-10); }
   .issues div { flex-direction: column; align-items: flex-start; }
@@ -223,9 +229,9 @@ main { width: auto; }
   #sample, .ratios code::before { forced-color-adjust: none; }
 }
 @media print {
-  .manifesto, .intro, .method, .issues { break-inside: avoid; padding-block: var(--site-space-4); }
+  .manifesto, .landing-cue, .intro, .method, .issues { break-inside: avoid; padding-block: var(--site-space-4); }
   .manifesto { grid-template-columns: 1fr; gap: var(--site-space-3); width: 100%; }
   .manifesto h1 { font-size: 3rem; }
-  .interactive { display: none; }
+  .interactive, .landing-cue { display: none; }
   #sample { print-color-adjust: exact; }
 }
