@@ -88,8 +88,8 @@ This is interface practice, not clinical advice.
 
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
-- [First principles and rule audit](docs/axioms.md): axiom families, self-critique, admission gates and catalogue audit
-- [Bias-free constitution and heuristic classification](docs/constitution.md): four-tier separation of formal laws, empirical parameters, practical heuristics and excluded myths
+- [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
+- [Live constitution summary](views/constitution.md): generated tier, axiom, proof-depth, automation and retired-rule tables
 - [Release verification](docs/release.md): optional approval and evidence for a specific build
 - [Change DesignVerify](docs/authoring.md): sources, builds and tests
 

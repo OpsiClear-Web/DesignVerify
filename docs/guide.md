@@ -1,6 +1,6 @@
 # Review a design with DesignVerify
 
-[Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md) · [First principles](axioms.md) · [Constitution](constitution.md)
+[Home](../README.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Authoring](authoring.md) · [Constitution](constitution.md)
 
 Interfaces made by humans or AI can look good and still hide small flaws. DesignVerify does not choose a style or make a design look good. It finds measurable flaws with formal rules, sources and tests.
 

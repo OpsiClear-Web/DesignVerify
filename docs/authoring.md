@@ -1,6 +1,6 @@
 # Author and check DesignVerify
 
-[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [First principles](axioms.md) · [Constitution](constitution.md)
+[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Constitution](constitution.md)
 
 [Source map](#source-map) · [Build and check](#build-and-check) · [Site design system](#site-design-system) · [Rules](#change-a-rule) · [Examples](#illustrate-a-decision) · [UI review](#audit-the-interface-against-its-rules)
 
@@ -21,8 +21,7 @@ Edit the source, not [generated views](../views/). The published pages also open
 | What the command line and the Audit page measure | [Sampler](../tools/pagecheck.js) and [engine](../tools/findings.js), shared by both. List each rule the engine reports in `RULES` in [pagecheck.py](../tools/pagecheck.py): `designverify rules` reads it to mark what `check` measures. [Looks](../tools/lookcheck.js) have their own engine. Its Python half, [lookcheck.py](../tools/lookcheck.py), lists the rules it tests and repeats its arithmetic. The [Audit page's wording](../examples/audit-findings.js) needs an entry for each rule and reason. |
 | Evidence ledger | [Ledger](../tools/ledger.py): what counts as evidence, what expires it and the verdict. Its gate follows `missing_blocks`, `must_pass` and `mandatory_pass` in [DesignVerify.lean](../DesignVerify.lean); keep them in step. |
 | Instructions for agents | [The skill](../skills/designverify/SKILL.md) for auditing or constraining another design, and [AGENTS.md](../AGENTS.md) for this repository. Link to rules; don't copy them. |
-| First principles and rule audit | [First principles](axioms.md): the axiom families, self-critique, admission gates and catalogue audit. |
-| Constitution and heuristic classes | [Constitution](constitution.md): parameter-free laws, empirical bounds, practical heuristics and excluded myths. |
+| Constitution and first principles | [Constitution](constitution.md) and generated [summary](../views/constitution.md): axiom families, admission gates, epistemic tiers, practical heuristics and excluded myths. |
 | Source tools | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
 | Proofs and their links to observations | [Model bindings](../tools/model_checks.py), [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml) and [formal checks](../tools/formal.py) |
 
@@ -37,7 +36,9 @@ uv run tools/build.py
 The default build validates the graph and regenerates:
 
 - **HTML:** [Rules](../views/rules.html), the [example reader](../views/examples.html) and [Cases](../views/cases.html).
-- **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md) and the [profile report](../views/profile-report.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
+- **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md), the [profile report](../views/profile-report.md) and the [constitution summary](../views/constitution.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
+
+For fast validation without regenerating `views/`, run `uv run tools/build.py --check` or `uv run tools/build.py --check RULE_ID` to inspect one rule's metadata and illustrations.
 
 The default build doesn't require the Lean compiler. Read the [profile report](../views/profile-report.md) even on success. It explains each status.
 
@@ -126,9 +127,9 @@ A lower heading never looks larger than a higher one before it. Illustrations, s
 
 ## Change a rule
 
-Start with a concrete failure and check it against the [admission gates](axioms.md#rule-admission-gates). If an existing rule already covers it, improve the example, measurement or exceptions. Merge duplicates only when the failure and conditions match. Keep separate rules if one can pass while the other fails. Correct or remove unsupported claims; `status: proposed` records a gap, not a pass.
+Start with a concrete failure and check it against the [admission gates](constitution.md#rule-admission-gates). If an existing rule already covers it, improve the example, measurement or exceptions. Merge duplicates only when the failure and conditions match. Keep separate rules if one can pass while the other fails. When retiring an unsupported rule, set `status: retired`, explain the reason in `why`, and list any `replaced_by` adopted rule IDs instead of deleting the ID. `status: proposed` records a gap, not a pass.
 
-1. **State the requirement once** in [rules.yaml](../graph/rules.yaml). Use a stable `id`, a plain `title` of up to 60 characters that names the rule without adding to it, observable `rule`, `level` (`must` or `should`), `elements` (first determines placement), `principles`, `tier` (`tier0`, `tier0-normative`, `tier1`, or `H1`–`H6` per [Constitution](constitution.md)) and `check`. Link applicable `params` and evidence. For every adopted rule specify a `metric` with the task, observations and units or denominator. Prefer wrong selections per attempt to a score for matching a convention.
+1. **State the requirement once** in [rules.yaml](../graph/rules.yaml). Use a stable `id`, a plain `title` of up to 60 characters that names the rule without adding to it, observable `rule`, `level` (`must` or `should`), `elements` (first determines placement), `principles`, `tier` (`tier0`, `tier0-normative`, `tier1`, or `H1`–`H6` per [Constitution](constitution.md#epistemic-tiers)), `axiom` (`A1`–`A7`, or `REVIEW` per [Constitution](constitution.md#the-seven-axiom-families)) and `check`. Link applicable `params` and evidence. For every adopted rule specify a `metric` with the task, observations and units or denominator. Prefer wrong selections per attempt to a score for matching a convention.
 2. **Record the basis.** In [evidence.yaml](../graph/evidence.yaml), give each source one record with claim, citation and limits. `scope` is required for empirical and heuristic sources. Put open citation questions in `verify`. A flagged source doesn't count toward the basis; no flag doesn't mean independent verification. Sources for a diagnostic or check aren't automatically sources for the rule.
 3. **Separate policy from findings.** Mark local extensions and numbers `chosen: true` and state where they apply. Give inputs and formulas for derived values. Reference [shared limits](../tools/policy.py) as `{key}` in rules and `measure.formula`. For each diagnostic state `assumes` and `limits`. Use `threshold: null` when there's no standalone target; otherwise justify it in `threshold_basis`.
 4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, `symptom`, actionable `remedy` and `rules`. The `symptom` is what someone would say or see when the goal fails: one unique, plain sentence of up to 70 characters. It heads the goal on Rules and helps **Search all rules** and `explain` match everyday words. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform. For a feature that no other decision uses, also add its question to the [command line](../tools/cli.py), so `rules --for` can ask about it.
@@ -139,7 +140,7 @@ Start with a concrete failure and check it against the [admission gates](axioms.
 
 Register each modelled rule ID in [model checks](../tools/model_checks.py) with its route and principal theorem names. [Typed observations](measurements.md#row-formats) include the [route's theorem](../tools/verification/traces.py) automatically: use `("range",)` for a range check alone. Name only additional conclusions, never supporting lemmas.
 
-The build derives `proofs` for the catalogue. It rejects `proofs` in rule YAML, an unregistered pairing or a missing or unrelated conclusion. Review the statement against the claim: a valid binding can't tell you whether the prose overstates the theorem.
+The build derives `proofs` for the catalogue. It rejects `proofs` in rule YAML, an unregistered pairing or a missing or unrelated conclusion. Keeping bindings in [model_checks.py](../tools/model_checks.py) rather than inside `rules.yaml` preserves an audited trust boundary between prose claims and formal Lean conclusions. Review the statement against the claim: a valid binding can't tell you whether the prose overstates the theorem.
 
 For consequential guarantees, include checked counterexamples alongside the passing case. Test the boundary, a nearby failure and a broken premise. For example, keep the reported displacements correct but omit a required box. Check the generated case as well as the general predicate; a missing observation mustn't disappear from both sides of the comparison.
 

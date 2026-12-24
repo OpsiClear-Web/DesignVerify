@@ -5,8 +5,11 @@
 //   captions  measure how button labels are centred
 //   advance   only scroll to the next screen, and return whether there was one
 //   reflow    only return what a narrow viewport cuts off
+//   spacing   only return text clipped under WCAG 1.4.12 text-spacing overrides
+//   zoom      only return text clipped or overflowing at 200% font size
+//   pixels    also return candidate text boxes whose paint couldn't be resolved statically
 //   names     only say what the author would look for in the source to find each of these places
-function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, names} = {}) {
+function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, names} = {}) {
     const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
     const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
@@ -33,7 +36,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
 
     // Set while something that scrolls by itself is gone through, after the page.
     let panels = samplePage.panels.get(win);
-    const runs = [], targets = [], missing = [], unread = [], unseen = [], concealed = [];
+    const runs = [], targets = [], missing = [], unread = [], unseen = [], concealed = [], overlaps = [], pixelCandidates = [], controlBoxes = [];
     const range = page('createRange')(), boxes = [], samples = [], generated = new WeakSet();
     const labelParts = new WeakMap(), buttons = new WeakMap();
     const controls = 'a[href],button,input,select,textarea,summary,[role=button],[role=link],[role=checkbox],' +
@@ -455,11 +458,11 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             else if (matches(el, 'a[href]')) [code, content] = ['link-name', true];
             if (code && met(el) && !labelled(el) && !(content && speaks(el))) note(code, el, unsure && {unsure});
         }
-        const native = 'input[type=checkbox i],input[type=radio i],input[type=range i],meter,option,select,h1,h2,h3,h4,h5,h6';
+        const nativeRoles = 'input[type=checkbox i],input[type=radio i],input[type=range i],meter,option,select,h1,h2,h3,h4,h5,h6';
         for (const el of all('[role]')) {
             if (!role(el)) {
                 if (roles(el).length && roles(el).every(name => /^[a-z-]+$/.test(name)) && met(el)) note('aria-roles', el);
-            } else if (needs[role(el)] && attribute(el, needs[role(el)]) === null && !matches(el, native) && met(el)) note('aria-required-attr', el);
+            } else if (needs[role(el)] && attribute(el, needs[role(el)]) === null && !matches(el, nativeRoles) && met(el)) note('aria-required-attr', el);
         }
         for (const el of all('*'))
             if (attributeNames(el).some(name => name.startsWith('aria-') && !states.has(name.slice(5))) && met(el)) note('aria-valid-attr', el);
@@ -580,37 +583,141 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const ptr = getComputedStyle(el).cursor === 'pointer' && (!parentOf(el) || getComputedStyle(parentOf(el)).cursor !== 'pointer');
             if (hasClick || ptr && speaks(el)) note('clickable-non-control', el);
         }
+        // Helpers for colour-polarity, forced-colors and value-hierarchy probes.
+        const srgbLum = rgb => {
+            const [r, g, b] = rgb.slice(0, 3).map(ch => {
+                const c = ch / 255;
+                return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+            });
+            return .2126 * r + .7152 * g + .0722 * b;
+        };
+        const lumRatio = (a, b) => {
+            const la = srgbLum(a), lb = srgbLum(b);
+            return (Math.max(la, lb) + .05) / (Math.min(la, lb) + .05);
+        };
+        const opaqueBg = el => {
+            for (let up = parentOf(el); up; up = parentOf(up)) {
+                const rgba = colour(getComputedStyle(up).backgroundColor);
+                if (rgba && rgba[3] === 1) return rgba;
+            }
+            return [255, 255, 255, 1];
+        };
+        const forcedSelectors = [];
+        const walkForced = (list, active = false) => {
+            for (const rule of list) {
+                if (rule.disabled) continue;
+                const isForced = active || !!(rule.media && /forced-colors\s*:\s*active/i.test(rule.media.mediaText));
+                if (isForced && rule.selectorText) forcedSelectors.push(rule.selectorText);
+                try {
+                    if (rule.cssRules) walkForced(rule.cssRules, isForced);
+                    else if (rule.styleSheet?.cssRules) walkForced(rule.styleSheet.cssRules, isForced);
+                } catch {
+                    // Stylesheet unavailable.
+                }
+            }
+        };
+        walkForced([...page('styleSheets')(), ...page('adoptedStyleSheets')()]);
+        const forcedList = forcedSelectors.length ? `:is(${forcedSelectors.join()})` : '';
+        const matchesForced = el => {
+            if (!forcedList) return false;
+            try { return matches(el, forcedList); } catch { return false; }
+        };
+        // color-forced-colors: solid filled controls without border, outline or forced-colors fallback.
+        for (const el of all('button,[role=button],input:not([type=hidden i]):not([type=checkbox i]):not([type=radio i]),select,textarea')) {
+            if (!met(el) || matches(el, ':disabled') || closest(el, '[inert]')) continue;
+            const s = getComputedStyle(el);
+            if (native(el, s) || clear(s.backgroundColor)) continue;
+            const bg = colour(s.backgroundColor), parentBg = opaqueBg(el);
+            if (!bg || bg[3] < 1 || hex(s.backgroundColor) === hex(`rgb(${parentBg[0]},${parentBg[1]},${parentBg[2]})`)) continue;
+            const hasBorder = sides.some(side => edge(s, side) > 0);
+            const hasOutline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
+            if (!hasBorder && !hasOutline && !matchesForced(el)) note('forced-colors-boundary', el);
+        }
+        // shape-media-proportion: stretched img (object-fit: fill) or svg (preserveAspectRatio="none").
+        for (const el of all('img,svg')) {
+            if (!met(el)) continue;
+            const r = boxOf(el);
+            if (r.width < 16 || r.height < 16) continue;
+            let iw = 0, ih = 0;
+            if (tagOf(el) === 'img') {
+                if (getComputedStyle(el).objectFit !== 'fill') continue;
+                if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+                    [iw, ih] = [el.naturalWidth, el.naturalHeight];
+                } else {
+                    iw = parseFloat(attribute(el, 'width'));
+                    ih = parseFloat(attribute(el, 'height'));
+                }
+            } else {
+                if (!(attribute(el, 'preserveAspectRatio') || '').trim().startsWith('none')) continue;
+                const vb = (attribute(el, 'viewBox') || '').trim().split(/[\s,]+/).map(Number);
+                if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) [iw, ih] = [vb[2], vb[3]];
+            }
+            if (iw > 0 && ih > 0) {
+                const rendered = r.width / r.height, intrinsic = iw / ih;
+                const distortion = Math.max(rendered / intrinsic, intrinsic / rendered);
+                if (distortion > 1.05) note('media-aspect-distorted', el, {distortion: Number(distortion.toFixed(2))});
+            }
+        }
+        // color-value-hierarchy: adjacent differently hued solid controls with nearly equal greyscale luminance.
+        const filledByParent = new Map();
+        for (const el of all('button,[role=button],a[href]')) {
+            if (!met(el) || matches(el, ':disabled') || closest(el, '[inert]')) continue;
+            const s = getComputedStyle(el);
+            if (native(el, s)) continue;
+            const bgHex = hex(s.backgroundColor), bg = colour(s.backgroundColor);
+            if (!bgHex || bgHex.length !== 7 || !bg || bg[3] < 1) continue;
+            const parentBg = opaqueBg(el);
+            if (bgHex === hex(`rgb(${parentBg[0]},${parentBg[1]},${parentBg[2]})`)) continue;
+            const r = plain(boxOf(el));
+            if (r.width < 12 || r.height < 12) continue;
+            const chroma = Math.max(bg[0], bg[1], bg[2]) - Math.min(bg[0], bg[1], bg[2]);
+            const hasBorder = sides.some(side => edge(s, side) > 0);
+            const p = parentOf(el);
+            if (!filledByParent.has(p)) filledByParent.set(p, []);
+            filledByParent.get(p).push({el, r, bg, bgHex, chroma, weight: s.fontWeight, hasBorder});
+        }
+        for (const group of filledByParent.values()) {
+            for (let i = 0; i + 1 < group.length; i++) {
+                const a = group[i], b = group[i + 1];
+                if (a.bgHex === b.bgHex || (a.chroma < 40 && b.chroma < 40)) continue;
+                if (Math.abs(a.r.height - b.r.height) > 4 || a.weight !== b.weight || a.hasBorder !== b.hasBorder) continue;
+                const dx = Math.max(0, a.r.left - b.r.right, b.r.left - a.r.right);
+                const dy = Math.max(0, a.r.top - b.r.bottom, b.r.top - a.r.bottom);
+                if (Math.max(dx, dy) > 32) continue;
+                if (lumRatio(a.bg, b.bg) < 1.15) note('value-hierarchy-flat', b.el);
+            }
+        }
         return found;
+    }
+    function clippedTextIds() {
+        const flowX = el => getComputedStyle(el).overflowX, flowY = el => getComputedStyle(el).overflowY;
+        const clippedIds = new Set();
+        const walker = treeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let node = walker.currentNode; node; node = walker.nextNode()) {
+            if (!/\S/.test(node.data)) continue;
+            const el = parentOf(node);
+            if (!el || closest(el, 'head,script,style,template') || !visible(el)) continue;
+            range.selectNodeContents(node);
+            const lines = Array.from(range.getClientRects(), plain);
+            if (!lines.length) continue;
+            for (let box = el; box; box = holder(box)) {
+                const fx = flowX(box), fy = flowY(box);
+                const cx = /hidden|clip/.test(fx) && !/auto|scroll/.test(fx);
+                const cy = /hidden|clip/.test(fy) && !/auto|scroll/.test(fy);
+                if (!cx && !cy) continue;
+                const r = boxOf(box);
+                if (r.width <= 1 || r.height <= 1) break;
+                if (lines.some(l => cx && (l.right > r.right + 1 || l.left < r.left - 1) ||
+                                    cy && (l.bottom > r.bottom + 1 || l.top < r.top - 1))) {
+                    clippedIds.add(textId(el, node));
+                    break;
+                }
+            }
+        }
+        return clippedIds;
     }
     // Check whether WCAG 1.4.12 text-spacing overrides clip any text that was not already clipped.
     function spacingClipped() {
-        const flowX = el => getComputedStyle(el).overflowX, flowY = el => getComputedStyle(el).overflowY;
-        function clippedTextIds() {
-            const clippedIds = new Set();
-            const walker = treeWalker(root, NodeFilter.SHOW_TEXT);
-            for (let node = walker.currentNode; node; node = walker.nextNode()) {
-                if (!/\S/.test(node.data)) continue;
-                const el = parentOf(node);
-                if (!el || closest(el, 'head,script,style,template') || !visible(el)) continue;
-                range.selectNodeContents(node);
-                const lines = Array.from(range.getClientRects(), plain);
-                if (!lines.length) continue;
-                for (let box = el; box; box = holder(box)) {
-                    const fx = flowX(box), fy = flowY(box);
-                    const cx = /hidden|clip/.test(fx) && !/auto|scroll/.test(fx);
-                    const cy = /hidden|clip/.test(fy) && !/auto|scroll/.test(fy);
-                    if (!cx && !cy) continue;
-                    const r = boxOf(box);
-                    if (r.width <= 1 || r.height <= 1) break;
-                    if (lines.some(l => cx && (l.right > r.right + 1 || l.left < r.left - 1) ||
-                                        cy && (l.bottom > r.bottom + 1 || l.top < r.top - 1))) {
-                        clippedIds.add(textId(el, node));
-                        break;
-                    }
-                }
-            }
-            return clippedIds;
-        }
         const before = clippedTextIds();
         const sheet = page('createElement')('style');
         setAttribute(sheet, 'data-dv-spacing', '1');
@@ -623,6 +730,36 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             own(Element, 'remove')(sheet);
         }
         return {cut: [...after].filter(id => !before.has(id))};
+    }
+    // Check whether doubling font sizes to 200% clips text or introduces horizontal overflow.
+    function zoomClipped() {
+        const before = clippedTextIds();
+        const beforeOverflow = scroller.scrollWidth - scroller.clientWidth;
+        const saved = [];
+        const walker = treeWalker(root, NodeFilter.SHOW_ELEMENT);
+        for (let el = walker.currentNode; el && saved.length < 4096; el = walker.nextNode()) {
+            if (!(el instanceof HTMLElement) || closest(el, 'head,script,style,template,svg,math') || !visible(el)) continue;
+            const hasDirectText = Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && /\S/.test(n.data));
+            if (!hasDirectText && !matches(el, fields)) continue;
+            const size = parseFloat(getComputedStyle(el).fontSize);
+            if (!(size > 0)) continue;
+            saved.push({el, orig: attribute(el, 'style'), size});
+        }
+        let after, afterOverflow;
+        try {
+            for (const {el, size} of saved) styleOf(el).setProperty('font-size', `${size * 2}px`, 'important');
+            after = clippedTextIds();
+            afterOverflow = scroller.scrollWidth - scroller.clientWidth;
+        } finally {
+            for (const {el, orig} of saved) {
+                if (orig === null) removeAttribute(el, 'style');
+                else setAttribute(el, 'style', orig);
+            }
+        }
+        return {
+            cut: [...after].filter(id => !before.has(id)),
+            overflow: afterOverflow > beforeOverflow + 1 ? Math.round(afterOverflow) : 0
+        };
     }
     // Overlap screens so that a control on one edge is whole on the next. A locked
     // page can't be scrolled by its reader, so don't scroll it here.
@@ -695,6 +832,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     if (advance) return nextScreen();
     if (reflow) return cutOff();
     if (spacing) return spacingClipped();
+    if (zoom) return zoomClipped();
     if (names) return names.map(nameOf);
 
     const gap = (code, el) => missing.push([el ? where(el) : 'document', code]);
@@ -1070,7 +1208,28 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         if (nameIssue(node)) target.nameIssue = true;
         if (hit) target.purposeIssue = purposeIssue(node);
         if (captions && hit && matches(node, 'button,[role=button]')) buttons.set(node, target);
+        if (!tiny) {
+            let fixed = false;
+            for (let up = node; up && up !== root; up = parentOf(up)) {
+                const pos = getComputedStyle(up).position;
+                if (pos === 'fixed' || pos === 'sticky') { fixed = true; break; }
+            }
+            if (!fixed) controlBoxes.push({el: node, rect: r, where: target.where});
+        }
         targets.push(target);
+    }
+    for (let i = 0; i < controlBoxes.length && overlaps.length < 50; i++) {
+        const a = controlBoxes[i];
+        for (let j = i + 1; j < controlBoxes.length && overlaps.length < 50; j++) {
+            const b = controlBoxes[j];
+            if (contains(a.el, b.el) || contains(b.el, a.el)) continue;
+            if (a.el.control === b.el || b.el.control === a.el) continue;
+            const la = a.el.labels, lb = b.el.labels;
+            if ((la && Array.prototype.includes.call(la, b.el)) || (lb && Array.prototype.includes.call(lb, a.el))) continue;
+            const ox = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
+            const oy = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
+            if (ox >= 2 && oy >= 2) overlaps.push([a.where, b.where]);
+        }
     }
     for (const {node, el, rect, control, lexical, single, caption} of samples) {
         // An unpainted layer above the text, such as a card's stretched link, hides
@@ -1086,7 +1245,21 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         const {reason, pair, backing} = paint(el, rect);
         const inTheWay = !reason && boxes.find(b => (b.extra || !contains(b.el, el)) && meets(b, rect) && (b.extra || !beneath(b, rect, backing)));
         if (reason || inTheWay) {
-            unread.push([id, reason || (inTheWay.extra ? 'generated' : 'overlap')]);
+            const gapReason = reason || (inTheWay.extra ? 'generated' : 'overlap');
+            unread.push([id, gapReason]);
+            if (pixels && (gapReason === 'background' || gapReason === 'media' || gapReason === 'effect')) {
+                const s = getComputedStyle(el), fg = hex(s.color), text_px = parseFloat(s.fontSize), weight = Number(s.fontWeight);
+                const doubt = closest(el, 'noscript') ? 'noscript'
+                    : control && closest(control, '[aria-disabled=true i]') ? 'aria-disabled'
+                    : labelsInactive(el) ? 'inactive'
+                    : iconFont(s) || (lexical ? control && single && labelParts.get(control) === 1
+                        : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
+                    : closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
+                if (fg && text_px > 0 && weight >= 1 && weight <= 1000)
+                    pixelCandidates.push({id, where: where(el), x: rect.left, y: rect.top, w: rect.width, h: rect.height,
+                        foreground: fg, text_px, weight, review: doubt, reason: gapReason,
+                        needs_fg_diff: gapReason === 'effect' || s.textShadow !== 'none'});
+            }
             continue;
         }
         // Text that may be exempt, or that most people never see. A glyph may be a symbol if it comes from an icon font,
@@ -1106,12 +1279,14 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
     const phone = {};
     for (const meta of page('querySelectorAll')('meta[name=viewport i]'))
         for (const [, key, value] of (attribute(meta, 'content') || '').toLowerCase().matchAll(/([a-z-]+)\s*=\s*([^\s,;]+)/g)) phone[key] = value;
-    const zoom = phone['user-scalable'], lang = (attribute(root, 'lang') || '').trim();
-    return {runs, targets, unread, unseen, missing, concealed, markup: first && captions ? markup() : [], page: {
+    const userZoom = phone['user-scalable'], lang = (attribute(root, 'lang') || '').trim();
+    const out = {runs, targets, unread, unseen, missing, concealed, overlaps, markup: first && captions ? markup() : [], page: {
         language: /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/i.test(lang), lang_given: lang !== '',
         title: page('title')().trim() !== '',
         phone_px: phone.width || phone['initial-scale'] ? parseFloat(phone.width) || null : 'unset',
-        zoom_locked: zoom === 'no' || Math.abs(parseFloat(zoom)) < 1 || parseFloat(phone['maximum-scale']) < 2
+        zoom_locked: userZoom === 'no' || Math.abs(parseFloat(userZoom)) < 1 || parseFloat(phone['maximum-scale']) < 2
     }};
+    if (pixels) out.pixel_candidates = pixelCandidates;
+    return out;
 }
 samplePage.panels = new WeakMap();

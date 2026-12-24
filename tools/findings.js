@@ -5,20 +5,24 @@
 
 // The contrast of text with the layers behind it, the bottom one first. Source-over in sRGB, keeping fractions
 // through every layer, then WCAG relative luminance.
-function contrastOf(foreground, layers) {
+function overLayers(foreground, layers) {
     function over(hex, back) {
         const [r, g, b, alpha = 255] = hex.slice(1).match(/../g).map(pair => parseInt(pair, 16));
         return alpha === 255 ? [r, g, b] : [r, g, b].map((c, i) => back[i] + (c - back[i]) * alpha / 255);
     }
-    function luminance(rgb) {
-        const [r, g, b] = rgb.map(channel => {
-            const c = channel / 255;
-            return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
-        });
-        return .2126 * r + .7152 * g + .0722 * b;
-    }
     const back = layers.reduce((under, layer) => over(layer, under), null);
-    const a = luminance(over(foreground, back)), b = luminance(back);
+    return {fg: over(foreground, back), back};
+}
+function luminanceOf(rgb) {
+    const [r, g, b] = rgb.map(channel => {
+        const c = channel / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    });
+    return .2126 * r + .7152 * g + .0722 * b;
+}
+function contrastOf(foreground, layers) {
+    const {fg, back} = overLayers(foreground, layers);
+    const a = luminanceOf(fg), b = luminanceOf(back);
     return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
 }
 
@@ -32,8 +36,8 @@ function contrastFloor({text_px, weight}, limits) {
 //   light, dark  the screens in each colour scheme; `dark` is null when the page has no dark scheme
 //   reflow       what a narrow viewport cuts off
 //   whole        false for a section on its own, which can't show what only a whole page has
-function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, limits) {
-    const findings = [], observations = {text_runs: [], targets: []};
+function judgePage({light, dark, reflow, spacing = {cut: []}, zoom = {cut: [], overflow: 0}, whole = true}, limits) {
+    const findings = [], observations = {text_runs: [], targets: []}, halation = {light: [], dark: []}, chromo = {light: [], dark: []};
     // `numbers` are the measurements behind a finding, for a page to put in its own words.
     const add = (status, rule, where, observed, expected, next, numbers) =>
         findings.push({status, rule, where, observed, expected, next, ...numbers});
@@ -69,7 +73,7 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, lim
     // Screens overlap. A measurement on any of them settles that sample.
     function merge(screens) {
         const runs = new Map(), targets = new Map(), unread = new Map(), missing = new Map();
-        const unseen = new Set(), concealed = new Set();
+        const unseen = new Set(), concealed = new Set(), overlapSeen = new Set(), overlaps = [];
         for (const screen of screens) {
             for (const run of screen.runs) if (!runs.has(run.id)) runs.set(run.id, run);
             for (const target of screen.targets) if (!targets.get(target.where)?.hit) targets.set(target.where, target);
@@ -80,13 +84,17 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, lim
             }
             for (const where of screen.unseen) unseen.add(where);
             for (const where of screen.concealed) concealed.add(where);
+            for (const pair of screen.overlaps || []) {
+                const key = pair.slice().sort().join('||');
+                if (!overlapSeen.has(key)) { overlapSeen.add(key); overlaps.push(pair); }
+            }
         }
         for (const id of runs.keys()) unread.delete(id);
         for (const where of targets.keys()) {
             unseen.delete(where);
             concealed.delete(where);
         }
-        return {runs, targets, unread, unseen, missing, concealed, page: screens[0].page, markup: screens[0].markup || []};
+        return {runs, targets, unread, unseen, missing, concealed, overlaps, page: screens[0].page, markup: screens[0].markup || []};
     }
 
     // Never round a ratio up to a limit that it misses.
@@ -114,10 +122,18 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, lim
             'Check it in a browser with scripts turned off.']
     };
     function judgeText({id: where, x, y, w, h, foreground, background, text_px, weight, review: doubt}, scheme) {
-        const floor = contrastFloor({text_px, weight}, limits), ratio = contrastOf(foreground, background);
+        const floor = contrastFloor({text_px, weight}, limits), {fg, back} = overLayers(foreground, background);
+        const fgL = luminanceOf(fg), bgL = luminanceOf(back);
+        const ratio = (Math.max(fgL, bgL) + .05) / (Math.min(fgL, bgL) + .05);
         const review = unstyled ? 'styles' : doubt;
         observations.text_runs.push({where, x, y, w, h, scheme, foreground, background, text_px, weight, ratio,
             criterion: review ? 'unclassified' : floor === limits.ui_ratio ? 'large_text' : 'text', minimum_ratio: review ? null : floor});
+        if (!review && !unstyled && text_px < 24 && bgL <= 0.03 && fgL > (limits.ink_max ?? 0.9))
+            halation[scheme].push({where, fgL, bgL});
+        const isSatRed = ([r, g, b]) => r >= 200 && g <= 60 && b <= 60;
+        const isSatBlue = ([r, g, b]) => b >= 200 && r <= 60 && g <= 60;
+        if (!review && !unstyled && text_px < 18 && ((isSatRed(fg) && isSatBlue(back)) || (isSatBlue(fg) && isSatRed(back))))
+            chromo[scheme].push(where);
         if (ratio >= floor) return;
         const observed = (scheme === 'dark' ? 'dark scheme: ' : '') + shown(ratio);
         const numbers = {scheme, ratio, limit: floor, foreground, background};
@@ -239,7 +255,10 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, lim
         accesskeys: ['state-platform-conventions', 'wrong', 'access key that another control has too', 'a key for one control only', 'Give it another key or none.'],
         'paste-preventing-inputs': ['state-platform-conventions', 'wrong', 'field that refuses pasted text', 'pasting works', 'Remove the onpaste handler.'],
         tabindex: ['state-focus-order', 'doubt', 'tabindex above 0', 'keyboard focus in the order of the page', 'Use 0, and put the element where it belongs in the source.'],
-        'clickable-non-control': ['shape-signifiers', 'doubt', 'element looks or acts clickable without a button or link role or keyboard focus', 'a native button or link, or an interactive role with keyboard support', 'Use a native <button> or <a href>, or add a role, tabindex="0" and keyboard activation.']
+        'clickable-non-control': ['shape-signifiers', 'doubt', 'element looks or acts clickable without a button or link role or keyboard focus', 'a native button or link, or an interactive role with keyboard support', 'Use a native <button> or <a href>, or add a role, tabindex="0" and keyboard activation.'],
+        'forced-colors-boundary': ['color-forced-colors', 'doubt', 'filled control without border or outline in forced colours', 'a visible border, outline or @media (forced-colors: active) rule', 'Add a transparent border or an explicit forced-colors outline so the control keeps its edge.'],
+        'media-aspect-distorted': ['shape-media-proportion', 'doubt', 'media element stretched beyond its natural aspect ratio', 'aspect ratio matching intrinsic media proportions', 'Remove fixed stretching or use object-fit: cover / preserveAspectRatio="xMidYMid meet".'],
+        'value-hierarchy-flat': ['color-value-hierarchy', 'doubt', 'adjacent differently coloured controls collapse to nearly equal luminance in greyscale', 'distinct luminance tiers or an outline, size or weight cue', 'Separate priority tiers by lightness or another cue besides hue alone.']
     };
     function judgeMarkup() {
         const alike = new Map(), outside = whole ? [] : ['broken-fragment', 'skip-link', 'no-heading'];
@@ -297,6 +316,35 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, lim
         // Repeat only the pairs that the dark scheme changes.
         const same = day.runs.get(run.id);
         if (same?.foreground !== run.foreground || same.background.join() !== run.background.join()) judgeText(run, 'dark');
+    }
+    for (const scheme of ['light', 'dark']) {
+        const hits = halation[scheme];
+        if (!hits.length) continue;
+        const places = hits.map(({where}) => where);
+        const maxFgL = Math.max(...hits.map(({fgL}) => fgL)), minBgL = Math.min(...hits.map(({bgL}) => bgL));
+        const inkTarget = limits.ink_max ?? 0.9;
+        add('REVIEW', 'color-polarity', places[0],
+            `${scheme === 'dark' ? 'dark scheme: ' : ''}body text luminance ${Number(maxFgL.toFixed(3))} on dark ground (${Number(minBgL.toFixed(3))}) in ${some(elements(places), 'element')}`,
+            `primary dark-mode ink luminance at or below ${inkTarget}`,
+            'Consider softening pure-white body text slightly (for example #E6EAF0) on near-black grounds to limit halation.',
+            {audit: 'dark-ink-halation', scheme, ink_luminance: Number(maxFgL.toFixed(3)), bg_luminance: Number(minBgL.toFixed(3)), count: elements(places), places});
+    }
+    for (const scheme of ['light', 'dark']) {
+        const places = chromo[scheme];
+        if (!places.length) continue;
+        add('REVIEW', 'color-contrast', places[0],
+            `${scheme === 'dark' ? 'dark scheme: ' : ''}small saturated red/blue pair in ${some(elements(places), 'element')} (possible chromostereopsis shimmer)`,
+            'avoid small text pairing saturated red directly on saturated blue',
+            'Review focus shimmer visually; darken, lighten or desaturate one colour unless intentionally required.',
+            {audit: 'chromostereopsis-pair', scheme, count: elements(places), places});
+    }
+    if (day.overlaps.length) {
+        const places = [...new Set(day.overlaps.flat())];
+        add('REVIEW', 'space-no-overlap', places[0],
+            `${some(day.overlaps.length, 'overlapping control pair')}`,
+            'no accidental overlap between unrelated interactive controls',
+            'Increase spacing, wrap the row or adjust positioning so interactive controls do not collide.',
+            {audit: 'peer-overlap', count: day.overlaps.length, places});
     }
     for (const target of day.targets.values()) judgeTarget(target);
     if (obscured.length)
@@ -366,6 +414,17 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, whole = true}, lim
             'Avoid fixed heights with overflow: hidden on text containers so spacing overrides do not clip content.',
             {audit: 'text-spacing-clipped', count: elements(cutIds), places: cutIds});
     }
+    if (!unstyled && zoom?.cut?.length) {
+        const cutIds = zoom.cut;
+        add('REVIEW', 'type-user-scaling', cutIds[0], `text in ${some(elements(cutIds), 'element')} cut off at 200% font size`,
+            'text remains unclipped when font sizes double to 200%',
+            'Allow text containers to grow vertically and wrap instead of using fixed heights with overflow: hidden.',
+            {audit: 'text-zoom-clipped', count: elements(cutIds), places: cutIds});
+    }
+    if (!unstyled && zoom?.overflow > 0 && !overflow)
+        add('REVIEW', 'type-user-scaling', '1280 × 800 at 200% text', `${zoom.overflow} CSS px horizontal overflow at 200% font size`, kept,
+            'Let fixed-width boxes wrap or expand so doubling text size does not cause sideways scrolling.',
+            {overflow_px: zoom.overflow, places: []});
     // A script could still set either one. A stylesheet can't.
     const unless = missing(['scripts']), status = unless.length ? 'REVIEW' : 'FAIL', open = unless.length && {unless};
     const {language, lang_given, title} = day.page;

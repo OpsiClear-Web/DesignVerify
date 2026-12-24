@@ -1,0 +1,110 @@
+"""Unit tests for pure-stdlib PNG decoding and pixel-level contrast sampling."""
+import struct
+import unittest
+import zlib
+
+import pixelcheck
+
+
+def make_png(width: int, height: int, pixels: list[tuple[int, int, int] | tuple[int, int, int, int]], *, rgba: bool = False, filt: int = 0) -> bytes:
+    bpp = 4 if rgba else 3
+    stride = width * bpp
+    raw_rows = bytearray()
+    for y in range(height):
+        row = bytearray()
+        for x in range(width):
+            row.extend(pixels[y * width + x])
+        prev = bytearray()
+        if y > 0:
+            for x in range(width):
+                prev.extend(pixels[(y - 1) * width + x])
+        else:
+            prev = bytearray(stride)
+        raw_rows.append(filt)
+        for i in range(stride):
+            a = row[i - bpp] if i >= bpp else 0
+            b = prev[i]
+            c = prev[i - bpp] if i >= bpp else 0
+            if filt == 0:
+                val = row[i]
+            elif filt == 1:
+                val = (row[i] - a) & 0xFF
+            elif filt == 2:
+                val = (row[i] - b) & 0xFF
+            elif filt == 3:
+                val = (row[i] - ((a + b) >> 1)) & 0xFF
+            elif filt == 4:
+                val = (row[i] - pixelcheck._paeth(a, b, c)) & 0xFF
+            raw_rows.append(val)
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(kind + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", crc)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6 if rgba else 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(bytes(raw_rows)))
+        + chunk(b"IEND", b"")
+    )
+
+
+class PixelCheckTests(unittest.TestCase):
+    def test_decode_png_handles_all_five_filters_and_rgba(self):
+        expected = [
+            (10, 20, 30), (100, 120, 140), (250, 10, 0),
+            (50, 60, 70), (200, 200, 200), (0, 255, 128),
+        ]
+        expected_bytes = bytes(c for px in expected for c in px)
+        for filt in range(5):
+            with self.subTest(filt=filt):
+                png = make_png(3, 2, expected, rgba=False, filt=filt)
+                w, h, rgb = pixelcheck.decode_png(png)
+                self.assertEqual((w, h, rgb), (3, 2, expected_bytes))
+
+        # RGBA pixel at 0 alpha composites over white.
+        rgba_png = make_png(2, 1, [(0, 0, 0, 0), (0, 0, 0, 255)], rgba=True, filt=0)
+        w, h, rgb = pixelcheck.decode_png(rgba_png)
+        self.assertEqual((w, h, rgb), (2, 1, bytes([255, 255, 255, 0, 0, 0])))
+
+    def test_sample_box_contrast_gradient_reports_worst_and_median(self):
+        # Left half black, right half white.
+        pixels = []
+        for _y in range(10):
+            for x in range(10):
+                pixels.append((0, 0, 0) if x < 5 else (255, 255, 255))
+        bg = make_png(10, 10, pixels)
+        # Black text passes on white half (21:1) but fails on black half (1:1).
+        res = pixelcheck.sample_box_contrast(bg, "#000000", {"x": 0, "y": 0, "w": 10, "h": 10})
+        self.assertIsNotNone(res)
+        self.assertEqual(res["min_ratio"], 1.0)
+        self.assertEqual(res["worst_bg"], "#000000")
+        self.assertGreater(res["bg_spread"], 0.99)
+        self.assertEqual(res["mode"], "bg_sample")
+
+    def test_sample_box_contrast_fg_diff_measures_rendered_stroke_pixels(self):
+        bg_pixels = [(255, 255, 255)] * 100
+        fg_pixels = [(255, 255, 255)] * 100
+        # Paint a faint grey stroke (#cccccc) inside the middle of the box.
+        for i in (44, 45, 54, 55):
+            fg_pixels[i] = (204, 204, 204)
+        bg = make_png(10, 10, bg_pixels)
+        fg = make_png(10, 10, fg_pixels)
+        res = pixelcheck.sample_box_contrast(bg, "#000000", {"x": 0, "y": 0, "w": 10, "h": 10}, fg_img=fg)
+        self.assertEqual(res["mode"], "fg_diff")
+        self.assertLess(res["min_ratio"], 2.0)
+
+    def test_box_diff_pixels_counts_changed_focus_ring(self):
+        before = make_png(20, 20, [(255, 255, 255)] * 400)
+        after_pixels = [(255, 255, 255)] * 400
+        # Draw a focus ring 2 px outside rect (x=5..15, y=5..15).
+        for x in range(4, 16):
+            after_pixels[3 * 20 + x] = (0, 90, 200)
+        after = make_png(20, 20, after_pixels)
+        self.assertEqual(pixelcheck.box_diff_pixels(before, before, {"x": 5, "y": 5, "w": 10, "h": 10}), 0)
+        self.assertEqual(pixelcheck.box_diff_pixels(before, after, {"x": 5, "y": 5, "w": 10, "h": 10}), 12)
+
+
+if __name__ == "__main__":
+    unittest.main()

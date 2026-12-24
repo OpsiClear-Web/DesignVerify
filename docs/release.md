@@ -1,6 +1,6 @@
 # Verify a release
 
-[DesignVerify](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [First principles](axioms.md) · [Constitution](constitution.md)
+[DesignVerify](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Constitution](constitution.md)
 
 This is the **optional advanced workflow** for teams making a documented decision about a specific build. Start with an [audit](guide.md#verify-with-evidence): it needs no approval, repeat run or retention plan. A release adds what an audit can't do: approved plans, pinned captures, separate roles and an independent repeat.
 

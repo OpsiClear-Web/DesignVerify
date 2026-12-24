@@ -364,6 +364,21 @@ _INVISIBLE = re.compile("[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\ufe00-\ufe
 _NOBODY = ("anonymous", "na", "none", "tbd", "unknown")
 
 
+_POLISH_WORDS = frozenset({
+    "looks", "look", "clean", "modern", "polished", "good", "nice", "great", "fine", "clear",
+    "balanced", "intuitive", "smooth", "sleek", "aesthetic", "pretty", "readable", "easy",
+    "ok", "okay", "visually", "very", "well", "designed", "design", "page", "site", "ui",
+    "layout", "interface", "all", "everything", "seems", "appears", "is", "are", "was", "were",
+    "the", "a", "an", "and", "or", "to", "of", "in", "on", "for", "with", "it", "this", "that",
+    "no", "issues", "problems", "faults", "found", "works", "working",
+})
+
+
+def _polish_only(text):
+    words = _words(text)
+    return bool(words) and not any(ch.isdigit() for ch in text) and all(word in _POLISH_WORDS for word in words)
+
+
 def _words(text):
     text = "".join(c for c in _INVISIBLE.sub("", normalize("NFKC", text)).casefold() if category(c) != "Cf")
     return re.findall(r"[^\W_]+", text)
@@ -516,7 +531,7 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
             if name in asked:
                 claim(name, reason, asked[name]["question"], reason and not doubts)
         for record in source["records"]:
-            if record["result"] in ("pass", "not-applicable"):
+            if record["result"] in ("pass", "not-applicable") and record["rule"] in rules:
                 rule = rules[record["rule"]]
                 claim(rule["id"], record["observed"], f"{rule['title']} {rule['requirement']} {rule['test']}", not doubts)
 
@@ -534,6 +549,8 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
         earlier = _outdated(source, current)
         for record in source["records"]:
             rid, result = record["rule"], record["result"]
+            if rid not in rules:
+                continue
             if not result and not _words(record["observed"]):
                 continue
             reasons = []
@@ -544,6 +561,9 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
                                     if not _words(record[key]) and (key, record[key]) != ("where", "*")]
                 if _words(record["observed"]) and (again := repeated(rid, record["observed"])):
                     reasons.append(f"`observed`: {again}")
+                if _words(record["observed"]) and _polish_only(record["observed"]):
+                    reasons.append("`observed`: visual impression or polish words alone don't verify a rule (aesthetic-usability bias); "
+                                   "state the concrete elements, measurements or user counts you observed")
                 if result == "pass" and methods[rid] == "user-test" and not record["people"]:
                     reasons.append("a pass on this rule needs a test with people; give the number in `people`")
                 if result == "not-applicable" and found[rid]:
@@ -635,11 +655,12 @@ def step(report, sources, current):
 
 
 # What `check` has to sample before silence about a rule says anything. `looks` counts it for the rules of claimed looks.
-_SAMPLES = dict.fromkeys(("color-contrast", "type-user-scaling", "type-spacing-override", "type-language", "state-orientation",
-                          "shape-text-alternatives", "shape-signifiers", "state-semantic-structure", "state-bypass-blocks",
-                          "time-limits", "color-not-alone", "state-platform-conventions"), "text_runs")
+_SAMPLES = dict.fromkeys(("color-contrast", "color-polarity", "type-user-scaling", "type-spacing-override", "type-language",
+                          "state-orientation", "shape-text-alternatives", "shape-media-proportion", "shape-signifiers",
+                          "space-no-overlap", "state-semantic-structure", "state-bypass-blocks", "time-limits",
+                          "color-not-alone", "state-platform-conventions"), "text_runs")
 _SAMPLES |= dict.fromkeys(("state-target-size", "state-label-in-name", "state-focus-order", "state-accessible-names",
-                           "state-link-purpose", "state-forms"), "targets")
+                           "state-link-purpose", "state-forms", "color-forced-colors", "color-value-hierarchy"), "targets")
 
 
 def kinds(findings):

@@ -1,6 +1,6 @@
 # Measurements
 
-[DesignVerify](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release) · [First principles](axioms.md) · [Constitution](constitution.md)
+[DesignVerify](../README.md) · [Design guide](guide.md) · [Advanced release verification](release.md#verify-a-release) · [Constitution](constitution.md)
 
 Measuring is one step of an audit. A measured failure can make a rule **failed**, but no measurement here makes a rule **verified**: that takes [recorded evidence](guide.md#verify-with-evidence).
 
@@ -28,6 +28,12 @@ The input is **one static HTML document**, not a crawl or a tour of a running ap
 - **Remote:** use a direct public HTTPS URL on port 443. The server must return uncompressed `200` responses: `text/html` for the page, `text/css` for same-origin stylesheets and a font type for same-origin fonts. The page and its files get 15 seconds in total. No credentials, cookies, redirects, private addresses or local servers. Don't put private information in URLs.
 - **Local:** pass a path to a regular `.html` or `.htm` file, not a URL. Its stylesheets and fonts have to be in the same directory or its subdirectories. If they are in a folder above, or the links start with `/`, name the site's folder with `--root`, for `audit` as well as `check`. Symbolic links, junctions and network shares aren't supported.
 - **Both:** page scripts don't run. Images aren't loaded; stylesheets and fonts load only from the page's own site or folder. The checker doesn't sign in, activate controls or submit forms. For a script-rendered view, inspect a representative static export and test the running interface separately. A blocked dependency can change what renders.
+
+Three opt-in flags extend `check` beyond static flat-colour checks:
+
+- `--pixels` samples rendered screenshot pixels (`tools/pixelcheck.py`) behind text over gradients, images, or CSS effects (`color-contrast`, `audit: pixel-contrast`) instead of leaving them unmeasured.
+- `--live` runs page scripts, loads real local or same-origin images, emulates `forced-colors: active` via CDP, samples pixel contrast, and exercises keyboard focus (focus stealing, Tab sweep for traps, invisible focus rings, overlay occlusion, unreachable controls, and open modal trapping). It accepts local `.html`/`.htm` files, `http://localhost`, `http://127.0.0.1`, or public `https://` URLs.
+- `--steps STEPS.yaml` (requires `--live`) replays a YAML list of interactions (`click`, `fill` + `value`, `press`, `wait_ms`), checks `state-focus-recovery` when a focused element disappears, and re-audits each new state.
 
 To isolate the text in the [chart review](../README.md#a-worked-example-which-chart), save this fictional record number on opaque white as `record.html`:
 
@@ -68,9 +74,10 @@ At 320 × 800 it checks document overflow, text cut off by a box that hides its 
 - links that lead nowhere, say only “here” or “more”, or differ from the words around them only by a faint colour
 - a page that reloads or moves on by itself, a shared access key, blocked pasting and `tabindex` above 0
 - controls that the keyboard reaches out of sight, unless a style shows them on focus, as with a skip link, or a visible label stands in for them, as with a tick box
-- clickable non-controls without a button or link role or keyboard focus, controls covered by a fixed or sticky overlay, and text clipped under WCAG 1.4.12 text-spacing overrides
+- clickable non-controls without a button or link role or keyboard focus, controls covered by a fixed or sticky overlay, text clipped under WCAG 1.4.12 text-spacing overrides, and text clipped or overflowing at 200% font size
+- borderless solid controls without a `@media (forced-colors: active)` fallback, stretched `img`/`svg` media diverging from intrinsic proportions, overlapping interactive controls, adjacent differently hued controls with nearly equal greyscale luminance, and very bright body text on deep dark surfaces
 
-These findings carry [Lighthouse's](https://developer.chrome.com/docs/lighthouse/accessibility/scoring) id in `audit`, or one of ours: `placeholder-only`, `broken-fragment`, `no-heading`, `focus-hidden`, `focus-obscured`, `text-spacing-clipped`, `clickable-non-control` and `autocomplete-missing`. Hidden and inert parts aren't judged. The checker stays silent where it can't be sure, so another tool can report more: inside a shadow root, for a name that only a style hides or draws, for a list with a role of its own, and for an image 1 px wide.
+These findings carry [Lighthouse's](https://developer.chrome.com/docs/lighthouse/accessibility/scoring) id in `audit`, or one of ours: `placeholder-only`, `broken-fragment`, `no-heading`, `focus-hidden`, `focus-obscured`, `text-spacing-clipped`, `text-zoom-clipped`, `clickable-non-control`, `forced-colors-boundary`, `media-aspect-distorted`, `peer-overlap`, `value-hierarchy-flat`, `dark-ink-halation`, `chromostereopsis-pair`, `pixel-contrast` and `autocomplete-missing`. Hidden and inert parts aren't judged. The checker stays silent where it can't be sure, so another tool can report more: inside a shadow root, for a name that only a style hides or draws, for a list with a role of its own, and for an image 1 px wide.
 
 Each screen measures up to 4,096 text runs and targets together and counts the rest. After the page, the checker goes through what scrolls by itself, such as a list in a dialog, in up to 12 steps. Text and controls that never come into view are counted too. These, and a page script that wasn't run, leave an UNKNOWN. `--touch` enables touch emulation and adds the [local target minimum](guide.md#can-a-compact-row-still-work) of 44 CSS px to the default pointer minimum of 24 CSS px. It doesn't select a phone, test gestures or tap the targets. Check computed accessible names, screen-reader behaviour and keyboard interaction separately.
 
@@ -148,6 +155,13 @@ uv run designverify compose pattern.json --out pickup.html --json
 `compose` adapts the layout for reflow and replaces the faint ink. Compare the reported adjustments with `observations`: Chrome measures **`pickup.html`**, not a prediction from the template. Does the new ratio reach 4.5:1? Open the page at a narrow width. Can you still find B-17? After hand edits, rerun `uv run designverify check pickup.html`.
 
 Both commands accept `--touch` and `--json`; the report is separate from `--out`. Use new local output names each time: existing files aren’t overwritten.
+
+`compose` also accepts optional utility presets from [presets.py](../tools/presets.py). These are **composition choices, never audit rules**, and every preset preserves AA contrast, safe dark-mode ink luminance, and zero small red/blue chromostereopsis pairs while printing ungraded descriptive telemetry (`scale_ratio_achieved`, `min_contrast_ratio`, `horizontal_centroid_offset`):
+
+- `--preset`: `editorial-golden`, `swiss-symmetric`, `high-contrast-dark`, or `balanced-complementary`
+- `--scale`: `preserve`, `minor-third`, `major-third`, `perfect-fourth`, `augmented-fourth`, or `golden`
+- `--composition`: `flow`, `thirds`, `golden`, or `symmetric`
+- `--harmony`: `preserve`, `monochrome`, `complementary`, `analogous`, `triadic`, or `dark-safe`
 
 - **Permission and privacy.** Use only pages you may inspect and adapt. `decompose` has the same [input limits](#inspect-one-page) as `check`. It saves measured boxes, style values and inferred groups, not the original text, destinations, markup or CSS. Blank content doesn’t anonymise a distinctive layout or brand. Review before sharing.
 - **Coverage.** The template samples at most 128 nodes in the 1280 × 800 viewport. Check `omissions` for fields, media, offscreen content, unsupported paint or structure and limits. With no usable content, there’s no template. Rebuild missing parts separately.

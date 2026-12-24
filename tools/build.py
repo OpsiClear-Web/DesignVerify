@@ -29,7 +29,7 @@ import model_checks  # noqa: E402
 from decisions import scope_label  # noqa: E402
 from measure import MEASURES, exact, load_yaml as load, nonblank as text, px_deg  # noqa: E402
 from policy import LIMITS, colour, luminance, luminance_ratio, render  # noqa: E402
-from rulebook import EVIDENCE_KINDS, TIERS, basis, describe, local_note, support  # noqa: E402
+from rulebook import AXIOMS, EVIDENCE_KINDS, TIERS, basis, describe, local_note, support  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 GRAPH, VIEWS, PROFILES = ROOT / "graph", ROOT / "views", ROOT / "profiles"
@@ -75,6 +75,10 @@ def lookup(profile, dotted):
 
 def adopted(rule):
     return rule.get("status", "adopted") == "adopted"
+
+
+def retired(rule):
+    return rule.get("status") == "retired"
 
 
 # -------------------------------------------------------------- validation
@@ -158,15 +162,35 @@ def validate(rules, elements, principles, evidence, checks, profile, proof_lines
     titles = {}
     for rid, r in rules.items():
         fields(rid, r, ("id", "rule"), ("title", "elements", "principles", "evidence", "params", "level",
-                                        "status", "check", "tag", "why", "chosen", "metric", "proofs", "model", "tier"))
-        refs(errors, rid, r, "elements", elements, required=True)
-        refs(errors, rid, r, "principles", principles, required=True)
+                                        "status", "check", "tag", "why", "chosen", "metric", "proofs", "model",
+                                        "tier", "axiom", "replaced_by"))
+        status = r.get("status", "adopted")
+        if status not in ("adopted", "proposed", "retired"):
+            errors.append(f"{rid}: status must be adopted, proposed or retired")
+        is_retired = status == "retired"
+        refs(errors, rid, r, "elements", elements, required=not is_retired)
+        refs(errors, rid, r, "principles", principles, required=not is_retired)
         sources = refs(errors, rid, r, "evidence", evidence)
         for ref in refs(errors, rid, r, "params"):
             if lookup(profile, ref) is MISSING:
                 errors.append(f"{rid}: unknown profile parameter {ref}")
-        if r.get("status", "adopted") not in ("adopted", "proposed"):
-            errors.append(f"{rid}: status must be adopted or proposed")
+        if is_retired:
+            if not text(r.get("title")):
+                errors.append(f"{rid}: retired rule needs a nonempty title")
+            elif (other := titles.setdefault(" ".join(r["title"].casefold().split()), rid)) != rid:
+                errors.append(f"{rid}: duplicate title from {other}")
+            if not text(r.get("why")):
+                errors.append(f"{rid}: retired rule needs a nonempty why")
+            for forbidden in ("params", "model", "proofs", "tier", "axiom", "tag", "evidence", "metric", "level", "check"):
+                if forbidden in r:
+                    errors.append(f"{rid}: retired rule cannot have {forbidden}")
+            if "replaced_by" in r:
+                for target in refs(errors, rid, r, "replaced_by", rules):
+                    if not adopted(rules[target]):
+                        errors.append(f"{rid}: replaced_by target {target} must be an adopted rule")
+            continue
+        if "replaced_by" in r:
+            errors.append(f"{rid}: replaced_by is only valid on retired rules")
         live = adopted(r)
         if live or "title" in r:
             if not text(r.get("title")):
@@ -186,6 +210,8 @@ def validate(rules, elements, principles, evidence, checks, profile, proof_lines
             errors.append(f"{rid}: chosen must be a boolean")
         if "tier" in r and r["tier"] not in TIERS:
             errors.append(f"{rid}: tier must be one of {', '.join(TIERS)}")
+        if "axiom" in r and r["axiom"] not in AXIOMS:
+            errors.append(f"{rid}: axiom must be one of {', '.join(AXIOMS)}")
         if (live and text(r.get("rule")) and re.search(r"\d", r["rule"])
                 and r.get("chosen") is not True and r.get("tag") != "principle"
                 and not support(sources, evidence).intersection(("standard", "principle"))):
@@ -818,10 +844,112 @@ _BLOCK_TAGS = (r"(?:div|svg|g|path|rect|circle|line|ellipse|polygon|polyline|def
 
 
 def _compact(markup):
-    """Leave the indentation of a drawing in its source. Collapse newlines only beside block or SVG tags."""
+    """Leave the indentation of a drawing in its source. Collapse newlines only beside block or SVG tags,
+    and strip SVG inter-tag whitespace outside <text>."""
     out = re.sub(r"\n\s+", "\n", markup)
-    return re.sub(rf"(</?{_BLOCK_TAGS}\b[^>]*>)\n(?=</?{_BLOCK_TAGS}\b)|(</{_BLOCK_TAGS}>)\n(?=<)",
-                  lambda m: m[1] or m[2], out)
+    out = re.sub(rf"(</?{_BLOCK_TAGS}\b[^>]*>)\n(?=</?{_BLOCK_TAGS}\b)|(</{_BLOCK_TAGS}>)\n(?=<)",
+                 lambda m: m[1] or m[2], out)
+    # Collapse inter-tag whitespace inside <svg>...</svg> except inside <text>...</text>.
+    def strip_svg_ws(match):
+        parts = re.split(r"(<text\b[^>]*>.*?</text>)", match.group(0), flags=re.S)
+        return "".join(part if i % 2 else re.sub(r">\s+<", "><", part) for i, part in enumerate(parts))
+    return re.sub(r"<svg\b[^>]*>.*?</svg>", strip_svg_ws, out, flags=re.S)
+
+
+def _compact_template(template):
+    """Safely compact CSS comments/punctuation, full-line JS comments and indentation in the reader template."""
+    def compact_style(match):
+        css = re.sub(r"/\*(?!\s*MOTION_TOKENS\s*\*/).*?\*/", "", match.group(2), flags=re.S)
+        css = re.sub(r"^\s+|\s+$", "", css, flags=re.M)
+        css = re.sub(r"\n+", "", css)
+        css = re.sub(r"\s*([{};,])\s*", r"\1", css)
+        css = re.sub(r":\s+", ":", css)
+        css = css.replace(";}", "}")
+        return f"{match.group(1)}{css}{match.group(3)}"
+
+    def compact_script(match):
+        # Preserve the /* FONTS */ placeholder script verbatim (smoke_demos.py checks its exact wrapper).
+        if "/* FONTS */" in match.group(2):
+            return match.group(0)
+        lines = []
+        for raw in match.group(2).splitlines():
+            s = raw.strip()
+            if not s or s.startswith("//"):
+                continue
+            lines.append(s)
+        return f"{match.group(1)}\n" + "\n".join(lines) + f"\n{match.group(3)}"
+
+    out = re.sub(r"(<style\b[^>]*>)(.*?)(</style>)", compact_style, template, flags=re.S)
+    out = re.sub(r"(<script\b[^>]*>)(.*?)(</script>)", compact_script, out, flags=re.S)
+    # Strip leading indentation outside <pre> blocks.
+    parts = re.split(r"(<pre\b[^>]*>.*?</pre>)", out, flags=re.S)
+    for i in range(0, len(parts), 2):
+        parts[i] = "\n".join(line.lstrip() for line in parts[i].splitlines() if line.strip())
+    return "".join(parts)
+
+
+def _dedup_svgs(html):
+    """Hoist repeated safe inline SVGs after the icon sprite into <symbol> entries when net bytes decrease."""
+    marker = "</defs></svg>"
+    idx = html.find(marker)
+    if idx < 0:
+        marker = "</defs>\n</svg>"
+        idx = html.find(marker)
+    if idx < 0:
+        return html
+    head, body = html[:idx], html[idx + len(marker):]
+    svg_re = re.compile(r"<svg\b([^>]*)>(.*?)</svg>", re.S)
+
+    def eligible(attrs, inner):
+        vb = re.search(r'\bviewBox="([^"]+)"', attrs)
+        if not vb:
+            return None
+        if any(bad in inner for bad in ("id=", "url(#", "class=", "<svg", "<style", "<script")):
+            return None
+        if "field-map" in attrs:
+            return None
+        if "<text" in inner and 'aria-hidden="true"' not in attrs:
+            return None
+        clean = inner.strip()
+        if len(clean) < 55:
+            return None
+        return vb.group(1), clean
+
+    counts = Counter()
+    for m in svg_re.finditer(body):
+        key = eligible(m.group(1), m.group(2))
+        if key:
+            counts[key] += 1
+
+    symbols = {}
+    defs = []
+    for key, n in counts.items():
+        if n < 2:
+            continue
+        vb, inner = key
+        sym_id = f"s{len(symbols)}"
+        sym_def = f'<symbol id="{sym_id}" viewBox="{vb}">{inner}</symbol>'
+        use_tag = f'<use href="#{sym_id}"/>'
+        if n * len(inner) > len(sym_def) + n * len(use_tag):
+            symbols[key] = use_tag
+            defs.append(sym_def)
+
+    if not defs:
+        return html
+
+    def replace(match):
+        attrs, inner = match.group(1), match.group(2)
+        key = eligible(attrs, inner)
+        if key and key in symbols:
+            return f"<svg{attrs}>{symbols[key]}</svg>"
+        return match.group(0)
+
+    sprite = f'<svg hidden aria-hidden="true"><defs>{"".join(defs)}</defs></svg>\n'
+    replaced_body = svg_re.sub(replace, body)
+    cut = replaced_body.rfind("</body>")
+    if cut < 0:
+        return html
+    return head + marker + replaced_body[:cut] + sprite + replaced_body[cut:]
 
 
 # The reader is one file, and all of it must arrive before its search works. It may have 4 MiB, less 50 KB to spare.
@@ -1443,6 +1571,9 @@ def _example_lean(proof_lines):
             if re.search(r":=\s*by\b", raw):
                 line_html = re.sub(r":=\s*by\b.*$", ":= by …", line_html)
                 skip_indent = True
+            elif stripped.startswith(("def ", "noncomputable def ")) and ":=" in raw:
+                line_html = re.sub(r":=.*$", ":= …", line_html)
+                skip_indent = True
             match = re.match(r"^theorem\s+([a-z][a-z0-9_]*)\b", raw)
             if match and match.group(1) in lines:
                 name = match.group(1)
@@ -1592,6 +1723,8 @@ def _example_basis(rule, entry, checks, principles, proof_lines, dependencies, a
 <p><button class="rule" type="button" data-rule="{rid}">{rid}</button> <span class="source-kind site-kicker">{escape(entry["basis"])}</span></p>"""]
     if "tier_label" in entry:
         parts.append(f'<p class="rule-tier"><strong>Tier:</strong> {escape(entry["tier_label"])}</p>')
+    if "axiom_label" in entry:
+        parts.append(f'<p class="rule-axiom"><strong>Axiom:</strong> {escape(entry["axiom_label"])}</p>')
     notes = [f"{kind}: {_BASIS_MEANINGS[kind]}." for kind in entry["basis"].split(" + ") if kind in _BASIS_MEANINGS]
     if note := local_note(rule):
         notes.append(note)
@@ -1914,11 +2047,12 @@ def view_examples(template, motion_css, first_screen, domains, goals, rows, scre
         "<!-- LESSONS -->": "\n".join(lessons),
         "<!-- REFERENCES -->": "\n".join(references),
     }
+    template = _compact_template(template)
     for token in slots:
         if template.count(token) != 1:
             raise ValueError(f"examples.html: expected exactly one {token}")
     # Only substitute in the template, never in the inserted lessons or source text.
-    return re.sub("|".join(map(re.escape, slots)), lambda match: slots[match[0]], template)
+    return _dedup_svgs(re.sub("|".join(map(re.escape, slots)), lambda match: slots[match[0]], template))
 
 
 def view_directories(rules, elements, principles, decisions, evidence, checks, *,
@@ -2076,6 +2210,8 @@ def _rule_entry(rule, decision, principles, evidence, checks, proof_lines, depen
     yield f"- **Evidence:** {entry['basis']}" + (f" · {citations}" if citations else "")
     if "tier_label" in entry:
         yield f"- **Tier:** {escape(entry['tier_label'], quote=False)}"
+    if "axiom_label" in entry:
+        yield f"- **Axiom:** {escape(entry['axiom_label'], quote=False)}"
     if entry["remedy"]:
         yield f"- **Optional remedy:** {escape(entry['remedy'], quote=False)}"
 
@@ -2114,12 +2250,18 @@ def view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lin
     from decisions import PRIORITIES
 
     grouped = defaultdict(list)
+    retired_rules = []
     for rule in rules.values():
-        grouped[rule["elements"][0]].append(rule)
+        if retired(rule):
+            retired_rules.append(rule)
+        else:
+            grouped[rule["elements"][0]].append(rule)
+    proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
     priority = " → ".join(f"{label} (`{key}`)" for key, label in PRIORITIES.items())
+    retired_note = f", {len(retired_rules)} retired" if retired_rules else ""
     lines = [
         HEADER + "# Rules\n",
-        f"{len(by_rule)} adopted, {len(rules) - len(by_rule)} proposed. [Browse by goal](rules.html) "
+        f"{len(by_rule)} adopted, {proposed} proposed{retired_note}. [Browse by goal](rules.html) "
         "or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.\n",
         "**Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. "
         "Universal means across platforms and styles. Active means consider the rule’s own conditions. "
@@ -2142,6 +2284,18 @@ def view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lin
         for rule in grouped[element["id"]]:
             decision = by_rule[rule["id"]] if adopted(rule) else None
             lines.extend(_rule_entry(rule, decision, principles, evidence, checks, proof_lines, dependencies))
+
+    if retired_rules:
+        lines.append("\n## Retired rules\n\nRetired rules are no longer adopted or enforced. "
+                     "They remain listed here so older audits and links explain what replaced them.")
+        for rule in retired_rules:
+            rid = rule["id"]
+            lines.append(f"\n### {_anchor('rule', rid)}`{escape(rid)}` · {escape(rule['title'], quote=False)} · Retired\n")
+            lines.append(f"**Former requirement:** {escape(rule['rule'], quote=False)}\n")
+            lines.append(f"- **Reason retired:** {escape(rule['why'], quote=False)}")
+            if rule.get("replaced_by"):
+                refs_md = ", ".join(_link("rules", "rule", target, f"`{target}`") for target in rule["replaced_by"])
+                lines.append(f"- **Replaced by:** {refs_md}")
 
     lines.append("\n## Check methods\n\nCheck sources inform the method, not the rule’s basis.")
     for check in checks.values():
@@ -2252,6 +2406,117 @@ def view_profile(profile, results, rules, evidence, by_rule):
     return "\n".join(lines) + "\n"
 
 
+def view_constitution(rules, by_rule, looks, evidence, checks):
+    from lookcheck import RULES as LOOKCHECK_RULES
+    from pagecheck import RULES as PAGECHECK_RULES
+
+    live = [rule for rule in rules.values() if adopted(rule)]
+    proposed = [rule for rule in rules.values() if rule.get("status") == "proposed"]
+    retired_rules = [rule for rule in rules.values() if retired(rule)]
+    page_auto = {rid for rid in PAGECHECK_RULES if rid in by_rule}
+    look_auto = {rid for rid in LOOKCHECK_RULES if rid in by_rule}
+    combined_auto = page_auto | look_auto
+    generic_vias = {"projection", "range", "transition", "preserve", "order"}
+    domain_models = sum(1 for r in live if "model" in r and r["model"]["via"] not in generic_vias)
+    generic_models = sum(1 for r in live if "model" in r and r["model"]["via"] in generic_vias)
+    no_model = sum(1 for r in live if "model" not in r)
+    universal = sum(1 for r in live if by_rule[r["id"]].get("when") is None)
+    cited = sum(1 for r in live if r.get("evidence"))
+    house = sum(1 for r in live if not r.get("evidence"))
+    chosen = sum(1 for r in live if r.get("chosen") is True)
+
+    def link_list(items):
+        return ", ".join(_link("rules", "rule", r["id"], f"`{r['id']}`") for r in sorted(items, key=lambda x: x["id"]))
+
+    lines = [
+        HEADER + "# Constitution summary\n",
+        "Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/decisions.yaml), "
+        "[evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, and `lookcheck.RULES`. "
+        "Read [docs/constitution.md](../docs/constitution.md) for the principles, proof-ceiling table, "
+        "admission gates, and excluded myths.\n",
+        "## Snapshot\n",
+        "| Metric | Count |",
+        "| --- | ---: |",
+        f"| Adopted rules | {len(live)} |",
+        f"| Proposed rules | {len(proposed)} |",
+        f"| Retired rules | {len(retired_rules)} |",
+        f"| Evidence nodes | {len(evidence)} |",
+        f"| Check methods | {len(checks)} |",
+        f"| Claimed looks | {len(looks)} |",
+        f"| Automated by `pagecheck` | {len(page_auto)} |",
+        f"| Automated by `lookcheck` | {len(look_auto)} |",
+        f"| Automated combined (unique) | {len(combined_auto)} |",
+        "\n## Epistemic tiers\n",
+        "| Tier | Classification | Must | Should | Total |",
+        "| --- | --- | ---: | ---: | ---: |",
+    ]
+    by_tier = defaultdict(list)
+    for rule in live:
+        by_tier[rule.get("tier", "")].append(rule)
+    for key, label in TIERS.items():
+        group = by_tier[key]
+        must = sum(1 for r in group if r["level"] == "must")
+        should = sum(1 for r in group if r["level"] == "should")
+        short_label = label.split(" · ", 1)[-1]
+        lines.append(f"| `{key}` | {short_label} | {must} | {should} | {len(group)} |")
+    lines.append("")
+    for key, label in TIERS.items():
+        group = by_tier[key]
+        if group:
+            lines.append(f"- **`{key}`** ({len(group)}): {link_list(group)}")
+
+    lines.extend([
+        "\n## Axiom families\n",
+        "| Family | Focus | Must | Should | Total |",
+        "| --- | --- | ---: | ---: | ---: |",
+    ])
+    by_axiom = defaultdict(list)
+    for rule in live:
+        by_axiom[rule.get("axiom", "")].append(rule)
+    for key, label in AXIOMS.items():
+        group = by_axiom[key]
+        must = sum(1 for r in group if r["level"] == "must")
+        should = sum(1 for r in group if r["level"] == "should")
+        short_label = label.split(" · ", 1)[-1]
+        lines.append(f"| `{key}` | {short_label} | {must} | {should} | {len(group)} |")
+    lines.append("")
+    for key, label in AXIOMS.items():
+        group = by_axiom[key]
+        if group:
+            lines.append(f"- **`{key}`** ({len(group)}): {link_list(group)}")
+
+    lines.extend([
+        "\n## Proof depth, scope, and automation\n",
+        "| Measure | Count | Notes |",
+        "| --- | ---: | --- |",
+        f"| Domain-specific Lean models | {domain_models} | `via` outside generic accounting wrappers |",
+        f"| Generic accounting wrappers | {generic_models} | `projection`, `range`, `transition`, `preserve`, `order` |",
+        f"| No Lean model | {no_model} | Empirical, visual, or review only |",
+        f"| Universal scope | {universal} | Adopted decisions with no `when:` selector |",
+        f"| External citations | {cited} | Adopted rules citing at least one source in `evidence.yaml` |",
+        f"| House rules | {house} | Adopted rules with no external source |",
+        f"| Carry `chosen: true` | {chosen} | Local numbers or extensions beyond cited sources |",
+        f"| Automated by `pagecheck` | {len(page_auto)} | Static Chrome checks in `tools/pagecheck.py` |",
+        f"| Automated by `lookcheck` | {len(look_auto)} | Claimed-look checks in `tools/lookcheck.py` |",
+        f"| Automated combined (unique) | {len(combined_auto)} | Union of `pagecheck.RULES` and `lookcheck.RULES` |",
+    ])
+
+    lines.extend([
+        "\n## Retired rules\n",
+        "| Rule | Title | Reason retired | Replaced by |",
+        "| --- | --- | --- | --- |",
+    ])
+    for rule in retired_rules:
+        rid = rule["id"]
+        repl = ", ".join(_link("rules", "rule", t, f"`{t}`") for t in rule.get("replaced_by", ())) or "—"
+        lines.append(f"| {_link('rules', 'rule', rid, f'`{rid}`')} | {cell(rule['title'])} "
+                     f"| {cell(rule['why'])} | {repl} |")
+    if not retired_rules:
+        lines.append("| — | None | — | — |")
+
+    return "\n".join(lines) + "\n"
+
+
 def catalog(profile_name):
     """Load and validate the profile and indexed graph without writing views."""
     return _catalog(profile_name)[0]
@@ -2281,6 +2546,58 @@ def _catalog(profile_name):
     return (profile, elements, principles, evidence, checks, rules), proof_lines, template
 
 
+def _check_single_rule(rid, rules, by_rule, directory=Path(__file__).with_name("illustrations")):
+    """Fast author check for one rule and its illustrations without writing views/."""
+    if rid not in rules:
+        print(f"Input error: unknown rule {rid!r}", file=sys.stderr)
+        return 1
+    rule = rules[rid]
+    status = rule.get("status", "adopted")
+    print(f"{rid} [{status}] · {rule['title']}")
+    if status == "retired":
+        print(f"  why: {rule['why']}")
+        if rule.get("replaced_by"):
+            print(f"  replaced_by: {', '.join(rule['replaced_by'])}")
+        return 0
+    print(f"  level: {rule.get('level', '—')} · tier: {rule.get('tier', '—')} · axiom: {rule.get('axiom', '—')} "
+          f"· check: {rule.get('check', '—')}")
+    if status != "adopted":
+        return 0
+    decision = by_rule[rid]
+    scope = scope_label(decision.get("when"))
+    live = {k: v for k, v in rules.items() if adopted(v)}
+    found, errors = [], []
+    anchors = set()
+    for domain in EXAMPLE_DOMAINS:
+        source = directory if domain == "rail" else directory / domain
+        records, _ = _load_examples(source, live)
+        if rid not in records:
+            continue
+        found.append(domain)
+        for case in _cases(records[rid]):
+            label = f"{domain}: {rid}" + (f" variant {case['key']}" if "key" in case else "")
+            for side in ("do", "avoid"):
+                try:
+                    _Sample(case[side], anchors)
+                except (ValueError, AssertionError) as exc:
+                    errors.append(f"{label} {side}: {exc}")
+            if "".join(case["do"].split()) == "".join(case["avoid"].split()):
+                errors.append(f"{label}: identical Do and Avoid illustrations")
+    need_all = decision.get("when") is None
+    if need_all and len(found) != len(EXAMPLE_DOMAINS):
+        missing = [d for d in EXAMPLE_DOMAINS if d not in found]
+        errors.append(f"universal rule missing illustrations for: {', '.join(missing)}")
+    elif not found:
+        errors.append("adopted rule has no illustrations in any product")
+    print(f"  scope: {scope} · illustrations: {len(found)}/{len(EXAMPLE_DOMAINS)} ({', '.join(found) or 'none'})")
+    if errors:
+        for err in errors:
+            print(f"  error: {err}", file=sys.stderr)
+        return 1
+    print("  ok")
+    return 0
+
+
 # -------------------------------------------------------------------- main
 def main():
     from decisions import load_decisions, load_looks, owners
@@ -2288,11 +2605,27 @@ def main():
     parser = argparse.ArgumentParser(description="Validate the rule graph and regenerate views.")
     parser.add_argument("profile", nargs="?", default="default", help="profile name (default: default)")
     parser.add_argument("--strict", action="store_true", help="require Lean and fail on FAIL, UNKNOWN or any verify flag")
+    parser.add_argument("--check", nargs="?", const="*", metavar="RULE_ID",
+                        help="validate graph without writing views; optionally check one rule and its illustrations")
     args = parser.parse_args()
     try:
         (profile, elements, principles, evidence, checks, rules), proof_lines, reference_profile = _catalog(args.profile)
         decisions = load_decisions(GRAPH / "decisions.yaml", rules)
         looks = load_looks(GRAPH / "looks.yaml", decisions, evidence)
+        by_rule = owners(decisions)
+        if args.check is not None:
+            results = check_profile(profile, rules)
+            counts = Counter(status for status, _, _ in results)
+            pending = [eid for eid, ev in evidence.items() if "verify" in ev]
+            if args.check != "*":
+                return _check_single_rule(args.check, rules, by_rule)
+            retired_count = sum(1 for r in rules.values() if retired(r))
+            proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
+            print(f"ok: {len(by_rule)} adopted + {proposed} proposed"
+                  + (f", {retired_count} retired" if retired_count else "")
+                  + f" rules, {len(evidence)} evidence nodes, "
+                  + ", ".join(f"{s} {counts[s]}" for s in STATUSES))
+            return 1 if args.strict and (counts["FAIL"] or counts["UNKNOWN"] or pending) else 0
         dependencies = None
         if args.strict:
             dependencies = {}
@@ -2303,7 +2636,6 @@ def main():
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
 
-    by_rule = owners(decisions)
     results = check_profile(profile, rules)
     evidence_md, unused = view_evidence(rules, evidence, checks, principles, looks)
     views.update({
@@ -2312,6 +2644,7 @@ def main():
         "principles.md": view_principles(rules, principles, evidence),
         "evidence.md": evidence_md,
         "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
+        "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks),
     })
     try:
         for name, content in views.items():
@@ -2326,10 +2659,13 @@ def main():
         (VIEWS / name).write_text(content, encoding="utf-8", newline="\n")
 
     live = len(by_rule)
+    proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
+    retired_count = sum(1 for r in rules.values() if retired(r))
     pending = [eid for eid, ev in evidence.items() if "verify" in ev]
     counts = Counter(status for status, _, _ in results)
+    retired_summary = f", {retired_count} retired" if retired_count else ""
     print(f"graph: {len(elements)} elements, {len(principles)} principles, "
-          f"{live} adopted + {len(rules) - live} proposed rules, {len(evidence)} evidence nodes")
+          f"{live} adopted + {proposed} proposed{retired_summary} rules, {len(evidence)} evidence nodes")
     print(f"unused evidence: {', '.join(unused) or 'none'}")
     print(f"verify: {', '.join(pending) or 'none'}")
     print(f"profile '{profile['name']}': " + ", ".join(f"{s} {counts[s]}" for s in STATUSES))

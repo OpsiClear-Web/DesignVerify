@@ -1,0 +1,640 @@
+"""Opt-in live interactive / SPA, real-media, forced-colors, and keyboard-focus runner."""
+from __future__ import annotations
+
+import asyncio
+import base64
+from collections import Counter
+import json
+import mimetypes
+import os
+from pathlib import Path
+import re
+from urllib.parse import quote, unquote, urlsplit
+
+import yaml
+
+import chrome
+import pagecheck
+import pixelcheck
+import policy
+
+
+LIVE_RULES = frozenset({
+    "state-keyboard",
+    "state-focus-visible",
+    "state-focus-order",
+    "state-modal-focus",
+    "state-focus-recovery",
+    "state-no-focus-stealing",
+})
+
+_LIVE_SUFFIXES = (
+    ".html", ".htm", ".css", ".js", ".mjs", ".json",
+    ".woff2", ".woff", ".ttf", ".otf",
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".ico",
+)
+_MIME_MAP = {
+    ".js": "application/javascript; charset=utf-8",
+    ".mjs": "application/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".html": "text/html; charset=utf-8",
+    ".htm": "text/html; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".avif": "image/avif",
+    ".woff2": "font/woff2",
+    ".woff": "font/woff",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
+}
+_MAX_TAB_STOPS = 40
+_MODAL_TAB_STOPS = 15
+_LIVE_SECONDS = 120
+
+
+def _open_live(target: str, root: str | None = None):
+    """Open a local file (with sandboxed local assets), localhost HTTP, or public HTTPS URL."""
+    lower = target.lower()
+    if lower.startswith(("http://localhost", "http://127.0.0.1")):
+        parts = urlsplit(target)
+        if parts.scheme != "http" or parts.hostname not in ("localhost", "127.0.0.1"):
+            raise pagecheck.Refused("Live HTTP mode allows only localhost or 127.0.0.1.")
+        if root is not None:
+            raise pagecheck.Refused("--root is for a page on this computer, not for an address.")
+        return target, None, None
+    if lower.startswith("https://"):
+        if root is not None:
+            raise pagecheck.Refused("--root is for a page on this computer, not for an address.")
+        home = pagecheck._https(target)
+        pagecheck._endpoint(home.hostname)
+        return home.geturl(), None, None
+    if re.match(r"[a-z][a-z0-9+.-]+:", target, re.I):
+        raise pagecheck.Refused("Live mode accepts a local .html/.htm file, http://localhost, http://127.0.0.1, or public https://.")
+    if Path(target).suffix.lower() not in (".htm", ".html"):
+        raise pagecheck.Refused("Give the path of an .html or .htm file, or a valid live URL.")
+    page = pagecheck.local_path(Path(target), (".htm", ".html"))
+    folder, base = (Path(os.path.abspath(root)), pagecheck._HOST) if root is not None else (page.parent, pagecheck._LOCAL)
+    if folder not in page.parents:
+        raise pagecheck.Refused("The page isn't in the --root folder, or in a folder below it.")
+    url = base + quote(page.relative_to(folder).as_posix())
+    return url, folder, base
+
+
+def load_steps(path: str | Path | None) -> list[dict]:
+    """Load and validate an optional YAML list of interaction steps."""
+    if path is None:
+        return []
+    file = pagecheck.local_path(Path(path), (".yaml", ".yml"))
+    try:
+        raw = yaml.safe_load(file.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        raise ValueError(f"Could not read steps file: {exc}") from None
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("Steps file must be a nonempty YAML list of steps.")
+    allowed_keys = {"name", "click", "fill", "value", "press", "wait_ms"}
+    steps = []
+    for idx, item in enumerate(raw, 1):
+        if not isinstance(item, dict):
+            raise ValueError(f"Step #{idx}: expected a mapping.")
+        extra = set(item) - allowed_keys
+        if extra:
+            raise ValueError(f"Step #{idx}: unknown key(s): {', '.join(sorted(extra))}")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(f"Step #{idx}: missing nonempty name.")
+        actions = [k for k in ("click", "fill", "press", "wait_ms") if k in item]
+        if not actions:
+            raise ValueError(f"Step #{idx} ({name}): needs at least one of click, fill, press or wait_ms.")
+        if "fill" in item and not isinstance(item.get("value"), str):
+            raise ValueError(f"Step #{idx} ({name}): fill requires a string value.")
+        if "wait_ms" in item and (not isinstance(item["wait_ms"], (int, float)) or item["wait_ms"] < 0 or item["wait_ms"] > 10_000):
+            raise ValueError(f"Step #{idx} ({name}): wait_ms must be between 0 and 10000.")
+        steps.append(item)
+    return steps
+
+
+async def _settle(page, evaluate, wait_ms=150):
+    try:
+        await page.wait_for_load_state("networkidle", timeout=5000)
+    except Exception:
+        pass
+    await evaluate("""(() => Promise.all([
+        document.fonts ? document.fonts.ready.catch(() => {}) : Promise.resolve(),
+        new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    ]))()""")
+    if wait_ms > 0:
+        await asyncio.sleep(wait_ms / 1000)
+
+
+_ACTIVE_JS = """(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return null;
+    const parts = [];
+    for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+        const idx = Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1;
+        parts.unshift(':nth-child(' + idx + ')');
+    }
+    const sel = 'html > ' + parts.join(' > ');
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    let obscured = false;
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) {
+        const cx = Math.max(1, Math.min(innerWidth - 1, r.left + r.width / 2));
+        const cy = Math.max(1, Math.min(innerHeight - 1, r.top + r.height / 2));
+        const top = document.elementFromPoint(cx, cy);
+        if (top && top !== el && !el.contains(top)) {
+            for (let up = top; up && up !== document.documentElement; up = up.parentElement) {
+                const pos = getComputedStyle(up).position;
+                if ((pos === 'fixed' || pos === 'sticky') && !up.contains(el)) {
+                    obscured = true;
+                    break;
+                }
+            }
+        }
+    }
+    const styleSig = [
+        s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset,
+        s.boxShadow, s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor,
+        s.borderTopWidth, s.backgroundColor, s.color
+    ].join('|');
+    const inModal = !!el.closest('dialog[open], [role="dialog"][aria-modal="true"]');
+    return {
+        sel, tag: el.localName, inModal, obscured, styleSig,
+        rect: {x: r.x, y: r.y, w: r.width, h: r.height},
+        label: (el.innerText || el.getAttribute('aria-label') || el.value || '').trim().slice(0, 40)
+    };
+})()"""
+
+_FOCUSABLE_LIST_JS = """(() => {
+    const q = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[tabindex]:not([tabindex="-1"]),[role=button],[role=link]';
+    const out = [];
+    for (const el of document.querySelectorAll(q)) {
+        if (el.disabled || el.closest('[inert],[aria-hidden="true"]')) continue;
+        const s = getComputedStyle(el);
+        if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1) continue;
+        if (el.tabIndex < 0) continue;
+        const parts = [];
+        for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+            const idx = Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1;
+            parts.unshift(':nth-child(' + idx + ')');
+        }
+        out.push('html > ' + parts.join(' > '));
+    }
+    return out;
+})()"""
+
+_UNFOCUSED_SIG_JS = """sel => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const s = getComputedStyle(el);
+    return [
+        s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset,
+        s.boxShadow, s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor,
+        s.borderTopWidth, s.backgroundColor, s.color
+    ].join('|');
+}"""
+
+_OPEN_MODAL_JS = """(() => {
+    const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')];
+    for (const d of dialogs) {
+        const s = getComputedStyle(d), r = d.getBoundingClientRect();
+        if (s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0) {
+            const parts = [];
+            for (let cur = d; cur && cur.parentElement; cur = cur.parentElement) {
+                const idx = Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1;
+                parts.unshift(':nth-child(' + idx + ')');
+            }
+            return 'html > ' + parts.join(' > ');
+        }
+    }
+    return null;
+})()"""
+
+
+async def _probe_forced_colors(send, evaluate):
+    """Emulate forced-colors: active and flag forced-color-adjust: none or borderless controls."""
+    findings = []
+    await send("Emulation.setEmulatedMedia", {"features": [{"name": "forced-colors", "value": "active"}]})
+    try:
+        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        hits = await evaluate("""(() => {
+            const out = [];
+            const selOf = el => {
+                const parts = [];
+                for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+                    parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+                }
+                return 'html > ' + parts.join(' > ');
+            };
+            for (const el of document.querySelectorAll('body *')) {
+                const s = getComputedStyle(el);
+                if (s.display === 'none' || s.visibility === 'hidden') continue;
+                const r = el.getBoundingClientRect();
+                if (r.width <= 1 || r.height <= 1) continue;
+                if (s.forcedColorAdjust === 'none') {
+                    out.push({kind: 'override', sel: selOf(el)});
+                } else if (el.matches('button,[role=button]') && !el.disabled) {
+                    const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none');
+                    const hasOutline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
+                    if (!hasBorder && !hasOutline) out.push({kind: 'borderless', sel: selOf(el)});
+                }
+                if (out.length >= 30) break;
+            }
+            return out;
+        })()""")
+    finally:
+        await send("Emulation.setEmulatedMedia", {"features": []})
+    overrides = [h["sel"] for h in hits if h["kind"] == "override"]
+    if overrides:
+        findings.append({
+            "status": "REVIEW",
+            "rule": "color-forced-colors",
+            "audit": "forced-colors-boundary",
+            "where": overrides[0],
+            "places": overrides,
+            "observed": f"forced-color-adjust: none on {len(overrides)} element(s) under active forced colours",
+            "expected": "elements respect system forced-colour overrides unless essential",
+            "next": "Remove forced-color-adjust: none unless custom canvas/colour semantics require it.",
+        })
+    return findings
+
+
+async def _probe_modal_focus(page, evaluate, modal_sel):
+    """Verify Tab cycles remain inside an open modal dialog."""
+    findings = []
+    escaped = None
+    for _ in range(_MODAL_TAB_STOPS):
+        await page.keyboard.press("Tab")
+        await evaluate("new Promise(r => requestAnimationFrame(r))")
+        inside = await evaluate(f"""(() => {{
+            const modal = document.querySelector({json.dumps(modal_sel)});
+            const active = document.activeElement;
+            if (!modal || !active) return true;
+            return modal.contains(active);
+        }})()""")
+        if not inside:
+            active = await evaluate(_ACTIVE_JS)
+            escaped = active["sel"] if active else modal_sel
+            break
+    if escaped:
+        findings.append({
+            "status": "FAIL",
+            "rule": "state-modal-focus",
+            "audit": "modal-focus-escape",
+            "where": escaped,
+            "observed": "Tab moved keyboard focus outside the open modal dialog",
+            "expected": "focus wraps inside the open modal while the background is inert",
+            "next": "Make the background inert or trap Tab/Shift+Tab inside the open modal.",
+        })
+    return findings
+
+
+async def _probe_keyboard(page, send, evaluate):
+    """Exercise focus stealing, Tab sweep (trap/visible/obscured/unreachable), and open modal trapping."""
+    findings = []
+
+    # 1. Focus stealing check (no input for 300 ms).
+    before_idle = await evaluate(_ACTIVE_JS)
+    await asyncio.sleep(0.3)
+    after_idle = await evaluate(_ACTIVE_JS)
+    if (after_idle is not None and (before_idle is None or after_idle["sel"] != before_idle["sel"])):
+        findings.append({
+            "status": "REVIEW",
+            "rule": "state-no-focus-stealing",
+            "audit": "focus-stolen",
+            "where": after_idle["sel"],
+            "observed": "keyboard focus moved without user input after page settle",
+            "expected": "background updates and timers never steal keyboard focus",
+            "next": "Avoid calling focus() from timers or async updates after load.",
+        })
+
+    # 2. Live modal check if a dialog is open initially.
+    modal_sel = await evaluate(_OPEN_MODAL_JS)
+    if modal_sel:
+        findings.extend(await _probe_modal_focus(page, evaluate, modal_sel))
+
+    # 3. Tab sweep (reset focus to body without scrolling).
+    await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur(); window.scrollTo({top: 0, behavior: 'instant'});")
+    dpr = float(await evaluate("devicePixelRatio || 1"))
+    all_focusable = await evaluate(_FOCUSABLE_LIST_JS)
+    visited = []
+    visited_set = set()
+    invisible = []
+    obscured = []
+    trap_sel = None
+    same_streak = 0
+    last_sel = None
+    wrapped = False
+
+    # Capture initial unfocused signatures before pressing Tab.
+    unfocused_sigs = {}
+    for sel in all_focusable[:_MAX_TAB_STOPS + 10]:
+        sig = await evaluate(f"({_UNFOCUSED_SIG_JS})({json.dumps(sel)})")
+        if sig is not None:
+            unfocused_sigs[sel] = sig
+
+    for _ in range(_MAX_TAB_STOPS):
+        before_shot = pixelcheck.decode_png(base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"]))
+        await page.keyboard.press("Tab")
+        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        info = await evaluate(_ACTIVE_JS)
+        if not info:
+            if visited:
+                wrapped = True
+            break
+        sel = info["sel"]
+        if sel == last_sel:
+            same_streak += 1
+            if same_streak >= 3 and not info["inModal"]:
+                trap_sel = sel
+                break
+        else:
+            same_streak = 1
+            last_sel = sel
+        if sel in visited_set:
+            wrapped = True
+            break
+        visited.append(sel)
+        visited_set.add(sel)
+
+        # Check focus visibility: style delta OR pixel diff around the element.
+        if sel not in invisible and info["rect"]["w"] > 0 and info["rect"]["h"] > 0:
+            after_shot = pixelcheck.decode_png(base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"]))
+            style_changed = (sel in unfocused_sigs and info["styleSig"] != unfocused_sigs[sel])
+            if not style_changed:
+                changed_px = pixelcheck.box_diff_pixels(before_shot, after_shot, info["rect"], dpr=dpr, margin=6, threshold=8)
+                if changed_px == 0:
+                    invisible.append(sel)
+        if info["obscured"] and sel not in obscured:
+            obscured.append(sel)
+
+    if trap_sel:
+        findings.append({
+            "status": "FAIL",
+            "rule": "state-keyboard",
+            "audit": "keyboard-trap",
+            "where": trap_sel,
+            "observed": "keyboard focus stayed trapped on the same control for 3 consecutive Tab presses",
+            "expected": "Tab moves focus out of every non-modal control",
+            "next": "Remove focus traps outside modal dialogs or provide a standard exit key.",
+        })
+    if invisible:
+        findings.append({
+            "status": "FAIL",
+            "rule": "state-focus-visible",
+            "audit": "focus-not-visible",
+            "where": invisible[0],
+            "places": invisible,
+            "observed": f"no visible focus indicator change on {len(invisible)} control(s) during Tab sweep",
+            "expected": "every keyboard-focused control shows a visible focus ring or change",
+            "next": "Do not suppress :focus-visible outline without replacing it with a visible indicator.",
+        })
+    if obscured:
+        findings.append({
+            "status": "FAIL",
+            "rule": "state-focus-order",
+            "audit": "focus-obscured",
+            "where": obscured[0],
+            "places": obscured,
+            "observed": f"focused control covered by fixed or sticky overlay at {len(obscured)} stop(s)",
+            "expected": "every focused control stays uncovered and readable",
+            "next": "Add scroll-margin or adjust sticky/fixed bars so focused stops stay clear.",
+        })
+    if wrapped and all_focusable:
+        unreached = [sel for sel in all_focusable if sel not in visited_set]
+        if unreached:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "state-keyboard",
+                "audit": "keyboard-unreachable",
+                "where": unreached[0],
+                "places": unreached,
+                "observed": f"{len(unreached)} visible control(s) were not reached in the Tab cycle",
+                "expected": "every operable control is reachable by keyboard",
+                "next": "Check tabindex values and ensure custom controls are focusable with keyboard activation.",
+            })
+    return findings
+
+
+async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=True):
+    """Run samplePage + pixel contrast + spacing + 200% zoom + 320px reflow on the current live DOM."""
+    async def sample(**options):
+        return await evaluate(f"samplePage(globalThis, {json.dumps(options)})")
+
+    await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    await _settle(page, evaluate, wait_ms=50)
+    light, pixel_runs = [], []
+    while True:
+        shot = await sample(floor=bounds["target_px"], pixels=pixels)
+        if pixels:
+            pixel_runs.extend(await pagecheck.capture_pixel_runs(send, evaluate, shot, "light", bounds, False))
+        light.append(shot)
+        if not await sample(advance=True):
+            break
+        if len(light) >= pagecheck._SCREENS:
+            light[-1]["missing"].append(["document", "length"])
+            break
+        await _settle(page, evaluate, wait_ms=50)
+    await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+    spacing = await sample(spacing=True)
+    zoom = await sample(zoom=True)
+    await page.set_viewport_size({"width": 320, "height": 800})
+    await _settle(page, evaluate, wait_ms=80)
+    reflow = await sample(reflow=True)
+    await page.set_viewport_size({"width": 1280, "height": 800})
+    await _settle(page, evaluate, wait_ms=80)
+    samples = dict(light=light, dark=None, reflow=reflow, spacing=spacing, zoom=zoom, whole=True)
+    report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
+    pagecheck.merge_pixel_runs(report, pixel_runs, bounds)
+    return report, pixel_runs
+
+
+async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(), browser=None):
+    from playwright.async_api import Error, async_playwright
+
+    url, folder, base = _open_live(target, root)
+    playwright = None
+    owns_browser = browser is None
+    context = None
+    try:
+        if owns_browser:
+            playwright = await async_playwright().start()
+            try:
+                browser = await chrome.launch(playwright)
+            except Error:
+                raise ValueError("Google Chrome didn't start, so nothing was measured.") from None
+        context = await browser.new_context(
+            java_script_enabled=True,
+            accept_downloads=False,
+            has_touch=touch,
+            color_scheme="light",
+            viewport={"width": 1280, "height": 800},
+        )
+        if folder is not None:
+            async def serve_local(route):
+                req_url = route.request.url
+                if not req_url.startswith(base):
+                    await route.abort()
+                    return
+                rel = unquote(urlsplit(req_url).path[len(urlsplit(base).path):], errors="strict")
+                if "\\" in rel or ":" in rel or any(not p or p.endswith((".", " ")) for p in rel.split("/")):
+                    await route.abort()
+                    return
+                try:
+                    file = pagecheck.local_path(folder / rel, _LIVE_SUFFIXES)
+                    data = file.read_bytes()
+                    ctype = _MIME_MAP.get(file.suffix.lower()) or mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+                    await route.fulfill(body=data, content_type=ctype)
+                except (OSError, ValueError):
+                    await route.abort()
+            await context.route("**/*", serve_local)
+        else:
+            origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
+            async def serve_remote(route):
+                if route.request.url.startswith(origin):
+                    await route.continue_()
+                else:
+                    await route.abort()
+            await context.route("**/*", serve_remote)
+
+        page = await context.new_page()
+        # Auto-close unexpected popups spawned after the main page exists.
+        context.on("page", lambda popup: asyncio.create_task(popup.close()) if popup is not page else None)
+        send = (await context.new_cdp_session(page)).send
+        await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+        frame = (await send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+        world = (await send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
+
+        async def evaluate(expression):
+            result = await send("Runtime.evaluate", dict(expression=expression, contextId=world, returnByValue=True, awaitPromise=True))
+            if "exceptionDetails" in result:
+                raise ValueError("DesignVerify could not evaluate the live page.")
+            return result["result"].get("value")
+
+        async def inject():
+            await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in pagecheck._SCRIPTS))
+
+        await _settle(page, evaluate, wait_ms=200)
+        await inject()
+        report, pixel_runs = await _observe_state(page, send, evaluate, bounds, touch=touch, pixels=True)
+        # Replace static "keyboard interaction not exercised" placeholder with real live probes.
+        report["findings"] = [
+            f for f in report["findings"]
+            if not (f["rule"] == "state-focus-visible" and f["observed"] == "keyboard interaction not exercised")
+        ]
+        fc_findings = await _probe_forced_colors(send, evaluate)
+        kb_findings = await _probe_keyboard(page, send, evaluate)
+        report["findings"].extend(fc_findings)
+        report["findings"].extend(kb_findings)
+
+        seen_keys = {(f["rule"], f.get("audit", ""), f["where"]) for f in report["findings"]}
+        state_names = ["initial"]
+        for step in steps:
+            state_names.append(step["name"])
+            if "click" in step:
+                try:
+                    await page.locator(step["click"]).first.focus(timeout=2_000)
+                except Exception:
+                    pass
+            had_focus = await evaluate("""(() => {
+                const el = document.activeElement;
+                const ok = !!(el && el !== document.body && el !== document.documentElement);
+                globalThis.__dvPrevEl = ok ? el : null;
+                return ok;
+            })()""")
+            prev_sel = (await evaluate(_ACTIVE_JS) or {}).get("sel") if had_focus else None
+            if "click" in step:
+                await page.locator(step["click"]).first.click(timeout=10_000)
+            if "fill" in step:
+                await page.locator(step["fill"]).first.fill(step["value"], timeout=10_000)
+            if "press" in step:
+                await page.keyboard.press(step["press"])
+            await _settle(page, evaluate, wait_ms=int(step.get("wait_ms", 150)))
+            await inject()
+            # Focus recovery check: if previously focused node disconnected and focus fell back to body.
+            if prev_sel:
+                lost = await evaluate("""(() => {
+                    const prev = globalThis.__dvPrevEl;
+                    delete globalThis.__dvPrevEl;
+                    if (!prev) return false;
+                    const atBody = !document.activeElement || document.activeElement === document.body || document.activeElement === document.documentElement;
+                    return !prev.isConnected && atBody;
+                })()""")
+                if lost:
+                    f = {
+                        "status": "REVIEW",
+                        "rule": "state-focus-recovery",
+                        "audit": "focus-lost",
+                        "where": prev_sel,
+                        "state": step["name"],
+                        "observed": f"focused element disappeared after step '{step['name']}' and focus fell back to body",
+                        "expected": "focus moves to a valid neighbouring control or heading when its target vanishes",
+                        "next": "Move focus programmatically to a logical neighbour or container after deleting or collapsing the focused item.",
+                    }
+                    report["findings"].append(f)
+            modal_sel = await evaluate(_OPEN_MODAL_JS)
+            if modal_sel:
+                for mf in await _probe_modal_focus(page, evaluate, modal_sel):
+                    mf["state"] = step["name"]
+                    key = (mf["rule"], mf.get("audit", ""), mf["where"])
+                    if key not in seen_keys:
+                        seen_keys.add(key)
+                        report["findings"].append(mf)
+            step_report, step_pixels = await _observe_state(page, send, evaluate, bounds, touch=touch, pixels=True)
+            pixel_runs.extend(step_pixels)
+            for sf in step_report["findings"]:
+                if sf["rule"] == "state-focus-visible" and sf["observed"] == "keyboard interaction not exercised":
+                    continue
+                key = (sf["rule"], sf.get("audit", ""), sf["where"])
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    sf["state"] = step["name"]
+                    report["findings"].append(sf)
+
+        # Recompute finding status counts cleanly.
+        counts = Counter(f["status"] for f in report["findings"])
+        report["counts"]["FAIL"] = counts["FAIL"]
+        report["counts"]["REVIEW"] = counts["REVIEW"]
+        report["counts"]["UNKNOWN"] = counts["UNKNOWN"]
+        report["counts"]["complete"] = (
+            report["counts"]["text_unmeasured"] == 0
+            and report["counts"]["targets_unmeasured"] == 0
+            and report["counts"]["UNKNOWN"] == 0
+        )
+
+        # Name elements once at the end (best-effort; earlier step selectors may no longer exist).
+        places = sorted({p for row in report["findings"] for p in row.get("places") or [row["where"]]})
+        named = await evaluate(f"samplePage(globalThis, {{names: {json.dumps(places)}}})")
+        report["names"] = dict(zip(places, named))
+        report["looks"] = []
+        report["live"] = True
+        report["states"] = state_names
+        report["scope"] = (
+            f"Live Chrome session with scripts and real images at 1280 × 800, 200% font size, increased text spacing, "
+            f"320 × 800 reflow, CDP forced-colors: active, composited pixel contrast, and keyboard-focus probing "
+            f"({len(state_names)} state{'s' if len(state_names) != 1 else ''}: {', '.join(state_names)}). "
+            "Not compliance or release approval."
+        )
+        return report
+    finally:
+        if context is not None:
+            await context.close()
+        if owns_browser and browser is not None:
+            await browser.close()
+        if playwright is not None:
+            await playwright.stop()
+
+
+def inspect_live(target: str, profile: dict, *, touch: bool = False, root: str | None = None, looks=(), steps_path=None):
+    """Synchronous entry point running live interactive checks in Chrome."""
+    steps = load_steps(steps_path)
+    bounds = pagecheck.limits(profile["targets"], touch=touch)
+    chrome.wait_for_turn()
+    return asyncio.run(_inspect_live_async(os.fspath(target), bounds, touch=touch, root=root and os.fspath(root), steps=steps))

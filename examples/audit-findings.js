@@ -22,7 +22,12 @@ window.AuditFindings = (() => {
     'state-label-in-name': 'Include the visible label in a control’s spoken name',
     'state-focus-order': 'Move keyboard focus in an order that makes sense',
     'state-platform-conventions': 'Don’t override the browser’s or device’s own shortcuts',
-    'type-optical-centre': 'Centre labels by their visible shape, not their box'
+    'type-optical-centre': 'Centre labels by their visible shape, not their box',
+    'color-forced-colors': 'Stay usable when the system replaces your colours',
+    'shape-media-proportion': 'Keep natural aspect ratios on photos, maps and codes',
+    'space-no-overlap': 'Don’t let cards, labels or links collide',
+    'color-value-hierarchy': 'Separate priority tiers in greyscale value, not hue alone',
+    'color-polarity': 'Offer a light theme and limit text brightness in dark mode'
   };
   // With the two that only Lighthouse tests.
   const titles = {
@@ -127,7 +132,15 @@ window.AuditFindings = (() => {
     'focus-hidden': ['state-focus-order', 'Out of sight', 'The keyboard reaches it, but it’s out of sight here. Tab to it and check that you can see where you are'],
     'focus-obscured': ['state-focus-order', 'Covered', 'A fixed or sticky overlay covers this control'],
     'text-spacing-clipped': ['type-spacing-override', 'Clipped', 'Text is cut off when line, letter and word spacing increase'],
-    'clickable-non-control': ['shape-signifiers', 'Fake control', 'Looks or acts clickable, with no button or link role and no keyboard focus']
+    'text-zoom-clipped': ['type-user-scaling', 'Clipped at 200%', 'Text is cut off when font sizes double to 200%'],
+    'clickable-non-control': ['shape-signifiers', 'Fake control', 'Looks or acts clickable, with no button or link role and no keyboard focus'],
+    'forced-colors-boundary': ['color-forced-colors', 'No border', 'Filled control has no border or outline and can vanish in forced colours'],
+    'media-aspect-distorted': ['shape-media-proportion', 'Stretched', 'Rendered aspect ratio diverges from intrinsic media proportions'],
+    'peer-overlap': ['space-no-overlap', 'Overlapping', 'Adjacent controls collide on the same plane'],
+    'value-hierarchy-flat': ['color-value-hierarchy', 'Same greyscale value', 'Adjacent differently coloured controls collapse to nearly equal luminance in greyscale'],
+    'dark-ink-halation': ['color-polarity', 'Bright dark-mode ink', 'Very bright body text on a deep dark surface exceeds the 0.7–0.9 luminance target'],
+    'chromostereopsis-pair': ['color-contrast', 'Red/blue shimmer', 'Small saturated red text on saturated blue (or vice versa) can cause chromostereopsis focus shimmer'],
+    'pixel-contrast': ['color-contrast', 'Low pixel contrast', 'Worst-case composited pixel contrast over gradient, image or effect is below minimum']
   };
 
   // What wasn't measured, by the engine's code for the reason.

@@ -1623,7 +1623,7 @@ class LookTests(unittest.TestCase):
         levels = [(lessons[anchor], level) for anchor, level in build.re.findall(
             r'<a href="examples\.html#([^"]+)">[^<]+</a> <span class="row-meta site-note">(Re[^<]+)</span>', page)]
         levels += build.re.findall(r'data-rule="([^"]+)"[^>]* data-kicker="(Re[^"]+)"', pages["examples.html"])
-        self.assertEqual({rid for rid, _ in levels}, set(rules))
+        self.assertEqual({rid for rid, _ in levels}, {rid for rid, r in rules.items() if build.adopted(r)})
         for rid, level in levels:
             outside = any(evidence[ref]["kind"] != "principle" for ref in rules[rid].get("evidence", ()))
             self.assertNotEqual("House rule" in level or "Derivation" in level, outside, (rid, level))

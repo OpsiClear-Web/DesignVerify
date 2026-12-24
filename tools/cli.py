@@ -23,6 +23,7 @@ from decisions import (QUESTIONS, blank_brief, context_from, implied, load_brief
 from design import printable
 import ledger
 import lookcheck
+import presets
 from rulebook import describe, model_lines
 
 
@@ -95,8 +96,16 @@ def _arguments(argv):
     decompose.add_argument("--out", required=True, metavar="FILE.json", help="new local blueprint file")
     compose.add_argument("target", metavar="FILE.json", help="local blueprint with title, text and destinations")
     compose.add_argument("--out", required=True, metavar="FILE.html", help="new local .html/.htm file")
+    compose.add_argument("--preset", choices=sorted(presets.PRESETS),
+                         help="optional utility preset (composition choice, not an audit requirement)")
+    compose.add_argument("--scale", choices=list(presets.SCALES), help="optional type-scale ratio override")
+    compose.add_argument("--composition", choices=list(presets.COMPOSITIONS), help="optional responsive layout preset")
+    compose.add_argument("--harmony", choices=list(presets.HARMONIES), help="optional contrast-safe palette preset")
     for command in (check, decompose, compose):
         command.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
+    check.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels for text on gradients, images or effects")
+    check.add_argument("--live", action="store_true", help="run page scripts, load real images, emulate forced-colors and probe keyboard focus")
+    check.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
     for command in (look, explain, check, decompose, compose):
         command.add_argument("--json", action="store_true", help="write JSON including full source records")
     for command in (catalogue, audit):
@@ -106,6 +115,8 @@ def _arguments(argv):
         audit.error("--start and --evidence need --for BRIEF.yaml")
     if args.command == "audit" and args.recommended and not args.start:
         audit.error("--recommended needs --start EVIDENCE.yaml")
+    if args.command == "check" and args.steps and not args.live:
+        check.error("--steps requires --live")
     return args
 
 
@@ -158,7 +169,13 @@ def _save(path, data):
 def _inspect(args, profile):
     from pagecheck import HTML_LIMIT, inspect_page
 
+    if args.command == "check" and getattr(args, "live", False):
+        import livecheck
+
+        return livecheck.inspect_live(args.target, profile, touch=args.touch, root=args.root, steps_path=args.steps)
     if args.command in ("check", "audit"):
+        if args.command == "check" and getattr(args, "pixels", False):
+            return inspect_page(args.target, profile, touch=args.touch, root=args.root, pixels=True)
         return inspect_page(args.target, profile, touch=args.touch, root=args.root)
 
     if args.command == "decompose":
@@ -181,7 +198,10 @@ def _inspect(args, profile):
             pattern = blueprint.load(source)
         except OSError:
             raise ValueError("Could not read the local blueprint.") from None
-        html, adjustments = blueprint.render(pattern, profile, touch=args.touch)
+        html, adjustments, utility = blueprint.render_with_utility(
+            pattern, profile, touch=args.touch,
+            preset=args.preset, scale=args.scale, composition=args.composition, harmony=args.harmony,
+        )
         data = html.encode("utf-8")
         if len(data) > HTML_LIMIT:
             raise ValueError("Generated HTML exceeds the 4 MiB inspection limit. No page written.")
@@ -193,8 +213,12 @@ def _inspect(args, profile):
         measured = "generated HTML"
         scope = ("Static HTML written from an editable blueprint, not a reconstruction of behavior. "
                  "Omissions are supplied by the blueprint; adjustments are design choices, not measurements.")
-    report["design"] = dict(measured=measured, scope=scope, nodes=len(pattern["nodes"]), styles=len(pattern["styles"]),
-                            omissions=pattern["omissions"], adjustments=adjustments)
+    design_info = dict(measured=measured, scope=scope, nodes=len(pattern["nodes"]), styles=len(pattern["styles"]),
+                       omissions=pattern["omissions"], adjustments=adjustments)
+    if args.command == "compose" and utility is not None:
+        design_info["preset"] = utility["preset"]
+        design_info["utility"] = utility
+    report["design"] = design_info
     return report
 
 
@@ -410,7 +434,7 @@ def _audit(args, page, site, profile, rules, checks, decisions, looks):
     covered = ledger.files(page, ours, site)
     contents, _ = covered.pop("contents"), covered.pop("beyond")
     current = ledger.version(covered.pop("hash"), brief, book, site and Path(os.path.relpath(site, page.parent)).as_posix())
-    methods = {rid: rule["check"] for rid, rule in rules.items()}
+    methods = {rid: rule["check"] for rid, rule in rules.items() if "check" in rule}
     sources = [ledger.read(path, number, rules, (*QUESTIONS, *RECOGNISED)) for number, path in enumerate(args.evidence, 1)]
     # Without the files from above the page, nothing here could count, and the advice would be to start again.
     if rooted := [source for source in sources if "root" in source["version"] and not site]:
@@ -469,6 +493,17 @@ def _report(args):
     decisions = owners(authored)
 
     def explain(rid):
+        if rid in rules and rules[rid].get("status") == "retired":
+            retired = rules[rid]
+            return {
+                "id": rid,
+                "status": "retired",
+                "title": retired["title"],
+                "requirement": retired["rule"],
+                "reason": retired["why"],
+                "replaced_by": list(retired.get("replaced_by", ())),
+                "url": f"{_url(rid).split('#')[0]}#retired-rules",
+            }
         if rid not in decisions:
             similar = ", ".join(_similar(rid, rules, decisions))
             raise ValueError(f"unknown adopted rule {rid!r}. " + (f"Close matches: {similar}. " if similar else "")
@@ -503,9 +538,14 @@ def _report(args):
     if args.command in ("check", "audit"):
         from pagecheck import RULES
 
+        tested = RULES
+        if args.command == "check" and getattr(args, "live", False):
+            import livecheck
+
+            tested = RULES | livecheck.LIVE_RULES
         report["looks"] = [dict(id=row["look"], name=looks[row["look"]]["name"], says=row["says"]) for row in seen]
         report["verdict"] = "failed" if report["counts"]["FAIL"] else "unverified"
-        report["rules_not_tested"] = len(decisions) - len(RULES)
+        report["rules_not_tested"] = len(decisions) - len(tested)
         report["unloaded"], above = _unloaded(args)
     if args.command == "audit":
         report["above"] = bool(above)
@@ -527,6 +567,15 @@ def _sources(rows):
 
 
 def _explanation(rule):
+    if rule.get("status") == "retired":
+        yield f"{rule['id']} [RETIRED]"
+        yield f"Title: {rule['title']}"
+        yield f"Former requirement: {rule['requirement']}"
+        yield f"Reason retired: {rule['reason']}"
+        if rule.get("replaced_by"):
+            yield f"Replaced by: {', '.join(rule['replaced_by'])}"
+        yield f"Details: {rule['url']}"
+        return
     yield f"{rule['id']} [{rule['level'].upper()}]"
     yield f"Requirement: {rule['requirement']}"
     yield f"Rationale: {rule['rationale']}"
@@ -535,6 +584,8 @@ def _explanation(rule):
     yield f"Evidence: {rule['basis']}"
     if tier_label := rule.get("tier_label"):
         yield f"Tier: {tier_label}"
+    if axiom_label := rule.get("axiom_label"):
+        yield f"Axiom: {axiom_label}"
     yield from _sources(rule["evidence"])
     yield from model_lines(rule)
     yield f"Remedy: {rule['remedy']}"
@@ -702,6 +753,10 @@ def _observations(report):
         yield "Omissions: " + (", ".join(design["omissions"]) or "none listed")
         for adjustment in design["adjustments"]:
             yield f"Adjustment: {adjustment}"
+        if utility := design.get("utility"):
+            yield (f"Utility preset '{utility['preset']}': scale ratio {utility['scale_ratio_achieved']}×, "
+                   f"min contrast {utility['min_contrast_ratio']}:1, "
+                   f"centroid offset {utility['horizontal_centroid_offset']} (ungraded)")
         yield ""
         yield f"Measurements: {design['measured']}"
     counts, names = report["counts"], report.get("names", {})

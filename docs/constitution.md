@@ -1,19 +1,63 @@
-# Bias-free constitution and heuristic classification
+# Constitution and first principles
 
-[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [First principles](axioms.md) · [Authoring](authoring.md)
+[Home](../README.md) · [Design guide](guide.md) · [Measurements](measurements.md) · [Advanced release verification](release.md#verify-a-release) · [Live summary](../views/constitution.md) · [Authoring](authoring.md)
 
-[Separation principle](#separation-principle) · [Tier 0 constitution](#tier-0-formal-constitution) · [Tier 1 empirical parameters](#tier-1-bounded-physical-and-biological-parameters) · [Tier 2 classified heuristics](#tier-2-classified-practical-heuristics-and-conventions) · [Tier 3 excluded biases](#tier-3-excluded-biases-myths-and-hazards) · [Full catalogue classification](#classification-of-all-196-rules)
+[Architecture](#three-layer-architecture) · [Epistemic tiers](#epistemic-tiers) · [Tier 0 constitution](#tier-0--formal-constitution) · [Axiom families](#the-seven-axiom-families) · [Admission gates](#rule-admission-gates) · [Self-critique](#self-critique-biases-and-violations-rejected) · [Excluded myths](#tier-3--excluded-biases-myths-and-hazards)
 
-## Separation principle
+An interface is a closed control loop between a bounded human and a stateful machine. A design flaw exists when the interface breaks a link in that loop: the person misses a signal, misreads meaning, triggers the wrong action, misunderstands system state, or suffers avoidable harm. Everything outside those breaks is style, brand, or taste.
 
-DesignVerify separates what is mathematically forced from what depends on human biology, culture, local convention, or taste. Mixing those layers turns local habits into fake axioms.
+This document is the single normative source for DesignVerify's principles, proof ceilings, epistemic tiers, axiom families, admission gates, and excluded myths. It contains no hand-typed rule lists or counts. See the generated [Constitution summary](../views/constitution.md) for the live catalogue partition, proof depth, automation coverage, and retired rules.
 
-Every item in this repository sits in exactly one of four tiers:
+## Three-layer architecture
 
-1. **Tier 0 — Formal constitution.** Parameter-free invariants in logic, geometry, information theory, topology, and state machines. Checked in [DesignVerify.lean](../DesignVerify.lean) with only Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`). Zero cultural bias. Zero heuristic thresholds.
-2. **Tier 1 — Bounded physical and biological parameters.** Empirical measurements of optics, vision, motor physics, and timing. Every number names its source, population, viewing conditions, and failure boundary.
-3. **Tier 2 — Classified practical heuristics and cultural conventions.** Items that stay useful in real product work even though they carry a local, cultural, script-specific, or architectural assumption. Every item names its bias class and when overriding it is justified.
-4. **Tier 3 — Excluded biases, myths, and verification hazards.** Claims that fail empirical testing, invent fake formulas, smuggle aesthetic taste, or mislead reviewers. These never enter the adopted catalogue.
+Keep universal math separate from human biology and concrete product checks.
+
+1. **Layer 0 — Structural invariants (parameter-free).** Pure logical, mathematical, geometric, information-theoretic, state-machine, and normative predicates. In [DesignVerify.lean](../DesignVerify.lean), these are formal specifications and proved theorems, *not* unproved Lean `axiom` declarations. Lean's axiom audit permits only `propext`, `Classical.choice`, and `Quot.sound`. Universal design scope is never an axiom.
+2. **Layer 1 — Human, physical, and local profiles (parameterized constants).** Empirical constants and local policy values live in [policy.py](../tools/policy.py) and [profiles](../profiles/): viewing distance, angular acuity, contrast ratios, colour-vision projections, motor floors, and timing budgets. Every constant states its source, scope, and physical limits.
+3. **Layer 2 — Derived catalogue entries and proof ceilings.** Each adopted entry instantiates Layer 0, Layer 1 (when numeric), and a narrow `when:` scope. It declares its honest proof ceiling across four tiers:
+
+| Proof ceiling | Name | Ground truth | What formal math can establish |
+| --- | --- | --- | --- |
+| A | Direct mathematical, geometric, or mechanical | Pixels, CSS boxes, coordinates, DOM/accessibility trees | Exact thresholds, bounds, non-overlap, scaling feasibility, coverage |
+| B | State-trace or protocol invariant | Logged interaction histories over time | Safety invariants (undo restores state, commit happens once, confirm precedes loss) |
+| C | Accounting or checklist wrapper | Supplied records compared to an agreed plan | That `projection`, `range`, `order`, `preserve`, or `transition` records match — not the design law itself |
+| D | Empirical human task | Perception or comprehension inside a human mind | Arithmetic on recorded trials only — never whether a person understood |
+
+Never substitute a higher-tier measurement for a lower-tier claim. A pixel count cannot prove comprehension or simplicity.
+
+## Epistemic tiers
+
+Every adopted entry in [rules.yaml](../graph/rules.yaml) carries one `tier` field:
+
+1. **Tier 0 (`tier0`) — Formal constitution.** Parameter-free invariants in logic, geometry, information theory, topology, and state machines. Checked in [DesignVerify.lean](../DesignVerify.lean) with only `propext`, `Classical.choice`, and `Quot.sound`. Zero cultural bias. Zero heuristic thresholds.
+2. **Tier 0-N (`tier0-normative`) — Normative agency boundary.** Ethical, legal, privacy, disclosure, and empirical human comprehension requirements. Not theorems of geometry.
+3. **Tier 1 (`tier1`) — Bounded physical and biological parameters.** Empirical measurements of optics, vision, motor physics, and timing. Every number names its source, population, viewing conditions, and failure boundary.
+4. **Tier 2 (`H1`–`H6`) — Classified practical heuristics and cultural conventions.** Items that stay useful in real product work even though they carry a local, cultural, script-specific, or architectural assumption. Every item names its bias class and when overriding it is justified.
+5. **Tier 3 — Excluded biases, myths, and verification hazards.** Claims that fail empirical testing, invent fake formulas, smuggle aesthetic taste, or mislead reviewers. These never enter the adopted catalogue.
+
+### Tier 1 parameter families
+
+| Parameter family | Empirical basis | Known breakdown boundary |
+| --- | --- | --- |
+| Viewing angle and glyph floors | ISO 9241-306, Legge & Bigelow (2011) | Seated desktop distance differs from phones, wall displays, and low vision. |
+| sRGB relative luminance ratios (4.5:1, 3:1) | WCAG 2.2 SC 1.4.3 / 1.4.11 | Diverges from perceived contrast on some dark-mode and chromatic pairs compared with perceptual models (OKLab, CAM16). |
+| Stroke-scale masking band (~1–4 cycles/char) | Campbell & Robson (1968), Solomon & Pelli (1994) | Describes letter masking thresholds, not a global page clutter limit. |
+| Eccentricity-dependent crowding | Bouma (1970), Whitney & Levi (2011), Herzog et al. (2015) | Feature segregation ("uncrowding") relieves crowding without adding empty width. |
+| Script stroke and diacritic complexity | Zhang et al. (2007), Pelli et al. (2006), Alabdulkader & Leat (2017) | No single universal CJK/Arabic multiplier works across all font designs. |
+| Perceptual colour difference by mark size | Szafir (2018), Hunt (1952), Fairchild (2013) | Small marks lose perceived chroma and hue separation faster than large patches. |
+| Motor target floors & timing tiers | Fitts's law, WCAG 2.5.8, Doherty (1982), flash-safety limits | Modality- and hardware-specific; refresh rate and input lag vary by device. |
+| Geometric aspect distortion | ISO/IEC 15415, AAPM TG18 | Strict for 2D codes and diagnostic imaging; looser tolerances fit casual photos. |
+
+### Tier 2 practical heuristic classes
+
+| Class | Name | Why it is useful | Bias or assumption carried | Override when |
+| --- | --- | --- | --- | --- |
+| `H1` | Cultural and locale conventions | Matches learned meaning (`red`/`green` gain/loss, warning congruence, platform shortcuts) and avoids surprising local users. | Varies by market, language, and domain (for example East Asian stock markets or audio Record buttons). | Active locale or domain standard uses another mapping and signs/labels state it clearly. |
+| `H2` | Script-family typography defaults | Prevents clipped ascenders, unreadable caps, cramped tracking, and awkward line measure in common Latin prose. | Assumes bicameral Latin text, LTR flow, or specific typeface proportions. | Rendering non-Latin scripts, technical tables, or tested display typography. |
+| `H3` | Architecture and system hygiene | Shared tokens, spacing grids, card heights, and corner scales reduce drift across themes and teams. | Reflects Swiss-grid and design-system engineering habits rather than direct user harm. | A raw value or off-grid step causes no visual, reflow, or consistency defect. |
+| `H4` | Local review triggers | Uncalibrated caps (role count, card tiers, accent budget, spacing ratio) flag noisy screens early for human review. | Cutoff numbers are local starting points, not scientifically proven validity cliffs. | Human inspection shows clear hierarchy, fast target location, and no confusion. |
+| `H5` | Self-declared look contracts | Tests honesty when a design claims to be glass, dark, monochrome, soft, minimal, flat, grid, or dense. | Applies only when the brief declares (or theme/density sets) that look. | The brief drops the claim and picks a different style. |
+| `H6` | Task, attention, and mental-model heuristics | Catches banner blindness, silent reorders, buried status cues, conjunction targets, and confusing flows. | Grounded in task psychology, but real effect sizes depend on user expertise and workload. | Task-matched user trials show no miss-rate or error increase. |
 
 ## Tier 0 — Formal constitution
 
@@ -65,33 +109,107 @@ These seven articles contain zero arbitrary numbers and zero cultural preference
 
 Consent, honest pricing, privacy minimization, automated-agent disclosure, and human comprehension are **not** theorems of geometry. They rest on explicit ethical, legal, and empirical user-trial obligations. Formal proofs cover only the arithmetic on approved trial counts (`share_bounds`, `trial_accounting_exact`), never whether a person understood or consented freely.
 
-## Tier 1 — Bounded physical and biological parameters
+## The seven axiom families
 
-These parameters model optics, human biology, and motor physics. They are useful precisely because their limits are written down.
+Every adopted entry in [rules.yaml](../graph/rules.yaml) carries one `axiom` field (`A1`–`A7`, or `REVIEW` when flagged for style, token hygiene, or uncalibrated triggers).
 
-| Parameter family | Empirical basis | Known breakdown boundary |
-| --- | --- | --- |
-| Viewing angle and glyph floors | ISO 9241-306, Legge & Bigelow (2011) | Seated desktop distance differs from phones, wall displays, and low vision. |
-| sRGB relative luminance ratios (4.5:1, 3:1) | WCAG 2.2 SC 1.4.3 / 1.4.11 | Diverges from perceived contrast on some dark-mode and chromatic pairs compared with perceptual models (OKLab, CAM16). |
-| Stroke-scale masking band (~1–4 cycles/char) | Campbell & Robson (1968), Solomon & Pelli (1994) | Describes letter masking thresholds, not a global page clutter limit. |
-| Eccentricity-dependent crowding | Bouma (1970), Whitney & Levi (2011), Herzog et al. (2015) | Feature segregation ("uncrowding") relieves crowding without adding empty width. |
-| Script stroke and diacritic complexity | Zhang et al. (2007), Pelli et al. (2006), Alabdulkader & Leat (2017) | No single universal CJK/Arabic multiplier works across all font designs. |
-| Perceptual colour difference by mark size | Szafir (2018), Hunt (1952), Fairchild (2013) | Small marks lose perceived chroma and hue separation faster than large patches. |
-| Motor target floors & timing tiers | Fitts's law, WCAG 2.5.8, Doherty (1982), flash-safety limits | Modality- and hardware-specific; refresh rate and input lag vary by device. |
-| Geometric aspect distortion | ISO/IEC 15415, AAPM TG18 | Strict for 2D codes and diagnostic imaging; looser tolerances fit casual photos. |
+### A1 — Epistemic and verification logic (Zero Trust)
 
-## Tier 2 — Classified practical heuristics and conventions
+What counts as truth in verification.
 
-Every heuristic entry below stays in the catalogue because it prevents real mistakes in practice. None pretends to be a universal law of nature.
+- **A1.1 Non-passing ignorance.** `missing`, `invalid`, and `unknown` never pass. Unmeasured is not zero.
+- **A1.2 Scope monotonicity.** Adding a capability or feature only adds required checks; it never removes one.
+- **A1.3 Evidence invalidation.** Any change to the page, brief, profile, or rule expires prior evidence.
+- **A1.4 Role independence.** Whoever made or fixed a design does not verify or sign it off.
+- **A1.5 Claim consistency.** Test a design's own declared look (such as flat, monochrome, or minimal) without prescribing that look.
 
-| Class | Name | Why it is useful | Bias or assumption carried | Override when |
-| --- | --- | --- | --- | --- |
-| `H1` | Cultural and locale conventions | Matches learned meaning (`red`/`green` gain/loss, warning congruence, platform shortcuts) and avoids surprising local users. | Varies by market, language, and domain (for example East Asian stock markets or audio Record buttons). | Active locale or domain standard uses another mapping and signs/labels state it clearly. |
-| `H2` | Script-family typography defaults | Prevents clipped ascenders, unreadable caps, cramped tracking, and awkward line measure in common Latin prose. | Assumes bicameral Latin text, LTR flow, or specific typeface proportions. | Rendering non-Latin scripts, technical tables, or tested display typography. |
-| `H3` | Architecture and system hygiene | Shared tokens, spacing grids, card heights, and corner scales reduce drift across themes and teams. | Reflects Swiss-grid and design-system engineering habits rather than direct user harm. | A raw value or off-grid step causes no visual, reflow, or consistency defect. |
-| `H4` | Local review triggers | Uncalibrated caps (role count, card tiers, accent budget, spacing ratio) flag noisy screens early for human review. | Cutoff numbers are local starting points, not scientifically proven validity cliffs. | Human inspection shows clear hierarchy, fast target location, and no confusion. |
-| `H5` | Self-declared look contracts | Tests honesty when a design claims to be glass, dark, monochrome, soft, minimal, flat, grid, or dense. | Applies only when the brief declares (or theme/density sets) that look. | The brief drops the claim and picks a different style. |
-| `H6` | Task, attention, and mental-model heuristics | Catches banner blindness, silent reorders, buried status cues, conjunction targets, and confusing flows. | Grounded in task psychology, but real effect sizes depend on user expertise and workload. | Task-matched user trials show no miss-rate or error increase. |
+### A2 — Multi-channel information theory
+
+The interface as a noisy channel from system state to human perception and assistive technology.
+
+- **A2.1 Multi-channel injectivity.** Distinct states or roles $s_1 \neq s_2$ map to distinct observables under every supported projection $\pi_k$ (full sight, colour-vision deficiency $\pi_{\text{CVD}}$, forced colours $\pi_{\text{FC}}$, light/dark themes, accessibility tree $\pi_{\text{AX}}$, and truncated summaries $\pi_{\text{trunc}}$):
+  $$\forall k,\quad s_1 \neq s_2 \implies \pi_k(f(s_1)) \neq \pi_k(f(s_2))$$
+- **A2.2 Code stability (role injectivity).** Do not map two conflicting meanings or actions onto one visual signifier.
+- **A2.3 Lossless identity and round-trip.** Preserve exact identity and order across IDs, clipboard copies, exports, grapheme clusters, decimals, bidirectional paths, searches, and filters.
+- **A2.4 Quantitative faithfulness.** Keep chart marks proportional to values, first prices inclusive of mandatory fees, paid placement distinct from organic order, and zero distinct from missing or estimated values.
+
+### A3 — Optics, acoustics, and temporal psychophysics
+
+Signal transmission through light, display geometry, and biological time.
+
+- **A3.1 Luminance and value separation.** Foreground stays separable from worst-case composited backgrounds across opaque fills, alpha layers, gradients, glass backdrops, and dark themes.
+- **A3.2 Script-neutral angular acuity and ink fit.** Physical size at viewing distance (visual degrees, not raw pixels), stroke thickness, line spacing, and ink bounds keep glyphs legible and unclipped.
+- **A3.3 Biological temporal safety.** Flashing, motion triggers, and auto-updating media stay within safe bounds and yield to reduced-motion and pause controls.
+- **A3.4 Causal feedback timing.** Feedback arrives within perceptual windows so people connect each action to its effect without unintended retries.
+
+### A4 — Geometry, topology, and structural art foundations
+
+Objective spatial and structural legibility of form — never beauty, originality, or taste.
+
+- **A4.1 Interior disjointness.** Readable or interactive elements on the same plane have empty interior intersection: $\operatorname{int}(A) \cap \operatorname{int}(B) = \emptyset$.
+- **A4.2 Figure–ground and depth order.** Adjacent surfaces stay separable, overlays stack above what opened them, and graph layers follow a strict total order.
+- **A4.3 Metric grouping and topological containment.** Spacing and enclosure bind each label and control closer to its true target than to any unrelated group.
+- **A4.4 Scan-axis alignment and graph readability.** Peers align on shared logical edges or numeric place values; graph links avoid ambiguous shallow crossings ($\sin^2\theta \ge \sin^2\theta_{\min}$).
+- **A4.5 Hierarchy order and crowding conservation.** Distinct priority levels keep monotonic order with a perceivable step; unused area relieves crowding before content clips. Golden ratio, rule of thirds, and mandatory symmetry are excluded.
+- **A4.6 Perturbation invariance.** Disjointness, containment, and reachability survive narrow viewports, orientation change, 200% zoom or text scaling, text-spacing override, on-screen keyboards, and extreme or localized strings.
+
+### A5 — Motor physics and input-channel topology
+
+Accurate execution of human intent across input modalities.
+
+- **A5.1 Physical target size and separation.** Hit boxes meet modality-specific Fitts's-law floors and separate destructive controls from frequent targets.
+- **A5.2 Input-channel equivalence.** No function depends solely on hover, dragging, complex gestures, or conflicting single-character shortcuts.
+- **A5.3 Focus graph integrity.** Keyboard focus reaches every operable control in logical order, stays visible, traps cleanly inside open modals, recovers when its target vanishes, and is never stolen by background updates.
+- **A5.4 Press cancellation and scroll containment.** Users can slide off a pointer target to cancel activation, and scroll or zoom affects only the intended region.
+
+### A6 — Control theory, state integrity, and error tolerance
+
+The interface as a truthful, survivable closed-loop controller.
+
+- **A6.1 State–view homomorphism (observability).** Rendered output accurately distinguishes draft, pending, committed, failed, empty, offline, stale, and partial-failure states.
+- **A6.2 Idempotent intent execution.** Retrying one intent produces at most one committed effect ($\text{effects}(k) \le 1$).
+- **A6.3 Reversibility and guarded irreversibility.** Preserve unsaved work, surface concurrent edit conflicts, prefer exact undo for reversible changes, and require explicit confirmation naming target and loss strictly before irreversible or bulk commits.
+- **A6.4 Context preservation.** Keep work, orientation, active filters, and safe inputs intact across steps, reloads, interruptions, errors, and time-limit extensions.
+
+### A7 — Human agency, disclosure, and empirical comprehension
+
+Normative accountability and meaning verified with people.
+
+- **A7.1 Informed consent and non-deception.** Disclose mandatory prices, paid placement, automated/AI agents, and seller identity; make refusal and withdrawal as easy as granting; never preselect paid extras or new sharing.
+- **A7.2 Data minimization and privacy by default.** Collect only needed data and mask sensitive values across visual, assistive, clipboard, preview, and export channels.
+- **A7.3 Empirical task comprehension.** Test naming, jargon, icons, navigation labels, error remedies, first-glance purpose, and human detection of wrong machine advice with actual users.
+
+## Rule admission gates
+
+Every candidate entry — and every existing entry under review — must pass these seven gates:
+
+1. **Invariant and failure.** Trace to at least one invariant in A1–A7 and name a concrete user failure and symptom.
+2. **Hidden-flaw priority.** Prefer faults that survive casual visual inspection in human-made or AI-made sites over obvious or stylistic quirks.
+3. **Observable and falsifiable.** State an observable condition, repeatable check, and real denominator (never a taste score or convention-match score).
+4. **Held-out discrimination for numbers.** Test any numeric threshold on pages *not* used to choose it. If it fails to separate working pages from failing ones, drop the number and check the task or capability instead (as done for `minimal` in [Add a look](authoring.md#add-a-look)).
+5. **Orthogonal and scoped.** Keep two entries separate only if one can pass while the other fails. Attach the narrowest honest `when:` selector instead of inflating `universal`.
+6. **Honest epistemology.** Record citations with `scope` and `limits` in [evidence.yaml](../graph/evidence.yaml). Mark local extensions `chosen: true`. Bind Lean only where math settles a real invariant, and state what remains open to observe.
+7. **Counterexample and severity.** Supply a realistic Do/Avoid pair (same content, no noun swaps) where a clean-looking Avoid still fails. Use `must` only when failing harms people regardless of style or claim; use `should` when failing breaks a stated claim or can yield for a documented trade-off.
+
+**Explicitly excluded:**
+
+- Aesthetic taste, visual trends, and brand voice.
+- Composite design scores that average unrelated failures together.
+- Unfalsifiable claims without a repeatable observation.
+- Framework or platform conventions that cause no measurable user failure when broken.
+- Domain noun-swap duplicates of an existing failure.
+
+## Self-critique: biases and violations rejected
+
+Before locking the axiom families, seven common biases and math-washing traps were examined and rejected:
+
+- **Visual-mass centroid math-washing.** Reject claiming that weighted centroid $\bar{x} = \sum m_i x_i / \sum m_i$ defines perceived balance (consistent with [What Lean proves](guide.md#what-lean-proves)). Asymmetric layouts work well. Retain only area conservation (unused space relieves crowding) and geometric invariance under scaling and translation.
+- **Hick–Hyman and salience-SNR math-washing.** Reject treating choice entropy $H = \log_2 n$ or an undefined visual salience weight $W$ as mathematical axioms. Both fail held-out discrimination on real interfaces. Keep them only as empirical task-review prompts.
+- **Swiss-grid and token-hygiene dogma.** Reject claiming every interface must sit on a 4 px periodic lattice, a shared radius or spacing scale, or a fixed role count. Scan-axis alignment for compared data is geometric; fixed pixel grids and token names are local system conventions, not universal user-harm laws.
+- **Western and Latin-script typography bias.** State typography acuity and ink containment in script-neutral terms first: angular size, stroke visibility, and unclipped ink boxes. Scope `x-height`, `cap-height`, `all-caps`, and Latin tracking bounds to bicameral Latin-family scripts. Arabic, Devanagari, Hebrew, and CJK follow different height and ligature physics.
+- **Vision-first and desktop-mouse bias.** Treat non-visual semantic projection ($\pi_{\text{AX}}$) and keyboard/touch equivalence as co-equal with visual optics and pointer geometry, never as afterthoughts.
+- **sRGB contrast-model limits.** WCAG 2.2 sRGB relative luminance ratio gives exact rational algebra and wide adoption, but it diverges from human perception on some dark-mode and chromatic pairs compared with perceptual models (such as OKLCH or APCA). Record that limit explicitly in Layer 1.
+- **Scientism and aesthetic taste smuggling.** Separate consent, privacy, seller accountability, and human comprehension cleanly into **A7** instead of presenting legal disclosure or plain language as geometry. Exclude golden ratio, rule of thirds, colour-harmony wheels, and style advice from structural art foundations.
 
 ## Tier 3 — Excluded biases, myths, and hazards
 
@@ -110,21 +228,10 @@ These ideas appear often in art and design commentary, yet fail admission gates 
 - **Processing fluency as beauty or usability proxy.** Reber, Schwarz & Winkielman (2004), *PSPR*, `10.1207/s15327957pspr0804_3` — fluent perception does not prove truth, safety, or task success.
 - **Aesthetic-usability effect as a verification hazard.** Kurosu & Kashimura (1995), `10.1145/223355.223468`; Tractinsky, Katz & Ikar (2000), `10.1016/S0953-5438(00)00031-X`; Tuch et al. (2012), `10.1016/j.chb.2012.03.024`. Attractive interfaces mask small parasitic flaws during casual visual inspection; visual polish is never evidence of correctness.
 
-## Classification of all 196 rules
+## Live classification and audit
 
-<details>
-<summary>Complete partition of all 196 rules across Tiers 0, 0-N, 1, and H1–H6</summary>
+The single source of truth for every rule's classification is `tier`, `axiom`, and `status` in [rules.yaml](../graph/rules.yaml). The build generates [views/constitution.md](../views/constitution.md) with:
 
-The single source of truth for each rule’s tier is the `tier` field in [rules.yaml](../graph/rules.yaml). `tools/test_constitution.py` verifies exact parity with this list.
-
-- **Tier 0** (`tier0`, parameter-free structural, geometric, state-machine, and channel invariants): `color-not-alone`, `depth-z-order`, `shape-aggregation`, `shape-anchor-inset`, `shape-edge-continuity`, `shape-edge-crossings`, `shape-edge-direction`, `shape-groups`, `shape-hidden-continuation`, `shape-identity-stability`, `shape-media-proportion`, `space-alignment-axes`, `space-compare-in-view`, `space-device-orientation`, `space-mental-map`, `space-no-overlap`, `space-soft-keyboard`, `state-accessible-names`, `state-active-filters`, `state-alarm-persistence`, `state-announcements`, `state-boundary-data`, `state-bulk-actions`, `state-bypass-blocks`, `state-character-shortcuts`, `state-clipboard`, `state-component-states`, `state-data-quality`, `state-direct-links`, `state-drag-alternative`, `state-duplicate-submission`, `state-edit-conflict`, `state-editing-history`, `state-export-fidelity`, `state-feedback-proximity`, `state-focus-order`, `state-focus-recovery`, `state-focus-visible`, `state-forms`, `state-gesture-alternative`, `state-hover-content`, `state-ime-composition`, `state-input-normalization`, `state-input-preservation`, `state-keyboard`, `state-label-in-name`, `state-modal-focus`, `state-mode-awareness`, `state-no-focus-stealing`, `state-nonvisual-graph`, `state-offline`, `state-operational-states`, `state-persistence`, `state-progressive-failure`, `state-record-identity`, `state-redundant-entry`, `state-scroll-containment`, `state-search-semantics`, `state-semantic-structure`, `state-single-selection`, `state-sort-stability`, `state-undo-over-confirm`, `state-unsaved-work`, `type-bidirectional`, `type-grapheme-integrity`, `type-language`, `type-path-truncation`, `type-spacing-override`, `type-user-scaling`
-- **Tier 0-N** (`tier0-normative`, normative agency, disclosure, privacy, and empirical human comprehension): `shape-text-alternatives`, `state-accessible-authentication`, `state-agent-disclosure`, `state-consequences`, `state-error-message`, `state-paid-placement`, `state-permissions`, `state-seller-identity`, `state-sensitive-data`, `state-total-price`, `state-wrong-advice`, `type-abbreviations`, `type-glyph-distinct`
-- **Tier 1** (`tier1`, bounded physical, optical, biological, and motor parameters): `color-contrast`, `color-forced-colors`, `color-ordered-scale`, `color-polarity`, `color-unique-target-cue`, `color-value-hierarchy`, `depth-effects`, `depth-figure-ground`, `shape-data-integrity`, `space-cue-isolation`, `state-critical-limits`, `state-pointer-cancellation`, `state-target-placement`, `state-target-size`, `time-choreography`, `time-command-speed`, `time-direct-manipulation`, `time-flashing`, `time-indicator-delay`, `time-limits`, `time-motion`, `time-pause`, `time-response-tiers`, `time-session-expiry`, `type-body-size`, `type-box-height`, `type-caps-size`, `type-critical-amounts`, `type-line-height`, `type-script-scale`, `type-scripts`, `type-stem-floor`, `type-zoom-floor`, `type-zoom-slots`
-- **H1** (`H1`, cultural, domain, and locale conventions): `color-semantic-polarity`, `state-language-switch`, `state-platform-conventions`, `type-local-formats`
-- **H2** (`H2`, script-family and utility typography defaults): `type-case`, `type-error-wrap`, `type-face`, `type-families`, `type-flush-left`, `type-measure`, `type-mono-scale`, `type-optical-centre`, `type-pill-labels`, `type-qualified-names`, `type-scale-step`, `type-tabular-numerals`, `type-title-priority`, `type-tracking`
-- **H3** (`H3`, architecture and design-system hygiene): `color-light-theme`, `color-palette`, `color-tokens`, `shape-identity-cue`, `shape-radius-stroke`, `shape-single-divider`, `space-card-height`, `space-grid`, `space-scale`
-- **H4** (`H4`, local review triggers and uncalibrated caps): `color-accent-budget`, `space-proximity-ratio`, `type-card-tiers`, `type-role-count`
-- **H5** (`H5`, self-declared look contracts): `color-barcode-polarity`, `color-dark-paint`, `color-glass-backdrops`, `color-one-hue`, `color-tone-series`, `depth-dark-edges`, `depth-flat-claim`, `depth-glass-solid`, `shape-soft-edges`, `space-column-claim`, `space-dense-claim`, `space-minimal-account`, `state-quiet-disabled`
-- **H6** (`H6`, task, attention, and mental-model heuristics): `color-data-encoding`, `depth-elevation`, `shape-dense-graph`, `shape-icons`, `shape-label-association`, `shape-line-meaning`, `shape-signifiers`, `space-aspect-ratio`, `space-balance`, `space-common-region`, `space-control-order`, `space-responsive-priority`, `space-zones`, `state-absorb-complexity`, `state-accelerators`, `state-action-labels`, `state-alert-priority`, `state-change-visibility`, `state-click-not-hover`, `state-consistency`, `state-consistent-help`, `state-contextual-help`, `state-empty`, `state-link-purpose`, `state-more-content`, `state-navigation-shape`, `state-orientation`, `state-primary-actions`, `state-provenance`, `state-recognition`, `state-reversible-canvas`, `state-stable-nouns`, `state-staged-disclosure`, `state-task-model`, `time-first-glance`, `time-interruption`
-
-</details>
+- Tier and axiom distributions and clickable rule links
+- Proof depth, scope, citation, and automation counts
+- Retired rules with their rationale and replacements

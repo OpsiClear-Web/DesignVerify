@@ -530,6 +530,20 @@ PAGES = {
         '<div class="bar">Header</div><button class="cov">Covered</button>'
         '<div class="clip">Short label</div>'
         '<div style="cursor:pointer">Fake button</div><span onclick="go()">Act</span>'),
+    "perturbations and visual geometry": page(
+        ".zclip {height:26px;line-height:1.2;overflow:hidden;font-size:16px} "
+        ".borderless {background:#1d4ed8;color:#fff;border:0;outline:none;padding:8px 14px;font-weight:400} "
+        ".huea {background:#007a5a;color:#fff;border:0;padding:8px 14px;height:36px;font-weight:400} "
+        ".hueb {background:#b84b00;color:#fff;border:0;padding:8px 14px;height:36px;font-weight:400} "
+        ".ovwrap {position:relative;height:60px} .ova {position:absolute;left:0;top:0;width:80px;height:40px} "
+        ".ovb {position:absolute;left:40px;top:10px;width:80px;height:40px} "
+        ".darkbox {background:#050505;color:#ffffff;padding:8px}",
+        '<div class="zclip">Zoom clip</div>'
+        '<button class="borderless">Flat fill</button>'
+        '<div><button class="huea">Save</button><button class="hueb">Stop</button></div>'
+        '<img src="chart.png" width="100" height="100" style="width:220px;height:80px" alt="Chart">'
+        '<div class="ovwrap"><button class="ova">First</button><button class="ovb">Second</button></div>'
+        '<div class="darkbox"><p>Bright ink on near black</p></div>'),
     "a row pushed off the side": page("main {overflow-x:hidden} .row {display:grid;grid-template-columns:repeat(3,400px)}",
                                       '<main><div class="row"><b>Name</b><b>Dose</b><button>Approve</button></div></main>'),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
@@ -568,14 +582,14 @@ class PageObservationTests(LocalPage):
         super().setUp()
         self.wait, self.browser = shared_chrome()
 
-    def check(self, html, *, head='<html lang="en"><title>Sample</title><meta name=viewport content="width=device-width">', touch=False, decompose=False, root=None, looks=()):
+    def check(self, html, *, head='<html lang="en"><title>Sample</title><meta name=viewport content="width=device-width">', touch=False, decompose=False, root=None, looks=(), pixels=False):
         """Do what inspect_page does, except that Chrome is already open. Without a head, check only a section of a page."""
         self.page.write_text(html if html.startswith("<!doctype") or head is None else "<!doctype html>" + head + html, encoding="utf-8")
         kept = list(self.browser.contexts)
         try:
             report = self.wait(pagecheck._inspect(self.browser, pagecheck._source(str(self.page), root),
                                                   pagecheck.limits(TARGETS, touch=touch), touch=touch, decompose=decompose,
-                                                  looks=looks))
+                                                  looks=looks, pixels=pixels))
             # Only the names quote the page. The command line prints them, and leaves them out of its JSON.
             self.names = report.pop("names")
             return report
@@ -1003,8 +1017,10 @@ class PageObservationTests(LocalPage):
         body = '<div class="row"><b>Name</b><b>Dose</b><button aria-label="Approve" style="width:48px;height:48px"></button></div>'
         for name, css in {"the page hides it": "html {overflow-x:hidden}", "a box hides it": "body {overflow:hidden} html {overflow:auto}"}.items():
             with self.subTest(name):
-                found, = self.found(self.check(page(row + css, body)), "type-user-scaling")
-                self.assertEqual((found["status"], found["observed"]), ("REVIEW", "2 elements pushed out of reach at 320 CSS px wide"))
+                narrow = [f for f in self.found(self.check(page(row + css, body)), "type-user-scaling")
+                          if f.get("audit") != "text-zoom-clipped"]
+                self.assertEqual(len(narrow), 1, narrow)
+                self.assertEqual((narrow[0]["status"], narrow[0]["observed"]), ("REVIEW", "2 elements pushed out of reach at 320 CSS px wide"))
         for name, css in {"a drawer that is closed at any width": "html {overflow-x:hidden} .row {position:absolute;left:1300px}",
                           "a row that scrolls": ".row {overflow-x:auto}"}.items():
             with self.subTest(name):
@@ -1470,3 +1486,31 @@ class PageObservationTests(LocalPage):
         self.assertGreater(partial["UNKNOWN"], 0)
         look_unknown = self.check('<link rel="stylesheet" href="gone.css"><p>Text</p>', looks=["flat"])["counts"]
         self.assertFalse(look_unknown["complete"])
+
+    def test_pixels_flag_samples_composited_contrast_over_gradient(self):
+        html = page(
+            ".grad { background: linear-gradient(90deg, #ffffff, #dddddd); color: #bbbbbb; padding: 8px }",
+            '<p class="grad">Low gradient text</p><p>Flat text</p>',
+        )
+        static = self.check(html, pixels=False)
+        self.assertTrue(any(f["status"] == "UNKNOWN" and "background" in f["observed"] for f in static["findings"]))
+        pix = self.check(html, pixels=True)
+        self.assertEqual(len(pix["observations"]["pixel_runs"]), 1)
+        hit = [f for f in pix["findings"] if f.get("audit") == "pixel-contrast"]
+        self.assertEqual(len(hit), 1)
+        self.assertEqual(hit[0]["status"], "FAIL")
+        self.assertEqual(pix["counts"]["text_unmeasured"], 0)
+        self.assertEqual(pix["counts"]["text_coverage"], 1.0)
+
+    def test_chromostereopsis_trigger_is_narrow_and_spares_aaa_yellow_on_blue(self):
+        html = page(
+            ".bad { color: #e60000; background: #0000e6; font-size: 14px; } "
+            ".aaa { color: #ffff00; background: #0000ff; font-size: 14px; } "
+            ".big { color: #e60000; background: #0000e6; font-size: 24px; }",
+            '<p class="bad">Small red on blue</p><p class="aaa">AAA yellow on blue</p><p class="big">Large red on blue</p>',
+        )
+        report = self.check(html)
+        hits = [f for f in report["findings"] if f.get("audit") == "chromostereopsis-pair"]
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["status"], "REVIEW")
+        self.assertEqual(hits[0]["count"], 1)

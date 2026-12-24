@@ -96,7 +96,7 @@ class ReportTests(Page):
 
     def test_every_mapped_audit_names_a_rule_by_its_own_title(self):
         titles = {rule["id"]: rule["title"] for rule in load_yaml(ROOT / "graph/rules.yaml")
-                  if rule.get("status") != "proposed"}
+                  if rule.get("status", "adopted") == "adopted"}
         tables, shown = self.page.evaluate(
             "[{...AuditFindings.failures, ...AuditFindings.reviews}, AuditFindings.titles]")
         mapped = {rule for rule, *_ in tables.values()}
@@ -411,7 +411,7 @@ class PageTests(Page):
     def test_nothing_found_is_not_shown_as_a_pass(self):
         self.show(passed)
         rules = {rule for rule, *_ in self.page.evaluate("Object.values({...AuditFindings.failures, ...AuditFindings.reviews})")}
-        total = sum(rule.get("status") != "proposed" for rule in load_yaml(ROOT / "graph/rules.yaml"))
+        total = sum(rule.get("status", "adopted") == "adopted" for rule in load_yaml(ROOT / "graph/rules.yaml"))
         self.expect("#findings-title").to_have_text(f"Nothing failed, {total - len(rules)} rules not tested")
         self.expect("#unmeasured").to_contain_text("Not a pass")
         self.expect("#findings").to_contain_text("Text that Lighthouse couldn’t judge")

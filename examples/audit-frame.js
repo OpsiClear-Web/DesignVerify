@@ -9,7 +9,7 @@ window.AuditFrame = (() => {
   </head><body></body></html>`;
   const HEIGHT = 800;
   // The command line takes these from policy.py and pagecheck.py. test_pagecheck.py compares the two.
-  const limits = {text_ratio: 4.5, ui_ratio: 3, large_pt: 18, bold_pt: 14, bold_weight: 700, target_px: 24, screens: 40};
+  const limits = {text_ratio: 4.5, ui_ratio: 3, large_pt: 18, bold_pt: 14, bold_weight: 700, ink_max: 0.9, target_px: 24, screens: 40};
   // The largest page, in bytes, as on the command line. The limits in `populate` are more than twice what the
   // largest of 14 real sites needed, and low enough that no step freezes the browser for long.
   const largest = 4 * 1024 * 1024;
@@ -438,6 +438,8 @@ window.AuditFrame = (() => {
     const light = await screens(win, work);
     await work.start('checking increased text spacing');
     const spacing = samplePage(win, {spacing: true});
+    await work.start('checking 200% text size');
+    const zoom = samplePage(win, {zoom: true});
     await work.start('measuring it at 320 px wide');
     await viewport(frame, doc, 320);
     const reflow = samplePage(win, {reflow: true});
@@ -453,7 +455,7 @@ window.AuditFrame = (() => {
       night = await screens(win, work, 'dark ');
       change(false);
     }
-    return judgePage({light, dark: night, reflow, spacing, whole: left.whole}, limits);
+    return judgePage({light, dark: night, reflow, spacing, zoom, whole: left.whole}, limits);
   }
 
   const spaced = text => (text || '').replace(/\s+/g, ' ').trim();

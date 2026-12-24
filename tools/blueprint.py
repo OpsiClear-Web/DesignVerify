@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 import measure
 import policy
+import presets
 
 
 _FILE_LIMIT = 1024 * 1024
@@ -186,7 +187,7 @@ def _tree(pattern):
 
 
 # The bounds below are composition choices, not additional checks on the reference.
-def _type_plan(nodes, styles, profile, changes):
+def _type_plan(nodes, styles, profile, changes, *, scale_step=None):
     body = measure.profile_number(profile, "type_roles.body.size") or 16
     card = measure.profile_number(profile, "type_roles.cardTitle.size") or body
     pane = measure.profile_number(profile, "type_roles.paneHeading.size") or body
@@ -209,8 +210,9 @@ def _type_plan(nodes, styles, profile, changes):
     # Size headings relative to the actual reading text, not an isolated display sample.
     prose = [sizes[i] for i, k in enumerate(kinds) if k == "p"]
     reference = median(prose) if prose else body
+    step = scale_step if scale_step is not None else policy.LIMITS["step"]
     for level, role, ceiling in (("h3", card, 64), ("h2", pane, 80), ("h1", pane, 96)):
-        floor = max(role, reference * policy.LIMITS["step"])
+        floor = max(role, reference * step)
         for i, kind in enumerate(kinds):
             if kind == level:
                 sizes[i] = min(ceiling, max(floor, sizes[i]))
@@ -263,10 +265,23 @@ def _spans_grid(i, nodes, children):
     return True
 
 
-def _rule(i, style, kind, size, fluid, parent, changes, nodes, children):
-    paper, ink = style["paper"] or parent[0], style["ink"] or parent[1]
-    if style["paper"] is None or style["ink"] is None:
-        changes["Used inherited colours or a white canvas and black default ink for missing paint"].append(i)
+def _rule(i, style, kind, size, fluid, parent, changes, nodes, children, *, palette=None, font_override=None):
+    border_decl = None
+    if palette is not None:
+        if i == 0:
+            paper, ink = palette["canvas"], palette["ink"]
+        elif kind == "action":
+            paper, ink = palette["action_bg"], palette["action_ink"]
+            border_decl = f"border: 1px solid {palette['border']}"
+        elif kind == "group":
+            paper, ink = palette["surface"], palette["ink"]
+            border_decl = f"border: 1px solid {palette['border']}"
+        else:
+            paper, ink = parent[0], palette["ink"]
+    else:
+        paper, ink = style["paper"] or parent[0], style["ink"] or parent[1]
+        if style["paper"] is None or style["ink"] is None:
+            changes["Used inherited colours or a white canvas and black default ink for missing paint"].append(i)
     ratio = policy.LIMITS["text_ratio"]
     if policy.contrast(ink, paper) < ratio:
         ink = max(("#000000", "#ffffff"), key=lambda c: policy.contrast(c, paper))
@@ -301,10 +316,13 @@ def _rule(i, style, kind, size, fluid, parent, changes, nodes, children):
         if radius > safe:
             changes["Reduced rounded corners to keep content on its backing colour"].append(i)
         corner = f"min({_rem(min(radius, safe))}, {_rem(y)} + var(--room))"
-    declarations = [f"color: {ink}", f"font: {weight:g} {font_size}/{leading:g} {_FONTS[style['font']]}",
+    font_name = font_override if font_override is not None else style["font"]
+    declarations = [f"color: {ink}", f"font: {weight:g} {font_size}/{leading:g} {_FONTS[font_name]}",
                     f"text-align: {style['align']}", f"padding: {padding}", f"border-radius: {corner}"]
-    if style["paper"] or not i:
+    if palette is not None or style["paper"] or not i:
         declarations.append(f"background-color: {paper}")
+    if border_decl:
+        declarations.append(border_decl)
     if kind == "group":
         declarations.append(f"gap: {_rem(gap)}")
         declarations.extend(_group_hints(i, nodes, children, gap, changes))
@@ -338,23 +356,43 @@ _LAYOUT = """.page { margin: 0; overflow-wrap: anywhere; }
 .page a:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }"""
 
 
-def render(pattern: dict, profile: dict, *, touch=False) -> tuple[str, list[str]]:
-    """Compose standalone HTML and describe proposals, without writing or measuring a page."""
+def render_with_utility(
+    pattern: dict,
+    profile: dict,
+    *,
+    touch=False,
+    preset=None,
+    scale=None,
+    composition=None,
+    harmony=None,
+) -> tuple[str, list[str], dict | None]:
+    """Compose standalone HTML, adjustment notes, and optional descriptive preset utility telemetry."""
     children, targets = _tree(pattern)
     if type(profile) is not dict:
         raise ValueError("Expected a composition profile.")
+    spec = presets.resolve(preset=preset, scale=scale, composition=composition, harmony=harmony)
+    palette = presets.HARMONIES[spec["harmony"]] if spec else None
+    scale_step = presets.SCALES[spec["scale"]] if spec else None
     minimum = ceil(policy.target_minimum(profile.get("targets"), touch=touch))
     if minimum > 320:
         raise ValueError("The profile target minimum exceeds the narrow composition viewport.")
     nodes, styles, content = pattern["nodes"], pattern["styles"], pattern["content"]
     items = iter(content["items"])
     changes, rules = defaultdict(list), defaultdict(list)
-    kinds, sizes, fluid = _type_plan(nodes, styles, profile, changes)
+    kinds, sizes, fluid = _type_plan(nodes, styles, profile, changes, scale_step=scale_step)
     lines = []
+    rendered_pairs: list[tuple[str, str, float]] = []
 
     def visit(i, parent, indent):
         node, kind = nodes[i], kinds[i]
-        paint, rule = _rule(i, styles[node["style"]], kind, sizes[i], fluid, parent, changes, nodes, children)
+        font_override = None
+        if spec:
+            font_override = spec["heading_font"] if kind in _HEADINGS else spec["body_font"]
+        paint, rule = _rule(
+            i, styles[node["style"]], kind, sizes[i], fluid, parent, changes, nodes, children,
+            palette=palette, font_override=font_override,
+        )
+        rendered_pairs.append((paint[1], paint[0], sizes[i]))
         rules[rule].append(f"#block-{i}")
         attrs = f'id="block-{i}"'
         if i in targets and kind not in _LINKS:
@@ -380,6 +418,8 @@ def render(pattern: dict, profile: dict, *, touch=False) -> tuple[str, list[str]
     canvas, _ = visit(0, ("#ffffff", "#000000"), "  ")
     css = [f"html {{ background-color: {canvas}; }}",
            f".page {{ --target: {minimum}px; --room: max(0px, 50% - max(5rem, {minimum / 2:g}px)); }}", _LAYOUT]
+    if spec and (comp_css := presets.composition_css(spec["composition"])):
+        css.append(comp_css)
     if not any(styles[nodes[0]["style"]]["padding"]):
         css.append(".page { padding: min(.5rem, var(--room)); }")
         changes["Added a shrinkable outer inset around an unpadded page"].append(0)
@@ -393,8 +433,33 @@ def render(pattern: dict, profile: dict, *, touch=False) -> tuple[str, list[str]
              "Used generic font families and relative type sizes; display text scales down on narrow screens."]
     if any(kind in _LINKS for kind in kinds):
         notes.append(f"Underlined links, added a focus outline and set a {minimum} × {minimum} CSS px target minimum.")
+    utility = None
+    if spec is not None:
+        utility = presets.measure_utility(nodes, kinds, sizes, rendered_pairs, spec)
+        notes.append(
+            f"Applied optional utility preset '{spec['name']}' "
+            f"(scale: {spec['scale']}, composition: {spec['composition']}, harmony: {spec['harmony']}). "
+            "Presets are composition choices, not audit requirements."
+        )
     for change, indices in changes.items():
         blocks = ", ".join(map(str, indices[:6]))
         extra = f" and {len(indices) - 6} more" if len(indices) > 6 else ""
         notes.append(f"{change} (blocks {blocks}{extra}).")
+    return html, notes, utility
+
+
+def render(
+    pattern: dict,
+    profile: dict,
+    *,
+    touch=False,
+    preset=None,
+    scale=None,
+    composition=None,
+    harmony=None,
+) -> tuple[str, list[str]]:
+    """Compose standalone HTML and describe proposals, without writing or measuring a page."""
+    html, notes, _ = render_with_utility(
+        pattern, profile, touch=touch, preset=preset, scale=scale, composition=composition, harmony=harmony
+    )
     return html, notes

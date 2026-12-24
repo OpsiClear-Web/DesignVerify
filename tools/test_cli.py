@@ -22,12 +22,12 @@ import pagecheck
 from test_pagecheck import shared_chrome
 
 
-def _inspect(target, profile, *, touch=False, decompose=False, root=None, looks=()):
+def _inspect(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False):
     """Do what inspect_page does, in the Chrome that this module's tests share."""
     wait, browser = shared_chrome()
     source, bounds = pagecheck._source(str(target), root), pagecheck.limits(profile["targets"], touch=touch)
     try:
-        return wait(pagecheck._inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks))
+        return wait(pagecheck._inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks, pixels=pixels))
     finally:
         for context in browser.contexts:
             wait(context.close())
@@ -685,3 +685,10 @@ class FirstAuditTests(unittest.TestCase):
                 run = subprocess.run(f'"{sys.executable}" -c "import sys; print(sys.argv[1])" {cli._quoted(name)}', shell=True,
                                      capture_output=True, encoding="utf-8")
                 self.assertEqual(run.stdout.strip(), name, run.stderr)
+
+    def test_check_accepts_pixels_live_and_rejects_steps_without_live(self):
+        self.assertTrue(cli._arguments(["check", "page.html", "--pixels"]).pixels)
+        self.assertTrue(cli._arguments(["check", "page.html", "--live"]).live)
+        self.assertEqual(cli._arguments(["check", "page.html", "--live", "--steps", "flow.yaml"]).steps, "flow.yaml")
+        with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+            cli._arguments(["check", "page.html", "--steps", "flow.yaml"])

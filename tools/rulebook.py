@@ -16,6 +16,16 @@ TIERS = {
     "H5": "Tier 2 (H5) · Self-declared look contract",
     "H6": "Tier 2 (H6) · Task, attention and mental-model heuristic",
 }
+AXIOMS = {
+    "A1": "A1 · Epistemic and verification logic",
+    "A2": "A2 · Multi-channel information theory",
+    "A3": "A3 · Optics, acoustics and temporal psychophysics",
+    "A4": "A4 · Geometry, topology and structural art foundations",
+    "A5": "A5 · Motor physics and input-channel topology",
+    "A6": "A6 · Control theory, state integrity and error tolerance",
+    "A7": "A7 · Human agency, disclosure and empirical comprehension",
+    "REVIEW": "REVIEW · Flagged style, token hygiene or uncalibrated trigger",
+}
 
 
 def support(refs, evidence):
@@ -99,6 +109,9 @@ def describe(rule, decision, evidence, checks):
     if tier := rule.get("tier"):
         entry["tier"] = tier
         entry["tier_label"] = TIERS[tier]
+    if axiom := rule.get("axiom"):
+        entry["axiom"] = axiom
+        entry["axiom_label"] = AXIOMS[axiom]
     if "model" in rule:
         entry["model"] = model_record(rule)
         entry["proofs"] = rule["proofs"]
