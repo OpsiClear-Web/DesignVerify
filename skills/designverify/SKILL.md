@@ -1,9 +1,11 @@
 ---
 name: designverify
-description: Audit a page, screen or app for design faults, or set tested limits before another skill designs one. Use to review, fix or sign off a UI, or to design one where mistakes are costly. Does not choose a style.
+description: Flag hidden, measurable design flaws that pass the eye in LLM-generated and human-made interfaces using formalised rules, or set tested limits before another skill designs one. Does not choose a style or guarantee a good-looking design.
 ---
 
 # DesignVerify
+
+Polished interfaces—human-made or LLM-generated—can hide small, parasitic flaws that escape the eye. DesignVerify doesn't guarantee a good-looking design; it finds measurable faults with formalised rules and evidence.
 
 You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `audit` start their own Chrome, without a window. In a checkout, `uv run designverify` is enough.
 

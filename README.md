@@ -1,8 +1,8 @@
 # DesignVerify
 
-DesignVerify is a zero-trust audit for interface design. It has 189 rules, each with its basis and a way to test it. Audit a design you already have, or give the rules to whoever designs the next one. It finds what is wrong. It doesn't choose the style.
+DesignVerify flags hidden, small, parasitic design flaws that pass the eye in both human-made and LLM-generated interfaces. It doesn't guarantee a good-looking design or choose the style—it finds measurable flaws using 189 formalised rules, each with its basis and a way to test it. Audit a design you already have, or give the rules to whoever designs the next one.
 
-It is for designers, developers and coding agents working on screens where a mistake is costly: the wrong patient's chart, a second charge, a lost booking.
+Polished screens often look right at a glance while hiding faint contrast, tiny tap targets, missing accessible names, broken reflow or ambiguous state—the subtle, measurable defects that cause costly mistakes: the wrong patient's chart, a second charge, a lost booking.
 
 - **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
 - **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
@@ -31,7 +31,7 @@ If the page uses files from a folder above it, such as `../site.css`, add `--roo
 
 ## Zero trust, applied to design
 
-1. **Nothing passes on trust.** Not because of who made it, which design system it uses or that it passed before.
+1. **Nothing passes by eye or on trust.** Not because it looks clean, not because of who or which model generated it, which design system it uses or that it passed before.
 2. **Untested is not a pass.** Every rule that applies starts as unverified.
 3. **Evidence, not opinion.** Say what was observed, where and how, so someone else can repeat it.
 4. **Evidence expires.** Change the page, the brief or the rules and it has to be checked again. Naming another feature in the brief only adds rules to check.
@@ -58,7 +58,7 @@ Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignV
 
 ## Use the website
 
-- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** a quick check of a web address or a page. An address goes to [Microlink](https://microlink.io/). A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
+- **[Audit a design](https://opsiclear-web.github.io/DesignVerify/audit.html):** a quick check of a web address or a page. An address goes to an outside checking service. A pasted page isn't uploaded. For a verdict, [run the full audit](#run-the-full-audit).
 - **[Rules](https://opsiclear-web.github.io/DesignVerify/views/rules.html):** start from a symptom, such as “People tap the wrong button.”
 - **[Cases](https://opsiclear-web.github.io/DesignVerify/views/cases.html):** follow a failure in one of four products, then practise the recovery.
 

@@ -1759,7 +1759,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=()):
 </ul></div>"""
     return _directory_page("Rules", f"""<header class="intro">
 <h1>What’s going wrong?</h1>
-<div><p class="site-lead">Open a symptom, pick a rule and see it broken and fixed.</p>
+<div><p class="site-lead">Polished interfaces still hide measurable flaws. Open a symptom, pick a formalised rule and see it broken and fixed.</p>
 <a href="examples.html?find=rules">Search all rules</a>{claims}
 <p class="site-note">{RULE_LABELS}</p></div>
 </header>
@@ -1838,7 +1838,7 @@ def _cases_directory(screens, journeys, template):
     return _directory_page("Cases", f"""{_shared_symbols(template, drawings)}
 <header class="intro">
 <h1>Cases</h1>
-<div><p class="site-lead">Follow one of five failures, then practise the recovery.</p>
+<div><p class="site-lead">Small, easy-to-miss flaws break real tasks. Follow one of five failures, then practise the recovery.</p>
 <nav class="claims" aria-label="Cases">
 <ul>
 {chr(10).join(jumps)}
