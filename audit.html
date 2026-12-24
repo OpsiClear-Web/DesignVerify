@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wkeuPkRQCX9UDtDw2cIwfxVVkWrz86SuV6XY3mtglbo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.microlink.io; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wkeuPkRQCX9UDtDw2cIwfxVVkWrz86SuV6XY3mtglbo='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://api.microlink.io https://pagespeedonline.googleapis.com; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Audit a design · DesignVerify</title>
@@ -69,12 +69,12 @@
             <input id="source-address" class="by-address" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-labelledby="address-label" aria-describedby="audit-error address-note">
             <textarea id="source-html" class="by-html" rows="10" autocomplete="off" spellcheck="false" autocapitalize="off" aria-labelledby="html-label" aria-describedby="audit-error source-note"></textarea>
             <p id="audit-error" class="error" role="alert"></p>
-            <p id="address-note" class="site-note by-address"><strong id="address-sent">The address</strong> goes to Microlink, an outside service, which opens it in Chrome. Public pages only. Your network gets 5 a day. <span id="address-query" hidden>The part after the ? may be private, or work only once.</span> <span id="address-part" hidden>The part after the # isn’t sent. If the page needs it, paste its HTML instead.</span></p>
+            <p id="address-note" class="site-note by-address"><strong id="address-sent">The address</strong> goes to an outside service, which opens it in Chrome. Public pages only. <span id="address-query" hidden>The part after the ? may be private, or work only once.</span> <span id="address-part" hidden>The part after the # isn’t sent. If the page needs it, paste its HTML instead.</span></p>
             <button id="address-all" class="site-action quiet by-address" type="button" aria-expanded="false" aria-controls="address-sent" hidden></button>
             <p id="source-note" class="site-note by-html">Put your CSS in a &lt;style&gt; element. Linked files aren’t fetched. Nothing is uploaded or saved.</p>
           </div>
           <div class="actions">
-            <button id="audit" class="site-action" type="submit"><span class="by-address">Check with Microlink</span><span class="by-html">Check this page</span></button>
+            <button id="audit" class="site-action" type="submit"><span class="by-address">Check this address</span><span class="by-html">Check this page</span></button>
             <button id="sample" class="site-action quiet" type="button">Try a page with faults</button>
             <button id="cancel" class="site-action quiet" type="button" hidden>Cancel</button>
           </div>

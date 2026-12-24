@@ -651,7 +651,7 @@ class WebKitTests(Page):
         expect(self.page.frame_locator("#page-preview .whole iframe").get_by_text("Due today")).to_be_visible()
 
         self.audit_address()
-        self.expect("#measured").to_contain_text("Microlink’s Lighthouse")
+        self.expect("#measured").to_contain_text("Lighthouse ")
         self.expect("#findings").to_contain_text("“Free Penguins”")
         self.assertGreater(self.page.locator("#page-preview img").first.evaluate("image => image.naturalWidth"), 0)
 

@@ -731,10 +731,10 @@ def audit(page):
     expect(page.get_by_role('heading', level=1)).to_have_text('Audit a design')
     # One form with one choice. The caller's request listener catches an address that leaves early.
     expect(page.get_by_role('textbox', name='Web address', exact=True)).to_be_visible()
-    shows(page, '#address-note', 'The address goes to Microlink', 'Public pages only')
+    shows(page, '#address-note', 'The address goes to an outside service', 'Public pages only')
     refused(page, 'http://example.com/', 'Use its https address', '#source-address')
     page.locator('#source-address').fill(FAULTY)
-    shows(page, '#address-note', FAULTY + ' goes to Microlink')
+    shows(page, '#address-note', FAULTY + ' goes to an outside service')
     page.get_by_role('radio', name='Page HTML', exact=True).check()
     expect(page.locator('#source-address')).to_be_hidden()
     expect(page.get_by_role('textbox', name='Page HTML', exact=True)).to_be_visible()
@@ -1302,12 +1302,12 @@ def story_existing_page(page):
     public.goto(HOME)
     follow(public, 'Audit a design', AUDIT, 'Audit', 'page', within=public.locator('.manifesto'))
     public.get_by_role('textbox', name='Web address', exact=True).fill(FAULTY)
-    shows(public, '#address-note', FAULTY + ' goes to Microlink')
+    shows(public, '#address-note', FAULTY + ' goes to an outside service')
     assert not asked, asked
-    public.get_by_role('button', name='Check with Microlink', exact=True).press('Enter')
+    public.get_by_role('button', name='Check this address', exact=True).press('Enter')
     rows = audit_result(public)
     assert '“Free Penguins”' in found(rows, 'Failed', '3.88:1')['where'], rows
-    shows(public, '#measured', 'Microlink’s Lighthouse', FAULTY)
+    shows(public, '#measured', 'Lighthouse', FAULTY)
     shows(public, '#unmeasured', 'Not a pass')
     follow(public, title, GUIDE + '#ehr-color-contrast', 'Rules', 'location')
     lesson_shown(public, title)
@@ -1348,7 +1348,7 @@ def main():
     with sync_playwright() as playwright:
         # No test may reach Microlink, whatever it forgets to answer.
         browser = playwright.chromium.launch(channel='chrome', headless=True, args=[
-            '--host-resolver-rules=MAP microlink.io ~NOTFOUND, MAP *.microlink.io ~NOTFOUND'])
+            '--host-resolver-rules=MAP microlink.io ~NOTFOUND, MAP *.microlink.io ~NOTFOUND, MAP pagespeedonline.googleapis.com ~NOTFOUND'])
         plain = browser.new_page(offline=True, java_script_enabled=False)
         introduction(plain, interactive=False)
         open_cases(plain)

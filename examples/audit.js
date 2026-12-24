@@ -262,8 +262,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     $('detour').textContent = report ? AuditAddress.detour(source.address, report.final) : '';
     if (report) {
       const {final, made, tool, browser, screen} = report;
-      $('measured').replaceChildren(`Microlink’s ${tool} report on `, element('strong', final), `, made in ${browser}${screen ? ` at ${screen} px wide` : ''} on ${
-        made.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'})}. Lighthouse is Google’s own page checker.`);
+      $('measured').replaceChildren(`${tool} report on `, element('strong', final), `, made in ${browser}${screen ? ` at ${screen} px wide` : ''} on ${
+        made.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'})}.`);
     } else {
       const name = element('strong', source.name);
       if (source.typed && source.title) name.append(', ', element('bdi', `“${AuditFindings.cut(source.title, 300)}”`));
@@ -398,8 +398,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       return;
     }
     const {host} = new URL(address);
-    const {signal} = start('address', `Microlink is opening ${host}. This can take half a minute.`,
-      `Microlink is still opening ${host}, slower than usual. The wait ends after a minute.`);
+    const {signal} = start('address', `Opening ${host} in Chrome. This can take half a minute.`,
+      `Still opening ${host}, slower than usual. The wait ends after a minute.`);
     work.address = bare(address);
     attempt(signal, 'reading the report', async () => {
       const report = AuditAddress.read(await AuditAddress.ask(address, signal), address);
@@ -482,11 +482,11 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     checkSample('sample');
   });
   $('cancel').addEventListener('click', () => {
-    const {kind, abort} = work;
+    const {abort} = work;
     abort();
     $('cancel').focus({preventScroll: true});
     finish();
-    $('progress').textContent = kind === 'address' ? 'Cancelled. It may still count as one of today’s 5.' : 'Cancelled.';
+    $('progress').textContent = 'Cancelled.';
   });
   // Let the same file be chosen again after an edit. Until then, its name stays beside the button.
   $('source-file').addEventListener('click', ({target: input}) => { input.value = ''; });
@@ -544,7 +544,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   $('source-address').defaultValue = follow ? linked : (left.address || '').replace('?…', '');
   if (again && left.source) $('source').elements.source.value = left.source;
   notice = [
-    left.pending && `Your check of ${left.pending} was interrupted. It may still count as one of today’s 5.`,
+    left.pending && `Your check of ${left.pending} was interrupted.`,
     left.lost && 'The page you checked or typed wasn’t saved. Paste it or choose it again.',
     !follow && left.address?.endsWith('?…') && 'The part after the ? wasn’t saved. Add it again if the page needs it.'
   ].filter(Boolean).join(' ');
@@ -552,7 +552,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   // The browser can't scroll to findings that aren't back yet, so `present` does it this once. If they won't come back,
   // the notice says why, so show that instead.
   if (history.state || notice) history.scrollRestoration = 'manual';
-  addEventListener('pagehide', () => {
+  addEventListener('pagehide', ({persisted}) => {
     const within = selector => Array.from($('results').querySelectorAll(selector));
     window.practiceState?.save({
       address: keepable($('source-address').value), source: chosen(), pending: work?.address || '',
@@ -560,6 +560,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       view: shown && {id: shown.id, y: scrollY, moved: preview.moved, focus: within('a, button').indexOf(document.activeElement),
                       row: within('#findings button').findIndex(button => button.ariaPressed === 'true')}
     });
+    if (!persisted) work?.abort();
   });
   // A link within the page starts a new entry in the history. It needs the findings too.
   addEventListener('hashchange', keep);

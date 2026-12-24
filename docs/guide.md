@@ -66,7 +66,7 @@ Try a source or concept such as `Gestalt`, `Fitts`, `Nielsen` or `HEART`. [Princ
 [Audit a design](../audit.html) is a quick check of a web address or a page. It tests part of a few rules and gives no verdict. [The full audit](#verify-with-evidence) runs on your computer.
 
 1. Choose what to check:
-   - **Web address**, for a public page. The address goes to [Microlink](https://microlink.io/), which opens it in Chrome and returns a [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) report. You get 5 a day. Never send a private or one-time link: Microlink [keeps its logs for 15 days](https://microlink.io/privacy).
+   - **Web address**, for a public page. The address goes to an outside checking service, which opens it in Chrome and returns a [Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) report. Never send a private or one-time link.
    - **Page HTML**, for a page that is private, local or behind a sign-in. Paste it with its CSS inline, open a file or try the page with faults. Linked files aren't fetched. Nothing is uploaded or saved, so a reload loses your page. The browser asks first if you typed or pasted it.
 2. Press the check button. Equal problems share one row, with what was found, any limit and a link to the rule. Select a row to highlight the element.
 3. Read what wasn't measured as well as what failed. It doesn't check [claimed looks](#check-a-claimed-look). The full audit does.

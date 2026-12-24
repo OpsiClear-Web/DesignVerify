@@ -1,4 +1,4 @@
-"""Audit an address through Microlink. These tests answer in its place; none of them contacts it."""
+"""Audit an address through the checking services. These tests answer in their place; none of them contacts either service."""
 from copy import deepcopy
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AUDIT = (ROOT / "audit.html").as_uri()
 ADDRESS = "https://www.w3.org/WAI/demos/bad/before/home.html"
 SERVICE = "https://api.microlink.io/"
+PAGESPEED = "https://pagespeedonline.googleapis.com/pagespeedonline/v5/runPagespeed"
 ANSWER = json.loads((ROOT / "tools/test_audit_address.json").read_text(encoding="utf-8"))
 BROWSER = None
 
@@ -31,7 +32,7 @@ def setUpModule():
     unittest.addModuleCleanup(api.stop)
     # Whatever a test forgets to answer, this Chrome can't find the service.
     BROWSER = api.chromium.launch(channel="chrome", chromium_sandbox=True, args=[
-        "--host-resolver-rules=MAP microlink.io ~NOTFOUND, MAP *.microlink.io ~NOTFOUND"])
+        "--host-resolver-rules=MAP microlink.io ~NOTFOUND, MAP *.microlink.io ~NOTFOUND, MAP pagespeedonline.googleapis.com ~NOTFOUND"])
     unittest.addModuleCleanup(BROWSER.close)
     expect.set_options(timeout=60_000)
     unittest.addModuleCleanup(expect.set_options, timeout=5_000)
@@ -43,6 +44,14 @@ def answer(change=None, **top):
     if change:
         change(saved["data"]["insights"]["lighthouse"])
     return json.dumps(saved | top)
+
+
+def pagespeed_answer(change=None, **top):
+    """The saved Lighthouse report wrapped as a Google PageSpeed Insights response."""
+    report = deepcopy(ANSWER["data"]["insights"]["lighthouse"])
+    if change:
+        change(report)
+    return json.dumps({"lighthouseResult": report} | top)
 
 
 def passed(report):
@@ -265,7 +274,7 @@ class PageTests(Page):
 
     def setUp(self):
         super().setUp()
-        self.held, self.reply = [], dict(body=answer())
+        self.held, self.reply, self.pagespeed_reply = [], dict(body=answer()), "unreachable"
         self.page.route(re.compile("^https?:"), self.serve)
         self.addCleanup(self.page.unroute_all, behavior="ignoreErrors")
         self.addCleanup(self.release)
@@ -279,14 +288,26 @@ class PageTests(Page):
         url = urlsplit(route.request.url)
         if url.hostname == "127.0.0.1":
             route.continue_()
-        elif not route.request.url.startswith(SERVICE):
-            route.abort()
-        elif self.reply is None:
-            self.held.append(route)
-        elif self.reply == "unreachable":
-            route.abort("connectionrefused")
+        elif route.request.url.startswith(SERVICE):
+            reply = self.reply
+            if reply is None:
+                self.held.append(route)
+            elif reply == "unreachable":
+                route.abort("connectionrefused")
+            else:
+                self.send(route, **reply)
+        elif route.request.url.startswith(PAGESPEED):
+            reply = self.pagespeed_reply
+            if reply is None:
+                self.held.append(route)
+            elif reply == "unreachable":
+                route.abort("connectionrefused")
+            elif reply == "abort":
+                route.abort()
+            else:
+                self.send(route, **reply)
         else:
-            self.send(route, **self.reply)
+            route.abort()
 
     @staticmethod
     def send(route, body="", status=200, **headers):
@@ -319,15 +340,17 @@ class PageTests(Page):
         self.expect("#audit").not_to_have_attribute("aria-disabled", "true")
         self.assertEqual(self.page.locator("#progress").inner_text(), "")
 
-    def test_nothing_is_sent_until_a_button_naming_microlink_is_pressed(self):
+    def test_nothing_is_sent_until_the_button_is_pressed(self):
         secret = "https://example.com/reset?token=abc&force=false&insights.technologies=true#part"
         self.page.goto(f"{AUDIT}?address={quote(secret, safe='')}")
         self.expect("#source-address").to_have_value(secret)
-        self.expect("#address-note").to_contain_text(secret.partition("#")[0] + " goes to Microlink")
+        self.expect("#address-note").to_contain_text(secret.partition("#")[0] + " goes to an outside service")
         self.expect("#address-note").to_contain_text("may be private, or work only once")
-        self.assertEqual(self.page.locator("#audit").inner_text().lower(), "check with microlink")
+        self.assertEqual(self.page.locator("#audit").inner_text().lower(), "check this address")
+        for hidden in ("microlink", "pagespeed", "google"):
+            self.assertNotIn(hidden, self.page.locator("#address-note").inner_text().lower())
         self.page.locator("#source-address").fill("example.com/page#part")
-        self.expect("#address-note").to_contain_text("https://example.com/page goes to Microlink")
+        self.expect("#address-note").to_contain_text("https://example.com/page goes to an outside service")
         self.expect("#address-query").to_be_hidden()
         self.expect("#address-note").to_contain_text("The part after the # isn’t sent")
         self.page.reload()
@@ -363,8 +386,10 @@ class PageTests(Page):
 
     def test_a_report_names_its_source_and_outlines_the_elements_it_lists(self):
         self.show()
-        for part in ("Microlink’s Lighthouse 13.7.0 report", ADDRESS, "Chrome 159", "at 412 px wide", "22 Dec 2026"):
+        for part in ("Lighthouse 13.7.0 report", ADDRESS, "Chrome 159", "at 412 px wide", "22 Dec 2026"):
             self.expect("#measured").to_contain_text(part)
+        for hidden in ("microlink", "pagespeed", "google"):
+            self.assertNotIn(hidden, self.page.locator("#measured").inner_text().lower())
         self.expect("#unmeasured").to_contain_text("Not a pass")
         self.expect("#findings").to_contain_text("Text that Lighthouse couldn’t judge")
         self.expect("#detour").to_be_empty()
@@ -404,7 +429,7 @@ class PageTests(Page):
         soon = {"x-rate-limit-reset": str(int(time()) + 3600)}
         self.open()
         for reply, *parts in (
-                (fail("ERATE", 429, **soon), "5 checks for today", "resets at", "paste"),
+                (fail("ERATE", 429, **soon), "reached its limit", "resets at", "paste"),
                 (fail("ERATE", 429), "within a day", "full audit below"),
                 (fail("ERATE", 429, **{"x-rate-limit-reset": "soon"}), "within a day"),
                 (fail("ECONCURRENCY", 429), "Wait a few seconds"),
@@ -417,8 +442,8 @@ class PageTests(Page):
                 (fail("EFORBIDDENURL"), "only open public sites", "full audit below"),
                 (fail("EINVALURL"), "doesn’t accept this address"),
                 (fail("constructor"), "couldn’t check"),
-                ("unreachable", "Couldn’t reach Microlink", "Paste"),
-                (dict(status=302, body="", Location="https://elsewhere.invalid/"), "Couldn’t reach Microlink"),
+                ("unreachable", "Couldn’t reach the checking service", "Paste"),
+                (dict(status=302, body="", Location="https://elsewhere.invalid/"), "Couldn’t reach the checking service"),
                 (dict(body="not json"), "usable report"), (dict(body="null"), "usable report"), (dict(body=""), "usable report"),
                 (dict(body='{"status": "success", "data": {"insights": {"lighthouse": []}}}'), "usable report"),
                 (dict(body='{"data": {"insights": {"lighthouse": {"toString": 1}}}}'), "usable report")):
@@ -426,13 +451,15 @@ class PageTests(Page):
                 self.reply = reply
                 self.page.locator("#audit").press("Enter")
                 self.refused(*parts)
+                for hidden in ("microlink", "pagespeed", "google"):
+                    self.assertNotIn(hidden, self.page.locator("#audit-error").inner_text().lower())
         # A fault in this page is named as ours. It can quote the report, so the message leaves it out.
         self.reply = dict(body=answer())
         self.page.evaluate("() => { window.contrastOf = () => { throw new TypeError('Penguins'); }; }")
         self.page.locator("#audit").press("Enter")
         self.refused("failed while reading the report (TypeError)", "fault is ours")
         self.expect("#audit-error").not_to_contain_text("Penguins")
-        self.assertTrue(all(request.url.startswith(SERVICE) for request in self.outside))
+        self.assertTrue(all(request.url.startswith((SERVICE, PAGESPEED)) for request in self.outside))
 
     def test_offline_says_that_pasting_still_works(self):
         self.open()
@@ -445,14 +472,14 @@ class PageTests(Page):
         self.reply = None
         self.page.clock.install()
         self.ask()
-        self.expect("#progress").to_contain_text("Microlink is opening www.w3.org")
+        self.expect("#progress").to_contain_text("Opening www.w3.org in Chrome")
         self.page.clock.fast_forward(31_000)
         self.expect("#progress").to_contain_text("slower than usual")
         self.page.clock.fast_forward(28_000)
         self.expect("#cancel").to_be_visible()
         self.page.clock.fast_forward(2_000)
         # Nobody knows whether the page or the service was slow, so don't blame the page.
-        self.refused("Microlink didn’t answer within a minute", "paste")
+        self.refused("The checking service didn’t answer within a minute", "paste")
 
     def test_a_refusal_keeps_the_last_report_and_the_place_of_the_focus(self):
         self.show()
@@ -463,7 +490,7 @@ class PageTests(Page):
         self.expect("#cancel").to_be_visible()
         self.page.locator("#cancel").focus()
         self.send(self.held.pop(), status=429, body='{"code": "ERATE"}')
-        self.expect("#audit-error").to_contain_text("5 checks for today")
+        self.expect("#audit-error").to_contain_text("reached its limit")
         self.expect("#audit").to_be_focused()
         self.expect("#stale").to_have_text(f"These findings are still about {ADDRESS}.")
         self.assertEqual(self.page.locator("#findings").inner_text(), found)
@@ -506,7 +533,7 @@ class PageTests(Page):
         late.value.body()
         self.page.wait_for_timeout(500)
         self.expect("#findings").to_contain_text("“Pasted”")
-        self.expect("#measured").not_to_contain_text("Microlink")
+        self.expect("#measured").not_to_contain_text("Lighthouse")
         self.expect("#cancel").to_be_hidden()
 
     def test_another_page_than_the_one_asked_for_is_named(self):
@@ -582,7 +609,8 @@ class PageTests(Page):
         self.ask("https://www.w3.org/visit?token=secret")
         self.expect("#cancel").to_be_visible()
         self.page.reload()
-        self.expect("#progress").to_contain_text("Your check of https://www.w3.org/visit?… was interrupted. It may still count as one of today’s 5.")
+        self.expect("#progress").to_contain_text("Your check of https://www.w3.org/visit?… was interrupted.")
+        self.expect("#progress").not_to_contain_text("today’s 5")
         self.assertEqual(len(self.outside), 1)
         self.page.reload()
         self.expect("#progress").not_to_contain_text("interrupted")
@@ -626,6 +654,7 @@ class PageTests(Page):
                 for directive, attempt in (
                         ("connect-src", "fetch('https://elsewhere.invalid/')"),
                         ("connect-src", "fetch('https://api.microlink.io.elsewhere.invalid/')"),
+                        ("connect-src", "fetch('https://pagespeedonline.googleapis.com.elsewhere.invalid/')"),
                         ("img-src", "new Image().src = 'https://elsewhere.invalid/x.png'"),
                         ("script-src", "document.body.append(Object.assign(document.createElement('script'), {text: '1'}))")):
                     blocked = self.page.evaluate("""() => new Promise(blocked => {
@@ -635,6 +664,116 @@ class PageTests(Page):
                     })""" % attempt)
                     self.assertTrue(blocked.startswith(directive), (attempt, blocked))
                 self.errors.clear()
+
+    def test_automatic_fallback_succeeds_without_naming_either_service(self):
+        def fail(code, status=400):
+            return dict(status=status, body=json.dumps(dict(status="fail", code=code, message="No")))
+
+        def nested_screenshot(report):
+            captured = report.pop("fullPageScreenshot")
+            report["audits"]["full-page-screenshot"] = {"scoreDisplayMode": "informative", "details": captured}
+
+        # Recoverable failures automatically fall back to PageSpeed with a single button press.
+        self.open()
+        self.pagespeed_reply = dict(body=pagespeed_answer(nested_screenshot))
+        for reply in (fail("ERATE", 429), fail("ECONCURRENCY", 429), fail("EBRWSRTIMEOUT", 504),
+                      fail("EPROXYNEEDED", 403), fail("EFATAL", 500), "unreachable",
+                      dict(body="not json"), dict(body='{"data": {"insights": {"lighthouse": []}}}')):
+            with self.subTest(reply=str(reply)[:60]):
+                self.outside.clear()
+                self.reply = reply
+                self.page.locator("#audit").press("Enter")
+                self.expect("#findings-title").to_be_focused()
+                google = [req for req in self.outside if req.url.startswith(PAGESPEED)]
+                self.assertEqual(len(google), 1)
+                sent = google[0]
+                self.assertEqual(parse_qsl(urlsplit(sent.url).query), [
+                    ("url", ADDRESS), ("category", "accessibility"), ("category", "best-practices"),
+                    ("category", "seo"), ("category", "performance")])
+                self.assertEqual((sent.method, sent.post_data), ("GET", None))
+                self.assertFalse({"cookie", "referer", "authorization", "x-api-key"} & sent.all_headers().keys())
+                measured = self.page.locator("#measured").inner_text()
+                self.assertIn("Lighthouse 13.7.0 report", measured)
+                for hidden in ("microlink", "pagespeed", "google"):
+                    self.assertNotIn(hidden, measured.lower())
+                self.assertEqual(self.page.locator("#page-preview .whole img").get_attribute("src"),
+                                 ANSWER["data"]["insights"]["lighthouse"]["fullPageScreenshot"]["screenshot"]["data"])
+        # Reload restores the report without calling either service again.
+        self.outside.clear()
+        self.page.reload()
+        self.expect("#measured").to_contain_text("Lighthouse 13.7.0 report")
+        self.assertEqual(self.outside, [])
+
+        # Non-fallback errors never contact the second service.
+        for address, reply in (("https://127.0.0.1/", dict(body=answer())),
+                               (ADDRESS, fail("EFORBIDDENURL")),
+                               (ADDRESS, fail("EINVALURL")),
+                               (ADDRESS, fail("EUNREACHABLE")),
+                               (ADDRESS, fail("EMAXREDIRECTS"))):
+            with self.subTest(address=address, reply=str(reply)[:40]):
+                self.outside.clear()
+                self.reply = reply
+                self.page.locator("#source-address").fill(address)
+                self.page.locator("#audit").press("Enter")
+                self.expect("#audit-error").not_to_be_empty()
+                self.assertFalse(any(req.url.startswith(PAGESPEED) for req in self.outside))
+
+        # Offline never contacts the second service.
+        self.outside.clear()
+        self.page.locator("#source-address").fill(ADDRESS)
+        self.reply = "unreachable"
+        self.page.context.set_offline(True)
+        self.page.locator("#audit").press("Enter")
+        self.expect("#audit-error").to_contain_text("You’re offline")
+        self.assertFalse(any(req.url.startswith(PAGESPEED) for req in self.outside))
+        self.page.context.set_offline(False)
+
+    def test_both_services_failing_returns_a_neutral_error(self):
+        self.open()
+        self.reply = dict(status=429, body=json.dumps(dict(status="fail", code="ERATE")))
+        for ps_reply, *parts in (
+                (dict(status=429, body=json.dumps({"error": {"message": "Quota exceeded"}})), "reached its limit", "paste"),
+                (dict(status=400, body=json.dumps({"error": {"message": "FAILED_DOCUMENT_REQUEST"}})), "didn’t answer"),
+                (dict(status=400, body=json.dumps({"error": {"message": "PROTOCOL_TIMEOUT"}})), "didn’t finish loading"),
+                (dict(status=400, body=json.dumps({"error": {"message": "Status code: 403"}})), "sign-in"),
+                (dict(status=400, body=json.dumps({"error": {"message": "Secret detail"}})), "reached its limit"),
+                ("unreachable", "reached its limit", "paste")):
+            with self.subTest(parts=parts, ps_reply=str(ps_reply)[:60]):
+                self.pagespeed_reply = ps_reply
+                self.page.locator("#audit").press("Enter")
+                self.refused(*parts)
+                text = self.page.locator("#audit-error").inner_text().lower()
+                self.assertNotIn("secret detail", text)
+                for hidden in ("microlink", "pagespeed", "google"):
+                    self.assertNotIn(hidden, text)
+
+        # Timeout while waiting on the fallback service.
+        self.pagespeed_reply = None
+        self.page.clock.install()
+        self.page.locator("#audit").press("Enter")
+        self.expect("#progress").to_contain_text("Opening www.w3.org in Chrome")
+        self.page.clock.fast_forward(61_000)
+        self.refused("The checking service didn’t answer within a minute", "paste")
+
+    def test_cancelling_during_fallback_drops_the_late_answer(self):
+        self.open()
+        self.reply = dict(status=429, body=json.dumps(dict(status="fail", code="ERATE")))
+        self.pagespeed_reply = None
+        self.page.evaluate("""() => {
+            const real = window.fetch;
+            window.fetch = (url, {signal, ...options}) => real(url, options);
+        }""")
+        with self.page.expect_request(PAGESPEED + "**"):
+            self.page.locator("#audit").press("Enter")
+        self.expect("#cancel").to_be_visible()
+        self.page.locator("#cancel").press("Enter")
+        self.expect("#progress").to_have_text("Cancelled.")
+        with self.page.expect_response(PAGESPEED + "**") as late:
+            self.send(self.held.pop(), body=pagespeed_answer())
+        late.value.body()
+        self.page.wait_for_timeout(500)
+        self.expect("#results").to_be_hidden()
+        self.expect("#cancel").to_be_hidden()
 
     def test_no_field_holding_the_page_is_spell_checked(self):
         # A cloud spell checker would send the words away.

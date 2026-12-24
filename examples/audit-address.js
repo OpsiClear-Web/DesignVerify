@@ -1,22 +1,28 @@
-// Check a public page by its address. A static page can't open other sites, so Microlink
-// opens the address in Chrome and returns a Lighthouse report. Only `ask` contacts it.
-// `read` takes any Lighthouse result, such as one from Google's PageSpeed service.
+// Check a public page by its address. A static page can't open other sites, so an outside
+// service opens the address in Chrome and returns a Lighthouse report. On failure, `ask`
+// tries a second service automatically. `read` takes any Lighthouse result.
 window.AuditAddress = (() => {
   'use strict';
 
-  const SERVICE = 'https://api.microlink.io/';
-  // Microlink gives up after 30 s. Real reports are well under 10 MB.
+  const MICROLINK = 'https://api.microlink.io/';
+  const PAGESPEED = 'https://pagespeedonline.googleapis.com/pagespeedonline/v5/runPagespeed';
+  // Give up after a minute across both attempts. Real reports are well under 10 MB.
   const WAIT = 60000, LARGEST = 16 * 1024 * 1024;
   class AddressError extends Error {}
+  const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const usableReport = report => record(report) && record(report.audits) && Object.keys(report.audits).length > 0;
 
   const paste = 'Open the page yourself and paste its HTML.';
   const slow = host => `${host} didn’t finish loading in time. Try again, or paste the page’s HTML.`;
-  const late = 'Microlink didn’t answer within a minute. Try again later, or paste the page’s HTML.';
+  const late = 'The checking service didn’t answer within a minute. Try again later, or paste the page’s HTML.';
   const silent = host => `${host} didn’t answer. Check the address. If it opens for you, paste the page’s HTML.`;
-  const outside = host => `Microlink can only open public sites, so not ${host}. Paste the page’s HTML, or save the page and run the full audit below.`;
+  const outside = host => `The checking service can only open public sites, so not ${host}. Paste the page’s HTML, or save the page and run the full audit below.`;
   const invalid = 'This isn’t a web address. Use one like https://example.com/page.';
   const blocked = host => `${host} turns automated visits away. ${paste}`;
   const unusable = 'The answer wasn’t a usable report, so nothing was checked. Try again, or paste the page’s HTML.';
+  const unreachable = () => navigator.onLine
+    ? 'Couldn’t reach the checking service. It may be down, or blocked on your network. Paste the page’s HTML instead.'
+    : 'You’re offline. Connect and try again, or paste the page’s HTML, which works offline.';
 
   // Syntax only: no DNS lookup. Reject credentials, IP literals (including alternate
   // numeric spellings), private suffixes and addresses the browser would reinterpret.
@@ -49,8 +55,8 @@ window.AuditAddress = (() => {
     } catch {}
     if (url?.protocol !== 'https:' || /[%\s]/.test(url.host)) throw new AddressError(invalid);
     if (url.username || url.password)
-      throw new AddressError('This address contains a user name or password. Take it out, so that Microlink doesn’t get it.');
-    // A site never sees what follows the #, so Microlink needn't either. A closing dot changes nothing.
+      throw new AddressError('This address contains a user name or password. Take it out so it isn’t sent.');
+    // A site never sees what follows the #, so neither does the checking service. A closing dot changes nothing.
     url.hash = '';
     url.hostname = url.hostname.replace(/\.$/, '');
     if (!publicHTTPS(`https://${url.host}/`)) throw new AddressError(outside(url.host));
@@ -75,19 +81,36 @@ window.AuditAddress = (() => {
   }
 
   function refusal(response, code, host) {
-    if (code === 'ECONCURRENCY') return 'Microlink is still busy with another check from your network. Wait a few seconds, then try again.';
+    if (code === 'ECONCURRENCY')
+      return {error: 'The checking service is busy with another check from your network. Wait a few seconds, then try again.', fallback: true, kind: 'rate'};
     if (response.status === 429)
-      return `Your network has used its 5 checks for today. The limit resets ${reset(response.headers.get('x-rate-limit-reset'))}. ` +
-        'Until then, paste the page’s HTML or run the full audit below.';
-    if (code === 'EBRWSRTIMEOUT' || code === 'ETIMEOUT') return slow(host);
-    if (code === 'EUNREACHABLE') return silent(host);
-    if (code === 'EPROXYNEEDED') return blocked(host);
-    if (code === 'EMAXREDIRECTS') return `${host} kept sending Chrome to another address. ${paste}`;
-    if (code === 'EFORBIDDENURL') return outside(host);
-    if (code === 'EINVALURL') return 'Microlink doesn’t accept this address. Check it, or paste the page’s HTML.';
-    if (response.ok) return unusable;
-    return code ? `Microlink couldn’t check ${host}. Check the address, then try again or paste the page’s HTML.`
-      : 'Microlink isn’t working at the moment. Try again later, or paste the page’s HTML.';
+      return {error: `The checking service has reached its limit for now. The limit resets ${reset(response.headers.get('x-rate-limit-reset'))}. ` +
+        'Until then, paste the page’s HTML or run the full audit below.', fallback: true, kind: 'rate'};
+    if (code === 'EBRWSRTIMEOUT' || code === 'ETIMEOUT') return {error: slow(host), fallback: true};
+    if (code === 'EUNREACHABLE') return {error: silent(host), fallback: false};
+    if (code === 'EPROXYNEEDED') return {error: blocked(host), fallback: true};
+    if (code === 'EMAXREDIRECTS') return {error: `${host} kept sending Chrome to another address. ${paste}`, fallback: false};
+    if (code === 'EFORBIDDENURL') return {error: outside(host), fallback: false};
+    if (code === 'EINVALURL') return {error: 'The checking service doesn’t accept this address. Check it, or paste the page’s HTML.', fallback: false};
+    if (response.ok) return {error: unusable, fallback: true};
+    return {
+      error: code ? `The checking service couldn’t check ${host}. Check the address, then try again or paste the page’s HTML.`
+        : 'The checking service isn’t working at the moment. Try again later, or paste the page’s HTML.',
+      fallback: true
+    };
+  }
+
+  function pagespeedRefusal(response, answer, host) {
+    const message = string(answer?.error?.message);
+    if (/FAILED_DOCUMENT_REQUEST|DNS_FAILURE|ERR_NAME_NOT_RESOLVED/i.test(message)) return {error: silent(host), site: true};
+    if (/PROTOCOL_TIMEOUT|PAGE_HUNG|timed out/i.test(message)) return {error: slow(host), site: true};
+    if (/Status code: 40[13]/.test(message)) return {error: `${host} wants a sign-in, or turns automated visits away. ${paste}`, site: true};
+    if (response.status === 429)
+      return {error: 'The checking service has reached its limit for now. Try again later, paste the page’s HTML, or run the full audit below.', site: false};
+    if (response.ok) return {error: unusable, site: false};
+    if (response.status >= 500)
+      return {error: 'The checking service isn’t working at the moment. Try again later, or paste the page’s HTML.', site: false};
+    return {error: `The checking service couldn’t check ${host}. Check the address, then try again or paste the page’s HTML.`, site: false};
   }
 
   async function body(response) {
@@ -103,14 +126,11 @@ window.AuditAddress = (() => {
     return text;
   }
 
-  // Send one address, and nothing else. The signal cancels the wait.
-  async function ask(address, signal) {
-    const {host} = new URL(address), limit = new AbortController(), either = AbortSignal.any([signal, limit.signal]);
-    const timer = setTimeout(() => limit.abort(new AddressError(late)), WAIT);
+  async function fetchMicrolink(address, either, host) {
     try {
       const query = new URLSearchParams({url: address, meta: false, force: true,
                                          'insights.lighthouse': true, 'insights.technologies': false});
-      const response = await fetch(`${SERVICE}?${query}`, {
+      const response = await fetch(`${MICROLINK}?${query}`, {
         signal: either, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
       });
       const text = await body(response);
@@ -119,14 +139,51 @@ window.AuditAddress = (() => {
         answer = JSON.parse(text);
       } catch {}
       const report = answer?.data?.insights?.lighthouse;
-      if (response.ok && report) return report;
-      throw new AddressError(refusal(response, answer?.code, host));
+      if (response.ok && usableReport(report)) return {report};
+      return refusal(response, answer?.code, host);
     } catch (error) {
       if (either.aborted) throw either.reason;
       if (error instanceof AddressError) throw error;
-      throw new AddressError(navigator.onLine
-        ? 'Couldn’t reach Microlink. It may be down, or blocked on your network. Paste the page’s HTML instead.'
-        : 'You’re offline. Connect and try again, or paste the page’s HTML, which works offline.');
+      return {error: unreachable(), fallback: navigator.onLine};
+    }
+  }
+
+  async function fetchPageSpeed(address, either, host) {
+    try {
+      const query = new URLSearchParams([['url', address], ['category', 'accessibility'], ['category', 'best-practices'],
+                                         ['category', 'seo'], ['category', 'performance']]);
+      const response = await fetch(`${PAGESPEED}?${query}`, {
+        signal: either, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
+      });
+      const text = await body(response);
+      let answer;
+      try {
+        answer = JSON.parse(text);
+      } catch {}
+      const report = answer?.lighthouseResult;
+      if (response.ok && usableReport(report)) return {report};
+      return pagespeedRefusal(response, answer, host);
+    } catch (error) {
+      if (either.aborted) throw either.reason;
+      if (error instanceof AddressError) throw error;
+      return {error: unreachable(), site: false};
+    }
+  }
+
+  // Send one address, and nothing else. Try the second service automatically if the first fails.
+  async function ask(address, signal) {
+    const {host} = new URL(address), limit = new AbortController(), either = AbortSignal.any([signal, limit.signal]);
+    const timer = setTimeout(() => limit.abort(new AddressError(late)), WAIT);
+    try {
+      const first = await fetchMicrolink(address, either, host);
+      if (first.report) return first.report;
+      if (either.aborted) throw either.reason;
+      if (!first.fallback || !navigator.onLine) throw new AddressError(first.error);
+      const second = await fetchPageSpeed(address, either, host);
+      if (second.report) return second.report;
+      if (either.aborted) throw either.reason;
+      if (!navigator.onLine) throw new AddressError(unreachable());
+      throw new AddressError(second.site ? second.error : first.error);
     } finally {
       clearTimeout(timer);
     }
@@ -135,7 +192,6 @@ window.AuditAddress = (() => {
   // Everything below treats the report as written by the page it describes, or by whoever sent it:
   // known fields only, each with its type checked, and text without control or direction characters.
   const MOST = 1000, PICTURE = 12e6;
-  const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const string = value => typeof value === 'string' ? value : '';
   const list = value => Array.isArray(value) ? value.filter(record) : [];
   const between = (n, least, most) => typeof n === 'number' && n >= least && n <= most;
@@ -218,7 +274,8 @@ window.AuditAddress = (() => {
     const version = /^\d{1,3}(?:\.\d{1,3}){1,2}(?!\d)/.exec(string(lhr?.lighthouseVersion))?.[0];
     if (!record(lhr?.audits) || !version || !final || isNaN(made)) throw new AddressError(unusable);
 
-    const {screenshot, nodes} = record(lhr.fullPageScreenshot) ? lhr.fullPageScreenshot : {};
+    const captured = record(lhr.fullPageScreenshot) ? lhr.fullPageScreenshot : lhr.audits['full-page-screenshot']?.details;
+    const {screenshot, nodes} = record(captured) ? captured : {};
     const data = string(screenshot?.data);
     const picture = data.length <= PICTURE && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) &&
       between(screenshot.width, 1, 20000) && between(screenshot.height, 1, 20000)
