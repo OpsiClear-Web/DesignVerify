@@ -35,7 +35,8 @@ from verification.scopecheck import (
 
 
 VERIFIER = (
-    "tools/build.py", "tools/capture.py", "tools/decisions.py", "tools/rulebook.py",
+    "tools/build.py", "tools/profile_checks.py", "tools/capture.py", "tools/decisions.py", "tools/rulebook.py",
+    "tools/ontology.py", "tools/calculus.py",
     "tools/formal_release.py", "tools/measure.py", "tools/policy.py", "tools/release.py",
     "tools/verification/__init__.py", "tools/verification/continuity.py", "tools/verification/fontcheck.py",
     "tools/verification/graphcheck.py", "tools/verification/observations.py", "tools/verification/runtime.py",
@@ -69,7 +70,7 @@ def _required_evidence(rid, method):
 
 def digests(catalog, decisions=(), *, details=False):
     from formal import SOURCES
-    from rulebook import proof_ceiling
+    from rulebook import proof_ceiling, verification_calculus
 
     _, _, principles, evidence, checks, rules = catalog
     live = {}
@@ -84,7 +85,8 @@ def digests(catalog, decisions=(), *, details=False):
         entry = live[rid] = {"level": rule["level"], "method": method, "sources": sorted(sources),
                              "basis": "measured" if rid in MEASURED else "attested",
                              "tier": rule.get("tier"), "axiom": rule.get("axiom"),
-                             "proof_ceiling": proof_ceiling(rule)}
+                             "proof_ceiling": proof_ceiling(rule),
+                             "verification_calculus": verification_calculus(rule)}
         if "model" in rule:
             entry["model"] = rule["model"]
         if details:

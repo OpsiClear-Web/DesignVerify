@@ -3290,19 +3290,83 @@
   check: review
   tier: tier0
   axiom: A6
-
-# ============================== RETIRED ==============================
-
-- id: type-glyph-conventions
-  status: retired
-  title: Use real ellipses, arrows and separator dots in text
-  rule: Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code.
-  why: Editorial typography preference without a measurable user-harm failure when broken. Confusable characters and locale formatting cover the real risks.
-  replaced_by: [type-glyph-distinct, type-local-formats]
-
-- id: type-weight-before-size
-  status: retired
-  title: Try weight or brightness before making text bigger
-  rule: In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast.
-  why: Unfalsifiable layout tactic; weight or brightness is not universally preferable to size. Measurable hierarchy order and value separation already cover the real invariants.
-  replaced_by: [type-scale-step, color-value-hierarchy]
+- id: space-silent-truncation
+  title: Don’t clip or truncate essential text without a reveal
+  model:
+    via: model
+    claim: "When content length exceeds box length and no reveal mechanism exists, the truncated tail is inaccessible."
+    assumes: "Finite text length, box capacity, and a boolean flag indicating whether a keyboard-accessible reveal exists."
+    open: "Verify rendered wrapping, tooltips, expand controls, and whether truncated values carry distinguishing information."
+  metric: "Count clipped text containers with no keyboard-accessible full-text reveal / all clipped text containers."
+  rule: "Do not clip visible text or values with overflow: hidden, text-overflow: ellipsis or line-clamping unless the full wording stays reachable by wrapping, expansion or a keyboard-accessible reveal."
+  level: must
+  elements: [space, type]
+  principles: [legibility, hierarchy]
+  evidence: [wcag-1.4.10, wcag-1.4.4]
+  check: auto
+  tier: tier0
+  axiom: A2
+- id: state-dead-controls
+  title: Don’t ship buttons or links that do nothing
+  model:
+    via: model
+    claim: "A control that neither changes application state nor navigates produces no observable effect."
+    assumes: "Boolean flags tracking whether activating an enabled control triggers navigation or a state transition."
+    open: "Exercise live handlers, server submissions, dialogs and anchors to distinguish genuine actions from dead placeholders."
+  metric: "Count enabled interactive controls producing neither navigation nor state change / all enabled controls tested."
+  rule: "Ensure every enabled button, link or interactive control performs a real navigation or state change. Never leave dead javascript: links, empty hash placeholders or no-op buttons active."
+  level: must
+  elements: [state]
+  principles: [predictability, feedback]
+  evidence: [wcag-4.1.2]
+  check: auto
+  tier: tier0
+  axiom: A6
+- id: time-layout-shift
+  title: Prevent unexpected layout shifts after first paint
+  model:
+    via: model
+    claim: "An unexpected vertical shift larger than a target’s height moves the entire hit box off the user’s pending pointer coordinate."
+    assumes: "One-dimensional vertical target span and an unexpected shift occurring before pointer activation."
+    open: "Measure real CLS on load, webfont settlement, and async banner insertion without recent user input."
+  metric: "Record cumulative layout shift (CLS) without recent user input via PerformanceObserver across initial load and settled states."
+  rule: "Reserve space for images, embeds, fonts and async banners so visible content does not shift unexpectedly after first paint (CLS <= 0.1 without recent user input)."
+  level: must
+  elements: [time, space]
+  principles: [movement, predictability]
+  evidence: [w3c-layout-instability, layout-shift-trace]
+  check: auto
+  tier: tier1
+  axiom: A4
+- id: state-scrollable-region-keyboard
+  title: Let keyboard users scroll every scrollable region
+  model:
+    via: model
+    claim: "An overflowing scrollable region with zero focusable stops cannot be reached or scrolled by keyboard alone."
+    assumes: "Boolean overflow status and count of keyboard-focusable stops inside or on the container."
+    open: "Test arrow-key and Page Up/Down scrolling with keyboard only across wide tables, code panes and drawers."
+  metric: "Count overflowing scrollable containers unreachable by keyboard / all overflowing scrollable containers."
+  rule: "Give every overflowing scrollable container (overflow: auto or scroll) either a keyboard-focusable descendant or tabindex='0' with an accessible label so keyboard users can scroll it."
+  level: must
+  elements: [state, space]
+  principles: [predictability, legibility]
+  evidence: [wcag-2.1.1, axe-scrollable-region]
+  check: auto
+  tier: tier0
+  axiom: A5
+- id: space-reading-order
+  title: Keep visual reading order aligned with DOM order
+  model:
+    via: model
+    claim: "When two sequential elements carry inverted numeric reading indices, order preservation evaluates to false."
+    assumes: "Pairwise DOM and visual reading indices for sequential content items inside one container."
+    open: "Check screen-reader speech order and visual reading flow on reversed flex/grid layouts and positioned columns."
+  metric: "Count reversed or CSS-reordered visual containers whose visual reading sequence contradicts DOM order / all sequenced containers."
+  rule: "Keep the visual reading sequence aligned with DOM order. Do not use CSS order, flex-direction: row-reverse or column-reverse to invert the meaning of sequential content."
+  level: must
+  elements: [space, state]
+  principles: [hierarchy, predictability]
+  evidence: [wcag-1.3.2]
+  check: auto
+  tier: tier0
+  axiom: A2

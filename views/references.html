@@ -7,7 +7,7 @@
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="../directories.css">
-<script>
+<script data-mono>
 // Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
 // either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
 {
@@ -39,7 +39,7 @@
 <label>Search title, claim, citation or ID<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. WCAG, luminance, Fitts"></label>
 <label>Kind<select id="ref-kind" autocomplete="off"><option value="">All entries</option><option value="check">Check methods</option><option value="principle">Principles</option><option value="empirical">Study</option><option value="principle">Derivation</option><option value="standard">Standard</option><option value="heuristic">Heuristic</option></select></label>
 </div>
-<p class="rule-filter-status" id="ref-status" role="status">367 entries</p>
+<p class="rule-filter-status" id="ref-status" role="status">369 entries</p>
 </section>
 <div class="references-list">
 <article class="reference" data-filter-item data-kind="check">
@@ -2667,6 +2667,20 @@
 <p><strong>Limits:</strong> Web eye-tracking study; shows slot as well as visual styling triggers dismissal.</p>
 <p><strong>Source:</strong> <span class="citation"><a href="https://uxpajournal.org/wp-content/uploads/pdf/JUS_Owens_May_2011.pdf" rel="noreferrer">Owens, Chaparro &amp; Palmer (2011), Journal of Usability Studies</a></span></p>
 </article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-w3c-layout-instability" tabindex="-1">W3C Layout Instability API &amp; web.dev CLS</h2>
+<p class="site-lead">Cumulative Layout Shift (CLS) measures unexpected layout shifts of visible elements after first paint without recent user input; a score at or below 0.1 avoids disruptive shifts.</p>
+<p><strong>Limits:</strong> Applies to visual layout stability across initial load and settled updates; intentional user-initiated layout transitions are excluded.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://wicg.github.io/layout-instability/" rel="noreferrer">W3C Layout Instability API &amp; web.dev CLS</a></span></p>
+</article>
+<article class="reference" data-filter-item data-kind="standard">
+<span class="kicker site-kicker">Standard</span>
+<h2 id="evidence-axe-scrollable-region" tabindex="-1">Deque axe-core scrollable-region-focusable</h2>
+<p class="site-lead">Overflowing scrollable containers must contain a keyboard-focusable descendant or receive tabindex=&#x27;0&#x27; so keyboard-only users can scroll them.</p>
+<p><strong>Limits:</strong> Applies to regions with overflow auto or scroll whose content exceeds the visible box; non-overflowing containers are exempt.</p>
+<p><strong>Source:</strong> <span class="citation"><a href="https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable" rel="noreferrer">Deque axe-core scrollable-region-focusable</a></span></p>
+</article>
 </div>
 <footer><a href="examples.html">Back to examples</a></footer>
 </main>
@@ -2727,6 +2741,82 @@
     qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 80); });
     if (kindSel) kindSel.addEventListener('change', apply);
     apply();
+  }
+  const ontSvg = document.querySelector('.ont-svg[data-tbox-map]');
+  if (ontSvg) {
+    const nodes = [...ontSvg.querySelectorAll('[data-ont-node]')];
+    const edges = [...ontSvg.querySelectorAll('[data-rel]')];
+    const barText = document.getElementById('ont-bar-text');
+    const filterBtn = document.getElementById('ont-filter-btn');
+    const clearBtn = document.getElementById('ont-clear-btn');
+    const defaultMsg = barText ? barText.textContent : '';
+    let selected = null;
+    function selectNode(id) {
+      selected = (id && id !== selected) ? id : null;
+      if (!selected) {
+        ontSvg.classList.remove('has-selection');
+        for (const n of nodes) {
+          n.classList.remove('is-active');
+          n.setAttribute('aria-pressed', 'false');
+        }
+        for (const e of edges) e.classList.remove('is-active');
+        if (barText) barText.textContent = defaultMsg;
+        if (filterBtn) filterBtn.disabled = true;
+        if (clearBtn) clearBtn.disabled = true;
+        return;
+      }
+      const connected = new Set([selected]);
+      const outgoing = [];
+      const incoming = [];
+      for (const e of edges) {
+        const hit = e.dataset.src === selected || e.dataset.dst === selected;
+        e.classList.toggle('is-active', hit);
+        if (hit) {
+          connected.add(e.dataset.src);
+          connected.add(e.dataset.dst);
+          const rel = e.dataset.rel;
+          if (e.dataset.src === selected) outgoing.push(rel + ' → ' + e.dataset.dst);
+          else incoming.push(e.dataset.src + ' · ' + rel);
+        }
+      }
+      ontSvg.classList.add('has-selection');
+      for (const n of nodes) {
+        const cid = n.dataset.ontNode;
+        n.classList.toggle('is-active', connected.has(cid));
+        n.setAttribute('aria-pressed', cid === selected ? 'true' : 'false');
+      }
+      if (barText) {
+        const parts = [selected];
+        if (outgoing.length) parts.push('out: ' + outgoing.join(', '));
+        if (incoming.length) parts.push('in: ' + incoming.join(', '));
+        barText.textContent = parts.join(' — ');
+      }
+      if (filterBtn) filterBtn.disabled = false;
+      if (clearBtn) clearBtn.disabled = false;
+    }
+    for (const n of nodes) {
+      n.addEventListener('click', () => selectNode(n.dataset.ontNode));
+      n.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          selectNode(n.dataset.ontNode);
+        }
+      });
+    }
+    if (clearBtn) clearBtn.addEventListener('click', () => selectNode(null));
+    if (filterBtn && qInput) {
+      filterBtn.addEventListener('click', () => {
+        if (!selected) return;
+        qInput.value = selected;
+        if (kindSel) kindSel.value = '';
+        qInput.dispatchEvent(new Event('input'));
+        qInput.scrollIntoView({block: 'center'});
+        qInput.focus();
+      });
+    }
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && selected) selectNode(null);
+    });
   }
 }
 </script>

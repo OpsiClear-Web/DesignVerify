@@ -506,3 +506,41 @@
       </div>
     </div>
   risk: "Surrounded by matching promo pills, the post-holiday arrival warning blends into the badge strip."
+
+- id: space-silent-truncation
+  title: "Show the full shipping surcharge note"
+  lead: "Check delivery restrictions before placing the lamp order."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px">
+        <span class="ui-label">Delivery</span>
+        <b>Fragile courier · +$18 surcharge for stairs above floor 2</b>
+      </div>
+    </div>
+  why: "Buyers see the extra fee and floor limit before checkout."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px;max-width:185px">
+        <span class="ui-label">Delivery</span>
+        <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Fragile courier · +$18 surcharge for stairs above floor 2</b>
+      </div>
+    </div>
+  risk: "Truncation hides the $18 stair surcharge until after payment."
+
+- id: space-reading-order
+  title: "Keep price and discount in reading order"
+  lead: "Read the final price sequence on a product summary row."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px;gap:12px">
+        <span>Subtotal $68</span><span>Shipping $12</span><b>Total $80</b>
+      </div>
+    </div>
+  why: "Source order builds cleanly from subtotal and shipping to the total."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel" style="display:flex;flex-direction:row-reverse;justify-content:space-between;padding:12px;gap:12px">
+        <b>Total $80</b><span>Shipping $12</span><span>Subtotal $68</span>
+      </div>
+    </div>
+  risk: "Reversing flex direction puts the total first in speech while showing it last."

@@ -492,3 +492,25 @@
     </div>
   why: "The D-1042 reply supplies 12 Feb 1988. The cancelled reply arrives later but cannot change that chart."
   risk: "The older request replaces the birth date without changing the chart number. Both records say Mira Bell, so the name gives no warning."
+
+- id: time-layout-shift
+  title: "Reserve banner space above the Save button"
+  lead: "Watch the chart actions while the allergy banner finishes loading."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+        <span class="ui-sub">Reserved banner slot (32 px)</span>
+        <div class="ui-row"><b>Mira Bell · D-1042</b><span class="ui-action">Save note</span></div>
+      </div>
+      <span class="ui-sub">CLS 0.00 — Save note stays at y = 52 px.</span>
+    </div>
+  why: "Reserving the banner height keeps the Save button stationary after first paint."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+        <span class="ui-tag">Late alert inserted</span>
+        <div class="ui-row"><b>Mira Bell · D-1042</b><span class="ui-action">Save note</span></div>
+      </div>
+      <span class="ui-sub">CLS 0.28 — button jumped down 44 px mid-click.</span>
+    </div>
+  risk: "A late banner shoves Save note down, causing clinicians to click Cancel or Delete instead."

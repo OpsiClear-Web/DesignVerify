@@ -375,3 +375,25 @@
       <div class="ui-stack ui-panel"><span class="ui-sub">0:12 · A times out</span><div class="ui-line"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 80 80"><use href="#studio-cover"/></svg><b class="ui-bad">Mix B · Failed</b></div><span class="ui-action">Retry upload</span></div>
     </div>
   risk: "Mix A’s error replaces the success message for B, inviting a duplicate upload."
+
+- id: time-layout-shift
+  title: "Keep transport controls fixed as waveforms load"
+  lead: "Press Stop right as the peak meter finishes rendering."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+        <span class="ui-sub">Waveform box reserved (64 px)</span>
+        <div class="ui-row"><b>Mix 4</b><span class="ui-action">Stop</span></div>
+      </div>
+      <span class="ui-sub">CLS 0.00 — transport row stays anchored.</span>
+    </div>
+  why: "Fixed waveform height prevents transport controls from jumping after paint."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+        <span class="ui-tag">Waveform popped in</span>
+        <div class="ui-row"><b>Mix 4</b><span class="ui-action">Record</span></div>
+      </div>
+      <span class="ui-sub">CLS 0.31 — Stop shifted, leaving Record under cursor.</span>
+    </div>
+  risk: "Shifting the transport bar turns an intended Stop click into an accidental Record."

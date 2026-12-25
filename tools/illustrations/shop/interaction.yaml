@@ -400,3 +400,47 @@
       <div class="ui-box ui-stack"><span class="ui-label">Label issued</span><span>$8 deducted</span><b>Card refund · $60</b></div>
     </div>
   risk: "Only the $68 purchase price is visible until the label is issued, so the smaller refund comes as a surprise."
+
+- id: state-dead-controls
+  title: "Never render a non-working checkout link"
+  lead: "Activate Track parcel on order 813."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Order 813</span>
+        <span class="ui-action">Track parcel</span>
+      </div>
+      <span class="ui-sub">Opens carrier status at /orders/813/tracking.</span>
+    </div>
+  why: "The control opens the real tracking destination for order 813."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Order 813</span>
+        <span class="ui-action">Track parcel</span>
+      </div>
+      <span class="ui-sub">Placeholder javascript: link does nothing on click.</span>
+    </div>
+  risk: "Customers click repeatedly wondering whether delivery tracking broke."
+
+- id: state-scrollable-region-keyboard
+  title: "Expose keyboard scroll on spec tables"
+  lead: "Inspect the lamp voltage column on a narrow screen without a mouse."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px">
+        <span class="ui-label">Lamp specs · Focusable table region</span>
+        <div class="ui-row"><span>Weight 1.4 kg</span><span>Cord 2 m</span><b>230 V</b></div>
+      </div>
+      <span class="ui-sub">Wrapper sets tabindex="0" and aria-label="Lamp specs".</span>
+    </div>
+  why: "Keyboard navigation reaches the horizontal scroll area cleanly."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px;max-width:175px;overflow:hidden">
+        <span class="ui-label">Lamp specs</span>
+        <div class="ui-row" style="white-space:nowrap"><span>Weight 1.4 kg</span><span>Cord 2 m</span><b>230 V</b></div>
+      </div>
+      <span class="ui-sub">Overflow container cannot take keyboard focus.</span>
+    </div>
+  risk: "Shoppers using keyboard alone miss voltage specs before buying."

@@ -1312,7 +1312,7 @@ class ExampleTests(unittest.TestCase):
     def test_journey_rules_must_be_live_distinct_and_negotiable_only_in_options(self):
         extra = dict(self.rule, id="route")
         others = {domain: [dict(sample, id="route")] for domain, sample in self.samples.items()}
-        rules = [self.rule, extra, dict(self.rule, id="old", status="retired")]
+        rules = [self.rule, extra, dict(self.rule, id="old", status="proposed")]
         for group, rid, error in (("steps", "unknown", "unadopted"), ("options", "old", "unadopted"),
                                   ("steps", "fare", "duplicate"), ("options", "fare", "duplicate"),
                                   ("steps", "route", "must"), ("options", "total", "should")):

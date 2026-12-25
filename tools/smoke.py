@@ -118,8 +118,8 @@ def rules_page(page):
     expect(page).to_have_url(RULES)
     expect(page.get_by_role("heading", level=1)).to_have_text("What’s going wrong?")
     site_links(page, "Rules")
-    goals, looks, retired, opened = page.locator("details.goal"), page.locator("details.look"), page.locator("details.retired"), page.locator("details[open]")
-    expect(page.locator("details")).to_have_count(goals.count() + looks.count() + retired.count())
+    goals, looks, opened = page.locator("details.goal"), page.locator("details.look"), page.locator("details[open]")
+    expect(page.locator("details")).to_have_count(goals.count() + looks.count())
     expect(opened).to_have_count(0)
     expect(page.locator(".topic a:visible")).to_have_count(0)
     controls_fit(page, ".site-header a, main :is(a, summary):visible")
@@ -155,7 +155,6 @@ def rules_page(page):
         "examples.html?find=rules", "constitution.html", *("#" + anchor for anchor, _ in audits),
         *(href for _, href, *_ in rows),
         *(href for _, links in audits for href, _ in links),
-        *(a for a in page.locator(".retired a").evaluate_all("links => links.map(a => a.getAttribute('href'))")),
         "../audit.html"]
     text = page.locator("main").text_content()
     leaked = [phrase for phrase in (*rules, "Model and limits", "Fix, reasons and sources") if phrase in text]

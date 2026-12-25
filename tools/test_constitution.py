@@ -1,4 +1,4 @@
-"""Verify graph/rules.yaml is the single source of truth for tiers, axioms, retired rules, and views/constitution.md."""
+"""Verify graph/rules.yaml is the single source of truth for tiers, axioms, and views/constitution.md."""
 from pathlib import Path
 import re
 import subprocess
@@ -17,7 +17,6 @@ class ConstitutionTests(unittest.TestCase):
     def setUp(self):
         self.all_rules = {r["id"]: r for r in build.load(build.GRAPH / "rules.yaml")}
         self.rules = {rid: r for rid, r in self.all_rules.items() if build.adopted(r)}
-        self.retired = {rid: r for rid, r in self.all_rules.items() if build.retired(r)}
         self.decisions = load_decisions(build.GRAPH / "decisions.yaml", self.rules)
         self.owners = owners(self.decisions)
 
@@ -56,9 +55,10 @@ class ConstitutionTests(unittest.TestCase):
         section = doc.split("## The seven axiom families", 1)[0].split("## Tier 0 — Formal constitution", 1)[1]
         cited = set(re.findall(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`", section))
         lean = (build.ROOT / "DesignVerify.lean").read_text(encoding="utf-8")
-        defined = set(re.findall(r"^theorem\s+([a-z][a-z0-9_]*)", lean, re.M))
+        kernel = (build.ROOT / "EpistemicKernel.lean").read_text(encoding="utf-8")
+        defined = set(re.findall(r"^theorem\s+([a-z][a-z0-9_]*)", lean + "\n" + kernel, re.M))
         self.assertTrue(cited, "expected cited Lean theorems in Tier 0 section")
-        self.assertEqual(sorted(cited - defined), [], "cited theorem missing from DesignVerify.lean")
+        self.assertEqual(sorted(cited - defined), [], "cited theorem missing from DesignVerify.lean/EpistemicKernel.lean")
 
     def test_views_constitution_matches_fresh_generation(self):
         (profile, elements, principles, evidence, checks, rules), _, _ = build._catalog("default")
@@ -68,30 +68,8 @@ class ConstitutionTests(unittest.TestCase):
         actual = (build.VIEWS / "constitution.md").read_text(encoding="utf-8")
         self.assertEqual(actual, expected)
 
-    def test_retired_rules_lifecycle_explain_and_stale_ledger(self):
-        self.assertTrue(self.retired, "expected at least one retired rule in graph/rules.yaml")
-        for rid, rule in self.retired.items():
-            self.assertNotIn(rid, self.rules)
-            self.assertNotIn(rid, self.owners)
-            self.assertTrue(rule.get("title"))
-            self.assertTrue(rule.get("why"))
-            self.assertTrue(rule.get("replaced_by"))
-            for target in rule["replaced_by"]:
-                self.assertIn(target, self.rules)
-
-        # CLI explain works for retired rules (both structured dict and formatted text).
-        sample_rid = sorted(self.retired)[0]
-        expected_repl = self.retired[sample_rid]["replaced_by"]
-        args = cli._arguments(["explain", sample_rid])
-        report, code = cli._report(args)
-        self.assertEqual(code, 0)
-        self.assertEqual(report["status"], "retired")
-        self.assertEqual(report["replaced_by"], expected_repl)
-        text = "\n".join(cli._explanation(report))
-        self.assertIn(f"{sample_rid} [RETIRED]", text)
-        self.assertIn("Replaced by: " + ", ".join(expected_repl), text)
-
-        # Stale evidence files referencing a retired rule ID do not crash ledger.audit().
+    def test_stale_unknown_rule_in_ledger_does_not_crash(self):
+        # Stale evidence files referencing a removed/unknown rule ID do not crash ledger.audit().
         stale_source = {
             "name": "stale.yaml",
             "made_by": "maker",
@@ -99,7 +77,7 @@ class ConstitutionTests(unittest.TestCase):
             "version": {"page": "a", "brief": "b", "rules": "c"},
             "absent": {},
             "records": [{
-                "rule": sample_rid,
+                "rule": "removed-legacy-rule",
                 "result": "pass",
                 "where": "body",
                 "observed": "old check passed",
@@ -120,35 +98,25 @@ class ConstitutionTests(unittest.TestCase):
         )
         self.assertIsInstance(result, dict)
 
-    def test_validate_rejects_invalid_retired_and_replaced_by_fields(self):
+    def test_validate_rejects_retired_status_and_replaced_by(self):
         (profile, elements, principles, evidence, checks, rules), proof_lines, _ = build._catalog("default")
-        # 1. Retired rule missing why & having forbidden tier
         bad_retired = dict(rules)
         bad_retired["temp-retired"] = {
             "id": "temp-retired",
             "status": "retired",
             "title": "Temp retired rule",
             "rule": "Old rule.",
-            "tier": "H3",
+            "elements": ["type"],
+            "principles": [next(iter(principles))],
         }
         errors = build.validate(bad_retired, elements, principles, evidence, checks, profile, proof_lines)
-        self.assertTrue(any("temp-retired: retired rule needs a nonempty why" in e for e in errors))
-        self.assertTrue(any("temp-retired: retired rule cannot have tier" in e for e in errors))
+        self.assertTrue(any("status must be adopted or proposed" in e for e in errors), errors)
 
-        # 2. Adopted rule cannot carry replaced_by
         bad_adopted = dict(rules)
         sample_id = next(iter(self.rules))
         bad_adopted[sample_id] = dict(rules[sample_id], replaced_by=["color-contrast"])
         errors = build.validate(bad_adopted, elements, principles, evidence, checks, profile, proof_lines)
-        self.assertTrue(any(f"{sample_id}: replaced_by is only valid on retired rules" in e for e in errors))
-
-        # 3. Retired rule replaced_by targeting another retired rule is rejected
-        bad_target = dict(rules)
-        bad_target["type-glyph-conventions"] = dict(
-            rules["type-glyph-conventions"], replaced_by=["type-weight-before-size"]
-        )
-        errors = build.validate(bad_target, elements, principles, evidence, checks, profile, proof_lines)
-        self.assertTrue(any("must be an adopted rule" in e for e in errors))
+        self.assertTrue(any("unknown field replaced_by" in e for e in errors), errors)
 
     def test_proof_ceiling_covers_every_adopted_rule(self):
         counts = {k: 0 for k in PROOF_CEILINGS}
@@ -216,7 +184,6 @@ class ConstitutionTests(unittest.TestCase):
         for i, cmd in enumerate((
             [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check"],
             [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check", "color-value-hierarchy"],
-            [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check", "type-glyph-conventions"],
         )):
             proc = subprocess.run(cmd, cwd=build.ROOT, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)

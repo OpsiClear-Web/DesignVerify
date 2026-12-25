@@ -489,3 +489,41 @@
       </div>
     </div>
   risk: "Five lookalike pills surround Platform 9 and pool with it in peripheral vision, hiding the platform change."
+
+- id: space-silent-truncation
+  title: "Show the full platform disruption notice"
+  lead: "Read why the 09:33 Kyoto train is delayed before boarding."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px">
+        <span class="ui-label">09:33 · Kyoto</span>
+        <b>Moved from Platform 4 to Platform 9 — enter via east bridge</b>
+      </div>
+    </div>
+  why: "The destination platform and entry bridge stay readable on screen."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px;max-width:190px">
+        <span class="ui-label">09:33 · Kyoto</span>
+        <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Moved from Platform 4 to Platform 9 — enter via east bridge</b>
+      </div>
+    </div>
+  risk: "Cutting the notice leaves only “Moved from Platf…”, hiding the new platform."
+
+- id: space-reading-order
+  title: "Keep departure and arrival in source order"
+  lead: "Hear the leg sequence announced by assistive technology."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px;gap:12px">
+        <b>Kyoto 09:33</b><span>→</span><b>Osaka 10:06</b>
+      </div>
+    </div>
+  why: "DOM order announces departure before arrival, matching the screen."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel" style="display:flex;flex-direction:row-reverse;justify-content:space-between;padding:12px;gap:12px">
+        <b>Osaka 10:06</b><span>→</span><b>Kyoto 09:33</b>
+      </div>
+    </div>
+  risk: "Visual reversal makes a screen reader read the destination before the origin."

@@ -33,7 +33,7 @@
 <header class="intro">
 <h1>What’s going wrong?</h1>
 <div><p class="site-lead">Pages can look good and still hide flaws. Open a symptom, select a rule and see the fault and the fix.</p>
-<div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; proof ceilings</a></div>
+<div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; ontology</a></div>
 <div class="claims"><p class="site-lead">Or test the look it claims:</p>
 <ul>
 <li><a href="#look-glass">Glass</a></li>
@@ -76,7 +76,7 @@
 <button type="button" class="site-action quiet" id="rf-collapse">Collapse all</button>
 <button type="button" class="site-action quiet" id="rf-clear">Reset</button>
 </div>
-<p class="rule-filter-status" id="rf-status" role="status">196 rules</p>
+<p class="rule-filter-status" id="rf-status" role="status">201 rules</p>
 </div>
 </section>
 <section class="topic" id="priority-safety" tabindex="-1" aria-labelledby="title-priority-safety">
@@ -225,6 +225,11 @@
 <li id="rule-state-wrong-advice" tabindex="-1" data-symptom="I trusted the system’s advice and it was wrong." data-id="state-wrong-advice" data-tier="tier0-normative" data-axiom="A7" data-level="should" data-auto="" data-check="user-test"><a href="examples.html#ehr-state-wrong-advice">Test whether people catch the system’s wrong advice</a> <span class="row-meta site-note">Recommended · Feature: automation</span></li>
 </ul>
 </details>
+<details class="goal"><summary>Buttons or links jump away just as I try to click them.</summary>
+<ul class="site-rows" id="goal-steady-layout" tabindex="-1" aria-label="Buttons or links jump away just as I try to click them.">
+<li id="rule-time-layout-shift" tabindex="-1" data-symptom="Buttons or links jump away just as I try to click them." data-id="time-layout-shift" data-tier="tier1" data-axiom="A4" data-level="must" data-auto="livecheck" data-check="auto"><a href="examples.html#ehr-time-layout-shift">Prevent unexpected layout shifts after first paint</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
 </div>
 </section>
 <section class="topic" id="priority-access" tabindex="-1" aria-labelledby="title-priority-access">
@@ -236,7 +241,7 @@
 <li id="rule-depth-figure-ground" tabindex="-1" data-symptom="Text and buttons fade into the background." data-id="depth-figure-ground" data-tier="tier1" data-axiom="A4" data-level="must" data-auto="" data-check="visual"><a href="examples.html#ehr-depth-figure-ground">Make panels distinct and keep backgrounds from hiding text</a> <span class="row-meta site-note">Required</span></li>
 <li id="rule-color-not-alone" tabindex="-1" data-symptom="Text and buttons fade into the background." data-id="color-not-alone" data-tier="tier0" data-axiom="A2" data-level="must" data-auto="pagecheck" data-check="visual"><a href="examples.html#ehr-color-not-alone">Don’t rely on colour, shape, place or sound alone</a> <span class="row-meta site-note">Required</span></li>
 <li id="rule-color-forced-colors" tabindex="-1" data-symptom="Text and buttons fade into the background." data-id="color-forced-colors" data-tier="tier1" data-axiom="A2" data-level="must" data-auto="pagecheck" data-check="visual"><a href="examples.html#ehr-color-forced-colors">Stay usable when the system replaces your colours</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-depth-effects" tabindex="-1" data-symptom="Text and buttons fade into the background." data-id="depth-effects" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="visual"><a href="examples.html#ehr-depth-effects">Keep labels clear with visual effects on or off</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-depth-effects" tabindex="-1" data-symptom="Text and buttons fade into the background." data-id="depth-effects" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="livecheck" data-check="visual"><a href="examples.html#ehr-depth-effects">Keep labels clear with visual effects on or off</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The text is too small, or its letters look alike.</summary>
@@ -260,8 +265,8 @@
 </details>
 <details class="goal"><summary>Text gets cut off or overlaps when I zoom in.</summary>
 <ul class="site-rows" id="goal-resilient-layout" tabindex="-1" aria-label="Text gets cut off or overlaps when I zoom in.">
-<li id="rule-type-box-height" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in." data-id="type-box-height" data-tier="tier1" data-axiom="A3" data-level="must" data-auto="" data-check="auto"><a href="examples.html#ehr-type-box-height">Leave room for tall letters, tails and accents</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-type-line-height" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in." data-id="type-line-height" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="auto"><a href="examples.html#ehr-type-line-height">Match line spacing to the kind of text</a> <span class="row-meta site-note">Recommended</span></li>
+<li id="rule-type-box-height" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in." data-id="type-box-height" data-tier="tier1" data-axiom="A3" data-level="must" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-type-box-height">Leave room for tall letters, tails and accents</a> <span class="row-meta site-note">Required</span></li>
+<li id="rule-type-line-height" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in." data-id="type-line-height" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-type-line-height">Match line spacing to the kind of text</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-type-user-scaling" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in." data-id="type-user-scaling" data-tier="tier0" data-axiom="A4" data-level="must" data-auto="pagecheck" data-check="visual"><a href="examples.html#ehr-type-user-scaling">Keep everything usable with larger text or a narrow screen</a> <span class="row-meta site-note">Required</span></li>
 <li id="rule-type-spacing-override" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in." data-id="type-spacing-override" data-tier="tier0" data-axiom="A4" data-level="must" data-auto="pagecheck" data-check="visual"><a href="examples.html#ehr-type-spacing-override">Keep working when people increase text spacing</a> <span class="row-meta site-note">Required</span></li>
 <li id="rule-type-pill-labels" tabindex="-1" data-symptom="Text gets cut off or overlaps when I zoom in." data-id="type-pill-labels" data-tier="H2" data-axiom="A4" data-level="should" data-auto="" data-check="visual"><a href="examples.html#ehr-type-pill-labels">Keep badge labels short and let them grow</a> <span class="row-meta site-note">Recommended · House rule</span></li>
@@ -340,7 +345,7 @@
 </details>
 <details class="goal"><summary>The animation makes me feel ill or hides what changed.</summary>
 <ul class="site-rows" id="goal-reduced-motion" tabindex="-1" aria-label="The animation makes me feel ill or hides what changed.">
-<li id="rule-time-motion" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed." data-id="time-motion" data-tier="tier1" data-axiom="A3" data-level="must" data-auto="" data-check="auto"><a href="examples.html#ehr-time-motion">Cut non-essential motion when people ask for less</a> <span class="row-meta site-note">Required · Feature: motion</span></li>
+<li id="rule-time-motion" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed." data-id="time-motion" data-tier="tier1" data-axiom="A3" data-level="must" data-auto="livecheck" data-check="auto"><a href="examples.html#ehr-time-motion">Cut non-essential motion when people ask for less</a> <span class="row-meta site-note">Required · Feature: motion</span></li>
 <li id="rule-time-choreography" tabindex="-1" data-symptom="The animation makes me feel ill or hides what changed." data-id="time-choreography" data-tier="tier1" data-axiom="A3" data-level="should" data-auto="" data-check="review"><a href="examples.html#ehr-time-choreography">Animate only to show what changed</a> <span class="row-meta site-note">Recommended · Feature: motion</span></li>
 </ul>
 </details>
@@ -368,7 +373,7 @@
 </details>
 <details class="goal"><summary>The lines of text are so long that I lose the next one.</summary>
 <ul class="site-rows" id="goal-reading-column" tabindex="-1" aria-label="The lines of text are so long that I lose the next one.">
-<li id="rule-type-measure" tabindex="-1" data-symptom="The lines of text are so long that I lose the next one." data-id="type-measure" data-tier="H2" data-axiom="A3" data-level="should" data-auto="" data-check="auto"><a href="examples.html#ehr-type-measure">Keep lines of prose to a moderate length</a> <span class="row-meta site-note">Recommended · Feature: reading</span></li>
+<li id="rule-type-measure" tabindex="-1" data-symptom="The lines of text are so long that I lose the next one." data-id="type-measure" data-tier="H2" data-axiom="A3" data-level="should" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-type-measure">Keep lines of prose to a moderate length</a> <span class="row-meta site-note">Recommended · Feature: reading</span></li>
 </ul>
 </details>
 <details class="goal"><summary>It opened in a language I can’t read.</summary>
@@ -418,6 +423,16 @@
 <li id="rule-color-dark-paint" tabindex="-1" data-symptom="A bright flash hits my eyes in dark mode." data-id="color-dark-paint" data-tier="H5" data-axiom="A3" data-level="should" data-auto="lookcheck" data-check="visual"><a href="examples.html#ehr-color-dark-paint">Keep a dark theme dark from first paint to last</a> <span class="row-meta site-note">Recommended · Look: dark</span></li>
 </ul>
 </details>
+<details class="goal"><summary>I can’t scroll a wide table or panel with the keyboard.</summary>
+<ul class="site-rows" id="goal-keyboard-scroll" tabindex="-1" aria-label="I can’t scroll a wide table or panel with the keyboard.">
+<li id="rule-state-scrollable-region-keyboard" tabindex="-1" data-symptom="I can’t scroll a wide table or panel with the keyboard." data-id="state-scrollable-region-keyboard" data-tier="tier0" data-axiom="A5" data-level="must" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-state-scrollable-region-keyboard">Let keyboard users scroll every scrollable region</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
+<details class="goal"><summary>A screen reader reads items in a different order than shown.</summary>
+<ul class="site-rows" id="goal-honest-reading-order" tabindex="-1" aria-label="A screen reader reads items in a different order than shown.">
+<li id="rule-space-reading-order" tabindex="-1" data-symptom="A screen reader reads items in a different order than shown." data-id="space-reading-order" data-tier="tier0" data-axiom="A2" data-level="must" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-space-reading-order">Keep visual reading order aligned with DOM order</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
 </div>
 </section>
 <section class="topic" id="priority-task" tabindex="-1" aria-labelledby="title-priority-task">
@@ -429,7 +444,7 @@
 <li id="rule-state-navigation-shape" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was." data-id="state-navigation-shape" data-tier="H6" data-axiom="A7" data-level="should" data-auto="" data-check="user-test"><a href="examples.html#ehr-state-navigation-shape">Test menu labels and depth by having people find things</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-state-orientation" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was." data-id="state-orientation" data-tier="H6" data-axiom="A6" data-level="must" data-auto="pagecheck" data-check="review"><a href="examples.html#ehr-state-orientation">Show where people are and how to go back</a> <span class="row-meta site-note">Required</span></li>
 <li id="rule-state-persistence" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was." data-id="state-persistence" data-tier="tier0" data-axiom="A6" data-level="must" data-auto="" data-check="auto"><a href="examples.html#ehr-state-persistence">Keep filters, scroll and layout when people come back</a> <span class="row-meta site-note">Required</span></li>
-<li id="rule-state-scroll-containment" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was." data-id="state-scroll-containment" data-tier="tier0" data-axiom="A5" data-level="must" data-auto="" data-check="review"><a href="examples.html#ehr-state-scroll-containment">Scroll or zoom only the area people are using</a> <span class="row-meta site-note">Required · House rule</span></li>
+<li id="rule-state-scroll-containment" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was." data-id="state-scroll-containment" data-tier="tier0" data-axiom="A5" data-level="must" data-auto="pagecheck" data-check="review"><a href="examples.html#ehr-state-scroll-containment">Scroll or zoom only the area people are using</a> <span class="row-meta site-note">Required · House rule</span></li>
 <li id="rule-space-responsive-priority" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was." data-id="space-responsive-priority" data-tier="H6" data-axiom="A4" data-level="should" data-auto="" data-check="visual"><a href="examples.html#ehr-space-responsive-priority">Collapse secondary content first, and keep it reachable</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-space-balance" tabindex="-1" data-symptom="I can’t find the right page or get back to where I was." data-id="space-balance" data-tier="H6" data-axiom="A4" data-level="should" data-auto="" data-check="visual"><a href="examples.html#ehr-space-balance">Move unused space to where content is crowded</a> <span class="row-meta site-note">Recommended</span></li>
 </ul>
@@ -506,6 +521,11 @@
 <li id="rule-space-dense-claim" tabindex="-1" data-symptom="I scroll all day on a screen that’s meant to be dense." data-id="space-dense-claim" data-tier="H5" data-axiom="A1" data-level="should" data-auto="lookcheck" data-check="auto"><a href="examples.html#space-dense-claim">Show many things at once in a dense design</a> <span class="row-meta site-note">Recommended · Look: dense</span></li>
 </ul>
 </details>
+<details class="goal"><summary>Clicking a button or link does nothing at all.</summary>
+<ul class="site-rows" id="goal-working-controls" tabindex="-1" aria-label="Clicking a button or link does nothing at all.">
+<li id="rule-state-dead-controls" tabindex="-1" data-symptom="Clicking a button or link does nothing at all." data-id="state-dead-controls" data-tier="tier0" data-axiom="A6" data-level="must" data-auto="pagecheck,livecheck" data-check="auto"><a href="examples.html#ehr-state-dead-controls">Don’t ship buttons or links that do nothing</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
 </div>
 </section>
 <section class="topic" id="priority-clarity" tabindex="-1" aria-labelledby="title-priority-clarity">
@@ -558,6 +578,11 @@
 <li id="rule-space-minimal-account" tabindex="-1" data-symptom="It looks clean, but something I need isn’t here." data-id="space-minimal-account" data-tier="H5" data-axiom="A1" data-level="should" data-auto="" data-check="review"><a href="examples.html#ehr-space-minimal-account">Account for every need and every element</a> <span class="row-meta site-note">Recommended · Look: minimal</span></li>
 </ul>
 </details>
+<details class="goal"><summary>Text ends in dots or cuts off with no way to read the rest.</summary>
+<ul class="site-rows" id="goal-visible-full-text" tabindex="-1" aria-label="Text ends in dots or cuts off with no way to read the rest.">
+<li id="rule-space-silent-truncation" tabindex="-1" data-symptom="Text ends in dots or cuts off with no way to read the rest." data-id="space-silent-truncation" data-tier="tier0" data-axiom="A2" data-level="must" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-space-silent-truncation">Don’t clip or truncate essential text without a reveal</a> <span class="row-meta site-note">Required</span></li>
+</ul>
+</details>
 </div>
 </section>
 <section class="topic" id="priority-consistency" tabindex="-1" aria-labelledby="title-priority-consistency">
@@ -572,7 +597,7 @@
 <li id="rule-space-common-region" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together." data-id="space-common-region" data-tier="H6" data-axiom="A4" data-level="should" data-auto="" data-check="visual"><a href="examples.html#ehr-space-common-region">Group with space first, then add a heading or box</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-space-alignment-axes" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together." data-id="space-alignment-axes" data-tier="tier0" data-axiom="A4" data-level="should" data-auto="" data-check="visual"><a href="examples.html#ehr-space-alignment-axes">Line up matching fields across rows and columns</a> <span class="row-meta site-note">Recommended</span></li>
 <li id="rule-type-flush-left" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together." data-id="type-flush-left" data-tier="H2" data-axiom="A4" data-level="should" data-auto="" data-check="review"><a href="examples.html#ehr-type-flush-left">Align prose to the reading start and numbers by digit</a> <span class="row-meta site-note">Recommended</span></li>
-<li id="rule-type-tabular-numerals" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together." data-id="type-tabular-numerals" data-tier="H2" data-axiom="A4" data-level="should" data-auto="" data-check="auto"><a href="examples.html#ehr-type-tabular-numerals">Use equal-width digits in columns and live numbers</a> <span class="row-meta site-note">Recommended · Derivation</span></li>
+<li id="rule-type-tabular-numerals" tabindex="-1" data-symptom="Things don’t line up, and I can’t see what goes together." data-id="type-tabular-numerals" data-tier="H2" data-axiom="A4" data-level="should" data-auto="pagecheck" data-check="auto"><a href="examples.html#ehr-type-tabular-numerals">Use equal-width digits in columns and live numbers</a> <span class="row-meta site-note">Recommended · Derivation</span></li>
 </ul>
 </details>
 <details class="goal"><summary>The same status looks different in dark mode.</summary>
@@ -813,22 +838,6 @@
 <p class="site-note">Brutalist, editorial, skeuomorphic, maximalist, high-contrast, gradient-heavy and duotone designs have no audit of their own: we found no reliable test for the claim, or no failure that general rules miss.</p>
 </div>
 </section>
-
-<details class="retired" id="retired-rules">
-<summary>Retired rules (2)</summary>
-<ul class="site-rows">
-<li id="rule-type-glyph-conventions" data-id="type-glyph-conventions" tabindex="-1">
-<p><strong>Use real ellipses, arrows and separator dots in text</strong> <span class="badge">Retired</span></p>
-<p class="site-note">Editorial typography preference without a measurable user-harm failure when broken. Confusable characters and locale formatting cover the real risks.</p>
-<p class="site-note"><strong>Replaced by:</strong> <a href="#rule-type-glyph-distinct">Make lookalike letters and digits easy to tell apart</a>, <a href="#rule-type-local-formats">Use local formats for numbers, money, dates and times</a></p>
-</li>
-<li id="rule-type-weight-before-size" data-id="type-weight-before-size" tabindex="-1">
-<p><strong>Try weight or brightness before making text bigger</strong> <span class="badge">Retired</span></p>
-<p class="site-note">Unfalsifiable layout tactic; weight or brightness is not universally preferable to size. Measurable hierarchy order and value separation already cover the real invariants.</p>
-<p class="site-note"><strong>Replaced by:</strong> <a href="#rule-type-scale-step">Leave a clear step between text sizes</a>, <a href="#rule-color-value-hierarchy">Separate priority tiers in greyscale value, not hue alone</a></p>
-</li>
-</ul>
-</details>
 <footer><a href="../audit.html">Audit a design</a></footer>
 </main>
 <script src="../examples/demos.js" defer></script>

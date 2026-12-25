@@ -16,6 +16,12 @@ window.AuditFindings = (() => {
     'state-label-in-name': 'Include the visible label in a control’s spoken name',
     'state-focus-order': 'Move keyboard focus in an order that makes sense',
     'space-no-overlap': 'Don’t let cards, labels or links collide',
+    'space-silent-truncation': 'Don’t clip or truncate essential text without a reveal',
+    'state-dead-controls': 'Don’t ship buttons or links that do nothing',
+    'state-scrollable-region-keyboard': 'Let keyboard users scroll every scrollable region',
+    'space-reading-order': 'Keep visual reading order aligned with DOM order',
+    'state-scroll-containment': 'Scroll or zoom only the area people are using',
+    'type-box-height': 'Leave room for tall letters, tails and accents',
     // must: tier0-normative
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
     // must: tier1
@@ -32,7 +38,10 @@ window.AuditFindings = (() => {
     'color-value-hierarchy': 'Separate priority tiers in greyscale value, not hue alone',
     'color-polarity': 'Offer a light theme and limit text brightness in dark mode',
     'state-platform-conventions': 'Don’t override the browser’s or device’s own shortcuts',
-    'type-optical-centre': 'Centre labels by their visible shape, not their box'
+    'type-optical-centre': 'Centre labels by their visible shape, not their box',
+    'type-line-height': 'Match line spacing to the kind of text',
+    'type-measure': 'Keep lines of prose to a moderate length',
+    'type-tabular-numerals': 'Use equal-width digits in columns and live numbers'
   };
   // With the two that only Lighthouse tests.
   const titles = {
@@ -145,7 +154,16 @@ window.AuditFindings = (() => {
     'value-hierarchy-flat': ['color-value-hierarchy', 'Same greyscale value', 'Adjacent differently coloured controls collapse to nearly equal luminance in greyscale'],
     'dark-ink-halation': ['color-polarity', 'Bright dark-mode ink', 'Very bright body text on a deep dark surface exceeds the 0.7–0.9 luminance target'],
     'chromostereopsis-pair': ['color-contrast', 'Red/blue shimmer', 'Small saturated red text on saturated blue (or vice versa) can cause chromostereopsis focus shimmer'],
-    'pixel-contrast': ['color-contrast', 'Low pixel contrast', 'Worst-case composited pixel contrast over gradient, image or effect is below minimum']
+    'pixel-contrast': ['color-contrast', 'Low pixel contrast', 'Worst-case composited pixel contrast over gradient, image or effect is below minimum'],
+    'scrollable-region-focusable': ['state-scrollable-region-keyboard', 'No keyboard scroll', 'Overflowing scrollable region has no focusable descendant or tabindex="0"'],
+    'dead-control': ['state-dead-controls', 'Dead link', 'Link uses a javascript: placeholder instead of a real destination or action'],
+    'silent-truncation': ['space-silent-truncation', 'Clipped text', 'Text is truncated with ellipsis or line-clamp and no reveal is exposed'],
+    'reading-order-diverged': ['space-reading-order', 'Order flipped', 'CSS flex reversal or order changes visual sequence away from DOM order'],
+    'tight-line-height': ['type-line-height', 'Tight lines', 'Multi-line prose sets line height below 1.25× font size'],
+    'wide-prose-measure': ['type-measure', 'Long lines', 'Multi-line paragraph runs wider than about 95 characters'],
+    'cramped-line-box': ['type-box-height', 'Cramped box', 'Clipped text box sets line height below its font size'],
+    'non-tabular-table-numbers': ['type-tabular-numerals', 'Uneven digits', 'Numeric table column omits tabular-nums or monospace digits'],
+    'missing-overscroll-containment': ['state-scroll-containment', 'Scroll bleed', 'Scrollable modal dialog leaves overscroll-behavior at auto']
   };
 
   // What wasn't measured, by the engine's code for the reason.

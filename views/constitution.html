@@ -7,7 +7,7 @@
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="../site.css">
 <link rel="stylesheet" href="../directories.css">
-<script>
+<script data-mono>
 // Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
 // either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
 {
@@ -32,37 +32,28 @@
 <main id="main" tabindex="-1">
 <header class="intro">
 <div><a class="ref-back" href="rules.html">← Back to rules</a><h1>Constitution</h1></div>
-<div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage and retired rules generated from the rule graph.</p>
-<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a></div></div>
+<div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage, formal ontology and reasoning calculi.</p>
+<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a><a href="ontology.json">ontology.json</a></div></div>
 </header>
 
 <section class="const-section" aria-labelledby="c-snap">
 <h2 id="c-snap">Snapshot</h2>
-<div class="const-scroll"><table class="const-table">
-<thead><tr><th>Metric</th><th class="num">Count</th></tr></thead>
-<tbody>
-<tr><td>Adopted rules</td><td class="num">196</td></tr>
-<tr><td>Proposed rules</td><td class="num">0</td></tr>
-<tr><td>Retired rules</td><td class="num">2</td></tr>
-<tr><td>Evidence nodes</td><td class="num">348</td></tr>
-<tr><td>Check methods</td><td class="num">4</td></tr>
-<tr><td>Claimed looks</td><td class="num">8</td></tr>
-<tr><td>Automated by pagecheck (FAIL-capable)</td><td class="num">11</td></tr>
-<tr><td>Automated by pagecheck (REVIEW-only)</td><td class="num">14</td></tr>
-<tr><td>Automated by pagecheck (total)</td><td class="num">25</td></tr>
-<tr><td>Automated by lookcheck</td><td class="num">11</td></tr>
-<tr><td>Automated by livecheck</td><td class="num">6</td></tr>
-<tr><td>Automated combined (unique)</td><td class="num">40</td></tr>
-</tbody></table></div>
+<div class="const-stats">
+<div class="const-stat"><span class="const-stat-lbl">Adopted rules</span><span class="const-stat-val">201</span><span class="const-stat-sub">111 universal · 8 looks</span></div>
+<div class="const-stat"><span class="const-stat-lbl">Evidence sources</span><span class="const-stat-val">350</span><span class="const-stat-sub">169 cited rules · 4 check methods</span></div>
+<div class="const-stat"><span class="const-stat-lbl">Automated rules</span><span class="const-stat-val">52</span><span class="const-stat-sub">34 static · 10 live · 11 look</span></div>
+<div class="const-stat"><span class="const-stat-lbl">Ontology TBox</span><span class="const-stat-val">16 / 19</span><span class="const-stat-sub">classes / relations · 3491 triples</span></div>
+<div class="const-stat"><span class="const-stat-lbl">Failure mechanisms</span><span class="const-stat-val">30</span><span class="const-stat-sub">201/201 rules covered</span></div>
+</div>
 </section>
 
 <section class="const-section" aria-labelledby="c-tiers">
 <h2 id="c-tiers">Epistemic tiers</h2>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Tier</th><th>Classification</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
-<tbody><tr><td><code>tier0</code></td><td>Formal constitution (parameter-free invariant)</td><td class="num">61</td><td class="num">8</td><td class="num">69</td></tr>
+<tbody><tr><td><code>tier0</code></td><td>Formal constitution (parameter-free invariant)</td><td class="num">65</td><td class="num">8</td><td class="num">73</td></tr>
 <tr><td><code>tier0-normative</code></td><td>Normative agency and disclosure</td><td class="num">11</td><td class="num">2</td><td class="num">13</td></tr>
-<tr><td><code>tier1</code></td><td>Bounded physical and biological parameters</td><td class="num">18</td><td class="num">16</td><td class="num">34</td></tr>
+<tr><td><code>tier1</code></td><td>Bounded physical and biological parameters</td><td class="num">19</td><td class="num">16</td><td class="num">35</td></tr>
 <tr><td><code>H1</code></td><td>Cultural and locale convention</td><td class="num">2</td><td class="num">2</td><td class="num">4</td></tr>
 <tr><td><code>H2</code></td><td>Script-family typography default</td><td class="num">2</td><td class="num">12</td><td class="num">14</td></tr>
 <tr><td><code>H3</code></td><td>Architecture and design-system hygiene</td><td class="num">0</td><td class="num">9</td><td class="num">9</td></tr>
@@ -76,11 +67,11 @@
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Family</th><th>Focus</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
 <tbody><tr><td><code>A1</code></td><td>Epistemic and verification logic</td><td class="num">0</td><td class="num">5</td><td class="num">5</td></tr>
-<tr><td><code>A2</code></td><td>Multi-channel information theory</td><td class="num">35</td><td class="num">12</td><td class="num">47</td></tr>
+<tr><td><code>A2</code></td><td>Multi-channel information theory</td><td class="num">37</td><td class="num">12</td><td class="num">49</td></tr>
 <tr><td><code>A3</code></td><td>Optics, acoustics and temporal psychophysics</td><td class="num">11</td><td class="num">14</td><td class="num">25</td></tr>
-<tr><td><code>A4</code></td><td>Geometry, topology and structural art foundations</td><td class="num">12</td><td class="num">21</td><td class="num">33</td></tr>
-<tr><td><code>A5</code></td><td>Motor physics and input-channel topology</td><td class="num">16</td><td class="num">4</td><td class="num">20</td></tr>
-<tr><td><code>A6</code></td><td>Control theory, state integrity and error tolerance</td><td class="num">28</td><td class="num">4</td><td class="num">32</td></tr>
+<tr><td><code>A4</code></td><td>Geometry, topology and structural art foundations</td><td class="num">13</td><td class="num">21</td><td class="num">34</td></tr>
+<tr><td><code>A5</code></td><td>Motor physics and input-channel topology</td><td class="num">17</td><td class="num">4</td><td class="num">21</td></tr>
+<tr><td><code>A6</code></td><td>Control theory, state integrity and error tolerance</td><td class="num">29</td><td class="num">4</td><td class="num">33</td></tr>
 <tr><td><code>A7</code></td><td>Human agency, disclosure and empirical comprehension</td><td class="num">8</td><td class="num">12</td><td class="num">20</td></tr>
 <tr><td><code>REVIEW</code></td><td>Flagged style, token hygiene or uncalibrated trigger</td><td class="num">0</td><td class="num">14</td><td class="num">14</td></tr></tbody></table></div>
 </section>
@@ -89,10 +80,19 @@
 <h2 id="c-ceilings">Proof ceilings A–D</h2>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Ceiling</th><th>Scope of proof</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
-<tbody><tr><td><code>A</code></td><td>Direct mathematical, geometric, or mechanical</td><td class="num">36</td><td class="num">19</td><td class="num">55</td></tr>
-<tr><td><code>B</code></td><td>State-trace, profile, or protocol invariant</td><td class="num">16</td><td class="num">32</td><td class="num">48</td></tr>
+<tbody><tr><td><code>A</code></td><td>Direct mathematical, geometric, or mechanical</td><td class="num">41</td><td class="num">19</td><td class="num">60</td></tr>
+<tr><td><code>B</code></td><td>State-trace, profile, or protocol invariant</td><td class="num">12</td><td class="num">27</td><td class="num">39</td></tr>
 <tr><td><code>C</code></td><td>Accounting or checklist wrapper</td><td class="num">49</td><td class="num">29</td><td class="num">78</td></tr>
-<tr><td><code>D</code></td><td>Empirical human task or normative judgment</td><td class="num">9</td><td class="num">6</td><td class="num">15</td></tr></tbody></table></div>
+<tr><td><code>D</code></td><td>Empirical human task or normative judgment</td><td class="num">13</td><td class="num">11</td><td class="num">24</td></tr></tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-calculus">
+<h2 id="c-calculus">Verification calculi</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Calculus</th><th>Popperian verdict structure</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody><tr><td><code>deductive_exhaustive</code></td><td>Closed finite check (profile, graph, or bounded static scope)</td><td class="num">34</td><td class="num">27</td><td class="num">61</td></tr>
+<tr><td><code>deductive_falsifiable</code></td><td>One verified witness proves FAIL; PASS rests on finite coverage</td><td class="num">77</td><td class="num">53</td><td class="num">130</td></tr>
+<tr><td><code>inductive_empirical</code></td><td>Finite-sample user trials or runtime timing distributions</td><td class="num">4</td><td class="num">6</td><td class="num">10</td></tr></tbody></table></div>
 </section>
 
 <section class="const-section" aria-labelledby="c-depth">
@@ -100,22 +100,193 @@
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Measure</th><th class="num">Count</th><th>Notes</th></tr></thead>
 <tbody>
-<tr><td>Domain-specific Lean models</td><td class="num">98</td><td><code>via</code> outside generic accounting wrappers</td></tr>
+<tr><td>Domain-specific Lean models</td><td class="num">103</td><td><code>via</code> outside generic accounting wrappers</td></tr>
 <tr><td>Generic accounting wrappers</td><td class="num">81</td><td><code>edit</code>, <code>order</code>, <code>partition</code>, <code>preserve</code>, <code>projection</code>, <code>range</code>, <code>scale</code>, <code>transition</code></td></tr>
 <tr><td>No Lean model</td><td class="num">17</td><td>Empirical, visual, or review only</td></tr>
-<tr><td>Universal scope</td><td class="num">106</td><td>Adopted decisions with no <code>when:</code> selector</td></tr>
-<tr><td>External citations</td><td class="num">164</td><td>Adopted rules citing at least one source in <code>evidence.yaml</code></td></tr>
+<tr><td>Universal scope</td><td class="num">111</td><td>Adopted decisions with no <code>when:</code> selector</td></tr>
+<tr><td>External citations</td><td class="num">169</td><td>Adopted rules citing at least one source in <code>evidence.yaml</code></td></tr>
 <tr><td>House rules</td><td class="num">32</td><td>Adopted rules with no external source</td></tr>
 <tr><td>Carry <code>chosen: true</code></td><td class="num">169</td><td>Local numbers or extensions beyond cited sources</td></tr>
 </tbody></table></div>
 </section>
-
-<section class="const-section" aria-labelledby="c-retired">
-<h2 id="c-retired">Retired rules</h2>
+<section class="const-section" aria-labelledby="o-calc">
+<h2 id="o-calc">Four inference calculi</h2>
 <div class="const-scroll"><table class="const-table">
-<thead><tr><th>Rule</th><th>Reason retired</th><th>Replaced by</th></tr></thead>
-<tbody><tr><td><a href="rules.html#rule-type-glyph-conventions">Use real ellipses, arrows and separator dots in text</a></td><td>Editorial typography preference without a measurable user-harm failure when broken. Confusable characters and locale formatting cover the real risks.</td><td><a href="rules.html#rule-type-glyph-distinct">Make lookalike letters and digits easy to tell apart</a>, <a href="rules.html#rule-type-local-formats">Use local formats for numbers, money, dates and times</a></td></tr>
-<tr><td><a href="rules.html#rule-type-weight-before-size">Try weight or brightness before making text bigger</a></td><td>Unfalsifiable layout tactic; weight or brightness is not universally preferable to size. Measurable hierarchy order and value separation already cover the real invariants.</td><td><a href="rules.html#rule-type-scale-step">Leave a clear step between text sizes</a>, <a href="rules.html#rule-color-value-hierarchy">Separate priority tiers in greyscale value, not hue alone</a></td></tr></tbody></table></div>
+<thead><tr><th>Calculus</th><th>Role in DesignVerify</th></tr></thead>
+<tbody><tr><td><code>deduction</code></td><td>Scope closure, 4-valued truth lattice, masking, conflict and prerequisite entailment</td></tr>
+<tr><td><code>induction</code></td><td>Finite-sample Wilson/Clopper-Pearson/Beta bounds, coverage closure, and Gate 4 discrimination</td></tr>
+<tr><td><code>abduction</code></td><td>Minimal hitting-set root-cause diagnosis, Kraft-valid MDL ranking, and VoI tests</td></tr>
+<tr><td><code>analogy</code></td><td>Gentner structure-mapping transfer over Lean theorems, mechanisms, and principles</td></tr></tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-map">
+<h2 id="o-map">Formal ontology map</h2>
+<p>Deterministic build-time view of all 16 classes and 19 typed relations generated from <code>graph/ontology.yaml</code>. No external libraries or layout jitter; full text tables follow below.</p>
+<div class="ont-legend" aria-label="Diagram key">
+<span class="ont-legend-item"><svg class="ont-legend-line" viewBox="0 0 24 12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" stroke="currentColor" stroke-width="1.2" opacity=".6"/><path d="M18,3 L23,6 L18,9 Z" fill="currentColor" opacity=".6"/></svg>Typed relation</span>
+<span class="ont-legend-item"><svg class="ont-legend-line" viewBox="0 0 24 12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" stroke="currentColor" stroke-width="1.6"/><path d="M18,3 L23,6 L18,9 Z" fill="currentColor"/></svg>Functional relation</span>
+</div>
+<div class="const-scroll ont-diagram-wrap" tabindex="0" aria-label="Scrollable TBox ontology diagram">
+<svg class="ont-svg" data-tbox-map viewBox="0 0 1120 504" role="img" aria-label="Layered map of 16 ontology classes and 19 typed relations">
+<defs>
+<marker id="ont-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L7,4 L0,7 Z" fill="currentColor"/></marker>
+<marker id="ont-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" fill="var(--site-paper)" stroke="currentColor" stroke-width="1.2"/></marker>
+</defs>
+<text class="ont-lane-label" x="16" y="28">Domain &amp; causal</text><line class="ont-lane-rule" x1="16" y1="36" x2="244" y2="36"/><text class="ont-lane-label" x="302" y="28">Normative core</text><line class="ont-lane-rule" x1="302" y1="36" x2="530" y2="36"/><text class="ont-lane-label" x="588" y="28">Epistemic</text><line class="ont-lane-rule" x1="588" y1="36" x2="816" y2="36"/><text class="ont-lane-label" x="874" y="28">Verification</text><line class="ont-lane-rule" x1="874" y1="36" x2="1102" y2="36"/>
+<path class="ont-edge" data-src="Rule" data-dst="Element" data-rel="constrains" marker-end="url(#ont-arrow)" d="M 302.0 255.0 C 266.0 255.0, 280.0 126.0, 244.0 126.0"><title>constrains: Rule → Element</title></path><path class="ont-edge" data-src="Rule" data-dst="Principle" data-rel="serves" marker-end="url(#ont-arrow)" d="M 302.0 255.0 C 266.0 255.0, 280.0 212.0, 244.0 212.0"><title>serves: Rule → Principle</title></path><path class="ont-edge ont-edge--func" data-src="Rule" data-dst="AxiomFamily" data-rel="grounded_in" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 566.0 255.0, 552.0 83.0, 588.0 83.0"><title>grounded_in: Rule → AxiomFamily [functional]</title></path><path class="ont-edge ont-edge--func" data-src="Rule" data-dst="EpistemicTier" data-rel="stratified_at" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 566.0 255.0, 552.0 169.0, 588.0 169.0"><title>stratified_at: Rule → EpistemicTier [functional]</title></path><path class="ont-edge ont-edge--func" data-src="Rule" data-dst="ProofCeiling" data-rel="bounded_by" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 566.0 255.0, 552.0 255.0, 588.0 255.0"><title>bounded_by: Rule → ProofCeiling [functional]</title></path><path class="ont-edge ont-edge--func" data-src="Rule" data-dst="VerificationCalculus" data-rel="verified_via_calculus" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 566.0 255.0, 552.0 341.0, 588.0 341.0"><title>verified_via_calculus: Rule → VerificationCalculus [functional]</title></path><path class="ont-edge ont-edge--func" data-src="Rule" data-dst="CheckMethod" data-rel="verified_by" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 684.8 255.0, 719.2 126.0, 874.0 126.0"><title>verified_by: Rule → CheckMethod [functional]</title></path><path class="ont-edge" data-src="Rule" data-dst="EvidenceKind" data-rel="supported_by" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 684.8 255.0, 719.2 212.0, 874.0 212.0"><title>supported_by: Rule → EvidenceKind</title></path><path class="ont-edge" data-src="Rule" data-dst="EvidenceSource" data-rel="cited_by" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 684.8 255.0, 719.2 298.0, 874.0 298.0"><title>cited_by: Rule → EvidenceSource</title></path><path class="ont-edge" data-src="Rule" data-dst="LeanTheorem" data-rel="proved_by" marker-end="url(#ont-arrow)" d="M 530.0 255.0 C 684.8 255.0, 719.2 384.0, 874.0 384.0"><title>proved_by: Rule → LeanTheorem</title></path><path class="ont-edge ont-edge--func" data-src="Rule" data-dst="Decision" data-rel="owned_by" marker-end="url(#ont-arrow)" d="M 530 255.0 C 564 255.0, 564 169.0, 530 169.0"><title>owned_by: Rule → Decision [functional]</title></path><path class="ont-edge ont-edge--func" data-src="Decision" data-dst="Scope" data-rel="scoped_to" marker-end="url(#ont-arrow)" d="M 302.0 169.0 C 266.0 169.0, 280.0 298.0, 244.0 298.0"><title>scoped_to: Decision → Scope [functional]</title></path><path class="ont-edge ont-edge--func" data-src="Look" data-dst="Rule" data-rel="claims" marker-end="url(#ont-arrow)" d="M 530 341.0 C 556 341.0, 556 255.0, 530 255.0"><title>claims: Look → Rule [functional]</title></path><path class="ont-edge" data-src="Look" data-dst="Rule" data-rel="risks" marker-end="url(#ont-arrow)" d="M 530 341.0 C 564 341.0, 564 255.0, 530 255.0"><title>risks: Look → Rule</title></path><path class="ont-edge" data-src="Scope" data-dst="Look" data-rel="implies_scope" marker-end="url(#ont-arrow)" d="M 244.0 298.0 C 280.0 298.0, 266.0 341.0, 302.0 341.0"><title>implies_scope: Scope → Look</title></path><path class="ont-edge" data-src="FailureMechanism" data-dst="Rule" data-rel="manifests_as" marker-end="url(#ont-arrow)" d="M 244.0 384.0 C 280.0 384.0, 266.0 255.0, 302.0 255.0"><title>manifests_as: FailureMechanism → Rule</title></path><path class="ont-edge" data-src="Caveat" data-dst="Rule" data-rel="masks" marker-end="url(#ont-arrow)" d="M 588.0 427.0 C 552.0 427.0, 566.0 255.0, 530.0 255.0"><title>masks: Caveat → Rule</title></path><path class="ont-edge" data-src="Rule" data-dst="Rule" data-rel="entails_prerequisite" marker-end="url(#ont-arrow)" d="M 530 242 C 564 236, 564 276, 530 270"><title>entails_prerequisite: Rule → Rule [acyclic, irreflexive, asymmetric]</title></path><path class="ont-edge" data-src="Scope" data-dst="Rule" data-rel="tensions_with" marker-end="url(#ont-arrow)" d="M 244.0 298.0 C 280.0 298.0, 266.0 255.0, 302.0 255.0"><title>tensions_with: Scope → Rule</title></path>
+<g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="Element" data-ont-role="domain" aria-label="Element Design element (7) — domain: Material interface dimension constrained by rules (type, color, space, shape, depth, time, state)." transform="translate(16,101)"><title>Element Design element (7) — domain: Material interface dimension constrained by rules (type, color, space, shape, depth, time, state).</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">Element</text><text class="ont-node-sub" x="12" y="40">Design element (7)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="Principle" data-ont-role="domain" aria-label="Principle Diagnostic principle (15) — domain: Human-facing design question linking rules to a review task or observable diagnostic." transform="translate(16,187)"><title>Principle Diagnostic principle (15) — domain: Human-facing design question linking rules to a review task or observable diagnostic.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">Principle</text><text class="ont-node-sub" x="12" y="40">Diagnostic principle (15)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="Scope" data-ont-role="domain" aria-label="Scope Applicability scope (38) — domain: Selector binding a decision to universal, context, feature, or declared look conditions." transform="translate(16,273)"><title>Scope Applicability scope (38) — domain: Selector binding a decision to universal, context, feature, or declared look conditions.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">Scope</text><text class="ont-node-sub" x="12" y="40">Applicability scope (38)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="FailureMechanism" data-ont-role="causal" aria-label="FailureMechanism Failure mechanism (30) — causal: Concrete engineering root-cause hypothesis explaining co-occurring faults for abduction." transform="translate(16,359)"><title>FailureMechanism Failure mechanism (30) — causal: Concrete engineering root-cause hypothesis explaining co-occurring faults for abduction.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">FailureMechanism</text><text class="ont-node-sub" x="12" y="40">Failure mechanism (30)</text></g><g class="ont-node ont-node--core" role="button" tabindex="0" aria-pressed="false" data-ont-node="Decision" data-ont-role="normative" aria-label="Decision Design decision (82) — normative: Goal-level partition cell grouping rules by priority, user intent, symptom, scope, and remedy." transform="translate(302,144)"><title>Decision Design decision (82) — normative: Goal-level partition cell grouping rules by priority, user intent, symptom, scope, and remedy.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">Decision</text><text class="ont-node-sub" x="12" y="40">Design decision (82)</text></g><g class="ont-node ont-node--core" role="button" tabindex="0" aria-pressed="false" data-ont-node="Rule" data-ont-role="normative" aria-label="Rule Design rule (201) — normative: Single falsifiable requirement against measurable user harm, owned by exactly one decision." transform="translate(302,230)"><title>Rule Design rule (201) — normative: Single falsifiable requirement against measurable user harm, owned by exactly one decision.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">Rule</text><text class="ont-node-sub" x="12" y="40">Design rule (201)</text></g><g class="ont-node ont-node--core" role="button" tabindex="0" aria-pressed="false" data-ont-node="Look" data-ont-role="normative" aria-label="Look Declared look (8) — normative: Self-declared style contract tested by a claim rule and paired with a risk watch list." transform="translate(302,316)"><title>Look Declared look (8) — normative: Self-declared style contract tested by a claim rule and paired with a risk watch list.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">Look</text><text class="ont-node-sub" x="12" y="40">Declared look (8)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="AxiomFamily" data-ont-role="epistemic" aria-label="AxiomFamily Axiom family (8) — epistemic: Constitutional foundation (A1-A7) or REVIEW flag separating formal invariants from triggers." transform="translate(588,58)"><title>AxiomFamily Axiom family (8) — epistemic: Constitutional foundation (A1-A7) or REVIEW flag separating formal invariants from triggers.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">AxiomFamily</text><text class="ont-node-sub" x="12" y="40">Axiom family (8)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="EpistemicTier" data-ont-role="epistemic" aria-label="EpistemicTier Epistemic tier (9) — epistemic: Stratification of warrant from parameter-free Tier 0 invariants to Tier 2 heuristics (H1-H6)." transform="translate(588,144)"><title>EpistemicTier Epistemic tier (9) — epistemic: Stratification of warrant from parameter-free Tier 0 invariants to Tier 2 heuristics (H1-H6).</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">EpistemicTier</text><text class="ont-node-sub" x="12" y="40">Epistemic tier (9)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="ProofCeiling" data-ont-role="epistemic" aria-label="ProofCeiling Proof ceiling (4) — epistemic: Honest upper bound (A-D) on what formal mathematics can establish for a rule." transform="translate(588,230)"><title>ProofCeiling Proof ceiling (4) — epistemic: Honest upper bound (A-D) on what formal mathematics can establish for a rule.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">ProofCeiling</text><text class="ont-node-sub" x="12" y="40">Proof ceiling (4)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="VerificationCalculus" data-ont-role="epistemic" aria-label="VerificationCalculus Verification calculus (3) — epistemic: Popperian verdict structure of a single rule (deductive_exhaustive, deductive_falsifiable, inductive_empirical)." transform="translate(588,316)"><title>VerificationCalculus Verification calculus (3) — epistemic: Popperian verdict structure of a single rule (deductive_exhaustive, deductive_falsifiable, inductive_empirical).</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">VerificationCalculus</text><text class="ont-node-sub" x="12" y="40">Verification calculus (3)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="Caveat" data-ont-role="epistemic" aria-label="Caveat Observation caveat (16) — epistemic: Measurement limitation from Chrome or static parsing that masks specific rules as UNKNOWN." transform="translate(588,402)"><title>Caveat Observation caveat (16) — epistemic: Measurement limitation from Chrome or static parsing that masks specific rules as UNKNOWN.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">Caveat</text><text class="ont-node-sub" x="12" y="40">Observation caveat (16)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="CheckMethod" data-ont-role="verification" aria-label="CheckMethod Check method (4) — verification: Verification route required by a rule (auto, visual, review, user-test)." transform="translate(874,101)"><title>CheckMethod Check method (4) — verification: Verification route required by a rule (auto, visual, review, user-test).</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">CheckMethod</text><text class="ont-node-sub" x="12" y="40">Check method (4)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="EvidenceKind" data-ont-role="verification" aria-label="EvidenceKind Evidence kind (4) — verification: Source category supporting a rule (empirical, principle, standard, heuristic)." transform="translate(874,187)"><title>EvidenceKind Evidence kind (4) — verification: Source category supporting a rule (empirical, principle, standard, heuristic).</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">EvidenceKind</text><text class="ont-node-sub" x="12" y="40">Evidence kind (4)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="EvidenceSource" data-ont-role="verification" aria-label="EvidenceSource Evidence source (350) — verification: Cited standard, empirical study, derivation, or heuristic record in graph/evidence.yaml." transform="translate(874,273)"><title>EvidenceSource Evidence source (350) — verification: Cited standard, empirical study, derivation, or heuristic record in graph/evidence.yaml.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">EvidenceSource</text><text class="ont-node-sub" x="12" y="40">Evidence source (350)</text></g><g class="ont-node" role="button" tabindex="0" aria-pressed="false" data-ont-node="LeanTheorem" data-ont-role="verification" aria-label="LeanTheorem Lean theorem (178) — verification: Machine-checked theorem in DesignVerify.lean audited against approved axioms." transform="translate(874,359)"><title>LeanTheorem Lean theorem (178) — verification: Machine-checked theorem in DesignVerify.lean audited against approved axioms.</title><rect width="228" height="50" rx="2"/><text class="ont-node-title" x="12" y="21">LeanTheorem</text><text class="ont-node-sub" x="12" y="40">Lean theorem (178)</text></g>
+</svg>
+</div>
+<div class="ont-bar interactive">
+<span id="ont-bar-text" class="ont-bar-text" role="status" aria-live="polite">Select any class box to highlight its relations and filter the tables below. Press Escape to clear.</span>
+<div class="ont-bar-actions">
+<button type="button" id="ont-filter-btn" class="site-action" disabled>Filter tables</button>
+<button type="button" id="ont-clear-btn" class="site-action" disabled>Clear</button>
+</div>
+</div>
+<details class="disclosure ont-details">
+<summary>Prerequisite cascade map (8 multi-hop rules, 3 derived transitive links)</summary>
+<div class="const-scroll ont-diagram-wrap" tabindex="0" aria-label="Scrollable prerequisite cascade diagram">
+<svg class="ont-svg" viewBox="0 0 1120 252" role="img" aria-label="Multi-hop prerequisite compromise chains">
+<defs>
+<marker id="pc-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L7,4 L0,7 Z" fill="currentColor"/></marker>
+</defs>
+<text class="ont-lane-label" x="16" y="24">Root rule</text><line class="ont-lane-rule" x1="16" y1="32" x2="308" y2="32"/><text class="ont-lane-label" x="414" y="24">Bridge rule</text><line class="ont-lane-rule" x1="414" y1="32" x2="706" y2="32"/><text class="ont-lane-label" x="812" y="24">Downstream leaf</text><line class="ont-lane-rule" x1="812" y1="32" x2="1104" y2="32"/>
+<path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" d="M 308.0 75.0 C 355.7 75.0, 366.3 104.0, 414.0 104.0"><title>color-forced-colors entails_prerequisite state-focus-visible</title></path><path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" d="M 308.0 75.0 C 534.8 75.0, 585.2 75.0, 812.0 75.0"><title>color-forced-colors entails_prerequisite state-component-states</title></path><path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" d="M 706.0 104.0 C 753.7 104.0, 764.3 75.0, 812.0 75.0"><title>state-focus-visible entails_prerequisite state-component-states</title></path><path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" d="M 706.0 162.0 C 753.7 162.0, 764.3 133.0, 812.0 133.0"><title>state-forms entails_prerequisite state-input-preservation</title></path><path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" d="M 706.0 162.0 C 753.7 162.0, 764.3 191.0, 812.0 191.0"><title>state-forms entails_prerequisite state-redundant-entry</title></path><path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" d="M 308.0 133.0 C 355.7 133.0, 366.3 104.0, 414.0 104.0"><title>state-keyboard entails_prerequisite state-focus-visible</title></path><path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" d="M 308.0 191.0 C 355.7 191.0, 366.3 162.0, 414.0 162.0"><title>state-semantic-structure entails_prerequisite state-forms</title></path><path class="ont-edge ont-edge--derived" marker-end="url(#pc-arrow)" d="M 162.0 112.0 Q 560.0 36.0, 958.0 54.0"><title>Derived [s1]: state-keyboard → state-component-states</title></path><path class="ont-edge ont-edge--derived" marker-end="url(#pc-arrow)" d="M 162.0 170.0 Q 560.0 94.0, 958.0 112.0"><title>Derived [s1]: state-semantic-structure → state-input-preservation</title></path><path class="ont-edge ont-edge--derived" marker-end="url(#pc-arrow)" d="M 162.0 170.0 Q 560.0 152.0, 958.0 170.0"><title>Derived [s1]: state-semantic-structure → state-redundant-entry</title></path>
+<a class="ont-node" href="rules.html#rule-color-forced-colors" aria-label="color-forced-colors"><rect x="16" y="54" width="292" height="42" rx="2"/><text class="ont-node-title" x="28" y="80">color-forced-colors</text></a><a class="ont-node" href="rules.html#rule-state-keyboard" aria-label="state-keyboard"><rect x="16" y="112" width="292" height="42" rx="2"/><text class="ont-node-title" x="28" y="138">state-keyboard</text></a><a class="ont-node" href="rules.html#rule-state-semantic-structure" aria-label="state-semantic-structure"><rect x="16" y="170" width="292" height="42" rx="2"/><text class="ont-node-title" x="28" y="196">state-semantic-structure</text></a><a class="ont-node" href="rules.html#rule-state-focus-visible" aria-label="state-focus-visible"><rect x="414" y="83" width="292" height="42" rx="2"/><text class="ont-node-title" x="426" y="109">state-focus-visible</text></a><a class="ont-node" href="rules.html#rule-state-forms" aria-label="state-forms"><rect x="414" y="141" width="292" height="42" rx="2"/><text class="ont-node-title" x="426" y="167">state-forms</text></a><a class="ont-node" href="rules.html#rule-state-component-states" aria-label="state-component-states"><rect x="812" y="54" width="292" height="42" rx="2"/><text class="ont-node-title" x="824" y="80">state-component-states</text></a><a class="ont-node" href="rules.html#rule-state-input-preservation" aria-label="state-input-preservation"><rect x="812" y="112" width="292" height="42" rx="2"/><text class="ont-node-title" x="824" y="138">state-input-preservation</text></a><a class="ont-node" href="rules.html#rule-state-redundant-entry" aria-label="state-redundant-entry"><rect x="812" y="170" width="292" height="42" rx="2"/><text class="ont-node-title" x="824" y="196">state-redundant-entry</text></a>
+</svg>
+</div>
+</details>
+</section>
+<section class="ref-filter interactive" aria-label="Filter ontology">
+<div class="ref-filter-row">
+<label>Search classes, relations, chains, mechanisms or caveats<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, Caveat, focus"></label>
+<label>Kind<select id="ref-kind" autocomplete="off">
+<option value="">All entries</option>
+<option value="class">Classes</option>
+<option value="relation">Relations</option>
+<option value="chain">Property chains &amp; closure</option>
+<option value="mechanism">Failure mechanisms</option>
+<option value="caveat">Caveats</option>
+</select></label>
+</div>
+<p class="rule-filter-status" id="ref-status" role="status">90 entries</p>
+</section>
+<section class="const-section" aria-labelledby="o-classes">
+<h2 id="o-classes">Ontology classes (16)</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Class</th><th>Role</th><th>Definition</th></tr></thead>
+<tbody><tr data-filter-item data-kind="class"><td><code>Element</code></td><td>Domain</td><td>Material interface dimension constrained by rules (type, color, space, shape, depth, time, state).</td></tr>
+<tr data-filter-item data-kind="class"><td><code>Principle</code></td><td>Domain</td><td>Human-facing design question linking rules to a review task or observable diagnostic.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>Scope</code></td><td>Domain</td><td>Selector binding a decision to universal, context, feature, or declared look conditions.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>Decision</code></td><td>Normative</td><td>Goal-level partition cell grouping rules by priority, user intent, symptom, scope, and remedy.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>Rule</code></td><td>Normative</td><td>Single falsifiable requirement against measurable user harm, owned by exactly one decision.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>Look</code></td><td>Normative</td><td>Self-declared style contract tested by a claim rule and paired with a risk watch list.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>AxiomFamily</code></td><td>Epistemic</td><td>Constitutional foundation (A1-A7) or REVIEW flag separating formal invariants from triggers.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>EpistemicTier</code></td><td>Epistemic</td><td>Stratification of warrant from parameter-free Tier 0 invariants to Tier 2 heuristics (H1-H6).</td></tr>
+<tr data-filter-item data-kind="class"><td><code>ProofCeiling</code></td><td>Epistemic</td><td>Honest upper bound (A-D) on what formal mathematics can establish for a rule.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>VerificationCalculus</code></td><td>Epistemic</td><td>Popperian verdict structure of a single rule (deductive_exhaustive, deductive_falsifiable, inductive_empirical).</td></tr>
+<tr data-filter-item data-kind="class"><td><code>Caveat</code></td><td>Epistemic</td><td>Measurement limitation from Chrome or static parsing that masks specific rules as UNKNOWN.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>CheckMethod</code></td><td>Verification</td><td>Verification route required by a rule (auto, visual, review, user-test).</td></tr>
+<tr data-filter-item data-kind="class"><td><code>EvidenceKind</code></td><td>Verification</td><td>Source category supporting a rule (empirical, principle, standard, heuristic).</td></tr>
+<tr data-filter-item data-kind="class"><td><code>EvidenceSource</code></td><td>Verification</td><td>Cited standard, empirical study, derivation, or heuristic record in graph/evidence.yaml.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>LeanTheorem</code></td><td>Verification</td><td>Machine-checked theorem in DesignVerify.lean audited against approved axioms.</td></tr>
+<tr data-filter-item data-kind="class"><td><code>FailureMechanism</code></td><td>Causal</td><td>Concrete engineering root-cause hypothesis explaining co-occurring faults for abduction.</td></tr></tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-rels">
+<h2 id="o-rels">Typed relations (19)</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Relation</th><th>Signature</th><th>Definition</th></tr></thead>
+<tbody><tr data-filter-item data-kind="relation"><td><code>constrains</code></td><td><code>Rule</code> → <code>Element</code></td><td>Rule constrains observable properties of the target element dimension.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>serves</code></td><td><code>Rule</code> → <code>Principle</code></td><td>Rule supports evaluation of the target diagnostic principle.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>grounded_in</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Rule</code> → <code>AxiomFamily</code></td><td>Rule traces its normative basis to one constitutional axiom family or REVIEW.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>stratified_at</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Rule</code> → <code>EpistemicTier</code></td><td>Rule carries one epistemic warrant tier separating math, physics, and heuristics.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>bounded_by</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Rule</code> → <code>ProofCeiling</code></td><td>Rule declares its honest formal proof ceiling (A-D).</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>verified_via_calculus</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Rule</code> → <code>VerificationCalculus</code></td><td>Rule is classified by its Popperian verdict calculus.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>verified_by</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Rule</code> → <code>CheckMethod</code></td><td>Rule requires one verification method.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>supported_by</code></td><td><code>Rule</code> → <code>EvidenceKind</code></td><td>Rule is backed by cited sources or reasoning of the given evidence kind.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>cited_by</code></td><td><code>Rule</code> → <code>EvidenceSource</code></td><td>Rule cites a specific evidence record in graph/evidence.yaml.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>proved_by</code></td><td><code>Rule</code> → <code>LeanTheorem</code></td><td>Rule links its formal model conclusion to machine-checked Lean theorem(s).</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>owned_by</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Rule</code> → <code>Decision</code></td><td>Every rule belongs to exactly one decision in the partition.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>scoped_to</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Decision</code> → <code>Scope</code></td><td>Decision activates only when its scope selector matches the brief context.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>claims</code><div class="ont-tags"><span class="badge">functional</span></div></td><td><code>Look</code> → <code>Rule</code></td><td>Declared look is tested for honesty by its claim rule.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>risks</code></td><td><code>Look</code> → <code>Rule</code></td><td>Declared look frequently breaks each rule in its watch list.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>implies_scope</code></td><td><code>Scope</code> → <code>Look</code></td><td>Certain brief context values (for example theme:dark) activate a look automatically.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>manifests_as</code></td><td><code>FailureMechanism</code> → <code>Rule</code></td><td>Underlying engineering mechanism causally manifests as primary or secondary rule faults.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>masks</code></td><td><code>Caveat</code> → <code>Rule</code></td><td>Active measurement caveat prevents certifying the masked rule (forces UNKNOWN).</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>entails_prerequisite</code><div class="ont-tags"><span class="badge">acyclic</span><span class="badge">irreflexive</span><span class="badge">asymmetric</span></div></td><td><code>Rule</code> → <code>Rule</code></td><td>Failure of the source rule compromises downstream rules that depend on it.</td></tr>
+<tr data-filter-item data-kind="relation"><td><code>tensions_with</code></td><td><code>Scope</code> → <code>Rule</code></td><td>Operating in this context puts structural pressure on the listed rules.</td></tr></tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-chains">
+<h2 id="o-chains">Property chains &amp; derived closure (2 rules, 7 derived triples)</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Chain</th><th>Composition law</th><th>Reason</th></tr></thead>
+<tbody><tr data-filter-item data-kind="chain"><td><code>implied-look-risk-tension</code></td><td><code>implies_scope</code> ∘ <code>risks</code> ⊑ <code>tensions_with</code></td><td>A brief context that automatically activates a look inherits that look&#x27;s watch-list tensions.</td></tr>
+<tr data-filter-item data-kind="chain"><td><code>transitive-prerequisite-compromise</code></td><td><code>entails_prerequisite</code> ∘ <code>entails_prerequisite</code> ⊑ <code>entails_prerequisite</code></td><td>Prerequisite failure propagates transitively along the prerequisite DAG.</td></tr></tbody></table></div>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Stratum</th><th>Derived triple</th><th>Rule</th><th>Premises</th></tr></thead>
+<tbody><tr data-filter-item data-kind="chain"><td><code>s1</code></td><td><code>(state-keyboard, entails_prerequisite, state-component-states)</code></td><td><code>transitive-prerequisite-compromise</code></td><td>(state-keyboard, entails_prerequisite, state-focus-visible); (state-focus-visible, entails_prerequisite, state-component-states)</td></tr>
+<tr data-filter-item data-kind="chain"><td><code>s1</code></td><td><code>(state-semantic-structure, entails_prerequisite, state-input-preservation)</code></td><td><code>transitive-prerequisite-compromise</code></td><td>(state-semantic-structure, entails_prerequisite, state-forms); (state-forms, entails_prerequisite, state-input-preservation)</td></tr>
+<tr data-filter-item data-kind="chain"><td><code>s1</code></td><td><code>(state-semantic-structure, entails_prerequisite, state-redundant-entry)</code></td><td><code>transitive-prerequisite-compromise</code></td><td>(state-semantic-structure, entails_prerequisite, state-forms); (state-forms, entails_prerequisite, state-redundant-entry)</td></tr>
+<tr data-filter-item data-kind="chain"><td><code>s1</code></td><td><code>(density:high, tensions_with, color-unique-target-cue)</code></td><td><code>implied-look-risk-tension</code></td><td>(density:high, implies_scope, dense); (dense, risks, color-unique-target-cue)</td></tr>
+<tr data-filter-item data-kind="chain"><td><code>s1</code></td><td><code>(density:high, tensions_with, space-alignment-axes)</code></td><td><code>implied-look-risk-tension</code></td><td>(density:high, implies_scope, dense); (dense, risks, space-alignment-axes)</td></tr>
+<tr data-filter-item data-kind="chain"><td><code>s1</code></td><td><code>(density:high, tensions_with, space-compare-in-view)</code></td><td><code>implied-look-risk-tension</code></td><td>(density:high, implies_scope, dense); (dense, risks, space-compare-in-view)</td></tr>
+<tr data-filter-item data-kind="chain"><td><code>s1</code></td><td><code>(density:high, tensions_with, state-target-placement)</code></td><td><code>implied-look-risk-tension</code></td><td>(density:high, implies_scope, dense); (dense, risks, state-target-placement)</td></tr></tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-mechs">
+<h2 id="o-mechs">Failure mechanisms (30, covering 201/201 rules)</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Mechanism</th><th>Name</th><th>Primary rules</th><th>Discriminating test</th></tr></thead>
+<tbody><tr data-filter-item data-kind="mechanism"><td><code>low-contrast-palette</code></td><td>Low-contrast ink or surface palette</td><td>color-contrast, color-value-hierarchy</td><td>Check computed luminance ratios across resting, hover, selected, and disabled text runs in both light and dark schemes.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>dark-surface-collapse</code></td><td>Dark-theme luminance and edge collapse</td><td>color-polarity, color-dark-paint, depth-dark-edges</td><td>Inspect dark-mode menus, cards, and body text with shadows removed; check body ink luminance stays in 0.7-0.9.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>forced-colors-erasure</code></td><td>Forced-colors edge and state erasure</td><td>color-forced-colors, shape-soft-edges</td><td>Emulate forced-colors: active and verify every control, divider, and focus indicator keeps a visible border or outline.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>colour-only-state-encoding</code></td><td>Colour-only status or link encoding</td><td>color-not-alone</td><td>Render the page in greyscale and deuteranopia simulation; confirm every status, link, and series stays distinct.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>unlabelled-icon-controls</code></td><td>Unlabelled icon controls and weak link text</td><td>state-accessible-names, state-link-purpose</td><td>Inspect the accessibility tree for unnamed buttons/links and check whether each visible label matches its spoken name.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>crowded-pointer-targets</code></td><td>Undersized or crowded pointer targets</td><td>state-target-size, state-target-placement</td><td>Measure hit-box widths/heights and edge-to-edge gaps in pointer and touch modes, especially near destructive buttons.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>rigid-box-geometry</code></td><td>Rigid layout dimensions and blocked reflow</td><td>type-user-scaling, space-no-overlap, space-silent-truncation</td><td>Test at 320 px width, 200% zoom, and WCAG text-spacing override; look for horizontal scroll, overlap, or clipped text.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>div-soup-semantics</code></td><td>Non-semantic markup (missing landmarks and roles)</td><td>state-semantic-structure</td><td>Run a screen-reader landmark and heading outline check; verify main, headings, lists, tables, and skip links exist.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>missing-focus-model</code></td><td>Broken keyboard focus graph and indicator</td><td>state-focus-visible, state-focus-order, state-keyboard, state-scrollable-region-keyboard</td><td>Navigate every flow using Tab, Shift+Tab, Enter, Space, and Esc only; verify focus stays visible and returns on close.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>hover-and-pointer-lockin</code></td><td>Hover-only or pointer-only interaction</td><td>shape-signifiers, state-hover-content, state-dead-controls</td><td>Disable hover and try completing all tasks via keyboard and single-tap touch controls.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>missing-document-metadata</code></td><td>Missing document language, title, or orientation</td><td>type-language, state-orientation</td><td>Check html[lang], document.title, language switcher labels, and current-page navigation indicators.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>distorted-media-framing</code></td><td>Distorted aspect ratios and missing media text</td><td>shape-media-proportion, shape-text-alternatives</td><td>Compare rendered vs natural aspect ratios on photos/SVGs/barcodes and verify alt/captions exist.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>unstructured-form-recovery</code></td><td>Unlabelled fields and destructive error handling</td><td>state-forms, state-error-message</td><td>Submit invalid and boundary values; confirm labels remain visible, errors link to fields, and valid inputs persist.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>destructive-without-safeguard</code></td><td>Unguarded irreversible or duplicate actions</td><td>state-undo-over-confirm, state-duplicate-submission, state-consequences</td><td>Double-click submit, delete an item, and navigate away from a dirty form; verify single commit and recovery.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>opaque-async-state</code></td><td>Opaque loading, empty, offline, and error states</td><td>state-operational-states, state-empty, state-progressive-failure</td><td>Throttle network, force partial failure, and trigger rapid requests; confirm accurate status and safe recovery.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>unbounded-motion-and-timing</code></td><td>Unbounded motion, flashing, or forced timeouts</td><td>time-limits, time-motion, time-pause, time-layout-shift</td><td>Enable prefers-reduced-motion, check meta-refresh/session timers, and confirm moving media can be paused.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>shortcut-and-input-conflict</code></td><td>Conflicting shortcuts or hijacked platform keys</td><td>state-platform-conventions, state-character-shortcuts</td><td>Check for duplicate accesskeys, bare single-key triggers, and test IME input alongside browser shortcuts.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>glass-and-effect-bleed</code></td><td>Translucent glass or visual-effect bleed</td><td>color-glass-backdrops, depth-glass-solid, depth-effects</td><td>Test glass surfaces over solid #000, solid #FFF, and busy imagery, plus prefers-reduced-transparency: reduce.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>unverifiable-look-claim</code></td><td>Unverifiable or contradicted look claim</td><td>color-one-hue, depth-flat-claim, space-column-claim, space-dense-claim, space-minimal-account</td><td>Run lookcheck on the declared look and inspect exceptions, shadows, columns, and element justifications.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>graph-topology-clutter</code></td><td>Graph routing, grouping, and layer breakdown</td><td>shape-edge-crossings, shape-edge-continuity, shape-edge-direction, shape-groups, shape-aggregation, shape-identity-stability</td><td>Trace a key route through crossings and collapsed groups, check arrow directionality, and test keyboard/text export.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>under-scaled-or-clipped-type</code></td><td>Under-scaled, faint-stroke, or clipped typography</td><td>type-body-size, type-caps-size, type-line-height, type-stem-floor, type-zoom-floor</td><td>Check visual-angle floors at intended viewing distance, glyph transcription accuracy, and non-Latin script shaping.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>inconsistent-type-and-scale-system</code></td><td>Inconsistent type scale, spacing, and role hygiene</td><td>type-scale-step, type-measure, type-tabular-numerals, type-grapheme-integrity</td><td>Inspect the profile type scale, column digits, line lengths, and emoji/combining-mark editing boundaries.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>lossy-truncation-and-naming</code></td><td>Lossy truncation, jargon, and unstable naming</td><td>type-path-truncation, type-title-priority, state-stable-nouns</td><td>Supply long lookalike filenames/names and check whether users distinguish items without expanding every row.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>misaligned-spatial-hierarchy</code></td><td>Misaligned layout, spacing, and container drift</td><td>space-alignment-axes, space-common-region, space-compare-in-view, space-balance, space-reading-order</td><td>Compare peer row/column edges, label ownership, portrait/landscape views, and single-screen comparison tasks.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>unfaithful-data-and-charts</code></td><td>Unfaithful chart geometry, scales, or data quality</td><td>shape-data-integrity, color-ordered-scale, state-data-quality, state-sort-stability</td><td>Compare rendered chart marks against source tables, missing-data gaps, tie-breaking sorts, and provenance labels.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>lossy-search-filter-and-export</code></td><td>Lossy search, filter, selection, or export state</td><td>state-search-semantics, state-active-filters, state-export-fidelity, state-clipboard, state-single-selection</td><td>Test empty/extreme queries, export-to-source reconciliation, exact copy/paste, and reload/navigation persistence.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>buried-navigation-and-disclosure</code></td><td>Buried actions, opaque menus, or weak onboarding</td><td>state-navigation-shape, state-primary-actions, state-staged-disclosure, time-first-glance</td><td>Run first-glance and tree-finding trials with newcomers; verify hidden overflow and help stay discoverable.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>deceptive-commercial-or-ai-disclosure</code></td><td>Hidden prices, ads, seller, or AI disclosure</td><td>state-total-price, state-paid-placement, state-seller-identity, state-agent-disclosure, state-wrong-advice</td><td>Compare first-displayed price vs checkout total, audit paid vs organic markers, and test detection of wrong advice.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>privacy-auth-and-access-leak</code></td><td>Privacy exposure, weak auth, or access mismatch</td><td>state-sensitive-data, state-permissions, state-direct-links, state-accessible-authentication, state-record-identity</td><td>Check redaction across screen/export/copy, test unauthorized direct links, and verify password-manager/passkey sign-in.</td></tr>
+<tr data-filter-item data-kind="mechanism"><td><code>critical-alert-and-latency-breakdown</code></td><td>Critical amount, alarm, or runtime latency failure</td><td>state-critical-limits, type-critical-amounts, state-alarm-persistence, state-alert-priority</td><td>Test boundary doses/amounts, verify alarm persistence until cleared/seen, and measure command and frame latencies.</td></tr></tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-caveats">
+<h2 id="o-caveats">Observation caveats (16)</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Caveat</th><th>Masked rules</th><th>Unmask action</th></tr></thead>
+<tbody><tr data-filter-item data-kind="caveat"><td><code>background</code></td><td>color-contrast, color-polarity, depth-figure-ground</td><td>Re-run with --pixels to sample worst-case composited contrast.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>covered</code></td><td>color-contrast, space-no-overlap, state-target-size, depth-elevation</td><td>Inspect overlapping layers visually and test scroll/zoom states.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>effect</code></td><td>color-contrast, color-glass-backdrops, depth-effects, space-no-overlap, shape-media-proportion</td><td>Re-run with --pixels and inspect composited frames over light and dark backdrops.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>field</code></td><td>color-contrast, state-forms, color-polarity</td><td>Re-run with --pixels to inspect rendered field contrast.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>fonts</code></td><td>type-optical-centre, type-box-height, space-no-overlap, type-user-scaling, type-spacing-override, type-scripts</td><td>Serve webfonts locally under --root or ensure fonts settle before checking.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>generated</code></td><td>color-contrast, color-not-alone, shape-signifiers, state-accessible-names</td><td>Re-run with --pixels and inspect visual state markers in Chrome.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>length</code></td><td>color-contrast, state-target-size, space-no-overlap, state-accessible-names, shape-media-proportion, state-link-purpose</td><td>Split or capture lower sections separately and inspect them with check.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>limit</code></td><td>color-contrast, state-target-size, space-no-overlap, state-accessible-names</td><td>Inspect dense views with focused component snapshots and --pixels.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>media</code></td><td>color-contrast, shape-text-alternatives, shape-media-proportion, color-not-alone, space-no-overlap</td><td>Inspect rendered media pixels and provide text alternatives for non-text content.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>native</code></td><td>color-contrast, state-target-size, color-forced-colors</td><td>Check rendered appearance with --pixels and forced-colors emulation.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>overlap</code></td><td>color-contrast, space-no-overlap, depth-figure-ground</td><td>Inspect the colliding boxes in Chrome and separate their layout rects.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>resources</code></td><td>shape-media-proportion, shape-text-alternatives, color-contrast, depth-figure-ground</td><td>Bundle local assets inside --root or confirm blocked remote resources visually.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>scripts</code></td><td>state-keyboard, state-focus-visible, state-focus-order, state-modal-focus, state-operational-states, state-error-message, state-hover-content, state-component-states, state-announcements, state-undo-over-confirm, state-duplicate-submission, state-dead-controls</td><td>Re-run with --live (and optional --steps) or save scripted states as HTML snapshots.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>shadow</code></td><td>color-contrast, state-accessible-names, state-forms, state-target-size, state-focus-order, state-label-in-name</td><td>Inspect shadow roots with --live or snapshot composed DOM state.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>styles</code></td><td>color-contrast, color-polarity, color-value-hierarchy, color-forced-colors, state-target-size, space-no-overlap, type-user-scaling, type-spacing-override, type-optical-centre, shape-media-proportion, space-silent-truncation, space-reading-order, state-scrollable-region-keyboard, time-layout-shift</td><td>Supply missing stylesheets or pass --root SITE_DIR and re-run check.</td></tr>
+<tr data-filter-item data-kind="caveat"><td><code>surface</code></td><td>color-contrast, depth-figure-ground, color-dark-paint</td><td>Verify the rendered backdrop colour with --pixels in light and dark schemes.</td></tr></tbody></table></div>
 </section>
 <footer><a href="../audit.html">Audit a design</a></footer>
 </main>
@@ -176,6 +347,82 @@
     qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 80); });
     if (kindSel) kindSel.addEventListener('change', apply);
     apply();
+  }
+  const ontSvg = document.querySelector('.ont-svg[data-tbox-map]');
+  if (ontSvg) {
+    const nodes = [...ontSvg.querySelectorAll('[data-ont-node]')];
+    const edges = [...ontSvg.querySelectorAll('[data-rel]')];
+    const barText = document.getElementById('ont-bar-text');
+    const filterBtn = document.getElementById('ont-filter-btn');
+    const clearBtn = document.getElementById('ont-clear-btn');
+    const defaultMsg = barText ? barText.textContent : '';
+    let selected = null;
+    function selectNode(id) {
+      selected = (id && id !== selected) ? id : null;
+      if (!selected) {
+        ontSvg.classList.remove('has-selection');
+        for (const n of nodes) {
+          n.classList.remove('is-active');
+          n.setAttribute('aria-pressed', 'false');
+        }
+        for (const e of edges) e.classList.remove('is-active');
+        if (barText) barText.textContent = defaultMsg;
+        if (filterBtn) filterBtn.disabled = true;
+        if (clearBtn) clearBtn.disabled = true;
+        return;
+      }
+      const connected = new Set([selected]);
+      const outgoing = [];
+      const incoming = [];
+      for (const e of edges) {
+        const hit = e.dataset.src === selected || e.dataset.dst === selected;
+        e.classList.toggle('is-active', hit);
+        if (hit) {
+          connected.add(e.dataset.src);
+          connected.add(e.dataset.dst);
+          const rel = e.dataset.rel;
+          if (e.dataset.src === selected) outgoing.push(rel + ' → ' + e.dataset.dst);
+          else incoming.push(e.dataset.src + ' · ' + rel);
+        }
+      }
+      ontSvg.classList.add('has-selection');
+      for (const n of nodes) {
+        const cid = n.dataset.ontNode;
+        n.classList.toggle('is-active', connected.has(cid));
+        n.setAttribute('aria-pressed', cid === selected ? 'true' : 'false');
+      }
+      if (barText) {
+        const parts = [selected];
+        if (outgoing.length) parts.push('out: ' + outgoing.join(', '));
+        if (incoming.length) parts.push('in: ' + incoming.join(', '));
+        barText.textContent = parts.join(' — ');
+      }
+      if (filterBtn) filterBtn.disabled = false;
+      if (clearBtn) clearBtn.disabled = false;
+    }
+    for (const n of nodes) {
+      n.addEventListener('click', () => selectNode(n.dataset.ontNode));
+      n.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          selectNode(n.dataset.ontNode);
+        }
+      });
+    }
+    if (clearBtn) clearBtn.addEventListener('click', () => selectNode(null));
+    if (filterBtn && qInput) {
+      filterBtn.addEventListener('click', () => {
+        if (!selected) return;
+        qInput.value = selected;
+        if (kindSel) kindSel.value = '';
+        qInput.dispatchEvent(new Event('input'));
+        qInput.scrollIntoView({block: 'center'});
+        qInput.focus();
+      });
+    }
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && selected) selectNode(null);
+    });
   }
 }
 </script>

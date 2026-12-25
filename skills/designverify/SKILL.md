@@ -23,7 +23,9 @@ You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `a
    - If it uses files from above its folder, such as `../site.css`, add `--root SITE_FOLDER` to every `check` and `audit`.
    - Extend static checks when needed:
      - `--pixels` samples rendered screenshot pixels behind text on gradients, images or CSS effects.
-     - `--live` runs page scripts, loads real images, emulates `forced-colors: active` and probes keyboard focus (Tab traps, focus stealing, invisible rings, occlusion, unreachable controls, modal trapping). **Trust boundary:** `--live` executes page JavaScript in Chrome — use it only on trusted local pages or builds you control.
+     - `--ax` inspects Chrome's full accessibility tree via CDP (catches shadow DOM and complex ARIA gaps).
+     - `--sarif` writes SARIF 2.1.0 JSON for CI code scanning, `--baseline PREV.json` suppresses existing findings to gate PRs on regressions only, and `--report OUT.html` writes a self-contained annotated HTML report.
+     - `--live` runs page scripts, loads real images, emulates `forced-colors: active`, `prefers-reduced-motion: reduce`, and `prefers-reduced-transparency: reduce`, measures CLS layout shift, queries the CDP accessibility tree, and probes keyboard focus. **Trust boundary:** `--live` executes page JavaScript in Chrome — use it only on trusted local pages or builds you control.
      - `--steps STEPS.yaml` (requires `--live`) replays interaction steps (`click`, `fill` + `value`, `press`, `wait_ms`), checks `state-focus-recovery` when focus vanishes, and re-audits each state.
    - Without `--live`, scripts don't run. If they build or change the page, save each state that matters as rendered, beside it, or re-run with `--live` on trusted builds.
 5. Fill in the brief. Ask the user what the page can't show.
@@ -73,6 +75,12 @@ context:
 ```
 
 If you claim a look, list rules without `--level`. In a requirement, “the profile” means the project's own type, spacing and colour scales.
+
+## Diagnose & Ontology
+
+- `designverify diagnose page.html` (or `--diagnose` on `check`/`audit`, or MCP `diagnose_page`) runs deductive conflict/caveat/prerequisite analysis, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and analogical blindspot probes (`UNKNOWN`, never `PASS`/`FAIL`).
+- `designverify ontology` (or MCP `query_ontology`) inspects the formal ontology (`--check`, `--rule RULE`, `--analogies RULE`, `--overlap-audit`, `--mechanism MECH`, `--for brief.yaml`, or `--sample-size MIN --max-width W`).
+- Abductive hypotheses and analogical probes are never proved causes or verdicts: confirm them independently and re-run `check` after fixing.
 
 ## Report
 

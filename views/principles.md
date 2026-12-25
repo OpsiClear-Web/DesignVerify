@@ -22,10 +22,10 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | [Proximity](principles.md#principle-proximity) | nearer peer share | proportion | layout | heuristic | — | 9 |
 | [Contrast](principles.md#principle-contrast) | contrast ratio coverage | proportion | layout | grounded | 1.0 | 21 |
-| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 52 |
+| [Feedback](principles.md#principle-feedback) | on-time share | proportion; standalone Wilson 95% interval for one kind only | events | heuristic | — | 53 |
 | [Forgiveness](principles.md#principle-forgiveness) | safeguard coverage | proportion | actions | heuristic | 1.0 | 57 |
-| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 46 |
-| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 49 |
+| [Legibility](principles.md#principle-legibility) | exact transcription share | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 48 |
+| [Predictability](principles.md#principle-predictability) | prediction agreement | trial and participant proportions; participant Wilson 95% interval | trials | formal | — | 53 |
 
 ### <a id="principle-proximity"></a>Proximity
 
@@ -97,7 +97,7 @@ Do peers line up on the axis people use to scan or compare them?
 
 Can people tell what matters first and where to find the next level of detail?
 
-**Review prompt** (26 adopted rules): Name the task, equally valid starts and facts needed before acting. Show each person one whole default page for the first impression. Ask where they are, what it is for and where to start. Can they identify the target and consequences with optional detail closed? Separately at wide and narrow widths, try finding a deferred command and its supporting information by keyboard, pausing and returning. Record misses, delays and unreachable steps.
+**Review prompt** (28 adopted rules): Name the task, equally valid starts and facts needed before acting. Show each person one whole default page for the first impression. Ask where they are, what it is for and where to start. Can they identify the target and consequences with optional detail closed? Separately at wide and narrow widths, try finding a deferred command and its supporting information by keyboard, pausing and returning. Record misses, delays and unreachable steps.
 
 ### <a id="principle-emphasis"></a>Emphasis
 
@@ -133,7 +133,7 @@ Do repeated intervals make patterns and their breaks easy to follow?
 
 Can people follow the intended path without losing their place?
 
-**Review prompt** (25 adopted rules): List the steps whose order matters. Check programmatic reading order and keyboard traversal separately for lost context, skips and traps. Trace a specified graph route on the actual drawing and record wrong turns or endpoints. For motion, include an unrelated update. Ask which object changed because of the action and which merely changed later. Compare errors and time with an instant update. Interrupt and repeat with reduced motion, checking the result, focus and next available action.
+**Review prompt** (26 adopted rules): List the steps whose order matters. Check programmatic reading order and keyboard traversal separately for lost context, skips and traps. Trace a specified graph route on the actual drawing and record wrong turns or endpoints. For motion, include an unrelated update. Ask which object changed because of the action and which merely changed later. Compare errors and time with an instant update. Interrupt and repeat with reduced motion, checking the result, focus and next available action.
 
 ### <a id="principle-unity"></a>Unity
 

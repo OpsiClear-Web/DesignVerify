@@ -1,0 +1,177 @@
+"""Unit and integration tests for ci_report.py (SARIF 2.1.0, baseline diffing, HTML reports) and axcheck.py."""
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+import axcheck
+import ci_report
+import cli
+import pagecheck
+
+
+class CIReportTests(unittest.TestCase):
+    def _sample_report(self):
+        return {
+            "scope": "Test scope",
+            "counts": {"FAIL": 1, "REVIEW": 1, "UNKNOWN": 0},
+            "rules": {
+                "color-contrast": {"title": "Contrast", "level": "must", "tier": "tier1", "axiom": "A3", "url": "https://example.invalid/cc"},
+                "space-silent-truncation": {"title": "Truncation", "level": "must", "tier": "tier0", "axiom": "A2"},
+            },
+            "observations": {
+                "text_runs": [{"where": "p.bad [childNodes[0]]", "x": 10, "y": 20, "w": 120, "h": 24}],
+                "ax_tree": {"available": True, "nodes": 12, "interactive": 2, "unnamed_interactive": 1, "headings": 1, "empty_headings": 0, "landmarks": 1},
+            },
+            "findings": [
+                {"status": "FAIL", "rule": "color-contrast", "where": "p.bad [childNodes[0]]", "observed": "2.1:1", "next": "Darken text."},
+                {"status": "REVIEW", "rule": "space-silent-truncation", "audit": "silent-truncation", "where": "div.clip", "observed": "<script>alert(1)</script>", "next": "Wrap text."},
+            ],
+        }
+
+    def test_sarif_export_structure_and_levels(self):
+        sarif = ci_report.to_sarif(self._sample_report(), "index.html", version="1.3.0")
+        self.assertEqual(sarif["version"], "2.1.0")
+        self.assertIn("sarif-2.1.0.json", sarif["$schema"])
+        run = sarif["runs"][0]
+        self.assertEqual(run["tool"]["driver"]["name"], "DesignVerify")
+        self.assertEqual(run["tool"]["driver"]["version"], "1.3.0")
+        levels = {r["ruleId"]: r["level"] for r in run["results"]}
+        self.assertEqual(levels, {"color-contrast": "error", "space-silent-truncation": "warning"})
+        json.dumps(sarif, allow_nan=False)
+
+    def test_baseline_suppresses_known_findings_and_tracks_new_and_resolved(self):
+        base = self._sample_report()
+        current = self._sample_report()
+        current["findings"] = [
+            current["findings"][0],
+            {"status": "FAIL", "rule": "state-dead-controls", "audit": "dead-control", "where": "a.dead", "observed": "javascript:"},
+        ]
+        ci_report.apply_baseline(current, base)
+        self.assertEqual(len(current["findings"]), 1)
+        self.assertEqual(current["findings"][0]["rule"], "state-dead-controls")
+        self.assertEqual(current["counts"], {"FAIL": 1, "REVIEW": 0, "UNKNOWN": 0})
+        self.assertEqual(current["baseline"], {"previous_total": 2, "suppressed": 1, "new_count": 1, "resolved_count": 1})
+
+    def test_html_report_escapes_untrusted_text_and_draws_svg_annotations(self):
+        report = self._sample_report()
+        html_out = ci_report.render_html_report(report, "page.html", screenshot_b64="AAAA")
+        self.assertNotIn("<script>alert(1)</script>", html_out)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html_out)
+        self.assertIn('data:image/png;base64,AAAA', html_out)
+        self.assertIn('<rect x="10.0" y="20.0"', html_out)
+        self.assertIn("Accessibility tree: 12 nodes", html_out)
+
+    def test_axcheck_summary_and_deduplicated_merge(self):
+        raw_nodes = [
+            {"ignored": False, "role": {"value": "main"}, "name": {"value": "Main"}, "properties": []},
+            {"ignored": False, "role": {"value": "button"}, "name": {"value": ""}, "backendDOMNodeId": 42, "properties": [{"name": "focusable", "value": {"value": True}}]},
+            {"ignored": False, "role": {"value": "heading"}, "name": {"value": ""}, "backendDOMNodeId": 43, "properties": []},
+            {"ignored": True, "role": {"value": "button"}, "name": {"value": ""}, "properties": [{"name": "focusable", "value": {"value": True}}]},
+        ]
+        summary = axcheck.summarize_ax_nodes(raw_nodes)
+        self.assertEqual(summary["nodes"], 3)
+        self.assertEqual(summary["interactive"], 1)
+        self.assertEqual(summary["landmarks"], 1)
+        self.assertEqual(len(summary["unnamed_interactive"]), 1)
+        self.assertEqual(len(summary["empty_headings"]), 1)
+
+        report = {"findings": [], "counts": {"FAIL": 0, "REVIEW": 0, "UNKNOWN": 0}, "observations": {}}
+        axcheck.merge_ax_findings(report, summary)
+        self.assertEqual(report["counts"]["REVIEW"], 2)
+        self.assertEqual(report["observations"]["ax_tree"]["unnamed_interactive"], 1)
+        # Re-merging should not duplicate ax-* findings.
+        axcheck.merge_ax_findings(report, summary)
+        self.assertEqual(len(report["findings"]), 2)
+
+    def test_cli_check_sarif_baseline_and_report_end_to_end(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            page = root / "index.html"
+            page.write_text("<!doctype html><html lang='en'><title>Test</title><p>Hello</p></html>", encoding="utf-8")
+            base_file = root / "baseline.json"
+            base_file.write_text(json.dumps({
+                "findings": [
+                    {"status": "FAIL", "rule": "color-contrast", "where": "p.bad [childNodes[0]]", "observed": "2.1:1"},
+                ]
+            }), encoding="utf-8")
+            out_html = root / "report.html"
+
+            def fake_inspect(*_args, **_kwargs):
+                return {
+                    "scope": "Synthetic test scope",
+                    "counts": {"FAIL": 1, "REVIEW": 1, "UNKNOWN": 0},
+                    "looks": [],
+                    "names": {},
+                    "observations": {
+                        "text_runs": [
+                            {"where": "p.bad [childNodes[0]]", "x": 10, "y": 20, "w": 120, "h": 24},
+                            {"where": "div.clip", "x": 30, "y": 60, "w": 200, "h": 32},
+                        ],
+                    },
+                    "findings": [
+                        {"status": "FAIL", "rule": "color-contrast", "where": "p.bad [childNodes[0]]", "observed": "2.1:1"},
+                        {"status": "REVIEW", "rule": "space-silent-truncation", "audit": "silent-truncation", "where": "div.clip", "observed": "clipped"},
+                    ],
+                    "_screenshot": "AAAA",
+                }
+
+            with mock.patch.object(pagecheck, "inspect_page", side_effect=fake_inspect):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    code = cli.main(["check", str(page), "--sarif"])
+                self.assertEqual(code, 1)
+                sarif = json.loads(buf.getvalue())
+                self.assertEqual(sarif["version"], "2.1.0")
+                self.assertEqual(len(sarif["runs"][0]["results"]), 2)
+
+                buf2 = io.StringIO()
+                with contextlib.redirect_stdout(buf2):
+                    code2 = cli.main(["check", str(page), "--json", "--baseline", str(base_file), "--report", str(out_html)])
+                self.assertEqual(code2, 0)
+                payload = json.loads(buf2.getvalue())
+                self.assertNotIn("_screenshot", payload)
+                self.assertEqual(payload["baseline"]["suppressed"], 1)
+                self.assertEqual(payload["baseline"]["new_count"], 1)
+                self.assertTrue(out_html.exists())
+                html_text = out_html.read_text(encoding="utf-8")
+                self.assertIn("data:image/png;base64,AAAA", html_text)
+                self.assertIn("<rect ", html_text)
+
+    def test_audit_shape_sarif_baseline_and_html_report(self):
+        audit_doc = {
+            "rules": [
+                {"id": "color-contrast", "status": "failed", "title": "Contrast", "remedy": "Darken text", "tier": "tier1", "axiom": "A3"},
+                {"id": "type-line-height", "status": "unverified", "title": "Line height", "remedy": "Increase leading"},
+            ],
+            "counts": {"failed": 1, "unverified": 1},
+        }
+        sarif = ci_report.to_sarif(audit_doc, "page.html", rules_meta=audit_doc["rules"])
+        self.assertEqual(sarif["version"], "2.1.0")
+        levels = {r["ruleId"]: r["level"] for r in sarif["runs"][0]["results"]}
+        self.assertEqual(levels, {"color-contrast": "error", "type-line-height": "note"})
+
+        html_out = ci_report.render_html_report(audit_doc, "page.html", rules_meta=audit_doc["rules"])
+        self.assertIn("color-contrast", html_out)
+        self.assertIn("type-line-height", html_out)
+        self.assertIn("FAIL: 1", html_out)
+        self.assertIn("UNKNOWN: 1", html_out)
+        self.assertIn("Darken text", html_out)
+        self.assertIn("tier1 A3", html_out)
+
+        prior_audit_doc = {
+            "rules": [
+                {"id": "color-contrast", "status": "failed", "title": "Contrast"},
+            ]
+        }
+        ci_report.apply_baseline(audit_doc, prior_audit_doc)
+        self.assertEqual(len(audit_doc["rules"]), 1)
+        self.assertEqual(audit_doc["rules"][0]["id"], "type-line-height")
+        self.assertEqual(audit_doc["baseline"], {"previous_total": 1, "suppressed": 1, "new_count": 1, "resolved_count": 0})
+
+
+if __name__ == "__main__":
+    unittest.main()

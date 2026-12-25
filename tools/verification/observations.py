@@ -55,13 +55,21 @@ def _protocol(key, plans, *extra):
     min_n = plan["min_participants"]
     best_lo, best_hi = measure.wilson(min_n, min_n)
     best_width = best_hi - best_lo
-    if best_width > plan["max_interval_width"]:
+    if best_width > plan["max_interval_width"] or best_hi < plan["minimum"]:
+        import calculus
+
+        req = calculus.min_sample_size(
+            plan["minimum"], margin=plan["margin"], max_interval_width=plan["max_interval_width"],
+        )["wilson_n"]
+        hint = f" (requires at least min_participants={req})" if req is not None else ""
+        if best_width > plan["max_interval_width"]:
+            raise ValueError(
+                f"{key}: min_participants ({min_n}) cannot satisfy max_interval_width "
+                f"({plan['max_interval_width']}) even at 100% pass rate (minimum Wilson width {best_width:.4f}){hint}"
+            )
         raise ValueError(
-            f"{key}: min_participants ({min_n}) cannot satisfy max_interval_width "
-            f"({plan['max_interval_width']}) even at 100% pass rate (minimum Wilson width {best_width:.4f})"
+            f"{key}: minimum ({plan['minimum']}) exceeds best achievable Wilson upper bound ({best_hi:.4f}){hint}"
         )
-    if best_hi < plan["minimum"]:
-        raise ValueError(f"{key}: minimum ({plan['minimum']}) exceeds best achievable Wilson upper bound ({best_hi:.4f})")
     assignments = plan["assignments"]
     if not isinstance(assignments, dict) or not assignments:
         raise ValueError(f"{key} needs assignments by ID")

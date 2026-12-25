@@ -94,7 +94,7 @@ window.AuditFrame = (() => {
   const properties = words(`all anchor-name anchor-scope animation-name appearance aspect-ratio backdrop-filter bottom
     caption-side clear clip clip-path color color-scheme contain content content-visibility counter-increment counter-reset
     counter-set cursor direction display field-sizing filter float gap hyphens isolation left letter-spacing line-break
-    line-height mask-image mix-blend-mode object-fit object-position opacity order perspective perspective-origin pointer-events position
+    line-height mask-image mix-blend-mode object-fit object-position opacity order overscroll-behavior overscroll-behavior-x overscroll-behavior-y perspective perspective-origin pointer-events position
     position-anchor position-area right rotate row-gap scale tab-size table-layout top translate unicode-bidi
     vertical-align visibility z-index zoom -webkit-border-horizontal-spacing -webkit-border-vertical-spacing
     -webkit-line-clamp -webkit-text-fill-color -webkit-text-stroke-color -webkit-text-stroke-width -webkit-writing-mode`);
@@ -102,7 +102,7 @@ window.AuditFrame = (() => {
   const dimensions = /^(?:min-|max-)?(?:width|height|block-size|inline-size)$/;
   // Left out without a note: these can't change what is measured in a still page. Text under an
   // animation stays unmeasured because its name is kept.
-  const irrelevant = /^(?:-webkit-(?:app-region|font-smoothing|highlight|locale|mask|overflow-scrolling|tap-highlight-color|touch-callout|user-)|accent-color|animation|app-region|backface-visibility|baseline-|caret|clip-rule|color-(?:interpolation|rendering)|contain-intrinsic|dominant-baseline|fill|flood|forced-color-adjust|image-rendering|interpolate-size|lighting|marker|mask|math-|orphans|overscroll|page|paint-order|position-(?:try|visibility)|print-color-adjust|quotes|resize|scroll|shape-rendering|speak|stop-|stroke|timeline|touch-action|transition|user-|vector-effect|view-|widows|will-change)/;
+  const irrelevant = /^(?:-webkit-(?:app-region|font-smoothing|highlight|locale|mask|overflow-scrolling|tap-highlight-color|touch-callout|user-)|accent-color|animation|app-region|backface-visibility|baseline-|caret|clip-rule|color-(?:interpolation|rendering)|contain-intrinsic|dominant-baseline|fill|flood|forced-color-adjust|image-rendering|interpolate-size|lighting|marker|mask|math-|orphans|page|paint-order|position-(?:try|visibility)|print-color-adjust|quotes|resize|scroll|shape-rendering|speak|stop-|stroke|timeline|touch-action|transition|user-|vector-effect|view-|widows|will-change)/;
   const functions = words(`abs acos anchor anchor-size asin atan atan2 attr calc character-variant clamp cos counter counters
     cubic-bezier env exp fit-content hypot linear log max min minmax mod pow rem repeat round sign sin sqrt steps styleset
     stylistic tan var
@@ -276,6 +276,7 @@ window.AuditFrame = (() => {
           declarations(node.style);
           output.style.cssText = node.style.cssText;
         } else if (name === 'href' && node.localName === 'a') {
+          if (/^\s*javascript\s*:/i.test(value)) output.setAttribute('dv-dead-href', 'javascript');
           // Only a link within the page keeps its destination. A bare '#' would lead to *this* page.
           output.setAttribute('href', `about:srcdoc${local && /^\s*#/.test(value) ? value.trim() : '#'}`);
         }

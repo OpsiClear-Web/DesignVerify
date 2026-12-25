@@ -28,7 +28,7 @@ designverify = [
     "index.html", "audit.html", "icon.svg", "*.css", "views/*.html", "views/*.json",
     "fonts/*.woff2", "fonts/*-OFL.txt",
     "examples/*.html", "examples/*.css", "examples/*.js",
-    "graph/*.yaml", "profiles/default.yaml", "DesignVerify.lean",
+    "graph/*.yaml", "profiles/default.yaml", "EpistemicKernel.lean", "DesignVerify.lean",
     "tools/*.py", "tools/*.js", "tools/verification/*.py",
 ]
 

@@ -485,3 +485,47 @@
       <div class="ui-panel ui-stack"><span class="ui-label">After opening Clinic permissions</span><b>Read chart notes</b></div>
     </div>
   risk: "The summaries make the roles look interchangeable. Unless the clerk opens Clinic permissions, the extra access is easy to miss."
+
+- id: state-dead-controls
+  title: "Don’t leave unfinished chart actions active"
+  lead: "Check what happens when a clinician clicks Export summary."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Mira Bell · D-1042</span>
+        <span class="ui-action">Download PDF</span>
+      </div>
+      <span class="ui-sub">Generates D-1042-summary.pdf immediately.</span>
+    </div>
+  why: "The active button performs a real download with clear feedback."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Mira Bell · D-1042</span>
+        <span class="ui-action">Download PDF</span>
+      </div>
+      <span class="ui-sub">Unwired javascript:void(0) placeholder — nothing happens.</span>
+    </div>
+  risk: "An active-looking dead button leads staff to assume the chart exported."
+
+- id: state-scrollable-region-keyboard
+  title: "Make the wide lab table keyboard scrollable"
+  lead: "Scroll right to read the sodium range without a mouse."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px">
+        <span class="ui-label">Lab results · Tab focusable region</span>
+        <div class="ui-row"><span>Na 139 mmol/L</span><span>K 4.1 mmol/L</span><b>Ref 135–145</b></div>
+      </div>
+      <span class="ui-sub">Container exposes tabindex="0" and region label.</span>
+    </div>
+  why: "Keyboard users can focus the overflow region and scroll with arrow keys."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px;max-width:190px;overflow:hidden">
+        <span class="ui-label">Lab results</span>
+        <div class="ui-row" style="white-space:nowrap"><span>Na 139 mmol/L</span><span>K 4.1 mmol/L</span><b>Ref 135–145</b></div>
+      </div>
+      <span class="ui-sub">Scrollable overflow with no focusable stop inside.</span>
+    </div>
+  risk: "Mouse users drag the scrollbar while keyboard users cannot see Ref 135–145."

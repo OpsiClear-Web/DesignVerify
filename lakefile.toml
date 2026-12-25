@@ -1,8 +1,11 @@
 name = "design_verify"
-defaultTargets = ["DesignVerify"]
+defaultTargets = ["EpistemicKernel", "DesignVerify"]
 
 [leanOptions]
 warningAsError = true
+
+[[lean_lib]]
+name = "EpistemicKernel"
 
 [[lean_lib]]
 name = "DesignVerify"

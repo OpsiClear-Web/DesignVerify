@@ -327,3 +327,47 @@
       <div class="ui-panel ui-stack"><b>Mix 4 replaced</b><span>2 live links updated</span></div>
     </div>
   risk: "Only after replacing Mix 4 does the engineer learn that two live links now point to the new audio."
+
+- id: state-dead-controls
+  title: "Connect every mixer control to real state"
+  lead: "Toggle Bypass EQ on the vocal track."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Vocal · EQ</span>
+        <span class="ui-action">Bypass ON</span>
+      </div>
+      <span class="ui-sub">Updates track DSP state immediately.</span>
+    </div>
+  why: "The toggle switches DSP bypass state and updates its label."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Vocal · EQ</span>
+        <span class="ui-action">Bypass</span>
+      </div>
+      <span class="ui-sub">No handler attached — audio remains processed.</span>
+    </div>
+  risk: "Engineers judge the mix believing EQ is bypassed when it is still active."
+
+- id: state-scrollable-region-keyboard
+  title: "Make track lists scrollable by keyboard"
+  lead: "Scroll the horizontal channel strip using only Tab and arrow keys."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px">
+        <span class="ui-label">Mixer strip · Focusable region</span>
+        <div class="ui-row"><span>Kick</span><span>Snare</span><span>Bass</span><b>Vox</b></div>
+      </div>
+      <span class="ui-sub">Scrollable strip carries tabindex="0" and a label.</span>
+    </div>
+  why: "Keyboard users can pan the mixer strip to reach the Vox channel."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px;max-width:170px;overflow:hidden">
+        <span class="ui-label">Mixer strip</span>
+        <div class="ui-row" style="white-space:nowrap"><span>Kick</span><span>Snare</span><span>Bass</span><b>Vox</b></div>
+      </div>
+      <span class="ui-sub">Overflow strip holds no focusable descendant or tabindex.</span>
+    </div>
+  risk: "Without keyboard focus on the strip, Vox stays unreachable off screen."

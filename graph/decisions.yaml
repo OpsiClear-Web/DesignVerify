@@ -601,3 +601,38 @@
   symptom: I scroll all day on a screen that’s meant to be dense.
   remedy: Count what the first view of each main screen shows. If it falls short, replace roomy cards with rows, bring in the facts people compare next, or set the density to regular. Keep headings beside their values and highlight few items.
   rules: [space-dense-claim]
+
+- id: visible-full-text
+  priority: clarity
+  intent: Read the full label or value without guessing what was cut off
+  symptom: Text ends in dots or cuts off with no way to read the rest.
+  remedy: Let text wrap, expand its container, or add a keyboard-accessible disclosure that shows the full value.
+  rules: [space-silent-truncation]
+
+- id: working-controls
+  priority: task
+  intent: Every active button or link performs a real action
+  symptom: Clicking a button or link does nothing at all.
+  remedy: Connect every enabled control to a real route or state change, or remove/disable unfinished controls honestly.
+  rules: [state-dead-controls]
+
+- id: steady-layout
+  priority: safety
+  intent: Keep controls still while the page finishes loading
+  symptom: Buttons or links jump away just as I try to click them.
+  remedy: Reserve width and height for images, embeds and banners, and match fallback font metrics so nothing jumps after paint.
+  rules: [time-layout-shift]
+
+- id: keyboard-scroll
+  priority: access
+  intent: Reach and scroll overflowing panels using only the keyboard
+  symptom: I can’t scroll a wide table or panel with the keyboard.
+  remedy: Add tabindex="0" and an accessible label to overflowing scroll regions that hold no focusable controls.
+  rules: [state-scrollable-region-keyboard]
+
+- id: honest-reading-order
+  priority: access
+  intent: Hear and scan items in the same order they appear on screen
+  symptom: A screen reader reads items in a different order than shown.
+  remedy: Match DOM source order to the intended visual reading order instead of reversing items with CSS order or flex-direction.
+  rules: [space-reading-order]

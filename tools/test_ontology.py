@@ -1,0 +1,236 @@
+"""Tests for the lean formal ontology, zero dangling classes, 100% mechanism coverage, and verification_calculus."""
+from copy import deepcopy
+import json
+import unittest
+
+import build
+import ontology
+import rulebook
+
+
+class OntologyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ont = ontology.load_ontology()
+
+    def test_real_ontology_validates_cleanly_with_full_coverage(self):
+        self.assertEqual(ontology.validate_ontology(self.ont), [])
+        stats = self.ont["stats"]
+        self.assertEqual(stats["classes"], 16)
+        self.assertEqual(stats["relations"], 19)
+        self.assertGreaterEqual(stats["mechanisms"], 30)
+        self.assertEqual(stats["mechanism_covered_rules"], stats["rules"])
+        self.assertEqual(sum(stats["verification_calculi"].values()), stats["rules"])
+        self.assertEqual(sum(stats["proof_ceilings"].values()), stats["rules"])
+        self.assertTrue(all(v > 0 for v in stats["verification_calculi"].values()))
+        self.assertTrue(all(v > 0 for v in stats["proof_ceilings"].values()))
+
+    def test_unmodelled_rules_have_ceiling_d_and_verification_calculus(self):
+        self.assertEqual(rulebook.proof_ceiling({"id": "r", "tier": "H2", "check": "review"}), "D")
+        self.assertEqual(rulebook.proof_ceiling({"id": "r", "tier": "tier1", "check": "auto"}), "D")
+        self.assertEqual(
+            rulebook.proof_ceiling({"id": "r", "tier": "tier0", "check": "auto", "model": {"via": "browser"}}),
+            "A",
+        )
+        self.assertEqual(
+            rulebook.proof_ceiling({"id": "r", "tier": "tier1", "check": "review", "model": {"via": "projection"}}),
+            "C",
+        )
+        self.assertEqual(
+            rulebook.proof_ceiling({"id": "r", "tier": "H5", "check": "visual", "model": {"via": "model"}}),
+            "B",
+        )
+        self.assertEqual(rulebook.verification_calculus({"id": "time-command-speed", "check": "auto"}), "inductive_empirical")
+        self.assertEqual(rulebook.verification_calculus({"id": "x", "check": "user-test"}), "inductive_empirical")
+        self.assertEqual(
+            rulebook.verification_calculus({"id": "x", "check": "auto", "model": {"via": "profile"}}),
+            "deductive_exhaustive",
+        )
+        self.assertEqual(
+            rulebook.verification_calculus({"id": "x", "tier": "H5", "check": "visual", "model": {"via": "model"}}),
+            "deductive_falsifiable",
+        )
+        desc = rulebook.describe(
+            {"id": "r", "level": "should", "rule": "Do X", "tier": "H2", "axiom": "A4", "check": "review"},
+            None, {}, {"review": {"name": "Review"}},
+        )
+        self.assertEqual(desc["proof_ceiling"], "D")
+        self.assertEqual(desc["verification_calculus"], "deductive_falsifiable")
+        self.assertIn("verification_calculus_label", desc)
+
+    def test_validate_rejects_dangling_classes_cycles_uncovered_rules_and_bad_mechanisms(self):
+        bad = deepcopy(self.ont)
+        bad["caveats"]["styles"]["masks"].append("does-not-exist")
+        self.assertTrue(any("does-not-exist" in e for e in ontology.validate_ontology(bad)))
+
+        dangling = deepcopy(self.ont)
+        dangling["tbox"]["classes"].append({
+            "id": "OrphanClass", "name": "Orphan", "role": "domain",
+            "subClassOf": None, "disjointWith": [], "definition": "Unused leaf.",
+        })
+        self.assertTrue(any("dangling tbox leaf class 'OrphanClass'" in e for e in ontology.validate_ontology(dangling)))
+
+        cyc = deepcopy(self.ont)
+        cyc["prerequisites"]["raw"].append({
+            "source": "color-value-hierarchy",
+            "targets": ["color-contrast"],
+            "reason": "intentional test cycle",
+        })
+        self.assertTrue(any("cycle" in e for e in ontology.validate_ontology(cyc)))
+
+        bad_mech = deepcopy(self.ont)
+        bad_mech["raw_mechanisms"][0]["necessary"] = ["type-language"]
+        self.assertTrue(any("necessary must be a subset of primary" in e for e in ontology.validate_ontology(bad_mech)))
+
+        bad_overlap = deepcopy(self.ont)
+        primary_rule = bad_overlap["raw_mechanisms"][0]["primary"][0]
+        bad_overlap["raw_mechanisms"][0]["secondary"].append(primary_rule)
+        self.assertTrue(any("primary and secondary overlap" in e for e in ontology.validate_ontology(bad_overlap)))
+
+    def test_rule_neighborhood_and_transitive_downstream(self):
+        hood = ontology.rule_neighborhood(self.ont, "color-contrast")
+        self.assertIsNotNone(hood)
+        self.assertEqual(hood["tier"], "tier1")
+        self.assertEqual(hood["axiom"], "A3")
+        self.assertNotIn("structural_schema", hood)
+        self.assertIn("color-value-hierarchy", hood["direct_downstream"])
+        self.assertTrue(any(m["id"] == "low-contrast-palette" and m["role"] == "necessary" for m in hood["mechanisms"]))
+        self.assertTrue(any(c["caveat"] == "styles" for c in hood["masked_by"]))
+
+        downstream = ontology.transitive_downstream(self.ont, ["state-keyboard"])
+        self.assertIn("state-focus-visible", downstream)
+        self.assertIn("state-component-states", downstream)
+        self.assertTrue(all(path[0] == "state-keyboard" for path in downstream["state-component-states"]))
+
+    def test_exported_ontology_json_and_merged_constitution_html(self):
+        json_path = build.VIEWS / "ontology.json"
+        const_html_path = build.VIEWS / "constitution.html"
+        old_html_path = build.VIEWS / "ontology.html"
+        self.assertTrue(json_path.is_file(), "views/ontology.json missing; run uv run tools/build.py --strict")
+        self.assertTrue(const_html_path.is_file(), "views/constitution.html missing; run uv run tools/build.py --strict")
+        self.assertFalse(old_html_path.exists(), "views/ontology.html should be removed after merge into constitution.html")
+        actual = json.loads(json_path.read_text(encoding="utf-8"))
+        expected = ontology.export_ontology(self.ont)
+        self.assertEqual(actual["stats"], expected["stats"])
+        self.assertEqual(actual["tbox"], expected["tbox"])
+        self.assertIn("rule_relations", actual)
+        self.assertNotIn("rules", actual)
+        self.assertNotIn("structural_schemas", actual)
+        self.assertEqual(len(actual["mechanisms"]), len(expected["mechanisms"]))
+        self.assertEqual(len(actual["rule_relations"]), len(expected["rule_relations"]))
+
+        const_html = const_html_path.read_text(encoding="utf-8")
+        for needle in (
+            "Four inference calculi", "Failure mechanisms", "ontology.json",
+            'class="ont-svg"', "implied-look-risk-tension",
+            "transitive-prerequisite-compromise", "Prerequisite cascade map",
+        ):
+            self.assertIn(needle, const_html)
+        for cls in self.ont["tbox"]["classes"]:
+            self.assertIn(f'data-ont-node="{cls["id"]}"', const_html)
+
+    def test_single_source_vocabularies_match_rulebook(self):
+        voc = ontology.load_vocabularies()
+        self.assertEqual(rulebook.EVIDENCE_KINDS, voc["EVIDENCE_KINDS"])
+        self.assertEqual(rulebook.TIERS, voc["TIERS"])
+        self.assertEqual(rulebook.TIER_ORDER, voc["TIER_ORDER"])
+        self.assertEqual(rulebook.H_OVERRIDES, voc["H_OVERRIDES"])
+        self.assertEqual(rulebook.AXIOMS, voc["AXIOMS"])
+        self.assertEqual(rulebook.PROOF_CEILINGS, voc["PROOF_CEILINGS"])
+        self.assertEqual(rulebook.VERIFICATION_CALCULI, voc["VERIFICATION_CALCULI"])
+        self.assertEqual(rulebook.INFERENCE_CALCULI, voc["INFERENCE_CALCULI"])
+
+    def test_minimal_tbox_subsumption_disjointness_and_relation_allows(self):
+        # Verify real ontology relation typing.
+        real_tbox = self.ont["tbox_engine"]
+        self.assertTrue(real_tbox.relation_allows("grounded_in", "Rule", "AxiomFamily"))
+        self.assertFalse(real_tbox.relation_allows("grounded_in", "Element", "AxiomFamily"))
+
+        # Verify TBox subsumption & symmetric inherited disjointness on a synthetic hierarchy.
+        syn = ontology.TBox(
+            classes=[
+                {"id": "Entity", "name": "Entity", "role": "domain", "subClassOf": None, "disjointWith": []},
+                {"id": "SubA", "name": "SubA", "role": "domain", "subClassOf": "Entity", "disjointWith": ["SubB"]},
+                {"id": "SubB", "name": "SubB", "role": "domain", "subClassOf": "Entity", "disjointWith": []},
+                {"id": "LeafA", "name": "LeafA", "role": "domain", "subClassOf": "SubA", "disjointWith": []},
+            ],
+            relations=[{"id": "rel", "domain": "Entity", "range": "SubA", "properties": []}],
+        )
+        self.assertTrue(syn.is_subkind("LeafA", "Entity"))
+        self.assertTrue(syn.is_subkind("SubA", "SubA"))
+        self.assertFalse(syn.is_subkind("Entity", "SubA"))
+        self.assertTrue(syn.are_disjoint("LeafA", "SubB"))
+        self.assertTrue(syn.are_disjoint("SubB", "LeafA"))
+        self.assertFalse(syn.are_disjoint("LeafA", "Entity"))
+        self.assertTrue(syn.relation_allows("rel", "LeafA", "LeafA"))
+        self.assertFalse(syn.relation_allows("rel", "LeafA", "SubB"))
+
+    def test_generic_tbox_abox_enforcement(self):
+        # Violated functional constraint on owned_by.
+        dup_func = deepcopy(self.ont)
+        dup_func["triples"].append(("color-contrast", "owned_by", "other-decision"))
+        errs = ontology.validate_ontology(dup_func)
+        self.assertTrue(any("functional relation violation on owned_by" in e for e in errs), errs)
+
+        # Violated irreflexive & asymmetric constraints on entails_prerequisite.
+        self_edge = deepcopy(self.ont)
+        self_edge["triples"].append(("color-contrast", "entails_prerequisite", "color-contrast"))
+        errs = ontology.validate_ontology(self_edge)
+        self.assertTrue(any("irreflexive relation violation on entails_prerequisite" in e for e in errs), errs)
+
+        asym = deepcopy(self.ont)
+        asym["triples"].append(("color-value-hierarchy", "entails_prerequisite", "color-contrast"))
+        errs = ontology.validate_ontology(asym)
+        self.assertTrue(any("asymmetric relation violation on entails_prerequisite" in e for e in errs), errs)
+
+        # Violated disjointWith between two classes sharing an entity ID.
+        disj = deepcopy(self.ont)
+        for cls in disj["tbox"]["classes"]:
+            if cls["id"] == "Element":
+                cls["disjointWith"] = ["Principle"]
+        shared_el = next(iter(disj["entities"]["elements"]))
+        disj["entities"]["principles"][shared_el] = {"id": shared_el, "name": "Conflict"}
+        errs = ontology.validate_ontology(disj)
+        self.assertTrue(any("disjointWith violation between Element and Principle" in e for e in errs), errs)
+
+        # Domain/range typing violation.
+        bad_dom = deepcopy(self.ont)
+        bad_dom["triples"].append(("A3", "grounded_in", "A3"))
+        errs = ontology.validate_ontology(bad_dom)
+        self.assertTrue(any("triple domain violation" in e for e in errs), errs)
+
+        # Invalid property_chains composition.
+        bad_chain = deepcopy(self.ont)
+        bad_chain["tbox"]["property_chains"].append({
+            "id": "bad-chain", "first": "grounded_in", "second": "claims",
+            "implies": "tensions_with", "reason": "bad composition test",
+        })
+        errs = ontology.validate_ontology(bad_chain)
+        self.assertTrue(any("does not compose" in e for e in errs), errs)
+
+    def test_stratified_fixpoint_closure_with_provenance(self):
+        closure = ontology.derive_closure(self.ont)
+        self.assertFalse(closure["truncated"])
+        self.assertGreater(closure["derived_count"], 0)
+        derived_tensions = [
+            d for d in closure["derived"]
+            if d["rule"] == "implied-look-risk-tension" and d["fact"][0] == "tensions_with" and d["fact"][1] == "density:high"
+        ]
+        self.assertTrue(derived_tensions, "expected density:high tensions derived via implied-look-risk-tension")
+        self.assertTrue(all(d["stratum"] >= 1 and len(d["premises"]) == 2 for d in derived_tensions))
+        prereq_derived = [
+            d for d in closure["derived"]
+            if d["rule"] == "transitive-prerequisite-compromise" and d["fact"][0] == "entails_prerequisite"
+        ]
+        self.assertTrue(prereq_derived, "expected multi-hop entails_prerequisite derived triples")
+        self.assertEqual(self.ont["stats"]["property_chains"], len(self.ont["tbox"]["property_chains"]))
+        self.assertEqual(self.ont["stats"]["derived_triples"], closure["derived_count"])
+
+        exported = ontology.export_ontology(self.ont)
+        self.assertIn("vocabularies", exported)
+        self.assertIn("closure_summary", exported)
+        self.assertEqual(exported["closure_summary"]["derived_count"], closure["derived_count"])
+
+
+if __name__ == "__main__":
+    unittest.main()

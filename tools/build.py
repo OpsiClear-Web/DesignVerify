@@ -30,8 +30,9 @@ import model_checks  # noqa: E402
 from decisions import scope_label  # noqa: E402
 from measure import MEASURES, exact, load_yaml as load, nonblank as text, px_deg  # noqa: E402
 from policy import LIMITS, colour, luminance, luminance_ratio, render  # noqa: E402
-from rulebook import (AXIOMS, EVIDENCE_KINDS, GENERIC_TRACE_VIAS, PROOF_CEILINGS, TIERS, TIER_ORDER,  # noqa: E402
-                      basis, describe, local_note, proof_ceiling, support)
+from rulebook import (AXIOMS, EVIDENCE_KINDS, GENERIC_TRACE_VIAS, INFERENCE_CALCULI, PROOF_CEILINGS, TIERS, TIER_ORDER,  # noqa: E402
+                      VERIFICATION_CALCULI, automated_by, automation_sets, basis, describe, local_note, proof_ceiling,
+                      support, verification_calculus)
 
 # The 11 pagecheck rules whose findings.js paths can emit FAIL directly (without human doubt).
 # The remaining 14 pagecheck rules are REVIEW-only static flags.
@@ -41,9 +42,11 @@ PAGECHECK_FAIL_RULES = frozenset({
     "shape-text-alternatives",
     "state-accessible-names",
     "state-bypass-blocks",
+    "state-dead-controls",
     "state-forms",
     "state-orientation",
     "state-platform-conventions",
+    "state-scrollable-region-keyboard",
     "state-semantic-structure",
     "time-limits",
     "type-language",
@@ -51,23 +54,7 @@ PAGECHECK_FAIL_RULES = frozenset({
 GITHUB_LEAN_URL = "https://github.com/OpsiClear-Web/DesignVerify/blob/main/DesignVerify.lean"
 
 
-def _automation_sets():
-    from livecheck import LIVE_RULES
-    from lookcheck import RULES as LOOKCHECK_RULES
-    from pagecheck import RULES as PAGECHECK_RULES
-
-    return PAGECHECK_RULES, LOOKCHECK_RULES, LIVE_RULES
-
-
-def _automated_by(rid, page_rules, look_rules, live_rules):
-    out = []
-    if rid in page_rules:
-        out.append("pagecheck")
-    if rid in look_rules:
-        out.append("lookcheck")
-    if rid in live_rules:
-        out.append("livecheck")
-    return out
+_automation_sets = automation_sets
 
 ROOT = Path(__file__).resolve().parent.parent
 GRAPH, VIEWS, PROFILES = ROOT / "graph", ROOT / "views", ROOT / "profiles"
@@ -83,7 +70,14 @@ _MODEL_INPUTS = {
     "graph": "Graph trace (where supported)",
     "release": "Measured study: approved plan and recorded answers",
 }
-MISSING = object()
+from profile_checks import (  # noqa: E402
+    CUE_LIMITS, EASINGS, MISSING, PROFILE_CHECKS, SURFACE_LEVELS, UnknownInput, Z_ORDER, adopted, card_height,
+    check_profile, compare, figure_ground, frame_period, grid, grid_factors, interval, lookup, mapping,
+    minimap_threshold, mono_scale, motion_scale, motion_tokens, need, nonnegative, numbers, optical_centre, palette,
+    polarity, positive, proximity, role_count, scale_step, settings, shape_scale, shape_tokens,
+    shortcut_key, shortcuts, size_floor, spacing, spacing_scale, stem_floor, targets, theme_contrast, theme_parity,
+    type_roles, whole_device_step, z_order, zoom_floor, zoom_floors, zoom_slots, _exact_amount,
+)
 
 
 # ----------------------------------------------------------------- loading
@@ -101,22 +95,6 @@ def index(items, what, errors):
             out[item["id"]] = item
     return out
 
-
-def lookup(profile, dotted):
-    node = profile
-    for key in dotted.split("."):
-        if not isinstance(node, dict) or key not in node:
-            return MISSING
-        node = node[key]
-    return node
-
-
-def adopted(rule):
-    return rule.get("status", "adopted") == "adopted"
-
-
-def retired(rule):
-    return rule.get("status") == "retired"
 
 
 # -------------------------------------------------------------- validation
@@ -202,34 +180,16 @@ def validate(rules, elements, principles, evidence, checks, profile, proof_lines
     for rid, r in rules.items():
         fields(rid, r, ("id", "rule"), ("title", "elements", "principles", "evidence", "params", "level",
                                         "status", "check", "tag", "why", "chosen", "metric", "proofs", "model",
-                                        "tier", "axiom", "replaced_by"))
+                                        "tier", "axiom"))
         status = r.get("status", "adopted")
-        if status not in ("adopted", "proposed", "retired"):
-            errors.append(f"{rid}: status must be adopted, proposed or retired")
-        is_retired = status == "retired"
-        refs(errors, rid, r, "elements", elements, required=not is_retired)
-        refs(errors, rid, r, "principles", principles, required=not is_retired)
+        if status not in ("adopted", "proposed"):
+            errors.append(f"{rid}: status must be adopted or proposed")
+        refs(errors, rid, r, "elements", elements, required=True)
+        refs(errors, rid, r, "principles", principles, required=True)
         sources = refs(errors, rid, r, "evidence", evidence)
         for ref in refs(errors, rid, r, "params"):
             if lookup(profile, ref) is MISSING:
                 errors.append(f"{rid}: unknown profile parameter {ref}")
-        if is_retired:
-            if not text(r.get("title")):
-                errors.append(f"{rid}: retired rule needs a nonempty title")
-            elif (other := titles.setdefault(" ".join(r["title"].casefold().split()), rid)) != rid:
-                errors.append(f"{rid}: duplicate title from {other}")
-            if not text(r.get("why")):
-                errors.append(f"{rid}: retired rule needs a nonempty why")
-            for forbidden in ("params", "model", "proofs", "tier", "axiom", "tag", "evidence", "metric", "level", "check"):
-                if forbidden in r:
-                    errors.append(f"{rid}: retired rule cannot have {forbidden}")
-            if "replaced_by" in r:
-                for target in refs(errors, rid, r, "replaced_by", rules):
-                    if not adopted(rules[target]):
-                        errors.append(f"{rid}: replaced_by target {target} must be an adopted rule")
-            continue
-        if "replaced_by" in r:
-            errors.append(f"{rid}: replaced_by is only valid on retired rules")
         live = adopted(r)
         if live or "title" in r:
             if not text(r.get("title")):
@@ -276,485 +236,6 @@ def validate(rules, elements, principles, evidence, checks, profile, proof_lines
             if is_look != (r.get("tier") == "H5"):
                 errors.append(f"{rid}: look:* scope vs H5 tier mismatch (when={when!r}, tier={r.get('tier')!r})")
     return errors
-
-
-# ----------------------------------------------------------- profile checks
-class UnknownInput(ValueError):
-    """A profile value needed for a comparison is unavailable or invalid."""
-
-
-def positive(value):
-    return type(value) in (int, float) and 0 < value <= sys.float_info.max
-
-
-def nonnegative(value):
-    return type(value) in (int, float) and 0 <= value <= sys.float_info.max
-
-
-def mapping(value):
-    return isinstance(value, dict) and bool(value)
-
-
-def numbers(value):
-    return isinstance(value, list) and bool(value) and all(map(positive, value))
-
-
-def interval(value):
-    return numbers(value) and len(value) == 2 and value[0] <= value[1]
-
-
-def need(profile, path, valid=positive):
-    value = lookup(profile, path)
-    if not valid(value):
-        raise UnknownInput(f"missing or invalid {path}")
-    return value
-
-
-def settings(p, section, keys):
-    values = need(p, section, mapping)
-    if values.keys() != keys:
-        raise UnknownInput(f"{section} needs exactly: {', '.join(sorted(keys))}")
-    return values
-
-
-def compare(condition, detail):
-    return ("PASS" if condition else "FAIL"), detail
-
-
-def type_roles(p):
-    for name, role in need(p, "type_roles", mapping).items():
-        if not text(name) or not mapping(role):
-            raise UnknownInput("type_roles needs named records")
-        if not positive(role.get("size")):
-            raise UnknownInput(f"type_roles.{name}.size must be one positive number in CSS px")
-        if role.get("case", "mixed") not in ("mixed", "upper"):
-            raise UnknownInput(f"invalid case for {name}")
-        yield name, role
-
-
-def size_floor(p, caps=False):
-    distance = need(p, "viewing.distance_cm")
-    need(p, "viewing.css_px_per_inch")
-    metric = "cap_height" if caps else "x_height"
-    degrees = px_deg(p)
-    if not positive(degrees):
-        raise UnknownInput(f"cannot compute {metric} angle")
-    # As in formal_profile, keep the computed viewing angle's binary value
-    # but interpret the supplied metric, sizes and target as decimals.
-    angle = Fraction(degrees) * exact(need(p, f"fonts.sans.{metric}"))
-    target = LIMITS["angle_deg"]
-    floor = exact(target) / angle
-    sizes = {name: role["size"] for name, role in type_roles(p)
-             if (role.get("case") == "upper" if caps else name == "body")}
-    if not sizes:
-        raise UnknownInput("no uppercase role to compare" if caps else "missing type_roles.body")
-    actual = ", ".join(f"{name} {size} px" for name, size in sizes.items())
-    hits = sum(exact(size) >= floor for size in sizes.values())
-    return compare(hits == len(sizes), f"Roles meeting the floor: {hits} of {len(sizes)} ({actual}); "
-                   f"CSS size ≥ {target:g}° / (degrees per CSS px × {metric}). "
-                   f"Floor ≈ {_exact_amount(round(floor, 3))} px at {distance} cm; compare before rounding.")
-
-
-def role_count(p):
-    count = sum(1 for _ in type_roles(p))
-    lo, hi = LIMITS["roles_min"], LIMITS["roles_max"]
-    return compare(lo <= count <= hi, f"{count} named type roles (local advisory range {lo}–{hi}). "
-                   "Check distinct purposes and consistent use for content of equal priority")
-
-
-def scale_step(p):
-    groups = defaultdict(list)
-    for name, role in type_roles(p):
-        groups[need(role, "weight"), role.get("case", "mixed")].append((role["size"], name))
-    closest = math.inf
-    minimum = LIMITS["step"]
-    hits = total = 0
-    for group in groups.values():
-        group.sort()
-        for (a, left), (b, right) in pairwise(group):
-            ratio = b / a
-            total += 1
-            hits += ratio >= minimum
-            if ratio < closest:
-                closest, pair = ratio, f"{left} to {right}"
-    if closest == math.inf:
-        raise UnknownInput("need two type roles of the same weight and case")
-    return compare(closest >= minimum, f"Adjacent same-weight, same-case steps meeting the minimum: {hits} of {total}; "
-                   f"smallest: {pair}, {closest:.3f}x (minimum {minimum:g}x)")
-
-
-def stem_floor(p):
-    dpr = exact(need(p, "display.dpr_min"))
-    stems = need(p, "fonts.sans.stem", mapping)
-    minimum = exact(LIMITS["stem_px"])
-    smallest = math.inf
-    thin = []
-    for name, role in type_roles(p):
-        weight = need(role, "weight")
-        ratio = stems.get(weight)
-        if not positive(ratio):
-            raise UnknownInput(f"{name}: no valid stem metric for weight {weight}")
-        width = exact(role["size"]) * exact(ratio) * dpr
-        smallest = min(smallest, width)
-        if width < minimum:
-            thin.append(f"{name} at {role['size']} px, weight {weight}: {_exact_amount(width)} device px")
-    total = len(p["type_roles"])
-    detail = (f"{total - len(thin)} of {total} roles meet the minimum; "
-              f"smallest estimated stem at {_exact_amount(dpr)}x: {_exact_amount(smallest)} device px "
-              f"(minimum {_exact_amount(minimum)})")
-    return compare(not thin, detail + ("; below minimum: " + "; ".join(thin) if thin else ""))
-
-
-def spacing(p):
-    bounds = need(p, "spacing.inner_pad", interval) + need(p, "spacing.outer_gap", interval)
-    scale = need(p, "spacing.scale", mapping)
-    if not all(text(name) and positive(value) for name, value in scale.items()):
-        raise UnknownInput("spacing.scale needs nonempty token names and positive pixel values")
-    return bounds, scale.values()
-
-
-def grid_factors(p):
-    # A release display can have a derived DPR × zoom with more digits than a float.
-    def valid(values):
-        return (isinstance(values, list) and values
-                and all(positive(s) or isinstance(s, Fraction) and s > 0 for s in values))
-
-    return need(p, "display.scale_factors", valid)
-
-
-def whole_device_step(unit, scale):
-    return (exact(unit) * exact(scale)).denominator == 1
-
-
-def _exact_amount(value):
-    if isinstance(value, Fraction) and value.denominator != 1 and value <= sys.float_info.max:
-        decimal = float(value)
-        if exact(decimal) == value:
-            return str(decimal)
-    return str(value)
-
-
-def grid(p):
-    unit = need(p, "grid.unit")
-    step = exact(unit)
-    bounds, tokens = spacing(p)
-    factors = grid_factors(p)
-    off = [v for v in chain(bounds, tokens) if exact(v) % step]
-    fractional = [s for s in factors if not whole_device_step(step, s)]
-    total = len(bounds) + len(tokens)
-
-    def scales(values):
-        return "[" + ", ".join(map(_exact_amount, values)) + "]"
-
-    return compare(not off and not fractional, f"{total - len(off)} of {total} spacing bounds and tokens "
-                   f"on the {unit} px grid; off-grid: {off}. Whole device steps at "
-                   f"{len(factors) - len(fractional)} of {len(factors)} scales {scales(factors)}; "
-                   f"fractional at {scales(fractional)}")
-
-
-def spacing_scale(p):
-    bounds, tokens = spacing(p)
-    missing = [v for v in bounds if v not in tokens]
-    return compare(not missing, f"{len(bounds) - len(missing)} of {len(bounds)} padding and gap bounds "
-                   f"{bounds} px have a named token; missing: {missing}")
-
-
-def card_height(p):
-    unit = need(p, "grid.unit")
-    step = exact(unit)
-    aligned, details = True, []
-    for name, rows in need(p, "card.anatomy", mapping).items():
-        if not text(name) or not numbers(rows):
-            raise UnknownInput(f"{name}: invalid card name or row heights")
-        total, off = 0, []
-        for row in rows:
-            height = exact(row)
-            total += height
-            if height % step:
-                off.append(row)
-        if off:
-            aligned = False
-        details.append(f"{name}: {_exact_amount(total)} px, off-grid parts: {off}")
-    return compare(aligned, f"{unit} px grid; " + "; ".join(details))
-
-
-def proximity(p):
-    ratio = need(p, "spacing.outer_gap", interval)[0] / need(p, "spacing.inner_pad", interval)[1]
-    minimum = LIMITS["gap_ratio"]
-    return compare(ratio >= minimum, f"smallest outer gap / largest inner padding = {ratio:.3f}x (minimum {minimum:g}x). "
-                   "This compares extremes across the whole profile, which is stricter than the rule’s check of each group.")
-
-
-def targets(p):
-    values = settings(p, "targets", {"pointer_min", "touch_min"})
-    pointer, touch = need(values, "pointer_min"), need(values, "touch_min")
-    pointer_min, touch_min = LIMITS["pointer_px"], LIMITS["touch_px"]
-    return compare(pointer >= pointer_min and touch >= touch_min,
-                   f"configured minima: pointer {pointer} px vs {pointer_min:g}, touch {touch} px vs {touch_min:g}")
-
-
-EASINGS = ("ease", "ease-in", "ease-out", "ease-in-out", "linear", "step-start", "step-end")
-
-
-def _token_map(p, path, valid, expected):
-    tokens = lookup(p, path)
-    if not mapping(tokens):
-        raise UnknownInput(f"{path} needs a nonempty map of named tokens")
-    for name, value in tokens.items():
-        if not text(name):
-            raise UnknownInput(f"{path} needs nonblank token names")
-        if not valid(value):
-            raise UnknownInput(f"{path}.{name} must be {expected}")
-
-
-def shape_tokens(profile):
-    shape = settings(profile, "shape", {"radius", "stroke"})
-    _token_map(profile, "shape.radius", nonnegative, "a finite nonnegative number in CSS px")
-    _token_map(profile, "shape.stroke", positive, "a finite positive number in CSS px")
-    return shape
-
-
-def motion_tokens(profile):
-    motion = settings(profile, "motion", {"duration_ms", "easing"})
-    _token_map(profile, "motion.duration_ms", nonnegative, "a finite nonnegative number in ms")
-    _token_map(profile, "motion.easing", lambda value: value in EASINGS, "one of " + ", ".join(EASINGS))
-    return motion
-
-
-def shape_scale(p):
-    shape = shape_tokens(p)
-    return "PASS", (f"Configured CSS px: radius {shape['radius']}, stroke {shape['stroke']}. "
-                    "Check rendered corners and strokes separately.")
-
-
-def motion_scale(p):
-    motion = motion_tokens(p)
-    return "PASS", (f"Configured durations (ms) {motion['duration_ms']}, easing {motion['easing']}. "
-                    "Check playback and reduced motion separately.")
-
-
-SURFACE_LEVELS = ("canvas", "group", "card", "selected")
-CUE_LIMITS = {"ink": "text_ratio", "border": "ui_ratio", "focus": "ui_ratio"}
-
-
-def palette(p, theme):
-    path = f"color.{theme}"
-    colors = need(p, path, mapping)
-    for role in CUE_LIMITS:
-        need(p, f"{path}.{role}", colour)
-    surfaces = need(p, f"{path}.surfaces", mapping)
-    for name in SURFACE_LEVELS:
-        if name not in surfaces:
-            raise UnknownInput(f"missing {path}.surfaces.{name}")
-    for name, value in surfaces.items():
-        if not text(name) or not colour(value):
-            raise UnknownInput(f"invalid {path}.surfaces.{name}; expected a named #RRGGBB surface")
-    return colors
-
-
-def theme_parity(p):
-    dark, light = palette(p, "dark"), palette(p, "light")
-    roles = dark.keys() ^ light.keys()
-    levels = dark["surfaces"].keys() ^ light["surfaces"].keys()
-    return compare(not roles and not levels, "dark and light themes: "
-                   f"unmatched roles: {sorted(map(str, roles))}; unmatched surfaces: {sorted(levels)}")
-
-
-def theme_contrast(p):
-    weakest, failed = {}, []
-    total = 0
-    for theme in ("dark", "light"):
-        colors = palette(p, theme)
-        cues = {role: luminance(colors[role]) for role in CUE_LIMITS}
-        total += len(cues) * len(colors["surfaces"])
-        for name, surface in colors["surfaces"].items():
-            background = luminance(surface)
-            for role, cue in cues.items():
-                ratio = luminance_ratio(cue, background)
-                if role not in weakest or ratio < weakest[role][0]:
-                    weakest[role] = ratio, f"{theme}.{name}"
-                if ratio < LIMITS[CUE_LIMITS[role]]:
-                    failed.append(f"{role} on {theme}.{name} {ratio:.3f}:1")
-    detail = f"{total - len(failed)} of {total} configured cue/surface pairs meet their minima; weakest: " + "; ".join(
-        f"{role} on {where} {ratio:.3f}:1 (minimum {LIMITS[CUE_LIMITS[role]]:g}:1)"
-        for role, (ratio, where) in weakest.items())
-    return compare(not failed, detail + ("; below minimum: " + ", ".join(failed) if failed else ""))
-
-
-def figure_ground(p):
-    for theme in ("dark", "light"):
-        palette(p, theme)
-    return "REVIEW", ("In both rendered themes, check separation between canvas, group, card and selected card. "
-                      "Check that background detail does not mask foreground content.")
-
-
-Z_ORDER = ["grid", "groups", "guides", "edges", "nodes", "nodes_active", "decorations"]
-
-
-def z_order(p):
-    layers = need(p, "depth.z_order", lambda value: isinstance(value, list))
-    if len(layers) != len(Z_ORDER) or not all(name in layers for name in Z_ORDER):
-        raise UnknownInput("depth.z_order needs each layer exactly once: " + ", ".join(Z_ORDER))
-    detail = "configured back to front: " + " → ".join(layers)
-    if layers != Z_ORDER:
-        detail += "; expected " + " → ".join(Z_ORDER)
-    return compare(layers == Z_ORDER, detail)
-
-
-def shortcut_key(key):
-    return "".join(key.casefold().split())
-
-
-def shortcuts(p):
-    bindings = need(p, "shortcuts", mapping)
-    actions = defaultdict(list)
-    for action, key in bindings.items():
-        if not text(action) or not text(key):
-            raise UnknownInput("shortcuts needs nonempty action names and bindings")
-        actions[shortcut_key(key)].append(action)
-    duplicates = [f"{key}: {', '.join(names)}" for key, names in actions.items() if len(names) > 1]
-    if duplicates:
-        return "FAIL", "duplicate bindings ignoring case and spaces: " + "; ".join(duplicates)
-    detail = ", ".join(f"{action}: {key}" for action, key in bindings.items())
-    return "REVIEW", f"Check gestures and these shortcuts for conflicts with host conventions: {detail}"
-
-
-def minimap_threshold(p):
-    graph = settings(p, "graph", {"minimap_min_nodes"})
-    count = need(graph, "minimap_min_nodes", lambda n: type(n) is int and n > 0)
-    return "REVIEW", (f"Check when the minimap appears just below and at {count} nodes; "
-                      "exercise reset and fit selection. In editable layouts, also check snap guides.")
-
-
-def polarity(p):
-    palette(p, "light")
-    ink = palette(p, "dark")["ink"]
-    level = luminance(ink)
-    lo, hi = LIMITS["ink_min"], LIMITS["ink_max"]
-    return compare(lo <= level <= hi, f"dark-theme ink {ink}: relative luminance {level:.3f} (target {lo:g}–{hi:g})")
-
-
-def _zoom_scale(p):
-    slots = settings(p, "zoom", {"slots"})["slots"]
-    if not numbers(slots) or len(slots) < 2 or any(b <= a for a, b in pairwise(slots)):
-        raise UnknownInput("zoom.slots needs at least two strictly increasing, finite positive sizes in CSS px")
-    return slots
-
-
-def zoom_floors(profile):
-    """First canvas detail slot meeting each role's minimum, or None if unreachable."""
-    slots = _zoom_scale(profile)
-    floors = {}
-    for name, role in type_roles(profile):
-        index = bisect_left(slots, role["size"])
-        floors[name] = slots[index] if index < len(slots) else None
-    return floors
-
-
-def zoom_floor(p):
-    floors = zoom_floors(p)
-    reachable = sum(slot is not None for slot in floors.values())
-    detail = f"{reachable} of {len(floors)} roles reachable. Role minimum → first detail slot (CSS px): " + ", ".join(
-        f"{name} {p['type_roles'][name]['size']} → {slot if slot is not None else 'no slot'}"
-        for name, slot in floors.items())
-    if reachable != len(floors):
-        return "FAIL", f"{detail}. Extend zoom.slots beyond {p['zoom']['slots'][-1]} px to cover every role."
-    return "REVIEW", (f"{detail}. Check the rendered canvas: summary below each slot, detail at and above it, "
-                      "and access to detail by selection or zoom.")
-
-
-def zoom_slots(p):
-    slots = _zoom_scale(p)
-    steps = [b / a for a, b in pairwise(slots)]
-    lo, hi = min(steps), max(steps)
-    lower, upper = LIMITS["zoom_min"], LIMITS["zoom_max"]
-    hits = sum(lower <= step <= upper for step in steps)
-    return compare(lower <= lo and hi <= upper, f"zoom.slots {slots}: {hits} of {len(steps)} steps in range; "
-                   f"{lo:.3f}x to {hi:.3f}x (target {lower:g}–{upper:g})")
-
-
-def optical_centre(p):
-    offset = (need(p, "fonts.sans.cap_height") - need(p, "fonts.sans.ascent") + need(p, "fonts.sans.descent")) / 2
-    return "REVIEW", (f"Estimated cap centre relative to box centre: {offset:+.3f} em (positive above). "
-                      "Check the ink alignment of rendered labels and icons.")
-
-
-def mono_scale(p, *, shared_slots=()):
-    # Display the difference before rounding either height. Decimal keeps even
-    # small discrepancies visible instead of rounding the two sizes to a tie.
-    from decimal import Decimal
-
-    sans = Decimal(str(need(p, "fonts.sans.x_height")))
-    mono = Decimal(str(need(p, "fonts.mono.x_height")))
-    delta = mono - sans
-    if shared_slots:
-        differences = ", ".join(f"{slot} → {Decimal(str(slot)) * delta:+.6g}" for slot in shared_slots)
-        return "REVIEW", ("If inline identifiers share the surrounding role’s first detail slot, compare "
-                          f"modelled x-heights (slot → mono minus sans, CSS px): {differences}. "
-                          "Keep both runs on slots at or above the role minimum. Check actual fonts and ID recognition.")
-    return "REVIEW", (f"Unconstrained x-height match ≈ {sans / mono:.6g}× the sans size, not a size token. "
-                      f"At equal sizes, mono minus sans x-height ≈ {delta:+.6g} em. "
-                      "Respect stroke minima and keep canvas text on slots at or above the role minimum. "
-                      "Check the actual runs and record any difference in CSS px.")
-
-
-def frame_period(p):
-    hz = need(p, "display.refresh_hz")
-    return "REVIEW", ("For drag, pan and zoom, check frame time ≤ 1000 / refresh_hz ms before rounding "
-                      f"(≈ {1000 / hz:.1f} ms at {hz} Hz). Check input-to-display lag below {LIMITS['lag_ms']:g} ms.")
-
-
-PROFILE_CHECKS = {
-    "type-body-size": size_floor,
-    "type-caps-size": lambda p: size_floor(p, caps=True),
-    "type-role-count": role_count,
-    "type-scale-step": scale_step,
-    "type-stem-floor": stem_floor,
-    "space-grid": grid,
-    "space-scale": spacing_scale,
-    "space-card-height": card_height,
-    "space-proximity-ratio": proximity,
-    "shape-radius-stroke": shape_scale,
-    "state-target-size": targets,
-    "state-platform-conventions": shortcuts,
-    "state-reversible-canvas": minimap_threshold,
-    "depth-z-order": z_order,
-    "depth-figure-ground": figure_ground,
-    "color-contrast": theme_contrast,
-    "color-light-theme": theme_parity,
-    "color-polarity": polarity,
-    "type-zoom-slots": zoom_slots,
-    "type-zoom-floor": zoom_floor,
-    "type-optical-centre": optical_centre,
-    "type-mono-scale": mono_scale,
-    "time-direct-manipulation": frame_period,
-    "time-motion": motion_scale,
-}
-
-
-def check_profile(p, rules=None):
-    """One scoped result per adopted rule with profile parameters."""
-    out = []
-    for rid in PROFILE_CHECKS if rules is None else rules:
-        if rules is not None:
-            rule = rules[rid]
-            if not adopted(rule) or not rule.get("params"):
-                continue
-            missing = [path for path in rule["params"] if lookup(p, path) in (MISSING, None)]
-            if missing:
-                out.append(("UNKNOWN", rid, "missing or null: " + ", ".join(missing)))
-                continue
-            if rid not in PROFILE_CHECKS:
-                out.append(("UNKNOWN", rid, "no profile check for " + ", ".join(rule["params"])))
-                continue
-        try:
-            status, detail = PROFILE_CHECKS[rid](p)
-        except UnknownInput as exc:
-            status, detail = "UNKNOWN", str(exc)
-        if status == "PASS" and rules is not None and rule["check"] != "auto":
-            status, detail = "REVIEW", f"{detail}; {rule['check']} check still required"
-        out.append((status, rid, detail))
-    return out
 
 
 # ------------------------------------------------------------------- views
@@ -1929,7 +1410,7 @@ document.addEventListener('click', event => {
 
 
 def _directory_page(current, content, *, styles=("site.css", "directories.css"), page_title=None,
-                    extra_script="", include_demos=True, current_kind="page"):
+                    extra_script="", include_demos=True, current_kind="page", mono=False):
     links = []
     for label, href in (("Audit", "../audit.html"), ("Rules", "rules.html"), ("Cases", "cases.html")):
         active = f' aria-current="{current_kind}"' if label == current else ""
@@ -1946,7 +1427,7 @@ def _directory_page(current, content, *, styles=("site.css", "directories.css"),
 <title>{title} · DesignVerify</title>
 <link rel="icon" href="../icon.svg">
 {sheets}
-<script>
+<script{" data-mono" if mono else ""}>
 {(ROOT / "fonts" / "roboto.js").read_text(encoding="utf-8")}</script>
 </head>
 <body class="site">
@@ -2083,7 +1564,7 @@ _RULES_FILTER_SCRIPT = """
 </script>"""
 
 
-def _rules_directory(decisions, rules, entries, primaries, looks=(), *, retired_rules=(), automation=None):
+def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automation=None):
     """Lead from a symptom, or from the look a design claims, to each rule's first example."""
     from decisions import PRIORITIES
 
@@ -2105,7 +1586,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, retired_
 <ul class="site-rows" id="goal-{escape(goal["id"])}" tabindex="-1" aria-label="{symptom}">""")
             for rid in goal["rules"]:
                 rule = rules[rid]
-                auto = ",".join(_automated_by(rid, page_rules, look_rules, live_rules))
+                auto = ",".join(automated_by(rid, (page_rules, look_rules, live_rules)))
                 attrs = {
                     "id": rid,
                     "tier": rule.get("tier", ""),
@@ -2148,38 +1629,14 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, retired_
 </div>
 </section>"""
 
-    retired_html = ""
-    if retired_rules:
-        items = []
-        for rule in sorted(retired_rules, key=lambda r: r["id"]):
-            rid = rule["id"]
-            repl_links = []
-            for target in rule.get("replaced_by", ()):
-                label = rules[target]["title"] if target in rules else target
-                repl_links.append(f'<a href="#rule-{escape(target)}">{escape(label)}</a>')
-            repl = f'<p class="site-note"><strong>Replaced by:</strong> {", ".join(repl_links)}</p>' if repl_links else ""
-            items.append(f"""<li id="rule-{escape(rid)}" data-id="{escape(rid)}" tabindex="-1">
-<p><strong>{escape(rule["title"])}</strong> <span class="badge">Retired</span></p>
-<p class="site-note">{escape(rule["why"])}</p>
-{repl}
-</li>""")
-        retired_html = f"""
-<details class="retired" id="retired-rules">
-<summary>Retired rules ({len(retired_rules)})</summary>
-<ul class="site-rows">
-{chr(10).join(items)}
-</ul>
-</details>"""
-
     return _directory_page("Rules", f"""<header class="intro">
 <h1>What’s going wrong?</h1>
 <div><p class="site-lead">Pages can look good and still hide flaws. Open a symptom, select a rule and see the fault and the fix.</p>
-<div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; proof ceilings</a></div>{claims}
+<div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; ontology</a></div>{claims}
 <p class="site-note">{RULE_LABELS}</p></div>
 </header>
 {filter_bar}
 {chr(10).join(sections)}
-{retired_html}
 <footer><a href="../audit.html">Audit a design</a></footer>""", extra_script=_RULES_FILTER_SCRIPT)
 
 
@@ -2242,6 +1699,82 @@ _REF_BACK_AND_FILTER_SCRIPT = """
     if (kindSel) kindSel.addEventListener('change', apply);
     apply();
   }
+  const ontSvg = document.querySelector('.ont-svg[data-tbox-map]');
+  if (ontSvg) {
+    const nodes = [...ontSvg.querySelectorAll('[data-ont-node]')];
+    const edges = [...ontSvg.querySelectorAll('[data-rel]')];
+    const barText = document.getElementById('ont-bar-text');
+    const filterBtn = document.getElementById('ont-filter-btn');
+    const clearBtn = document.getElementById('ont-clear-btn');
+    const defaultMsg = barText ? barText.textContent : '';
+    let selected = null;
+    function selectNode(id) {
+      selected = (id && id !== selected) ? id : null;
+      if (!selected) {
+        ontSvg.classList.remove('has-selection');
+        for (const n of nodes) {
+          n.classList.remove('is-active');
+          n.setAttribute('aria-pressed', 'false');
+        }
+        for (const e of edges) e.classList.remove('is-active');
+        if (barText) barText.textContent = defaultMsg;
+        if (filterBtn) filterBtn.disabled = true;
+        if (clearBtn) clearBtn.disabled = true;
+        return;
+      }
+      const connected = new Set([selected]);
+      const outgoing = [];
+      const incoming = [];
+      for (const e of edges) {
+        const hit = e.dataset.src === selected || e.dataset.dst === selected;
+        e.classList.toggle('is-active', hit);
+        if (hit) {
+          connected.add(e.dataset.src);
+          connected.add(e.dataset.dst);
+          const rel = e.dataset.rel;
+          if (e.dataset.src === selected) outgoing.push(rel + ' → ' + e.dataset.dst);
+          else incoming.push(e.dataset.src + ' · ' + rel);
+        }
+      }
+      ontSvg.classList.add('has-selection');
+      for (const n of nodes) {
+        const cid = n.dataset.ontNode;
+        n.classList.toggle('is-active', connected.has(cid));
+        n.setAttribute('aria-pressed', cid === selected ? 'true' : 'false');
+      }
+      if (barText) {
+        const parts = [selected];
+        if (outgoing.length) parts.push('out: ' + outgoing.join(', '));
+        if (incoming.length) parts.push('in: ' + incoming.join(', '));
+        barText.textContent = parts.join(' — ');
+      }
+      if (filterBtn) filterBtn.disabled = false;
+      if (clearBtn) clearBtn.disabled = false;
+    }
+    for (const n of nodes) {
+      n.addEventListener('click', () => selectNode(n.dataset.ontNode));
+      n.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          selectNode(n.dataset.ontNode);
+        }
+      });
+    }
+    if (clearBtn) clearBtn.addEventListener('click', () => selectNode(null));
+    if (filterBtn && qInput) {
+      filterBtn.addEventListener('click', () => {
+        if (!selected) return;
+        qInput.value = selected;
+        if (kindSel) kindSel.value = '';
+        qInput.dispatchEvent(new Event('input'));
+        qInput.scrollIntoView({block: 'center'});
+        qInput.focus();
+      });
+    }
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && selected) selectNode(null);
+    });
+  }
 }
 </script>"""
 
@@ -2272,7 +1805,7 @@ def _references_page(checks, principles, evidence):
 </div>
 <footer><a href="examples.html">Back to examples</a></footer>"""
     return _directory_page("Rules", content, page_title="References", include_demos=False,
-                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location")
+                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
 
 
 def _lean_page(proof_lines, lean_markup, rules, primaries):
@@ -2325,14 +1858,13 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
 </section>
 <footer><a href="examples.html">Back to examples</a></footer>"""
     return _directory_page("Rules", content, page_title="Lean theorems", include_demos=False,
-                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location")
+                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
 
 
 def _constitution_stats(rules, by_rule, looks, evidence, checks):
     page_rules, look_rules, live_rules = _automation_sets()
     live = [rule for rule in rules.values() if adopted(rule)]
     proposed = [rule for rule in rules.values() if rule.get("status") == "proposed"]
-    retired_rules = [rule for rule in rules.values() if retired(rule)]
     page_auto = {rid for rid in page_rules if rid in by_rule}
     page_fail = page_auto & PAGECHECK_FAIL_RULES
     page_review = page_auto - PAGECHECK_FAIL_RULES
@@ -2349,6 +1881,9 @@ def _constitution_stats(rules, by_rule, looks, evidence, checks):
     by_ceiling = defaultdict(list)
     for r in live:
         by_ceiling[proof_ceiling(r)].append(r)
+    by_calculus = defaultdict(list)
+    for r in live:
+        by_calculus[verification_calculus(r)].append(r)
     by_tier = defaultdict(list)
     for r in live:
         by_tier[r.get("tier", "")].append(r)
@@ -2356,17 +1891,17 @@ def _constitution_stats(rules, by_rule, looks, evidence, checks):
     for r in live:
         by_axiom[r.get("axiom", "")].append(r)
     return {
-        "live": live, "proposed": proposed, "retired": retired_rules,
+        "live": live, "proposed": proposed,
         "evidence": evidence, "checks": checks, "looks": looks,
         "page_auto": page_auto, "page_fail": page_fail, "page_review": page_review,
         "look_auto": look_auto, "live_auto": live_auto, "combined_auto": combined_auto,
         "domain_models": domain_models, "generic_models": generic_models, "no_model": no_model,
         "universal": universal, "cited": cited, "house": house, "chosen": chosen,
-        "by_ceiling": by_ceiling, "by_tier": by_tier, "by_axiom": by_axiom,
+        "by_ceiling": by_ceiling, "by_calculus": by_calculus, "by_tier": by_tier, "by_axiom": by_axiom,
     }
 
 
-def _constitution_page(rules, by_rule, looks, evidence, checks, primaries):
+def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_data=None):
     s = _constitution_stats(rules, by_rule, looks, evidence, checks)
 
     def count_rows(pairs):
@@ -2385,45 +1920,38 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries):
             )
         return "\n".join(rows)
 
-    retired_rows = []
-    for r in s["retired"]:
-        rid = r["id"]
-        repl = ", ".join(
-            f'<a href="rules.html#rule-{escape(t)}">{escape(rules[t]["title"])}</a>' if t in rules else escape(t)
-            for t in r.get("replaced_by", ())
-        ) or "—"
-        retired_rows.append(
-            f'<tr><td><a href="rules.html#rule-{escape(rid)}">{escape(r["title"])}</a></td>'
-            f'<td>{escape(r["why"])}</td><td>{repl}</td></tr>'
-        )
-    retired_body = "\n".join(retired_rows) or '<tr><td colspan="3">None</td></tr>'
+    stat_cards = [
+        ("Adopted rules", str(len(s["live"])), f'{s["universal"]} universal · {len(s["looks"])} looks'),
+        ("Evidence sources", str(len(s["evidence"])), f'{s["cited"]} cited rules · {len(s["checks"])} check methods'),
+        ("Automated rules", str(len(s["combined_auto"])),
+         f'{len(s["page_auto"])} static · {len(s["live_auto"])} live · {len(s["look_auto"])} look'),
+    ]
+    if s["proposed"]:
+        stat_cards.append(("Proposed rules", str(len(s["proposed"])), "Awaiting adoption"))
+    if ont_data is not None:
+        os_stats = ont_data["stats"]
+        stat_cards.append(("Ontology TBox", f'{os_stats["classes"]} / {os_stats["relations"]}',
+                           f'classes / relations · {os_stats["triples"]} triples'))
+        stat_cards.append(("Failure mechanisms", str(os_stats["mechanisms"]),
+                           f'{os_stats["mechanism_covered_rules"]}/{os_stats["rules"]} rules covered'))
+    stats_html = "\n".join(
+        f'<div class="const-stat"><span class="const-stat-lbl">{escape(lbl)}</span>'
+        f'<span class="const-stat-val">{escape(val)}</span>'
+        f'<span class="const-stat-sub">{escape(sub)}</span></div>'
+        for lbl, val, sub in stat_cards
+    )
 
     content = f"""<header class="intro">
 <div><a class="ref-back" href="rules.html">← Back to rules</a><h1>Constitution</h1></div>
-<div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage and retired rules generated from the rule graph.</p>
-<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a></div></div>
+<div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage, formal ontology and reasoning calculi.</p>
+<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a><a href="ontology.json">ontology.json</a></div></div>
 </header>
 
 <section class="const-section" aria-labelledby="c-snap">
 <h2 id="c-snap">Snapshot</h2>
-<div class="const-scroll"><table class="const-table">
-<thead><tr><th>Metric</th><th class="num">Count</th></tr></thead>
-<tbody>
-{count_rows([
-    ("Adopted rules", len(s["live"])),
-    ("Proposed rules", len(s["proposed"])),
-    ("Retired rules", len(s["retired"])),
-    ("Evidence nodes", len(s["evidence"])),
-    ("Check methods", len(s["checks"])),
-    ("Claimed looks", len(s["looks"])),
-    ("Automated by pagecheck (FAIL-capable)", len(s["page_fail"])),
-    ("Automated by pagecheck (REVIEW-only)", len(s["page_review"])),
-    ("Automated by pagecheck (total)", len(s["page_auto"])),
-    ("Automated by lookcheck", len(s["look_auto"])),
-    ("Automated by livecheck", len(s["live_auto"])),
-    ("Automated combined (unique)", len(s["combined_auto"])),
-])}
-</tbody></table></div>
+<div class="const-stats">
+{stats_html}
+</div>
 </section>
 
 <section class="const-section" aria-labelledby="c-tiers">
@@ -2447,6 +1975,13 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries):
 <tbody>{group_table(PROOF_CEILINGS, s["by_ceiling"])}</tbody></table></div>
 </section>
 
+<section class="const-section" aria-labelledby="c-calculus">
+<h2 id="c-calculus">Verification calculi</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Calculus</th><th>Popperian verdict structure</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody>{group_table(VERIFICATION_CALCULI, s["by_calculus"])}</tbody></table></div>
+</section>
+
 <section class="const-section" aria-labelledby="c-depth">
 <h2 id="c-depth">Proof depth, scope and citations</h2>
 <div class="const-scroll"><table class="const-table">
@@ -2461,16 +1996,400 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries):
 <tr><td>Carry <code>chosen: true</code></td><td class="num">{s["chosen"]}</td><td>Local numbers or extensions beyond cited sources</td></tr>
 </tbody></table></div>
 </section>
-
-<section class="const-section" aria-labelledby="c-retired">
-<h2 id="c-retired">Retired rules</h2>
-<div class="const-scroll"><table class="const-table">
-<thead><tr><th>Rule</th><th>Reason retired</th><th>Replaced by</th></tr></thead>
-<tbody>{retired_body}</tbody></table></div>
-</section>
+{_ontology_sections(ont_data) if ont_data is not None else ""}
 <footer><a href="../audit.html">Audit a design</a></footer>"""
     return _directory_page("Rules", content, page_title="Constitution", include_demos=False,
-                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location")
+                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location", mono=True)
+
+
+def _tbox_svg(ont_data):
+    """Build-time deterministic layered SVG of the TBox classes, relations, subClassOf and disjointWith."""
+    tbox = ont_data["tbox"]
+    classes = tbox["classes"]
+    class_map = {c["id"]: c for c in classes}
+    ent = ont_data["entities"]
+    counts = {
+        "Element": len(ent["elements"]),
+        "Principle": len(ent["principles"]),
+        "Scope": len({d.get("when") or "universal" for d in ent["decisions"].values()}),
+        "Decision": len(ent["decisions"]),
+        "Rule": len(ent["rules"]),
+        "Look": len(ent["looks"]),
+        "AxiomFamily": len(ent["axioms"]),
+        "EpistemicTier": len(ent["tiers"]),
+        "ProofCeiling": len(ent["proof_ceilings"]),
+        "VerificationCalculus": len(ent["verification_calculi"]),
+        "Caveat": len(ont_data["caveats"]),
+        "CheckMethod": len(ent["checks"]),
+        "EvidenceKind": len(ent["evidence_kinds"]),
+        "EvidenceSource": len(ent["evidence_sources"]),
+        "LeanTheorem": len(ent["lean_theorems"]),
+        "FailureMechanism": len(ont_data["mechanisms"]),
+    }
+
+    lanes = [
+        ("Domain & causal", 16, ["Element", "Principle", "Scope", "FailureMechanism"]),
+        ("Normative core", 302, ["Decision", "Rule", "Look"]),
+        ("Epistemic", 588, ["AxiomFamily", "EpistemicTier", "ProofCeiling", "VerificationCalculus", "Caveat"]),
+        ("Verification", 874, ["CheckMethod", "EvidenceKind", "EvidenceSource", "LeanTheorem"]),
+    ]
+    placed = {cid for _, _, ids in lanes for cid in ids}
+    role_to_lane = {"domain": 0, "causal": 0, "normative": 1, "epistemic": 2, "verification": 3}
+    for c in classes:
+        if c["id"] not in placed:
+            lanes[role_to_lane.get(c.get("role"), 0)][2].append(c["id"])
+
+    w, h = 228, 50
+    max_rows = max(len(ids) for _, _, ids in lanes)
+    top_y, row_step = 58, 86
+    vb_h = top_y + max_rows * row_step + 16
+    pos = {}
+    lane_heads = []
+    for label, x, ids in lanes:
+        present = [cid for cid in ids if cid in class_map]
+        y_offset = (max_rows - len(present)) * row_step / 2
+        lane_heads.append(
+            f'<text class="ont-lane-label" x="{x}" y="28">{escape(label)}</text>'
+            f'<line class="ont-lane-rule" x1="{x}" y1="36" x2="{x + w}" y2="36"/>'
+        )
+        for idx, cid in enumerate(present):
+            pos[cid] = (x, int(round(top_y + y_offset + idx * row_step)))
+
+    edges_svg = []
+    for idx, rel in enumerate(tbox["relations"]):
+        src, dst, rid = rel["domain"], rel["range"], rel["id"]
+        if src not in pos or dst not in pos:
+            continue
+        sx, sy = pos[src]
+        dx, dy = pos[dst]
+        props = rel.get("properties") or ()
+        is_func = "functional" in props
+        cls = "ont-edge ont-edge--func" if is_func else "ont-edge"
+        prop_txt = f" [{', '.join(props)}]" if props else ""
+        tip = f"{rid}: {src} → {dst}{prop_txt}"
+        if src == dst:
+            x0, y0 = sx + w, sy + 12
+            y1 = sy + h - 10
+            d = f"M {x0} {y0} C {x0 + 34} {y0 - 6}, {x0 + 34} {y1 + 6}, {x0} {y1}"
+        elif sx == dx:
+            side = -1 if src == "Decision" else 1
+            x0 = sx if side < 0 else sx + w
+            curve = side * (26 + (idx % 3) * 8)
+            d = f"M {x0} {sy + h / 2:.1f} C {x0 + curve} {sy + h / 2:.1f}, {x0 + curve} {dy + h / 2:.1f}, {x0} {dy + h / 2:.1f}"
+        elif sx < dx:
+            x0, y0 = sx + w, sy + h / 2
+            x1, y1 = dx, dy + h / 2
+            span = max(36, (x1 - x0) * 0.45)
+            d = f"M {x0:.1f} {y0:.1f} C {x0 + span:.1f} {y0:.1f}, {x1 - span:.1f} {y1:.1f}, {x1:.1f} {y1:.1f}"
+        else:
+            x0, y0 = sx, sy + h / 2
+            x1, y1 = dx + w, dy + h / 2
+            span = max(36, (x0 - x1) * 0.45)
+            d = f"M {x0:.1f} {y0:.1f} C {x0 - span:.1f} {y0:.1f}, {x1 + span:.1f} {y1:.1f}, {x1:.1f} {y1:.1f}"
+        edges_svg.append(
+            f'<path class="{cls}" data-src="{escape(src)}" data-dst="{escape(dst)}" data-rel="{escape(rid)}" '
+            f'marker-end="url(#ont-arrow)" d="{d}"><title>{escape(tip)}</title></path>'
+        )
+
+    for c in classes:
+        cid, parent = c["id"], c.get("subClassOf")
+        if parent and cid in pos and parent in pos:
+            sx, sy = pos[cid]
+            dx, dy = pos[parent]
+            x0 = sx + w / 2
+            edges_svg.append(
+                f'<path class="ont-edge ont-edge--sub" data-src="{escape(cid)}" data-dst="{escape(parent)}" '
+                f'data-rel="subClassOf" marker-end="url(#ont-sub)" '
+                f'd="M {x0:.1f} {sy:.1f} L {dx + w / 2:.1f} {dy + h:.1f}">'
+                f'<title>{escape(cid)} subClassOf {escape(parent)}</title></path>'
+            )
+
+    seen_disj = set()
+    for c in classes:
+        cid = c["id"]
+        for other in c.get("disjointWith") or ():
+            pair = (cid, other) if cid <= other else (other, cid)
+            if pair in seen_disj or cid not in pos or other not in pos:
+                continue
+            seen_disj.add(pair)
+            sx, sy = pos[cid]
+            dx, dy = pos[other]
+            edges_svg.append(
+                f'<path class="ont-edge ont-edge--disj" data-src="{escape(cid)}" data-dst="{escape(other)}" '
+                f'data-rel="disjointWith" d="M {sx + 20:.1f} {sy + h:.1f} L {dx + 20:.1f} {dy:.1f}">'
+                f'<title>{escape(cid)} disjointWith {escape(other)}</title></path>'
+            )
+
+    nodes_svg = []
+    for cid, (x, y) in pos.items():
+        c = class_map[cid]
+        role = c.get("role", "")
+        core_cls = " ont-node--core" if role == "normative" else ""
+        cnt = counts.get(cid)
+        sub = f"{c['name']} ({cnt})" if cnt is not None else c["name"]
+        if len(sub) > 28:
+            sub = sub[:27].rstrip() + "…"
+        label = f"{cid} {sub} — {role}: {c['definition']}"
+        nodes_svg.append(
+            f'<g class="ont-node{core_cls}" role="button" tabindex="0" aria-pressed="false" '
+            f'data-ont-node="{escape(cid)}" data-ont-role="{escape(role)}" aria-label="{escape(label)}" '
+            f'transform="translate({x},{y})">'
+            f'<title>{escape(label)}</title>'
+            f'<rect width="{w}" height="{h}" rx="2"/>'
+            f'<text class="ont-node-title" x="12" y="21">{escape(cid)}</text>'
+            f'<text class="ont-node-sub" x="12" y="40">{escape(sub)}</text>'
+            f'</g>'
+        )
+
+    has_sub = any(c.get("subClassOf") and c["id"] in pos and c["subClassOf"] in pos for c in classes)
+    has_disj = bool(seen_disj)
+    legend_items = [
+        '<span class="ont-legend-item"><svg class="ont-legend-line" viewBox="0 0 24 12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" stroke="currentColor" stroke-width="1.2" opacity=".6"/><path d="M18,3 L23,6 L18,9 Z" fill="currentColor" opacity=".6"/></svg>Typed relation</span>',
+        '<span class="ont-legend-item"><svg class="ont-legend-line" viewBox="0 0 24 12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" stroke="currentColor" stroke-width="1.6"/><path d="M18,3 L23,6 L18,9 Z" fill="currentColor"/></svg>Functional relation</span>',
+    ]
+    if has_sub:
+        legend_items.append('<span class="ont-legend-item"><svg class="ont-legend-line" viewBox="0 0 24 12" aria-hidden="true"><line x1="0" y1="6" x2="20" y2="6" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 3"/><path d="M16,3 L22,6 L16,9 Z" fill="var(--site-paper)" stroke="currentColor" stroke-width="1.1"/></svg>subClassOf</span>')
+    if has_disj:
+        legend_items.append('<span class="ont-legend-item"><svg class="ont-legend-line" viewBox="0 0 24 12" aria-hidden="true"><line x1="0" y1="6" x2="22" y2="6" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 3"/></svg>disjointWith</span>')
+    s = ont_data["stats"]
+    return f"""<div class="ont-legend" aria-label="Diagram key">
+{chr(10).join(legend_items)}
+</div>
+<div class="const-scroll ont-diagram-wrap" tabindex="0" aria-label="Scrollable TBox ontology diagram">
+<svg class="ont-svg" data-tbox-map viewBox="0 0 1120 {vb_h}" role="img" aria-label="Layered map of {s['classes']} ontology classes and {s['relations']} typed relations">
+<defs>
+<marker id="ont-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L7,4 L0,7 Z" fill="currentColor"/></marker>
+<marker id="ont-sub" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 Z" fill="var(--site-paper)" stroke="currentColor" stroke-width="1.2"/></marker>
+</defs>
+{"".join(lane_heads)}
+{"".join(edges_svg)}
+{"".join(nodes_svg)}
+</svg>
+</div>
+<div class="ont-bar interactive">
+<span id="ont-bar-text" class="ont-bar-text" role="status" aria-live="polite">Select any class box to highlight its relations and filter the tables below. Press Escape to clear.</span>
+<div class="ont-bar-actions">
+<button type="button" id="ont-filter-btn" class="site-action" disabled>Filter tables</button>
+<button type="button" id="ont-clear-btn" class="site-action" disabled>Clear</button>
+</div>
+</div>"""
+
+
+def _prereq_cascade_svg(ont_data):
+    """Collapsible build-time SVG of multi-hop prerequisite chains and derived transitive shortcuts."""
+    fwd = ont_data["prerequisites"]["forward"]
+    derived = [
+        d for d in (ont_data.get("closure") or {}).get("derived", ())
+        if d["rule"] == "transitive-prerequisite-compromise" and d["fact"][0] == "entails_prerequisite"
+    ]
+    # Keep roots and bridges participating in depth >= 2 paths plus their immediate leaves.
+    multi_roots = []
+    bridges = []
+    leaves = []
+    for src in sorted(fwd):
+        for mid in fwd[src]:
+            if mid in fwd and fwd[mid]:
+                if src not in multi_roots:
+                    multi_roots.append(src)
+                if mid not in bridges:
+                    bridges.append(mid)
+                for leaf in fwd[mid]:
+                    if leaf not in leaves and leaf not in bridges and leaf not in multi_roots:
+                        leaves.append(leaf)
+    if not multi_roots:
+        return ""
+
+    w, h = 292, 42
+    cols = [("Root rule", 16, multi_roots), ("Bridge rule", 414, bridges), ("Downstream leaf", 812, leaves)]
+    max_rows = max(len(ids) for _, _, ids in cols)
+    top_y, row_step = 54, 58
+    vb_h = top_y + max_rows * row_step + 24
+    pos = {}
+    heads = []
+    for label, x, ids in cols:
+        y_offset = (max_rows - len(ids)) * row_step / 2
+        heads.append(
+            f'<text class="ont-lane-label" x="{x}" y="24">{escape(label)}</text>'
+            f'<line class="ont-lane-rule" x1="{x}" y1="32" x2="{x + w}" y2="32"/>'
+        )
+        for idx, rid in enumerate(ids):
+            pos[rid] = (x, int(round(top_y + y_offset + idx * row_step)))
+
+    edge_svg = []
+    for src in sorted(pos):
+        for tgt in fwd.get(src, ()):
+            if tgt not in pos:
+                continue
+            sx, sy = pos[src]
+            dx, dy = pos[tgt]
+            x0, y0 = sx + w, sy + h / 2
+            x1, y1 = dx, dy + h / 2
+            span = max(30, (x1 - x0) * 0.45)
+            edge_svg.append(
+                f'<path class="ont-edge ont-edge--func" marker-end="url(#pc-arrow)" '
+                f'd="M {x0:.1f} {y0:.1f} C {x0 + span:.1f} {y0:.1f}, {x1 - span:.1f} {y1:.1f}, {x1:.1f} {y1:.1f}">'
+                f'<title>{escape(src)} entails_prerequisite {escape(tgt)}</title></path>'
+            )
+    for item in derived:
+        _, src, tgt = item["fact"]
+        if src not in pos or tgt not in pos:
+            continue
+        sx, sy = pos[src]
+        dx, dy = pos[tgt]
+        y_arc = min(sy, dy) - 18
+        edge_svg.append(
+            f'<path class="ont-edge ont-edge--derived" marker-end="url(#pc-arrow)" '
+            f'd="M {sx + w / 2:.1f} {sy:.1f} Q {(sx + dx + w) / 2:.1f} {y_arc:.1f}, {dx + w / 2:.1f} {dy:.1f}">'
+            f'<title>Derived [s{item["stratum"]}]: {escape(src)} → {escape(tgt)}</title></path>'
+        )
+
+    node_svg = []
+    for rid, (x, y) in pos.items():
+        node_svg.append(
+            f'<a class="ont-node" href="rules.html#rule-{escape(rid)}" aria-label="{escape(rid)}">'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2"/>'
+            f'<text class="ont-node-title" x="{x + 12}" y="{y + 26}">{escape(rid)}</text>'
+            f'</a>'
+        )
+
+    n_nodes = len(pos)
+    n_derived = len(derived)
+    return f"""<details class="disclosure ont-details">
+<summary>Prerequisite cascade map ({n_nodes} multi-hop rules, {n_derived} derived transitive links)</summary>
+<div class="const-scroll ont-diagram-wrap" tabindex="0" aria-label="Scrollable prerequisite cascade diagram">
+<svg class="ont-svg" viewBox="0 0 1120 {vb_h}" role="img" aria-label="Multi-hop prerequisite compromise chains">
+<defs>
+<marker id="pc-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L7,4 L0,7 Z" fill="currentColor"/></marker>
+</defs>
+{"".join(heads)}
+{"".join(edge_svg)}
+{"".join(node_svg)}
+</svg>
+</div>
+</details>"""
+
+
+def _ontology_sections(ont_data):
+    s = ont_data["stats"]
+    calc_rows = "\n".join(
+        f'<tr><td><code>{escape(cid)}</code></td><td>{escape(label.split(" · ", 1)[-1])}</td></tr>'
+        for cid, label in INFERENCE_CALCULI.items()
+    )
+    chains = ont_data["tbox"].get("property_chains") or []
+    closure_derived = (ont_data.get("closure") or {}).get("derived") or []
+    chain_rows = "\n".join(
+        f'<tr data-filter-item data-kind="chain"><td><code>{escape(ch["id"])}</code></td>'
+        f'<td><code>{escape(ch["first"])}</code> ∘ <code>{escape(ch["second"])}</code> ⊑ <code>{escape(ch["implies"])}</code></td>'
+        f'<td>{escape(ch["reason"])}</td></tr>'
+        for ch in chains
+    )
+    derived_rows = "\n".join(
+        f'<tr data-filter-item data-kind="chain"><td><code>s{int(d["stratum"])}</code></td>'
+        f'<td><code>({escape(d["fact"][1])}, {escape(d["fact"][0])}, {escape(d["fact"][2])})</code></td>'
+        f'<td><code>{escape(d["rule"])}</code></td>'
+        f'<td>{escape("; ".join(f"({p[1]}, {p[0]}, {p[2]})" for p in d["premises"]))}</td></tr>'
+        for d in closure_derived
+    )
+    class_row_parts = []
+    for c in ont_data["tbox"]["classes"]:
+        tags = []
+        if c.get("subClassOf"):
+            tags.append(f'<span class="badge">subClassOf {escape(c["subClassOf"])}</span>')
+        for disj in c.get("disjointWith") or ():
+            tags.append(f'<span class="badge">disjointWith {escape(disj)}</span>')
+        tag_html = f'<div class="ont-tags">{"".join(tags)}</div>' if tags else ""
+        class_row_parts.append(
+            f'<tr data-filter-item data-kind="class"><td><code>{escape(c["id"])}</code>{tag_html}</td>'
+            f'<td>{escape(c.get("role", "").capitalize())}</td>'
+            f'<td>{escape(c["definition"])}</td></tr>'
+        )
+    class_rows = "\n".join(class_row_parts)
+    rel_row_parts = []
+    for r in ont_data["tbox"]["relations"]:
+        props = r.get("properties") or ()
+        tag_html = (
+            '<div class="ont-tags">' + "".join(f'<span class="badge">{escape(p)}</span>' for p in props) + '</div>'
+            if props else ""
+        )
+        rel_row_parts.append(
+            f'<tr data-filter-item data-kind="relation"><td><code>{escape(r["id"])}</code>{tag_html}</td>'
+            f'<td><code>{escape(r["domain"])}</code> → <code>{escape(r["range"])}</code></td>'
+            f'<td>{escape(r["definition"])}</td></tr>'
+        )
+    rel_rows = "\n".join(rel_row_parts)
+    mech_rows = "\n".join(
+        f'<tr data-filter-item data-kind="mechanism"><td><code>{escape(m["id"])}</code></td>'
+        f'<td>{escape(m["name"])}</td>'
+        f'<td>{escape(", ".join(m["primary"]))}</td>'
+        f'<td>{escape(m["discriminating_test"])}</td></tr>'
+        for m in ont_data["mechanisms"].values()
+    )
+    caveat_rows = "\n".join(
+        f'<tr data-filter-item data-kind="caveat"><td><code>{escape(cav)}</code></td>'
+        f'<td>{escape(", ".join(spec.get("masks") or ()))}</td>'
+        f'<td>{escape(spec["unmask_action"])}</td></tr>'
+        for cav, spec in sorted(ont_data["caveats"].items())
+    )
+    total_entries = s["classes"] + s["relations"] + len(chains) + len(closure_derived) + s["mechanisms"] + s["caveats"]
+    return f"""<section class="const-section" aria-labelledby="o-calc">
+<h2 id="o-calc">Four inference calculi</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Calculus</th><th>Role in DesignVerify</th></tr></thead>
+<tbody>{calc_rows}</tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-map">
+<h2 id="o-map">Formal ontology map</h2>
+<p>Deterministic build-time view of all {s["classes"]} classes and {s["relations"]} typed relations generated from <code>graph/ontology.yaml</code>. No external libraries or layout jitter; full text tables follow below.</p>
+{_tbox_svg(ont_data)}
+{_prereq_cascade_svg(ont_data)}
+</section>
+<section class="ref-filter interactive" aria-label="Filter ontology">
+<div class="ref-filter-row">
+<label>Search classes, relations, chains, mechanisms or caveats<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, Caveat, focus"></label>
+<label>Kind<select id="ref-kind" autocomplete="off">
+<option value="">All entries</option>
+<option value="class">Classes</option>
+<option value="relation">Relations</option>
+<option value="chain">Property chains &amp; closure</option>
+<option value="mechanism">Failure mechanisms</option>
+<option value="caveat">Caveats</option>
+</select></label>
+</div>
+<p class="rule-filter-status" id="ref-status" role="status">{total_entries} entries</p>
+</section>
+<section class="const-section" aria-labelledby="o-classes">
+<h2 id="o-classes">Ontology classes ({s["classes"]})</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Class</th><th>Role</th><th>Definition</th></tr></thead>
+<tbody>{class_rows}</tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-rels">
+<h2 id="o-rels">Typed relations ({s["relations"]})</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Relation</th><th>Signature</th><th>Definition</th></tr></thead>
+<tbody>{rel_rows}</tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-chains">
+<h2 id="o-chains">Property chains &amp; derived closure ({len(chains)} rules, {len(closure_derived)} derived triples)</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Chain</th><th>Composition law</th><th>Reason</th></tr></thead>
+<tbody>{chain_rows}</tbody></table></div>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Stratum</th><th>Derived triple</th><th>Rule</th><th>Premises</th></tr></thead>
+<tbody>{derived_rows}</tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-mechs">
+<h2 id="o-mechs">Failure mechanisms ({s["mechanisms"]}, covering {s["mechanism_covered_rules"]}/{s["rules"]} rules)</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Mechanism</th><th>Name</th><th>Primary rules</th><th>Discriminating test</th></tr></thead>
+<tbody>{mech_rows}</tbody></table></div>
+</section>
+<section class="const-section" aria-labelledby="o-caveats">
+<h2 id="o-caveats">Observation caveats ({s["caveats"]})</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Caveat</th><th>Masked rules</th><th>Unmask action</th></tr></thead>
+<tbody>{caveat_rows}</tbody></table></div>
+</section>"""
 
 
 def _rules_index_json(rules, by_rule, primaries, automation):
@@ -2478,24 +2397,7 @@ def _rules_index_json(rules, by_rule, primaries, automation):
     items = []
     for rid in sorted(rules):
         rule = rules[rid]
-        if retired(rule):
-            items.append({
-                "id": rid,
-                "status": "retired",
-                "title": rule["title"],
-                "level": None,
-                "tier": None,
-                "axiom": None,
-                "proof_ceiling": None,
-                "scope": None,
-                "check": None,
-                "automated_by": [],
-                "requirement": rule["rule"],
-                "remedy": None,
-                "anchor": f"rules.html#rule-{rid}",
-                "replaced_by": list(rule.get("replaced_by", ())),
-            })
-        elif adopted(rule) and rid in by_rule:
+        if adopted(rule) and rid in by_rule:
             items.append({
                 "id": rid,
                 "status": "adopted",
@@ -2504,13 +2406,13 @@ def _rules_index_json(rules, by_rule, primaries, automation):
                 "tier": rule.get("tier", ""),
                 "axiom": rule.get("axiom", ""),
                 "proof_ceiling": proof_ceiling(rule),
+                "verification_calculus": verification_calculus(rule),
                 "scope": scope_label(by_rule[rid].get("when")),
                 "check": rule["check"],
-                "automated_by": _automated_by(rid, page_rules, look_rules, live_rules),
+                "automated_by": automated_by(rid, automation),
                 "requirement": render(rule["rule"]),
                 "remedy": by_rule[rid]["remedy"],
                 "anchor": f"examples.html#{primaries[rid]}",
-                "replaced_by": [],
             })
     return json.dumps(items, ensure_ascii=False, separators=(",", ":")) + "\n"
 
@@ -2646,7 +2548,7 @@ def view_examples(template, motion_css, first_screen, domains, goals, rows, scre
 
 def view_directories(rules, elements, principles, decisions, evidence, checks, *,
                      reference_profile, looks=(), proof_lines=None, dependencies=None,
-                     directory=Path(__file__).with_name("illustrations"), strict_universal=False):
+                     directory=Path(__file__).with_name("illustrations"), strict_universal=False, ont_data=None):
     """Read the illustrations once. Each directory links to the reader's actual cases and anchors."""
     from decisions import PRIORITIES, owners
 
@@ -2669,7 +2571,6 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
     ownership = owners(decisions)
     automation = _automation_sets()
     page_rules, look_rules, live_rules = automation
-    retired_rules = [rule for rule in rules.values() if retired(rule)]
     errors = []
     for rid, rule in live.items():
         chapters[rule["elements"][0]].append(rid)
@@ -2719,7 +2620,7 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         scope = escape(entry["applicability"])
         tier_val = escape(rule.get("tier", ""))
         axiom_val = escape(rule.get("axiom", ""))
-        auto_val = escape(" ".join(_automated_by(key, page_rules, look_rules, live_rules)))
+        auto_val = escape(" ".join(automated_by(key, automation)))
         rows.append(f'<li data-element="{group}" data-goal="{escape(ownership[key]["id"])}"'
                     f' data-tier="{tier_val}" data-axiom="{axiom_val}" data-auto="{auto_val}">'
                     f'<p>{escape(rule["title"])}</p><code>{escape(key)}</code>'
@@ -2779,13 +2680,13 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         _filled("\n".join(parts), f"examples.html {where}")
     return {
         "rules.html": _rules_directory(decisions, live, descriptions, primaries, looks,
-                                       retired_rules=retired_rules, automation=automation),
+                                       automation=automation),
         "examples.html": view_examples(template, motion_css, first_screen, domains, goals, rows,
                                        screens, journeys, lessons),
         "cases.html": _cases_directory(screens_by, journeys_by, template),
         "references.html": _references_page(checks, principles, evidence),
         "lean.html": _lean_page(proof_lines, lean, rules, primaries),
-        "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries),
+        "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries, ont_data=ont_data),
         "rules-index.json": _rules_index_json(rules, ownership, primaries, automation),
     }
 
@@ -2853,18 +2754,13 @@ def view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lin
     from decisions import PRIORITIES
 
     grouped = defaultdict(list)
-    retired_rules = []
     for rule in rules.values():
-        if retired(rule):
-            retired_rules.append(rule)
-        else:
-            grouped[rule["elements"][0]].append(rule)
+        grouped[rule["elements"][0]].append(rule)
     proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
     priority = " → ".join(f"{label} (`{key}`)" for key, label in PRIORITIES.items())
-    retired_note = f", {len(retired_rules)} retired" if retired_rules else ""
     lines = [
         HEADER + "# Rules\n",
-        f"{len(by_rule)} adopted, {proposed} proposed{retired_note}. [Browse by goal](rules.html) "
+        f"{len(by_rule)} adopted, {proposed} proposed. [Browse by goal](rules.html) "
         "or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.\n",
         "**Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. "
         "Universal means across platforms and styles. Active means consider the rule’s own conditions. "
@@ -2887,18 +2783,6 @@ def view_rules(rules, elements, principles, by_rule, evidence, checks, proof_lin
         for rule in grouped[element["id"]]:
             decision = by_rule[rule["id"]] if adopted(rule) else None
             lines.extend(_rule_entry(rule, decision, principles, evidence, checks, proof_lines, dependencies))
-
-    if retired_rules:
-        lines.append("\n## Retired rules\n\nRetired rules are no longer adopted or enforced. "
-                     "They remain listed here so older audits and links explain what replaced them.")
-        for rule in retired_rules:
-            rid = rule["id"]
-            lines.append(f"\n### {_anchor('rule', rid)}`{escape(rid)}` · {escape(rule['title'], quote=False)} · Retired\n")
-            lines.append(f"**Former requirement:** {escape(rule['rule'], quote=False)}\n")
-            lines.append(f"- **Reason retired:** {escape(rule['why'], quote=False)}")
-            if rule.get("replaced_by"):
-                refs_md = ", ".join(_link("rules", "rule", target, f"`{target}`") for target in rule["replaced_by"])
-                lines.append(f"- **Replaced by:** {refs_md}")
 
     lines.append("\n## Check methods\n\nCheck sources inform the method, not the rule’s basis.")
     for check in checks.values():
@@ -3031,7 +2915,6 @@ def view_constitution(rules, by_rule, looks, evidence, checks):
         "| --- | ---: |",
         f"| Adopted rules | {len(s['live'])} |",
         f"| Proposed rules | {len(s['proposed'])} |",
-        f"| Retired rules | {len(s['retired'])} |",
         f"| Evidence nodes | {len(s['evidence'])} |",
         f"| Check methods | {len(s['checks'])} |",
         f"| Claimed looks | {len(s['looks'])} |",
@@ -3087,6 +2970,18 @@ def view_constitution(rules, by_rule, looks, evidence, checks):
         lines.append(f"| `{key}` | {short_label} | {must} | {should} | {len(group)} |")
 
     lines.extend([
+        "\n## Verification calculi\n",
+        "| Calculus | Popperian verdict structure | Must | Should | Total |",
+        "| --- | --- | ---: | ---: | ---: |",
+    ])
+    for key, label in VERIFICATION_CALCULI.items():
+        group = s["by_calculus"][key]
+        must = sum(1 for r in group if r["level"] == "must")
+        should = sum(1 for r in group if r["level"] == "should")
+        short_label = label.split(" · ", 1)[-1]
+        lines.append(f"| `{key}` | {short_label} | {must} | {should} | {len(group)} |")
+
+    lines.extend([
         "\n## Proof depth, scope, and automation\n",
         "| Measure | Count | Notes |",
         "| --- | ---: | --- |",
@@ -3105,25 +3000,29 @@ def view_constitution(rules, by_rule, looks, evidence, checks):
         f"| Automated combined (unique) | {len(s['combined_auto'])} | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |",
     ])
 
-    lines.extend([
-        "\n## Retired rules\n",
-        "| Rule | Title | Reason retired | Replaced by |",
-        "| --- | --- | --- | --- |",
-    ])
-    for rule in s["retired"]:
-        rid = rule["id"]
-        repl = ", ".join(_link("rules", "rule", t, f"`{t}`") for t in rule.get("replaced_by", ())) or "—"
-        lines.append(f"| {_link('rules', 'rule', rid, f'`{rid}`')} | {cell(rule['title'])} "
-                     f"| {cell(rule['why'])} | {repl} |")
-    if not s["retired"]:
-        lines.append("| — | None | — | — |")
-
     return "\n".join(lines) + "\n"
 
 
 def catalog(profile_name):
     """Load and validate the profile and indexed graph without writing views."""
     return _catalog(profile_name)[0]
+
+
+def load_bundle(profile_name="default"):
+    """Load validated catalog, decisions, rule owners, and looks (list + dict)."""
+    from decisions import load_decisions, load_looks, owners
+
+    cat = catalog(profile_name)
+    _, _, _, evidence, _, rules = cat
+    decisions = load_decisions(GRAPH / "decisions.yaml", rules)
+    looks_list = load_looks(GRAPH / "looks.yaml", decisions, evidence)
+    return {
+        "catalog": cat,
+        "decisions": decisions,
+        "by_rule": owners(decisions),
+        "looks_list": looks_list,
+        "looks": {look["id"]: look for look in looks_list},
+    }
 
 
 def _catalog(profile_name):
@@ -3166,11 +3065,6 @@ def _check_single_rule(rid, rules, by_rule, directory=Path(__file__).with_name("
     rule = rules[rid]
     status = rule.get("status", "adopted")
     print(f"{rid} [{status}] · {rule['title']}")
-    if status == "retired":
-        print(f"  why: {rule['why']}")
-        if rule.get("replaced_by"):
-            print(f"  replaced_by: {', '.join(rule['replaced_by'])}")
-        return 0
     print(f"  level: {rule.get('level', '—')} · tier: {rule.get('tier', '—')} · axiom: {rule.get('axiom', '—')} "
           f"· check: {rule.get('check', '—')}")
     if status != "adopted":
@@ -3225,15 +3119,16 @@ def main():
         decisions = load_decisions(GRAPH / "decisions.yaml", rules)
         looks = load_looks(GRAPH / "looks.yaml", decisions, evidence)
         by_rule = owners(decisions)
-        scope_errors = []
-        for rid, rule in rules.items():
-            if not adopted(rule) or rid not in by_rule:
-                continue
-            when = by_rule[rid].get("when") or ""
-            if when.startswith("look:") != (rule.get("tier") == "H5"):
-                scope_errors.append(f"{rid}: look:* scope vs H5 tier mismatch (when={when!r}, tier={rule.get('tier')!r})")
-        if scope_errors:
-            raise ValueError("\n  ".join(scope_errors))
+        import ontology as ont_mod
+
+        ont_data = ont_mod.load_ontology(
+            catalog=(profile, elements, principles, evidence, checks, rules),
+            decisions=decisions,
+            looks=looks,
+        )
+        ont_errors = ont_mod.validate_ontology(ont_data)
+        if ont_errors:
+            raise ValueError("ontology validation failed:\n  " + "\n  ".join(ont_errors))
         if args.check is not None:
             results = check_profile(profile, rules)
             counts = Counter(status for status, _, _ in results)
@@ -3258,11 +3153,8 @@ def main():
                                      strict_universal=True)
             examples_bytes = len(_light(views["examples.html"]).encode())
             headroom = _READER_LIMIT - examples_bytes
-            retired_count = sum(1 for r in rules.values() if retired(r))
             proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
-            print(f"ok: {len(by_rule)} adopted + {proposed} proposed"
-                  + (f", {retired_count} retired" if retired_count else "")
-                  + f" rules, {len(evidence)} evidence nodes, "
+            print(f"ok: {len(by_rule)} adopted + {proposed} proposed rules, {len(evidence)} evidence nodes, "
                   + ", ".join(f"{s} {counts[s]}" for s in STATUSES))
             print(f"examples.html: {examples_bytes:,} bytes ({headroom:,} bytes headroom below {_READER_LIMIT:,})")
             return 1 if args.strict and (counts["FAIL"] or counts["UNKNOWN"] or pending) else 0
@@ -3272,7 +3164,7 @@ def main():
             print(formal.verify(rules, decisions, profile, dependencies=dependencies))
         views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                  reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
-                                 strict_universal=True)
+                                 strict_universal=True, ont_data=ont_data)
     except (ImportError, OSError, yaml.YAMLError, ValueError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
@@ -3286,10 +3178,11 @@ def main():
         "evidence.md": evidence_md,
         "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
         "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks),
+        "ontology.json": json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n",
     })
     try:
         for name, content in views.items():
-            if name not in ("examples.html", "rules-index.json", "references.html", "lean.html", "constitution.html"):
+            if name not in ("examples.html", "rules-index.json", "ontology.json", "references.html", "lean.html", "constitution.html"):
                 _filled(content, name)
         _light(views["examples.html"])
     except ValueError as exc:
@@ -3305,12 +3198,10 @@ def main():
 
     live = len(by_rule)
     proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
-    retired_count = sum(1 for r in rules.values() if retired(r))
     pending = [eid for eid, ev in evidence.items() if "verify" in ev]
     counts = Counter(status for status, _, _ in results)
-    retired_summary = f", {retired_count} retired" if retired_count else ""
     print(f"graph: {len(elements)} elements, {len(principles)} principles, "
-          f"{live} adopted + {proposed} proposed{retired_summary} rules, {len(evidence)} evidence nodes")
+          f"{live} adopted + {proposed} proposed rules, {len(evidence)} evidence nodes")
     print(f"unused evidence: {', '.join(unused) or 'none'}")
     print(f"verify: {', '.join(pending) or 'none'}")
     print(f"profile '{profile['name']}': " + ", ".join(f"{s} {counts[s]}" for s in STATUSES))

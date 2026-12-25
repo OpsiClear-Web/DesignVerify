@@ -13,6 +13,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 import yaml
 
+import axcheck
 import chrome
 import lookcheck
 import pagecheck
@@ -27,6 +28,10 @@ LIVE_RULES = frozenset({
     "state-modal-focus",
     "state-focus-recovery",
     "state-no-focus-stealing",
+    "time-layout-shift",
+    "time-motion",
+    "depth-effects",
+    "state-dead-controls",
 })
 
 _LIVE_SUFFIXES = (
@@ -312,6 +317,188 @@ async def _probe_forced_colors(send, evaluate):
             "next": "Add a border (for example 1px solid transparent) or an explicit outline in @media (forced-colors: active).",
         })
     return findings
+
+
+async def _probe_layout_shift(evaluate):
+    """Measure unexpected post-paint cumulative layout shift (CLS) without recent user input."""
+    res = await evaluate("""(async () => {
+        if (typeof PerformanceObserver !== 'function') return {cls: 0, sources: []};
+        let cls = 0;
+        const sources = [];
+        try {
+            const obs = new PerformanceObserver(list => {
+                for (const e of list.getEntries()) {
+                    if (e.hadRecentInput) continue;
+                    cls += e.value || 0;
+                    for (const src of (e.sources || [])) {
+                        const n = src.node;
+                        if (n && n.nodeType === 1 && sources.length < 10) {
+                            const parts = [];
+                            for (let cur = n; cur && cur.parentElement; cur = cur.parentElement) {
+                                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+                            }
+                            sources.push('html > ' + parts.join(' > '));
+                        }
+                    }
+                }
+            });
+            obs.observe({type: 'layout-shift', buffered: true});
+            await new Promise(r => setTimeout(r, 100));
+            const extra = obs.takeRecords ? obs.takeRecords() : [];
+            for (const e of extra) if (!e.hadRecentInput) cls += e.value || 0;
+            obs.disconnect();
+        } catch (err) {}
+        return {cls: Number(cls.toFixed(4)), sources};
+    })()""")
+    cls = float((res or {}).get("cls") or 0.0)
+    sources = (res or {}).get("sources") or ["document"]
+    if cls > 0.1:
+        return [{
+            "status": "FAIL",
+            "rule": "time-layout-shift",
+            "audit": "layout-shift-live",
+            "where": sources[0],
+            "places": sources,
+            "cls": cls,
+            "observed": f"cumulative layout shift (CLS) {cls:.3f} without user input (limit 0.1)",
+            "expected": "CLS <= 0.1 without recent user input",
+            "next": "Reserve explicit width/height for images, embeds and banners, and match fallback font metrics.",
+        }]
+    if cls > 0.02:
+        return [{
+            "status": "REVIEW",
+            "rule": "time-layout-shift",
+            "audit": "layout-shift-live",
+            "where": sources[0],
+            "places": sources,
+            "cls": cls,
+            "observed": f"minor cumulative layout shift (CLS) {cls:.3f} without user input",
+            "expected": "CLS <= 0.1 without recent user input (ideally 0)",
+            "next": "Confirm whether the shift displaces controls or reading lines during load.",
+        }]
+    return []
+
+
+async def _probe_reduced_motion(send, evaluate):
+    """Emulate prefers-reduced-motion: reduce and flag running long/infinite animations."""
+    await send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
+    try:
+        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        hits = await evaluate("""(() => {
+            const out = [];
+            if (typeof document.getAnimations !== 'function') return out;
+            for (const anim of document.getAnimations()) {
+                if (anim.playState !== 'running') continue;
+                const timing = anim.effect && anim.effect.getComputedTiming ? anim.effect.getComputedTiming() : {};
+                const dur = Number(timing.duration || 0);
+                const iter = timing.iterations;
+                if (iter === Infinity || dur > 200) {
+                    const target = anim.effect && anim.effect.target;
+                    if (target && target.nodeType === 1) {
+                        const parts = [];
+                        for (let cur = target; cur && cur.parentElement; cur = cur.parentElement) {
+                            parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+                        }
+                        out.push('html > ' + parts.join(' > '));
+                    } else {
+                        out.push('document');
+                    }
+                    if (out.length >= 20) break;
+                }
+            }
+            return out;
+        })()""")
+    finally:
+        await send("Emulation.setEmulatedMedia", {"features": []})
+    if not hits:
+        return []
+    return [{
+        "status": "FAIL",
+        "rule": "time-motion",
+        "audit": "motion-not-reduced",
+        "where": hits[0],
+        "places": hits,
+        "observed": f"{len(hits)} animation(s) kept running (>200 ms or infinite) under prefers-reduced-motion: reduce",
+        "expected": "non-essential animations stop or shorten under prefers-reduced-motion: reduce",
+        "next": "Wrap non-essential motion in @media (prefers-reduced-motion: no-preference) or disable it under reduce.",
+    }]
+
+
+async def _probe_reduced_transparency(send, evaluate):
+    """Emulate prefers-reduced-transparency: reduce and flag surviving backdrop-filter layers."""
+    await send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-transparency", "value": "reduce"}]})
+    try:
+        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        hits = await evaluate("""(() => {
+            const out = [];
+            for (const el of document.querySelectorAll('body *')) {
+                const s = getComputedStyle(el);
+                if (s.display === 'none' || s.visibility === 'hidden') continue;
+                const bf = s.backdropFilter || s.webkitBackdropFilter || 'none';
+                if (bf !== 'none' && (el.textContent || '').trim()) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width > 1 && r.height > 1) {
+                        const parts = [];
+                        for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+                            parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+                        }
+                        out.push('html > ' + parts.join(' > '));
+                        if (out.length >= 20) break;
+                    }
+                }
+            }
+            return out;
+        })()""")
+    finally:
+        await send("Emulation.setEmulatedMedia", {"features": []})
+    if not hits:
+        return []
+    return [{
+        "status": "REVIEW",
+        "rule": "depth-effects",
+        "audit": "unbacked-transparency",
+        "where": hits[0],
+        "places": hits,
+        "observed": f"backdrop-filter remained active on {len(hits)} element(s) under prefers-reduced-transparency: reduce",
+        "expected": "translucent layers fall back to solid fills when users ask for reduced transparency",
+        "next": "Provide a solid background and backdrop-filter: none inside @media (prefers-reduced-transparency: reduce).",
+    }]
+
+
+async def _probe_dead_controls(evaluate):
+    """Flag enabled empty-hash / javascript: links that appear interactive."""
+    hits = await evaluate("""(() => {
+        const out = [];
+        for (const a of document.querySelectorAll('a[href]')) {
+            if (a.closest('[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(a);
+            if (s.display === 'none' || s.visibility === 'hidden') continue;
+            const r = a.getBoundingClientRect();
+            if (r.width <= 1 || r.height <= 1) continue;
+            const raw = (a.getAttribute('href') || '').trim();
+            if (raw === '#' || /^javascript\\s*:/i.test(raw)) {
+                const parts = [];
+                for (let cur = a; cur && cur.parentElement; cur = cur.parentElement) {
+                    parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+                }
+                out.push('html > ' + parts.join(' > '));
+                if (out.length >= 20) break;
+            }
+        }
+        return out;
+    })()""")
+    if not hits:
+        return []
+    return [{
+        "status": "REVIEW",
+        "rule": "state-dead-controls",
+        "audit": "dead-control-live",
+        "where": hits[0],
+        "places": hits,
+        "observed": f"{len(hits)} link(s) use '#' or javascript: placeholders",
+        "expected": "enabled links navigate to a real destination or use a <button> wired to real state",
+        "next": "Confirm each placeholder link performs a real action, or replace it with a real route or button.",
+    }]
 
 
 async def _probe_modal_focus(page, evaluate, modal_sel):
@@ -677,8 +864,18 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         ]
         fc_findings = await _probe_forced_colors(send, evaluate)
         kb_findings = await _probe_keyboard(page, send, evaluate)
+        cls_findings = await _probe_layout_shift(evaluate)
+        motion_findings = await _probe_reduced_motion(send, evaluate)
+        transp_findings = await _probe_reduced_transparency(send, evaluate)
+        dead_findings = await _probe_dead_controls(evaluate)
+        ax_data = await axcheck.inspect_ax_tree(send)
         report["findings"].extend(fc_findings)
         report["findings"].extend(kb_findings)
+        report["findings"].extend(cls_findings)
+        report["findings"].extend(motion_findings)
+        report["findings"].extend(transp_findings)
+        report["findings"].extend(dead_findings)
+        axcheck.merge_ax_findings(report, ax_data)
 
         await record_names(
             places_of(report["findings"])
@@ -775,7 +972,8 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         scheme_note = "light and dark" if had_dark else "light"
         report["scope"] = (
             f"Live Chrome session with scripts and real images at 1280 × 800 ({scheme_note}), 200% font size, "
-            f"increased text spacing, 320 × 800 reflow, CDP forced-colors: active, composited pixel contrast, "
+            f"increased text spacing, 320 × 800 reflow, CDP forced-colors: active, reduced-motion, "
+            f"reduced-transparency, layout-shift (CLS), CDP accessibility tree, composited pixel contrast, "
             f"looks, and keyboard-focus probing ({len(state_names)} state{'s' if len(state_names) != 1 else ''}: "
             f"{', '.join(state_names)}). Not compliance or release approval."
         )

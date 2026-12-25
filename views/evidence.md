@@ -632,7 +632,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-1.3.2"></a>**`wcag-1.3.2`** When presentation sequence affects meaning, a correct reading sequence can be determined programmatically.
   - Limits: More than one sequence can preserve meaning. Visual coordinates and the focus order of interactive controls alone do not establish reading order.
   - Source: [WCAG 2.2 SC 1.3.2 (A)](https://www.w3.org/TR/WCAG22/#meaningful-sequence)
-  - Used by: [`state-semantic-structure`](rules.md#rule-state-semantic-structure)
+  - Used by: [`state-semantic-structure`](rules.md#rule-state-semantic-structure), [`space-reading-order`](rules.md#rule-space-reading-order)
 - <a id="evidence-wcag-1.3.4"></a>**`wcag-1.3.4`** Content does not restrict viewing and operation to a single display orientation unless a specific orientation is essential.
   - Limits: This concerns author-imposed orientation restrictions, not user device locks or changes due to available space. Checking for missing tasks across layouts goes further.
   - Source: [WCAG 2.2 SC 1.3.4 (AA)](https://www.w3.org/TR/WCAG22/#orientation); [W3C explanation](https://www.w3.org/WAI/WCAG22/Understanding/orientation.html#intent)
@@ -652,11 +652,11 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-1.4.4"></a>**`wcag-1.4.4`** Text can be resized up to 200% without assistive technology or loss of content or functionality.
   - Limits: Excludes captions and images of text. Resizing alone does not establish reflow.
   - Source: [WCAG 2.2 SC 1.4.4 (AA)](https://www.w3.org/TR/WCAG22/#resize-text)
-  - Used by: [`type-user-scaling`](rules.md#rule-type-user-scaling)
+  - Used by: [`type-user-scaling`](rules.md#rule-type-user-scaling), [`space-silent-truncation`](rules.md#rule-space-silent-truncation)
 - <a id="evidence-wcag-1.4.10"></a>**`wcag-1.4.10`** Reflow without loss of information or functionality or two-axis scrolling at 320 CSS px width for vertical scrolling or 256 CSS px height for horizontal scrolling.
   - Limits: Only parts requiring a two-dimensional layout for use or meaning are exempt, not the whole page containing a diagram.
   - Source: [WCAG 2.2 SC 1.4.10 (AA)](https://www.w3.org/TR/WCAG22/#reflow)
-  - Used by: [`type-measure`](rules.md#rule-type-measure), [`type-user-scaling`](rules.md#rule-type-user-scaling)
+  - Used by: [`type-measure`](rules.md#rule-type-measure), [`type-user-scaling`](rules.md#rule-type-user-scaling), [`space-silent-truncation`](rules.md#rule-space-silent-truncation)
 - <a id="evidence-wcag-1.4.11"></a>**`wcag-1.4.11`** Visual information needed to identify controls and states, including focus, and parts of graphics needed for understanding require at least 3:1 contrast against adjacent colours.
   - Limits: Use adjacent colours in the same state, not the change between states. Excludes inactive controls, unmodified user-agent appearance and graphics whose particular presentation is essential.
   - Source: [WCAG 2.2 SC 1.4.11 (AA)](https://www.w3.org/TR/WCAG22/#non-text-contrast); W3C [focus examples](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html#related-focus) and [counterexamples, Figs. 18–19](https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html#relationship-with-non-text-contrast)
@@ -672,7 +672,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-2.1.1"></a>**`wcag-2.1.1`** All functionality is operable through a keyboard interface without requiring specific timing of individual keystrokes.
   - Limits: Only underlying functions that require the path of movement, not just endpoints, are exempt. A drag-based implementation alone is not an exception.
   - Source: [WCAG 2.2 SC 2.1.1 (A)](https://www.w3.org/TR/WCAG22/#keyboard)
-  - Used by: [`state-nonvisual-graph`](rules.md#rule-state-nonvisual-graph), [`state-keyboard`](rules.md#rule-state-keyboard), [`state-permissions`](rules.md#rule-state-permissions), [`state-consequences`](rules.md#rule-state-consequences)
+  - Used by: [`state-nonvisual-graph`](rules.md#rule-state-nonvisual-graph), [`state-keyboard`](rules.md#rule-state-keyboard), [`state-permissions`](rules.md#rule-state-permissions), [`state-consequences`](rules.md#rule-state-consequences), [`state-scrollable-region-keyboard`](rules.md#rule-state-scrollable-region-keyboard)
 - <a id="evidence-wcag-2.1.2"></a>**`wcag-2.1.2`** If keyboard users can move focus into a component, they can move it away using the keyboard alone. Explain any nonstandard exit method.
   - Limits: A modal may contain focus while open if users can leave it by keyboard.
   - Source: [WCAG 2.2 SC 2.1.2 (A)](https://www.w3.org/TR/WCAG22/#no-keyboard-trap)
@@ -792,7 +792,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-wcag-4.1.2"></a>**`wcag-4.1.2`** Every control has a programmatically determinable name and role. User-settable states, properties and values can be set programmatically. User agents, including assistive technologies, can receive change notifications.
   - Limits: Applies to native and custom controls; it does not prescribe screen bounds or require explicit ARIA on native controls.
   - Source: [WCAG 2.2 SC 4.1.2 (A)](https://www.w3.org/TR/WCAG22/#name-role-value)
-  - Used by: [`shape-icons`](rules.md#rule-shape-icons), [`state-accessible-names`](rules.md#rule-state-accessible-names)
+  - Used by: [`shape-icons`](rules.md#rule-shape-icons), [`state-accessible-names`](rules.md#rule-state-accessible-names), [`state-dead-controls`](rules.md#rule-state-dead-controls)
 - <a id="evidence-wcag-4.1.3"></a>**`wcag-4.1.3`** In markup, roles or properties make status messages programmatically determinable so assistive technology can present them without moving focus to the message.
   - Limits: Covers non-context-changing messages about success, results, waiting, progress or errors. It does not require a message for every update or guarantee a spoken announcement.
   - Source: [WCAG 2.2 SC 4.1.3 (AA)](https://www.w3.org/TR/WCAG22/#status-messages)
@@ -957,6 +957,14 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
   - Limits: Low-vision accessibility user-needs note; does not dictate one pixel distance for all viewport sizes.
   - Source: [W3C Accessibility Requirements for People with Low Vision](https://www.w3.org/TR/low-vision-needs/) (Proximity of Related Information)
   - Used by: [`state-feedback-proximity`](rules.md#rule-state-feedback-proximity)
+- <a id="evidence-w3c-layout-instability"></a>**`w3c-layout-instability`** Cumulative Layout Shift (CLS) measures unexpected layout shifts of visible elements after first paint without recent user input; a score at or below 0.1 avoids disruptive shifts.
+  - Limits: Applies to visual layout stability across initial load and settled updates; intentional user-initiated layout transitions are excluded.
+  - Source: [W3C Layout Instability API &amp; web.dev CLS](https://wicg.github.io/layout-instability/)
+  - Used by: [`time-layout-shift`](rules.md#rule-time-layout-shift)
+- <a id="evidence-axe-scrollable-region"></a>**`axe-scrollable-region`** Overflowing scrollable containers must contain a keyboard-focusable descendant or receive tabindex='0' so keyboard-only users can scroll them.
+  - Limits: Applies to regions with overflow auto or scroll whose content exceeds the visible box; non-overflowing containers are exempt.
+  - Source: [Deque axe-core scrollable-region-focusable](https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable)
+  - Used by: [`state-scrollable-region-keyboard`](rules.md#rule-state-scrollable-region-keyboard)
 
 ## Heuristic
 
@@ -1063,7 +1071,7 @@ Follow **Used by** to the [rules](rules.md), checks, measures or looks citing ea
 - <a id="evidence-layout-shift-trace"></a>**`layout-shift-trace`** Compare recordings of slow cold loads and subsequent interactions with buffered layout-shift entries from PerformanceObserver where supported.
   - Limits: Practitioner diagnostic using a WICG draft, not a CLS target. Transform-only motion can go unreported. Sources sample what moved, not necessarily the cause. Recent input does not establish intent.
   - Source: [Emil Kowalski, Fixing Layout Shift](https://github.com/emilkowalski/skills/blob/main/skills/fix-layout-shift/SKILL.md); WICG Layout Instability API, [source attribution and example](https://wicg.github.io/layout-instability/#source-attribution), [unstable nodes](https://wicg.github.io/layout-instability/#sec-unstable-nodes)
-  - Used by: [`state-no-focus-stealing`](rules.md#rule-state-no-focus-stealing)
+  - Used by: [`state-no-focus-stealing`](rules.md#rule-state-no-focus-stealing), [`time-layout-shift`](rules.md#rule-time-layout-shift)
 - <a id="evidence-apg-keyboard"></a>**`apg-keyboard`** Make focus visually distinct from selection. When a focused element is hidden or removed, move focus logically instead of leaving it on the document body.
   - Limits: Authoring guidance, not a WCAG rule prescribing which surviving object receives focus. Selection may follow focus in some single-select widgets.
   - Source: [W3C APG, keyboard focus](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_focus_discernable_predictable), [focus versus selection](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_focus_vs_selection)

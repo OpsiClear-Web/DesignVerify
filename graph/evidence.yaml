@@ -1787,3 +1787,13 @@
   claim: "Banner blindness extends to text-only notices placed in customary promotional or right-rail ad slots."
   scope: "Web eye-tracking study; shows slot as well as visual styling triggers dismissal."
   cite: "[Owens, Chaparro & Palmer (2011), Journal of Usability Studies](https://uxpajournal.org/wp-content/uploads/pdf/JUS_Owens_May_2011.pdf)"
+- id: w3c-layout-instability
+  kind: standard
+  claim: "Cumulative Layout Shift (CLS) measures unexpected layout shifts of visible elements after first paint without recent user input; a score at or below 0.1 avoids disruptive shifts."
+  scope: "Applies to visual layout stability across initial load and settled updates; intentional user-initiated layout transitions are excluded."
+  cite: "[W3C Layout Instability API & web.dev CLS](https://wicg.github.io/layout-instability/)"
+- id: axe-scrollable-region
+  kind: standard
+  claim: "Overflowing scrollable containers must contain a keyboard-focusable descendant or receive tabindex='0' so keyboard-only users can scroll them."
+  scope: "Applies to regions with overflow auto or scroll whose content exceeds the visible box; non-overflowing containers are exempt."
+  cite: "[Deque axe-core scrollable-region-focusable](https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable)"

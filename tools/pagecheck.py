@@ -24,6 +24,7 @@ from threading import Thread, main_thread
 from time import monotonic
 from urllib.parse import quote, unquote, urlsplit
 
+import axcheck
 import chrome
 import lookcheck
 import measure
@@ -73,6 +74,15 @@ RULE_SAMPLES = {
     "state-forms": "targets",
     "color-forced-colors": "targets",
     "color-value-hierarchy": "targets",
+    "state-scrollable-region-keyboard": "targets",
+    "state-dead-controls": "targets",
+    "space-silent-truncation": "text_runs",
+    "space-reading-order": "text_runs",
+    "type-line-height": "text_runs",
+    "type-measure": "text_runs",
+    "type-box-height": "text_runs",
+    "type-tabular-numerals": "text_runs",
+    "state-scroll-containment": "targets",
     "type-optical-centre": None,
     "state-focus-visible": None,
 }
@@ -423,7 +433,7 @@ def merge_pixel_runs(report, pixel_runs, bounds):
     )
 
 
-async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=False):
+async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=False, ax=False, screenshot=False):
     """Return the samples from Chrome, what findings.js makes of them, any blueprint, the looks the page has and, for each
     colour scheme, the facts for lookcheck.js and what it makes of them. `looks` are the ones the design claims."""
     url, body, read = source
@@ -537,6 +547,11 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
 
     await visit()
     day, night, asked = await look(), None, {}
+    screenshot_b64 = None
+    if screenshot:
+        shot = await send("Page.captureScreenshot", {"format": "png", "fromSurface": True})
+        screenshot_b64 = shot.get("data")
+    ax_data = await axcheck.inspect_ax_tree(send) if ax else None
     blueprint = await evaluate("extractBlueprint(globalThis)") if decompose else None
     light, pixel_runs = await screens("light")
     dark = None
@@ -576,7 +591,7 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
     places = sorted({place for found in (report, *(judged for _, judged in faces)) for row in found["findings"]
                      for place in row.get("places") or [row["where"]]} | {row["id"] for row in pixel_runs})
     report["names"] = dict(zip(places, await sample(names=places)))
-    return samples, report, blueprint, has, faces, pixel_runs
+    return samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64
 
 
 def _recheck(samples, report, bounds):
@@ -657,27 +672,36 @@ def _hold_to_claims(report, faces, claimed):
     report["counts"]["looks"] = {rid: count for rid, count in tried.items() if count}
 
 
-async def _inspect(browser, source, bounds, *, touch=False, decompose=False, looks=(), pixels=False):
-    samples, report, blueprint, has, faces, pixel_runs = await _observe(
-        browser, source, bounds, touch=touch, decompose=decompose, looks=looks, pixels=pixels
+async def _inspect(browser, source, bounds, *, touch=False, decompose=False, looks=(), pixels=False, ax=False, screenshot=False):
+    samples, report, blueprint, has, faces, pixel_runs, ax_data, screenshot_b64 = await _observe(
+        browser, source, bounds, touch=touch, decompose=decompose, looks=looks,
+        pixels=pixels, ax=ax, screenshot=screenshot,
     )
     _recheck(samples, report, bounds)
     merge_pixel_runs(report, pixel_runs, bounds)
+    if ax_data is not None:
+        axcheck.merge_ax_findings(report, ax_data)
     if not all(lookcheck.agrees(*face) for face in faces):
         raise ValueError(_DISAGREE)
     _hold_to_claims(report, faces, looks)
     pixel_note = " Composited pixel contrast was sampled over gradients, images and effects." if pixels else ""
+    ax_note = " CDP accessibility tree was inspected." if ax else ""
     scope = (f"The page without its scripts or pictures, in Chrome at 1280 × 800 ({'light and dark' if samples['dark'] else 'light'}, up to "
              f"{_SCREENS} screens), at increased text spacing, at 200% font size and at 320 × 800. Text on flat colours, "
              f"control boxes ({'touch' if touch else 'pointer'}, {bounds['target_px']} CSS px), button captions, ARIA names, "
              "autofill hints, clickable non-controls, fixed or sticky overlay occlusion, forced-colours control boundaries, "
              "media aspect ratios, overlapping controls, greyscale value hierarchy, dark-theme halation, "
-             f"faults in the markup, language, title, phone viewport, overflow and looks.{pixel_note} "
+             "keyboard scrollability, dead javascript: links, silent truncation, reading order, line height, measure, "
+             "numeric table alignment, modal overscroll containment, "
+             f"faults in the markup, language, title, phone viewport, overflow and looks.{pixel_note}{ax_note} "
              "Nothing was clicked or typed. Not compliance or release approval.")
-    return dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
+    out = dict(scope=scope, looks=has, **report) | (dict(blueprint=blueprint) if decompose else {})
+    if screenshot_b64:
+        out["_screenshot"] = screenshot_b64
+    return out
 
 
-async def _visit(target, root, bounds, touch, decompose, looks, pixels=False):
+async def _visit(target, root, bounds, touch, decompose, looks, pixels=False, ax=False, screenshot=False):
     from playwright.async_api import Error, async_playwright
 
     source = _source(target, root)
@@ -687,7 +711,8 @@ async def _visit(target, root, bounds, touch, decompose, looks, pixels=False):
             browser = await chrome.launch(playwright)
         except Error:
             raise ValueError("Google Chrome didn't start, so nothing was measured. Check that it is installed and opens.") from None
-        return await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks, pixels=pixels)
+        return await _inspect(browser, source, bounds, touch=touch, decompose=decompose, looks=looks,
+                              pixels=pixels, ax=ax, screenshot=screenshot)
     finally:
         # This closes Chrome and waits until it has ended. On Windows that can take minutes, and `end` is quicker.
         if os.name != "nt":
@@ -737,9 +762,10 @@ def _work():
         os.close(1)
 
 
-def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False):
+def inspect_page(target, profile, *, touch=False, decompose=False, root=None, looks=(), pixels=False, ax=False, screenshot=False):
     request = dict(target=os.fspath(target), root=root and os.fspath(root), touch=touch, decompose=decompose,
-                   looks=list(looks), pixels=bool(pixels), bounds=limits(profile["targets"], touch=touch))
+                   looks=list(looks), pixels=bool(pixels), ax=bool(ax), screenshot=bool(screenshot),
+                   bounds=limits(profile["targets"], touch=touch))
     try:
         if version("playwright") != "1.56.0":
             raise ValueError("Page checks require Playwright 1.56.0.")

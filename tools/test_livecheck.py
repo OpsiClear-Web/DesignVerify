@@ -182,6 +182,34 @@ class LiveCheckTests(unittest.TestCase):
         self.assertEqual(borderless[0]["status"], "REVIEW")
         self.assertIn("Go", report["names"][borderless[0]["where"]])
 
+    def test_live_detects_motion_transparency_dead_link_and_ax_tree(self):
+        page = self.write("live_extra.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Live Extra</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html { background: #fff; font: 16px/1.5 Arial; color: #111; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .spin { animation: spin 2s linear infinite; display: inline-block; padding: 8px; }
+  .glass { backdrop-filter: blur(8px); background: rgba(255,255,255,0.6); padding: 8px; }
+</style>
+</head>
+<body>
+  <main>
+    <div class="spin">Loading...</div>
+    <div class="glass">Translucent header</div>
+    <a href="#">Placeholder link</a>
+  </main>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(str(page), bounds, browser=self.browser))
+        audits = {(f["rule"], f.get("audit")) for f in report["findings"]}
+        self.assertIn(("time-motion", "motion-not-reduced"), audits)
+        self.assertIn(("depth-effects", "unbacked-transparency"), audits)
+        self.assertIn(("state-dead-controls", "dead-control-live"), audits)
+        self.assertTrue(report["observations"]["ax_tree"]["available"])
+        self.assertGreater(report["observations"]["ax_tree"]["nodes"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

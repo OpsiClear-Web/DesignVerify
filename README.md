@@ -2,7 +2,7 @@
 
 Websites made by humans or AI can look good and still hide small flaws. These flaws are hard to see by eye. Examples include low contrast, small buttons, missing names, broken zoom layout and unclear states.
 
-DesignVerify finds measurable flaws with 196 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
+DesignVerify finds measurable flaws with 201 formal rules. Each rule has a basis and a test. DesignVerify does not choose a style or make a design look good. Use it to audit an existing page, or give the rules to a designer or coding agent first.
 
 - **[The full audit](#run-the-full-audit) runs on your computer,** with your coding agent or by hand. It covers every rule that applies to your design, keeps your evidence and gives a verdict.
 - **[The website](#use-the-website) is a quick check.** It tests part of a few rules on a web address or a page.
@@ -48,7 +48,7 @@ Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignV
 | `audit PAGE` | Starts the full audit of a local page: what is wrong with it, a blank brief and what to run next (also supports `--pixels`, `--live`, `--steps`) |
 | `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to that page: failed, unverified or verified (`--start`, `--blind`, `--compact`, `--validate-evidence`) |
 | `evidence record` | Records one evidence entry cleanly into an evidence YAML file without manual editing |
-| `check PAGE` | Measures a local HTML file or public HTTPS page (`--pixels` samples gradients/images, `--live` runs scripts and focus probes, `--steps` replays interactions) |
+| `check PAGE` | Measures a local HTML file or public HTTPS page (`--pixels`, `--live`, `--steps`, `--ax`, `--sarif`, `--baseline`, `--report`) |
 | `brief` | Generates a compact design brief from a `brief.yaml` context for authoring or agent handoff |
 | `rules --for BRIEF.yaml` | Lists the rules [your design needs](docs/guide.md#get-a-design-brief) and asks about what the brief leaves out |
 | `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
@@ -91,8 +91,9 @@ This is interface practice, not clinical advice.
 
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
+- **Formal diagnosis & ontology:** run `designverify diagnose page.html` for deductive (verdict, conflicts, caveats, prerequisite chains), inductive (cluster-aware pessimistic coverage bounds), abductive (Kraft-valid MDL root-cause hypotheses & VoI tests), and analogical (advisory structure-mapping probes) reasoning, or `designverify ontology` to inspect the ontology schema, rule neighborhoods, analogies, mechanisms, and sample-size feasibility (`views/constitution.html` in the browser)
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
-- [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth, automation and retired-rule tables
+- [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth and automation tables
 - [Release verification](docs/release.md): optional approval and evidence for a specific build
 - [Change DesignVerify](docs/authoring.md): sources, builds and tests
 

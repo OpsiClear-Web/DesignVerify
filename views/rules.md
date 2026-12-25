@@ -2,7 +2,7 @@
 
 # Rules
 
-196 adopted, 0 proposed, 2 retired. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
+201 adopted, 0 proposed. [Browse by goal](rules.html) or find the first element the rule changes below. [Check methods](#check-methods) describe how to verify it.
 
 **Goal and scope.** The rationale gives the intended outcome. A remedy is one option, not another rule. Universal means across platforms and styles. Active means consider the rule’s own conditions. A known mismatch is outside scope; an unconfirmed feature or style is conditional, not waived.
 
@@ -133,7 +133,7 @@ Goal: `readable-type` · Priority: access · Principles: [Proportion](principles
 
 **Proved in Lean:**
 
-- [angular_floor_exact](../DesignVerify.lean#L1400)
+- [angular_floor_exact](../DesignVerify.lean#L1402)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -165,7 +165,7 @@ Goal: `readable-type` · Priority: access · Principles: [Proportion](principles
 
 **Proved in Lean:**
 
-- [angular_floor_exact](../DesignVerify.lean#L1400)
+- [angular_floor_exact](../DesignVerify.lean#L1402)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -196,9 +196,9 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [type_scale_order](../DesignVerify.lean#L1149)
+- [type_scale_order](../DesignVerify.lean#L1151)
   - Supporting lemmas: none in the public index.
-- [type_step_grows](../DesignVerify.lean#L1153)
+- [type_step_grows](../DesignVerify.lean#L1155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -230,8 +230,8 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Repetition](princ
 
 **Proved in Lean:**
 
-- [role_count_exact](../DesignVerify.lean#L1496)
-  - Supporting lemmas: [distinct_keys_exact](../DesignVerify.lean#L1480)
+- [role_count_exact](../DesignVerify.lean#L1498)
+  - Supporting lemmas: [distinct_keys_exact](../DesignVerify.lean#L1482)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -262,7 +262,7 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Hierarchy](princi
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -308,15 +308,15 @@ Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.m
 
 **Proved in Lean:**
 
-- [share_bounds](../DesignVerify.lean#L219)
+- [share_bounds](../DesignVerify.lean#L221)
   - Supporting lemmas: none in the public index.
-- [share_empty](../DesignVerify.lean#L213)
+- [share_empty](../DesignVerify.lean#L215)
   - Supporting lemmas: none in the public index.
-- [share_excess](../DesignVerify.lean#L216)
+- [share_excess](../DesignVerify.lean#L218)
   - Supporting lemmas: none in the public index.
-- [trial_accounting_exact](../DesignVerify.lean#L2310)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L381)
-- [trial_null_misses](../DesignVerify.lean#L2329)
+- [trial_accounting_exact](../DesignVerify.lean#L2312)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L383)
+- [trial_null_misses](../DesignVerify.lean#L2331)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -348,7 +348,7 @@ Goal: `utility-type` · Priority: clarity · Principles: [Repetition](principles
 
 **Proved in Lean:**
 
-- [weight_domain_coverage](../DesignVerify.lean#L1507)
+- [weight_domain_coverage](../DesignVerify.lean#L1509)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -380,7 +380,7 @@ Goal: `readable-type` · Priority: access · Principles: [Contrast](principles.m
 
 **Proved in Lean:**
 
-- [stem_floor_monotone](../DesignVerify.lean#L1420)
+- [stem_floor_monotone](../DesignVerify.lean#L1422)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -411,7 +411,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Rhythm](principles.
 
 **Proved in Lean:**
 
-- [line_ink_nonoverlap](../DesignVerify.lean#L1187)
+- [line_ink_nonoverlap](../DesignVerify.lean#L1189)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -443,7 +443,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Proportion](princip
 
 **Proved in Lean:**
 
-- [line_fit_baseline](../DesignVerify.lean#L1165)
+- [line_fit_baseline](../DesignVerify.lean#L1167)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -475,7 +475,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -507,7 +507,7 @@ Goal: `reading-column` · Priority: access · Principles: [Proportion](principle
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -539,7 +539,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -571,7 +571,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -603,7 +603,7 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Proportion](princi
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -635,7 +635,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -667,7 +667,7 @@ Goal: `utility-type` · Priority: clarity · Principles: [Proportion](principles
 
 **Proved in Lean:**
 
-- [inline_mono_match](../DesignVerify.lean#L1432)
+- [inline_mono_match](../DesignVerify.lean#L1434)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -699,7 +699,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -731,7 +731,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -762,9 +762,9 @@ Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [overview_detail_exact](../DesignVerify.lean#L1007)
+- [overview_detail_exact](../DesignVerify.lean#L1009)
   - Supporting lemmas: none in the public index.
-- [clipboard_full_source](../DesignVerify.lean#L1033)
+- [clipboard_full_source](../DesignVerify.lean#L1035)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -796,7 +796,7 @@ Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principl
 
 **Proved in Lean:**
 
-- [cluster_edit_exact](../DesignVerify.lean#L2174)
+- [cluster_edit_exact](../DesignVerify.lean#L2176)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -828,7 +828,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Alignment](principl
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -860,7 +860,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -891,7 +891,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Rhythm](principles.md
 
 **Proved in Lean:**
 
-- [type_step_grows](../DesignVerify.lean#L1153)
+- [type_step_grows](../DesignVerify.lean#L1155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -923,7 +923,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Alignment](princip
 
 **Proved in Lean:**
 
-- [cap_midpoint_offset](../DesignVerify.lean#L1444)
+- [cap_midpoint_offset](../DesignVerify.lean#L1446)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -955,7 +955,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -987,7 +987,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1019,7 +1019,7 @@ Goal: `value-integrity` · Priority: safety · Principles: [Legibility](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1051,7 +1051,7 @@ Goal: `distinguish-names` · Priority: access · Principles: [Legibility](princi
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L2041)
+- [shared_order_exact](../DesignVerify.lean#L2043)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1082,7 +1082,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [resize_capacity](../DesignVerify.lean#L1177)
+- [resize_capacity](../DesignVerify.lean#L1179)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1114,9 +1114,9 @@ Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles
 
 **Proved in Lean:**
 
-- [zoom_floor_exists](../DesignVerify.lean#L1454)
+- [zoom_floor_exists](../DesignVerify.lean#L1456)
   - Supporting lemmas: none in the public index.
-- [zoom_floor_minimal](../DesignVerify.lean#L1458)
+- [zoom_floor_minimal](../DesignVerify.lean#L1460)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1147,11 +1147,11 @@ Goal: `critical-amounts` · Priority: safety · Principles: [Legibility](princip
 
 **Proved in Lean:**
 
-- [lost_point_multiplies](../DesignVerify.lean#L3120)
+- [lost_point_multiplies](../DesignVerify.lean#L3122)
   - Supporting lemmas: none in the public index.
-- [lost_point_visible_below_one](../DesignVerify.lean#L3132)
+- [lost_point_visible_below_one](../DesignVerify.lean#L3134)
   - Supporting lemmas: none in the public index.
-- [clipped_number_looks_normal](../DesignVerify.lean#L3144)
+- [clipped_number_looks_normal](../DesignVerify.lean#L3146)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1196,11 +1196,11 @@ Goal: `script-legibility` · Priority: access · Principles: [Legibility](princi
 
 **Proved in Lean:**
 
-- [single_script_floor_fails](../DesignVerify.lean#L3998)
+- [single_script_floor_fails](../DesignVerify.lean#L4000)
   - Supporting lemmas: none in the public index.
-- [floor_safe_script_scaling](../DesignVerify.lean#L4003)
+- [floor_safe_script_scaling](../DesignVerify.lean#L4005)
   - Supporting lemmas: none in the public index.
-- [line_channel_compression](../DesignVerify.lean#L4009)
+- [line_channel_compression](../DesignVerify.lean#L4011)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1236,16 +1236,16 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [contrast_band_exact](../DesignVerify.lean#L1058)
+- [contrast_band_exact](../DesignVerify.lean#L1060)
   - Supporting lemmas: none in the public index.
-- [contrast_quantifier_gap](../DesignVerify.lean#L1072)
-  - Supporting lemmas: [contrast_black_or_white](../DesignVerify.lean#L274), [contrast_band_exact](../DesignVerify.lean#L1058)
-- [gradient_light_text](../DesignVerify.lean#L2805)
-  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1113), [contrast_ignores_order](../DesignVerify.lean#L2370)
-- [gradient_dark_dip](../DesignVerify.lean#L2824)
+- [contrast_quantifier_gap](../DesignVerify.lean#L1074)
+  - Supporting lemmas: [contrast_black_or_white](../DesignVerify.lean#L276), [contrast_band_exact](../DesignVerify.lean#L1060)
+- [gradient_light_text](../DesignVerify.lean#L2807)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1115), [contrast_ignores_order](../DesignVerify.lean#L2372)
+- [gradient_dark_dip](../DesignVerify.lean#L2826)
   - Supporting lemmas: none in the public index.
-- [gradient_sample_floor](../DesignVerify.lean#L2845)
-  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1113)
+- [gradient_sample_floor](../DesignVerify.lean#L2847)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1115)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1276,13 +1276,13 @@ Goal: `polarity-legibility` · Priority: access · Principles: [Contrast](princi
 
 **Proved in Lean:**
 
-- [polarity_margin](../DesignVerify.lean#L1520)
+- [polarity_margin](../DesignVerify.lean#L1522)
   - Supporting lemmas: none in the public index.
-- [wcag_dark_gap_asymmetry](../DesignVerify.lean#L4252)
+- [wcag_dark_gap_asymmetry](../DesignVerify.lean#L4254)
   - Supporting lemmas: none in the public index.
-- [polarity_floor_separates_swap](../DesignVerify.lean#L4257)
+- [polarity_floor_separates_swap](../DesignVerify.lean#L4259)
   - Supporting lemmas: none in the public index.
-- [contrast_ignores_order](../DesignVerify.lean#L2370)
+- [contrast_ignores_order](../DesignVerify.lean#L2372)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1313,7 +1313,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Repetition](princ
 
 **Proved in Lean:**
 
-- [theme_role_stable](../DesignVerify.lean#L1136)
+- [theme_role_stable](../DesignVerify.lean#L1138)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1345,7 +1345,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1377,7 +1377,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1409,7 +1409,7 @@ Goal: `utility-hierarchy` · Priority: clarity · Principles: [Emphasis](princip
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1441,7 +1441,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Contrast](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1472,7 +1472,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Unity](principles
 
 **Proved in Lean:**
 
-- [theme_role_stable](../DesignVerify.lean#L1136)
+- [theme_role_stable](../DesignVerify.lean#L1138)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1503,9 +1503,9 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](princi
 
 **Proved in Lean:**
 
-- [filtered_ids_stable](../DesignVerify.lean#L969)
+- [filtered_ids_stable](../DesignVerify.lean#L971)
   - Supporting lemmas: none in the public index.
-- [theme_role_stable](../DesignVerify.lean#L1136)
+- [theme_role_stable](../DesignVerify.lean#L1138)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1536,9 +1536,9 @@ Goal: `glass-legibility` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [glass_backdrops_exact](../DesignVerify.lean#L2671)
-  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1113), [contrast_ignores_order](../DesignVerify.lean#L2370)
-- [glass_opacity_floor](../DesignVerify.lean#L2760)
+- [glass_backdrops_exact](../DesignVerify.lean#L2673)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1115), [contrast_ignores_order](../DesignVerify.lean#L2372)
+- [glass_opacity_floor](../DesignVerify.lean#L2762)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1569,7 +1569,7 @@ Goal: `one-hue-claim` · Priority: expression · Principles: [Unity](principles.
 
 **Proved in Lean:**
 
-- [hue_range_start](../DesignVerify.lean#L2599)
+- [hue_range_start](../DesignVerify.lean#L2601)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1600,10 +1600,10 @@ Goal: `one-hue-cues` · Priority: access · Principles: [Contrast](principles.md
 
 **Proved in Lean:**
 
-- [tone_ladder_exact](../DesignVerify.lean#L2447)
+- [tone_ladder_exact](../DesignVerify.lean#L2449)
   - Supporting lemmas: none in the public index.
-- [series_limit](../DesignVerify.lean#L2501)
-  - Supporting lemmas: [tone_ladder_exact](../DesignVerify.lean#L2447)
+- [series_limit](../DesignVerify.lean#L2503)
+  - Supporting lemmas: [tone_ladder_exact](../DesignVerify.lean#L2449)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -1633,7 +1633,7 @@ Goal: `dark-barcodes` · Priority: task · Principles: [Legibility](principles.m
 
 **Proved in Lean:**
 
-- [contrast_ignores_order](../DesignVerify.lean#L2370)
+- [contrast_ignores_order](../DesignVerify.lean#L2372)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1664,7 +1664,7 @@ Goal: `dark-glare` · Priority: access · Principles: [Predictability](principle
 
 **Proved in Lean:**
 
-- [white_patch_share](../DesignVerify.lean#L2578)
+- [white_patch_share](../DesignVerify.lean#L2580)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1695,13 +1695,13 @@ Goal: `visual-hierarchy` · Priority: clarity · Principles: [Hierarchy](princip
 
 **Proved in Lean:**
 
-- [aa_white_text_ceiling](../DesignVerify.lean#L3956)
+- [aa_white_text_ceiling](../DesignVerify.lean#L3958)
   - Supporting lemmas: none in the public index.
-- [aa_white_text_fills_cap](../DesignVerify.lean#L3962)
-  - Supporting lemmas: [aa_white_text_ceiling](../DesignVerify.lean#L3956)
-- [fill_polarity_escape](../DesignVerify.lean#L3969)
-  - Supporting lemmas: [aa_white_text_ceiling](../DesignVerify.lean#L3956)
-- [luminance_hierarchy_inversion](../DesignVerify.lean#L3976)
+- [aa_white_text_fills_cap](../DesignVerify.lean#L3964)
+  - Supporting lemmas: [aa_white_text_ceiling](../DesignVerify.lean#L3958)
+- [fill_polarity_escape](../DesignVerify.lean#L3971)
+  - Supporting lemmas: [aa_white_text_ceiling](../DesignVerify.lean#L3958)
+- [luminance_hierarchy_inversion](../DesignVerify.lean#L3978)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1732,13 +1732,13 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Contrast](princi
 
 **Proved in Lean:**
 
-- [peak_luminance_collision](../DesignVerify.lean#L4026)
+- [peak_luminance_collision](../DesignVerify.lean#L4028)
   - Supporting lemmas: none in the public index.
-- [trough_luminance_collision](../DesignVerify.lean#L4031)
+- [trough_luminance_collision](../DesignVerify.lean#L4033)
   - Supporting lemmas: none in the public index.
-- [srgb_complementary_midpoint_grey](../DesignVerify.lean#L4036)
+- [srgb_complementary_midpoint_grey](../DesignVerify.lean#L4038)
   - Supporting lemmas: none in the public index.
-- [hsl_equal_lightness_luminance_gap](../DesignVerify.lean#L4041)
+- [hsl_equal_lightness_luminance_gap](../DesignVerify.lean#L4043)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1769,11 +1769,11 @@ Goal: `spot-priority-targets` · Priority: task · Principles: [Emphasis](princi
 
 **Proved in Lean:**
 
-- [single_feature_implies_joint](../DesignVerify.lean#L4175)
+- [single_feature_implies_joint](../DesignVerify.lean#L4177)
   - Supporting lemmas: none in the public index.
-- [conjunction_quantifier_gap](../DesignVerify.lean#L4182)
+- [conjunction_quantifier_gap](../DesignVerify.lean#L4184)
   - Supporting lemmas: none in the public index.
-- [ordered_channel_bracket_unseparable](../DesignVerify.lean#L4197)
+- [ordered_channel_bracket_unseparable](../DesignVerify.lean#L4199)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1804,9 +1804,9 @@ Goal: `semantic-polarity` · Priority: clarity · Principles: [Repetition](princ
 
 **Proved in Lean:**
 
-- [polarity_flip_keeps_multi_channel](../DesignVerify.lean#L4204)
+- [polarity_flip_keeps_multi_channel](../DesignVerify.lean#L4206)
   - Supporting lemmas: none in the public index.
-- [polarity_flip_misleads_decoder](../DesignVerify.lean#L4211)
+- [polarity_flip_misleads_decoder](../DesignVerify.lean#L4213)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1842,9 +1842,9 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](p
 
 **Proved in Lean:**
 
-- [grid_integral](../DesignVerify.lean#L282)
+- [grid_integral](../DesignVerify.lean#L284)
   - Supporting lemmas: none in the public index.
-- [grid_subdivision_integral](../DesignVerify.lean#L551)
+- [grid_subdivision_integral](../DesignVerify.lean#L553)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1875,11 +1875,11 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proximity
 
 **Proved in Lean:**
 
-- [proximity_robust](../DesignVerify.lean#L568)
+- [proximity_robust](../DesignVerify.lean#L570)
   - Supporting lemmas: none in the public index.
-- [gutter_anisotropy_robust](../DesignVerify.lean#L4263)
+- [gutter_anisotropy_robust](../DesignVerify.lean#L4265)
   - Supporting lemmas: none in the public index.
-- [edge_center_conflict](../DesignVerify.lean#L4269)
+- [edge_center_conflict](../DesignVerify.lean#L4271)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1924,7 +1924,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Alignment
 
 **Proved in Lean:**
 
-- [alignment_invariant](../DesignVerify.lean#L526)
+- [alignment_invariant](../DesignVerify.lean#L528)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1955,11 +1955,11 @@ Goal: `resilient-layout` · Priority: access · Principles: [Hierarchy](principl
 
 **Proved in Lean:**
 
-- [peer_overlap_iff](../DesignVerify.lean#L594)
+- [peer_overlap_iff](../DesignVerify.lean#L596)
   - Supporting lemmas: none in the public index.
-- [peer_clearance_trichotomy](../DesignVerify.lean#L4236)
+- [peer_clearance_trichotomy](../DesignVerify.lean#L4238)
   - Supporting lemmas: none in the public index.
-- [peer_separated_perturbation](../DesignVerify.lean#L4245)
+- [peer_separated_perturbation](../DesignVerify.lean#L4247)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -1991,7 +1991,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proportio
 
 **Proved in Lean:**
 
-- [card_prefix_grid](../DesignVerify.lean#L1550)
+- [card_prefix_grid](../DesignVerify.lean#L1552)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2022,7 +2022,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Balance](principles.m
 
 **Proved in Lean:**
 
-- [proportion_invariant](../DesignVerify.lean#L534)
+- [proportion_invariant](../DesignVerify.lean#L536)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2054,7 +2054,7 @@ Goal: `desktop-zones` · Priority: task · Principles: [Unity](principles.md#pri
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L2041)
+- [shared_order_exact](../DesignVerify.lean#L2043)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2085,7 +2085,7 @@ Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](p
 
 **Proved in Lean:**
 
-- [rhythm_invariant](../DesignVerify.lean#L540)
+- [rhythm_invariant](../DesignVerify.lean#L542)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2116,10 +2116,10 @@ Goal: `wayfinding` · Priority: task · Principles: [Balance](principles.md#prin
 
 **Proved in Lean:**
 
-- [unused_area_conserved](../DesignVerify.lean#L633)
+- [unused_area_conserved](../DesignVerify.lean#L635)
   - Supporting lemmas: none in the public index.
-- [centroid_displacement_invariant](../DesignVerify.lean#L1280)
-  - Supporting lemmas: [centroid_affine](../DesignVerify.lean#L1266)
+- [centroid_displacement_invariant](../DesignVerify.lean#L1282)
+  - Supporting lemmas: [centroid_affine](../DesignVerify.lean#L1268)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2149,9 +2149,9 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 
 **Proved in Lean:**
 
-- [responsive_priority](../DesignVerify.lean#L655)
+- [responsive_priority](../DesignVerify.lean#L657)
   - Supporting lemmas: none in the public index.
-- [hides_only_overflow_exact](../DesignVerify.lean#L3723)
+- [hides_only_overflow_exact](../DesignVerify.lean#L3725)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2183,7 +2183,7 @@ Goal: `resilient-layout` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2215,10 +2215,10 @@ Goal: `graph-overview` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [group_nonmembers_fixed](../DesignVerify.lean#L1684)
-  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1633)
-- [group_move_coverage](../DesignVerify.lean#L1669)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L381)
+- [group_nonmembers_fixed](../DesignVerify.lean#L1686)
+  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1635)
+- [group_move_coverage](../DesignVerify.lean#L1671)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L383)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2249,8 +2249,8 @@ Goal: `on-screen-keyboard` · Priority: access · Principles: [Legibility](princ
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L2083)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
+- [preservation_exact](../DesignVerify.lean#L2085)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2280,9 +2280,9 @@ Goal: `discover-actions` · Priority: task · Principles: [Predictability](princ
 
 **Proved in Lean:**
 
-- [matching_order_unique](../DesignVerify.lean#L3757)
+- [matching_order_unique](../DesignVerify.lean#L3759)
   - Supporting lemmas: none in the public index.
-- [level_targets_ambiguous](../DesignVerify.lean#L3781)
+- [level_targets_ambiguous](../DesignVerify.lean#L3783)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2313,9 +2313,9 @@ Goal: `compare-together` · Priority: task · Principles: [Proximity](principles
 
 **Proved in Lean:**
 
-- [seen_together_exact](../DesignVerify.lean#L3580)
+- [seen_together_exact](../DesignVerify.lean#L3582)
   - Supporting lemmas: none in the public index.
-- [full_height_sections_apart](../DesignVerify.lean#L3601)
+- [full_height_sections_apart](../DesignVerify.lean#L3603)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2346,11 +2346,11 @@ Goal: `minimal-claim` · Priority: clarity · Principles: [Hierarchy](principles
 
 **Proved in Lean:**
 
-- [minimal_page_exact](../DesignVerify.lean#L2929)
+- [minimal_page_exact](../DesignVerify.lean#L2931)
   - Supporting lemmas: none in the public index.
-- [minimal_page_no_group](../DesignVerify.lean#L2966)
+- [minimal_page_no_group](../DesignVerify.lean#L2968)
   - Supporting lemmas: none in the public index.
-- [one_pass_minimal](../DesignVerify.lean#L3001)
+- [one_pass_minimal](../DesignVerify.lean#L3003)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2381,11 +2381,11 @@ Goal: `grid-claim` · Priority: consistency · Principles: [Alignment](principle
 
 **Proved in Lean:**
 
-- [column_gap_exact](../DesignVerify.lean#L3028)
+- [column_gap_exact](../DesignVerify.lean#L3030)
   - Supporting lemmas: none in the public index.
-- [column_gap_step](../DesignVerify.lean#L3050)
+- [column_gap_step](../DesignVerify.lean#L3052)
   - Supporting lemmas: none in the public index.
-- [equal_blocks_exact](../DesignVerify.lean#L3062)
+- [equal_blocks_exact](../DesignVerify.lean#L3064)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2417,7 +2417,7 @@ Goal: `dense-claim` · Priority: task · Principles: [Balance](principles.md#pri
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2448,9 +2448,71 @@ Goal: `clear-status-cues` · Priority: clarity · Principles: [Emphasis](princip
 
 **Proved in Lean:**
 
-- [bouma_scale_invariant](../DesignVerify.lean#L4122)
+- [bouma_scale_invariant](../DesignVerify.lean#L4124)
   - Supporting lemmas: none in the public index.
-- [bouma_eccentricity_monotone](../DesignVerify.lean#L4148)
+- [bouma_eccentricity_monotone](../DesignVerify.lean#L4150)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-silent-truncation"></a>`space-silent-truncation` · Don’t clip or truncate essential text without a reveal · must
+
+**Requirement:** Do not clip visible text or values with overflow: hidden, text-overflow: ellipsis or line-clamping unless the full wording stays reachable by wrapping, expansion or a keyboard-accessible reveal.
+
+- **Rationale:** Read the full label or value without guessing what was cut off
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count clipped text containers with no keyboard-accessible full-text reveal / all clipped text containers.
+- **Evidence:** Standard · [`wcag-1.4.10`](evidence.md#evidence-wcag-1.4.10), [`wcag-1.4.4`](evidence.md#evidence-wcag-1.4.4)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Let text wrap, expand its container, or add a keyboard-accessible disclosure that shows the full value.
+
+Goal: `visible-full-text` · Priority: clarity · Principles: [Legibility](principles.md#principle-legibility), [Hierarchy](principles.md#principle-hierarchy)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When content length exceeds box length and no reveal mechanism exists, the truncated tail is inaccessible.
+- **Input:** Abstract inputs only
+- **Assumptions:** Finite text length, box capacity, and a boolean flag indicating whether a keyboard-accessible reveal exists.
+- **Still to observe:** Verify rendered wrapping, tooltips, expand controls, and whether truncated values carry distinguishing information.
+
+**Proved in Lean:**
+
+- [silent_clip_hides_content](../DesignVerify.lean#L4308)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-space-reading-order"></a>`space-reading-order` · Keep visual reading order aligned with DOM order · must
+
+**Requirement:** Keep the visual reading sequence aligned with DOM order. Do not use CSS order, flex-direction: row-reverse or column-reverse to invert the meaning of sequential content.
+
+- **Rationale:** Hear and scan items in the same order they appear on screen
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count reversed or CSS-reordered visual containers whose visual reading sequence contradicts DOM order / all sequenced containers.
+- **Evidence:** Standard · [`wcag-1.3.2`](evidence.md#evidence-wcag-1.3.2)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A2 · Multi-channel information theory
+- **Optional remedy:** Match DOM source order to the intended visual reading order instead of reversing items with CSS order or flex-direction.
+
+Goal: `honest-reading-order` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** When two sequential elements carry inverted numeric reading indices, order preservation evaluates to false.
+- **Input:** Abstract inputs only
+- **Assumptions:** Pairwise DOM and visual reading indices for sequential content items inside one container.
+- **Still to observe:** Check screen-reader speech order and visual reading flow on reversed flex/grid layouts and positioned columns.
+
+**Proved in Lean:**
+
+- [reading_order_inversion_witness](../DesignVerify.lean#L4342)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2485,9 +2547,9 @@ Goal: `discover-actions` · Priority: task · Principles: [Contrast](principles.
 
 **Proved in Lean:**
 
-- [looks_tell_role_exact](../DesignVerify.lean#L3518)
+- [looks_tell_role_exact](../DesignVerify.lean#L3520)
   - Supporting lemmas: none in the public index.
-- [shared_look_cost](../DesignVerify.lean#L3538)
+- [shared_look_cost](../DesignVerify.lean#L3540)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2519,7 +2581,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2551,7 +2613,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2582,7 +2644,7 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [filtered_ids_stable](../DesignVerify.lean#L969)
+- [filtered_ids_stable](../DesignVerify.lean#L971)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2628,9 +2690,9 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [proper_crossing_exact](../DesignVerify.lean#L1821)
+- [proper_crossing_exact](../DesignVerify.lean#L1823)
   - Supporting lemmas: none in the public index.
-- [crossing_count_exact](../DesignVerify.lean#L1835)
+- [crossing_count_exact](../DesignVerify.lean#L1837)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2662,10 +2724,10 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [zero_turns_exact](../DesignVerify.lean#L1741)
+- [zero_turns_exact](../DesignVerify.lean#L1743)
   - Supporting lemmas: none in the public index.
-- [crossing_angle_normalized](../DesignVerify.lean#L1859)
-  - Supporting lemmas: [proper_crossing_exact](../DesignVerify.lean#L1821)
+- [crossing_angle_normalized](../DesignVerify.lean#L1861)
+  - Supporting lemmas: [proper_crossing_exact](../DesignVerify.lean#L1823)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2696,10 +2758,10 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [directed_route_sound](../DesignVerify.lean#L1753)
+- [directed_route_sound](../DesignVerify.lean#L1755)
   - Supporting lemmas: none in the public index.
-- [directed_route_reversal](../DesignVerify.lean#L1761)
-  - Supporting lemmas: [directed_route_sound](../DesignVerify.lean#L1753)
+- [directed_route_reversal](../DesignVerify.lean#L1763)
+  - Supporting lemmas: [directed_route_sound](../DesignVerify.lean#L1755)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2730,7 +2792,7 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2762,7 +2824,7 @@ Goal: `trace-links` · Priority: access · Principles: [Emphasis](principles.md#
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2793,7 +2855,7 @@ Goal: `trace-links` · Priority: access · Principles: [Balance](principles.md#p
 
 **Proved in Lean:**
 
-- [equal_spacing_optimal](../DesignVerify.lean#L245)
+- [equal_spacing_optimal](../DesignVerify.lean#L247)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2825,10 +2887,10 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Proximity](principle
 
 **Proved in Lean:**
 
-- [group_moves_once](../DesignVerify.lean#L1677)
-  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1633)
-- [group_move_coverage](../DesignVerify.lean#L1669)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L381)
+- [group_moves_once](../DesignVerify.lean#L1679)
+  - Supporting lemmas: [group_closure_exact](../DesignVerify.lean#L1635)
+- [group_move_coverage](../DesignVerify.lean#L1671)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L383)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2859,8 +2921,8 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Hierarchy](principle
 
 **Proved in Lean:**
 
-- [collapse_paths_exact](../DesignVerify.lean#L917)
-  - Supporting lemmas: [path_reachable](../DesignVerify.lean#L884), [cut_excludes_reachability](../DesignVerify.lean#L899)
+- [collapse_paths_exact](../DesignVerify.lean#L919)
+  - Supporting lemmas: [path_reachable](../DesignVerify.lean#L886), [cut_excludes_reachability](../DesignVerify.lean#L901)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -2891,7 +2953,7 @@ Goal: `clear-icons` · Priority: clarity · Principles: [Repetition](principles.
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2937,7 +2999,7 @@ Goal: `visual-finish` · Priority: expression · Principles: [Repetition](princi
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -2969,15 +3031,15 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](prin
 
 **Proved in Lean:**
 
-- [scale_exact](../DesignVerify.lean#L2229)
+- [scale_exact](../DesignVerify.lean#L2231)
   - Supporting lemmas: none in the public index.
-- [zero_axes_meet_anywhere](../DesignVerify.lean#L3848)
+- [zero_axes_meet_anywhere](../DesignVerify.lean#L3850)
   - Supporting lemmas: none in the public index.
-- [linear_radius_squares_area](../DesignVerify.lean#L4287)
+- [linear_radius_squares_area](../DesignVerify.lean#L4289)
   - Supporting lemmas: none in the public index.
-- [area_scale_exact](../DesignVerify.lean#L4291)
+- [area_scale_exact](../DesignVerify.lean#L4293)
   - Supporting lemmas: none in the public index.
-- [extruded_pie_distorts_order](../DesignVerify.lean#L4297)
+- [extruded_pie_distorts_order](../DesignVerify.lean#L4299)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3008,9 +3070,9 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Proportion](prin
 
 **Proved in Lean:**
 
-- [time_scaled_slopes](../DesignVerify.lean#L3866)
+- [time_scaled_slopes](../DesignVerify.lean#L3868)
   - Supporting lemmas: none in the public index.
-- [category_trend_from_order](../DesignVerify.lean#L3888)
+- [category_trend_from_order](../DesignVerify.lean#L3890)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3041,7 +3103,7 @@ Goal: `soft-controls` · Priority: access · Principles: [Contrast](principles.m
 
 **Proved in Lean:**
 
-- [soft_edges_exact](../DesignVerify.lean#L2527)
+- [soft_edges_exact](../DesignVerify.lean#L2529)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3072,11 +3134,11 @@ Goal: `true-media-proportions` · Priority: access · Principles: [Proportion](p
 
 **Proved in Lean:**
 
-- [aspect_within_symmetric](../DesignVerify.lean#L4051)
+- [aspect_within_symmetric](../DesignVerify.lean#L4053)
   - Supporting lemmas: none in the public index.
-- [aspect_uniform_scale_invariant](../DesignVerify.lean#L4057)
+- [aspect_uniform_scale_invariant](../DesignVerify.lean#L4059)
   - Supporting lemmas: none in the public index.
-- [aspect_axis_stretch_falsifies](../DesignVerify.lean#L4087)
+- [aspect_axis_stretch_falsifies](../DesignVerify.lean#L4089)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3112,8 +3174,8 @@ Goal: `graph-overview` · Priority: access · Principles: [Hierarchy](principles
 
 **Proved in Lean:**
 
-- [layer_order_unique](../DesignVerify.lean#L1597)
-  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L940), [hierarchy_acyclic](../DesignVerify.lean#L951)
+- [layer_order_unique](../DesignVerify.lean#L1599)
+  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L942), [hierarchy_acyclic](../DesignVerify.lean#L953)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3144,12 +3206,12 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [surface_step_positive](../DesignVerify.lean#L1532)
+- [surface_step_positive](../DesignVerify.lean#L1534)
   - Supporting lemmas: none in the public index.
-- [pattern_mean_insufficient](../DesignVerify.lean#L4273)
+- [pattern_mean_insufficient](../DesignVerify.lean#L4275)
   - Supporting lemmas: none in the public index.
-- [pattern_amplitude_monotone](../DesignVerify.lean#L4279)
-  - Supporting lemmas: [contrast_ignores_order](../DesignVerify.lean#L2370)
+- [pattern_amplitude_monotone](../DesignVerify.lean#L4281)
+  - Supporting lemmas: [contrast_ignores_order](../DesignVerify.lean#L2372)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3180,7 +3242,7 @@ Goal: `visible-contrast` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3212,7 +3274,7 @@ Goal: `overlay-focus` · Priority: access · Principles: [Hierarchy](principles.
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L2041)
+- [shared_order_exact](../DesignVerify.lean#L2043)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3243,8 +3305,8 @@ Goal: `glass-legibility` · Priority: access · Principles: [Contrast](principle
 
 **Proved in Lean:**
 
-- [glass_opacity_safe](../DesignVerify.lean#L2713)
-  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1113), [contrast_ignores_order](../DesignVerify.lean#L2370), [glass_backdrops_exact](../DesignVerify.lean#L2671)
+- [glass_opacity_safe](../DesignVerify.lean#L2715)
+  - Supporting lemmas: [channel_alpha_bounds](../DesignVerify.lean#L1115), [contrast_ignores_order](../DesignVerify.lean#L2372), [glass_backdrops_exact](../DesignVerify.lean#L2673)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3274,7 +3336,7 @@ Goal: `dark-overlays` · Priority: access · Principles: [Hierarchy](principles.
 
 **Proved in Lean:**
 
-- [shadow_edge_exact](../DesignVerify.lean#L2518)
+- [shadow_edge_exact](../DesignVerify.lean#L2520)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3306,7 +3368,7 @@ Goal: `flat-claim` · Priority: expression · Principles: [Unity](principles.md#
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3356,7 +3418,7 @@ Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3416,9 +3478,9 @@ Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L2083)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
-- [reduced_motion_equivalent](../DesignVerify.lean#L853)
+- [preservation_exact](../DesignVerify.lean#L2085)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
+- [reduced_motion_equivalent](../DesignVerify.lean#L855)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3450,7 +3512,7 @@ Goal: `reduced-motion` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3482,7 +3544,7 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3514,7 +3576,7 @@ Goal: `automatic-content` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3546,7 +3608,7 @@ Goal: `session-continuity` · Priority: safety · Principles: [Forgiveness](prin
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3578,8 +3640,8 @@ Goal: `session-continuity` · Priority: safety · Principles: [Feedback](princip
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L2083)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
+- [preservation_exact](../DesignVerify.lean#L2085)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3610,7 +3672,7 @@ Goal: `prompt-feedback` · Priority: task · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [sample_range_exact](../DesignVerify.lean#L2212)
+- [sample_range_exact](../DesignVerify.lean#L2214)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3642,7 +3704,38 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-time-layout-shift"></a>`time-layout-shift` · Prevent unexpected layout shifts after first paint · must
+
+**Requirement:** Reserve space for images, embeds, fonts and async banners so visible content does not shift unexpectedly after first paint (CLS &lt;= 0.1 without recent user input).
+
+- **Rationale:** Keep controls still while the page finishes loading
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Record cumulative layout shift (CLS) without recent user input via PerformanceObserver across initial load and settled states.
+- **Evidence:** Standard + Heuristic · [`w3c-layout-instability`](evidence.md#evidence-w3c-layout-instability), [`layout-shift-trace`](evidence.md#evidence-layout-shift-trace)
+- **Tier:** Tier 1 · Bounded physical and biological parameters
+- **Axiom:** A4 · Geometry, topology and structural art foundations
+- **Optional remedy:** Reserve width and height for images, embeds and banners, and match fallback font metrics so nothing jumps after paint.
+
+Goal: `steady-layout` · Priority: safety · Principles: [Movement](principles.md#principle-movement), [Predictability](principles.md#principle-predictability)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** An unexpected vertical shift larger than a target’s height moves the entire hit box off the user’s pending pointer coordinate.
+- **Input:** Abstract inputs only
+- **Assumptions:** One-dimensional vertical target span and an unexpected shift occurring before pointer activation.
+- **Still to observe:** Measure real CLS on load, webfont settlement, and async banner insertion without recent user input.
+
+**Proved in Lean:**
+
+- [layout_shift_displaces_target](../DesignVerify.lean#L4322)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3678,7 +3771,7 @@ Goal: `stable-themes` · Priority: consistency · Principles: [Feedback](princip
 
 **Proved in Lean:**
 
-- [focus_edges_invariant](../DesignVerify.lean#L1885)
+- [focus_edges_invariant](../DesignVerify.lean#L1887)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3710,12 +3803,12 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proportion](principl
 
 **Proved in Lean:**
 
-- [target_minimum_exact](../DesignVerify.lean#L1349)
+- [target_minimum_exact](../DesignVerify.lean#L1351)
   - Supporting lemmas: none in the public index.
-- [target_row_witness](../DesignVerify.lean#L1358)
+- [target_row_witness](../DesignVerify.lean#L1360)
   - Supporting lemmas: none in the public index.
-- [target_row_conflict](../DesignVerify.lean#L1363)
-  - Supporting lemmas: [bounds_compose](../DesignVerify.lean#L482), [feasible_size_witness](../DesignVerify.lean#L493), [feasible_size_conflict](../DesignVerify.lean#L504), [target_minimum_exact](../DesignVerify.lean#L1349)
+- [target_row_conflict](../DesignVerify.lean#L1365)
+  - Supporting lemmas: [bounds_compose](../DesignVerify.lean#L484), [feasible_size_witness](../DesignVerify.lean#L495), [feasible_size_conflict](../DesignVerify.lean#L506), [target_minimum_exact](../DesignVerify.lean#L1351)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -3760,7 +3853,7 @@ Goal: `pointer-targets` · Priority: access · Principles: [Proximity](principle
 
 **Proved in Lean:**
 
-- [peer_enlargement_exact](../DesignVerify.lean#L1910)
+- [peer_enlargement_exact](../DesignVerify.lean#L1912)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3820,7 +3913,7 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Repetition](principle
 
 **Proved in Lean:**
 
-- [distinct_keys_exact](../DesignVerify.lean#L1480)
+- [distinct_keys_exact](../DesignVerify.lean#L1482)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3852,7 +3945,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#pri
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3884,7 +3977,7 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3916,7 +4009,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Predictability](princ
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3948,7 +4041,7 @@ Goal: `graph-integrity` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -3993,7 +4086,7 @@ Goal: `refine-results` · Priority: task · Principles: [Hierarchy](principles.m
 
 **Proved in Lean:**
 
-- [overview_detail_exact](../DesignVerify.lean#L1007)
+- [overview_detail_exact](../DesignVerify.lean#L1009)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4024,9 +4117,9 @@ Goal: `find-matches` · Priority: task · Principles: [Feedback](principles.md#p
 
 **Proved in Lean:**
 
-- [search_exact](../DesignVerify.lean#L965)
+- [search_exact](../DesignVerify.lean#L967)
   - Supporting lemmas: none in the public index.
-- [filtered_ids_stable](../DesignVerify.lean#L969)
+- [filtered_ids_stable](../DesignVerify.lean#L971)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4057,7 +4150,7 @@ Goal: `refine-results` · Priority: task · Principles: [Feedback](principles.md
 
 **Proved in Lean:**
 
-- [filtered_ids_stable](../DesignVerify.lean#L969)
+- [filtered_ids_stable](../DesignVerify.lean#L971)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4089,7 +4182,7 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Predictability](
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L2041)
+- [shared_order_exact](../DesignVerify.lean#L2043)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4121,7 +4214,7 @@ Goal: `graph-overview` · Priority: access · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4152,11 +4245,11 @@ Goal: `accessible-structure` · Priority: access · Principles: [Hierarchy](prin
 
 **Proved in Lean:**
 
-- [dependency_precedes](../DesignVerify.lean#L940)
+- [dependency_precedes](../DesignVerify.lean#L942)
   - Supporting lemmas: none in the public index.
-- [hierarchy_acyclic](../DesignVerify.lean#L951)
-  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L940)
-- [split_word_exact](../DesignVerify.lean#L3811)
+- [hierarchy_acyclic](../DesignVerify.lean#L953)
+  - Supporting lemmas: [dependency_precedes](../DesignVerify.lean#L942)
+- [split_word_exact](../DesignVerify.lean#L3813)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4188,7 +4281,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4220,7 +4313,7 @@ Goal: `trace-links` · Priority: access · Principles: [Movement](principles.md#
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4251,7 +4344,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [keyboard_paths](../DesignVerify.lean#L686)
+- [keyboard_paths](../DesignVerify.lean#L688)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4283,7 +4376,7 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4314,7 +4407,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [keyboard_paths](../DesignVerify.lean#L686)
+- [keyboard_paths](../DesignVerify.lean#L688)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4345,7 +4438,7 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [focus_recovery](../DesignVerify.lean#L706)
+- [focus_recovery](../DesignVerify.lean#L708)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4376,9 +4469,9 @@ Goal: `overlay-focus` · Priority: access · Principles: [Predictability](princi
 
 **Proved in Lean:**
 
-- [modal_isolation](../DesignVerify.lean#L725)
+- [modal_isolation](../DesignVerify.lean#L727)
   - Supporting lemmas: none in the public index.
-- [modal_escape](../DesignVerify.lean#L736)
+- [modal_escape](../DesignVerify.lean#L738)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4410,9 +4503,9 @@ Goal: `accessible-structure` · Priority: access · Principles: [Forgiveness](pr
 
 **Proved in Lean:**
 
-- [browser_name_coverage](../DesignVerify.lean#L1947)
+- [browser_name_coverage](../DesignVerify.lean#L1949)
   - Supporting lemmas: none in the public index.
-- [browser_relations_exact](../DesignVerify.lean#L1966)
+- [browser_relations_exact](../DesignVerify.lean#L1968)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4444,7 +4537,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Repetition](pri
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4476,7 +4569,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Feedback](princ
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4508,10 +4601,10 @@ Goal: `keyboard-focus` · Priority: access · Principles: [Emphasis](principles.
 
 **Proved in Lean:**
 
-- [focus_outline_inside](../DesignVerify.lean#L1893)
+- [focus_outline_inside](../DesignVerify.lean#L1895)
   - Supporting lemmas: none in the public index.
-- [two_colour_outline_exact](../DesignVerify.lean#L2541)
-  - Supporting lemmas: [contrast_ignores_order](../DesignVerify.lean#L2370)
+- [two_colour_outline_exact](../DesignVerify.lean#L2543)
+  - Supporting lemmas: [contrast_ignores_order](../DesignVerify.lean#L2372)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -4542,7 +4635,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Hierarchy](principles.md#pr
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4574,7 +4667,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4606,7 +4699,7 @@ Goal: `discover-actions` · Priority: task · Principles: [Repetition](principle
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4638,7 +4731,7 @@ Goal: `wayfinding` · Priority: task · Principles: [Movement](principles.md#pri
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L2041)
+- [shared_order_exact](../DesignVerify.lean#L2043)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4670,7 +4763,7 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Feedback](principl
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4716,7 +4809,7 @@ Goal: `authorised-destination` · Priority: safety · Principles: [Movement](pri
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4748,7 +4841,7 @@ Goal: `safe-shortcuts` · Priority: access · Principles: [Movement](principles.
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4780,8 +4873,8 @@ Goal: `wayfinding` · Priority: task · Principles: [Unity](principles.md#princi
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L2083)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
+- [preservation_exact](../DesignVerify.lean#L2085)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -4812,8 +4905,8 @@ Goal: `steady-page` · Priority: access · Principles: [Forgiveness](principles.
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L2083)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
+- [preservation_exact](../DesignVerify.lean#L2085)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -4843,7 +4936,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [successful_empty_only](../DesignVerify.lean#L759)
+- [successful_empty_only](../DesignVerify.lean#L761)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4874,9 +4967,9 @@ Goal: `interrupted-sync` · Priority: safety · Principles: [Feedback](principle
 
 **Proved in Lean:**
 
-- [committed_result_stable](../DesignVerify.lean#L805)
+- [committed_result_stable](../DesignVerify.lean#L807)
   - Supporting lemmas: none in the public index.
-- [submission_recovery](../DesignVerify.lean#L837)
+- [submission_recovery](../DesignVerify.lean#L839)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4908,7 +5001,7 @@ Goal: `current-outcome` · Priority: safety · Principles: [Feedback](principles
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4940,7 +5033,7 @@ Goal: `authorised-destination` · Priority: safety · Principles: [Feedback](pri
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -4972,7 +5065,7 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5003,7 +5096,7 @@ Goal: `informed-agreement` · Priority: safety · Principles: [Predictability](p
 
 **Proved in Lean:**
 
-- [cancel_before_commit](../DesignVerify.lean#L816)
+- [cancel_before_commit](../DesignVerify.lean#L818)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5035,8 +5128,8 @@ Goal: `bulk-scope` · Priority: safety · Principles: [Predictability](principle
 
 **Proved in Lean:**
 
-- [bulk_partition_exact](../DesignVerify.lean#L2064)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
+- [bulk_partition_exact](../DesignVerify.lean#L2066)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -5067,8 +5160,8 @@ Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L2083)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
+- [preservation_exact](../DesignVerify.lean#L2085)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -5098,11 +5191,11 @@ Goal: `undo-mistakes` · Priority: safety · Principles: [Forgiveness](principle
 
 **Proved in Lean:**
 
-- [undo_exact](../DesignVerify.lean#L328)
-  - Supporting lemmas: [undo_independent](../DesignVerify.lean#L310)
-- [undo_independent](../DesignVerify.lean#L310)
+- [undo_exact](../DesignVerify.lean#L330)
+  - Supporting lemmas: [undo_independent](../DesignVerify.lean#L312)
+- [undo_independent](../DesignVerify.lean#L312)
   - Supporting lemmas: none in the public index.
-- [undo_conflict](../DesignVerify.lean#L334)
+- [undo_conflict](../DesignVerify.lean#L336)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5134,7 +5227,7 @@ Goal: `recover-edits` · Priority: safety · Principles: [Predictability](princi
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5165,7 +5258,7 @@ Goal: `recover-edits` · Priority: safety · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [undo_conflict](../DesignVerify.lean#L334)
+- [undo_conflict](../DesignVerify.lean#L336)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5196,13 +5289,13 @@ Goal: `deliberate-commit` · Priority: safety · Principles: [Forgiveness](princ
 
 **Proved in Lean:**
 
-- [submission_at_most_once](../DesignVerify.lean#L790)
+- [submission_at_most_once](../DesignVerify.lean#L792)
   - Supporting lemmas: none in the public index.
-- [committed_result_stable](../DesignVerify.lean#L805)
+- [committed_result_stable](../DesignVerify.lean#L807)
   - Supporting lemmas: none in the public index.
-- [deliberate_submission](../DesignVerify.lean#L824)
+- [deliberate_submission](../DesignVerify.lean#L826)
   - Supporting lemmas: none in the public index.
-- [submission_recovery](../DesignVerify.lean#L837)
+- [submission_recovery](../DesignVerify.lean#L839)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5233,9 +5326,9 @@ Goal: `value-integrity` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [clipboard_selection](../DesignVerify.lean#L1027)
+- [clipboard_selection](../DesignVerify.lean#L1029)
   - Supporting lemmas: none in the public index.
-- [clipboard_full_source](../DesignVerify.lean#L1033)
+- [clipboard_full_source](../DesignVerify.lean#L1035)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5266,8 +5359,8 @@ Goal: `faithful-export` · Priority: safety · Principles: [Unity](principles.md
 
 **Proved in Lean:**
 
-- [export_roundtrip](../DesignVerify.lean#L988)
-  - Supporting lemmas: [search_exact](../DesignVerify.lean#L965)
+- [export_roundtrip](../DesignVerify.lean#L990)
+  - Supporting lemmas: [search_exact](../DesignVerify.lean#L967)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -5298,7 +5391,7 @@ Goal: `private-values` · Priority: safety · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5344,13 +5437,13 @@ Goal: `discover-actions` · Priority: task · Principles: [Predictability](princ
 
 **Proved in Lean:**
 
-- [share_bounds](../DesignVerify.lean#L219)
+- [share_bounds](../DesignVerify.lean#L221)
   - Supporting lemmas: none in the public index.
-- [share_empty](../DesignVerify.lean#L213)
+- [share_empty](../DesignVerify.lean#L215)
   - Supporting lemmas: none in the public index.
-- [trial_accounting_exact](../DesignVerify.lean#L2310)
-  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L381)
-- [trial_null_misses](../DesignVerify.lean#L2329)
+- [trial_accounting_exact](../DesignVerify.lean#L2312)
+  - Supporting lemmas: [partition_exact](../DesignVerify.lean#L383)
+- [trial_null_misses](../DesignVerify.lean#L2331)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5382,7 +5475,7 @@ Goal: `faithful-comparison` · Priority: safety · Principles: [Feedback](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5414,7 +5507,7 @@ Goal: `nearby-help` · Priority: task · Principles: [Feedback](principles.md#pr
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5446,7 +5539,7 @@ Goal: `nearby-help` · Priority: task · Principles: [Repetition](principles.md#
 
 **Proved in Lean:**
 
-- [shared_order_exact](../DesignVerify.lean#L2041)
+- [shared_order_exact](../DesignVerify.lean#L2043)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5478,9 +5571,9 @@ Goal: `current-outcome` · Priority: safety · Principles: [Forgiveness](princip
 
 **Proved in Lean:**
 
-- [browser_tab_coverage](../DesignVerify.lean#L1994)
+- [browser_tab_coverage](../DesignVerify.lean#L1996)
   - Supporting lemmas: none in the public index.
-- [visible_rows_cannot_show_more](../DesignVerify.lean#L3627)
+- [visible_rows_cannot_show_more](../DesignVerify.lean#L3629)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5512,7 +5605,7 @@ Goal: `simple-gestures` · Priority: access · Principles: [Forgiveness](princip
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5544,7 +5637,7 @@ Goal: `drag-free-action` · Priority: access · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5576,7 +5669,7 @@ Goal: `reachable-previews` · Priority: access · Principles: [Forgiveness](prin
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5608,7 +5701,7 @@ Goal: `correct-fields` · Priority: safety · Principles: [Feedback](principles.
 
 **Proved in Lean:**
 
-- [browser_relations_exact](../DesignVerify.lean#L1966)
+- [browser_relations_exact](../DesignVerify.lean#L1968)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5640,7 +5733,7 @@ Goal: `value-integrity` · Priority: safety · Principles: [Forgiveness](princip
 
 **Proved in Lean:**
 
-- [trace_steps_sound](../DesignVerify.lean#L2153)
+- [trace_steps_sound](../DesignVerify.lean#L2155)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5672,7 +5765,7 @@ Goal: `value-integrity` · Priority: safety · Principles: [Predictability](prin
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5704,7 +5797,7 @@ Goal: `accessible-sign-in` · Priority: access · Principles: [Forgiveness](prin
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5736,7 +5829,7 @@ Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [projection_exact](../DesignVerify.lean#L2019)
+- [projection_exact](../DesignVerify.lean#L2021)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5768,8 +5861,8 @@ Goal: `correct-fields` · Priority: safety · Principles: [Forgiveness](principl
 
 **Proved in Lean:**
 
-- [preservation_exact](../DesignVerify.lean#L2083)
-  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2019)
+- [preservation_exact](../DesignVerify.lean#L2085)
+  - Supporting lemmas: [projection_exact](../DesignVerify.lean#L2021)
 
 Lean does not verify the product, the observations or the Python checks.
 
@@ -5799,9 +5892,9 @@ Goal: `critical-amounts` · Priority: safety · Principles: [Forgiveness](princi
 
 **Proved in Lean:**
 
-- [tenfold_slips_blocked_iff](../DesignVerify.lean#L3167)
+- [tenfold_slips_blocked_iff](../DesignVerify.lean#L3169)
   - Supporting lemmas: none in the public index.
-- [shared_status_needs_same_limits](../DesignVerify.lean#L3182)
+- [shared_status_needs_same_limits](../DesignVerify.lean#L3184)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5832,13 +5925,13 @@ Goal: `right-record` · Priority: safety · Principles: [Feedback](principles.md
 
 **Proved in Lean:**
 
-- [form_save_stays_with_subject](../DesignVerify.lean#L3219)
+- [form_save_stays_with_subject](../DesignVerify.lean#L3221)
   - Supporting lemmas: none in the public index.
-- [shared_save_goes_to_wrong_subject](../DesignVerify.lean#L3238)
-  - Supporting lemmas: [form_save_stays_with_subject](../DesignVerify.lean#L3219)
-- [mod11_catches_wrong_digit](../DesignVerify.lean#L3290)
+- [shared_save_goes_to_wrong_subject](../DesignVerify.lean#L3240)
+  - Supporting lemmas: [form_save_stays_with_subject](../DesignVerify.lean#L3221)
+- [mod11_catches_wrong_digit](../DesignVerify.lean#L3292)
   - Supporting lemmas: none in the public index.
-- [mod11_catches_swap](../DesignVerify.lean#L3304)
+- [mod11_catches_swap](../DesignVerify.lean#L3306)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5869,9 +5962,9 @@ Goal: `notice-alarms` · Priority: safety · Principles: [Emphasis](principles.m
 
 **Proved in Lean:**
 
-- [warning_share_condition](../DesignVerify.lean#L3449)
+- [warning_share_condition](../DesignVerify.lean#L3451)
   - Supporting lemmas: none in the public index.
-- [shared_look_cost](../DesignVerify.lean#L3538)
+- [shared_look_cost](../DesignVerify.lean#L3540)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5902,11 +5995,11 @@ Goal: `notice-alarms` · Priority: safety · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [alarm_leaves_only_when_handled](../DesignVerify.lean#L3363)
+- [alarm_leaves_only_when_handled](../DesignVerify.lean#L3365)
   - Supporting lemmas: none in the public index.
-- [hidden_mute_looks_safe](../DesignVerify.lean#L3405)
+- [hidden_mute_looks_safe](../DesignVerify.lean#L3407)
   - Supporting lemmas: none in the public index.
-- [reversed_change_needs_record](../DesignVerify.lean#L3422)
+- [reversed_change_needs_record](../DesignVerify.lean#L3424)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5937,9 +6030,9 @@ Goal: `honest-offers` · Priority: safety · Principles: [Predictability](princi
 
 **Proved in Lean:**
 
-- [hidden_fee_flips_order](../DesignVerify.lean#L3488)
+- [hidden_fee_flips_order](../DesignVerify.lean#L3490)
   - Supporting lemmas: none in the public index.
-- [same_fee_keeps_order](../DesignVerify.lean#L3491)
+- [same_fee_keeps_order](../DesignVerify.lean#L3493)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -5970,7 +6063,7 @@ Goal: `honest-offers` · Priority: safety · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [looks_tell_role_exact](../DesignVerify.lean#L3518)
+- [looks_tell_role_exact](../DesignVerify.lean#L3520)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -6029,7 +6122,7 @@ Goal: `check-the-machine` · Priority: safety · Principles: [Feedback](principl
 
 **Proved in Lean:**
 
-- [pass_mark_shows_oversight](../DesignVerify.lean#L3471)
+- [pass_mark_shows_oversight](../DesignVerify.lean#L3473)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -6060,7 +6153,7 @@ Goal: `own-language` · Priority: access · Principles: [Legibility](principles.
 
 **Proved in Lean:**
 
-- [one_language_menu](../DesignVerify.lean#L3493)
+- [one_language_menu](../DesignVerify.lean#L3495)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -6091,7 +6184,7 @@ Goal: `accessible-structure` · Priority: access · Principles: [Predictability]
 
 **Proved in Lean:**
 
-- [looks_tell_role_exact](../DesignVerify.lean#L3518)
+- [looks_tell_role_exact](../DesignVerify.lean#L3520)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -6122,9 +6215,9 @@ Goal: `whole-picture` · Priority: task · Principles: [Feedback](principles.md#
 
 **Proved in Lean:**
 
-- [strip_shows_more_exact](../DesignVerify.lean#L3643)
+- [strip_shows_more_exact](../DesignVerify.lean#L3645)
   - Supporting lemmas: none in the public index.
-- [uncut_widths_exact](../DesignVerify.lean#L3674)
+- [uncut_widths_exact](../DesignVerify.lean#L3676)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -6169,9 +6262,9 @@ Goal: `visible-changes` · Priority: task · Principles: [Feedback](principles.m
 
 **Proved in Lean:**
 
-- [changes_accounted_exact](../DesignVerify.lean#L4105)
+- [changes_accounted_exact](../DesignVerify.lean#L4107)
   - Supporting lemmas: none in the public index.
-- [slot_reuse_misaddresses_after_reorder](../DesignVerify.lean#L4109)
+- [slot_reuse_misaddresses_after_reorder](../DesignVerify.lean#L4111)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
@@ -6202,32 +6295,76 @@ Goal: `feedback-in-view` · Priority: safety · Principles: [Feedback](principle
 
 **Proved in Lean:**
 
-- [magnified_disjoint_if_far](../DesignVerify.lean#L4221)
+- [magnified_disjoint_if_far](../DesignVerify.lean#L4223)
   - Supporting lemmas: none in the public index.
-- [magnified_miss_monotone](../DesignVerify.lean#L4226)
+- [magnified_miss_monotone](../DesignVerify.lean#L4228)
   - Supporting lemmas: none in the public index.
 
 Lean does not verify the product, the observations or the Python checks.
 
 </details>
 
-## Retired rules
+### <a id="rule-state-dead-controls"></a>`state-dead-controls` · Don’t ship buttons or links that do nothing · must
 
-Retired rules are no longer adopted or enforced. They remain listed here so older audits and links explain what replaced them.
+**Requirement:** Ensure every enabled button, link or interactive control performs a real navigation or state change. Never leave dead javascript: links, empty hash placeholders or no-op buttons active.
 
-### <a id="rule-type-glyph-conventions"></a>`type-glyph-conventions` · Use real ellipses, arrows and separator dots in text · Retired
+- **Rationale:** Every active button or link performs a real action
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count enabled interactive controls producing neither navigation nor state change / all enabled controls tested.
+- **Evidence:** Standard · [`wcag-4.1.2`](evidence.md#evidence-wcag-4.1.2)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A6 · Control theory, state integrity and error tolerance
+- **Optional remedy:** Connect every enabled control to a real route or state change, or remove/disable unfinished controls honestly.
 
-**Former requirement:** Use spaced middots between peer metadata, a real ellipsis, and arrow glyphs in prose; keep ASCII arrows for code.
+Goal: `working-controls` · Priority: task · Principles: [Predictability](principles.md#principle-predictability), [Feedback](principles.md#principle-feedback)
 
-- **Reason retired:** Editorial typography preference without a measurable user-harm failure when broken. Confusable characters and locale formatting cover the real risks.
-- **Replaced by:** [`type-glyph-distinct`](rules.md#rule-type-glyph-distinct), [`type-local-formats`](rules.md#rule-type-local-formats)
+<details>
+<summary>Model and limits</summary>
 
-### <a id="rule-type-weight-before-size"></a>`type-weight-before-size` · Try weight or brightness before making text bigger · Retired
+- **Model conclusion:** A control that neither changes application state nor navigates produces no observable effect.
+- **Input:** Abstract inputs only
+- **Assumptions:** Boolean flags tracking whether activating an enabled control triggers navigation or a state transition.
+- **Still to observe:** Exercise live handlers, server submissions, dialogs and anchors to distinguish genuine actions from dead placeholders.
 
-**Former requirement:** In tight layouts, try weight and luminance before increasing size. Check that the intended text stands out without obscuring letterforms or lowering essential contrast.
+**Proved in Lean:**
 
-- **Reason retired:** Unfalsifiable layout tactic; weight or brightness is not universally preferable to size. Measurable hierarchy order and value separation already cover the real invariants.
-- **Replaced by:** [`type-scale-step`](rules.md#rule-type-scale-step), [`color-value-hierarchy`](rules.md#rule-color-value-hierarchy)
+- [dead_control_no_effect](../DesignVerify.lean#L4315)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
+
+### <a id="rule-state-scrollable-region-keyboard"></a>`state-scrollable-region-keyboard` · Let keyboard users scroll every scrollable region · must
+
+**Requirement:** Give every overflowing scrollable container (overflow: auto or scroll) either a keyboard-focusable descendant or tabindex='0' with an accessible label so keyboard users can scroll it.
+
+- **Rationale:** Reach and scroll overflowing panels using only the keyboard
+- **Applicability:** Universal
+- **[Verification](rules.md#check-auto):** Automated: Count overflowing scrollable containers unreachable by keyboard / all overflowing scrollable containers.
+- **Evidence:** Standard · [`wcag-2.1.1`](evidence.md#evidence-wcag-2.1.1), [`axe-scrollable-region`](evidence.md#evidence-axe-scrollable-region)
+- **Tier:** Tier 0 · Formal constitution (parameter-free invariant)
+- **Axiom:** A5 · Motor physics and input-channel topology
+- **Optional remedy:** Add tabindex="0" and an accessible label to overflowing scroll regions that hold no focusable controls.
+
+Goal: `keyboard-scroll` · Priority: access · Principles: [Predictability](principles.md#principle-predictability), [Legibility](principles.md#principle-legibility)
+
+<details>
+<summary>Model and limits</summary>
+
+- **Model conclusion:** An overflowing scrollable region with zero focusable stops cannot be reached or scrolled by keyboard alone.
+- **Input:** Abstract inputs only
+- **Assumptions:** Boolean overflow status and count of keyboard-focusable stops inside or on the container.
+- **Still to observe:** Test arrow-key and Page Up/Down scrolling with keyboard only across wide tables, code panes and drawers.
+
+**Proved in Lean:**
+
+- [scroll_region_unreachable_without_focus](../DesignVerify.lean#L4335)
+  - Supporting lemmas: none in the public index.
+
+Lean does not verify the product, the observations or the Python checks.
+
+</details>
 
 ## Check methods
 

@@ -25,7 +25,8 @@ from design import printable
 import ledger
 import lookcheck
 import presets
-from rulebook import AXIOMS, TIERS, TIER_ORDER, describe, model_lines, proof_ceiling
+from rulebook import (AXIOMS, TIERS, TIER_ORDER, VERIFICATION_CALCULI, automated_by, automation_sets, describe,
+                      model_lines, proof_ceiling, verification_calculus)
 
 
 # The looks that lookcheck.js names without a claim. For the rest a wrong guess would only add work.
@@ -64,39 +65,75 @@ def _pkg_version():
         return "unknown"
 
 
-def _automated_sets():
-    from pagecheck import RULES
-    import livecheck
-
-    return RULES, livecheck.LIVE_RULES, lookcheck.RULES
-
-
-def _automated_by(rid, static_rules, live_rules, look_rules):
-    engines = []
-    if rid in static_rules and rid != "state-focus-visible":
-        engines.append("static")
-    if rid in live_rules:
-        engines.append("live")
-    if rid in look_rules:
-        engines.append("look")
-    return engines
-
-
 def _rule_fields(rid, rule, decision=None, *, sets=None):
-    static_rules, live_rules, look_rules = sets or _automated_sets()
+    sets = sets or automation_sets()
     method = rule.get("check", "")
     fields = dict(
         tier=rule.get("tier"),
         axiom=rule.get("axiom"),
         proof_ceiling=proof_ceiling(rule),
+        verification_calculus=verification_calculus(rule),
         check_method=method,
         requires_people=(method == "user-test"),
-        automated_by=_automated_by(rid, static_rules, live_rules, look_rules),
+        automated_by=automated_by(rid, sets, style="cli"),
     )
     if decision is not None:
         fields["priority"] = decision.get("priority")
         fields["remedy"] = decision.get("remedy")
     return fields
+
+
+def explain_rule(rid, rules, decisions, evidence, checks, *, sets=None, compact=False):
+    """Build the full (or compact) explanation record for one adopted rule."""
+    if rid not in decisions:
+        similar = ", ".join(_similar(rid, rules, decisions))
+        raise ValueError(f"unknown adopted rule {rid!r}. " + (f"Close matches: {similar}. " if similar else "")
+                         + "List them all with: designverify rules")
+    rule = rules[rid]
+    entry = describe(rule, decisions[rid], evidence, checks) | dict(
+        title=rule["title"],
+        url=_url(rid),
+        priority=decisions[rid].get("priority"),
+        check_method=rule.get("check", ""),
+        requires_people=(rule.get("check") == "user-test"),
+        automated_by=automated_by(rid, sets, style="cli"),
+    )
+    if compact:
+        for key in ("evidence", "model", "proofs"):
+            entry.pop(key, None)
+    return entry
+
+
+def _run_diagnosis(catalog, decisions, looks, measured, *, brief=None, audit_report=None, live=False):
+    """Run unified deduction, induction, abduction, and analogy over measured findings."""
+    import calculus
+    import ontology as ont_mod
+    from pagecheck import RULES as STATIC_RULES
+
+    ont_data = ont_mod.load_ontology(catalog=catalog, decisions=decisions, looks=looks)
+    caveats = [row["reason"] for row in measured.get("findings", ()) if row.get("status") == "UNKNOWN" and row.get("reason")]
+    tested = STATIC_RULES
+    if live:
+        import livecheck
+
+        tested = STATIC_RULES | livecheck.LIVE_RULES
+    context = context_from(brief, decisions) if brief is not None else None
+    ev_status = (
+        {row["id"]: row["status"] for row in audit_report.get("rules", ())}
+        if audit_report is not None else None
+    )
+    return calculus.diagnose(
+        ont_data,
+        findings=measured.get("findings", ()),
+        caveats=caveats,
+        context=context,
+        decisions=decisions if context is not None else None,
+        looks=looks,
+        evidence_status=ev_status,
+        check_result=measured,
+        audit_result=audit_report,
+        measured_rules=tested,
+    )
 
 
 def _finding_sort_key(row, rules_map):
@@ -126,6 +163,8 @@ def _arguments(argv):
     catalogue.add_argument("--axiom", choices=list(AXIOMS), help="list only this axiom")
     catalogue.add_argument("--automated", nargs="?", const="any", choices=("any", "static", "live", "look"),
                            help="list only rules with automated checks (optionally: static, live or look)")
+    catalogue.add_argument("--calculus", choices=list(VERIFICATION_CALCULI),
+                           help="list only rules with this Popperian verification calculus")
     look = commands.add_parser(
         "look", allow_abbrev=False, help="list the looks a design can claim, or read how to test one",
         description="A look, such as glass, is a claim about a design. Each has a test and its own rules.")
@@ -208,6 +247,24 @@ def _arguments(argv):
                        help="with --json, include page element names (where_label) and next_action")
     check.add_argument("--no-observations", action="store_true",
                        help="omit raw `observations` from --json output")
+    check.add_argument("--ax", action="store_true",
+                       help="inspect Chrome's full accessibility tree via CDP")
+    check.add_argument("--sarif", action="store_true",
+                       help="write SARIF 2.1.0 JSON for CI code scanning")
+    check.add_argument("--baseline", metavar="PREV.json",
+                       help="suppress findings already present in a prior --json report")
+    check.add_argument("--report", metavar="OUT.html",
+                       help="write a self-contained annotated HTML report")
+    check.add_argument("--diagnose", action="store_true",
+                       help="attach deductive, inductive, abductive and analogical diagnosis")
+    audit.add_argument("--sarif", action="store_true",
+                       help="write SARIF 2.1.0 JSON for CI code scanning")
+    audit.add_argument("--baseline", metavar="PREV.json",
+                       help="suppress findings already present in a prior --json report")
+    audit.add_argument("--report", metavar="OUT.html",
+                       help="write a self-contained annotated HTML report")
+    audit.add_argument("--diagnose", action="store_true",
+                       help="attach deductive, inductive, abductive and analogical diagnosis")
     for command in (look, explain, check, decompose, compose):
         command.add_argument("--json", action="store_true", help="write JSON including full source records")
     for command in (catalogue, audit):
@@ -241,6 +298,40 @@ def _arguments(argv):
     mcp_cmd = commands.add_parser("mcp", allow_abbrev=False, help="run the stdio JSON-RPC 2.0 MCP server")
     mcp_cmd.set_defaults(json=False)
 
+    diagnose_cmd = commands.add_parser(
+        "diagnose", allow_abbrev=False,
+        help="run deductive, inductive, abductive and analogical diagnosis on one page",
+    )
+    diagnose_cmd.add_argument("target", metavar="TARGET", help="public HTTPS URL or local .html/.htm path")
+    diagnose_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
+    diagnose_cmd.add_argument("--touch", action="store_true", help="emulate touch and apply the touch target minimum")
+    diagnose_cmd.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels")
+    diagnose_cmd.add_argument("--live", action="store_true", help="run scripts, live images, forced-colors and keyboard probes")
+    diagnose_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps (requires --live)")
+    diagnose_cmd.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="optional design brief for scope closure")
+    diagnose_cmd.add_argument("--evidence", metavar="FILE.yaml", action="append", default=[],
+                              help="include recorded evidence status; repeat for several")
+    diagnose_cmd.add_argument("--evidence-dir", metavar="DIR", help="load sorted evidence*.yaml files from DIR")
+    diagnose_cmd.add_argument("--json", action="store_true", help="write JSON diagnosis")
+
+    ont_cmd = commands.add_parser(
+        "ontology", allow_abbrev=False,
+        help="inspect the formal ontology, rule neighborhoods, mechanisms, scope chains, or sample sizes",
+    )
+    ont_cmd.add_argument("--check", action="store_true", help="validate ontology integrity and invariants")
+    ont_cmd.add_argument("--closure", action="store_true", help="compute TBox property-chain fixpoint closure with provenance")
+    ont_cmd.add_argument("--rule", metavar="RULE", help="inspect full ontological neighborhood for one rule ID")
+    ont_cmd.add_argument("--analogies", metavar="RULE", help="find structurally analogous rules via Gentner mapping")
+    ont_cmd.add_argument("--overlap-audit", action="store_true", help="non-blocking Gate 5/7 orthogonality overlap audit")
+    ont_cmd.add_argument("--mechanism", metavar="MECH", help="inspect one abductive failure mechanism ID")
+    ont_cmd.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="show deductive scope closure and tensions for a brief")
+    ont_cmd.add_argument("--sample-size", type=float, metavar="MIN",
+                         help="compute minimum sample size for target minimum pass rate MIN in (0, 1]")
+    ont_cmd.add_argument("--margin", type=float, default=0.0, metavar="M", help="margin below MIN for --sample-size")
+    ont_cmd.add_argument("--max-width", type=float, default=None, metavar="W",
+                         help="maximum CI width for --sample-size")
+    ont_cmd.add_argument("--json", action="store_true", help="write JSON output")
+
     args = parser.parse_args(argv)
     if args.command == "audit":
         if not args.brief and (args.start or args.evidence or args.evidence_dir or args.validate_evidence):
@@ -261,6 +352,11 @@ def _arguments(argv):
                 audit.error(f"--only expects a comma-separated subset of: {', '.join(_ONLY_SECTIONS)}")
     if args.command == "check" and args.steps and not args.live:
         check.error("--steps requires --live")
+    if args.command == "diagnose":
+        if args.steps and not args.live:
+            diagnose_cmd.error("--steps requires --live")
+        if (args.evidence or args.evidence_dir) and not args.brief:
+            diagnose_cmd.error("--evidence and --evidence-dir require --for BRIEF.yaml")
     if args.command == "explain":
         if args.brief and args.rules:
             explain.error("provide either RULE IDs or --for BRIEF.yaml, not both")
@@ -325,15 +421,20 @@ def _save(path, data):
 def _inspect(args, profile, *, looks=()):
     from pagecheck import HTML_LIMIT, inspect_page
 
-    if args.command in ("check", "audit") and getattr(args, "live", False):
+    if args.command in ("check", "audit", "diagnose") and getattr(args, "live", False):
         import livecheck
 
         return livecheck.inspect_live(args.target, profile, touch=args.touch, root=args.root,
                                       looks=looks, steps_path=args.steps)
-    if args.command in ("check", "audit"):
+    if args.command in ("check", "audit", "diagnose"):
+        kwargs = dict(touch=args.touch, root=args.root)
         if getattr(args, "pixels", False):
-            return inspect_page(args.target, profile, touch=args.touch, root=args.root, pixels=True)
-        return inspect_page(args.target, profile, touch=args.touch, root=args.root)
+            kwargs["pixels"] = True
+        if getattr(args, "ax", False):
+            kwargs["ax"] = True
+        if getattr(args, "report", None):
+            kwargs["screenshot"] = True
+        return inspect_page(args.target, profile, **kwargs)
 
     if args.command == "decompose":
         output = _file(args.out, (".json",), new=True)
@@ -425,13 +526,13 @@ def _similar(term, rules, decisions):
     return (found or get_close_matches(term.lower(), decisions))[:5]
 
 
-def _selection(brief, level, rules, checks, decisions, *, tier=None, axiom=None, automated=None):
+def _selection(brief, level, rules, checks, decisions, *, tier=None, axiom=None, automated=None, calculus=None):
     """List the rules in scope. With a brief, account for every rule left out."""
     if brief is not None:
         context = context_from(brief, decisions)
         decisions = select(context, decisions)
-    sets = _automated_sets()
-    static_rules, live_rules, look_rules = sets
+    sets = automation_sets()
+    static_rules, look_rules, live_rules = sets
     measured_static = static_rules | look_rules
 
     listed, undecided, outside = [], defaultdict(list), Counter()
@@ -455,6 +556,8 @@ def _selection(brief, level, rules, checks, decisions, *, tier=None, axiom=None,
                 if automated == "any" and not meta["automated_by"]:
                     continue
                 if automated not in (None, "any") and automated not in meta["automated_by"]:
+                    continue
+                if calculus is not None and meta["verification_calculus"] != calculus:
                     continue
                 if rid in measured_static:
                     check_col = "in part"
@@ -482,7 +585,7 @@ def _look(name, looks, rules, checks, evidence, decisions=None):
         return dict(looks=[{key: look[key] for key in ("id", "name", "means", "set_by")} for look in looks.values()])
     if name not in looks:
         raise ValueError(f"unknown look {name!r}. Choose from: {', '.join(looks)}.")
-    sets = _automated_sets()
+    sets = automation_sets()
 
     def row(rid):
         decision = decisions.get(rid) if decisions else None
@@ -696,9 +799,11 @@ def _audit_filter(report, *, summary=False, only=None):
     return filtered
 
 
-def _audit(args, page, site, profile, rules, checks, decisions, looks):
+def _audit(args, page, site, catalog, decisions, looks):
     """Select as `rules --for`, measure as `check`, then let the ledger judge the evidence."""
     from pagecheck import inspect_page
+
+    profile, _, _, _, checks, rules = catalog
 
     brief = load_brief(Path(args.brief))
     selected = _selection(brief, None, rules, checks, decisions)
@@ -773,6 +878,8 @@ def _audit(args, page, site, profile, rules, checks, decisions, looks):
             kwargs = dict(touch=touch, root=site and folder, looks=selected["looks"])
             if args.pixels:
                 kwargs["pixels"] = True
+            if getattr(args, "report", None):
+                kwargs["screenshot"] = True
             measured = inspect_page(folder / covered["files"][0], profile, **kwargs)
     if ledger.files(page, ours, site)["hash"] != current["page"]:
         raise ValueError("The page or a file it loads changed while it was being checked. Run the audit again.")
@@ -797,7 +904,22 @@ def _audit(args, page, site, profile, rules, checks, decisions, looks):
         for rule_row in full_report.get("rules", ()):
             for finding in rule_row.get("findings", ()):
                 finding["where_label"] = names_map.get(finding["where"], finding["where"].partition(" [childNodes[")[0])
-    return _audit_filter(full_report, summary=args.summary, only=args.only), ledger.EXIT[report["verdict"]]
+    filtered = _audit_filter(full_report, summary=args.summary, only=args.only)
+    if getattr(args, "diagnose", False):
+        filtered["diagnosis"] = _run_diagnosis(
+            catalog, decisions, looks, measured,
+            brief=brief, audit_report=report, live=args.live,
+        )
+        filtered["diagnosis"]["counts"] = measured.get("counts", {})
+    if getattr(args, "baseline", None):
+        import ci_report
+
+        base_path = _file(args.baseline, (".json",))
+        base_doc = json.loads(base_path.read_text(encoding="utf-8"))
+        ci_report.apply_baseline(filtered, base_doc)
+    if measured.get("_screenshot"):
+        filtered["_screenshot"] = measured["_screenshot"]
+    return filtered, ledger.EXIT[report["verdict"]]
 
 
 def _report(args):
@@ -823,7 +945,8 @@ def _report(args):
             data = design.report(ns)
         return data, {"guidance": 0, "blocked": 1, "unusable": 2}[data["status"]]
 
-    profile, _, _, evidence, checks, rules = build.catalog("default")
+    catalog = build.catalog("default")
+    profile, elements, principles, evidence, checks, rules = catalog
     if args.command == "evidence":
         target = _file(args.file, (".yaml", ".yml"))
         methods = {rid: rule["check"] for rid, rule in rules.items() if "check" in rule}
@@ -857,61 +980,95 @@ def _report(args):
 
     authored = load_decisions(build.GRAPH / "decisions.yaml", rules)
     decisions = owners(authored)
-    sets = _automated_sets()
-    if args.command in ("look", "rules", "audit", "check"):
+    sets = automation_sets()
+    if args.command in ("look", "rules", "audit", "check", "diagnose", "ontology"):
         looks = {look["id"]: look for look in load_looks(build.GRAPH / "looks.yaml", authored, evidence)}
+    if args.command == "ontology":
+        import calculus
+        import ontology as ont_mod
+
+        ont_data = ont_mod.load_ontology(
+            catalog=(profile, elements, principles, evidence, checks, rules),
+            decisions=authored,
+            looks=looks,
+        )
+        if args.sample_size is not None:
+            return calculus.min_sample_size(args.sample_size, margin=args.margin, max_interval_width=args.max_width), 0
+        if args.analogies:
+            return calculus.analogize_rule(ont_data, args.analogies), 0
+        if args.overlap_audit:
+            return calculus.analogize_overlap_audit(ont_data), 0
+        if args.rule:
+            hood = ont_mod.rule_neighborhood(ont_data, args.rule)
+            if hood is None:
+                similar = ", ".join(_similar(args.rule, rules, decisions))
+                raise ValueError(f"unknown adopted rule {args.rule!r}." + (f" Close matches: {similar}." if similar else ""))
+            return hood, 0
+        if args.mechanism:
+            mech = ont_data["mechanisms"].get(args.mechanism)
+            if mech is None:
+                raise ValueError(f"unknown mechanism {args.mechanism!r}. Choose from: {', '.join(sorted(ont_data['mechanisms']))}")
+            return mech, 0
+        if args.brief:
+            ctx = context_from(load_brief(Path(args.brief)), authored)
+            return calculus.deduce_scope_closure(ctx, authored, looks, ont_data), 0
+        if args.closure:
+            return ont_mod.derive_closure(ont_data), 0
+        if args.check:
+            errors = ont_mod.validate_ontology(ont_data)
+            return {"ok": not errors, "errors": errors, "stats": ont_data["stats"]}, (1 if errors else 0)
+        return {"stats": ont_data["stats"], "classes": ont_data["tbox"]["classes"],
+                "relations": ont_data["tbox"]["relations"], "mechanisms": sorted(ont_data["mechanisms"])}, 0
     if args.command in ("look", "rules"):
         if args.command == "look":
             return _look(args.look, looks, rules, checks, evidence, decisions), 0
         report = _selection(
             load_brief(Path(args.brief)) if args.brief else None, args.level, rules, checks, authored,
-            tier=args.tier, axiom=args.axiom, automated=args.automated,
+            tier=args.tier, axiom=args.axiom, automated=args.automated, calculus=args.calculus,
         )
         if args.brief:
             listed = {row["id"] for row in report["rules"]}
             report["looks"] = [_claimed(looks[name], listed) for name in report["looks"]]
         return report, 0
 
-    def explain(rid, *, compact=False):
-        if rid in rules and rules[rid].get("status") == "retired":
-            retired = rules[rid]
-            entry = {
-                "id": rid,
-                "status": "retired",
-                "title": retired["title"],
-                "requirement": retired["rule"],
-                "reason": retired["why"],
-                "replaced_by": list(retired.get("replaced_by", ())),
-                "url": f"{_url(rid).split('#')[0]}#retired-rules",
-            }
-            return entry
-        if rid not in decisions:
-            similar = ", ".join(_similar(rid, rules, decisions))
-            raise ValueError(f"unknown adopted rule {rid!r}. " + (f"Close matches: {similar}. " if similar else "")
-                             + "List them all with: designverify rules")
-        rule = rules[rid]
-        entry = describe(rule, decisions[rid], evidence, checks) | dict(
-            title=rule["title"],
-            url=_url(rid),
-            priority=decisions[rid].get("priority"),
-            check_method=rule.get("check", ""),
-            requires_people=(rule.get("check") == "user-test"),
-            automated_by=_automated_by(rid, *sets),
-        )
-        if compact:
-            for key in ("evidence", "model", "proofs"):
-                entry.pop(key, None)
-        return entry
-
     if args.command == "explain":
         if args.brief:
             selected = _selection(
                 load_brief(Path(args.brief)), args.level, rules, checks, authored, tier=args.tier,
             )
-            return {"rules": [explain(row["id"], compact=args.compact) for row in selected["rules"]]}, 0
+            return {"rules": [explain_rule(row["id"], rules, decisions, evidence, checks, sets=sets, compact=args.compact)
+                              for row in selected["rules"]]}, 0
         if len(args.rules) == 1:
-            return explain(args.rules[0], compact=args.compact), 0
-        return {"rules": [explain(rid, compact=args.compact) for rid in args.rules]}, 0
+            return explain_rule(args.rules[0], rules, decisions, evidence, checks, sets=sets, compact=args.compact), 0
+        return {"rules": [explain_rule(rid, rules, decisions, evidence, checks, sets=sets, compact=args.compact)
+                          for rid in args.rules]}, 0
+
+    if args.command == "diagnose":
+        if (args.evidence or args.evidence_dir) and _ADDRESS.match(args.target):
+            raise ValueError("Evidence must be tied to exact local HTML files, not an address.")
+        if args.brief and not _ADDRESS.match(args.target):
+            page = _file(args.target, (".html", ".htm"))
+            site = _site(args.root, page)
+            audit_ns = argparse.Namespace(
+                command="audit", target=args.target, root=args.root, brief=args.brief,
+                step0_brief=None, start=None, recommended=False, compact=False, blind=False,
+                with_check=False, evidence=list(args.evidence), evidence_dir=args.evidence_dir,
+                validate_evidence=False, summary=False, only=None, pixels=args.pixels,
+                live=args.live, steps=args.steps, include_names=False, touch=args.touch,
+                diagnose=True, json=args.json,
+            )
+            audited, _ = _audit(audit_ns, page, site, catalog, authored, looks)
+            diag = audited["diagnosis"]
+        else:
+            brief_data = load_brief(Path(args.brief)) if args.brief else None
+            inspected = _inspect(args, profile)
+            diag = _run_diagnosis(catalog, authored, looks, inspected, brief=brief_data, live=args.live)
+            diag["counts"] = inspected.get("counts", {})
+        diag["target"] = args.target
+        exit_code = 1 if diag["deduction"]["verdict"] in ("failed", "conflict") else (
+            2 if diag["deduction"]["verdict"] == "unverified" else 0
+        )
+        return diag, exit_code
 
     status, detail = build.targets(profile)
     if status != "PASS":
@@ -923,7 +1080,7 @@ def _report(args):
         page = _file(args.target, (".html", ".htm"))
         site = _site(args.root, page)
         if args.brief:
-            return _audit(args, page, site, profile, rules, checks, authored, looks)
+            return _audit(args, page, site, catalog, authored, looks)
         brief, state, args.touch = _brief_here(authored, args.step0_brief)
     report = _inspect(args, profile)
     # A page can contain many occurrences of one problem. Keep the observations
@@ -932,7 +1089,7 @@ def _report(args):
     for finding in report["findings"]:
         rid = finding["rule"]
         if rid not in details:
-            details[rid] = explain(rid)
+            details[rid] = explain_rule(rid, rules, decisions, evidence, checks, sets=sets)
     report["rules"] = details
     seen = report.pop("looks")
     above = None
@@ -960,6 +1117,13 @@ def _report(args):
                 unloaded=list(report["unloaded"]),
             )
     if args.command == "audit":
+        if getattr(args, "baseline", None):
+            import ci_report
+
+            base_path = _file(args.baseline, (".json",))
+            base_doc = json.loads(base_path.read_text(encoding="utf-8"))
+            ci_report.apply_baseline(report, base_doc)
+            report["verdict"] = "failed" if report["counts"]["FAIL"] else "unverified"
         report["above"] = bool(above)
         if above:
             args.root = _typed(args, above)
@@ -972,7 +1136,17 @@ def _report(args):
                 suggested_root=_typed(args, above) if above else None,
                 unloaded=list(report["unloaded"]),
             )
+        if getattr(args, "diagnose", False):
+            report["diagnosis"] = _run_diagnosis(catalog, authored, looks, report, live=getattr(args, "live", False))
         return report | first, ledger.EXIT[report["verdict"]]
+    if args.command == "check" and getattr(args, "diagnose", False):
+        report["diagnosis"] = _run_diagnosis(catalog, authored, looks, report, live=getattr(args, "live", False))
+    if args.command == "check" and getattr(args, "baseline", None):
+        import ci_report
+
+        base_path = _file(args.baseline, (".json",))
+        base_doc = json.loads(base_path.read_text(encoding="utf-8"))
+        ci_report.apply_baseline(report, base_doc)
     return report, _check_exit(report["counts"])
 
 
@@ -993,15 +1167,6 @@ def _explanation(rule):
                 yield ""
             yield from _explanation(item)
         return
-    if rule.get("status") == "retired":
-        yield f"{rule['id']} [RETIRED]"
-        yield f"Title: {rule['title']}"
-        yield f"Former requirement: {rule['requirement']}"
-        yield f"Reason retired: {rule['reason']}"
-        if rule.get("replaced_by"):
-            yield f"Replaced by: {', '.join(rule['replaced_by'])}"
-        yield f"Details: {rule['url']}"
-        return
     yield f"{rule['id']} [{rule['level'].upper()}]"
     yield f"Requirement: {rule['requirement']}"
     yield f"Rationale: {rule['rationale']}"
@@ -1014,6 +1179,8 @@ def _explanation(rule):
         yield f"Axiom: {axiom_label}"
     if ceiling_label := rule.get("proof_ceiling_label"):
         yield f"Proof ceiling: {ceiling_label}"
+    if calc_label := rule.get("verification_calculus_label"):
+        yield f"Verification calculus: {calc_label}"
     if override := rule.get("override_when"):
         yield f"Override when: {override}"
     if "evidence" in rule:
@@ -1312,6 +1479,129 @@ def _observations(report):
     if "verdict" in report:
         yield ""
         yield "Not a pass: `designverify audit` tracks every rule that applies."
+    if diag := report.get("diagnosis"):
+        yield ""
+        yield from _diagnosis_lines(diag)
+
+
+def _diagnosis_lines(diag):
+    ded, ind, abd = diag["deduction"], diag["induction"], diag["abduction"]
+    yield f"Deduction: verdict={ded['verdict']}, failed={len(ded['failed_rules'])}, conflicts={len(ded['conflicts'])}, unknown={len(ded['unknown_rules'])}"
+    if ded["conflicts"]:
+        yield "  Conflicts:"
+        for c in ded["conflicts"]:
+            yield f"    - {c['rule']}: {c['reason']}"
+    if ded["active_caveats"]:
+        yield f"  Active caveats: {', '.join(ded['active_caveats'])} (masked {len(ded['masking'])} rule(s))"
+    if ded["compromised_downstream"]:
+        yield f"  Compromised downstream: {', '.join(sorted(ded['compromised_downstream']))}"
+    if ded.get("scope_closure") and ded["scope_closure"]["tensions"]:
+        yield "  Context tensions:"
+        for t in ded["scope_closure"]["tensions"]:
+            yield f"    - {t['scope']}: {', '.join(t['rules'][:6])}"
+    if ind["element_bounds"] or ind["rule_bounds"]:
+        yield "Induction (pessimistic finite-sample bounds):"
+        for key, b in {**ind["element_bounds"], **ind["rule_bounds"]}.items():
+            zd = f", zero-defect<= {b['zero_defect_upper']:.3f}" if b["zero_defect_upper"] is not None else ""
+            yield f"  {key}: {b['passed']}/{b['observed']} observed (total {b['total']}), pessimistic LCL={b['pessimistic_lcl']:.3f}{zd}"
+    yield "Abduction (ranked minimal root-cause hypotheses):"
+    if not abd["hypotheses"]:
+        yield "  No fault mechanisms triggered."
+    for i, h in enumerate(abd["hypotheses"], 1):
+        ref = f" [REFUTED by {', '.join(h['refuted_by'])}]" if h["refuted_count"] else ""
+        shared = f" shared={', '.join(h['shared_elements'][:3])}" if h["shared_elements"] else ""
+        yield f"  {i}. {', '.join(h['mechanisms'])} ({h['mdl_bits']:.2f} bits, covers {len(h['covered_rules'])} rules){shared}{ref}"
+    if abd["unexplained_rules"]:
+        yield f"  Unexplained rules: {', '.join(abd['unexplained_rules'])}"
+    if abd["discriminating_tests"]:
+        yield "  Next discriminating tests:"
+        for test in abd["discriminating_tests"][:5]:
+            yield f"    [{test['priority']}] {test['target']}: {test['action']}"
+    if ana := diag.get("analogy"):
+        probes = ana.get("analogical_probes") or ()
+        if probes:
+            yield "Analogy (advisory unmeasured blindspot probes — never PASS/FAIL):"
+            for p in probes[:5]:
+                bridges = []
+                if p.get("shared_theorems"):
+                    bridges.append(f"theorems={','.join(p['shared_theorems'][:2])}")
+                if p.get("shared_mechanisms"):
+                    bridges.append(f"mechs={','.join(p['shared_mechanisms'][:2])}")
+                yield f"  - {p['target_rule']} (from {p['source_failed_rule']} via {'; '.join(bridges) or 'relation'})"
+
+
+def _ontology_lines(report):
+    if "analogies" in report and "theorems" in report:
+        yield f"Analogies for {report['rule']} (axiom: {report['axiom']}):"
+        for item in report["analogies"]:
+            brk = f" | breaks: {len(item['breaks_where'])}" if item["breaks_where"] else ""
+            yield f"  - {item['rule']} (theorems={len(item['shared_theorems'])}, mechs={len(item['shared_mechanisms'])}, principles={len(item['shared_principles'])}{brk})"
+        return
+    if "pairs" in report and "blocking" in report:
+        yield f"Orthogonality overlap audit (non-blocking): {report['pair_count']} pairs"
+        for pair in report["pairs"][:10]:
+            yield f"  - {' vs '.join(pair['rules'])} ({pair['element']}, {pair['axiom']}, {pair['check']})"
+        return
+    if "wilson_n" in report:
+        yield (f"Sample size for minimum={report['minimum']}, margin={report['margin']}, "
+               f"max_width={report['max_interval_width']}, assumed_rate={report['assumed_rate']}:")
+        yield f"  Wilson n >= {report['wilson_n']} (CI={report['wilson_interval']})"
+        yield f"  Clopper-Pearson n >= {report['clopper_pearson_n']} (CI={report['clopper_pearson_interval']})"
+        return
+    if "ok" in report and "errors" in report:
+        yield "Ontology valid." if report["ok"] else f"Ontology invalid ({len(report['errors'])} errors):"
+        for err in report["errors"]:
+            yield f"  - {err}"
+        yield f"Stats: {report['stats']}"
+        return
+    if "derived" in report and "asserted_count" in report:
+        yield (f"Closure: {report['derived_count']} derived triple(s) from "
+               f"{report['asserted_count']} asserted in {report['iterations']} iteration(s)"
+               + (" [truncated]" if report.get("truncated") else "") + ".")
+        for item in report["derived"][:30]:
+            pred, s, o = item["fact"]
+            yield f"  [s{item['stratum']}] ({s}, {pred}, {o}) via {item['rule']}"
+        if len(report["derived"]) > 30:
+            yield f"  ... ({len(report['derived']) - 30} more)"
+        return
+    if "active_rules" in report and "derivations" in report:
+        yield f"Active rules: {len(report['active_rules'])}, conditional: {len(report['conditional_rules'])}, outside: {len(report['outside_rules'])}"
+        if report["active_looks"]:
+            yield f"Active looks: {', '.join(report['active_looks'])}"
+        if report["tensions"]:
+            yield "Tensions:"
+            for t in report["tensions"]:
+                yield f"  {t['scope']}: {', '.join(t['rules'])}"
+        return
+    if "primary" in report and "discriminating_test" in report:
+        yield f"{report['id']} — {report['name']}"
+        yield f"Summary: {report['summary']}"
+        yield f"Primary: {', '.join(report['primary'])}"
+        if report["secondary"]:
+            yield f"Secondary: {', '.join(report['secondary'])}"
+        if report["necessary"]:
+            yield f"Necessary: {', '.join(report['necessary'])}"
+        yield f"Discriminating test: {report['discriminating_test']}"
+        yield f"Remedy: {report['remedy']}"
+        return
+    if "direct_prerequisites" in report:
+        yield f"{report['id']} — {report['title']}"
+        yield f"Tier: {report['tier_label']}"
+        yield f"Axiom: {report['axiom_label']}"
+        yield f"Proof ceiling: {report['proof_ceiling_label']}"
+        yield f"Verification calculus: {report['verification_calculus_label']}"
+        yield f"Scope: {report['scope_label']} (decision {report['decision']})"
+        yield f"Prerequisites: {', '.join(report['direct_prerequisites']) or 'none'}"
+        yield f"Downstream: {', '.join(report['direct_downstream']) or 'none'}"
+        yield f"Mechanisms: {', '.join(m['id'] + ' (' + m['role'] + ')' for m in report['mechanisms']) or 'none'}"
+        yield f"Masked by caveats: {', '.join(c['caveat'] for c in report['masked_by']) or 'none'}"
+        return
+    s = report["stats"]
+    yield (f"Ontology: {s['classes']} classes, {s['relations']} relations, {s['rules']} rules, "
+           f"{s['mechanisms']} mechanisms ({s['mechanism_covered_rules']}/{s['rules']} covered), "
+           f"{s['caveats']} caveats, {s['prerequisite_edges']} prerequisite edges, {s['triples']} triples.")
+    yield f"Verification calculi: {s['verification_calculi']}"
+    yield f"Proof ceilings: {s['proof_ceilings']}"
 
 
 def _presets(report):
@@ -1358,7 +1648,23 @@ def main(argv=None):
 
             return mcp_server.main()
         report, code = _report(args)
-        if args.json:
+        screenshot_b64 = report.pop("_screenshot", None)
+        if getattr(args, "report", None):
+            import ci_report
+
+            out_path = _file(args.report, (".html", ".htm"), new=True)
+            html_out = ci_report.render_html_report(
+                report, args.target, screenshot_b64=screenshot_b64, rules_meta=report.get("rules"),
+            )
+            _save(out_path, html_out.encode("utf-8"))
+        if getattr(args, "sarif", False):
+            import ci_report
+
+            sarif = ci_report.to_sarif(
+                report, args.target, version=_pkg_version(), rules_meta=report.get("rules"),
+            )
+            _write(json.dumps(sarif, allow_nan=False))
+        elif args.json:
             strip = ("next", "check", "unloaded", "above") if getattr(args, "include_names", False) else (
                 "names", "next", "check", "unloaded", "above"
             )
@@ -1377,7 +1683,9 @@ def main(argv=None):
             _write("\n".join(map(printable, design.render(report, ns))))
         else:
             lines = {"explain": _explanation, "look": _looks, "rules": _listing,
-                     "audit": _ledger}.get(args.command, _observations)(report)
+                     "audit": _ledger, "diagnose": _diagnosis_lines, "ontology": _ontology_lines}.get(
+                         args.command, _observations
+                     )(report)
             _write("\n".join(map(printable, lines)))
         return code
     except (OSError, ValueError, ArithmeticError, RecursionError, yaml.YAMLError, webbrowser.Error) as exc:

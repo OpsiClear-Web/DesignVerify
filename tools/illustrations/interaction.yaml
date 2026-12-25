@@ -509,3 +509,47 @@
       <div class="ui-row"><span>▸ Fee &amp; payout</span><span class="ui-action"><span>Issue refund</span></span></div>
     </div>
   risk: "The reprint history takes centre stage while the ¥320 deduction stays hidden behind a closed panel."
+
+- id: state-dead-controls
+  title: "Wire every live timetable action"
+  lead: "Click Save journey on the 09:33 Kyoto departure."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Kyoto 09:33</span>
+        <span class="ui-action">Save journey</span>
+      </div>
+      <span class="ui-sub">Saved to My trips (1 trip).</span>
+    </div>
+  why: "Activating the button updates saved trips and confirms the change."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px">
+        <span>Kyoto 09:33</span>
+        <span class="ui-action">Save journey</span>
+      </div>
+      <span class="ui-sub">Empty hash link — no state changes or navigation.</span>
+    </div>
+  risk: "Travellers press Save journey and later discover no trip was stored."
+
+- id: state-scrollable-region-keyboard
+  title: "Let keyboard users scroll the timetable"
+  lead: "Reach the evening departures column using only Tab and arrows."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px">
+        <span class="ui-label">Departures · Focusable scroll pane</span>
+        <div class="ui-row"><span>09:33</span><span>11:15</span><span>14:40</span><b>19:20</b></div>
+      </div>
+      <span class="ui-sub">Region accepts keyboard focus for arrow scrolling.</span>
+    </div>
+  why: "Keyboard focus lands on the timetable pane so evening times stay reachable."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:10px;gap:6px;max-width:170px;overflow:hidden">
+        <span class="ui-label">Departures</span>
+        <div class="ui-row" style="white-space:nowrap"><span>09:33</span><span>11:15</span><span>14:40</span><b>19:20</b></div>
+      </div>
+      <span class="ui-sub">No tabindex or focusable child inside scroll pane.</span>
+    </div>
+  risk: "Keyboard-only passengers cannot scroll past 11:15 to see 19:20."

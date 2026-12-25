@@ -11,8 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = (
-    "lean-toolchain", "lakefile.toml", "DesignVerify.lean", "tools/formal.py", "tools/formal_browser.py",
+    "lean-toolchain", "lakefile.toml", "EpistemicKernel.lean", "DesignVerify.lean", "tools/formal.py", "tools/formal_browser.py",
     "tools/formal_cases.py", "tools/formal_graph.py", "tools/formal_profile.py", "tools/formal_target.py",
+    "tools/ontology.py", "tools/calculus.py",
     "tools/layout_metrics.py", "tools/model_checks.py", "tools/verification/traces.py",
     "tools/verification/trace_sets.py", "tools/verification/trace_steps.py", "tools/verification/trial.py",
 )
@@ -173,7 +174,10 @@ def verify(rules, decisions, profile, *, certificates=(), dependencies=None) -> 
         raise ValueError("Expected an empty dict for Lean dependencies")
     source = (ROOT / "DesignVerify.lean").read_text(encoding="utf-8")
     lines = _proof_index(rules, source)
-    parts = [source, "open DesignVerify"]
+    kernel = (ROOT / "EpistemicKernel.lean").read_text(encoding="utf-8")
+    kernel_body = "\n".join(line for line in kernel.splitlines() if line.strip() != "import Std")
+    spliced = source.replace("import EpistemicKernel", kernel_body, 1)
+    parts = [spliced, "open EpistemicKernel", "open DesignVerify"]
     start = len(parts)
     try:
         parts.extend(_retained(cases(rules, decisions, profile)))

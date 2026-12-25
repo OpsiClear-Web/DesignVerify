@@ -393,7 +393,7 @@ FAULTS = {
     "td-headers-attr": ["<table><tr><th id=a>A<tr><td headers=b>1</table>",
         "<p id=c>x</p><table><tr><th id=a>A<tr><td headers='a c'>1</table>"],
     "heading-order": ["<h1>One</h1><h3>Three</h3>", "<h2>Two</h2><h5>Five</h5>"],
-    "no-heading": ["<p>" + "word " * 120],
+    "no-heading": ["<p style='max-width:600px'>" + "word " * 120],
     "link-text": ["<a href=/x>Click here</a>", "<p>For prices, see <a href=/x>here</a>.</p>", "<a href=/x>https://example.org/a/b</a>",
         "<a href=/x>Read more…</a>"],
     "broken-fragment": ["<a href=/x>Home</a><a href=#gone>Part two</a>", "<a href=/x>Home</a><a href=#gone>Skip the table</a>"],
@@ -418,17 +418,28 @@ FAULTS = {
         "<div><button style='background:#007a5a;color:#fff;border:1px solid #000;height:36px;font-weight:400'>Save</button>"
         "<button style='background:#b84b00;color:#fff;border:1px solid #000;height:36px;font-weight:400'>Stop</button></div>",
     ],
+    "scrollable-region-focusable": ["<div style='width:120px;height:60px;overflow:auto'><div style='height:200px'>Long</div></div>"],
+    "dead-control": ["<a href='javascript:void(0)'>Dead</a>"],
+    "silent-truncation": ["<div style='width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>Very long clipped label text</div>"],
+    "reading-order-diverged": ["<div style='display:flex;flex-direction:row-reverse'><span>A</span><span>B</span></div>"],
+    "tight-line-height": ["<p style='font-size:16px;line-height:1.1;width:260px'>This paragraph wraps across multiple lines with cramped leading that makes scanning hard for readers.</p>"],
+    "wide-prose-measure": ["<p style='font-size:16px;line-height:1.5;width:1100px'>This long paragraph intentionally spans far wider than ninety-five characters per line across a full desktop container so readers lose their place returning to the left edge at the end of every long line of text.</p>"],
+    "cramped-line-box": ["<div style='font-size:16px;line-height:0.8;overflow:hidden'>Cramped</div>"],
+    "non-tabular-table-numbers": ["<table><tbody><tr><td>100</td></tr><tr><td>250</td></tr><tr><td>999</td></tr></tbody></table>"],
+    "missing-overscroll-containment": ["<dialog open tabindex='0' style='height:60px;overflow:auto;overscroll-behavior:auto'><div style='height:200px'>Modal body</div></dialog>"],
 }
 # A script could still add what these lack.
 ABSENT = {
     "button-name", "input-button-name", "input-image-alt", "link-name", "aria-command-name", "aria-required-attr", "aria-hidden-focus",
     "label", "select-name", "aria-input-field-name", "aria-toggle-field-name", "placeholder-only", "image-alt", "svg-img-alt",
-    "object-alt", "frame-title", "skip-link"
+    "object-alt", "frame-title", "skip-link", "scrollable-region-focusable"
 }
 # These need a person's judgement.
 DOUBTS = {
     "duplicate-id-aria", "video-caption", "heading-order", "no-heading", "link-text", "broken-fragment", "tabindex",
     "clickable-non-control", "forced-colors-boundary", "media-aspect-distorted", "value-hierarchy-flat",
+    "silent-truncation", "reading-order-diverged", "tight-line-height", "wide-prose-measure", "cramped-line-box",
+    "non-tabular-table-numbers", "missing-overscroll-containment",
 }
 # Near misses: nothing is wrong with these, or nobody can be sure.
 FINE = [
@@ -554,6 +565,23 @@ PAGES = {
         '<img src="chart.png" width="100" height="100" style="width:220px;height:80px" alt="Chart">'
         '<div class="ovwrap"><button class="ova">First</button><button class="ovb">Second</button></div>'
         '<div class="darkbox"><p>Bright ink on near black</p></div>'),
+    "llm flaws and typography hygiene": page(
+        ".scr {width:120px;height:60px;overflow:auto;border:1px solid #ccc} "
+        ".ellip {width:80px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} "
+        ".rev {display:flex;flex-direction:row-reverse} "
+        ".tight {font-size:16px;line-height:1.1;width:260px} "
+        ".widep {font-size:16px;line-height:1.5;width:1100px} "
+        ".cramp {font-size:16px;line-height:0.8;overflow:hidden} "
+        "dialog {height:60px;overflow:auto;overscroll-behavior:auto}",
+        '<div class="scr"><div style="height:200px">Scrollable text without focus stop</div></div>'
+        '<a href="javascript:void(0)">Dead link</a>'
+        '<div class="ellip">Very long text that gets silently cut off with ellipsis</div>'
+        '<div class="rev"><span>Second</span><span>First</span></div>'
+        '<p class="tight">This paragraph contains enough words to wrap across multiple lines with cramped leading that makes scanning hard for readers.</p>'
+        '<p class="widep">This long paragraph intentionally spans far wider than ninety-five characters per line across a full desktop container so readers lose their place returning to the left edge at the end of every long line of text.</p>'
+        '<div class="cramp">Cramped clipped line box</div>'
+        '<table><tbody><tr><td>100</td></tr><tr><td>250</td></tr><tr><td>999</td></tr></tbody></table>'
+        '<dialog open><div style="height:200px">Modal body content exceeding height</div></dialog>'),
     "a row pushed off the side": page("main {overflow-x:hidden} .row {display:grid;grid-template-columns:repeat(3,400px)}",
                                       '<main><div class="row"><b>Name</b><b>Dose</b><button>Approve</button></div></main>'),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (

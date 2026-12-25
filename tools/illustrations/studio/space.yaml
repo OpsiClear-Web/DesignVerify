@@ -476,3 +476,41 @@
       </div>
     </div>
   risk: "Uniform boxed tags jam right against Clip, pooling its visual features with routine insert labels."
+
+- id: space-silent-truncation
+  title: "Keep the full take name visible"
+  lead: "Pick the approved final vocal take before bouncing the mix."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px">
+        <span class="ui-label">Take</span>
+        <b>Lead_Vocal_Chorus_2026_FINAL_comp_v3_approved.wav</b>
+      </div>
+    </div>
+  why: "The version and approved suffix remain readable without clipping."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px;max-width:190px">
+        <span class="ui-label">Take</span>
+        <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lead_Vocal_Chorus_2026_FINAL_comp_v3_approved.wav</b>
+      </div>
+    </div>
+  risk: "Ellipsis clips v3_approved so draft and final takes look identical."
+
+- id: space-reading-order
+  title: "Keep mixer channel stats in source order"
+  lead: "Hear the gain stage readout on the vocal bus."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px;gap:12px">
+        <span>In −18 dB</span><span>Comp −4 dB</span><b>Out −14 LUFS</b>
+      </div>
+    </div>
+  why: "Signal flow runs input, compression, then output in both DOM and layout."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel" style="display:flex;flex-direction:row-reverse;justify-content:space-between;padding:12px;gap:12px">
+        <b>Out −14 LUFS</b><span>Comp −4 dB</span><span>In −18 dB</span>
+      </div>
+    </div>
+  risk: "Reversing visual order scrambles the signal chain read aloud."

@@ -613,7 +613,11 @@ class PastedPageTests(Page):
             };
         }""")
         # All must rules precede all should rules.
-        should = {"shape-media-proportion", "color-value-hierarchy", "color-polarity", "state-platform-conventions", "type-optical-centre"}
+        should = {
+            "shape-media-proportion", "color-value-hierarchy", "color-polarity",
+            "state-platform-conventions", "type-optical-centre",
+            "type-line-height", "type-measure", "type-tabular-numerals",
+        }
         order = result["order"]
         first_should = min(order.index(r) for r in should)
         last_must = max(i for i, r in enumerate(order) if r not in should)

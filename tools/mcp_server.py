@@ -1,7 +1,7 @@
 """Pure-stdlib JSON-RPC 2.0 stdio MCP server for DesignVerify.
 
-Keeps the validated catalogue (`build.catalog("default")`), decisions, and looks
-warm in memory across calls. Exposes 7 typed tools over standard MCP stdio
+Keeps the validated catalogue (`build.load_bundle("default")`), decisions, and looks
+warm in memory across calls. Exposes 9 typed tools over standard MCP stdio
 transport without external MCP dependencies.
 """
 from __future__ import annotations
@@ -15,10 +15,10 @@ import yaml
 
 import build
 import cli
-from decisions import QUESTIONS, load_brief, load_decisions, load_looks, owners
+from decisions import QUESTIONS, load_brief
 import design
 import ledger
-from rulebook import describe
+from rulebook import automation_sets
 
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -82,6 +82,8 @@ TOOLS: list[dict] = [
                 "pixels": {"type": "boolean", "default": False},
                 "live": {"type": "boolean", "default": False},
                 "steps": {"type": "string"},
+                "ax": {"type": "boolean", "default": False},
+                "baseline_path": {"type": "string"},
                 "include_names": {"type": "boolean", "default": False},
                 "no_observations": {"type": "boolean", "default": False},
             },
@@ -156,6 +158,47 @@ TOOLS: list[dict] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "diagnose_page",
+        "description": "Run unified deductive, inductive, abductive, and analogical diagnosis over a local HTML file or public HTTPS URL.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["target"],
+            "properties": {
+                "target": {"type": "string"},
+                "root": {"type": "string"},
+                "touch": {"type": "boolean", "default": False},
+                "pixels": {"type": "boolean", "default": False},
+                "live": {"type": "boolean", "default": False},
+                "steps": {"type": "string"},
+                "brief_path": {"type": "string"},
+                "evidence": {"type": "array", "items": {"type": "string"}},
+                "evidence_dir": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "query_ontology",
+        "description": "Inspect the formal ontology, a rule neighborhood, an abductive mechanism, brief scope proof chains, validation status, or inductive calculators.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "rule": {"type": "string"},
+                "analogies": {"type": "string"},
+                "overlap_audit": {"type": "boolean", "default": False},
+                "mechanism": {"type": "string"},
+                "brief_path": {"type": "string"},
+                "validate": {"type": "boolean", "default": False},
+                "closure": {"type": "boolean", "default": False},
+                "sample_size": {"type": "object"},
+                "pessimistic_coverage": {"type": "object"},
+                "held_out_discrimination": {"type": "object"},
+                "family_wise_alpha": {"type": "object"},
+            },
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -165,6 +208,8 @@ class ServerState:
     def __init__(self) -> None:
         self._loaded = False
         self.profile = None
+        self.elements = None
+        self.principles = None
         self.evidence = None
         self.checks = None
         self.rules = None
@@ -173,54 +218,39 @@ class ServerState:
         self.looks = None
         self.sets = None
         self.methods = None
+        self.ontology = None
 
     def ensure_loaded(self) -> None:
         if self._loaded:
             return
-        profile, _, _, evidence, checks, rules = build.catalog("default")
-        authored = load_decisions(build.GRAPH / "decisions.yaml", rules)
-        looks = {look["id"]: look for look in load_looks(build.GRAPH / "looks.yaml", authored, evidence)}
+        import ontology as ont_mod
+
+        bundle = build.load_bundle("default")
+        profile, elements, principles, evidence, checks, rules = bundle["catalog"]
+        authored = bundle["decisions"]
+        looks = bundle["looks"]
         self.profile = profile
+        self.elements = elements
+        self.principles = principles
         self.evidence = evidence
         self.checks = checks
         self.rules = rules
         self.authored = authored
-        self.decisions = owners(authored)
+        self.decisions = bundle["by_rule"]
         self.looks = looks
-        self.sets = cli._automated_sets()
+        self.sets = automation_sets()
         self.methods = {rid: rule["check"] for rid, rule in rules.items() if "check" in rule}
+        self.ontology = ont_mod.load_ontology(
+            catalog=bundle["catalog"],
+            decisions=authored,
+            looks=looks,
+        )
         self._loaded = True
 
 
 def _explain_one(state: ServerState, rid: str, *, compact: bool = False) -> dict:
-    if rid in state.rules and state.rules[rid].get("status") == "retired":
-        retired = state.rules[rid]
-        return {
-            "id": rid,
-            "status": "retired",
-            "title": retired["title"],
-            "requirement": retired["rule"],
-            "reason": retired["why"],
-            "replaced_by": list(retired.get("replaced_by", ())),
-            "url": f"{cli._url(rid).split('#')[0]}#retired-rules",
-        }
-    if rid not in state.decisions:
-        similar = ", ".join(cli._similar(rid, state.rules, state.decisions))
-        hint = f" Close matches: {similar}." if similar else ""
-        raise ValueError(f"unknown adopted rule {rid!r}.{hint}")
-    rule = state.rules[rid]
-    entry = describe(rule, state.decisions[rid], state.evidence, state.checks) | {
-        "title": rule["title"],
-        "url": cli._url(rid),
-        "priority": state.decisions[rid].get("priority"),
-        "check_method": rule.get("check", ""),
-        "requires_people": (rule.get("check") == "user-test"),
-        "automated_by": cli._automated_by(rid, *state.sets),
-    }
-    if compact:
-        for key in ("evidence", "model", "proofs"):
-            entry.pop(key, None)
-    return entry
+    return cli.explain_rule(rid, state.rules, state.decisions, state.evidence, state.checks,
+                            sets=state.sets, compact=compact)
 
 
 def _strip_private(report: dict, *, include_names: bool = False, no_observations: bool = False) -> dict:
@@ -289,10 +319,13 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             ns = argparse.Namespace(
                 command="check", target=target, root=args.get("root"),
                 touch=bool(args.get("touch", False)), pixels=bool(args.get("pixels", False)),
-                live=live, steps=steps, include_names=include_names,
+                live=live, steps=steps, ax=bool(args.get("ax", False)),
+                baseline=args.get("baseline_path"), sarif=False, report=None,
+                include_names=include_names,
                 no_observations=bool(args.get("no_observations", False)), json=True,
             )
             report, code = cli._report(ns)
+            report.pop("_screenshot", None)
             payload = _strip_private(report, include_names=include_names, no_observations=ns.no_observations)
             payload["exit_code"] = code
             return payload, False
@@ -375,8 +408,93 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 "record_count": len(doc.get("records") or ()),
             }, False
 
+        if name == "diagnose_page":
+            live = bool(args.get("live", False))
+            steps = args.get("steps")
+            if steps and not live:
+                raise ValueError("`steps` requires `live: true`.")
+            ns = argparse.Namespace(
+                command="diagnose", target=args["target"], root=args.get("root"),
+                touch=bool(args.get("touch", False)), pixels=bool(args.get("pixels", False)),
+                live=live, steps=steps, brief=args.get("brief_path"),
+                evidence=list(args.get("evidence") or ()), evidence_dir=args.get("evidence_dir"),
+                json=True,
+            )
+            payload, code = cli._report(ns)
+            payload["exit_code"] = code
+            return payload, False
+
+        if name == "query_ontology":
+            import calculus
+            import ontology as ont_mod
+
+            if args.get("sample_size") is not None:
+                spec = args["sample_size"]
+                if not isinstance(spec, dict):
+                    raise ValueError("`sample_size` must be an object.")
+                return calculus.min_sample_size(
+                    spec["minimum"],
+                    margin=spec.get("margin", 0.0),
+                    max_interval_width=spec.get("max_interval_width"),
+                    alpha=spec.get("alpha", 0.05),
+                    assumed_rate=spec.get("assumed_rate", 1.0),
+                ), False
+            if args.get("pessimistic_coverage") is not None:
+                spec = args["pessimistic_coverage"]
+                if not isinstance(spec, dict):
+                    raise ValueError("`pessimistic_coverage` must be an object.")
+                return calculus.pessimistic_coverage_bound(
+                    int(spec["passed"]), int(spec["observed"]), int(spec["total"]),
+                    alpha=spec.get("alpha", 0.05),
+                ), False
+            if args.get("held_out_discrimination") is not None:
+                spec = args["held_out_discrimination"]
+                if not isinstance(spec, dict):
+                    raise ValueError("`held_out_discrimination` must be an object.")
+                return calculus.held_out_discrimination(
+                    int(spec["tp"]), int(spec["fn"]), int(spec["fp"]), int(spec["tn"]),
+                    alpha=spec.get("alpha", 0.05),
+                ), False
+            if args.get("family_wise_alpha") is not None:
+                spec = args["family_wise_alpha"]
+                if not isinstance(spec, dict):
+                    raise ValueError("`family_wise_alpha` must be an object.")
+                return calculus.family_wise_alpha(
+                    float(spec["per_test_alpha"]), int(spec["num_tests"]),
+                ), False
+            if args.get("analogies"):
+                return calculus.analogize_rule(state.ontology, args["analogies"]), False
+            if args.get("overlap_audit"):
+                return calculus.analogize_overlap_audit(state.ontology), False
+            if args.get("rule"):
+                hood = ont_mod.rule_neighborhood(state.ontology, args["rule"])
+                if hood is None:
+                    raise ValueError(f"Unknown adopted rule {args['rule']!r}.")
+                return hood, False
+            if args.get("mechanism"):
+                mech = state.ontology["mechanisms"].get(args["mechanism"])
+                if mech is None:
+                    raise ValueError(f"Unknown mechanism {args['mechanism']!r}.")
+                return mech, False
+            if args.get("brief_path"):
+                from decisions import context_from
+
+                ctx = context_from(load_brief(Path(args["brief_path"])), state.authored)
+                return calculus.deduce_scope_closure(ctx, state.authored, state.looks, state.ontology), False
+            if args.get("closure"):
+                return ont_mod.derive_closure(state.ontology), False
+            if args.get("validate"):
+                errs = ont_mod.validate_ontology(state.ontology)
+                return {"ok": not errs, "errors": errs, "stats": state.ontology["stats"]}, False
+            return {
+                "stats": state.ontology["stats"],
+                "classes": state.ontology["tbox"]["classes"],
+                "relations": state.ontology["tbox"]["relations"],
+                "mechanisms": sorted(state.ontology["mechanisms"]),
+            }, False
+
         return {"error": f"Unknown tool {name!r}."}, True
-    except (OSError, ValueError, KeyError, ArithmeticError, RecursionError, yaml.YAMLError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError, yaml.YAMLError) as exc:
         return {"error": cli._message(exc)}, True
 
 
@@ -408,7 +526,11 @@ def handle_request(message: dict, state: ServerState | None = None) -> dict | No
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": msg_id, "result": {"tools": TOOLS}}
     if method == "tools/call":
-        params = message.get("params") or {}
+        params = message.get("params")
+        if params is None:
+            params = {}
+        elif not isinstance(params, dict):
+            return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": "Invalid params"}}
         tool_name = params.get("name")
         if not isinstance(tool_name, str):
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": "Missing tool name"}}

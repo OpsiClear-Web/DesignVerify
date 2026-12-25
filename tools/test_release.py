@@ -1277,7 +1277,8 @@ class ReleaseTests(unittest.TestCase):
         synthetic = release.digests(self.catalog)["rules"]["state-target-size"]
         self.assertIn("tier", synthetic)
         self.assertIn("axiom", synthetic)
-        self.assertEqual(synthetic["proof_ceiling"], "B")
+        self.assertEqual(synthetic["proof_ceiling"], "D")
+        self.assertIn("verification_calculus", synthetic)
 
     def test_scaffold_plan_cli(self):
         out = StringIO()

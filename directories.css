@@ -307,21 +307,21 @@ main footer {
   margin-top: var(--site-space-2);
 }
 
-/* Retired rules disclosure. */
-.retired {
+/* Collapsible disclosure sections. */
+.disclosure {
   margin-top: var(--site-space-8);
   border-top: var(--site-line) solid var(--site-hairline);
   border-bottom: var(--site-line) solid var(--site-hairline);
 }
-.retired > summary {
+.disclosure > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--site-space-4);
   list-style: none;
 }
-.retired > summary::-webkit-details-marker { display: none; }
-.retired > summary::after {
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure > summary::after {
   content: "";
   flex: none;
   width: var(--site-space-2);
@@ -333,16 +333,16 @@ main footer {
   rotate: 45deg;
   transition: rotate var(--site-fast) var(--site-ease), translate var(--site-fast) var(--site-ease);
 }
-.retired[open] > summary::after { translate: 0 25%; rotate: 225deg; }
-.retired > ul {
+.disclosure[open] > summary::after { translate: 0 25%; rotate: 225deg; }
+.disclosure > ul {
   margin: 0 0 var(--site-space-6) var(--site-space-6);
 }
-.retired li {
+.disclosure li {
   display: grid;
   gap: var(--site-space-2);
   padding-block: var(--site-space-4);
 }
-.retired li p {
+.disclosure li p {
   max-width: 65ch;
 }
 
@@ -446,6 +446,9 @@ main footer {
   border: var(--site-line) solid var(--site-hairline);
   border-radius: var(--site-radius);
 }
+.const-scroll + .const-scroll {
+  margin-top: var(--site-space-4);
+}
 .const-table {
   width: 100%;
   border-collapse: collapse;
@@ -487,20 +490,225 @@ main footer {
   padding-block: var(--site-space-2);
   border-top: var(--site-line) solid var(--site-hairline);
 }
+.const-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: var(--site-space-3);
+}
+.const-stat {
+  display: grid;
+  gap: var(--site-space-1);
+  padding: var(--site-space-3) var(--site-space-4);
+  border: var(--site-line) solid var(--site-hairline);
+  border-radius: var(--site-radius);
+  background: var(--site-tint);
+}
+.const-stat-val {
+  font-size: var(--size-large);
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-ink);
+}
+.const-stat-lbl {
+  font-size: var(--size-label);
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--site-muted);
+}
+.const-stat-sub {
+  font-size: var(--size-small);
+  color: var(--site-muted);
+}
+.ont-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--site-space-1);
+  margin-top: var(--site-space-1);
+}
+
+/* Ontology SVG maps — strictly monochrome hairline tokens from site.css. */
+.ont-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--site-space-2) var(--site-space-5);
+  margin-bottom: var(--site-space-3);
+  color: var(--site-muted);
+  font-size: var(--size-small);
+}
+.ont-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--site-space-2);
+}
+.ont-legend-line {
+  width: 24px;
+  height: 12px;
+  flex: 0 0 auto;
+}
+.ont-diagram-wrap {
+  background: var(--site-paper);
+  padding: var(--site-space-4);
+}
+.ont-svg {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+  font-family: var(--site-font);
+  color: var(--site-ink);
+}
+.ont-lane-label {
+  fill: var(--site-muted);
+  font-family: var(--site-font);
+  font-size: var(--size-label);
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.ont-lane-rule {
+  stroke: var(--site-hairline);
+  stroke-width: 1;
+}
+.ont-node {
+  cursor: pointer;
+}
+.ont-node rect {
+  fill: var(--site-paper);
+  stroke: var(--site-hairline);
+  stroke-width: 1.5;
+}
+.ont-node--core rect {
+  fill: var(--site-tint);
+  stroke: var(--site-muted);
+}
+.ont-node:hover rect,
+.ont-node[aria-pressed="true"] rect {
+  fill: var(--site-tint);
+  stroke: var(--site-ink);
+  stroke-width: 2.5;
+}
+.ont-node:focus-visible {
+  outline: none;
+}
+.ont-node:focus-visible rect {
+  stroke: var(--site-ink);
+  stroke-width: 3;
+}
+.ont-node-title {
+  fill: var(--site-ink);
+  font-family: var(--site-mono);
+  font-size: var(--size-small);
+  font-weight: 400;
+}
+.ont-node-sub {
+  fill: var(--site-muted);
+  font-family: var(--site-font);
+  font-size: var(--size-small);
+  font-weight: 400;
+}
+a.ont-node {
+  text-decoration: none;
+}
+.ont-edge {
+  fill: none;
+  stroke: var(--site-muted);
+  stroke-width: 1.15;
+  opacity: .55;
+}
+.ont-edge--func {
+  stroke: var(--site-ink);
+  stroke-width: 1.35;
+  opacity: .42;
+}
+.ont-edge--sub {
+  stroke: var(--site-ink);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 3;
+  opacity: .8;
+}
+.ont-edge--disj {
+  stroke: var(--site-ink);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 3;
+  opacity: .8;
+}
+.ont-edge--derived {
+  stroke: var(--site-ink);
+  stroke-width: 1.35;
+  stroke-dasharray: 5 3;
+  opacity: .85;
+}
+.ont-edge-label {
+  fill: var(--site-muted);
+  font-family: var(--site-mono);
+  font-size: 10px;
+}
+.ont-svg.has-selection .ont-node:not(.is-active) {
+  opacity: .3;
+}
+.ont-svg.has-selection .ont-edge:not(.is-active) {
+  opacity: .08;
+}
+.ont-svg.has-selection .ont-edge.is-active {
+  stroke: var(--site-ink);
+  stroke-width: 2.2;
+  opacity: 1;
+}
+.ont-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--site-space-3) var(--site-space-4);
+  margin-top: var(--site-space-3);
+  padding: var(--site-space-3) var(--site-space-4);
+  border: var(--site-line) solid var(--site-hairline);
+  border-radius: var(--site-radius);
+  background: var(--site-tint);
+}
+.ont-bar-text {
+  font-size: var(--size-small);
+  color: var(--site-ink);
+  max-width: 68ch;
+}
+.ont-bar-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--site-space-2);
+}
+.ont-bar-actions .site-action {
+  padding: var(--site-space-2) var(--site-space-4);
+}
+.ont-details {
+  margin-top: var(--site-space-6);
+}
+.ont-details .ont-diagram-wrap {
+  margin-bottom: var(--site-space-4);
+}
 
 @media (max-width: 760px) {
   .rule-filter-row, .ref-filter-row { grid-template-columns: minmax(0, 1fr); }
 }
+@media (forced-colors: active) {
+  .ont-node rect { fill: Canvas; stroke: CanvasText; }
+  .ont-node:is(:hover, [aria-pressed="true"], :focus-visible) rect { stroke: Highlight; }
+  .ont-node-title, .ont-node-sub, .ont-lane-label, .ont-edge-label { fill: CanvasText; }
+  .ont-edge, .ont-lane-rule { stroke: CanvasText; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .retired > summary::after { transition: none; }
+  .disclosure > summary::after { transition: none; }
 }
 @media print {
-  main footer, .claims, .intro a, :is(.goal, .look, .retired) summary::after, .band .site-action, .rule-filter, .ref-filter, .ref-back { display: none; }
+  main footer, .claims, .intro a, :is(.goal, .look, .disclosure) summary::after, .band .site-action, .rule-filter, .ref-filter, .ref-back { display: none; }
   .intro { padding: 0; }
   main { width: auto; --section-space: var(--site-space-8); }
   main li, .band { break-inside: avoid; }
   :is(.case .sample, .look svg) { print-color-adjust: exact; }
-  :is(.goal, .look, .retired)::details-content { content-visibility: visible; }
-  :is(.goal, .look, .retired) summary, .look dt { break-after: avoid; }
+  :is(.goal, .look, .disclosure)::details-content { content-visibility: visible; }
+  :is(.goal, .look, .disclosure) summary, .look dt { break-after: avoid; }
   main :is(h1, h2, h3) { break-after: avoid; }
 }

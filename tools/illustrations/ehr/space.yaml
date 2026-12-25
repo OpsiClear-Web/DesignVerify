@@ -513,3 +513,41 @@
       </div>
     </div>
   risk: "Packing identical pill borders tightly around the allergy tag causes peripheral crowding and slows scanning."
+
+- id: space-silent-truncation
+  title: "Keep the full allergy wording readable"
+  lead: "Check Mira’s allergy note before prescribing penicillin."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px">
+        <span class="ui-label">Allergy</span>
+        <b>Penicillin — severe anaphylaxis reported 2019</b>
+      </div>
+    </div>
+  why: "The note wraps cleanly so the severity and year remain visible without hovering."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:6px;max-width:190px">
+        <span class="ui-label">Allergy</span>
+        <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Penicillin — severe anaphylaxis reported 2019</b>
+      </div>
+    </div>
+  risk: "Ellipsis hides whether the reaction was mild rash or severe anaphylaxis, with no reveal."
+
+- id: space-reading-order
+  title: "Keep clinical rows in visual order"
+  lead: "Follow the dose instruction read aloud by a screen reader."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-row" style="padding:12px;gap:12px">
+        <b>Drug: Amoxicillin</b><span>Dose: 500 mg</span><span>Route: Oral</span>
+      </div>
+    </div>
+  why: "Source order matches the left-to-right visual sequence read aloud."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel" style="display:flex;flex-direction:row-reverse;justify-content:space-between;padding:12px;gap:12px">
+        <span>Route: Oral</span><span>Dose: 500 mg</span><b>Drug: Amoxicillin</b>
+      </div>
+    </div>
+  risk: "Reversing with flex-direction flips the spoken sequence to route, dose, then drug."

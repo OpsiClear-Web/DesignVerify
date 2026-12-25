@@ -289,6 +289,49 @@ def _examples(observations):
         yield example(term, result)
 
 
+def _calculi():
+    import calculus
+
+    names = {"PASS": ".pass", "UNKNOWN": ".unknown", "FAIL": ".fail", "CONFLICT": ".conflict"}
+    for a in calculus.TRUTHS:
+        for b in calculus.TRUTHS:
+            yield f"truthAnd {names[a]} {names[b]}", names[calculus.truth_and(a, b)]
+            yield f"truthCombine {names[a]} {names[b]}", names[calculus.truth_combine(a, b)]
+        for masked in (False, True):
+            yield f"truthMask {names[a]} {_bool(masked)}", names[calculus.truth_mask(a, masked)]
+    yield "aggregateTruth []", ".unknown"
+    yield "aggregateTruth [.pass, .unknown]", ".unknown"
+    yield "aggregateTruth [.pass, .fail, .unknown]", ".fail"
+    yield "pessimisticBound 0 0", "0"
+    yield "pessimisticBound 3 4", "3 / 4"
+    yield "pessimisticBound 4 4", "1"
+    yield "isHittingSet [[0, 1], [0], [1]] [0] [0, 1]", "true"
+    yield "isMinimalHittingSet [[0, 1], [0], [1]] [0] [0, 1]", "true"
+    yield "isMinimalHittingSet [[0, 1], [0], [1]] [0, 1] [0, 1]", "false"
+    yield "mechanismConsistent [0, 1] [2]", "true"
+    yield "mechanismConsistent [0, 1] [1, 2]", "false"
+    yield "compromisedDownstream [(0, 1), (1, 2)] [0] 1", "true"
+    yield "compromisedDownstream [(0, 1), (1, 2)] [2] 1", "false"
+    yield "mechanismDisjunctConsistent [0, 1] [0, 1, 2]", "false"
+    yield "mechanismDisjunctConsistent [0, 1] [0, 2]", "true"
+    yield "actorRoleValid \"alice\" \"bob\"", "true"
+    yield "actorRoleValid \"alice\" \"alice\"", "false"
+    yield "truthAnd .pass reviewStatus", ".unknown"
+    yield "truthCombine autoNoFault .unknown", ".unknown"
+    yield "analogicalProbe", ".unknown"
+    yield "contentAccessible 10 20 false", "false"
+    yield "contentAccessible 10 20 true", "true"
+    yield "contentAccessible 20 10 false", "true"
+    yield "controlHasEffect false false", "false"
+    yield "controlHasEffect true false", "true"
+    yield "controlHasEffect false true", "true"
+    yield "scrollKeyboardReachable true 0", "false"
+    yield "scrollKeyboardReachable true 1", "true"
+    yield "scrollKeyboardReachable false 0", "true"
+    yield "pairOrderPreserved 1 2", "true"
+    yield "pairOrderPreserved 2 1", "false"
+
+
 def cases(rules, decisions, profile):
     import formal_graph
     import formal_profile
@@ -296,7 +339,7 @@ def cases(rules, decisions, profile):
 
     yield from _examples(chain(_partition(rules, decisions), _selection(rules, decisions),
                                _brief_policy(rules), _profile(profile), formal_target.cases(profile),
-                               formal_profile.cases(profile), _quantities(), _undo()))
+                               formal_profile.cases(profile), _quantities(), _undo(), _calculi()))
     yield from formal_graph.move_examples()
     yield from _time_limits(rules)
 

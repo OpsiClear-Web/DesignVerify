@@ -2,10 +2,12 @@ import Std
 import Lean.Data.Json
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
+import EpistemicKernel
 
 /-! Exact models of the design rulebook. Observations and approval decisions are inputs. -/
 
 namespace DesignVerify
+open EpistemicKernel
 
 inductive Level where
   | must | should
@@ -4298,10 +4300,70 @@ theorem extruded_pie_distorts_order {a b δ : Rat} (hdepth : b - a < δ) :
     b < a + δ := by
   grind
 
+/-! ## Hidden-flaw invariants (truncation, dead controls, layout shift, keyboard scroll, reading order) -/
+
+def contentAccessible (boxLen contentLen : Nat) (hasReveal : Bool) : Bool :=
+  decide (contentLen ≤ boxLen) || hasReveal
+
+theorem silent_clip_hides_content (boxLen contentLen : Nat) (h : boxLen < contentLen) :
+    contentAccessible boxLen contentLen false = false := by
+  simp [contentAccessible, Nat.not_le_of_gt h]
+
+def controlHasEffect (changesState navigates : Bool) : Bool :=
+  changesState || navigates
+
+theorem dead_control_no_effect :
+    controlHasEffect false false = false := by
+  decide
+
+def pointInSpan (top h y : Rat) : Prop :=
+  top ≤ y ∧ y ≤ top + h
+
+theorem layout_shift_displaces_target (top h shift y : Rat)
+    (hin : pointInSpan top h y) (hshift : h < shift) :
+    ¬ pointInSpan (top + shift) h y := by
+  intro hout
+  have h1 : top + shift ≤ y := hout.1
+  have h2 : y ≤ top + h := hin.2
+  have h3 : top + shift ≤ top + h := Rat.le_trans h1 h2
+  have h4 : shift ≤ h := (Rat.add_le_add_left).mp h3
+  exact (Rat.not_lt.mpr h4) hshift
+
+def scrollKeyboardReachable (overflows : Bool) (focusableCount : Nat) : Bool :=
+  !overflows || decide (0 < focusableCount)
+
+theorem scroll_region_unreachable_without_focus :
+    scrollKeyboardReachable true 0 = false := by
+  decide
+
+def pairOrderPreserved (a b : Nat) : Bool :=
+  decide (a ≤ b)
+
+theorem reading_order_inversion_witness (a b : Nat) (h : b < a) :
+    pairOrderPreserved a b = false := by
+  simp [pairOrderPreserved, Nat.not_le_of_gt h]
+
 -- Audit this module's kernel declarations, including private helpers and unused
 -- axioms. The CLI adds GeneratedChecks.c0, c1, ... only to its stdin module.
 private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Command.CommandElabM Unit := do
-  let decls := (← getEnv).checked.get.constants.map₂
+  let env ← getEnv
+  let decls := env.checked.get.constants.map₂
+  let kernelProofs := [
+      `EpistemicKernel.epistemic_and_fail_absorbs, `EpistemicKernel.epistemic_and_unknown_never_passes,
+      `EpistemicKernel.epistemic_combine_conflict, `EpistemicKernel.epistemic_mask_never_passes,
+      `EpistemicKernel.pessimistic_bound_strictly_below_one, `EpistemicKernel.pessimistic_bound_monotone,
+      `EpistemicKernel.zero_defect_more_samples_tighter,
+      `EpistemicKernel.hitting_set_covers_all, `EpistemicKernel.minimal_hitting_set_irredundant,
+      `EpistemicKernel.single_cause_beats_split,
+      `EpistemicKernel.unmasked_clean_refutes_necessary,
+      `EpistemicKernel.prerequisite_fail_propagates,
+      `EpistemicKernel.epistemic_review_never_passes,
+      `EpistemicKernel.auto_clean_never_verifies,
+      `EpistemicKernel.all_primary_clean_refutes,
+      `EpistemicKernel.maker_checker_disjoint,
+      `EpistemicKernel.specific_mechanism_beats_broad,
+      `EpistemicKernel.analogy_preserves_counterexample,
+      `EpistemicKernel.analogy_alone_never_verifies]
   for name in [`DesignVerify.must_pass, `DesignVerify.mandatory_pass, `DesignVerify.missing_blocks,
       `DesignVerify.style_change_only, `DesignVerify.look_change_only,
       `DesignVerify.brief_blockers, `DesignVerify.should_pass,
@@ -4322,9 +4384,18 @@ private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Comma
       `DesignVerify.magnified_disjoint_if_far, `DesignVerify.polarity_flip_keeps_multi_channel,
       `DesignVerify.aspect_uniform_scale_invariant, `DesignVerify.peer_clearance_trichotomy,
       `DesignVerify.wcag_dark_gap_asymmetry, `DesignVerify.pattern_mean_insufficient,
-      `DesignVerify.linear_radius_squares_area] do
-    unless (decls.find? name).any (·.isTheorem) do
+      `DesignVerify.linear_radius_squares_area,
+      `DesignVerify.silent_clip_hides_content,
+      `DesignVerify.dead_control_no_effect,
+      `DesignVerify.layout_shift_displaces_target,
+      `DesignVerify.scroll_region_unreachable_without_focus,
+      `DesignVerify.reading_order_inversion_witness] ++ kernelProofs do
+    unless (env.find? name).any (·.isTheorem) do
       throwError "missing required theorem {name}"
+  for name in kernelProofs do
+    for ax in ← collectAxioms name do
+      unless [`propext, `Classical.choice, `Quot.sound].contains ax do
+        throwError "{name} depends on unapproved axiom {ax}"
   for i in [:expected] do
     let name := Name.str `GeneratedChecks s!"c{i}"
     let some (.thmInfo cert) := decls.find? name

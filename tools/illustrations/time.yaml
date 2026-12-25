@@ -485,3 +485,25 @@
       </table>
     </div>
   risk: "Old messages replace the Osaka train with an error, a progress bar and finally a train to the wrong city."
+
+- id: time-layout-shift
+  title: "Keep departure cards still while images load"
+  lead: "Tap Select on Kyoto 09:33 as the station map loads above it."
+  do: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+        <span class="ui-sub">Map slot reserved · width &amp; height set</span>
+        <div class="ui-row"><b>Kyoto 09:33</b><span class="ui-action">Select</span></div>
+      </div>
+      <span class="ui-sub">CLS 0.00 — Select stays fixed while map decodes.</span>
+    </div>
+  why: "Intrinsic image dimensions prevent the timetable row from jumping downward."
+  avoid: |-
+    <div class="sample ui">
+      <div class="ui-panel ui-stack" style="padding:12px;gap:8px">
+        <span class="ui-tag">Unsized map expanded</span>
+        <div class="ui-row"><b>Osaka 10:06</b><span class="ui-action">Select</span></div>
+      </div>
+      <span class="ui-sub">CLS 0.34 — late image shifted rows right before tap.</span>
+    </div>
+  risk: "Tapping where 09:33 stood selects the wrong later train after the image expands."

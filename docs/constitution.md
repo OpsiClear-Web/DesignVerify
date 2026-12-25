@@ -6,7 +6,7 @@
 
 An interface is a closed control loop between a bounded human and a stateful machine. A design flaw exists when the interface breaks a link in that loop: the person misses a signal, misreads meaning, triggers the wrong action, misunderstands system state, or suffers avoidable harm. Everything outside those breaks is style, brand, or taste.
 
-This document is the single normative source for DesignVerify's principles, proof ceilings, epistemic tiers, axiom families, admission gates, and excluded myths. It contains no hand-typed rule lists or counts. See the generated [Constitution summary](../views/constitution.md) for the live catalogue partition, proof depth, automation coverage, and retired rules.
+This document is the single normative source for DesignVerify's principles, proof ceilings, epistemic tiers, axiom families, admission gates, and excluded myths. It contains no hand-typed rule lists or counts. See the generated [Constitution summary](../views/constitution.md) for the live catalogue partition, proof depth, and automation coverage.
 
 ## Three-layer architecture
 
@@ -63,14 +63,14 @@ Every adopted entry in [rules.yaml](../graph/rules.yaml) carries one `tier` fiel
 
 ## Tier 0 — Formal constitution
 
-These seven articles contain zero arbitrary numbers and zero cultural preferences. Each formal statement points to proved theorems in [DesignVerify.lean](../DesignVerify.lean).
+These seven articles contain zero arbitrary numbers and zero cultural preferences. Each formal statement points to proved theorems in [DesignVerify.lean](../DesignVerify.lean) and the reusable domain-agnostic D–R–I kernel in [EpistemicKernel.lean](../EpistemicKernel.lean) (imported by `DesignVerify.lean`).
 
 ### C1 — Epistemic soundness and lexicographic safety
 
 - Unobserved, missing, invalid, or incomplete evidence never passes.
 - No count of passing `should` checks can override a failed `must` check.
 - Changing scope, style, or claimed look affects only entries bound to that selector.
-- Lean theorems: `missing_blocks`, `must_pass`, `mandatory_pass`, `coverage_incomplete_blocks`, `coverage_share_strictly_below_one`, `lex_safety_dominates`, `style_change_only`, `look_change_only`.
+- Lean theorems: `missing_blocks`, `must_pass`, `mandatory_pass`, `coverage_incomplete_blocks`, `coverage_share_strictly_below_one`, `lex_safety_dominates`, `style_change_only`, `look_change_only`, `epistemic_and_comm`, `epistemic_and_assoc`, `epistemic_and_fail_absorbs`, `epistemic_and_unknown_never_passes`, `epistemic_combine_comm`, `epistemic_combine_conflict`, `epistemic_mask_never_passes`, `epistemic_empty_never_passes`, `pessimistic_bound_strictly_below_one`, `pessimistic_bound_monotone`, `beta_update_additive`, `zero_defect_tail_pos`, `zero_defect_more_samples_tighter`, `hitting_set_covers_all`, `minimal_hitting_set_irredundant`, `single_cause_beats_split`, `unmasked_clean_refutes_necessary`, `prerequisite_fail_propagates`, `epistemic_review_never_passes`, `auto_clean_never_verifies`, `all_primary_clean_refutes`, `maker_checker_disjoint`, `specific_mechanism_beats_broad`, `analogy_preserves_counterexample`, `analogy_alone_never_verifies`, `silent_clip_hides_content`, `dead_control_no_effect`, `layout_shift_displaces_target`, `scroll_region_unreachable_without_focus`, `reading_order_inversion_witness`.
 
 ### C2 — Channel injectivity, separation, and quantitative fidelity
 
@@ -239,10 +239,23 @@ The following claims are excluded as adopted universal rules:
 - **Processing fluency as beauty or usability proxy.** Reber, Schwarz & Winkielman (2004), *PSPR*, `10.1207/s15327957pspr0804_3` — fluent perception does not prove truth, safety, or task success.
 - **Aesthetic-usability effect as a verification hazard.** Kurosu & Kashimura (1995), `10.1145/223355.223468`; Tractinsky, Katz & Ikar (2000), `10.1016/S0953-5438(00)00031-X`; Tuch et al. (2012), `10.1016/j.chb.2012.03.024`. Attractive interfaces mask small parasitic flaws during casual visual inspection; visual polish is never evidence of correctness.
 
+## Five-pillar reasoning framework
+
+DesignVerify separates knowledge representation from inference across one lean formal ontology and four distinct reasoning calculi:
+
+1. **Ontology** ([graph/ontology.yaml](../graph/ontology.yaml), [tools/ontology.py](../tools/ontology.py), merged into `views/constitution.html` and exported as relational edges in `views/ontology.json`). Concrete TBox classes and typed relations over the validated rule graph, plus observation caveats, prerequisite DAG edges, context tensions, and engineering failure mechanisms covering every adopted rule.
+2. **Deductive calculus** ([tools/calculus.py](../tools/calculus.py)). Four-valued epistemic conjunction (`CONFLICT > FAIL > UNKNOWN > PASS`), `REVIEW` mapped strictly to `UNKNOWN` (Axiom A1.1), static `NO_FAULT_OBSERVED` never certifying whole-rule `PASS`, symmetric evidence revision (`FAIL ⊕ PASS = CONFLICT`), caveat masking, scope derivation chains, look-claim contradiction checks, and transitive prerequisite failure propagation.
+3. **Inductive calculus** ([tools/calculus.py](../tools/calculus.py)). Finite-sample Wilson and exact Clopper–Pearson binomial intervals, conjugate Beta–Binomial posteriors, one-sided zero-defect upper bounds, pessimistic semimeasure coverage closure, distinct style-cluster effective counts, Šidák/Bonferroni family-wise error, minimum sample-size feasibility (`--sample-size`), and executable Gate 4 held-out discrimination.
+4. **Abductive calculus** ([tools/calculus.py](../tools/calculus.py)). Subset-minimal hitting-set (branch-and-bound) search over engineering mechanisms with lexicographic consistency filtering (conjunctive `necessary` and disjunctive `all-primary-clean` refutation), zero-magic-constant Kraft-valid two-part MDL bits, shared-element compression savings, unexplained residuals, and VoI-ranked discriminating tests.
+5. **Analogical calculus** ([tools/calculus.py](../tools/calculus.py)). Gentner structure-mapping over typed ontology relations (Lean theorem ancestors, failure mechanisms, diagnostic principles, and axiom family) with zero magic weights and zero surface-text matching. Every mapping lists explicit `breaks_where` boundaries, and analogical transfer emits advisory `UNKNOWN` blindspot probes that never establish `PASS` or `FAIL`.
+
+Each adopted rule also declares its orthogonal **Popperian verification calculus** (`verification_calculus`): `deductive_exhaustive`, `deductive_falsifiable`, or `inductive_empirical` — never conflating manual review with abduction.
+
+Run the unified engine with `designverify diagnose PAGE.html` (or `--diagnose` on `check` / `audit`), inspect the schema and analogies with `designverify ontology` (`--check`, `--rule`, `--analogies`, `--overlap-audit`, `--mechanism`, `--for`, `--sample-size`), or call `diagnose_page` and `query_ontology` over MCP.
+
 ## Live classification and audit
 
 The single source of truth for every rule's classification is `tier`, `axiom`, and `status` in [rules.yaml](../graph/rules.yaml). The build generates [views/constitution.md](../views/constitution.md) with:
 
 - Tier and axiom distributions and clickable rule links
 - Proof depth, scope, citation, and automation counts
-- Retired rules with their rationale and replacements

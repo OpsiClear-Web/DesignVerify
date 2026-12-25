@@ -688,6 +688,107 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 if (lumRatio(a.bg, b.bg) < 1.15) note('value-hierarchy-flat', b.el);
             }
         }
+        // state-scrollable-region-keyboard: overflowing scrollable container with no keyboard stop.
+        for (const el of all('*')) {
+            if (!met(el) || matches(el, 'html,body,textarea,select,input,svg,svg *')) continue;
+            const s = getComputedStyle(el);
+            const scrollsX = (s.overflowX === 'auto' || s.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 2;
+            const scrollsY = (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2;
+            if (!scrollsX && !scrollsY) continue;
+            if (stops(el)) continue;
+            const hasStop = Array.from(el.querySelectorAll(controls)).some(c =>
+                visible(c) && stops(c) && !matches(c, ':disabled') && !closest(c, '[inert]'));
+            if (!hasStop) note('scrollable-region-focusable', el);
+        }
+        // state-dead-controls: javascript: placeholder links.
+        for (const el of all('a[href]')) {
+            if (!met(el) || matches(el, ':disabled') || closest(el, '[inert]') || (role(el) && role(el) !== 'link')) continue;
+            const href = attribute(el, 'href') || '';
+            if (attribute(el, 'dv-dead-href') === 'javascript' || /^\s*javascript\s*:/i.test(href)) note('dead-control', el);
+        }
+        // space-silent-truncation: ellipsis / line-clamp cutting off text with no title or expansion cue.
+        for (const el of all('*')) {
+            if (!met(el) || matches(el, 'html,body,svg,svg *,input,select,textarea')) continue;
+            if (el.getAttribute('title') || closest(el, '[aria-expanded]')) continue;
+            const r = boxOf(el);
+            if (r.width <= 1 || r.height <= 1 || !speaks(el)) continue;
+            const s = getComputedStyle(el);
+            const ellipClip = (s.overflowX === 'hidden' || s.overflowX === 'clip') && s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 2;
+            const clampLines = parseInt(s.webkitLineClamp, 10);
+            const clampClip = (s.overflowY === 'hidden' || s.overflowY === 'clip') && clampLines > 0 && el.scrollHeight > el.clientHeight + 2;
+            if (ellipClip || clampClip) note('silent-truncation', el);
+        }
+        // space-reading-order: flex reversal or non-monotonic explicit CSS order across text-bearing siblings.
+        for (const el of all('*')) {
+            if (!met(el) || matches(el, 'html,body,svg,svg *')) continue;
+            const s = getComputedStyle(el);
+            if (!/^(?:inline-)?(?:flex|grid)$/.test(s.display)) continue;
+            const kids = Array.from(childrenOf(el)).filter(c => {
+                if (!met(c) || !speaks(c)) return false;
+                const kr = boxOf(c);
+                return kr.width > 1 && kr.height > 1;
+            });
+            if (kids.length < 2) continue;
+            const reversed = s.flexDirection === 'row-reverse' || s.flexDirection === 'column-reverse';
+            const orders = kids.map(c => parseInt(getComputedStyle(c).order, 10) || 0);
+            const reordered = orders.some(o => o !== 0) && orders.some((o, i) => i > 0 && o < orders[i - 1]);
+            if (reversed || reordered) note('reading-order-diverged', el);
+        }
+        // type-line-height: cramped leading on multi-line prose.
+        for (const el of all('p,li,blockquote')) {
+            if (!met(el) || !speaks(el)) continue;
+            const s = getComputedStyle(el), fs = parseFloat(s.fontSize), lh = parseFloat(s.lineHeight), r = boxOf(el);
+            if (fs > 0 && lh > 0 && r.height >= fs * 2 && shownText(el).trim().length >= 100 && lh / fs < 1.25)
+                note('tight-line-height', el);
+        }
+        // type-measure: overly wide multi-line paragraphs (> ~95 characters).
+        for (const el of all('p')) {
+            if (!met(el) || !speaks(el)) continue;
+            const s = getComputedStyle(el), fs = parseFloat(s.fontSize), r = boxOf(el);
+            if (fs > 0 && r.height >= fs * 2 && shownText(el).trim().length >= 200 && r.width / (fs * 0.52) > 95)
+                note('wide-prose-measure', el);
+        }
+        // type-box-height: clipped element setting line-height below its font-size.
+        for (const el of all('*')) {
+            if (!met(el) || matches(el, 'html,body,svg,svg *')) continue;
+            const r = boxOf(el);
+            if (r.width <= 1 || r.height <= 1 || !speaks(el)) continue;
+            const s = getComputedStyle(el), fs = parseFloat(s.fontSize), lh = parseFloat(s.lineHeight);
+            if ((s.overflowY === 'hidden' || s.overflowY === 'clip') && fs > 0 && lh > 0 && lh < fs * 0.95)
+                note('cramped-line-box', el);
+        }
+        // type-tabular-numerals: numeric table columns without tabular-nums or monospace digits.
+        const numRe = /^[\s$€£¥+-]*\d[\d,.\s%]*$/;
+        for (const tbl of all('table')) {
+            if (!met(tbl)) continue;
+            const rows = Array.from(tbl.querySelectorAll('tbody tr')).filter(met);
+            if (rows.length < 3) continue;
+            const cols = new Map();
+            for (const row of rows) {
+                Array.from(row.children).forEach((cell, idx) => {
+                    if (!met(cell)) return;
+                    if (!cols.has(idx)) cols.set(idx, []);
+                    cols.get(idx).push(cell);
+                });
+            }
+            let flagged = false;
+            for (const cells of cols.values()) {
+                const nums = cells.filter(c => numRe.test((c.textContent || '').trim()));
+                if (nums.length < 3) continue;
+                const aligned = nums.some(c => {
+                    const cs = getComputedStyle(c);
+                    return (cs.fontVariantNumeric || '').includes('tabular-nums') || /mono/i.test(cs.fontFamily || '');
+                });
+                if (!aligned) { flagged = true; break; }
+            }
+            if (flagged) note('non-tabular-table-numbers', tbl);
+        }
+        // state-scroll-containment: scrollable modal dialog leaving overscroll-behavior at auto.
+        for (const el of all('dialog[open],[role=dialog i][aria-modal=true i]')) {
+            if (!met(el)) continue;
+            if (el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overscrollBehaviorY === 'auto')
+                note('missing-overscroll-containment', el);
+        }
         return found;
     }
     function clippedTextIds() {
