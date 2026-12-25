@@ -688,51 +688,114 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
                 if (lumRatio(a.bg, b.bg) < 1.15) note('value-hierarchy-flat', b.el);
             }
         }
-        // state-scrollable-region-keyboard: overflowing scrollable container with no keyboard stop.
-        for (const el of all('*')) {
-            if (!met(el) || matches(el, 'html,body,textarea,select,input,svg,svg *')) continue;
-            const s = getComputedStyle(el);
-            const scrollsX = (s.overflowX === 'auto' || s.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 2;
-            const scrollsY = (s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2;
-            if (!scrollsX && !scrollsY) continue;
-            if (stops(el)) continue;
-            const hasStop = Array.from(el.querySelectorAll(controls)).some(c =>
-                visible(c) && stops(c) && !matches(c, ':disabled') && !closest(c, '[inert]'));
-            if (!hasStop) note('scrollable-region-focusable', el);
-        }
         // state-dead-controls: javascript: placeholder links.
         for (const el of all('a[href]')) {
             if (!met(el) || matches(el, ':disabled') || closest(el, '[inert]') || (role(el) && role(el) !== 'link')) continue;
             const href = attribute(el, 'href') || '';
             if (attribute(el, 'dv-dead-href') === 'javascript' || /^\s*javascript\s*:/i.test(href)) note('dead-control', el);
         }
-        // space-silent-truncation: ellipsis / line-clamp cutting off text with no title or expansion cue.
-        for (const el of all('*')) {
-            if (!met(el) || matches(el, 'html,body,svg,svg *,input,select,textarea')) continue;
-            if (el.getAttribute('title') || closest(el, '[aria-expanded]')) continue;
-            const r = boxOf(el);
-            if (r.width <= 1 || r.height <= 1 || !speaks(el)) continue;
-            const s = getComputedStyle(el);
-            const ellipClip = (s.overflowX === 'hidden' || s.overflowX === 'clip') && s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 2;
-            const clampLines = parseInt(s.webkitLineClamp, 10);
-            const clampClip = (s.overflowY === 'hidden' || s.overflowY === 'clip') && clampLines > 0 && el.scrollHeight > el.clientHeight + 2;
-            if (ellipClip || clampClip) note('silent-truncation', el);
+        // Scan stylesheets once for orientation-lock, reduced-motion, and hover-only-content checks.
+        let hasReducedMotion = false;
+        let hasPauseControl = false;
+        for (const el of all('button,[role=button],a[href],summary,input[type=button i]')) {
+            if (!met(el)) continue;
+            const label = ((el.textContent || '') + ' ' + (attribute(el, 'aria-label') || '') + ' ' + (attribute(el, 'title') || '')).trim();
+            if (/\b(?:pause|stop|freeze|mute\s+animation)\b/i.test(label)) {
+                hasPauseControl = true;
+                break;
+            }
         }
-        // space-reading-order: flex reversal or non-monotonic explicit CSS order across text-bearing siblings.
+        const orientationHideSelectors = [];
+        const hoverNoPointerSelectors = [];
+        const walkExtraRules = (list, mediaText = '') => {
+            for (const rule of list) {
+                if (rule.disabled) continue;
+                const ownMedia = rule.media?.mediaText || '';
+                const combined = ownMedia ? (mediaText ? `${mediaText} ${ownMedia}` : ownMedia) : mediaText;
+                if (/prefers-reduced-motion\s*:\s*reduce/i.test(combined)) hasReducedMotion = true;
+                if (rule.selectorText && rule.style) {
+                    if (/orientation\s*:/i.test(combined) &&
+                        (rule.style.display === 'none' || rule.style.visibility === 'hidden')) {
+                        orientationHideSelectors.push(rule.selectorText);
+                    }
+                    if (/:hover\b/i.test(rule.selectorText) && rule.style.pointerEvents === 'none') {
+                        hoverNoPointerSelectors.push(rule.selectorText.replace(/:hover\b/gi, ''));
+                    }
+                }
+                try {
+                    if (rule.cssRules) walkExtraRules(rule.cssRules, combined);
+                    else if (rule.styleSheet?.cssRules) walkExtraRules(rule.styleSheet.cssRules, combined);
+                } catch {
+                    // Stylesheet unavailable.
+                }
+            }
+        };
+        walkExtraRules([...page('styleSheets')(), ...page('adoptedStyleSheets')()]);
+        // Single CSS-first pass for scrollable regions, silent truncation, reading order, cramped line boxes, and unpausable motion.
+        let flaggedAnim = hasPauseControl || hasReducedMotion;
         for (const el of all('*')) {
             if (!met(el) || matches(el, 'html,body,svg,svg *')) continue;
             const s = getComputedStyle(el);
-            if (!/^(?:inline-)?(?:flex|grid)$/.test(s.display)) continue;
-            const kids = Array.from(childrenOf(el)).filter(c => {
-                if (!met(c) || !speaks(c)) return false;
-                const kr = boxOf(c);
-                return kr.width > 1 && kr.height > 1;
-            });
-            if (kids.length < 2) continue;
-            const reversed = s.flexDirection === 'row-reverse' || s.flexDirection === 'column-reverse';
-            const orders = kids.map(c => parseInt(getComputedStyle(c).order, 10) || 0);
-            const reordered = orders.some(o => o !== 0) && orders.some((o, i) => i > 0 && o < orders[i - 1]);
-            if (reversed || reordered) note('reading-order-diverged', el);
+            const ox = s.overflowX, oy = s.overflowY;
+            const clipX = ox === 'hidden' || ox === 'clip';
+            const clipY = oy === 'hidden' || oy === 'clip';
+            // state-scrollable-region-keyboard: overflowing scrollable container with no keyboard stop.
+            if (ox === 'auto' || ox === 'scroll' || oy === 'auto' || oy === 'scroll') {
+                if (!matches(el, 'textarea,select,input')) {
+                    const scrollsX = (ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 2;
+                    const scrollsY = (oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 2;
+                    if ((scrollsX || scrollsY) && !stops(el)) {
+                        const hasStop = Array.from(el.querySelectorAll(controls)).some(c =>
+                            visible(c) && stops(c) && !matches(c, ':disabled') && !closest(c, '[inert]'));
+                        if (!hasStop) note('scrollable-region-focusable', el);
+                    }
+                }
+            }
+            // space-silent-truncation: ellipsis / line-clamp cutting off text with no title or expansion cue.
+            const ellip = clipX && s.textOverflow === 'ellipsis';
+            const clampLines = clipY ? parseInt(s.webkitLineClamp, 10) : 0;
+            if ((ellip || clampLines > 0) && !matches(el, 'input,select,textarea') &&
+                !el.getAttribute('title') && !closest(el, '[aria-expanded]')) {
+                const r = boxOf(el);
+                if (r.width > 1 && r.height > 1) {
+                    const ellipClip = ellip && el.scrollWidth > el.clientWidth + 2;
+                    const clampClip = clampLines > 0 && el.scrollHeight > el.clientHeight + 2;
+                    if ((ellipClip || clampClip) && speaks(el)) note('silent-truncation', el);
+                }
+            }
+            // space-reading-order: flex reversal or non-monotonic explicit CSS order across text-bearing siblings.
+            if (/^(?:inline-)?(?:flex|grid)$/.test(s.display)) {
+                const reversed = s.flexDirection === 'row-reverse' || s.flexDirection === 'column-reverse';
+                const rawKids = childrenOf(el);
+                if (rawKids.length >= 2) {
+                    const hasNonZeroOrder = !reversed && Array.prototype.some.call(rawKids, c => (parseInt(getComputedStyle(c).order, 10) || 0) !== 0);
+                    if (reversed || hasNonZeroOrder) {
+                        const kids = Array.from(rawKids).filter(c => {
+                            if (!met(c) || !speaks(c)) return false;
+                            const kr = boxOf(c);
+                            return kr.width > 1 && kr.height > 1;
+                        });
+                        if (kids.length >= 2) {
+                            const orders = kids.map(c => parseInt(getComputedStyle(c).order, 10) || 0);
+                            const reordered = orders.some(o => o !== 0) && orders.some((o, i) => i > 0 && o < orders[i - 1]);
+                            if (reversed || reordered) note('reading-order-diverged', el);
+                        }
+                    }
+                }
+            }
+            // type-box-height: clipped element setting line-height below its font-size.
+            if (clipY) {
+                const fs = parseFloat(s.fontSize), lh = parseFloat(s.lineHeight);
+                if (fs > 0 && lh > 0 && lh < fs * 0.95) {
+                    const r = boxOf(el);
+                    if (r.width > 1 && r.height > 1 && speaks(el)) note('cramped-line-box', el);
+                }
+            }
+            // time-pause: infinite CSS animation without pause control or reduced-motion fallback.
+            if (!flaggedAnim && s.animationName !== 'none' && s.animationIterationCount === 'infinite' && parseFloat(s.animationDuration) > 0) {
+                note('unpausable-motion', el);
+                flaggedAnim = true;
+            }
         }
         // type-line-height: cramped leading on multi-line prose.
         for (const el of all('p,li,blockquote')) {
@@ -747,15 +810,6 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             const s = getComputedStyle(el), fs = parseFloat(s.fontSize), r = boxOf(el);
             if (fs > 0 && r.height >= fs * 2 && shownText(el).trim().length >= 200 && r.width / (fs * 0.52) > 95)
                 note('wide-prose-measure', el);
-        }
-        // type-box-height: clipped element setting line-height below its font-size.
-        for (const el of all('*')) {
-            if (!met(el) || matches(el, 'html,body,svg,svg *')) continue;
-            const r = boxOf(el);
-            if (r.width <= 1 || r.height <= 1 || !speaks(el)) continue;
-            const s = getComputedStyle(el), fs = parseFloat(s.fontSize), lh = parseFloat(s.lineHeight);
-            if ((s.overflowY === 'hidden' || s.overflowY === 'clip') && fs > 0 && lh > 0 && lh < fs * 0.95)
-                note('cramped-line-box', el);
         }
         // type-tabular-numerals: numeric table columns without tabular-nums or monospace digits.
         const numRe = /^[\s$€£¥+-]*\d[\d,.\s%]*$/;
@@ -789,26 +843,94 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (el.scrollHeight > el.clientHeight + 2 && getComputedStyle(el).overscrollBehaviorY === 'auto')
                 note('missing-overscroll-containment', el);
         }
+        // space-device-orientation: stylesheet hides body or main in an orientation media query.
+        if (orientationHideSelectors.length) {
+            for (const sel of orientationHideSelectors) {
+                try {
+                    if (matches(body, sel) || Array.from(all('main')).some(m => matches(m, sel))) {
+                        note('orientation-lock', root);
+                        break;
+                    }
+                } catch {
+                    // Ignore non-standard selector.
+                }
+            }
+        }
+        // state-hover-content: hover popup/descendant disabling pointer events.
+        if (hoverNoPointerSelectors.length) {
+            for (const sel of hoverNoPointerSelectors) {
+                try {
+                    const clean = sel.trim();
+                    if (!clean) continue;
+                    for (const el of all(clean)) {
+                        if (met(el)) {
+                            note('hover-only-content', el);
+                            break;
+                        }
+                    }
+                } catch {
+                    // Ignore non-standard selector.
+                }
+            }
+        }
+        // time-pause: marquee/blink and un-controlled looping autoplay video.
+        for (const el of all('marquee,blink')) {
+            if (met(el)) note('unpausable-motion', el);
+        }
+        for (const el of all('video[autoplay][loop]')) {
+            if (met(el) && attribute(el, 'controls') === null && attribute(el, 'muted') === null) note('unpausable-motion', el);
+        }
+        // depth-figure-ground: borderless, shadowless opaque surface panel with barely separable tint vs opaque parent.
+        for (const el of all('dialog[open],[role=dialog i],[role=menu i],[role=listbox i],[role=tooltip i],aside,article')) {
+            if (!met(el)) continue;
+            const s = getComputedStyle(el);
+            const hasBorder = sides.some(side => edge(s, side) > 0);
+            const hasOutline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
+            if (hasBorder || hasOutline || s.boxShadow !== 'none') continue;
+            const bg = colour(s.backgroundColor);
+            if (!bg || bg[3] < 1) continue;
+            let parentBg = null;
+            for (let up = parentOf(el); up; up = parentOf(up)) {
+                const pBg = colour(getComputedStyle(up).backgroundColor);
+                if (pBg && pBg[3] === 1) { parentBg = pBg; break; }
+            }
+            if (!parentBg) continue;
+            const ratio = lumRatio(bg, parentBg);
+            if (ratio > 1.001 && ratio < 1.12) note('weak-figure-ground', el);
+        }
         return found;
     }
     function clippedTextIds() {
-        const flowX = el => getComputedStyle(el).overflowX, flowY = el => getComputedStyle(el).overflowY;
+        const clipCache = new Map();
+        const clipInfo = box => {
+            if (clipCache.has(box)) return clipCache.get(box);
+            const s = getComputedStyle(box);
+            const fx = s.overflowX, fy = s.overflowY;
+            const cx = /hidden|clip/.test(fx) && !/auto|scroll/.test(fx);
+            const cy = /hidden|clip/.test(fy) && !/auto|scroll/.test(fy);
+            const info = (cx || cy) ? {cx, cy, r: boxOf(box)} : null;
+            clipCache.set(box, info);
+            return info;
+        };
         const clippedIds = new Set();
         const walker = treeWalker(root, NodeFilter.SHOW_TEXT);
         for (let node = walker.currentNode; node; node = walker.nextNode()) {
             if (!/\S/.test(node.data)) continue;
             const el = parentOf(node);
             if (!el || closest(el, 'head,script,style,template') || !visible(el)) continue;
+            let clippers = null;
+            for (let box = el; box; box = holder(box)) {
+                const info = clipInfo(box);
+                if (!info) continue;
+                if (info.r.width <= 1 || info.r.height <= 1) break;
+                if (!clippers) clippers = [];
+                clippers.push(info);
+            }
+            if (!clippers) continue;
             range.selectNodeContents(node);
             const lines = Array.from(range.getClientRects(), plain);
             if (!lines.length) continue;
-            for (let box = el; box; box = holder(box)) {
-                const fx = flowX(box), fy = flowY(box);
-                const cx = /hidden|clip/.test(fx) && !/auto|scroll/.test(fx);
-                const cy = /hidden|clip/.test(fy) && !/auto|scroll/.test(fy);
-                if (!cx && !cy) continue;
-                const r = boxOf(box);
-                if (r.width <= 1 || r.height <= 1) break;
+            for (const {cx, cy, r} of clippers) {
                 if (lines.some(l => cx && (l.right > r.right + 1 || l.left < r.left - 1) ||
                                     cy && (l.bottom > r.bottom + 1 || l.top < r.top - 1))) {
                     clippedIds.add(textId(el, node));
@@ -1207,14 +1329,20 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (el === place) place = null;
         }
     }
+    const rectOf = once(el => plain(boxOf(el)));
     const walker = treeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let node = walker.currentNode; node; node = walker.nextNode()) {
         // Past this many on one screen, only count the rest.
         const full = samples.length + targets.length >= 4096;
         if (node.nodeType === Node.TEXT_NODE) {
             if (!/\S/.test(node.data)) continue;
+            const el = parentOf(node);
+            if (!first && el) {
+                const er = rectOf(el);
+                if (er.width > 1 && er.height > 1 && (er.top > 2 * innerHeight || er.bottom < -4 * innerHeight)) continue;
+            }
             range.selectNodeContents(node);
-            const lines = Array.from(range.getClientRects(), plain), rect = lines.find(onscreen), el = parentOf(node);
+            const lines = Array.from(range.getClientRects(), plain), rect = lines.find(onscreen);
             if (!rect && !first || closest(el, wordless)) continue;
             // Record every other piece of text that isn't sampled, and why.
             const skip = code => unread.push([textId(el, node), code]);
@@ -1246,7 +1374,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         }
         if (!live && first && matches(node, 'script:not([type]),script[type=""],script[type=module i],script[type*="script" i]')) gap('scripts');
         if (first && matches(node, 'link[rel~=stylesheet i]:not([disabled])') && !node.sheet) gap('styles');
-        const r = plain(boxOf(node));
+        const r = rectOf(node);
         if (!first && !near(r)) continue;
         const control = matches(node, controls) && !matches(node, ':disabled') && !closest(node, '[inert]');
         const stop = control && stops(node);

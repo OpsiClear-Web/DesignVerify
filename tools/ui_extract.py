@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 import hashlib
 import json
 import mimetypes
 import os
 from pathlib import Path
+import re
 import time
 from urllib.parse import unquote, urlsplit
 
@@ -18,12 +20,20 @@ import pagecheck
 
 _MAX_NODES = 1500
 _EXTRACT_SECONDS = 90
+_MAX_EXPLORE_STATES = 25
+_MAX_CANDIDATES_PER_STATE = 8
+_EXPLORE_ROLES = frozenset({"button", "tab", "menuitem", "switch", "checkbox", "link"})
+_DESTRUCTIVE_RE = re.compile(
+    r"\b(delete|remove|destroy|drop|reset|clear\s+all|purge|revoke|unsubscribe|"
+    r"cancel\s+account|pay|purchase|checkout|place\s+order|submit\s+order|send|transfer|logout|sign\s+out)\b",
+    re.I,
+)
 
 _EXTRACT_TREE_JS = r"""(maxNodes) => {
   const LANDMARKS = new Set([
     "main", "navigation", "banner", "contentinfo", "complementary",
     "search", "form", "dialog", "alertdialog", "region", "list",
-    "table", "tablist", "tabpanel", "group", "toolbar", "menu",
+    "table", "tablist", "tabpanel", "group", "toolbar", "menu", "article",
   ]);
   const CONTROLS = new Set([
     "button", "link", "textbox", "searchbox", "combobox", "checkbox",
@@ -39,7 +49,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
   ]);
   const IMPLICIT_ROLE = {
     MAIN: "main", NAV: "navigation", HEADER: "banner", FOOTER: "contentinfo",
-    ASIDE: "complementary", FORM: "form", DIALOG: "dialog", SECTION: "region",
+    ASIDE: "complementary", FORM: "form", DIALOG: "dialog", SECTION: "region", ARTICLE: "article",
     UL: "list", OL: "list", TABLE: "table", MENU: "menu", FIELDSET: "group",
     BUTTON: "button", SUMMARY: "button", TEXTAREA: "textbox", SELECT: "combobox",
     H1: "heading", H2: "heading", H3: "heading", H4: "heading", H5: "heading", H6: "heading",
@@ -50,7 +60,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
   function implicitRole(el) {
     const explicit = (el.getAttribute("role") || "").trim().toLowerCase().split(/\s+/)[0];
     if (explicit) return explicit;
-    const tag = el.tagName;
+    const tag = (el.tagName || "").toUpperCase();
     if (tag === "A") return el.hasAttribute("href") ? "link" : "";
     if (tag === "INPUT") {
       const t = (el.getAttribute("type") || "text").toLowerCase();
@@ -75,7 +85,23 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
   }
 
   function visibleTextOf(el) {
-    return (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 240);
+    if (el.namespaceURI === "http://www.w3.org/2000/svg" || typeof el.innerText !== "string") {
+      const parts = [];
+      const walk = n => {
+        if (n.nodeType === 3) {
+          const t = n.nodeValue.replace(/\s+/g, " ").trim();
+          if (t) parts.push(t);
+          return;
+        }
+        if (n.nodeType !== 1) return;
+        const tn = (n.tagName || "").toUpperCase();
+        if (tn === "TITLE" || tn === "DESC" || tn === "SCRIPT" || tn === "STYLE" || tn === "NOSCRIPT") return;
+        for (const ch of n.childNodes) walk(ch);
+      };
+      walk(el);
+      return parts.join(" ").slice(0, 240);
+    }
+    return el.innerText.replace(/\s+/g, " ").trim().slice(0, 240);
   }
 
   function isVisible(el, st) {
@@ -83,6 +109,15 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
     if (st.display === "none" || st.visibility === "hidden" || st.visibility === "collapse") return false;
     if (parseFloat(st.opacity) === 0) return false;
     if (el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+    const closedDetails = el.closest && el.closest("details:not([open])");
+    if (closedDetails && el !== closedDetails) {
+      const sum = el.closest("summary");
+      if (!sum || sum.parentElement !== closedDetails) return false;
+    }
+    if (typeof el.checkVisibility === "function" &&
+        !el.checkVisibility({ contentVisibilityAuto: false, opacityProperty: true, visibilityProperty: true })) {
+      return false;
+    }
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   }
@@ -183,7 +218,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
       truncated = true;
       return parentId;
     }
-    const tag = el.tagName;
+    const tag = (el.tagName || "").toUpperCase();
     if (SKIP_TAGS.has(tag)) return parentId;
 
     const st = window.getComputedStyle(el);
@@ -206,7 +241,8 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
     const area = Math.max(0, rect.width) * Math.max(0, rect.height);
     const isOpenDialog = (tag === "DIALOG" && el.open) || (role === "dialog" || role === "alertdialog");
     const isModal = el.getAttribute("aria-modal") === "true" || (tag === "DIALOG" && el.open && el.matches(":modal"));
-    const cursorPtr = st.cursor === "pointer";
+    const rawCursorPtr = st.cursor === "pointer";
+    const cursorPtr = rawCursorPtr && (!el.parentElement || window.getComputedStyle(el.parentElement).cursor !== "pointer");
     const hasOnclick = el.hasAttribute("onclick");
     const rawTab = el.getAttribute("tabindex");
     const tabIndex = rawTab !== null && /^-?\d+$/.test(rawTab.trim()) ? parseInt(rawTab.trim(), 10) : (el.tabIndex >= 0 ? el.tabIndex : null);
@@ -239,7 +275,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
         const fwt = parseFloat(st.fontWeight);
         const disabled = !!el.disabled || el.getAttribute("aria-disabled") === "true";
         const looksLikeControl = kind === "UIControl"
-          ? (cursorPtr || st.borderTopWidth !== "0px" || st.backgroundColor !== "rgba(0, 0, 0, 0)" || st.textDecorationLine.includes("underline"))
+          ? (rawCursorPtr || st.borderTopWidth !== "0px" || st.backgroundColor !== "rgba(0, 0, 0, 0)" || st.textDecorationLine.includes("underline"))
           : (cursorPtr || hasOnclick);
         let obscured = false;
         if (vis && kind === "UIControl" && rect.width >= 2 && rect.height >= 2) {
@@ -262,6 +298,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
         const name = accessibleName(el, role, kind);
         const live = el.getAttribute("aria-live") || (role === "alert" ? "assertive" : (role === "status" ? "polite" : null));
         const actionHint = (tag === "BUTTON" || tag === "INPUT") && (el.getAttribute("type") || "").toLowerCase() === "submit" ? "submit" : null;
+        const targetHref = (tag === "A" && el.hasAttribute("href")) ? ((el.getAttribute("href") || "").trim() || null) : null;
         const focusable = !disabled && vis && (nativeCtrl || (tabIndex !== null && tabIndex >= 0));
         const nodeRole = isRoot ? "document" : (hasCanvas ? "canvas" : (role || (kind === "UIContent" ? "text" : "region")));
 
@@ -298,7 +335,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
             clipped,
             font_px: Number.isFinite(fpx) ? Math.round(fpx * 100) / 100 : null,
             font_weight: Number.isFinite(fwt) ? fwt : null,
-            pointer_affordance: cursorPtr,
+            pointer_affordance: kind === "UIControl" ? rawCursorPtr : cursorPtr,
             looks_like_control: looksLikeControl,
             is_overlay: isOverlay,
             opaque_canvas: hasCanvas,
@@ -309,6 +346,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
             keyboard_activatable: nativeCtrl || (focusable && (role === "button" || role === "link")),
             pointer_activatable: nativeCtrl || cursorPtr || hasOnclick,
             action_hint: actionHint,
+            ...(targetHref ? { target_href: targetHref } : {}),
           },
         };
         nodes.push(record);
@@ -457,12 +495,53 @@ def _node_by_selector(snap: dict, selector: str | None) -> str | None:
     return None
 
 
+def _candidate_controls(snap: dict, *, allow_destructive: bool = False) -> tuple[list[tuple[str, str]], list[str]]:
+    """Collect visible, enabled interactive controls safe to probe during autonomous BFS exploration."""
+    candidates: list[tuple[str, str]] = []
+    skipped_destructive: list[str] = []
+    seen_sels: set[str] = set()
+    nodes = sorted(snap.get("nodes") or (), key=lambda n: n.get("order", 0))
+    for node in nodes:
+        if node.get("kind") != "UIControl":
+            continue
+        vis = node.get("visual") or {}
+        if vis.get("visible") is False:
+            continue
+        sem = node.get("semantics") or {}
+        states = sem.get("states") or {}
+        if states.get("disabled") is True:
+            continue
+        role = (sem.get("role") or "").lower()
+        if role not in _EXPLORE_ROLES:
+            continue
+        sel = node.get("selector")
+        if not isinstance(sel, str) or not sel.strip() or sel in seen_sels:
+            continue
+        label_blob = " ".join(part for part in (sem.get("name"), sem.get("visible_text"), sel) if part)
+        if not allow_destructive and _DESTRUCTIVE_RE.search(label_blob):
+            skipped_destructive.append(sel)
+            continue
+        seen_sels.add(sel)
+        candidates.append((node["id"], sel))
+        if len(candidates) >= _MAX_CANDIDATES_PER_STATE:
+            break
+    return candidates, skipped_destructive
+
+
+def _state_sig(snap: dict, dom_sig: str, aria_sig: str) -> tuple[str, str, str, str | None]:
+    return (snap.get("route", ""), dom_sig, aria_sig, snap.get("active_modal_id"))
+
+
 async def _extract_async(
     target: str,
     *,
     root: str | None = None,
     live: bool = False,
     steps: list[dict] = (),
+    explore: bool = False,
+    max_states: int = 8,
+    allow_destructive: bool = False,
+    browser=None,
 ) -> tuple[list[dict], dict | None]:
     from playwright.async_api import Error, async_playwright
 
@@ -472,15 +551,16 @@ async def _extract_async(
         url, read = pagecheck._open(target, root=root)
         folder, base = None, None
 
-    playwright = browser = context = None
-    owns_browser = True
+    playwright = context = None
+    owns_browser = browser is None
     try:
-        playwright = await async_playwright().start()
-        try:
-            offline = (folder is not None) if live else url.startswith(pagecheck._HOST)
-            browser = await chrome.launch(playwright, offline=offline)
-        except Error:
-            raise ValueError("Google Chrome didn't start, so nothing was extracted.") from None
+        if owns_browser:
+            playwright = await async_playwright().start()
+            try:
+                offline = (folder is not None) if live else url.startswith(pagecheck._HOST)
+                browser = await chrome.launch(playwright, offline=offline)
+            except Error:
+                raise ValueError("Google Chrome didn't start, so nothing was extracted.") from None
         context = await browser.new_context(
             viewport={"width": 1280, "height": 800},
             java_script_enabled=bool(live),
@@ -620,6 +700,127 @@ async def _extract_async(
             "outcomes": {},
             "transitions": transitions,
         }
+
+        if explore:
+            async def run_steps_replay() -> None:
+                for step in steps:
+                    if "click" in step:
+                        await page.locator(step["click"]).first.click(timeout=10_000)
+                    elif "fill" in step:
+                        await page.locator(step["fill"]).first.fill(step["value"], timeout=10_000)
+                    elif "press" in step:
+                        await page.keyboard.press(step["press"])
+                    wait_ms = int(step.get("wait_ms", 120))
+                    if wait_ms > 0:
+                        await page.wait_for_timeout(wait_ms)
+
+            cur_sig = _state_sig(prev_snap, prev_dom, prev_aria)
+            sig_to_sid: dict[tuple[str, str, str, str | None], str] = {cur_sig: prev_sid}
+            snap_by_sid: dict[str, dict] = {s["state_id"]: s for s in snapshots}
+            meta_by_sid: dict[str, tuple[str, str, str | None]] = {
+                prev_sid: (prev_dom, prev_aria, prev_focus),
+            }
+            replay_of: dict[str, list[str]] = {prev_sid: []}
+            queue: deque[str] = deque([prev_sid])
+            expanded_states: set[str] = set()
+            probed_controls: set[str] = set()
+            skipped_destructive_all: list[str] = []
+            seen_skipped: set[str] = set()
+            cur_sid = prev_sid
+
+            async def ensure_state(want_sid: str) -> bool:
+                nonlocal cur_sid, cur_sig
+                if cur_sid == want_sid:
+                    return True
+                try:
+                    await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+                    await page.wait_for_timeout(120)
+                    await run_steps_replay()
+                    for rsel in replay_of[want_sid]:
+                        await page.locator(rsel).first.click(timeout=3_000)
+                        await page.wait_for_timeout(120)
+                    cur_sid = want_sid
+                    rdom, raria, _ = meta_by_sid[want_sid]
+                    cur_sig = _state_sig(snap_by_sid[want_sid], rdom, raria)
+                    return True
+                except Exception:
+                    return False
+
+            while queue and len(states) < max_states:
+                src_sid = queue.popleft()
+                src_snap = snap_by_sid[src_sid]
+                candidates, skipped = _candidate_controls(src_snap, allow_destructive=allow_destructive)
+                for ssel in skipped:
+                    if ssel not in seen_skipped:
+                        seen_skipped.add(ssel)
+                        skipped_destructive_all.append(ssel)
+                completed = True
+                for ctrl_id, sel in candidates:
+                    if len(states) >= max_states:
+                        completed = False
+                        break
+                    if not await ensure_state(src_sid):
+                        completed = False
+                        break
+                    src_dom, src_aria, src_focus = meta_by_sid[src_sid]
+                    src_route = src_snap.get("route", "")
+                    t0 = time.monotonic()
+                    try:
+                        await page.locator(sel).first.click(timeout=3_000)
+                        await page.wait_for_timeout(120)
+                    except Exception:
+                        continue
+                    latency_ms = round((time.monotonic() - t0) * 1000, 1)
+                    probed_controls.add(f"{src_sid}::{ctrl_id}")
+
+                    next_sid_cand = f"state:explore-{len(states)}"
+                    post_snap, post_dom, post_aria, post_focus = await capture(next_sid_cand)
+                    post_sig = _state_sig(post_snap, post_dom, post_aria)
+                    if post_sig in sig_to_sid:
+                        dst_sid = sig_to_sid[post_sig]
+                    else:
+                        dst_sid = next_sid_cand
+                        post_snap["state_id"] = dst_sid
+                        sig_to_sid[post_sig] = dst_sid
+                        snap_by_sid[dst_sid] = post_snap
+                        meta_by_sid[dst_sid] = (post_dom, post_aria, post_focus)
+                        snapshots.append(post_snap)
+                        states[dst_sid] = {"flags": _infer_flags(post_snap, dirty=dirty)}
+                        replay_of[dst_sid] = [*replay_of[src_sid], sel]
+                        if len(states) < max_states:
+                            queue.append(dst_sid)
+
+                    cur_sid = dst_sid
+                    cur_sig = post_sig
+                    transitions.append({
+                        "id": f"tr:explore:{len(transitions) + 1}",
+                        "from_state": src_sid,
+                        "to_state": dst_sid,
+                        "control_id": ctrl_id,
+                        "action": "click",
+                        "latency_ms": latency_ms,
+                        "outcomes": [],
+                        "observed_delta": {
+                            "route_changed": post_snap.get("route", "") != src_route,
+                            "dom_changed": post_dom != src_dom,
+                            "aria_changed": post_aria != src_aria,
+                            "focus_before": src_focus,
+                            "focus_after": post_focus,
+                        },
+                        "provenance": "observed",
+                    })
+                if completed:
+                    expanded_states.add(src_sid)
+
+            for sid in states:
+                if sid not in expanded_states:
+                    states[sid]["unexpanded"] = True
+
+            if probed_controls:
+                behavior["probed_controls"] = sorted(probed_controls)
+            if skipped_destructive_all:
+                behavior["skipped_destructive"] = skipped_destructive_all
+
         return snapshots, behavior
     except Error:
         raise ValueError("Chrome stopped before the UI tree extraction finished.") from None
@@ -648,10 +849,17 @@ def extract_ui(
     root: str | None = None,
     live: bool = False,
     steps_path: str | Path | None = None,
+    explore: bool = False,
+    max_states: int = 8,
+    allow_destructive: bool = False,
 ) -> tuple[list[dict], dict | None]:
     """Extract observed 4-channel UISnapshot(s) and optional BehaviorGraph via Chrome CDP."""
     if steps_path and not live:
         raise ValueError("steps_path requires live=True")
+    if explore and not live:
+        raise ValueError("explore requires live=True")
+    if not isinstance(max_states, int) or isinstance(max_states, bool) or not (1 <= max_states <= _MAX_EXPLORE_STATES):
+        raise ValueError(f"max_states must be an integer between 1 and {_MAX_EXPLORE_STATES}")
     steps = livecheck.load_steps(steps_path) if steps_path else []
     chrome.wait_for_turn()
     try:
@@ -661,6 +869,9 @@ def extract_ui(
                 root=root and os.fspath(root),
                 live=live,
                 steps=steps,
+                explore=explore,
+                max_states=max_states,
+                allow_destructive=allow_destructive,
             ),
             timeout=_EXTRACT_SECONDS,
         ))

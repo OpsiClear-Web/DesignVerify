@@ -958,7 +958,13 @@ class ExampleTests(unittest.TestCase):
             band, rest = content.split(f"<h3>More from {product}</h3>")
             self.assertIn(f'<h2 id="title-{key}">{title}</h2>', band)
             figure = band.split(f'<figure class="site-panel" id="{main}" tabindex="-1">', 1)[1].split("</figure>", 1)[0]
-            self.assertIn(journeys[domain]["steps"][step]["sample"], figure)
+            expected_sample = re.sub(
+                r'^<div class="sample([^"]*)"',
+                r'<div class="sample\1" aria-hidden="true"',
+                journeys[domain]["steps"][step]["sample"],
+                count=1,
+            )
+            self.assertIn(expected_sample, figure)
             self.assertEqual(figure.count('class="sample'), 1)
             self.assertIn(caption, figure)
             self.assertIn(f'<a href="examples.html#{main}">All 3 steps: {title}</a>', figure)

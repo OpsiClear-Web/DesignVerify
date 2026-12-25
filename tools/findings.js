@@ -36,7 +36,7 @@ function contrastFloor({text_px, weight}, limits) {
 //   light, dark  the screens in each colour scheme; `dark` is null when the page has no dark scheme
 //   reflow       what a narrow viewport cuts off
 //   whole        false for a section on its own, which can't show what only a whole page has
-function judgePage({light, dark, reflow, spacing = {cut: []}, zoom = {cut: [], overflow: 0}, whole = true}, limits) {
+function judgePage({light, dark, reflow, orientation = {cut: [], overflow: 0}, spacing = {cut: []}, zoom = {cut: [], overflow: 0}, whole = true}, limits) {
     const findings = [], observations = {text_runs: [], targets: []}, halation = {light: [], dark: []}, chromo = {light: [], dark: []};
     // `numbers` are the measurements behind a finding, for a page to put in its own words.
     const add = (status, rule, where, observed, expected, next, numbers) =>
@@ -267,7 +267,11 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, zoom = {cut: [], o
         'wide-prose-measure': ['type-measure', 'doubt', 'multi-line paragraph spans wider than roughly 95 characters', 'moderate prose measure (around 45–85 characters per line)', 'Constrain long-form paragraphs with max-width so lines remain easy to track.'],
         'cramped-line-box': ['type-box-height', 'doubt', 'clipped text box sets line height below its font size', 'line height and box padding that leave ascenders and descenders unclipped', 'Increase line-height or remove vertical overflow clipping on text containers.'],
         'non-tabular-table-numbers': ['type-tabular-numerals', 'doubt', 'numeric table column omits tabular numerals or monospace alignment', 'tabular-nums or a monospace font on aligned numeric columns', 'Set font-variant-numeric: tabular-nums on numeric table columns so digits align.'],
-        'missing-overscroll-containment': ['state-scroll-containment', 'doubt', 'scrollable modal dialog leaves overscroll-behavior at auto', 'overscroll-behavior: contain on scrollable modal dialogs', 'Set overscroll-behavior: contain so scrolling inside the modal does not scroll the page behind it.']
+        'missing-overscroll-containment': ['state-scroll-containment', 'doubt', 'scrollable modal dialog leaves overscroll-behavior at auto', 'overscroll-behavior: contain on scrollable modal dialogs', 'Set overscroll-behavior: contain so scrolling inside the modal does not scroll the page behind it.'],
+        'orientation-lock': ['space-device-orientation', 'doubt', 'orientation media query hides body or main content', 'content remains available in both portrait and landscape orientations', 'Remove orientation-based hiding rules and adapt layout to both orientations instead.'],
+        'unpausable-motion': ['time-pause', 'doubt', 'continuous or auto-playing motion lacks pause control or reduced-motion fallback', 'a visible pause/stop control or prefers-reduced-motion fallback for moving content', 'Add a pause/stop control or respect @media (prefers-reduced-motion: reduce).'],
+        'weak-figure-ground': ['depth-figure-ground', 'doubt', 'borderless, shadowless surface differs only faintly in luminance from its parent', 'clear luminance separation, a hairline border, or distinct elevation between adjacent surfaces', 'Increase surface contrast or add a subtle hairline border/outline so boundaries remain distinguishable.'],
+        'hover-only-content': ['state-hover-content', 'doubt', 'hover-styled popup or descendant disables pointer events', 'hover-triggered content remains hoverable, dismissible, and persistent', 'Remove pointer-events: none on hover-revealed content so users can move the pointer onto it.']
     };
     function judgeMarkup() {
         const alike = new Map(), outside = whole ? [] : ['broken-fragment', 'skip-link', 'no-heading'];
@@ -434,6 +438,14 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, zoom = {cut: [], o
         add('REVIEW', 'type-user-scaling', '1280 × 800 at 200% text', `${zoom.overflow} CSS px horizontal overflow at 200% font size`, kept,
             'Let fixed-width boxes wrap or expand so doubling text size does not cause sideways scrolling.',
             {overflow_px: zoom.overflow, zoom_overflow: true, places: []});
+    if (!unstyled && (orientation?.overflow > 0 || orientation?.cut?.length))
+        add('REVIEW', 'space-device-orientation', orientation?.cut?.[0] || '568 × 320 viewport',
+            orientation?.overflow > 0
+                ? `${orientation.overflow} CSS px horizontal overflow in landscape viewport (568 × 320)`
+                : `text in ${some(elements(orientation.cut), 'element')} cut off in landscape viewport (568 × 320)`,
+            'content adapts cleanly across portrait and landscape viewports without overflow or clipping',
+            'Ensure responsive layouts reflow cleanly in narrow landscape as well as portrait viewports.',
+            {audit: 'orientation-reflow', overflow_px: orientation?.overflow || 0, places: orientation?.wide || orientation?.cut || []});
     // A script could still set either one. A stylesheet can't.
     const unless = missing(['scripts']), status = unless.length ? 'REVIEW' : 'FAIL', open = unless.length && {unless};
     const {language, lang_given, title} = day.page;

@@ -27,6 +27,22 @@ intentions:
       - out:ontology-inspected
     max_steps: 2
 
+  - id: intent:browse-rules
+    actor: auditor
+    goal: "Browse DesignVerify's rule directory by symptom to locate applicable measurable rules."
+    safety_class: benign
+    target_outcomes:
+      - out:rule-located
+    max_steps: 2
+
+  - id: intent:inspect-proofs
+    actor: architect
+    goal: "Inspect DesignVerify's Lean 4 formal theorem statements and proof coverage."
+    safety_class: benign
+    target_outcomes:
+      - out:proofs-inspected
+    max_steps: 2
+
 journeys:
   - id: journey:home-to-audit
     realizes_intent: intent:explore-site
@@ -63,3 +79,27 @@ journeys:
       - id: step:constitution-main
         touchpoint: { role: main }
         expected_outcomes: [out:ontology-inspected]
+
+  - id: journey:browse-rules
+    realizes_intent: intent:browse-rules
+    steps:
+      - id: step:rules-main
+        touchpoint: { role: main }
+        next:
+          - to: step:rules-heading
+            kind: happy
+      - id: step:rules-heading
+        touchpoint: { role: heading, name: "What’s going wrong?" }
+        expected_outcomes: [out:rule-located]
+
+  - id: journey:inspect-proofs
+    realizes_intent: intent:inspect-proofs
+    steps:
+      - id: step:lean-main
+        touchpoint: { role: main }
+        next:
+          - to: step:lean-heading
+            kind: happy
+      - id: step:lean-heading
+        touchpoint: { role: heading, name: "Lean theorems" }
+        expected_outcomes: [out:proofs-inspected]

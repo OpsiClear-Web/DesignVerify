@@ -83,6 +83,10 @@ RULE_SAMPLES = {
     "type-box-height": "text_runs",
     "type-tabular-numerals": "text_runs",
     "state-scroll-containment": "targets",
+    "space-device-orientation": "text_runs",
+    "time-pause": "text_runs",
+    "depth-figure-ground": "text_runs",
+    "state-hover-content": "targets",
     "type-optical-centre": None,
     "state-focus-visible": None,
 }
@@ -561,6 +565,9 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
     await page.set_viewport_size({"width": 320, "height": 800})
     await settle()
     reflow = await sample(reflow=True)
+    await page.set_viewport_size({"width": 568, "height": 320})
+    await settle()
+    orientation = await sample(reflow=True)
     # The sampler can't see into a closed shadow root, or even tell that there is one.
     shadow = re.search(r"\bshadowrootmode\b", body, re.I)
     light[0]["missing"] += [["document", code] for code, lost in (
@@ -586,7 +593,7 @@ async def _observe(browser, source, bounds, *, touch, decompose, looks, pixels=F
     if night:
         faces.append((night, await judge(night, claims=looks)))
     has = await evaluate(f"pageLooks({', '.join(json.dumps(judged) for _, judged in faces)})")
-    samples = dict(light=light, dark=dark, reflow=reflow, spacing=spacing, zoom=zoom, whole=bool(_WHOLE.search(body)))
+    samples = dict(light=light, dark=dark, reflow=reflow, orientation=orientation, spacing=spacing, zoom=zoom, whole=bool(_WHOLE.search(body)))
     report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
     places = sorted({place for found in (report, *(judged for _, judged in faces)) for row in found["findings"]
                      for place in row.get("places") or [row["where"]]} | {row["id"] for row in pixel_runs})

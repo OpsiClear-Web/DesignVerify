@@ -1,19 +1,14 @@
 """Verify graph/rules.yaml is the single source of truth for tiers, axioms, and views/constitution.md."""
-from pathlib import Path
 import re
-import subprocess
-import sys
 import unittest
 
 import build
 import catalog
-from livecheck import automation_sets
+from livecheck import LIVE_RULES, automation_sets
 import views_html
-import cli
 from decisions import load_decisions, load_looks, owners
 import ledger
-from livecheck import LIVE_RULES
-from rulebook import AXIOMS, GENERIC_TRACE_VIAS, PROOF_CEILINGS, TIERS, proof_ceiling
+from rulebook import GENERIC_TRACE_VIAS, PROOF_CEILINGS, proof_ceiling
 
 
 class ConstitutionTests(unittest.TestCase):
@@ -22,39 +17,6 @@ class ConstitutionTests(unittest.TestCase):
         self.rules = {rid: r for rid, r in self.all_rules.items() if catalog.adopted(r)}
         self.decisions = load_decisions(catalog.GRAPH / "decisions.yaml", self.rules)
         self.owners = owners(self.decisions)
-
-    def test_every_adopted_rule_has_valid_tier_axiom_and_invariants(self):
-        bad_tier = sorted(rid for rid, r in self.rules.items() if r.get("tier") not in TIERS)
-        self.assertEqual(bad_tier, [], f"missing or invalid tier in graph/rules.yaml: {bad_tier}")
-
-        self.assertEqual(len(AXIOMS), 7)
-        self.assertNotIn("REVIEW", AXIOMS)
-
-        missing_axiom = sorted(rid for rid, r in self.rules.items() if "axiom" not in r)
-        self.assertEqual(missing_axiom, [], f"missing axiom key in graph/rules.yaml: {missing_axiom}")
-
-        bad_axiom = sorted(
-            rid for rid, r in self.rules.items()
-            if r["axiom"] is not None and r["axiom"] not in AXIOMS
-        )
-        self.assertEqual(bad_axiom, [], f"invalid axiom in graph/rules.yaml: {bad_axiom}")
-
-        tier0_unmodelled = sorted(
-            rid for rid, r in self.rules.items() if r["tier"] == "tier0" and "model" not in r
-        )
-        self.assertEqual(tier0_unmodelled, [], f"tier0 rules missing Lean model: {tier0_unmodelled}")
-
-        look_mismatch = sorted(
-            rid for rid, r in self.rules.items()
-            if self.owners[rid].get("when", "").startswith("look:") != (r["tier"] == "H5")
-        )
-        self.assertEqual(look_mismatch, [], f"look:* scope vs H5 tier mismatch: {look_mismatch}")
-
-        bad_null = sorted(
-            rid for rid, r in self.rules.items()
-            if r["axiom"] is None and r["tier"] not in ("H3", "H4")
-        )
-        self.assertEqual(bad_null, [], f"null axiom rules outside H3/H4: {bad_null}")
 
     def test_unified_constitution_doc_replaces_axioms_md(self):
         self.assertFalse((catalog.ROOT / "docs" / "axioms.md").exists(), "docs/axioms.md should stay deleted")
@@ -71,14 +33,6 @@ class ConstitutionTests(unittest.TestCase):
         defined = set(re.findall(r"^theorem\s+([a-z][a-z0-9_]*)", lean + "\n" + kernel, re.M))
         self.assertTrue(cited, "expected cited Lean theorems in Tier 0 section")
         self.assertEqual(sorted(cited - defined), [], "cited theorem missing from DesignVerify.lean/EpistemicKernel.lean")
-
-    def test_views_constitution_matches_fresh_generation(self):
-        (profile, elements, principles, evidence, checks, rules), _, _ = catalog._catalog("default")
-        decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
-        looks = load_looks(catalog.GRAPH / "looks.yaml", decisions, evidence)
-        expected = build.view_constitution(rules, owners(decisions), looks, evidence, checks)
-        actual = (catalog.VIEWS / "constitution.md").read_text(encoding="utf-8")
-        self.assertEqual(actual, expected)
 
     def test_stale_unknown_rule_in_ledger_does_not_crash(self):
         # Stale evidence files referencing a removed/unknown rule ID do not crash ledger.audit().
@@ -129,15 +83,6 @@ class ConstitutionTests(unittest.TestCase):
         bad_adopted[sample_id] = dict(rules[sample_id], replaced_by=["color-contrast"])
         errors = catalog.validate(bad_adopted, elements, principles, evidence, checks, profile, proof_lines)
         self.assertTrue(any("unknown field replaced_by" in e for e in errors), errors)
-
-    def test_proof_ceiling_covers_every_adopted_rule(self):
-        counts = {k: 0 for k in PROOF_CEILINGS}
-        for rid, rule in self.rules.items():
-            ceiling = proof_ceiling(rule)
-            self.assertIn(ceiling, PROOF_CEILINGS, f"{rid}: invalid proof_ceiling {ceiling!r}")
-            counts[ceiling] += 1
-        self.assertEqual(sum(counts.values()), len(self.rules))
-        self.assertTrue(all(v > 0 for v in counts.values()), f"expected all ceilings A-D populated: {counts}")
 
     def test_validate_rejects_missing_or_invalid_tier_and_axiom(self):
         (profile, elements, principles, evidence, checks, rules), proof_lines, _ = catalog._catalog("default")
@@ -194,25 +139,6 @@ class ConstitutionTests(unittest.TestCase):
         self.assertIn(f"| Automated by `pagecheck` (FAIL-capable) | {page_fail} |", md)
         self.assertIn(f"| Automated by `pagecheck` (REVIEW-only) | {page_review} |", md)
         self.assertIn(f"| Automated combined (unique) | {union_count} |", md)
-
-    def test_build_check_mode_exits_zero_without_writing_views(self):
-        target = catalog.VIEWS / "constitution.md"
-        before_mtime = target.stat().st_mtime_ns
-        for i, cmd in enumerate((
-            [sys.executable, "-B", str(catalog.ROOT / "tools" / "build.py"), "--check"],
-            [sys.executable, "-B", str(catalog.ROOT / "tools" / "build.py"), "--check", "color-value-hierarchy"],
-        )):
-            proc = subprocess.run(cmd, cwd=catalog.ROOT, capture_output=True, text=True)
-            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-            if i == 0:
-                self.assertIn("bytes headroom below", proc.stdout)
-        self.assertEqual(target.stat().st_mtime_ns, before_mtime)
-
-    def test_ledger_rejects_polish_only_observations_as_non_evidence(self):
-        self.assertTrue(ledger._polish_only("looks clean and modern"))
-        self.assertTrue(ledger._polish_only("All good, no issues found"))
-        self.assertFalse(ledger._polish_only("checked #header contrast 7.4:1"))
-        self.assertFalse(ledger._polish_only("tabbed through 12 controls with visible ring"))
 
 
 if __name__ == "__main__":

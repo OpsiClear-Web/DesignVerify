@@ -584,6 +584,14 @@ PAGES = {
         '<dialog open><div style="height:200px">Modal body content exceeding height</div></dialog>'),
     "a row pushed off the side": page("main {overflow-x:hidden} .row {display:grid;grid-template-columns:repeat(3,400px)}",
                                       '<main><div class="row"><b>Name</b><b>Dose</b><button>Approve</button></div></main>'),
+    "orientation, pause, figure-ground and hover content": page(
+        "html {background:#fff} @media (orientation:portrait) {main {display:none}} "
+        "@keyframes dvpulse {from {opacity:.5} to {opacity:1}} .spin {animation:dvpulse 1s infinite} "
+        ".faint {background:#f7f7f7;padding:12px;border:0;box-shadow:none} "
+        ".tip:hover {pointer-events:none}",
+        '<main><div class="spin">Loading</div>'
+        '<aside class="faint">Subtle panel</aside>'
+        '<span class="tip">Hover tip</span></main>'),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
     # The Audit page renames such fields, and drops @counter-style and says so.
     "fields named after the sampler's own calls", "a familiar marker with new words")}
@@ -1539,3 +1547,61 @@ class PageObservationTests(LocalPage):
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["status"], "REVIEW")
         self.assertEqual(hits[0]["count"], 1)
+
+    def test_orientation_pause_figure_ground_and_hover_content_detectors(self):
+        # space-device-orientation: hiding main in landscape + clean control
+        bad_orient = page("@media (orientation: landscape) { main { display: none; } }", "<main><p>Content</p></main>")
+        self.assertTrue(any(f["rule"] == "space-device-orientation" for f in self.check(bad_orient)["findings"]))
+        ok_orient = page("", "<main><p>Adapts cleanly to both orientations.</p></main>")
+        self.assertFalse(any(f["rule"] == "space-device-orientation" for f in self.check(ok_orient)["findings"]))
+
+        # time-pause: infinite animation without reduced-motion or pause vs reduced-motion fallback
+        bad_anim = page("@keyframes s { from { opacity: 0.5 } to { opacity: 1 } } .a { animation: s 1s infinite; }", "<div class='a'>Moving</div>")
+        self.assertTrue(any(f["rule"] == "time-pause" for f in self.check(bad_anim)["findings"]))
+        ok_anim = page("@keyframes s { from { opacity: 0.5 } to { opacity: 1 } } .a { animation: s 1s infinite; } @media (prefers-reduced-motion: reduce) { .a { animation: none; } }", "<div class='a'>Moving</div>")
+        self.assertFalse(any(f["rule"] == "time-pause" for f in self.check(ok_anim)["findings"]))
+
+        # depth-figure-ground: borderless shadowless faint tint vs bordered panel
+        bad_fg = page("body { background: #fff; } aside { background: #f7f7f7; border: 0; box-shadow: none; padding: 12px; }", "<aside>Subtle</aside>")
+        self.assertTrue(any(f["rule"] == "depth-figure-ground" for f in self.check(bad_fg)["findings"]))
+        ok_fg = page("body { background: #fff; } aside { background: #f7f7f7; border: 1px solid #999; padding: 12px; }", "<aside>Bordered</aside>")
+        self.assertFalse(any(f["rule"] == "depth-figure-ground" for f in self.check(ok_fg)["findings"]))
+
+        # state-hover-content: hover popup with pointer-events: none
+        bad_hover = page(".tip:hover { pointer-events: none; }", "<div class='tip'>Tooltip</div>")
+        self.assertTrue(any(f["rule"] == "state-hover-content" for f in self.check(bad_hover)["findings"]))
+        ok_hover = page(".tip:hover { outline: 1px solid #111; }", "<div class='tip'>Tooltip</div>")
+        self.assertFalse(any(f["rule"] == "state-hover-content" for f in self.check(ok_hover)["findings"]))
+
+    def test_static_stress_malformed_deep_large_unicode_dom_and_size_limit(self):
+        nested_open = "<div>" * 40
+        nested_close = "</div>" * 40
+        items = "".join(f"<li>Item {i}</li>" for i in range(1200))
+        hostile = f"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hostile DOM</title></head>
+<body>
+  <main>
+    <h1>Stress test 中文 🚀</h1>
+    <p dir="rtl">مرحبا بالعالم — اختبار النص العربي مع English</p>
+    <svg width="24" height="24" role="img" aria-label="icon"><circle cx="12" cy="12" r="10"/></svg>
+    <div style="display:contents"><span>Contents child</span></div>
+    <div style="visibility:hidden">Hidden</div>
+    <div style="opacity:0">Transparent</div>
+    <div style="width:0;height:0;overflow:hidden">Zero box</div>
+    {nested_open}<p>Deeply nested text</p>{nested_close}
+    <div><p><b>Unclosed tags here
+    <ul>{items}</ul>
+"""
+        from time import monotonic
+
+        started = monotonic()
+        report = self.check(hostile, head=None)
+        self.assertLess(monotonic() - started, 20.0)
+        json.dumps(report, allow_nan=False)
+
+        with TemporaryDirectory() as tmp:
+            huge = Path(tmp) / "huge.html"
+            huge.write_bytes(b"<!doctype html>" + (b"a" * (pagecheck.HTML_LIMIT + 1024)))
+            with self.assertRaises(ValueError):
+                pagecheck._source(str(huge), None)

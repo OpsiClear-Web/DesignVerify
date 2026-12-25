@@ -1,3 +1,4 @@
+from copy import deepcopy
 import json
 import shutil
 import unittest
@@ -9,9 +10,9 @@ from tempfile import TemporaryDirectory
 import yaml
 
 import catalog
-import catalog
 import design
 from policy import LIMITS
+import profile_checks
 
 
 class DesignCommandTests(unittest.TestCase):
@@ -652,3 +653,44 @@ class DesignCommandTests(unittest.TestCase):
         (self.root / "nocard.yaml").write_text(yaml.safe_dump(profile), encoding="utf-8")
         render_text = self.command("--profile", "nocard")
         self.assertRegex(render_text, r"Warning: UNKNOWN space-card-height \[[^\]]*ceiling [ABCD]")
+
+    def test_profile_checks_adversarial_and_empty_inputs_never_crash(self):
+        valid_statuses = frozenset(("PASS", "FAIL", "REVIEW", "UNKNOWN"))
+        profile = yaml.safe_load((catalog.ROOT / "profiles" / "default.yaml").read_text(encoding="utf-8"))
+        rules = catalog.catalog("default")[-1]
+        for bad_profile in ({}, {"type_roles": None}, {"viewing": "bad"}, {"colors": []}):
+            for name, fn in profile_checks.PROFILE_CHECKS.items():
+                try:
+                    status, detail = fn(bad_profile)
+                except profile_checks.UnknownInput:
+                    continue
+                self.assertIn(status, valid_statuses, f"{name} returned {status!r}")
+                self.assertIsInstance(detail, str)
+            for status, rid, detail in profile_checks.check_profile(bad_profile, rules):
+                self.assertIn(status, valid_statuses, f"check_profile {rid}: {status!r}")
+                self.assertIsInstance(detail, str)
+
+        def leaf_paths(obj, prefix=()):
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    yield from leaf_paths(v, (*prefix, k))
+            elif isinstance(obj, list):
+                for idx, v in enumerate(obj):
+                    yield from leaf_paths(v, (*prefix, idx))
+            else:
+                yield prefix
+
+        for path in leaf_paths(profile):
+            for bad_val in (None, -1, float("nan"), "bad", []):
+                mutated = deepcopy(profile)
+                cur = mutated
+                for key in path[:-1]:
+                    cur = cur[key]
+                cur[path[-1]] = bad_val
+                for name, fn in profile_checks.PROFILE_CHECKS.items():
+                    try:
+                        status, detail = fn(mutated)
+                    except profile_checks.UnknownInput:
+                        continue
+                    self.assertIn(status, valid_statuses, f"{name} at {path}={bad_val!r}: {status!r}")
+                    self.assertIsInstance(detail, str)

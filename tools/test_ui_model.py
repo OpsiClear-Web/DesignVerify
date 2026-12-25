@@ -640,6 +640,255 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
         self.assertIn("umlxx", p2)
         self.assertIn("diagnosis", p2)
 
+    def test_autonomous_explore_and_unified_diagnose(self):
+        with TemporaryDirectory() as tmp:
+            spa = Path(tmp) / "spa.html"
+            spa.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SPA</title></head>
+<body>
+  <main>
+    <h1>Workspace</h1>
+    <button id="dead" type="button">No-op action</button>
+    <button id="open" type="button">Open modal</button>
+    <button id="del" type="button">Delete account</button>
+    <div id="dlg" role="dialog" aria-modal="true" hidden>
+      <button id="close" type="button">Close modal</button>
+    </div>
+    <p id="status" role="status"></p>
+  </main>
+  <script>
+    const open = document.getElementById('open');
+    const close = document.getElementById('close');
+    const dlg = document.getElementById('dlg');
+    const status = document.getElementById('status');
+    open.onclick = () => { dlg.hidden = false; close.focus(); };
+    close.onclick = () => { dlg.hidden = true; open.blur(); };
+    document.getElementById('del').onclick = () => { status.textContent = 'DELETED'; };
+  </script>
+</body></html>""", encoding="utf-8")
+
+            snaps, beh = ui_extract.extract_ui(str(spa), live=True, explore=True, max_states=6)
+            self.assertGreaterEqual(len(snaps), 2)
+            self.assertIn("skipped_destructive", beh)
+            self.assertIn("#del", beh["skipped_destructive"])
+            self.assertNotIn("DELETED", json.dumps(snaps))
+            rep = ui_model.audit_ui_model(snaps, beh)
+            audits = {f["audit"] for f in rep["findings"]}
+            self.assertIn("dead-control", audits, rep["findings"])
+            self.assertIn("focus-drop-on-transition", audits, rep["findings"])
+
+            # Unified diagnose combines pagecheck + ui_model findings.
+            mixed = Path(tmp) / "mixed.html"
+            mixed.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mixed</title>
+<style>
+  body { background: #fff; color: #111; font: 16px Arial; }
+  .muted { color: #9a9a9a; }
+  .fake { cursor: pointer; display: inline-block; padding: 8px; }
+</style></head>
+<body>
+  <main>
+    <h1>Mixed</h1>
+    <p class="muted">Low contrast copy.</p>
+    <div class="fake" onclick="void 0">Click me</div>
+  </main>
+</body></html>""", encoding="utf-8")
+            out = StringIO()
+            with redirect_stdout(out):
+                code = cli.main(["diagnose", str(mixed), "--json"])
+            self.assertEqual(code, 1)
+            diag = json.loads(out.getvalue())
+            self.assertIn("ui_audit", diag)
+            self.assertIn("color-contrast", diag["deduction"]["failed_rules"])
+            self.assertIn("shape-signifiers", diag["deduction"]["failed_rules"])
+
+            # --no-ui skips UI logic-tree audit.
+            out2 = StringIO()
+            with redirect_stdout(out2):
+                cli.main(["diagnose", str(mixed), "--no-ui", "--json"])
+            self.assertNotIn("ui_audit", json.loads(out2.getvalue()))
+
+    def test_ancestor_guards_and_svg_control_visible_text(self):
+        # (a) UIContent child inside UIControl with pointer_affordance=True does not emit fake-control.
+        # (b) Large bold UIContent child inside heading does not emit visual-heading-mismatch.
+        snap = _clean_snapshot()
+        snap["nodes"].extend([
+            {
+                "id": "n_h1", "kind": "UIContent", "parent_id": "n1", "order": 10,
+                "semantics": {"role": "heading", "name": "Design", "visible_text": "Design", "level": 1, "states": {}},
+                "visual": {"rect": [0, 0, 200, 40], "visible": True, "font_px": 32, "font_weight": 700},
+                "affordance": {"focusable": False},
+            },
+            {
+                "id": "n_h1_span", "kind": "UIContent", "parent_id": "n_h1", "order": 11,
+                "semantics": {"role": "text", "name": "", "visible_text": "f", "states": {}},
+                "visual": {"rect": [0, 0, 20, 40], "visible": True, "font_px": 32, "font_weight": 700},
+                "affordance": {"focusable": False},
+            },
+            {
+                "id": "n_btn_child", "kind": "UIContent", "parent_id": "n6", "order": 12,
+                "semantics": {"role": "text", "name": "", "visible_text": "Save", "states": {}},
+                "visual": {"rect": [10, 10, 40, 20], "visible": True, "pointer_affordance": True, "looks_like_control": True},
+                "affordance": {"focusable": False},
+            },
+        ])
+        rep = ui_model.audit_ui_model([snap])
+        audits = {f["audit"] for f in rep["findings"]}
+        self.assertNotIn("fake-control", audits, rep["findings"])
+        self.assertNotIn("visual-heading-mismatch", audits, rep["findings"])
+
+        # (c) Inline SVG <g role="button"> with <title> and <text> yields no label-name-mismatch or fake-control.
+        with TemporaryDirectory() as tmp:
+            page = Path(tmp) / "svg_btn.html"
+            page.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SVG Button</title>
+<style>svg g[role="button"] { cursor: pointer; }</style></head>
+<body><main><h1>Graph</h1>
+<svg width="200" height="80" role="img" aria-label="Ontology">
+  <g role="button" tabindex="0" aria-label="Element — domain">
+    <title>Element — domain</title>
+    <rect x="0" y="0" width="120" height="40" fill="#eee"/>
+    <text x="10" y="25">Element</text>
+  </g>
+</svg></main></body></html>""", encoding="utf-8")
+            snaps, _ = ui_extract.extract_ui(str(page))
+            srep = ui_model.audit_ui_model(snaps)
+            saudits = {f["audit"] for f in srep["findings"]}
+            self.assertNotIn("label-name-mismatch", saudits, srep["findings"])
+            self.assertNotIn("fake-control", saudits, srep["findings"])
+
+    def test_closed_details_visibility_article_and_same_href_links(self):
+        # Closed <details> links must be marked hidden and produce no missing-accessible-name FAIL.
+        # Links in distinct <article> cards and sibling links with identical target_href must not
+        # emit ambiguous-sibling-controls, while distinct-href sibling links and duplicate buttons still do.
+        with TemporaryDirectory() as tmp:
+            page = Path(tmp) / "details_articles.html"
+            page.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Details and Articles</title></head>
+<body><main>
+  <h1>Catalog</h1>
+  <details><summary>More links</summary><ul><li><a href="#a">Hidden link</a></li></ul></details>
+  <article><a href="examples.html#same">Read case</a></article>
+  <article><a href="examples.html#same">Read case</a></article>
+  <div>
+    <a href="examples.html#same">Same target</a>
+    <a href="examples.html#same">Same target</a>
+  </div>
+</main></body></html>""", encoding="utf-8")
+            snaps, _ = ui_extract.extract_ui(str(page))
+            nodes = snaps[0]["nodes"]
+            hidden_links = [
+                n for n in nodes
+                if (n.get("affordance") or {}).get("target_href") == "#a"
+            ]
+            for hl in hidden_links:
+                self.assertFalse(hl["visual"]["visible"], hl)
+                self.assertTrue(hl["semantics"]["states"]["hidden"], hl)
+            rep = ui_model.audit_ui_model(snaps)
+            audits = {f["audit"] for f in rep["findings"] if f["status"] == "FAIL"}
+            self.assertNotIn("missing-accessible-name", audits, rep["findings"])
+            self.assertNotIn("ambiguous-sibling-controls", audits, rep["findings"])
+
+            # Distinct hrefs with identical label still fail ambiguous-sibling-controls.
+            bad_page = Path(tmp) / "bad_siblings.html"
+            bad_page.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bad Siblings</title></head>
+<body><main>
+  <h1>Actions</h1>
+  <div>
+    <a href="examples.html#one">Read case</a>
+    <a href="examples.html#two">Read case</a>
+  </div>
+  <div>
+    <button type="button">Delete</button>
+    <button type="button">Delete</button>
+  </div>
+</main></body></html>""", encoding="utf-8")
+            bsnaps, _ = ui_extract.extract_ui(str(bad_page))
+            brep = ui_model.audit_ui_model(bsnaps)
+            ambig = [f for f in brep["findings"] if f["audit"] == "ambiguous-sibling-controls"]
+            self.assertEqual(len(ambig), 2, ambig)
+
+    def test_figure_heading_exemption_unexpanded_frontier_and_same_page_link(self):
+        snap = _clean_snapshot()
+        snap["route"] = "/index.html"
+        snap["nodes"].extend([
+            {
+                "id": "n_fig", "kind": "UIContent", "parent_id": "n1", "order": 10,
+                "semantics": {"role": "figure", "name": "Mockup", "visible_text": "", "states": {}},
+                "visual": {"rect": [0, 0, 200, 120], "visible": True},
+                "affordance": {},
+            },
+            {
+                "id": "n_kpi", "kind": "UIContent", "parent_id": "n_fig", "order": 11,
+                "semantics": {"role": "text", "name": "", "visible_text": "08:12", "states": {}},
+                "visual": {"rect": [10, 10, 80, 28], "visible": True, "font_px": 22, "font_weight": 700},
+                "affordance": {},
+            },
+            {
+                "id": "n_same_link", "kind": "UIControl", "parent_id": "n1", "order": 12,
+                "semantics": {"role": "link", "name": "DesignVerify", "visible_text": "DesignVerify", "states": {}},
+                "visual": {"rect": [0, 0, 100, 32], "visible": True, "looks_like_control": True, "pointer_affordance": True},
+                "affordance": {"focusable": True, "target_href": "index.html"},
+            },
+            {
+                "id": "n_dead_hash", "kind": "UIControl", "parent_id": "n1", "order": 13,
+                "semantics": {"role": "link", "name": "Dead", "visible_text": "Dead", "states": {}},
+                "visual": {"rect": [0, 40, 80, 32], "visible": True, "looks_like_control": True, "pointer_affordance": True},
+                "affordance": {"focusable": True, "target_href": "#"},
+            },
+            {
+                "id": "n_dead_btn", "kind": "UIControl", "parent_id": "n1", "order": 14,
+                "semantics": {"role": "button", "name": "Noop", "visible_text": "Noop", "states": {}},
+                "visual": {"rect": [0, 80, 80, 32], "visible": True, "looks_like_control": True, "pointer_affordance": True},
+                "affordance": {"focusable": True},
+            },
+        ])
+        beh = {
+            "schema_version": "ui-behavior/1",
+            "provenance": "observed",
+            "initial_state_id": "state:s0",
+            "states": {
+                "state:s0": {"flags": {"dirty": False, "loading": False, "empty": False, "error": False, "offline": False}},
+                "state:frontier": {"flags": {"dirty": False, "loading": False, "empty": False, "error": True, "offline": False}, "unexpanded": True},
+            },
+            "outcomes": {},
+            "transitions": [
+                {
+                    "id": "tr:1", "from_state": "state:s0", "to_state": "state:frontier",
+                    "control_id": "n6", "action": "click", "outcomes": [],
+                    "observed_delta": {"route_changed": False, "dom_changed": True, "aria_changed": True},
+                    "provenance": "observed",
+                },
+                {
+                    "id": "tr:same", "from_state": "state:s0", "to_state": "state:s0",
+                    "control_id": "n_same_link", "action": "click", "outcomes": [],
+                    "observed_delta": {"route_changed": False, "dom_changed": False, "aria_changed": False},
+                    "provenance": "observed",
+                },
+                {
+                    "id": "tr:hash", "from_state": "state:s0", "to_state": "state:s0",
+                    "control_id": "n_dead_hash", "action": "click", "outcomes": [],
+                    "observed_delta": {"route_changed": False, "dom_changed": False, "aria_changed": False},
+                    "provenance": "observed",
+                },
+                {
+                    "id": "tr:btn", "from_state": "state:s0", "to_state": "state:s0",
+                    "control_id": "n_dead_btn", "action": "click", "outcomes": [],
+                    "observed_delta": {"route_changed": False, "dom_changed": False, "aria_changed": False},
+                    "provenance": "observed",
+                },
+            ],
+        }
+        rep = ui_model.audit_ui_model([snap], beh)
+        audits = {(f["audit"], f["where"]) for f in rep["findings"]}
+        self.assertFalse(any(a == "visual-heading-mismatch" for a, _ in audits), rep["findings"])
+        self.assertFalse(any(a in ("journey-dead-end", "error-dead-end") for a, _ in audits), rep["findings"])
+        dead_wheres = {w for a, w in audits if a == "dead-control"}
+        self.assertNotIn("state:s0::n_same_link", dead_wheres)
+        self.assertIn("state:s0::n_dead_hash", dead_wheres)
+        self.assertIn("state:s0::n_dead_btn", dead_wheres)
+
 
 if __name__ == "__main__":
     unittest.main()

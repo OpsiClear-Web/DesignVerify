@@ -1322,8 +1322,14 @@ def _cases_directory(screens, journeys, template):
                 rows.append(_directory_row(f"examples.html#{anchor}", record["title"], challenge, anchor))
                 continue
             name = record["title"]
+            sample_html = re.sub(
+                r'^<div class="sample([^"]*)"',
+                r'<div class="sample\1" aria-hidden="true"',
+                record["steps"][step]["sample"],
+                count=1,
+            )
             picture = f"""<figure class="site-panel" id="{main}" tabindex="-1">
-{record["steps"][step]["sample"]}
+{sample_html}
 <figcaption><strong>{escape(caption)}</strong> <a href="examples.html#{main}">All {len(record["steps"])} steps: {escape(name)}</a></figcaption>
 </figure>"""
         first = screens[domain][0]
@@ -1344,8 +1350,13 @@ def _cases_directory(screens, journeys, template):
     diagram = re.search(r'<svg class="field-map".*?</svg>', source, re.S)
     if not diagram:
         raise ValueError("counterexample.html: missing the field map")
+    field_map_html = diagram[0].replace(
+        'role="img" aria-labelledby="diagram" aria-describedby="details"',
+        'aria-hidden="true"',
+        1,
+    )
     picture = f"""<figure class="site-panel">
-{diagram[0]}
+{field_map_html}
 <figcaption><strong>Four faults, marked A to D.</strong> <a href="../examples/counterexample.html">See each fault and its fix</a></figcaption>
 </figure>"""
     band = _case_band("Field mapping", "case-mapping", "Which way does the money flow?", picture,

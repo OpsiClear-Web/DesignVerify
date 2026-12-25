@@ -9,8 +9,8 @@ import webbrowser
 import yaml
 
 from cli_format import (
-    _diagnosis_lines, _evidence_recorded, _explanation, _ledger, _listing,
-    _looks, _observations, _ontology_lines, _presets, _ui_lines,
+    _benchmark_lines, _diagnosis_lines, _evidence_recorded, _explanation, _ledger, _listing,
+    _looks, _observations, _ontology_lines, _presets, _self_verify_lines, _ui_lines,
 )
 from cli_ops import (
     _ONLY_SECTIONS, _ROOT, WHERE, _file, _guide, _message, _pkg_version, _report, _save,
@@ -191,6 +191,10 @@ def _arguments(argv):
     diagnose_cmd.add_argument("--live", action="store_true", help="run scripts, live images, forced-colors and keyboard probes")
     diagnose_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps (requires --live)")
     diagnose_cmd.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="optional design brief for scope closure")
+    diagnose_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON file for journey checks")
+    diagnose_cmd.add_argument("--no-ui", action="store_true", help="skip UI logic-tree semantic provers")
+    diagnose_cmd.add_argument("--explore", action="store_true", help="autonomously explore live UI states (requires --live)")
+    diagnose_cmd.add_argument("--max-states", type=int, default=8, help="maximum states for --explore (1-25)")
     diagnose_cmd.add_argument("--evidence", metavar="FILE.yaml", action="append", default=[],
                               help="include recorded evidence status; repeat for several")
     diagnose_cmd.add_argument("--evidence-dir", metavar="DIR", help="load sorted evidence*.yaml files from DIR")
@@ -223,7 +227,12 @@ def _arguments(argv):
     ui_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
     ui_cmd.add_argument("--live", action="store_true", help="run scripts and capture live interactive state transitions")
     ui_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
-    ui_cmd.add_argument("--from", dest="from_path", metavar="FILE", help="ingest canonical ui-snapshot/1 or bundle JSON/YAML")
+    ui_cmd.add_argument("--explore", action="store_true", help="autonomously explore live UI states via BFS (requires --live)")
+    ui_cmd.add_argument("--max-states", type=int, default=8, help="maximum states to discover with --explore (1-25)")
+    ui_cmd.add_argument("--allow-destructive", action="store_true", help="allow --explore to click destructive-looking controls")
+    ui_cmd.add_argument("--from", dest="from_path", metavar="FILE", help="ingest canonical ui-snapshot/1, bundle, or non-web UI tree")
+    ui_cmd.add_argument("--adapter", choices=("auto", "flutter", "android-xml", "swiftui", "figma"), default=None,
+                        help="non-web UI adapter for --from FILE")
     ui_cmd.add_argument("--behavior", metavar="FILE", help="optional ui-behavior/1 JSON/YAML state & transition graph")
     ui_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON user intentions & journeys")
     ui_cmd.add_argument("--from-umlxx", metavar="FILE", help="ingest a wire-compatible ../umlxx JSON graph")
@@ -236,10 +245,34 @@ def _arguments(argv):
     ui_cmd.add_argument("--report", metavar="OUT.html", help="write a self-contained annotated HTML report")
     ui_cmd.add_argument("--json", action="store_true", help="write JSON output")
 
+    bench_cmd = commands.add_parser(
+        "benchmark", allow_abbrev=False,
+        help="run the held-out Gate #4 calibration benchmark across clean and flawed pages",
+    )
+    bench_cmd.add_argument("--corpus", metavar="DIR", help="optional directory with manifest.yaml and .html pages")
+    bench_cmd.add_argument("--no-ui", action="store_true", help="skip UI logic-tree provers during benchmark")
+    bench_cmd.add_argument("--json", action="store_true", help="write JSON report")
+
+    sv_cmd = commands.add_parser(
+        "self-verify", allow_abbrev=False,
+        help="run closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence",
+    )
+    sv_cmd.add_argument("--no-pixels", action="store_true", help="skip screenshot pixel sampling on public surfaces")
+    sv_cmd.add_argument("--no-live", action="store_true", help="skip live probes and autonomous BFS exploration")
+    sv_cmd.add_argument("--max-states", type=int, default=6, help="maximum states per page for --explore (1-25)")
+    sv_cmd.add_argument("--with-benchmark", action="store_true", help="also run the held-out Gate #4 benchmark")
+    sv_cmd.add_argument("--json", action="store_true", help="write JSON report")
+
     args = parser.parse_args(argv)
     if args.command == "ui":
         if args.steps and not args.live:
             ui_cmd.error("--steps requires --live")
+        if args.explore and not args.live:
+            ui_cmd.error("--explore requires --live")
+        if not (1 <= args.max_states <= 25):
+            ui_cmd.error("--max-states must be between 1 and 25")
+        if args.adapter and not args.from_path:
+            ui_cmd.error("--adapter requires --from FILE")
         sources = sum(bool(x) for x in (args.target, args.from_path, args.from_umlxx))
         if args.schema and sources:
             ui_cmd.error("--schema cannot be combined with a target, --from, or --from-umlxx")
@@ -269,6 +302,10 @@ def _arguments(argv):
     if args.command == "diagnose":
         if args.steps and not args.live:
             diagnose_cmd.error("--steps requires --live")
+        if args.explore and not args.live:
+            diagnose_cmd.error("--explore requires --live")
+        if not (1 <= args.max_states <= 25):
+            diagnose_cmd.error("--max-states must be between 1 and 25")
         if (args.evidence or args.evidence_dir) and not args.brief:
             diagnose_cmd.error("--evidence and --evidence-dir require --for BRIEF.yaml")
     if args.command == "explain":
@@ -278,6 +315,8 @@ def _arguments(argv):
             explain.error("provide at least one RULE ID or --for BRIEF.yaml")
         if (args.level or args.tier) and not args.brief:
             explain.error("--level and --tier require --for BRIEF.yaml")
+    if args.command == "self-verify" and not (1 <= args.max_states <= 25):
+        sv_cmd.error("--max-states must be between 1 and 25")
     if args.command == "compose" and not args.list_presets:
         if not args.target:
             compose.error("target blueprint FILE.json is required (or use --list-presets)")
@@ -349,7 +388,8 @@ def main(argv=None):
         else:
             lines = {"explain": _explanation, "look": _looks, "rules": _listing,
                      "audit": _ledger, "diagnose": _diagnosis_lines, "ontology": _ontology_lines,
-                     "ui": _ui_lines}.get(
+                     "ui": _ui_lines, "benchmark": _benchmark_lines,
+                     "self-verify": _self_verify_lines}.get(
                          args.command, _observations
                      )(report)
             _write("\n".join(map(printable, lines)))

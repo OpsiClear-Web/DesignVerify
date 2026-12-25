@@ -171,6 +171,10 @@ TOOLS: list[dict] = [
                 "pixels": {"type": "boolean", "default": False},
                 "live": {"type": "boolean", "default": False},
                 "steps": {"type": "string"},
+                "explore": {"type": "boolean", "default": False},
+                "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
+                "include_ui": {"type": "boolean", "default": True},
+                "intents_path": {"type": "string"},
                 "brief_path": {"type": "string"},
                 "evidence": {"type": "array", "items": {"type": "string"}},
                 "evidence_dir": {"type": "string"},
@@ -211,6 +215,11 @@ TOOLS: list[dict] = [
                 "root": {"type": "string"},
                 "live": {"type": "boolean", "default": False},
                 "steps": {"type": "string"},
+                "explore": {"type": "boolean", "default": False},
+                "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
+                "allow_destructive": {"type": "boolean", "default": False},
+                "adapter": {"type": "string", "enum": ["auto", "flutter", "android-xml", "swiftui", "figma"]},
+                "xml_text": {"type": "string"},
                 "snapshot_path": {"type": "string"},
                 "snapshot": {"type": "object"},
                 "behavior_path": {"type": "string"},
@@ -437,12 +446,18 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
         if name == "diagnose_page":
             live = bool(args.get("live", False))
             steps = args.get("steps")
+            explore = bool(args.get("explore", False))
+            max_states = int(args.get("max_states", 8))
             if steps and not live:
                 raise ValueError("`steps` requires `live: true`.")
+            if explore and not live:
+                raise ValueError("`explore` requires `live: true`.")
             ns = argparse.Namespace(
                 command="diagnose", target=args["target"], root=args.get("root"),
                 touch=bool(args.get("touch", False)), pixels=bool(args.get("pixels", False)),
-                live=live, steps=steps, brief=args.get("brief_path"),
+                live=live, steps=steps, explore=explore, max_states=max_states,
+                no_ui=not bool(args.get("include_ui", True)), intents=args.get("intents_path"),
+                brief=args.get("brief_path"),
                 evidence=list(args.get("evidence") or ()), evidence_dir=args.get("evidence_dir"),
                 json=True,
             )
@@ -545,14 +560,26 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
 
             live = bool(args.get("live", False))
             steps = args.get("steps")
+            explore = bool(args.get("explore", False))
+            max_states = int(args.get("max_states", 8))
+            allow_destructive = bool(args.get("allow_destructive", False))
+            adapter = args.get("adapter")
             if steps and not live:
                 raise ValueError("`steps` requires `live: true`.")
+            if explore and not live:
+                raise ValueError("`explore` requires `live: true`.")
 
             snapshots = []
             behavior = None
             intents = None
 
-            if args.get("umlxx") is not None:
+            if args.get("xml_text") is not None:
+                import ui_adapters
+
+                if not isinstance(args["xml_text"], str):
+                    raise ValueError("`xml_text` must be a string.")
+                snapshots = [ui_adapters.adapt_ui(args["xml_text"], adapter=adapter or "android-xml")]
+            elif args.get("umlxx") is not None:
                 if not isinstance(args["umlxx"], dict):
                     raise ValueError("`umlxx` must be an object.")
                 snapshots, behavior, intents = ui_model.from_umlxx(args["umlxx"])
@@ -563,7 +590,11 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 if not isinstance(args["snapshot"], dict):
                     raise ValueError("`snapshot` must be an object.")
                 raw_snap = args["snapshot"]
-                if raw_snap.get("schema_version") == "ui-snapshot/1":
+                if adapter:
+                    import ui_adapters
+
+                    snapshots = [ui_adapters.adapt_ui(raw_snap, adapter=adapter)]
+                elif raw_snap.get("schema_version") == "ui-snapshot/1":
                     snapshots = [raw_snap]
                 elif isinstance(raw_snap.get("snapshots"), list):
                     snapshots = list(raw_snap["snapshots"])
@@ -572,23 +603,31 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 else:
                     raise ValueError("`snapshot` must be a ui-snapshot/1 object or bundle.")
             elif args.get("snapshot_path"):
-                doc = ui_model.load_json_or_yaml(cli_ops._file(args["snapshot_path"], (".json", ".yaml", ".yml")))
-                if doc.get("schema_version") == "ui-snapshot/1":
-                    snapshots = [doc]
-                elif isinstance(doc.get("snapshots"), list):
-                    snapshots = list(doc["snapshots"])
-                    behavior = doc.get("behavior")
-                    intents = doc.get("intents")
+                src_path = cli_ops._file(args["snapshot_path"], (".json", ".yaml", ".yml", ".xml"))
+                if adapter or src_path.suffix.lower() == ".xml":
+                    import ui_adapters
+
+                    raw_in = src_path.read_text(encoding="utf-8") if src_path.suffix.lower() == ".xml" else ui_model.load_json_or_yaml(src_path)
+                    snapshots = [ui_adapters.adapt_ui(raw_in, adapter=adapter or "auto")]
                 else:
-                    raise ValueError("`snapshot_path` must contain ui-snapshot/1 or a bundle.")
+                    doc = ui_model.load_json_or_yaml(src_path)
+                    if doc.get("schema_version") == "ui-snapshot/1":
+                        snapshots = [doc]
+                    elif isinstance(doc.get("snapshots"), list):
+                        snapshots = list(doc["snapshots"])
+                        behavior = doc.get("behavior")
+                        intents = doc.get("intents")
+                    else:
+                        raise ValueError("`snapshot_path` must contain ui-snapshot/1 or a bundle.")
             elif args.get("target"):
                 import ui_extract
 
                 snapshots, behavior = ui_extract.extract_ui(
                     args["target"], root=args.get("root"), live=live, steps_path=steps,
+                    explore=explore, max_states=max_states, allow_destructive=allow_destructive,
                 )
             else:
-                raise ValueError("Provide `schema: true`, `target`, `snapshot`/`snapshot_path`, or `umlxx`/`umlxx_path`.")
+                raise ValueError("Provide `schema: true`, `target`, `snapshot`/`snapshot_path`, `xml_text`, or `umlxx`/`umlxx_path`.")
 
             if args.get("behavior") is not None:
                 if not isinstance(args["behavior"], dict):

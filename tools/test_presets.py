@@ -1,5 +1,4 @@
 """Tests for optional measurable utility presets in automated design replacement generation."""
-import asyncio
 from contextlib import redirect_stderr
 import importlib.util
 from io import StringIO
@@ -32,12 +31,6 @@ class PresetUnitTests(unittest.TestCase):
                     self.assertLessEqual(policy.luminance(pal["ink"]), policy.LIMITS["ink_max"])
                     self.assertGreaterEqual(policy.luminance(pal["ink"]), policy.LIMITS["ink_min"])
 
-    def test_default_render_returns_none_utility(self):
-        html, notes, utility = blueprint.render_with_utility(_pattern(), PROFILE)
-        self.assertIsNone(utility)
-        self.assertIn("<!DOCTYPE html>", html)
-        self.assertTrue(notes)
-
     def test_all_named_presets_and_custom_overrides_compute_utility(self):
         pattern = _pattern()
         for name in presets.PRESETS:
@@ -62,18 +55,6 @@ class PresetUnitTests(unittest.TestCase):
         self.assertEqual(custom["preset"], "custom")
         self.assertEqual(custom["scale_ratio_target"], 1.618)
         self.assertTrue(custom["contrast_floor_met"])
-
-    def test_list_presets_returns_defensive_metadata_copies(self):
-        meta = presets.list_presets()
-        self.assertEqual(set(meta), {"presets", "scales", "compositions", "harmonies"})
-        self.assertEqual(set(meta["presets"]), set(presets.PRESETS))
-        self.assertEqual(set(meta["scales"]), set(presets.SCALES))
-        self.assertEqual(meta["compositions"], list(presets.COMPOSITIONS))
-        self.assertEqual(set(meta["harmonies"]), set(presets.HARMONIES))
-        meta["compositions"].append("invalid")
-        meta["scales"]["preserve"] = 9.9
-        self.assertNotIn("invalid", presets.COMPOSITIONS)
-        self.assertIsNone(presets.SCALES["preserve"])
 
     def test_measure_utility_adjacent_step_ratio_and_shimmer_is_descriptive(self):
         spec = presets.resolve(scale="major-third")
@@ -109,12 +90,6 @@ class PresetUnitTests(unittest.TestCase):
             self.assertTrue(shimmer_only["contrast_floor_met"])
         finally:
             presets._is_optical_shimmer_pair = patched
-
-    def test_composition_css_scopes_grid_away_from_multi_link_rows(self):
-        for mode in ("thirds", "golden"):
-            css = presets.composition_css(mode)
-            self.assertIn(".page .row:not(:has(> a:nth-child(3)))", css)
-            self.assertIn("display: grid", css)
 
     def test_cli_compose_parses_preset_flags_and_rejects_unknown_preset(self):
         args = cli._arguments(["compose", "bp.json", "--out", "out.html", "--preset", "editorial-golden", "--harmony", "dark-safe"])

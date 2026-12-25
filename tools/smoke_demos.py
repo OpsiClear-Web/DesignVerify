@@ -1347,6 +1347,27 @@ def story_shared_link(page):
     shows(page, '.manifesto', 'AUDIT A DESIGN')
 
 
+def dogfood_self_intents():
+    """Verify graph/self_intents.yaml journeys resolve against all 7 public DesignVerify pages."""
+    import self_verify
+    import ui_extract
+    import ui_model
+
+    intents = ui_model.load_json_or_yaml(ROOT / 'graph' / 'self_intents.yaml')
+    snapshots = []
+    for state_id, rel in self_verify.SELF_PAGES:
+        snaps, _ = ui_extract.extract_ui(str(ROOT / rel), root=str(ROOT))
+        snap = snaps[0]
+        snap['state_id'] = state_id
+        snapshots.append(snap)
+    report = ui_model.audit_ui_model(snapshots, intents=intents)
+    assert report['ontology_validation']['ok'], report['ontology_validation']['errors']
+    unresolved = [f for f in report['findings'] if f['audit'] == 'unresolved-touchpoint']
+    assert not unresolved, f'Unresolved self_intents touchpoints: {unresolved}'
+    fails = [f for f in report['findings'] if f['status'] == 'FAIL']
+    assert not fails, f'Unexpected UI logic-tree FAILs on DesignVerify pages: {fails}'
+
+
 def main():
     with sync_playwright() as playwright:
         # No test may reach Microlink, whatever it forgets to answer.
@@ -1448,6 +1469,7 @@ def main():
             expect(page.locator('a:visible, #reorder:visible, #practice-progress:visible')).to_have_count(0)
         browser.close()
         assert not errors, errors
+    dogfood_self_intents()
 
 
 if __name__ == '__main__':

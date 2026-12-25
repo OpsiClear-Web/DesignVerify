@@ -21,6 +21,7 @@ window.AuditFindings = (() => {
     'state-scrollable-region-keyboard': 'Let keyboard users scroll every scrollable region',
     'space-reading-order': 'Keep visual reading order aligned with DOM order',
     'state-scroll-containment': 'Scroll or zoom only the area people are using',
+    'space-device-orientation': 'Support both portrait and landscape',
     'type-box-height': 'Leave room for tall letters, tails and accents',
     // must: tier0-normative
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
@@ -28,11 +29,14 @@ window.AuditFindings = (() => {
     'color-contrast': 'Keep text readable against its background',
     'state-target-size': 'Make controls big enough to tap or click',
     'time-limits': 'Let people turn off, adjust or extend time limits',
+    'time-pause': 'Let people stop movement, updates and sound',
+    'depth-figure-ground': 'Make panels distinct and keep backgrounds from hiding text',
     'color-forced-colors': 'Stay usable when the system replaces your colours',
     // must: H6
     'state-orientation': 'Show where people are and how to go back',
     'shape-signifiers': 'Show what can be tapped or dragged without hovering',
     'state-link-purpose': 'Say where each link goes',
+    'state-hover-content': 'Let people reach and dismiss pop-ups shown on hover',
     // should
     'shape-media-proportion': 'Keep natural aspect ratios on photos, maps and codes',
     'color-value-hierarchy': 'Separate priority tiers in greyscale value, not hue alone',
@@ -163,7 +167,12 @@ window.AuditFindings = (() => {
     'wide-prose-measure': ['type-measure', 'Long lines', 'Multi-line paragraph runs wider than about 95 characters'],
     'cramped-line-box': ['type-box-height', 'Cramped box', 'Clipped text box sets line height below its font size'],
     'non-tabular-table-numbers': ['type-tabular-numerals', 'Uneven digits', 'Numeric table column omits tabular-nums or monospace digits'],
-    'missing-overscroll-containment': ['state-scroll-containment', 'Scroll bleed', 'Scrollable modal dialog leaves overscroll-behavior at auto']
+    'missing-overscroll-containment': ['state-scroll-containment', 'Scroll bleed', 'Scrollable modal dialog leaves overscroll-behavior at auto'],
+    'orientation-lock': ['space-device-orientation', 'Orientation locked', 'Orientation media query hides body or main content'],
+    'orientation-reflow': ['space-device-orientation', 'Landscape overflow', 'Content overflows or clips in narrow landscape viewport'],
+    'unpausable-motion': ['time-pause', 'No pause control', 'Continuous or auto-playing motion lacks pause control or reduced-motion fallback'],
+    'weak-figure-ground': ['depth-figure-ground', 'Faint surface', 'Borderless, shadowless surface differs only faintly from its parent'],
+    'hover-only-content': ['state-hover-content', 'Not hoverable', 'Hover-revealed popup or descendant disables pointer events']
   };
 
   // What wasn't measured, by the engine's code for the reason.

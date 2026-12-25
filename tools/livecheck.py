@@ -32,6 +32,8 @@ LIVE_RULES = frozenset({
     "time-motion",
     "depth-effects",
     "state-dead-controls",
+    "state-input-preservation",
+    "state-character-shortcuts",
 })
 
 
@@ -470,6 +472,122 @@ async def _probe_reduced_transparency(send, evaluate):
     }]
 
 
+async def _probe_input_preservation(page, evaluate, *, is_local: bool):
+    """Test whether submitting an incomplete local form wipes valid user input."""
+    if not is_local:
+        return []
+    probe = await evaluate("""(() => {
+        const forms = Array.from(document.querySelectorAll('form'));
+        for (const form of forms) {
+            const s = getComputedStyle(form);
+            if (s.display === 'none' || s.visibility === 'hidden') continue;
+            const fields = Array.from(form.querySelectorAll('input[type="text"],input[type="email"],input[type="search"],input:not([type])'))
+                .filter(el => !el.disabled && !el.readOnly && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden');
+            const req = fields.find(el => el.required && !(el.value || '').trim());
+            const keep = fields.find(el => el !== req && !(el.value || '').trim());
+            if (!req || !keep) continue;
+            keep.setAttribute('data-dv-preserve-probe', '1');
+            return { formPresent: true, sel: '[data-dv-preserve-probe="1"]' };
+        }
+        return null;
+    })()""")
+    if not probe:
+        return []
+    sel = probe["sel"]
+    try:
+        await page.locator(sel).first.fill("dv-preserve-probe", timeout=3_000)
+        await evaluate("""(() => {
+            const el = document.querySelector('[data-dv-preserve-probe="1"]');
+            const form = el && el.form;
+            if (!form) return;
+            try {
+                if (typeof form.requestSubmit === 'function') form.requestSubmit();
+                else form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            } catch (e) {}
+        })()""")
+        await page.wait_for_timeout(120)
+        after_val = await evaluate("""(() => {
+            const el = document.querySelector('[data-dv-preserve-probe="1"]');
+            return el ? el.value : null;
+        })()""")
+        if after_val is not None and after_val != "dv-preserve-probe":
+            return [{
+                "status": "FAIL",
+                "rule": "state-input-preservation",
+                "audit": "input-wiped-on-error",
+                "where": sel,
+                "observed": f"submitting an incomplete form cleared a valid field (expected 'dv-preserve-probe', got {after_val!r})",
+                "expected": "valid form entries survive validation or submission errors",
+                "next": "Keep entered field values intact when showing inline errors or retrying submission.",
+            }]
+        return []
+    except Exception:
+        return []
+    finally:
+        try:
+            await evaluate("""(() => {
+                const el = document.querySelector('[data-dv-preserve-probe="1"]');
+                if (el) { el.value = ''; el.removeAttribute('data-dv-preserve-probe'); }
+            })()""")
+        except Exception:
+            pass
+
+
+async def _probe_character_shortcuts(page, evaluate):
+    """Flag bare single-character shortcuts active outside text fields without a visible remap/disable cue."""
+    has_remap_cue = await evaluate("""(() => {
+        const text = (document.body && document.body.innerText || '').slice(0, 8000);
+        return /\\b(remap|disable\\s+shortcuts|keyboard\\s+shortcuts?\\s+off|turn\\s+off\\s+shortcuts)\\b/i.test(text);
+    })()""")
+    if has_remap_cue:
+        return []
+    await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur();")
+    before = await evaluate("""(() => ({
+        url: location.href,
+        dom: (document.body ? document.body.innerHTML.length : 0) + ':' + document.querySelectorAll('*').length,
+        modal: !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'),
+    }))()""")
+    triggered = []
+    for key in ("j", "k", "?"):
+        in_input = await evaluate("""(() => {
+            const el = document.activeElement;
+            if (!el) return false;
+            return /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable;
+        })()""")
+        if in_input:
+            break
+        try:
+            await page.keyboard.press(key)
+            await page.wait_for_timeout(60)
+        except Exception:
+            continue
+        after = await evaluate("""(() => ({
+            url: location.href,
+            dom: (document.body ? document.body.innerHTML.length : 0) + ':' + document.querySelectorAll('*').length,
+            modal: !!document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]'),
+        }))()""")
+        if after != before:
+            triggered.append(key)
+            if key == "?" and after["modal"]:
+                try:
+                    await page.keyboard.press("Escape")
+                    await page.wait_for_timeout(60)
+                except Exception:
+                    pass
+            before = after
+    if not triggered:
+        return []
+    return [{
+        "status": "REVIEW",
+        "rule": "state-character-shortcuts",
+        "audit": "bare-character-shortcut",
+        "where": "document",
+        "observed": f"bare character key(s) {', '.join(repr(k) for k in triggered)} changed page state outside any input",
+        "expected": "single-character shortcuts can be turned off, remapped with a modifier, or act only when the component is focused",
+        "next": "Require a modifier key (Ctrl/Alt/Meta), limit to focused components, or offer a way to disable or remap shortcuts.",
+    }]
+
+
 async def _probe_dead_controls(evaluate):
     """Flag enabled empty-hash / javascript: links that appear interactive."""
     hits = await evaluate("""(() => {
@@ -727,6 +845,9 @@ async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=Tr
     await page.set_viewport_size({"width": 320, "height": 800})
     await _settle(page, evaluate, wait_ms=80)
     reflow = await sample(reflow=True)
+    await page.set_viewport_size({"width": 568, "height": 320})
+    await _settle(page, evaluate, wait_ms=80)
+    orientation = await sample(reflow=True)
     await page.set_viewport_size({"width": 1280, "height": 800})
     await _settle(page, evaluate, wait_ms=80)
 
@@ -760,7 +881,7 @@ async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=Tr
             await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
             await _settle(page, evaluate, wait_ms=50)
 
-    samples = dict(light=light, dark=dark, reflow=reflow, spacing=spacing, zoom=zoom, whole=True)
+    samples = dict(light=light, dark=dark, reflow=reflow, orientation=orientation, spacing=spacing, zoom=zoom, whole=True)
     report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
     pagecheck._recheck(samples, report, bounds)
     pagecheck.merge_pixel_runs(report, pixel_runs, bounds)
@@ -873,6 +994,9 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         motion_findings = await _probe_reduced_motion(send, evaluate)
         transp_findings = await _probe_reduced_transparency(send, evaluate)
         dead_findings = await _probe_dead_controls(evaluate)
+        shortcut_findings = await _probe_character_shortcuts(page, evaluate)
+        is_local = folder is not None or url.lower().startswith(("http://localhost", "http://127.0.0.1"))
+        preserve_findings = await _probe_input_preservation(page, evaluate, is_local=is_local)
         ax_data = await axcheck.inspect_ax_tree(send)
         report["findings"].extend(fc_findings)
         report["findings"].extend(kb_findings)
@@ -880,6 +1004,8 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         report["findings"].extend(motion_findings)
         report["findings"].extend(transp_findings)
         report["findings"].extend(dead_findings)
+        report["findings"].extend(shortcut_findings)
+        report["findings"].extend(preserve_findings)
         axcheck.merge_ax_findings(report, ax_data)
 
         await record_names(

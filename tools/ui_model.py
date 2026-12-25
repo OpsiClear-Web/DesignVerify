@@ -47,6 +47,18 @@ def _norm_text(value: Any) -> str:
     return _WS_RE.sub(" ", value).strip().casefold()
 
 
+def _is_same_page_link(route: str, href: str) -> bool:
+    if not href or href == "#" or href.lower().startswith("javascript:"):
+        return False
+    if href.startswith("#"):
+        return True
+    clean_href = href.split("#", 1)[0].split("?", 1)[0].rstrip("/")
+    clean_route = route.split("#", 1)[0].split("?", 1)[0].rstrip("/")
+    if not clean_href or not clean_route:
+        return False
+    return clean_href.rsplit("/", 1)[-1] == clean_route.rsplit("/", 1)[-1]
+
+
 def _finite_num(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
@@ -137,6 +149,7 @@ def schema_contract() -> dict:
             "intents": _INTENTS_VERSION,
             "umlxx_bridge": _UMLXX_VERSION,
         },
+        "adapters": ["web-dom", "umlxx", "flutter", "android-xml", "swiftui", "figma"],
         "epistemic_rules": {
             "observed": "Measured from a live runtime; can emit verified FAIL witnesses.",
             "inferred": "Emitted statically or by an LLM/uncommon-framework adapter; NEVER certifies PASS (Axiom A1.1); uncorroborated flags emit REVIEW.",
@@ -755,13 +768,27 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
             elif e["rel"] == "focus_next":
                 focus_edges.append((e["src"], e["dst"]))
 
+        def has_ancestor(nid: str, pred) -> bool:
+            seen: set[str] = {nid}
+            cur = (node_map.get(nid) or {}).get("parent_id")
+            while cur and cur not in seen:
+                seen.add(cur)
+                par = node_map.get(cur)
+                if not par:
+                    return False
+                if pred(par):
+                    return True
+                cur = par.get("parent_id")
+            return False
+
         # Compute median body text font size for heading dominance check.
         body_sizes = [
             float((n.get("visual") or {})["font_px"])
             for n in nodes
             if n["kind"] == "UIContent"
             and (n.get("visual") or {}).get("visible") is not False
-            and (n.get("semantics") or {}).get("role") not in ("heading", "alert", "status")
+            and (n.get("semantics") or {}).get("role") not in ("heading", "alert", "status", "figure")
+            and not has_ancestor(n["id"], lambda p: (p.get("semantics") or {}).get("role") in ("heading", "figure"))
             and _finite_num((n.get("visual") or {}).get("font_px"))
             and (n.get("visual") or {}).get("font_px") > 0
             and len(((n.get("semantics") or {}).get("visible_text") or "").strip()) > 0
@@ -796,7 +823,8 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                 is_form_label = role == "label" and any(
                     node_map.get(dst, {}).get("kind") == "UIControl" for dst in labels_out.get(nid, ())
                 )
-                if kind in ("UIContent", "UIRegion") and (looks is True or ptr is True) and not is_form_label:
+                in_control = has_ancestor(nid, lambda p: p.get("kind") == "UIControl")
+                if kind in ("UIContent", "UIRegion") and (looks is True or ptr is True) and not is_form_label and not in_control:
                     emit(
                         rule="shape-signifiers",
                         audit="fake-control",
@@ -822,7 +850,12 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                     )
 
             # Prover 2a: Visual heading styled as non-heading content (state-semantic-structure).
-            if visible and kind == "UIContent" and role != "heading":
+            if (
+                visible
+                and kind == "UIContent"
+                and role != "heading"
+                and not has_ancestor(nid, lambda p: (p.get("semantics") or {}).get("role") in ("heading", "figure"))
+            ):
                 fpx = vis.get("font_px")
                 fwt = vis.get("font_weight")
                 if (
@@ -982,6 +1015,10 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
         for (parent, crole, cname), group in sorted(siblings.items()):
             if len(group) < 2:
                 continue
+            if crole == "link":
+                hrefs = [(ctrl.get("affordance") or {}).get("target_href") for ctrl in group]
+                if all(isinstance(h, str) and h.strip() for h in hrefs) and len(set(hrefs)) == 1:
+                    continue
             desc_texts = set()
             has_all_desc = True
             for ctrl in group:
@@ -1189,6 +1226,8 @@ def _check_behavior_and_intents(
             for sid in sorted(reach_dist):
                 if out_edges.get(sid):
                     continue
+                if (states.get(sid) or {}).get("unexpanded") is True:
+                    continue
                 flags = (states.get(sid) or {}).get("flags") or {}
                 if flags.get("error") is True:
                     emit(
@@ -1225,6 +1264,13 @@ def _check_behavior_and_intents(
                 vis = ctrl.get("visual") or {}
                 if vis.get("visible") is False or (sem.get("states") or {}).get("disabled") is True:
                     continue
+                aff = ctrl.get("affordance") or {}
+                role = (sem.get("role") or "").lower()
+                if role == "link":
+                    target_href = (aff.get("target_href") or "").strip()
+                    route = (snap.get("route") or "").strip()
+                    if (sem.get("states") or {}).get("current") or _is_same_page_link(route, target_href):
+                        continue
                 cid = ctrl["id"]
                 trs = by_ctrl.get((sid, cid), ())
                 scoped = f"{sid}::{cid}"
@@ -1458,7 +1504,7 @@ def audit_ui_model(
     ) -> None:
         if rule not in adopted_rules:
             raise ValueError(f"Prover emitted unknown/unadopted rule ID: {rule!r}")
-        key = (rule, audit, where, state)
+        key = (rule, audit, where, entity_id, state)
         if key in seen_keys:
             return
         seen_keys.add(key)

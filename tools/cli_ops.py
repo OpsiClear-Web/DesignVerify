@@ -91,14 +91,22 @@ def explain_rule(rid, rules, decisions, evidence, checks, *, sets=None, compact=
     return entry
 
 
-def _run_diagnosis(catalog, decisions, looks, measured, *, brief=None, audit_report=None, live=False):
+def _run_diagnosis(catalog, decisions, looks, measured, *, brief=None, audit_report=None, live=False, ui_report=None):
     """Run unified deduction, induction, abduction, and analogy over measured findings."""
     import calculus
     import ontology as ont_mod
     from pagecheck import RULES as STATIC_RULES
 
     ont_data = ont_mod.load_ontology(catalog=catalog, decisions=decisions, looks=looks)
-    caveats = [row["reason"] for row in measured.get("findings", ()) if row.get("status") == "UNKNOWN" and row.get("reason")]
+    findings = list(measured.get("findings", ()))
+    if ui_report:
+        seen = {(f.get("rule"), f.get("audit", ""), f.get("where", "")) for f in findings}
+        for f in ui_report.get("findings") or ():
+            key = (f.get("rule"), f.get("audit", ""), f.get("where", ""))
+            if key not in seen:
+                seen.add(key)
+                findings.append(f)
+    caveats = [row["reason"] for row in findings if row.get("status") == "UNKNOWN" and row.get("reason")]
     tested = STATIC_RULES
     if live:
         import livecheck
@@ -109,9 +117,9 @@ def _run_diagnosis(catalog, decisions, looks, measured, *, brief=None, audit_rep
         {row["id"]: row["status"] for row in audit_report.get("rules", ())}
         if audit_report is not None else None
     )
-    return calculus.diagnose(
+    diag = calculus.diagnose(
         ont_data,
-        findings=measured.get("findings", ()),
+        findings=findings,
         caveats=caveats,
         context=context,
         decisions=decisions if context is not None else None,
@@ -121,6 +129,16 @@ def _run_diagnosis(catalog, decisions, looks, measured, *, brief=None, audit_rep
         audit_result=audit_report,
         measured_rules=tested,
     )
+    if ui_report:
+        diag["ui_audit"] = {
+            "stats": ui_report["stats"],
+            "counts": ui_report["counts"],
+            "epistemic": ui_report["epistemic"],
+            "reachability": ui_report["reachability"],
+            "findings": ui_report["findings"],
+            "ontology_validation": ui_report["ontology_validation"],
+        }
+    return diag
 
 
 def _guide(name, no_open):
@@ -815,18 +833,25 @@ def _report(args):
             umlxx_doc = ui_model.load_json_or_yaml(_file(args.from_umlxx, (".json", ".yaml", ".yml")))
             snapshots, behavior, intents = ui_model.from_umlxx(umlxx_doc)
         elif args.from_path:
-            loaded = ui_model.load_json_or_yaml(_file(args.from_path, (".json", ".yaml", ".yml")))
-            if loaded.get("schema_version") == "ui-snapshot/1":
-                snapshots = [loaded]
-            elif "snapshots" in loaded or "snapshot" in loaded:
-                if isinstance(loaded.get("snapshots"), list):
-                    snapshots = list(loaded["snapshots"])
-                elif isinstance(loaded.get("snapshot"), dict):
-                    snapshots = [loaded["snapshot"]]
-                behavior = loaded.get("behavior")
-                intents = loaded.get("intents")
+            src_path = _file(args.from_path, (".json", ".yaml", ".yml", ".xml"))
+            if args.adapter or src_path.suffix.lower() == ".xml":
+                import ui_adapters
+
+                raw_in = src_path.read_text(encoding="utf-8") if src_path.suffix.lower() == ".xml" else ui_model.load_json_or_yaml(src_path)
+                snapshots = [ui_adapters.adapt_ui(raw_in, adapter=args.adapter or "auto")]
             else:
-                raise ValueError("Expected a ui-snapshot/1 document or a bundle containing 'snapshots'/'snapshot'.")
+                loaded = ui_model.load_json_or_yaml(src_path)
+                if loaded.get("schema_version") == "ui-snapshot/1":
+                    snapshots = [loaded]
+                elif "snapshots" in loaded or "snapshot" in loaded:
+                    if isinstance(loaded.get("snapshots"), list):
+                        snapshots = list(loaded["snapshots"])
+                    elif isinstance(loaded.get("snapshot"), dict):
+                        snapshots = [loaded["snapshot"]]
+                    behavior = loaded.get("behavior")
+                    intents = loaded.get("intents")
+                else:
+                    raise ValueError("Expected a ui-snapshot/1 document or a bundle containing 'snapshots'/'snapshot'.")
         else:
             import ui_extract
 
@@ -835,6 +860,9 @@ def _report(args):
                 root=args.root,
                 live=args.live,
                 steps_path=args.steps,
+                explore=args.explore,
+                max_states=args.max_states,
+                allow_destructive=args.allow_destructive,
             )
 
         if args.behavior:
@@ -892,9 +920,49 @@ def _report(args):
         return {"rules": [explain_rule(rid, rules, decisions, evidence, checks, sets=sets, compact=args.compact)
                           for rid in args.rules]}, 0
 
+    if args.command == "benchmark":
+        import benchmark
+
+        cdir = Path(args.corpus) if args.corpus else None
+        if cdir is not None and not cdir.is_dir():
+            raise ValueError(f"Corpus directory not found: {cdir}")
+        report = benchmark.run_benchmark(include_ui=not args.no_ui, corpus_dir=cdir)
+        return report, (0 if report["passed"] else 1)
+
+    if args.command == "self-verify":
+        import self_verify
+
+        report = self_verify.run_self_verification(
+            pixels=not args.no_pixels,
+            live_explore=not args.no_live,
+            max_states=args.max_states,
+            with_benchmark=bool(args.with_benchmark),
+        )
+        return report, (0 if report["passed"] else 1)
+
     if args.command == "diagnose":
         if (args.evidence or args.evidence_dir) and _ADDRESS.match(args.target):
             raise ValueError("Evidence must be tied to exact local HTML files, not an address.")
+        ui_report = None
+        if not getattr(args, "no_ui", False):
+            import ui_extract
+            import ui_model
+
+            intents_doc = (
+                ui_model.load_json_or_yaml(_file(args.intents, (".json", ".yaml", ".yml")))
+                if getattr(args, "intents", None) else None
+            )
+            snaps, beh = ui_extract.extract_ui(
+                args.target,
+                root=args.root,
+                live=bool(args.live),
+                steps_path=args.steps,
+                explore=bool(getattr(args, "explore", False)),
+                max_states=getattr(args, "max_states", 8),
+            )
+            ui_report = ui_model.audit_ui_model(
+                snaps, behavior=beh, intents=intents_doc, adopted_rules=frozenset(decisions),
+            )
         if args.brief and not _ADDRESS.match(args.target):
             page = _file(args.target, (".html", ".htm"))
             site = _site(args.root, page)
@@ -908,10 +976,16 @@ def _report(args):
             )
             audited, _ = _audit(audit_ns, page, site, catalog, authored, looks)
             diag = audited["diagnosis"]
+            if ui_report is not None:
+                diag = _run_diagnosis(
+                    catalog, authored, looks,
+                    {"findings": diag["deduction"].get("findings") or (), "observations": {}, "counts": diag.get("counts", {})},
+                    brief=load_brief(Path(args.brief)), audit_report=audited, live=args.live, ui_report=ui_report,
+                )
         else:
             brief_data = load_brief(Path(args.brief)) if args.brief else None
             inspected = _inspect(args, profile)
-            diag = _run_diagnosis(catalog, authored, looks, inspected, brief=brief_data, live=args.live)
+            diag = _run_diagnosis(catalog, authored, looks, inspected, brief=brief_data, live=args.live, ui_report=ui_report)
             diag["counts"] = inspected.get("counts", {})
         diag["target"] = args.target
         exit_code = 1 if diag["deduction"]["verdict"] in ("failed", "conflict") else (

@@ -389,6 +389,10 @@ def _diagnosis_lines(diag):
         yield "  Next discriminating tests:"
         for test in abd["discriminating_tests"][:5]:
             yield f"    [{test['priority']}] {test['target']}: {test['action']}"
+    if ui := diag.get("ui_audit"):
+        st, cnt = ui["stats"], ui["counts"]
+        yield (f"UI logic tree: {st['nodes']} nodes, {st['transitions']} transitions, "
+               f"{cnt['FAIL']} FAIL, {cnt['REVIEW']} REVIEW (ontology ok={ui['ontology_validation']['ok']}).")
     if ana := diag.get("analogy"):
         probes = ana.get("analogical_probes") or ()
         if probes:
@@ -529,4 +533,60 @@ def _evidence_recorded(report):
         parts.append(f"checked_by={updated['checked_by']}")
     detail = "; ".join(parts) or "no fields changed"
     yield f"Updated {report['evidence']}: {detail} ({report['record_count']} records total)."
+
+
+def _benchmark_lines(report):
+    agg, g4 = report["aggregate"], report["gate4"]
+    yield f"Benchmark ({report['corpus_size']} pages, include_ui={report['include_ui']}): {'PASS' if report['passed'] else 'FAIL'} (Gate 4)"
+    yield f"  TP={agg['tp']} FN={agg['fn']} FP={agg['fp']} TN={agg['tn']} | sensitivity={g4['sensitivity']:.2f} specificity={g4['specificity']:.2f} youden_j={g4['youden_j']:.2f}"
+    for page in report["pages"]:
+        if page["missed_rules"] or page["false_positive_rules"]:
+            yield f"  - {page['id']}: missed={page['missed_rules']} fp={page['false_positive_rules']}"
+
+
+def _self_verify_lines(report):
+    loops = report["loops"]
+    verdict = "PASS" if report["passed"] else "FAIL"
+    yield f"Closed-loop self-verification: {verdict}"
+    fo = loops["formal_ontology"]
+    yield (
+        f"  formal_ontology: {'PASS' if fo['passed'] else 'FAIL'} "
+        f"(rulebook_errors={len(fo['rulebook_errors'])}, ui_errors={len(fo['ui_ontology_errors'])}, "
+        f"intents={fo['intents_count']}, journeys={fo['journeys_count']})"
+    )
+    sa = loops["surface_audit"]
+    yield (
+        f"  surface_audit: {'PASS' if sa['passed'] else 'FAIL'} "
+        f"(pages={sa['pages_checked']}, unwaived_fails={sa['unwaived_fails']}, "
+        f"waived_specimens={sa['waived_specimens']}, unresolved_touchpoints={sa['unresolved_touchpoints']})"
+    )
+    for row in sa["pages"]:
+        if not row["passed"]:
+            yield f"    - {row['page']}: {row['unwaived_fails']} unwaived FAIL(s)"
+    le = loops["live_explore"]
+    if le["enabled"]:
+        yield (
+            f"  live_explore: {'PASS' if le['passed'] else 'FAIL'} "
+            f"(states={le['states_explored']}, transitions={le['transitions_explored']}, "
+            f"unwaived_fails={le['unwaived_fails']}, waived_specimens={le['waived_specimens']})"
+        )
+    else:
+        yield "  live_explore: SKIPPED"
+    rc = loops["repair_convergence"]
+    yield (
+        f"  repair_convergence: {'PASS' if rc['passed'] else 'FAIL'} "
+        f"({rc['initial_fail_count']} -> {rc['repaired_fail_count']} FAILs; "
+        f"seeded={len(rc['seeded_rules'])}, missing={len(rc['missing_seeded_rules'])})"
+    )
+    gb = loops["gate4_benchmark"]
+    if gb["enabled"]:
+        agg, g4 = gb["aggregate"], gb["gate4"]
+        yield (
+            f"  gate4_benchmark: {'PASS' if gb['passed'] else 'FAIL'} "
+            f"(TP={agg['tp']} FN={agg['fn']} FP={agg['fp']} TN={agg['tn']}, "
+            f"youden_j={g4['youden_j']:.2f})"
+        )
+    else:
+        yield "  gate4_benchmark: SKIPPED"
+    yield f"  Boundary: {report['epistemic_boundary']}"
 

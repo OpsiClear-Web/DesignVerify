@@ -91,7 +91,7 @@ window.AuditFrame = (() => {
     contenteditable dir disabled face for headers height hidden id inert kind lang link multiple muted nowrap open placeholder
     popover preserveAspectRatio readonly required role rows rowspan scope selected size span start tabindex text title type valign viewBox width`);
   const buttons = 'input:is([type=button i],[type=submit i],[type=reset i])';
-  const properties = words(`all anchor-name anchor-scope animation-name appearance aspect-ratio backdrop-filter bottom
+  const properties = words(`all anchor-name anchor-scope animation-duration animation-iteration-count animation-name appearance aspect-ratio backdrop-filter bottom
     caption-side clear clip clip-path color color-scheme contain content content-visibility counter-increment counter-reset
     counter-set cursor direction display field-sizing filter float gap hyphens isolation left letter-spacing line-break
     line-height mask-image mix-blend-mode object-fit object-position opacity order overscroll-behavior overscroll-behavior-x overscroll-behavior-y perspective perspective-origin pointer-events position
@@ -397,15 +397,17 @@ window.AuditFrame = (() => {
 
   // A layout read flushes both viewport and container queries. No scripts,
   // downloadable fonts, images, transitions or animations are admitted.
-  async function viewport(frame, doc, width) {
+  async function viewport(frame, doc, width, height = HEIGHT) {
     const win = doc.defaultView, late = performance.now() + 1000;
     frame.style.width = `${width}px`;
+    frame.style.height = `${height}px`;
     // Safari resizes the page inside only when it draws the next frame.
-    while (win.innerWidth !== width && performance.now() < late) await new Promise(resolve => setTimeout(resolve, 20));
+    while ((win.innerWidth !== width || win.innerHeight !== height) && performance.now() < late)
+      await new Promise(resolve => setTimeout(resolve, 20));
     const rect = frame.getBoundingClientRect();
     if (!frame.isConnected || frame.contentDocument !== doc || !frame.checkVisibility({checkOpacity: true,
       checkVisibilityCSS: true, contentVisibilityAuto: true}) || !rect.width || !rect.height ||
-      win.innerWidth !== width || win.innerHeight !== HEIGHT || !doc.scrollingElement?.clientWidth)
+      win.innerWidth !== width || win.innerHeight !== height || !doc.scrollingElement?.clientWidth)
       throw new PageError(`The preview couldn’t be set to ${width} px wide. Keep this page open in front of you and try again.`, true);
     return doc.scrollingElement;
   }
@@ -444,6 +446,9 @@ window.AuditFrame = (() => {
     await work.start('measuring it at 320 px wide');
     await viewport(frame, doc, 320);
     const reflow = samplePage(win, {reflow: true});
+    await work.start('measuring landscape orientation at 568 × 320');
+    await viewport(frame, doc, 568, 320);
+    const orientation = samplePage(win, {reflow: true});
     await viewport(frame, doc, 1280);
     // What this copy of the page lacks leaves the same questions open as it does there.
     for (const [code, lost] of Object.entries({scripts: left.scripts, styles: unstyled, resources: left.linked,
@@ -456,7 +461,7 @@ window.AuditFrame = (() => {
       night = await screens(win, work, 'dark ');
       change(false);
     }
-    return judgePage({light, dark: night, reflow, spacing, zoom, whole: left.whole}, limits);
+    return judgePage({light, dark: night, reflow, orientation, spacing, zoom, whole: left.whole}, limits);
   }
 
   const spaced = text => (text || '').replace(/\s+/g, ' ').trim();

@@ -24,20 +24,14 @@ class DeductiveCalculusTests(unittest.TestCase):
         cls.ont = ontology.load_ontology(cls.catalog, cls.decisions, cls.looks)
 
     def test_four_valued_truth_lattice_laws(self):
-        for a in calculus.TRUTHS:
-            for b in calculus.TRUTHS:
-                self.assertEqual(calculus.truth_and(a, b), calculus.truth_and(b, a))
-                self.assertEqual(calculus.truth_combine(a, b), calculus.truth_combine(b, a))
-                for c in calculus.TRUTHS:
-                    self.assertEqual(
-                        calculus.truth_and(calculus.truth_and(a, b), c),
-                        calculus.truth_and(a, calculus.truth_and(b, c)),
-                    )
-            self.assertIn(calculus.truth_and(a, "FAIL"), ("FAIL", "CONFLICT"))
-            self.assertNotEqual(calculus.truth_and(a, "UNKNOWN"), "PASS")
-            self.assertNotEqual(calculus.truth_mask(a, True), "PASS")
-        self.assertEqual(calculus.aggregate_truth([]), "UNKNOWN")
+        # Lattice algebra is proved in EpistemicKernel.lean; verify Python <-> Lean truth-table parity.
+        self.assertEqual(calculus.truth_and("PASS", "FAIL"), "FAIL")
+        self.assertEqual(calculus.truth_and("PASS", "UNKNOWN"), "UNKNOWN")
+        self.assertEqual(calculus.truth_and("FAIL", "UNKNOWN"), "FAIL")
         self.assertEqual(calculus.truth_combine("FAIL", "PASS"), "CONFLICT")
+        self.assertEqual(calculus.truth_combine("PASS", "UNKNOWN"), "PASS")
+        self.assertEqual(calculus.truth_mask("PASS", True), "UNKNOWN")
+        self.assertEqual(calculus.aggregate_truth([]), "UNKNOWN")
 
     def test_axiom_a11_review_and_auto_clean_never_pass(self):
         ded = calculus.deduce_audit(
@@ -149,6 +143,16 @@ class InductiveCalculusTests(unittest.TestCase):
         good = calculus.held_out_discrimination(45, 5, 5, 45)
         self.assertTrue(good["passes_gate4"])
         self.assertFalse(calculus.held_out_discrimination(5, 5, 5, 5)["passes_gate4"])
+        for bad_call in (
+            lambda: calculus.wilson_interval(5, 4),
+            lambda: calculus.wilson_interval(-1, 4),
+            lambda: calculus.clopper_pearson_interval(1, 4, alpha=0.0),
+            lambda: calculus.clopper_pearson_interval(1, 4, alpha=float("nan")),
+            lambda: calculus.zero_defect_upper_bound(-1),
+            lambda: calculus.zero_defect_upper_bound(5, alpha=1.0),
+        ):
+            with self.assertRaises(ValueError):
+                bad_call()
 
 
 class AbductiveCalculusTests(unittest.TestCase):
@@ -204,6 +208,17 @@ class AbductiveCalculusTests(unittest.TestCase):
         fc_mech = next(c for c in res_disj["candidate_mechanisms"] if c["id"] == "forced-colors-erasure")
         self.assertTrue(fc_mech["all_primary_clean_refuted"])
         self.assertTrue(fc_mech["is_refuted"])
+
+        empty = calculus.abduce_causes(self.ont, findings=[], clean_unmasked_rules=[])
+        self.assertEqual(empty["hypotheses"], [])
+        self.assertEqual(empty["unexplained_rules"], [])
+        unknown = calculus.abduce_causes(
+            self.ont,
+            findings=[{"status": "FAIL", "rule": "fake-nonexistent-rule", "where": "div.x"}],
+            clean_unmasked_rules=[],
+        )
+        self.assertEqual(unknown["hypotheses"], [])
+        self.assertEqual(unknown["unexplained_rules"], [])
 
 
 class AnalogicalCalculusTests(unittest.TestCase):
@@ -365,6 +380,43 @@ class CLIMCPIntegrationTests(unittest.TestCase):
                 ))
                 # Self-signed (made_by == checked_by) evidence must NOT pass via ledger.
                 self.assertNotEqual(diag["deduction"]["rule_truths"].get("color-not-alone"), "PASS")
+
+    def test_adversarial_jsonrpc_stream_recovers_cleanly(self):
+        lines = [
+            "{bad json",
+            "123",
+            '"hi"',
+            "[]",
+            "null",
+            json.dumps({"jsonrpc": "1.0", "id": 1, "method": "ping"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "nonexistent/method"}),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": [1, 2]}),
+            json.dumps({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": "bad"}),
+            json.dumps({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {}}),
+            json.dumps({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "no_such_tool"}}),
+            json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "rules_for_brief", "arguments": [1]}}),
+            json.dumps({"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "explain_rules", "arguments": {"rules": 123}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "query_ontology", "arguments": {"sample_size": "bad"}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "query_ontology", "arguments": {"family_wise_alpha": {"per_test_alpha": "nan", "num_tests": -5}}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 11, "method": "tools/call", "params": {"name": "check_page", "arguments": {"target": "x.html", "steps": "s.yaml", "live": False}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 12, "method": "tools/call", "params": {"name": "audit_status", "arguments": {"target": "x.html", "validate_only": True}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 13, "method": "tools/call", "params": {"name": "rules_for_brief", "arguments": {"brief_path": "definitely-missing-brief.yaml"}}}),
+            json.dumps({"jsonrpc": "2.0", "id": 99, "method": "ping"}),
+            json.dumps({"jsonrpc": "2.0", "id": 100, "method": "tools/call", "params": {"name": "query_ontology", "arguments": {"validate": True}}}),
+        ]
+        out = StringIO()
+        code = mcp_server.main(StringIO("\n".join(lines) + "\n"), out)
+        self.assertEqual(code, 0)
+        responses = [json.loads(line) for line in out.getvalue().splitlines() if line.strip()]
+        self.assertEqual(len(responses), 20)
+        by_id = {r["id"]: r for r in responses if r.get("id") is not None}
+        for bad_id in (1, 2, 3, 4, 5):
+            self.assertIn("error", by_id[bad_id], f"id {bad_id}: {by_id[bad_id]}")
+        for bad_tool_id in (6, 7, 8, 9, 10, 11, 12, 13):
+            self.assertTrue(by_id[bad_tool_id]["result"]["isError"], f"id {bad_tool_id}: {by_id[bad_tool_id]}")
+        self.assertEqual(by_id[99]["result"], {})
+        self.assertTrue(json.loads(by_id[100]["result"]["content"][0]["text"])["ok"])
 
 
 if __name__ == "__main__":

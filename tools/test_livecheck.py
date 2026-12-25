@@ -210,6 +210,101 @@ class LiveCheckTests(unittest.TestCase):
         self.assertTrue(report["observations"]["ax_tree"]["available"])
         self.assertGreater(report["observations"]["ax_tree"]["nodes"], 0)
 
+    def test_live_detects_wiped_input_and_bare_character_shortcuts(self):
+        page = self.write("live_new_rules.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Input &amp; Shortcuts</title>
+<meta name="viewport" content="width=device-width">
+<style>html { background: #fff; color: #111; font: 16px/1.5 Arial; }</style>
+</head>
+<body>
+  <main>
+    <h1>Editor</h1>
+    <p id="out" role="status">idle</p>
+    <form id="f" novalidate>
+      <label for="name">Name</label><input id="name" type="text">
+      <label for="email">Email</label><input id="email" type="email" required>
+      <button type="submit">Save</button>
+    </form>
+  </main>
+  <script>
+    document.getElementById('f').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('name').value = '';
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'j') document.getElementById('out').textContent = 'moved';
+    });
+  </script>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(str(page), bounds, browser=self.browser))
+        audits = {(f["rule"], f.get("audit")) for f in report["findings"]}
+        self.assertIn(("state-input-preservation", "input-wiped-on-error"), audits)
+        self.assertIn(("state-character-shortcuts", "bare-character-shortcut"), audits)
+
+    def test_live_hostile_spa_uncaught_js_error_and_cls_detection(self):
+        page = self.write("hostile_spa.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Hostile SPA</title>
+<meta name="viewport" content="width=device-width">
+<style>html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; } main { padding: 16px; }</style>
+</head>
+<body>
+  <main id="app">
+    <h1>Main content</h1>
+    <div style="height:500px;background:#e2e8f0;padding:16px">Important tall content block that will shift sharply downward without user input.</div>
+  </main>
+  <script>
+    setTimeout(() => { throw new Error("hostile boom"); }, 10);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const banner = document.createElement('div');
+        banner.style.cssText = 'height:350px;background:#fef3c7;border:1px solid #d97706;';
+        banner.textContent = 'Late injected banner';
+        const app = document.getElementById('app');
+        app.insertBefore(banner, app.firstChild);
+      }, 40);
+    });
+  </script>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(str(page), bounds, browser=self.browser))
+        self.assertTrue(report["live"])
+        audits = {(f["rule"], f.get("audit"), f["status"]) for f in report["findings"]}
+        self.assertIn(("time-layout-shift", "layout-shift-live", "FAIL"), audits)
+
+    def test_live_precision_respecting_reduced_motion_and_reduced_transparency(self):
+        page = self.write("respectful.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Respectful Media Queries</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .spin { animation: spin 2s linear infinite; display: inline-block; padding: 8px; }
+  .glass { backdrop-filter: blur(8px); background: rgba(255,255,255,0.6); padding: 8px; }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none !important; } }
+  @media (prefers-reduced-transparency: reduce) { .glass { backdrop-filter: none !important; background: #ffffff !important; } }
+</style>
+</head>
+<body><main><div class="spin">Spinner</div><div class="glass">Card</div></main></body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(str(page), bounds, browser=self.browser))
+        audit_ids = {f.get("audit") for f in report["findings"]}
+        self.assertNotIn("motion-not-reduced", audit_ids)
+        self.assertNotIn("unbacked-transparency", audit_ids)
+
+    def test_live_invalid_steps_yaml_rejected(self):
+        for idx, body in enumerate((
+            "not a list", "- just a string", "- name: ok\n  bogus: 1\n  wait_ms: 10",
+            "- name: '   '\n  wait_ms: 10", "- name: no-action", "- name: bad-fill\n  fill: '#x'",
+            "- name: neg-wait\n  wait_ms: -1", "- name: huge-wait\n  wait_ms: 10001",
+        )):
+            p = self.write(f"bad-steps-{idx}.yaml", body)
+            with self.assertRaises(ValueError, msg=f"case {idx} accepted: {body!r}"):
+                livecheck.load_steps(str(p))
+
 
 if __name__ == "__main__":
     unittest.main()
