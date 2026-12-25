@@ -14,9 +14,10 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error, sync_playwright
 
 sys.dont_write_bytecode = True
-from measure import nonblank, parse_json
+from primitives import nonblank, parse_json
 from verification import runtime
-from verification.scopecheck import inventory_cases, require, utc_time, valid_sha256
+from verification.inventory import inventory_cases
+from verification.scopecheck import require, utc_time, valid_sha256
 
 
 def probe(send, targets, url, modal):

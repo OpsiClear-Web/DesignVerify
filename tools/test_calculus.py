@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-import build
+import catalog
 import calculus
 import cli
 from decisions import load_decisions, load_looks
@@ -18,9 +18,9 @@ import ontology
 class DeductiveCalculusTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = build.catalog("default")
-        cls.decisions = load_decisions(build.GRAPH / "decisions.yaml", cls.catalog[-1])
-        cls.looks = {lk["id"]: lk for lk in load_looks(build.GRAPH / "looks.yaml", cls.decisions, cls.catalog[3])}
+        cls.catalog = catalog.catalog("default")
+        cls.decisions = load_decisions(catalog.GRAPH / "decisions.yaml", cls.catalog[-1])
+        cls.looks = {lk["id"]: lk for lk in load_looks(catalog.GRAPH / "looks.yaml", cls.decisions, cls.catalog[3])}
         cls.ont = ontology.load_ontology(cls.catalog, cls.decisions, cls.looks)
 
     def test_four_valued_truth_lattice_laws(self):
@@ -219,6 +219,13 @@ class AnalogicalCalculusTests(unittest.TestCase):
         self.assertTrue(top["shared_theorems"] or top["shared_mechanisms"] or (top["shared_principles"] and top["same_axiom"]))
         self.assertIn("breaks_where", top)
         self.assertTrue(isinstance(top["breaks_where"], list))
+
+    def test_null_axiom_rules_never_share_same_axiom(self):
+        res = calculus.analogize_rule(self.ont, "color-tokens", limit=50)
+        self.assertIsNone(res["axiom"])
+        self.assertTrue(all(not item["same_axiom"] for item in res["analogies"]))
+        overlap = calculus.analogize_overlap_audit(self.ont)
+        self.assertTrue(all(pair["axiom"] is not None for pair in overlap["pairs"]))
 
     def test_analogize_transfer_never_verifies_and_overlap_audit_non_blocking(self):
         res = calculus.analogize_transfer(

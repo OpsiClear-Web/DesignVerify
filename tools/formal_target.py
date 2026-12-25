@@ -1,12 +1,11 @@
 """Closed checks of the target recommendation and one capped row, not a whole layout."""
 import math
 
+from lean_emit import _bool, _rat
 from policy import LIMITS, target_minimum
 
 
 def _floors(targets):
-    from formal_cases import _rat
-
     pointer, touch = LIMITS["pointer_px"], LIMITS["touch_px"]
     policy = f"({_rat(pointer)}, {_rat(touch)})"
     # A missing local setting adds no constraint beyond the corresponding policy.
@@ -16,21 +15,15 @@ def _floors(targets):
 
 
 def _option(value):
-    from formal_cases import _rat
-
     return "none" if value is None else f"(some {_rat(value)})"
 
 
 def minimum_case(targets, *, touch, minimum):
-    from formal_cases import _bool, _rat
-
     return f"targetMinimum {_floors(targets)} {_bool(touch)}", _rat(minimum)
 
 
 def cases(profile):
     """Check both effective minima and the exact fit boundary of the selected profile."""
-    from formal_cases import _bool, _rat
-
     targets = profile.get("targets")
     for touch in (False, True):
         minimum = target_minimum(targets, touch=touch)
@@ -57,8 +50,6 @@ def row(context, advice):
 
 
 def brief_case(context, active, profile, result):
-    from formal_cases import _bool
-
     enabled = "state-target-size" in active
     floors = _floors(profile.get("targets") if enabled else None)
     modes = " ".join(_bool(mode in context["input"]) for mode in ("mouse", "touch", "pen"))

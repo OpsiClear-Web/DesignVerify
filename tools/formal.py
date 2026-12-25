@@ -9,42 +9,24 @@ import sys
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from lean_emit import ROOT, example, theorem_lines
+
 SOURCES = (
-    "lean-toolchain", "lakefile.toml", "EpistemicKernel.lean", "DesignVerify.lean", "tools/formal.py", "tools/formal_browser.py",
+    "lean-toolchain", "lakefile.toml", "EpistemicKernel.lean", "DesignVerify.lean",
+    "tools/primitives.py", "tools/lean_emit.py", "tools/tbox.py", "tools/catalog.py",
+    "tools/formal.py", "tools/formal_browser.py",
     "tools/formal_cases.py", "tools/formal_graph.py", "tools/formal_profile.py", "tools/formal_target.py",
     "tools/ontology.py", "tools/calculus.py",
-    "tools/layout_metrics.py", "tools/model_checks.py", "tools/verification/traces.py",
-    "tools/verification/trace_sets.py", "tools/verification/trace_steps.py", "tools/verification/trial.py",
+    "tools/layout_metrics.py", "tools/model_checks.py", "tools/verification/inventory.py",
+    "tools/verification/traces.py", "tools/verification/trace_sets.py", "tools/verification/trace_steps.py",
+    "tools/verification/trial.py",
 )
-_THEOREM = re.compile(r"^theorem[ \t]+([a-z][a-z0-9]*(?:_[a-z0-9]+)*)(?=[ \t:({\[]|$)")
 _CERTIFICATE = re.compile(r"example : (\S.* = .*\S) := by decide \+kernel")
 _NOT_TERM = re.compile(r"[\x00-\x1f;]|:=|--|/-|-/|\bby\b")
 
 
-def example(term, result=True):
-    """Close a generated equality with the kernel, not a native evaluation axiom."""
-    if isinstance(result, bool):
-        result = "true" if result else "false"
-    return f"example : {term} = {result} := by decide +kernel"
-
-
-def theorem_lines(source=None):
-    """Index the model's public naming convention for links, not proof checking."""
-    if source is None:
-        source = (ROOT / "DesignVerify.lean").read_text(encoding="utf-8")
-    lines = {}
-    for number, line in enumerate(source.splitlines(), 1):
-        if match := _THEOREM.match(line):
-            name = match[1]
-            if name in lines:
-                raise ValueError(f"Ambiguous model theorem {name} at lines {lines[name]} and {number}")
-            lines[name] = number
-    return lines
-
-
 def _proof_index(rules, source):
-    from build import adopted
+    from catalog import adopted
     from model_checks import validate_models
 
     lines = theorem_lines(source)
@@ -67,7 +49,7 @@ def _retained(examples, start=0):
 
 
 def _lean_json(text):
-    from measure import json_float, unique_object
+    from primitives import json_float, unique_object
 
     try:
         return json.loads(text, object_pairs_hook=unique_object, parse_constant=json_float)
@@ -278,7 +260,7 @@ def _trace_schema(rid, rule):
 
 
 def _trace_catalog(rules):
-    from build import adopted
+    from catalog import adopted
     from verification import traces
 
     catalog = {}
@@ -301,7 +283,7 @@ def _trace_catalog(rules):
 
 
 def _trace_results(rules, plan, observed, certificates):
-    from build import adopted
+    from catalog import adopted
     from model_checks import computation
     from verification import traces
 
@@ -335,23 +317,23 @@ def main(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="validate inputs and run Python trace checks without Lean")
     args = parser.parse_args(argv)
     try:
-        import build
+        import catalog
         from decisions import load_decisions
-        from measure import parse_json
+        from primitives import parse_json
 
         if args.list and args.schema is not None:
             raise ValueError("choose only one of --list or --schema")
         if args.list or args.schema is not None:
             if args.plan is not None or args.observed is not None or args.dry_run:
                 raise ValueError("--list and --schema do not accept PLAN.json, OBSERVED.json or --dry-run")
-            *_, rules = build.catalog(args.profile)
+            *_, rules = catalog.catalog(args.profile)
             if args.list:
                 print(json.dumps({"diagnostic": True, "profile": args.profile, "rules": _trace_catalog(rules)},
                                  sort_keys=True))
                 return 0
             rid = args.schema
             rule = rules.get(rid)
-            if rule is None or not build.adopted(rule):
+            if rule is None or not catalog.adopted(rule):
                 raise ValueError(f"{rid!r}: expected an adopted rule ID")
             if not isinstance(rule.get("model"), dict):
                 raise ValueError(f"{rid}: no standalone trace check without a model")
@@ -364,8 +346,8 @@ def main(argv=None):
 
         plan = parse_json(args.plan.read_bytes())
         observed = parse_json(args.observed.read_bytes())
-        profile, *_, rules = build.catalog(args.profile)
-        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+        profile, *_, rules = catalog.catalog(args.profile)
+        decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
         certificates = []
         results = _trace_results(rules, plan, observed, certificates)
         if args.dry_run:

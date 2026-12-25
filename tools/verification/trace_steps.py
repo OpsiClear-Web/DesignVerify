@@ -1,8 +1,9 @@
 """Compare approved paths, code-point edits and numeric series to supplied observations."""
 from itertools import pairwise
 
-from measure import array, nonblank
+from lean_emit import _rat, _rational, _term
 from policy import LIMITS
+from primitives import array, nonblank
 from .scopecheck import record, require
 
 
@@ -82,17 +83,14 @@ def _edit(plan, observed):
 
 
 def _rationals(row, key):
-    from formal_cases import _rational
     return list(map(_rational, _series(row, key)))
 
 
 def _list_term(values):
-    from formal_cases import _rat
     return "[" + ", ".join(map(_rat, values)) + "]"
 
 
 def _range(plan, observed, *, rule=None):
-    from formal_cases import _rational, _term
     record(plan, "range plan", "", "min max")
     record(observed, "range observation", "", "values")
     lo, hi = _rational(plan["min"]), _rational(plan["max"])
@@ -109,7 +107,6 @@ def _range(plan, observed, *, rule=None):
 
 
 def _scale(plan, observed):
-    from formal_cases import _rat, _rational
     record(plan, "scale plan", "", "source factor")
     record(observed, "scale observation", "", "marks")
     factor = _rational(plan["factor"])

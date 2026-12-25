@@ -15,8 +15,11 @@ from unittest.mock import patch
 
 import yaml
 
-import build
+import catalog
 import cli
+import cli_ops
+from decisions import load_decisions
+import ledger
 import decisions
 import pagecheck
 from test_pagecheck import shared_chrome
@@ -40,9 +43,9 @@ def one_chrome(test):
 
 def share_catalogue(case):
     """Reading the graph takes most of each command's time, and no test here edits it."""
-    catalog = build.catalog("default")
-    authored = cli.load_decisions(build.GRAPH / "decisions.yaml", catalog[-1])
-    for target, value in (("build.catalog", catalog), ("cli.load_decisions", authored)):
+    cat = catalog.catalog("default")
+    authored = load_decisions(catalog.GRAPH / "decisions.yaml", cat[-1])
+    for target, value in (("catalog.catalog", cat), ("cli_ops.load_decisions", authored)):
         cached = patch(target, return_value=value)
         cached.start()
         case.addClassCleanup(cached.stop)
@@ -419,9 +422,9 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(output.read_text(encoding="utf-8"), page)
 
     def test_unknown_does_not_hide_a_measured_failure_and_review_stays_open(self):
-        self.assertEqual(cli._check_exit(dict(FAIL=1, UNKNOWN=2, REVIEW=3)), 1)
-        self.assertEqual(cli._check_exit(dict(FAIL=0, UNKNOWN=2, REVIEW=3)), 2)
-        self.assertEqual(cli._check_exit(dict(FAIL=0, UNKNOWN=0, REVIEW=3)), 0)
+        self.assertEqual(cli_ops._check_exit(dict(FAIL=1, UNKNOWN=2, REVIEW=3)), 1)
+        self.assertEqual(cli_ops._check_exit(dict(FAIL=0, UNKNOWN=2, REVIEW=3)), 2)
+        self.assertEqual(cli_ops._check_exit(dict(FAIL=0, UNKNOWN=0, REVIEW=3)), 0)
 
 
 class FirstAuditTests(unittest.TestCase):
@@ -512,7 +515,7 @@ class FirstAuditTests(unittest.TestCase):
     def test_a_page_with_scripts_gets_advice_about_them(self):
         self.findings.append(dict(status="UNKNOWN", rule="color-contrast", where="document", observed="page scripts were not run",
                                   expected="", next="", reason="scripts"))
-        self.assertIn(f"\n  {cli.ledger.SCRIPTED}\n", self.first())
+        self.assertIn(f"\n  {ledger.SCRIPTED}\n", self.first())
 
     def test_files_from_above_the_page_lead_to_commands_with_root(self):
         site = self.folder / "home" / "site"
@@ -542,7 +545,7 @@ class FirstAuditTests(unittest.TestCase):
         self.assertEqual(self.root, str(site))
         self.assertNotIn("left out", text)
         self.assertEqual(printed(text)[3:5], ["--root", str(site)])
-        with patch("cli.os.open", side_effect=PermissionError):
+        with patch("cli_ops.os.open", side_effect=PermissionError):
             Path("brief.yaml").unlink()
             text = self.run_command("audit", "views/cases.html", "--root", ".", expected=1)
         self.assertEqual(printed(text)[2:], [str(site / "views" / "cases.html"), "--root", str(site)])
@@ -602,7 +605,7 @@ class FirstAuditTests(unittest.TestCase):
         every = yaml.safe_load(text.replace("#- ", "- "))["context"]
         chosen = dict(platform="mobile", product="reader", density="regular", audience="general", theme="light")
         given = {key: value for key, value in (every | chosen).items() if value is not None}
-        self.assertEqual(decisions.context_from({"context": given}, cli.load_decisions())["look"], every["look"])
+        self.assertEqual(decisions.context_from({"context": given}, load_decisions(catalog.GRAPH / "decisions.yaml", catalog.catalog("default")[-1]))["look"], every["look"])
 
     def test_an_existing_brief_is_never_overwritten(self):
         brief = Path("brief.yaml")
@@ -619,7 +622,7 @@ class FirstAuditTests(unittest.TestCase):
                 self.assertEqual(printed(report)[-4:], ["--for", "brief.yaml", "--start", "evidence-2.yaml"])
 
     def test_where_no_brief_can_be_written_the_faults_still_show(self):
-        with patch("cli.os.open", side_effect=PermissionError):
+        with patch("cli_ops.os.open", side_effect=PermissionError):
             text = self.first()
         self.assertTrue(text.startswith("5 failed"))
         self.assertIn("Couldn't write brief.yaml here", text)
@@ -667,22 +670,22 @@ class FirstAuditTests(unittest.TestCase):
                 (dict(url=repository, vcs_info=git | dict(requested_revision="v1.1.0")), ["uvx", "--from", f"git+{repository}@v1.1.0", "designverify"]),
                 (dict(url=repository, vcs_info=git), ["uvx", "--from", f"git+{repository}", "designverify"]),
                 (dict(url="file:///C:/My%20tools/DesignVerify", dir_info={}), ["uvx", "--from", "file:///C:/My%20tools/DesignVerify", "designverify"]),
-                (dict(url=build.ROOT.as_uri(), dir_info=dict(editable=True)), ["uv", "run", "--project", str(build.ROOT), "designverify"]),
+                (dict(url=catalog.ROOT.as_uri(), dir_info=dict(editable=True)), ["uv", "run", "--project", str(catalog.ROOT), "designverify"]),
                 (dict(url="https://ana:****@example.org/DesignVerify", vcs_info=git), ["designverify"]), (None, ["designverify"])):
             installed = SimpleNamespace(read_text=lambda name: origin and json.dumps(origin))
-            with self.subTest(origin), patch("cli.distribution", return_value=installed):
-                self.assertEqual(shlex.split(cli._launcher()), ["designverify"])
+            with self.subTest(origin), patch("cli_ops.distribution", return_value=installed):
+                self.assertEqual(shlex.split(cli_ops._launcher()), ["designverify"])
                 with patch.dict(os.environ, UV="uv"):
-                    self.assertEqual(shlex.split(cli._launcher()), expected)
-                    os.chdir(build.ROOT / "tools")
+                    self.assertEqual(shlex.split(cli_ops._launcher()), expected)
+                    os.chdir(catalog.ROOT / "tools")
                     if expected[0] == "uv":
-                        self.assertEqual(cli._launcher(), "uv run designverify")
+                        self.assertEqual(cli_ops._launcher(), "uv run designverify")
                     os.chdir(self.folder)
 
     def test_a_shell_reads_a_printed_path_as_it_was_typed(self):
         for name in ("page.html", "order form.html", "R&D (draft); 1,2.html", "../it's.html", "@home.html", "C:\\My site\\page.html"):
             with self.subTest(name):
-                run = subprocess.run(f'"{sys.executable}" -c "import sys; print(sys.argv[1])" {cli._quoted(name)}', shell=True,
+                run = subprocess.run(f'"{sys.executable}" -c "import sys; print(sys.argv[1])" {cli_ops._quoted(name)}', shell=True,
                                      capture_output=True, encoding="utf-8")
                 self.assertEqual(run.stdout.strip(), name, run.stderr)
 

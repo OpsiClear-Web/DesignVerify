@@ -1,5 +1,5 @@
 """Compare approved and observed identities, not the provenance of either record."""
-from measure import nonblank
+from primitives import nonblank
 
 from .scopecheck import names, record, require
 

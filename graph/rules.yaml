@@ -90,7 +90,7 @@
   params: [type_roles]
   check: review
   tier: H4
-  axiom: REVIEW
+  axiom: null
 - id: type-card-tiers
   title: Limit how many text levels a dense card has
   model:
@@ -107,7 +107,7 @@
   chosen: true
   check: review
   tier: H4
-  axiom: REVIEW
+  axiom: null
 - id: type-face
   title: Choose a typeface by testing it on real labels
   metric: "Verify the rendered fonts and score readings independently. Compare misread or unanswered labels / assigned labels by face. Match readers, strings and intended sizes; vary presentation order to check for practice effects."
@@ -151,7 +151,7 @@
   principles: [repetition, unity]
   check: review
   tier: H2
-  axiom: REVIEW
+  axiom: A2
 - id: type-stem-floor
   title: Keep letter strokes thick enough for the screen
   model:
@@ -290,7 +290,7 @@
   chosen: true
   check: auto
   tier: H2
-  axiom: REVIEW
+  axiom: A3
 - id: type-tabular-numerals
   title: Use equal-width digits in columns and live numbers
   model:
@@ -341,7 +341,7 @@
   principles: [hierarchy]
   check: review
   tier: H2
-  axiom: REVIEW
+  axiom: A2
 - id: type-title-priority
   title: Shorten the details before the name
   model:
@@ -460,7 +460,7 @@
   params: [fonts.sans]
   check: visual
   tier: H2
-  axiom: REVIEW
+  axiom: A4
 - id: type-scripts
   title: Display every supported writing system without clipping
   model:
@@ -641,7 +641,7 @@
   principles: [repetition, unity]
   check: auto
   tier: H3
-  axiom: REVIEW
+  axiom: null
 - id: color-not-alone
   title: Don’t rely on colour, shape, place or sound alone
   model:
@@ -693,7 +693,7 @@
   chosen: true
   check: visual
   tier: H4
-  axiom: REVIEW
+  axiom: null
 - id: color-palette
   title: Reuse one palette and keep status colours for status
   model:
@@ -765,7 +765,7 @@
   params: [grid.unit, display.scale_factors, spacing]
   check: auto
   tier: H3
-  axiom: REVIEW
+  axiom: null
 - id: space-proximity-ratio
   title: Leave more space between groups than inside them
   model:
@@ -847,7 +847,7 @@
   params: [card.anatomy, grid.unit]
   check: auto
   tier: H3
-  axiom: REVIEW
+  axiom: null
 - id: space-aspect-ratio
   title: Choose the layout that fits the view and stays readable
   model:
@@ -898,7 +898,7 @@
   params: [spacing]
   check: auto
   tier: H3
-  axiom: REVIEW
+  axiom: null
 - id: space-balance
   title: Move unused space to where content is crowded
   model:
@@ -1055,7 +1055,7 @@
   chosen: true
   check: visual
   tier: H3
-  axiom: REVIEW
+  axiom: null
 - id: shape-identity-cue
   title: Give each card type one consistent visual marker
   model:
@@ -1072,7 +1072,7 @@
   chosen: true
   check: visual
   tier: H3
-  axiom: REVIEW
+  axiom: A2
 - id: shape-identity-stability
   title: Track objects by permanent ID, not by name or position
   model:
@@ -1284,7 +1284,7 @@
   params: [shape.radius, shape.stroke]
   check: auto
   tier: H3
-  axiom: REVIEW
+  axiom: null
 - id: shape-data-integrity
   title: Draw chart marks in true proportion to their values
   model:

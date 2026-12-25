@@ -6,6 +6,8 @@ import re
 import unittest
 
 import build
+import catalog
+import views_html
 import pagecheck
 
 WORDS = {word: n for n, word in enumerate(
@@ -21,7 +23,7 @@ INLINE = re.compile(r"</?(?:a|abbr|b|code|em|output|small|span|strong)\b[^<>]*>|
 
 def pages():
     """Everything written by hand about DesignVerify. The practice products are fiction."""
-    root = build.ROOT
+    root = catalog.ROOT
     return sorted(chain(root.glob("*.md"), root.glob("*.html"), root.glob("docs/*.md"), root.glob("skills/**/*.md"),
                         (root / "pyproject.toml", root / "tools" / "examples.html")))
 
@@ -30,26 +32,26 @@ def totals():
     """The right numbers for each noun: the whole site's total or, where it is the same for each product, that one."""
     # Count the sources directly: a half-finished rule or example shouldn't hide a wrong total.
     source = Path(build.__file__).with_name("illustrations")
-    folders = [source if product == "rail" else source / product for product in build.EXAMPLE_DOMAINS]
-    records = chain.from_iterable(build.load(path) for folder in folders for path in folder.glob("*.yaml"))
-    products, topics = len(build.EXAMPLE_DOMAINS), len(build.SCREEN_TOPICS)
+    folders = [source if product == "rail" else source / product for product in views_html.EXAMPLE_DOMAINS]
+    records = chain.from_iterable(catalog.load(path) for folder in folders for path in folder.glob("*.yaml"))
+    products, topics = len(views_html.EXAMPLE_DOMAINS), len(views_html.SCREEN_TOPICS)
     journeys = Counter(stem.partition("-")[0] for stem in chain.from_iterable(build.JOURNEY_CHALLENGES.values()))
-    looks = build.GRAPH / "looks.yaml"
+    looks = catalog.GRAPH / "looks.yaml"
     return {
-        "rules": {sum(map(build.adopted, build.load(build.GRAPH / "rules.yaml")))},
+        "rules": {sum(map(catalog.adopted, catalog.load(catalog.GRAPH / "rules.yaml")))},
         "examples": {sum(1 for record in records for _ in build._cases(record))},
         "products": {products},
         "screens": {topics, topics * products},
         "screen topics": {topics},
         "journeys": {journeys.total()} | (set(journeys.values()) if len(set(journeys.values())) == 1 else set()),
-        "looks": {len(build.load(looks))} if looks.is_file() else set(),
+        "looks": {len(catalog.load(looks))} if looks.is_file() else set(),
     }
 
 
 def most_tested_at_once():
     """The most rules that one audit on the Audit page can test: with its own engine, or with Lighthouse."""
-    rules = {rule["id"] for rule in build.load(build.GRAPH / "rules.yaml")}
-    words = (build.ROOT / "examples" / "audit-findings.js").read_text(encoding="utf-8")
+    rules = {rule["id"] for rule in catalog.load(catalog.GRAPH / "rules.yaml")}
+    words = (catalog.ROOT / "examples" / "audit-findings.js").read_text(encoding="utf-8")
     tables = (re.search(table, words, re.S)[1] for table in (r"const rules = \{(.*?)\n  \};", r"const names = (.*?)const faults"))
     return max(len(rules & set(re.findall(r"'([a-z0-9-]+)'", table))) for table in tables)
 
@@ -74,7 +76,7 @@ def wrong(text, right, most):
 class DocumentedTotals(unittest.TestCase):
     def test_every_stated_total_matches_the_catalogue(self):
         right, most = totals(), most_tested_at_once()
-        found = [f"{path.relative_to(build.ROOT).as_posix()}:{line}: “{said}” should be "
+        found = [f"{path.relative_to(catalog.ROOT).as_posix()}:{line}: “{said}” should be "
                  + (" or ".join(map(str, sorted(expected))) or "left out: nothing defines it")
                  for path in pages() for line, said, expected in wrong(path.read_text(encoding="utf-8"), right, most)]
         self.assertEqual(found, [], "Wrong totals. For a part of the whole, say which part or leave out the number:\n"

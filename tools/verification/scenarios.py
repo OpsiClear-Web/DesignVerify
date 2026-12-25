@@ -1,5 +1,5 @@
 """Preapproved interactions whose outcomes need a separate, reviewed capture."""
-from measure import parse_json
+from primitives import parse_json
 from .observations import artifact
 from .scopecheck import day, digest, record, require
 

@@ -1,0 +1,532 @@
+"""Human-readable stdout formatters for DesignVerify CLI commands."""
+from collections import Counter, defaultdict
+
+from decisions import look_groups, look_switch
+import ledger
+from rulebook import model_lines
+
+_LISTED, _FEW = 20, 3
+_STATUS_RANK = {"FAIL": 0, "UNKNOWN": 1, "REVIEW": 2}
+_LEVEL_RANK = {"must": 0, "should": 1}
+from tbox import TIER_ORDER
+
+
+def _finding_sort_key(row, rules_map):
+    rule = rules_map.get(row["rule"], {})
+    return (
+        _STATUS_RANK.get(row.get("status"), 99),
+        _LEVEL_RANK.get(rule.get("level"), 99),
+        TIER_ORDER.get(rule.get("tier"), 99),
+        row["rule"],
+    )
+
+
+
+def _sources(rows):
+    for source in rows:
+        yield f"  {source['id']}: {source['claim']}"
+        yield f"    Source: {source['cite']}"
+        if "scope" in source:
+            yield f"    Limits: {source['scope']}"
+        if "verify" in source:
+            yield f"    Needs verification: {source['verify']}"
+
+
+def _explanation(rule):
+    if "rules" in rule and "id" not in rule:
+        for index, item in enumerate(rule["rules"]):
+            if index:
+                yield ""
+            yield from _explanation(item)
+        return
+    yield f"{rule['id']} [{rule['level'].upper()}]"
+    yield f"Requirement: {rule['requirement']}"
+    yield f"Rationale: {rule['rationale']}"
+    yield f"Applicability: {rule['applicability']}"
+    yield f"How to verify: {rule['verification']}"
+    yield f"Evidence: {rule['basis']}"
+    if tier_label := rule.get("tier_label"):
+        yield f"Tier: {tier_label}"
+    if axiom_label := rule.get("axiom_label"):
+        yield f"Axiom: {axiom_label}"
+    if ceiling_label := rule.get("proof_ceiling_label"):
+        yield f"Proof ceiling: {ceiling_label}"
+    if calc_label := rule.get("verification_calculus_label"):
+        yield f"Verification calculus: {calc_label}"
+    if override := rule.get("override_when"):
+        yield f"Override when: {override}"
+    if "evidence" in rule:
+        yield from _sources(rule["evidence"])
+    yield from model_lines(rule)
+    yield f"Remedy: {rule['remedy']}"
+    yield f"Rule and examples: {rule['url']}"
+
+
+def _looks(report):
+    if "looks" in report:
+        yield "Looks a design can claim. The audit tests each claim and never takes it on trust."
+        yield ""
+        rows = [("LOOK", "IN THE BRIEF", "MEANS"),
+                *((look["id"], look_switch(look), look["means"]) for look in report["looks"])]
+        widths = [max(map(len, column)) for column in zip(*rows)]
+        for name, switch, means in rows:
+            yield f"{name.ljust(widths[0])}  {switch.ljust(widths[1])}  {means}"
+        yield ""
+        yield "Read one in full: designverify look LOOK"
+        return
+    yield f"{report['name']}: {report['means']}"
+    yield f"In the brief: {look_switch(report)}"
+    yield f"Beware: {report['beware']}"
+    for label, rows in look_groups(report):
+        yield ""
+        yield label
+        for row in rows:
+            yield f"  {row['id']} [{row['level'].upper()}] {row['title']}"
+            if "test" in row:
+                yield f"    {row['test']}"
+    yield ""
+    yield "Sources:"
+    yield from _sources(report["evidence"])
+    yield ""
+    yield "Read one in full: designverify explain RULE"
+
+
+def _listing(report):
+    for look in report.get("looks", ()):
+        yield f"{look['name']}: {look['means']}"
+        for label, refs in look_groups(look):
+            yield f"  {label}: {', '.join(refs)}"
+        yield f"  Beware: {look['beware']}"
+        yield ""
+    rows = report["rules"]
+    levels = Counter(row["level"] for row in rows)
+    yield f"{len(rows)} rules: {levels['must']} must, {levels['should']} should. CHECK says whether `check` measures any of it."
+    yield ""
+    header = ("RULE", "LEVEL", "TIER", "AXIOM", "CHECK", "SCOPE", "TITLE")
+    body = [
+        (row["id"], row["level"], row.get("tier") or "", row.get("axiom") or "", row["check"], row["scope"], row["title"])
+        for row in rows
+    ]
+    widths = [max(map(len, column)) for column in zip(header[:-1], *(r[:-1] for r in body))]
+    for cells in (header, *body):
+        yield "  ".join((*(cell.ljust(width) for cell, width in zip(cells[:-1], widths)), cells[-1]))
+    if questions := report.get("questions"):
+        yield ""
+        yield "Undecided. Answer each one; the rules it would add are not listed above."
+        for row in questions:
+            yield f"  {row['name']}: {row['question']} (+{row['must']} must, {row['should']} should)"
+        yield ("Add each yes to `features` in the brief, or set `style`. "
+               "Record each no under `absent` in the evidence file, with how you know.")
+    if on := report.get("implied"):
+        yield ""
+        yield f"Switched on by the brief: {ledger.switched(on)}."
+    if outside := report.get("outside"):
+        yield ""
+        yield "Outside this brief: " + "; ".join(f"{row['scope']} ({row['rules']})" for row in outside) + "."
+    yield ""
+    yield "Read one in full: designverify explain RULE"
+
+
+def _gaps(report, rows):
+    """What wasn't measured. With their names, nobody needs to hear that some file didn't load."""
+    yield from report["unloaded"]
+    for row in rows:
+        if row.get("reason") == "scripts":
+            yield ledger.SCRIPTED
+        elif row.get("reason") != "resources":
+            yield f"{row['observed']}. At {ledger.located(row.get('places') or [row['where']], report.get('names', {}))}"
+        elif not report["unloaded"]:
+            yield "Files that didn't load, such as pictures, media or frames"
+
+
+def _glance(report):
+    """What is wrong with the page, in brief."""
+    names, listed = report.get("names", {}), ledger.kinds(report["findings"])
+    rules_map = report.get("rules", {})
+    yield _headline(report)
+    for kind, rows in listed.items():
+        gaps = list(_gaps(report, rows)) if kind == "not measured" else []
+        if rows or gaps:
+            yield ""
+            yield "What this couldn't measure" if kind == "not measured" else kind.capitalize()
+        if kind == "not measured":
+            yield from (f"  {gap}" for gap in gaps)
+            continue
+        found = defaultdict(list)
+        for row in rows:
+            found[row["rule"]].append(row)
+        ordered = sorted(
+            found.items(),
+            key=lambda item: min(_finding_sort_key(r, rules_map) for r in item[1]),
+        )
+        for rid, alike in ordered:
+            yield f"  {rid} [{rules_map[rid]['level'].upper()}]: {rules_map[rid]['title']}"
+            seen = list(ledger.seen(alike, names))
+            yield from seen[:_FEW]
+            if len(seen) > _FEW:
+                yield f"    and {len(seen) - _FEW} more like this"
+            if kind == "failed":
+                yield from (f"    Fix: {text}" for text in dict.fromkeys(row["next"] for row in alike))
+    if looks := report.get("looks"):
+        yield ""
+        yield "Look"
+        yield from (f"  {look['name']}: {look['says']}" for look in looks)
+    yield ""
+    if report["above"]:
+        yield "This page uses files from outside its own folder, which this left out. To include them, run:"
+    elif any(listed.values()):
+        yield "For the reasons, remedies and sources, run:"
+    if report["above"] or any(listed.values()):
+        yield report["check"]
+        yield ""
+    yield f"Nothing is verified yet: {report['rules_not_tested']} rules weren't tested, and the others only in part."
+
+
+def _started(report):
+    before, extra = report["checked_before"], report["recommended"]
+    claims = report["blank"] - report["required"] - before - extra
+    more = [f"{count} {what}" for count, what in ((claims, "for the looks you claim"), (before, "checked before"),
+                                                  (extra, "recommended")) if count]
+    yield (f"Wrote {report['evidence']} with {report['required']} required rules to check"
+           + (f", plus {', '.join(more[:-1])}{' and ' * (len(more) > 1)}{more[-1]}" if more else "") + ". Nothing is verified yet.")
+    if user_test_must := report.get("user_test_must"):
+        noun = "rule requires" if len(user_test_must) == 1 else "rules require"
+        yield (f"Warning: {len(user_test_must)} required {noun} a user test with people (`people:` field): "
+               f"{', '.join(user_test_must)}.")
+    if report["earlier"]:
+        yield "Above each record it shows what your earlier files say" + (
+            f". What is already answered for this version comes last ({report['answered']})." if report["answered"]
+            else ", and it starts with what failed. An earlier pass doesn't count until someone checks it again.")
+    if report["left_out"]:
+        yield (f"It leaves out {report['left_out']} recommended rules, which don't change the verdict. To have them too, start another "
+               "file with --recommended.")
+    yield f"Files covered: {ledger.listed(report['files'])}"
+    if report["not_covered"]:
+        yield f"Not covered by any evidence: {ledger.listed(report['not_covered'])}"
+    yield from ledger.lost(report["missing"], "root" in report["version"])
+
+
+def _lint_lines(report):
+    yield report["message"]
+    for issue in report["issues"]:
+        label = issue.get("rule") or issue.get("absent") or issue.get("overruled") or "issue"
+        prefix = f"{issue['file']}: " if "file" in issue else ""
+        yield f"  {prefix}{label}: {'; '.join(issue['reasons'])}"
+
+
+def _summary_lines(report):
+    must = report["counts"]["must"]
+    yield f"Verdict: {report['verdict']}"
+    yield f"Required rules: {', '.join(f'{c} {s}' for s, c in must.items())}, of {sum(must.values())}."
+    if "failed" in report:
+        yield ""
+        yield "Failed"
+        for row in report["failed"]:
+            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+    if "unverified" in report:
+        yield ""
+        yield "Unverified"
+        for row in report["unverified"]:
+            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+    if "open" in report:
+        yield ""
+        yield "Open questions"
+        for row in report["open"]:
+            yield f"  {row['name']}: {row['question']}"
+    if "outside" in report and isinstance(report["outside"], list) and report["outside"] and "id" in report["outside"][0]:
+        yield ""
+        yield "Outside failures"
+        for row in report["outside"]:
+            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+    if "not_counted" in report:
+        yield ""
+        yield "Not counted"
+        for row in report["not_counted"]:
+            yield f"  {row['file']}: {row['rule']}: {'; '.join(row['reasons'])}"
+
+
+def _ledger(report):
+    if report.get("lint"):
+        yield from _lint_lines(report)
+        return
+    if report.get("summary") or "only" in report:
+        yield from _summary_lines(report)
+        yield ""
+        yield from report["next"]
+        return
+    yield from (_glance if "findings" in report else _started if "evidence" in report else ledger.lines)(report)
+    yield ""
+    yield from report["next"]
+
+
+def _headline(report):
+    """What was found, in the Audit page's words. Never a bare "nothing failed": say in the same breath how much wasn't measured."""
+    failed, review, missed = ledger.tally(report).values()
+    runs, unread = report["counts"]["text_runs"], report["counts"].get("text_unmeasured", 0)
+    unstyled, unscripted = (any(row.get("reason") == lost for row in report["findings"]) for lost in ("styles", "scripts"))
+    # Scripts can build most of a page, and what they build wasn't there to fail.
+    parts = [f"{failed} failed" if failed else "Nothing failed" + (" without the page's scripts" if unscripted else "") if runs
+             else "No text could be measured" + (f" (0 of {unread})" if unread else "")]
+    if review:
+        parts.append(f"{review} to review")
+    if missed and (failed or runs):
+        parts.append(f"{missed} not measured")
+    if unstyled:
+        parts.append("some CSS missing")
+    if unscripted and (failed or not runs):
+        parts.append("scripts not run")
+    if "rules_not_tested" in report:
+        parts.append(f"{report['rules_not_tested']} rules not tested")
+    return ", ".join(parts)
+
+
+def _observations(report):
+    if design := report.get("design"):
+        yield f"Blueprint: {design['nodes']} nodes; {design['styles']} styles. {design['scope']}"
+        yield "Omissions: " + (", ".join(design["omissions"]) or "none listed")
+        for adjustment in design["adjustments"]:
+            yield f"Adjustment: {adjustment}"
+        if utility := design.get("utility"):
+            levels = ", ".join(utility["heading_levels"]) or "none"
+            yield (f"Utility preset '{utility['preset']}': scale ratio {utility['scale_ratio_achieved']}×, "
+                   f"min contrast {utility['min_contrast_ratio']}:1, "
+                   f"contrast floor {'met' if utility['contrast_floor_met'] else 'not met'}, "
+                   f"leaves {utility['leaf_count']}, headings [{levels}], "
+                   f"optical shimmer pairs {utility['optical_shimmer_pairs']} (descriptive)")
+        yield ""
+        yield f"Measurements: {design['measured']}"
+    counts, names = report["counts"], report.get("names", {})
+    rules_map = report.get("rules", {})
+    yield _headline(report)
+    runs, targets, skipped = counts["text_runs"], counts["targets"], counts.get("text_skipped", 0)
+    yield (f"Measured: {runs} of {runs + counts.get('text_unmeasured', 0)} text runs" + (f" ({skipped} more hidden or disabled)" if skipped else "")
+           + f" and {targets} of {targets + counts.get('targets_unmeasured', 0)} targets.")
+    yield f"Scope: {report['scope']}"
+    yield from report.get("unloaded", ())
+    grouped = defaultdict(lambda: defaultdict(list))
+    for row in report["findings"]:
+        grouped[row["rule"]][row["expected"], row["next"]].append(row)
+    ordered_rules = sorted(
+        grouped.items(),
+        key=lambda item: min(
+            _finding_sort_key(row, rules_map)
+            for rows in item[1].values()
+            for row in rows
+        ),
+    )
+    for rid, criteria in ordered_rules:
+        rule = rules_map[rid]
+        yield ""
+        yield f"{rid} [{rule['level'].upper()}]"
+        ordered_criteria = sorted(
+            criteria.items(),
+            key=lambda item: min(_STATUS_RANK.get(r.get("status"), 99) for r in item[1]),
+        )
+        for (expected, next_step), rows in ordered_criteria:
+            alike = defaultdict(list)
+            for row in rows:
+                alike[row["status"], row["observed"]] += row.get("places") or [row["where"]]
+            for (status, observed), places in sorted(alike.items(), key=lambda item: _STATUS_RANK.get(item[0][0], 99)):
+                places = ledger.elements(places)
+                shown, more = ledger.places(places, names, _LISTED)
+                if len(shown) == 1:
+                    yield f"  {status} at {shown[0]}: {observed}"
+                    continue
+                yield f"  {status} at {len(places)} places: {observed}"
+                yield from (f"    {place}" for place in shown)
+                if more:
+                    yield f"    and {more} more, listed with --json"
+            yield f"    Expected: {expected}"
+            yield f"    Next: {next_step}"
+        yield f"  Why: {rule['rationale']}"
+        yield f"  Remedy: {rule['remedy']}"
+        sources = ", ".join(s["id"] + (" (unverified)" if "verify" in s else "") for s in rule["evidence"])
+        yield f"  Basis: {rule['basis']}" + (f". Sources: {sources}" if sources else "")
+        yield f"  Rule and examples: {rule['url']}"
+    if looks := report.get("looks"):
+        yield ""
+        yield "Look"
+        yield from (f"  {look['name']}: {look['says']}" for look in looks)
+        yield "  See what each asks for with: designverify look LOOK"
+    if "verdict" in report:
+        yield ""
+        yield "Not a pass: `designverify audit` tracks every rule that applies."
+    if diag := report.get("diagnosis"):
+        yield ""
+        yield from _diagnosis_lines(diag)
+
+
+def _diagnosis_lines(diag):
+    ded, ind, abd = diag["deduction"], diag["induction"], diag["abduction"]
+    yield f"Deduction: verdict={ded['verdict']}, failed={len(ded['failed_rules'])}, conflicts={len(ded['conflicts'])}, unknown={len(ded['unknown_rules'])}"
+    if ded["conflicts"]:
+        yield "  Conflicts:"
+        for c in ded["conflicts"]:
+            yield f"    - {c['rule']}: {c['reason']}"
+    if ded["active_caveats"]:
+        yield f"  Active caveats: {', '.join(ded['active_caveats'])} (masked {len(ded['masking'])} rule(s))"
+    if ded["compromised_downstream"]:
+        yield f"  Compromised downstream: {', '.join(sorted(ded['compromised_downstream']))}"
+    if ded.get("scope_closure") and ded["scope_closure"]["tensions"]:
+        yield "  Context tensions:"
+        for t in ded["scope_closure"]["tensions"]:
+            yield f"    - {t['scope']}: {', '.join(t['rules'][:6])}"
+    if ind["element_bounds"] or ind["rule_bounds"]:
+        yield "Induction (pessimistic finite-sample bounds):"
+        for key, b in {**ind["element_bounds"], **ind["rule_bounds"]}.items():
+            zd = f", zero-defect<= {b['zero_defect_upper']:.3f}" if b["zero_defect_upper"] is not None else ""
+            yield f"  {key}: {b['passed']}/{b['observed']} observed (total {b['total']}), pessimistic LCL={b['pessimistic_lcl']:.3f}{zd}"
+    yield "Abduction (ranked minimal root-cause hypotheses):"
+    if not abd["hypotheses"]:
+        yield "  No fault mechanisms triggered."
+    for i, h in enumerate(abd["hypotheses"], 1):
+        ref = f" [REFUTED by {', '.join(h['refuted_by'])}]" if h["refuted_count"] else ""
+        shared = f" shared={', '.join(h['shared_elements'][:3])}" if h["shared_elements"] else ""
+        yield f"  {i}. {', '.join(h['mechanisms'])} ({h['mdl_bits']:.2f} bits, covers {len(h['covered_rules'])} rules){shared}{ref}"
+    if abd["unexplained_rules"]:
+        yield f"  Unexplained rules: {', '.join(abd['unexplained_rules'])}"
+    if abd["discriminating_tests"]:
+        yield "  Next discriminating tests:"
+        for test in abd["discriminating_tests"][:5]:
+            yield f"    [{test['priority']}] {test['target']}: {test['action']}"
+    if ana := diag.get("analogy"):
+        probes = ana.get("analogical_probes") or ()
+        if probes:
+            yield "Analogy (advisory unmeasured blindspot probes — never PASS/FAIL):"
+            for p in probes[:5]:
+                bridges = []
+                if p.get("shared_theorems"):
+                    bridges.append(f"theorems={','.join(p['shared_theorems'][:2])}")
+                if p.get("shared_mechanisms"):
+                    bridges.append(f"mechs={','.join(p['shared_mechanisms'][:2])}")
+                yield f"  - {p['target_rule']} (from {p['source_failed_rule']} via {'; '.join(bridges) or 'relation'})"
+
+
+def _ontology_lines(report):
+    if "analogies" in report and "theorems" in report:
+        yield f"Analogies for {report['rule']} (axiom: {report['axiom'] or 'none'}):"
+        for item in report["analogies"]:
+            brk = f" | breaks: {len(item['breaks_where'])}" if item["breaks_where"] else ""
+            yield f"  - {item['rule']} (theorems={len(item['shared_theorems'])}, mechs={len(item['shared_mechanisms'])}, principles={len(item['shared_principles'])}{brk})"
+        return
+    if "pairs" in report and "blocking" in report:
+        yield f"Orthogonality overlap audit (non-blocking): {report['pair_count']} pairs"
+        for pair in report["pairs"][:10]:
+            yield f"  - {' vs '.join(pair['rules'])} ({pair['element']}, {pair['axiom'] or 'none'}, {pair['check']})"
+        return
+    if "wilson_n" in report:
+        yield (f"Sample size for minimum={report['minimum']}, margin={report['margin']}, "
+               f"max_width={report['max_interval_width']}, assumed_rate={report['assumed_rate']}:")
+        yield f"  Wilson n >= {report['wilson_n']} (CI={report['wilson_interval']})"
+        yield f"  Clopper-Pearson n >= {report['clopper_pearson_n']} (CI={report['clopper_pearson_interval']})"
+        return
+    if "ok" in report and "errors" in report:
+        yield "Ontology valid." if report["ok"] else f"Ontology invalid ({len(report['errors'])} errors):"
+        for err in report["errors"]:
+            yield f"  - {err}"
+        yield f"Stats: {report['stats']}"
+        return
+    if "derived" in report and "asserted_count" in report:
+        yield (f"Closure: {report['derived_count']} derived triple(s) from "
+               f"{report['asserted_count']} asserted in {report['iterations']} iteration(s)"
+               + (" [truncated]" if report.get("truncated") else "") + ".")
+        for item in report["derived"][:30]:
+            pred, s, o = item["fact"]
+            yield f"  [s{item['stratum']}] ({s}, {pred}, {o}) via {item['rule']}"
+        if len(report["derived"]) > 30:
+            yield f"  ... ({len(report['derived']) - 30} more)"
+        return
+    if "active_rules" in report and "derivations" in report:
+        yield f"Active rules: {len(report['active_rules'])}, conditional: {len(report['conditional_rules'])}, outside: {len(report['outside_rules'])}"
+        if report["active_looks"]:
+            yield f"Active looks: {', '.join(report['active_looks'])}"
+        if report["tensions"]:
+            yield "Tensions:"
+            for t in report["tensions"]:
+                yield f"  {t['scope']}: {', '.join(t['rules'])}"
+        return
+    if "primary" in report and "discriminating_test" in report:
+        yield f"{report['id']} — {report['name']}"
+        yield f"Summary: {report['summary']}"
+        yield f"Primary: {', '.join(report['primary'])}"
+        if report["secondary"]:
+            yield f"Secondary: {', '.join(report['secondary'])}"
+        if report["necessary"]:
+            yield f"Necessary: {', '.join(report['necessary'])}"
+        yield f"Discriminating test: {report['discriminating_test']}"
+        yield f"Remedy: {report['remedy']}"
+        return
+    if "direct_prerequisites" in report:
+        yield f"{report['id']} — {report['title']}"
+        yield f"Tier: {report['tier_label']}"
+        yield f"Axiom: {report['axiom_label'] or 'Ungrounded (Tier 2 hygiene or local trigger)'}"
+        yield f"Proof ceiling: {report['proof_ceiling_label']}"
+        yield f"Verification calculus: {report['verification_calculus_label']}"
+        yield f"Scope: {report['scope_label']} (decision {report['decision']})"
+        yield f"Prerequisites: {', '.join(report['direct_prerequisites']) or 'none'}"
+        yield f"Downstream: {', '.join(report['direct_downstream']) or 'none'}"
+        yield f"Mechanisms: {', '.join(m['id'] + ' (' + m['role'] + ')' for m in report['mechanisms']) or 'none'}"
+        yield f"Masked by caveats: {', '.join(c['caveat'] for c in report['masked_by']) or 'none'}"
+        return
+    s = report["stats"]
+    yield (f"Ontology: {s['classes']} classes, {s['relations']} relations, {s['rules']} rules, "
+           f"{s['mechanisms']} mechanisms ({s['mechanism_covered_rules']}/{s['rules']} covered), "
+           f"{s['caveats']} caveats, {s['prerequisite_edges']} prerequisite edges, {s['triples']} triples.")
+    yield f"Verification calculi: {s['verification_calculi']}"
+    yield f"Proof ceilings: {s['proof_ceilings']}"
+
+
+def _ui_lines(report):
+    if "schema_versions" in report and "snapshot_contract" in report:
+        s = report["ontology"]["stats"]
+        yield (f"Target-UI ontology: {s['classes']} classes, {s['relations']} relations, "
+               f"{s['property_chains']} property chains.")
+        yield f"Schemas: {report['schema_versions']}"
+        yield "Provenance rules:"
+        for key, text in report["epistemic_rules"].items():
+            yield f"  {key}: {text}"
+        return
+    c = report["counts"]
+    st = report["stats"]
+    ep = report["epistemic"]
+    yield (f"UI audit ({ep['authority']}): {c['FAIL']} failed, {c['REVIEW']} to review, {c['UNKNOWN']} unknown "
+           f"({st['snapshots']} snapshot(s), {st['nodes']} node(s), {st['transitions']} transition(s), "
+           f"{st['intents']} intent(s), {st['journeys']} journey(s)).")
+    if not report["ontology_validation"]["ok"]:
+        yield "Validation errors:"
+        for err in report["ontology_validation"]["errors"]:
+            yield f"  - {err}"
+    for f in report["findings"]:
+        yield f"  {f['status']} {f['rule']} [{f['audit']}] at {f['where']}: {f['observed']}"
+        yield f"    Expected: {f['expected']}"
+        yield f"    Next: {f['next']}"
+    if st.get("derived_triples"):
+        yield f"Ontology closure: {st['derived_triples']} derived triple(s) from {st['asserted_triples']} asserted."
+    if diag := report.get("diagnosis"):
+        yield ""
+        yield from _diagnosis_lines(diag)
+
+
+def _presets(report):
+    yield "Opt-in utility presets (composition choices, not audit requirements):"
+    for name, spec in report["presets"].items():
+        yield f"  {name}: scale={spec['scale']}, composition={spec['composition']}, harmony={spec['harmony']}"
+    yield "Scales: " + ", ".join(f"{name} ({val})" if val is not None else f"{name}" for name, val in report["scales"].items())
+    yield "Compositions: " + ", ".join(report["compositions"])
+    yield "Harmonies: " + ", ".join(report["harmonies"])
+
+
+def _evidence_recorded(report):
+    updated = report["updated"]
+    parts = []
+    if updated["rule"]:
+        parts.append(f"rule {updated['rule']}" + (f" ({updated['result']})" if updated["result"] else ""))
+    if updated["absent"]:
+        parts.append("absent: " + ", ".join(updated["absent"]))
+    if updated["made_by"]:
+        parts.append(f"made_by={updated['made_by']}")
+    if updated["checked_by"]:
+        parts.append(f"checked_by={updated['checked_by']}")
+    detail = "; ".join(parts) or "no fields changed"
+    yield f"Updated {report['evidence']}: {detail} ({report['record_count']} records total)."
+

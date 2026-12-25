@@ -34,6 +34,11 @@ LIVE_RULES = frozenset({
     "state-dead-controls",
 })
 
+
+def automation_sets():
+    """Return canonical (pagecheck, lookcheck, livecheck) automated rule-ID sets."""
+    return pagecheck.RULES, lookcheck.RULES, LIVE_RULES
+
 _LIVE_SUFFIXES = (
     ".html", ".htm", ".css", ".js", ".mjs", ".json",
     ".woff2", ".woff", ".ttf", ".otf",

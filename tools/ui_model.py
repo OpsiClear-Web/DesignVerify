@@ -12,12 +12,12 @@ from typing import Any
 
 import yaml
 
-import build
-from measure import nonblank, parse_json
-import ontology as ont_mod
+import catalog
+from primitives import nonblank, parse_json
+import tbox as tbox_mod
 
 
-UI_ONTOLOGY_PATH = ont_mod.GRAPH / "ui_ontology.yaml"
+UI_ONTOLOGY_PATH = tbox_mod.GRAPH / "ui_ontology.yaml"
 _ALLOWED_UI_ROLES = {"root", "tree", "behavior", "journey", "bridge"}
 _SNAPSHOT_VERSION = "ui-snapshot/1"
 _BEHAVIOR_VERSION = "ui-behavior/1"
@@ -61,7 +61,7 @@ def _valid_rect(rect: Any) -> bool:
 @lru_cache(maxsize=4)
 def load_ui_ontology(path: Path = UI_ONTOLOGY_PATH) -> dict:
     """Load the Target-UI & Journey TBox and controlled vocabularies from graph/ui_ontology.yaml."""
-    raw = ont_mod.load_yaml(path)
+    raw = catalog.load(path)
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: expected a mapping")
     voc = raw.get("vocabularies") or {}
@@ -70,16 +70,23 @@ def load_ui_ontology(path: Path = UI_ONTOLOGY_PATH) -> dict:
     classes = list(raw.get("classes") or ())
     relations = list(raw.get("relations") or ())
     property_chains = list(raw.get("property_chains") or ())
-    tbox = ont_mod.TBox(classes, relations, property_chains)
+    disjoint_groups = list(raw.get("disjoint_groups") or ())
+    tbox = tbox_mod.TBox(classes, relations, property_chains, disjoint_groups=disjoint_groups)
     return {
         "path": str(path),
         "vocabularies": voc,
-        "tbox": {"classes": classes, "relations": relations, "property_chains": property_chains},
+        "tbox": {
+            "classes": classes,
+            "relations": relations,
+            "property_chains": property_chains,
+            "disjoint_groups": disjoint_groups,
+        },
         "tbox_engine": tbox,
         "stats": {
             "classes": len(classes),
             "relations": len(relations),
             "property_chains": len(property_chains),
+            "disjoint_groups": len(disjoint_groups),
         },
     }
 
@@ -106,13 +113,14 @@ def validate_ui_ontology(ui_ont: dict | None = None) -> list[str]:
                     errors.append(f"vocabularies.node_roles.{kind}: must be a non-empty list of role names")
 
     tbox_spec = ui_ont.get("tbox") or {}
-    tbox_errors, _ = ont_mod.validate_tbox_and_abox(
+    tbox_errors, _ = tbox_mod.validate_tbox_and_abox(
         tbox_spec.get("classes") or (),
         tbox_spec.get("relations") or (),
         tbox_spec.get("property_chains") or (),
         {},
         (),
         allowed_roles=_ALLOWED_UI_ROLES,
+        disjoint_groups=tbox_spec.get("disjoint_groups") or (),
     )
     errors.extend(tbox_errors)
     return errors
@@ -139,6 +147,7 @@ def schema_contract() -> dict:
             "classes": ui_ont["tbox"]["classes"],
             "relations": ui_ont["tbox"]["relations"],
             "property_chains": ui_ont["tbox"]["property_chains"],
+            "disjoint_groups": ui_ont["tbox"].get("disjoint_groups") or [],
             "vocabularies": voc,
         },
         "snapshot_contract": {
@@ -698,15 +707,17 @@ def build_ui_abox(
             add_triple(entity, "violates_rule", rid)
 
     tbox_spec = ui_ont["tbox"]
-    errors, _ = ont_mod.validate_tbox_and_abox(
+    errors, _ = tbox_mod.validate_tbox_and_abox(
         tbox_spec["classes"],
         tbox_spec["relations"],
         tbox_spec["property_chains"],
         members,
         triples,
         allowed_roles=_ALLOWED_UI_ROLES,
+        disjoint_groups=tbox_spec.get("disjoint_groups") or (),
+        direct_members=members,
     )
-    closure = ont_mod.derive_closure({"tbox": tbox_spec, "triples": triples})
+    closure = tbox_mod.derive_closure({"tbox": tbox_spec, "triples": triples})
     return {
         "members": {k: sorted(v) for k, v in sorted(members.items())},
         "triples": triples,
@@ -716,8 +727,8 @@ def build_ui_abox(
 
 
 def _adopted_rule_ids() -> frozenset[str]:
-    rules = build.load(build.GRAPH / "rules.yaml")
-    return frozenset(r["id"] for r in rules if build.adopted(r))
+    rules = catalog.load(catalog.GRAPH / "rules.yaml")
+    return frozenset(r["id"] for r in rules if catalog.adopted(r))
 
 
 def _check_snapshots(snapshots: list[dict], emit) -> None:

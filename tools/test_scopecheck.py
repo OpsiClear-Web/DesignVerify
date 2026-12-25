@@ -4,8 +4,9 @@ from datetime import date, datetime, timezone
 from hashlib import sha256
 
 from verification.runtime import PLAYWRIGHT_VERSION
+from verification.inventory import inventory_cases, validate_inventory
 from verification.scopecheck import (
-    digest, expand_exclusions, governance, inventory_cases, utc_time, validate_inventory, validate_privacy,
+    digest, expand_exclusions, governance, utc_time, validate_privacy,
 )
 
 

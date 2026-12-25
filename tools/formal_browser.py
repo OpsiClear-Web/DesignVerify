@@ -1,11 +1,12 @@
 """Closed Lean inputs from a replayed browser capture and its approved recipe."""
 from operator import itemgetter
 
-from formal_cases import _rat, _rational, _term
 from formal_target import minimum_case
-from verification.runtime import _BOX, _RELATIONS
+from lean_emit import _rat, _rational, _term
 
 
+_BOX = ("x", "y", "w", "h")
+_RELATIONS = ("labels", "labelledby", "describedby", "controls")
 _box = itemgetter(*_BOX)
 
 

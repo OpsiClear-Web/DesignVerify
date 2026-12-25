@@ -2,15 +2,14 @@
 from collections import defaultdict
 from fractions import Fraction
 
-import measure
+from lean_emit import _rational, _term, example
+from primitives import wilson
 
 
 _FIELDS = {"legibility": ("expected", "observed"), "predictability": ("observed", "expected")}
 
 
 def _passes(plan, counts):
-    from formal_cases import _rational
-
     hits, attempts, successes, people = counts
     return (Fraction(hits, attempts) >= _rational(plan["minimum"]) and
             Fraction(successes, people) >= _rational(plan["min_participant_success"]))
@@ -21,7 +20,7 @@ def score(plan, counts):
     _, _, successes, people = counts
     if people < plan["min_participants"]:
         raise ValueError(f"{people} distinct participants below approved minimum")
-    interval = list(measure.wilson(successes, people))
+    interval = list(wilson(successes, people))
     if interval[1] - interval[0] > plan["max_interval_width"]:
         raise ValueError("participant interval exceeds max_interval_width")
     return interval, _passes(plan, counts)
@@ -36,8 +35,6 @@ def assignment_groups(assignments, arm):
 
 
 def _accounting(plan, rows, arm, counts, series, passed):
-    from formal_cases import _term
-
     # Number trials within these groups so both participant and flattened trial IDs strictly rise.
     assigned = assignment_groups(plan["assignments"], arm)
     people, ids, labels = {}, {}, {}
@@ -77,7 +74,5 @@ def _accounting(plan, rows, arm, counts, series, passed):
 def certify(plan, rows, arm, counts, certificates=None, *, series=None):
     """Bind validated mandatory evidence for the current release arm."""
     if certificates is not None:
-        from formal import example
-
         passed = _passes(plan, counts)
         certificates.append(example(_accounting(plan, rows, arm, counts, series, passed), passed))

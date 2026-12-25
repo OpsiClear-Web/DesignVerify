@@ -1,6 +1,6 @@
 """Pure-stdlib JSON-RPC 2.0 stdio MCP server for DesignVerify.
 
-Keeps the validated catalogue (`build.load_bundle("default")`), decisions, and looks
+Keeps the validated catalogue (`catalog.load_bundle("default")`), decisions, and looks
 warm in memory across calls. Exposes 10 typed tools over standard MCP stdio
 transport without external MCP dependencies.
 """
@@ -13,12 +13,12 @@ import sys
 
 import yaml
 
-import build
-import cli
+import catalog
+import cli_ops
 from decisions import QUESTIONS, load_brief
 import design
 import ledger
-from rulebook import automation_sets
+from livecheck import automation_sets
 
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -251,7 +251,7 @@ class ServerState:
             return
         import ontology as ont_mod
 
-        bundle = build.load_bundle("default")
+        bundle = catalog.load_bundle("default")
         profile, elements, principles, evidence, checks, rules = bundle["catalog"]
         authored = bundle["decisions"]
         looks = bundle["looks"]
@@ -275,7 +275,7 @@ class ServerState:
 
 
 def _explain_one(state: ServerState, rid: str, *, compact: bool = False) -> dict:
-    return cli.explain_rule(rid, state.rules, state.decisions, state.evidence, state.checks,
+    return cli_ops.explain_rule(rid, state.rules, state.decisions, state.evidence, state.checks,
                             sets=state.sets, compact=compact)
 
 
@@ -296,13 +296,13 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
         state.ensure_loaded()
         if name == "rules_for_brief":
             brief = load_brief(Path(args["brief_path"])) if args.get("brief_path") else None
-            report = cli._selection(
+            report = cli_ops._selection(
                 brief, args.get("level"), state.rules, state.checks, state.authored,
                 tier=args.get("tier"), axiom=args.get("axiom"), automated=args.get("automated"),
             )
             if brief is not None:
                 listed = {row["id"] for row in report["rules"]}
-                report["looks"] = [cli._claimed(state.looks[lid], listed) for lid in report["looks"]]
+                report["looks"] = [cli_ops._claimed(state.looks[lid], listed) for lid in report["looks"]]
             return report, False
 
         if name == "explain_rules":
@@ -312,7 +312,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             if bool(rule_ids) == bool(brief_path):
                 raise ValueError("Provide either `rules` (non-empty list) or `brief_path`, not both.")
             if brief_path:
-                selected = cli._selection(
+                selected = cli_ops._selection(
                     load_brief(Path(brief_path)), args.get("level"), state.rules, state.checks, state.authored,
                     tier=args.get("tier"),
                 )
@@ -324,8 +324,8 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             return {"rules": [_explain_one(state, rid, compact=compact) for rid in rule_ids]}, False
 
         if name == "brief_tokens":
-            brief_path = cli._file(args["brief_path"], (".yaml", ".yml"))
-            layout_path = cli._file(args["layout_path"], (".json",)) if args.get("layout_path") else None
+            brief_path = cli_ops._file(args["brief_path"], (".yaml", ".yml"))
+            layout_path = cli_ops._file(args["layout_path"], (".json",)) if args.get("layout_path") else None
             profile_name = args.get("profile", "default")
             if args.get("full"):
                 ns = argparse.Namespace(
@@ -350,7 +350,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 include_names=include_names,
                 no_observations=bool(args.get("no_observations", False)), json=True,
             )
-            report, code = cli._report(ns)
+            report, code = cli_ops._report(ns)
             report.pop("_screenshot", None)
             payload = _strip_private(report, include_names=include_names, no_observations=ns.no_observations)
             payload["exit_code"] = code
@@ -375,7 +375,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 only=args.get("only"), pixels=bool(args.get("pixels", False)),
                 live=live, steps=steps, include_names=include_names, touch=False, json=True,
             )
-            report, code = cli._report(ns)
+            report, code = cli_ops._report(ns)
             payload = _strip_private(report, include_names=include_names)
             payload["exit_code"] = code
             return payload, False
@@ -397,13 +397,13 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 pixels=bool(args.get("pixels", False)), live=live, steps=steps,
                 include_names=False, touch=False, json=True,
             )
-            report, code = cli._report(ns)
+            report, code = cli_ops._report(ns)
             payload = _strip_private(report)
             payload["exit_code"] = code
             return payload, False
 
         if name == "record_evidence":
-            target = cli._file(args["evidence_path"], (".yaml", ".yml"))
+            target = cli_ops._file(args["evidence_path"], (".yaml", ".yml"))
             absent = args.get("absent")
             if absent is not None and not isinstance(absent, dict):
                 raise ValueError("`absent` must be an object mapping feature names to reasons.")
@@ -419,7 +419,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 made_by=args.get("made_by"),
                 checked_by=args.get("checked_by"),
                 known_rules=state.rules,
-                features=(*QUESTIONS, *cli.RECOGNISED),
+                features=(*QUESTIONS, *cli_ops.RECOGNISED),
                 methods=state.methods,
             )
             return {
@@ -446,7 +446,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 evidence=list(args.get("evidence") or ()), evidence_dir=args.get("evidence_dir"),
                 json=True,
             )
-            payload, code = cli._report(ns)
+            payload, code = cli_ops._report(ns)
             payload["exit_code"] = code
             return payload, False
 
@@ -467,6 +467,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                     "classes": ui_ont["tbox"]["classes"],
                     "relations": ui_ont["tbox"]["relations"],
                     "property_chains": ui_ont["tbox"]["property_chains"],
+                    "disjoint_groups": ui_ont["tbox"].get("disjoint_groups") or [],
                     "vocabularies": ui_ont["vocabularies"],
                 }, False
 
@@ -532,6 +533,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 "stats": state.ontology["stats"],
                 "classes": state.ontology["tbox"]["classes"],
                 "relations": state.ontology["tbox"]["relations"],
+                "disjoint_groups": state.ontology["tbox"].get("disjoint_groups") or [],
                 "mechanisms": sorted(state.ontology["mechanisms"]),
             }, False
 
@@ -555,7 +557,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                     raise ValueError("`umlxx` must be an object.")
                 snapshots, behavior, intents = ui_model.from_umlxx(args["umlxx"])
             elif args.get("umlxx_path"):
-                doc = ui_model.load_json_or_yaml(cli._file(args["umlxx_path"], (".json", ".yaml", ".yml")))
+                doc = ui_model.load_json_or_yaml(cli_ops._file(args["umlxx_path"], (".json", ".yaml", ".yml")))
                 snapshots, behavior, intents = ui_model.from_umlxx(doc)
             elif args.get("snapshot") is not None:
                 if not isinstance(args["snapshot"], dict):
@@ -570,7 +572,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 else:
                     raise ValueError("`snapshot` must be a ui-snapshot/1 object or bundle.")
             elif args.get("snapshot_path"):
-                doc = ui_model.load_json_or_yaml(cli._file(args["snapshot_path"], (".json", ".yaml", ".yml")))
+                doc = ui_model.load_json_or_yaml(cli_ops._file(args["snapshot_path"], (".json", ".yaml", ".yml")))
                 if doc.get("schema_version") == "ui-snapshot/1":
                     snapshots = [doc]
                 elif isinstance(doc.get("snapshots"), list):
@@ -593,14 +595,14 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                     raise ValueError("`behavior` must be an object.")
                 behavior = args["behavior"]
             elif args.get("behavior_path"):
-                behavior = ui_model.load_json_or_yaml(cli._file(args["behavior_path"], (".json", ".yaml", ".yml")))
+                behavior = ui_model.load_json_or_yaml(cli_ops._file(args["behavior_path"], (".json", ".yaml", ".yml")))
 
             if args.get("intents") is not None:
                 if not isinstance(args["intents"], dict):
                     raise ValueError("`intents` must be an object.")
                 intents = args["intents"]
             elif args.get("intents_path"):
-                intents = ui_model.load_json_or_yaml(cli._file(args["intents_path"], (".json", ".yaml", ".yml")))
+                intents = ui_model.load_json_or_yaml(cli_ops._file(args["intents_path"], (".json", ".yaml", ".yml")))
 
             report = ui_model.audit_ui_model(
                 snapshots, behavior=behavior, intents=intents, adopted_rules=frozenset(state.decisions),
@@ -624,7 +626,7 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
 
         return {"error": f"Unknown tool {name!r}."}, True
     except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError, yaml.YAMLError) as exc:
-        return {"error": cli._message(exc)}, True
+        return {"error": cli_ops._message(exc)}, True
 
 
 def handle_request(message: dict, state: ServerState | None = None) -> dict | None:
@@ -647,7 +649,7 @@ def handle_request(message: dict, state: ServerState | None = None) -> dict | No
             "result": {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "designverify", "version": cli._pkg_version()},
+                "serverInfo": {"name": "designverify", "version": cli_ops._pkg_version()},
             },
         }
     if method == "ping":

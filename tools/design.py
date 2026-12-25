@@ -11,14 +11,16 @@ from pathlib import Path
 import yaml
 
 sys.dont_write_bytecode = True
-import build
+import catalog
 import canvas_metrics
 import measure
+import primitives
 from decisions import PRIORITIES, context_from, load_brief, load_decisions, scope_label, select
 from guidance import recommend
 from layout_metrics import ablation, summarize
 from policy import PROFILE_ISSUES, blocks_brief
-from rulebook import AXIOMS, PROOF_CEILINGS, TIERS, model_lines, model_record, proof_ceiling
+from profile_checks import UnknownInput, check_profile
+from rulebook import AXIOMS, EVIDENCE_KINDS, PROOF_CEILINGS, TIERS, basis, local_note, model_lines, model_record, proof_ceiling
 
 
 POLICY = ("Settings and recommendations are local policy, not perceptual findings. "
@@ -33,7 +35,7 @@ SOURCES = ("Only direct rule sources and reasoning count toward its basis, not c
 
 
 def inspect_layout(path, target, owners, *, floors=None, certificates=None):
-    layout = measure.parse_json(path.read_bytes())
+    layout = primitives.parse_json(path.read_bytes())
     warnings = []
     ignored = [key for key in ("events", "trials") if key in layout]
     if ignored:
@@ -98,8 +100,8 @@ def inspect_layout(path, target, owners, *, floors=None, certificates=None):
 
 
 def report(args):
-    profile, elements, principles, evidence, checks, rules = build.catalog(args.profile)
-    decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+    profile, elements, principles, evidence, checks, rules = catalog.catalog(args.profile)
+    decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
     document = load_brief(args.context)
     context = context_from(document, decisions)
     selected = select(context, decisions)
@@ -109,7 +111,7 @@ def report(args):
 
     active = {rid: rules[rid] for rid, d in owners.items() if d["status"] == "active"}
     results = {}
-    for status, rid, detail in build.check_profile(profile, active):
+    for status, rid, detail in check_profile(profile, active):
         level = active[rid]["level"]
         results[rid] = {"status": status, "detail": detail, "level": level,
                         "blocking": blocks_brief(level, status)}
@@ -121,7 +123,7 @@ def report(args):
     if not any(row["blocking"] for row in results.values()):
         try:
             advice = recommend(context, profile, selected, active, expanded=args.all or args.json)
-        except build.UnknownInput as exc:
+        except UnknownInput as exc:
             # A preferred size can be optional while the token itself is required.
             settings["input_error"] = str(exc)
     verify = advice is not None and getattr(args, "verify", False)
@@ -168,7 +170,7 @@ def report(args):
         for rid, d in owners.items():
             rule = rules[rid]
             entry = rule | {"decision": d["id"], "design_scope": d.get("when", "universal"),
-                            "applicability": d["status"], "basis": build.basis(rule, evidence)}
+                            "applicability": d["status"], "basis": basis(rule, evidence)}
             if "model" in rule:
                 entry["model"] = model_record(rule)
             data["rules"][rid] = entry
@@ -206,7 +208,7 @@ def decision_lines(d):
 
 def _rule_basis(data, rid):
     rule, evidence = data["rules"][rid], data["evidence"]
-    label = build.basis(rule, evidence)
+    label = basis(rule, evidence)
     pending = [ref for ref in rule.get("evidence", ()) if "verify" in evidence[ref]]
     return f"{label} (verify: {', '.join(pending)})" if pending else label
 
@@ -268,15 +270,15 @@ def explain(data, rid):
     decision = next(d for d in data["decisions"] if rid in d["rules"])
     check = data["checks"][rule["check"]]
     evidence = data["evidence"]
-    yield f"{rid} [{rule['level'].upper()}] {build.names(rule['elements'], data['elements'])}: {rule['rule']}"
+    yield f"{rid} [{rule['level'].upper()}] {', '.join(data['elements'][i]['name'] for i in rule['elements'])}: {rule['rule']}"
     yield from decision_lines(decision)
-    yield f"Rule basis: {build.basis(rule, evidence)}"
+    yield f"Rule basis: {basis(rule, evidence)}"
     if tier := rule.get("tier"):
         yield f"Tier: {TIERS.get(tier, tier)}"
     if axiom := rule.get("axiom"):
         yield f"Axiom: {AXIOMS.get(axiom, axiom)}"
     yield f"Proof ceiling: {PROOF_CEILINGS[proof_ceiling(rule)]}"
-    if note := build.local_note(rule):
+    if note := local_note(rule):
         yield note
     if "why" in rule:
         yield f"Reasoning: {rule['why']}"
@@ -314,7 +316,7 @@ def explain(data, rid):
         yield f"Sources (by path). {SOURCES}"
     for eid, via in paths.items():
         source = evidence[eid]
-        yield f"  {eid} [{build.EVIDENCE_KINDS[source['kind']]} via {', '.join(via)}]: {source['claim']}"
+        yield f"  {eid} [{EVIDENCE_KINDS[source['kind']]} via {', '.join(via)}]: {source['claim']}"
         yield f"    {source['cite']}"
         if "scope" in source:
             yield f"    Limits: {source['scope']}"

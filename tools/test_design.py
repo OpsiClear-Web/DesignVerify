@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-import build
+import catalog
+import catalog
 import design
 from policy import LIMITS
 
@@ -31,11 +32,11 @@ class DesignCommandTests(unittest.TestCase):
         return output.getvalue()
 
     def custom_profile(self):
-        template = build.PROFILES / "default.yaml"
+        template = catalog.PROFILES / "default.yaml"
         shutil.copyfile(template, self.root / "default.yaml")
-        self.addCleanup(setattr, build, "PROFILES", build.PROFILES)
-        build.PROFILES = self.root
-        return build.load(template)
+        self.addCleanup(setattr, catalog, "PROFILES", catalog.PROFILES)
+        catalog.PROFILES = self.root
+        return catalog.load(template)
 
     def test_missing_colours_and_small_control_need_independent_repairs(self):
         layout = self.root / "layout.json"
@@ -75,7 +76,7 @@ class DesignCommandTests(unittest.TestCase):
         self.assertEqual((row["grade"], row["offset_px"], row["status"]), ("heuristic", 0, "within"))
 
     def test_layout_separates_failed_operations_and_gives_specific_retries(self):
-        layout = build.ROOT / "examples" / "messy.json"
+        layout = catalog.ROOT / "examples" / "messy.json"
         report = json.loads(self.command("--layout", layout, "--json"))["layout"]
         self.assertEqual(report["action_count"], 5)
         self.assertTrue(any(f["item"] == "a3" for f in report["findings"]))
@@ -92,7 +93,7 @@ class DesignCommandTests(unittest.TestCase):
                 self.assertIn(row[key], brief)
 
     def test_faster_loss_and_misleading_signals_are_heuristics_not_target_findings(self):
-        layout = build.ROOT / "examples" / "messy.json"
+        layout = catalog.ROOT / "examples" / "messy.json"
         report = json.loads(self.command("--layout", layout, "--json"))["layout"]
         metrics = report["metrics"]
         targets = next(m for m in metrics if m["rule"] == "state-target-size")
@@ -142,7 +143,7 @@ class DesignCommandTests(unittest.TestCase):
         self.assertNotIn("\x1b", text)
 
     def test_layout_rejects_partial_cue_and_comparison_evidence(self):
-        sample = json.loads((build.ROOT / "examples" / "tidy.json").read_text(encoding="utf-8"))
+        sample = json.loads((catalog.ROOT / "examples" / "tidy.json").read_text(encoding="utf-8"))
         layout = self.root / "partial.json"
         for section, records, missing in (("composition", "cues", "a1"), ("ablation", "without", "reset"),
                                           ("experience", "attempts", 0)):
@@ -570,15 +571,15 @@ class DesignCommandTests(unittest.TestCase):
             self.assertTrue(results[rid]["remedy"])
 
     def test_open_citation_question_survives_direct_and_diagnostic_paths(self):
-        graph = shutil.copytree(build.GRAPH, self.root / "graph")
-        self.addCleanup(setattr, build, "GRAPH", build.GRAPH)
-        build.GRAPH = graph
-        sources = build.load(graph / "evidence.yaml")
+        graph = shutil.copytree(catalog.GRAPH, self.root / "graph")
+        self.addCleanup(setattr, catalog, "GRAPH", catalog.GRAPH)
+        catalog.GRAPH = graph
+        sources = catalog.load(graph / "evidence.yaml")
         source = next(s for s in sources if s["id"] == "wcag-1.4.3")
         source["verify"] = "Which edition supports this claim?"
         (graph / "evidence.yaml").write_text(yaml.safe_dump(sources), encoding="utf-8")
         # The other standard still supports the diagnostic, but not this version of the rule.
-        rules = build.load(graph / "rules.yaml")
+        rules = catalog.load(graph / "rules.yaml")
         next(r for r in rules if r["id"] == "color-contrast")["evidence"] = ["wcag-1.4.3"]
         (graph / "rules.yaml").write_text(yaml.safe_dump(rules), encoding="utf-8")
         explanation = self.command("--explain", "color-contrast")

@@ -6,7 +6,10 @@ import struct
 from urllib.parse import urlsplit
 import zlib
 
+from formal_browser import _BOX, _RELATIONS
+from lean_emit import _examples
 import measure
+import primitives
 from policy import LIMITS, contrast as colour_contrast, target_minimum
 from .observations import artifact
 from .scopecheck import digest, record, require, valid_sha256, validate_device
@@ -16,8 +19,6 @@ PLAYWRIGHT_VERSION = "1.56.0"
 CONTROLS = tuple("""button checkbox combobox disclosuretriangle grid gridcell link listbox menu menubar
                     menuitem menuitemcheckbox menuitemradio option popupbutton radio radiogroup scrollbar
                     searchbox slider spinbutton switch tab tablist textbox tree treegrid treeitem""".split())
-_BOX = ("x", "y", "w", "h")
-_RELATIONS = ("labels", "labelledby", "describedby", "controls")
 
 
 def _control(role):
@@ -25,11 +26,11 @@ def _control(role):
 
 
 def _pixel_scale(device):
-    return measure.exact(device["dpr"]) * measure.exact(device["scale"])
+    return primitives.exact(device["dpr"]) * primitives.exact(device["scale"])
 
 
 def _pixel(point, scale):
-    return math.floor(measure.exact(point["x"]) * scale), math.floor(measure.exact(point["y"]) * scale)
+    return math.floor(primitives.exact(point["x"]) * scale), math.floor(primitives.exact(point["y"]) * scale)
 
 
 def sample_centres(samples, device):
@@ -59,9 +60,9 @@ def _sample_floor(pair, key, text):
 
 
 def _validate_samples(spec, key, device, text):
-    samples = measure.records(spec, "samples")
+    samples = primitives.records(spec, "samples")
     require(samples, f"{key}: samples must not be empty")
-    scale, zoom = _pixel_scale(device), measure.exact(device["scale"])
+    scale, zoom = _pixel_scale(device), primitives.exact(device["scale"])
     used = set()
     for pair in samples:
         _sample_floor(pair, key, text)
@@ -71,8 +72,8 @@ def _validate_samples(spec, key, device, text):
             record(point, f"{label} {side}", "rgb", "x y")
             require(re.fullmatch(r"#[0-9a-f]{6}", point["rgb"]), f"{label}: expected opaque #rrggbb")
             for axis, size in (("x", "w"), ("y", "h")):
-                coordinate = measure.number(point[axis], f"{label} {side}.{axis}")
-                require(0 <= measure.exact(coordinate) * zoom < device["viewport"][size],
+                coordinate = primitives.number(point[axis], f"{label} {side}.{axis}")
+                require(0 <= primitives.exact(coordinate) * zoom < device["viewport"][size],
                         f"{label}: {side} outside visual viewport")
         _positions(pair, scale, used, label)
 
@@ -112,7 +113,7 @@ def validate_recipe(case):
         selectors.add(selector)
         if "samples" in spec:
             _validate_samples(spec, key, case["device"], items[key] == "text")
-        require(all(spec[k] is None or measure.nonblank(spec[k]) for k in ("role", "name", "font", "description")),
+        require(all(spec[k] is None or primitives.nonblank(spec[k]) for k in ("role", "name", "font", "description")),
                 f"{key}: expected nonblank role, name, font and description or null where inapplicable")
         for relation in _RELATIONS:
             refs = spec[relation]
@@ -128,7 +129,7 @@ def validate_recipe(case):
 def validate_url(value):
     message = "expected an absolute HTTP(S) or local file URL without credentials, query or fragment"
     # Check the original spelling: urlsplit drops empty delimiters and some control characters.
-    require(measure.nonblank(value) and not re.search(r"[\s\x00-\x1f\x7f\\?#]", value), message)
+    require(primitives.nonblank(value) and not re.search(r"[\s\x00-\x1f\x7f\\?#]", value), message)
     url = urlsplit(value)
     if url.scheme == "file":
         require(url.netloc in ("", "localhost") and url.path.startswith("/") and not url.path.startswith("//"), message)
@@ -256,7 +257,7 @@ def _sample(rows, regions, channels, label, *, solid=False):
 
 def _css_pair(rows, item, box, scale, key, outline):
     """Find actual text-range ink and base, or a solid UI fill and its adjacent base."""
-    x, y, w, h = (measure.exact(box[k]) * scale for k in _BOX)
+    x, y, w, h = (primitives.exact(box[k]) * scale for k in _BOX)
     x2, y2 = x + w, y + h
     l, t, r, b = math.ceil(x), math.ceil(y), math.floor(x2), math.floor(y2)
     inside = [(l, t, r, b)]
@@ -289,7 +290,7 @@ def _css_pair(rows, item, box, scale, key, outline):
 def _region_pixel(rows, position, expected, box, scale, label):
     # Require the whole physical pixel, not just the CSS point, inside the approved surface.
     x, y = position
-    left, top, width, height = (measure.exact(box[k]) * scale for k in _BOX)
+    left, top, width, height = (primitives.exact(box[k]) * scale for k in _BOX)
     require(0 <= y < len(rows) and 0 <= x < len(rows[y]) // 3
             and left <= x and x + 1 <= left + width and top <= y and y + 1 <= top + height,
             f"{label}: pixel outside visible region")
@@ -385,10 +386,10 @@ def _contrast(proof, case):
 def _inside(box, outer, label):
     record(box, label, "", "x y w h")
     for axis, dimension in (("x", "w"), ("y", "h")):
-        start = measure.exact(measure.number(box[axis], label))
-        size = measure.exact(measure.number(box[dimension], label, positive=True))
-        origin = measure.exact(outer[axis])
-        require(origin <= start and start + size <= origin + measure.exact(outer[dimension]),
+        start = primitives.exact(primitives.number(box[axis], label))
+        size = primitives.exact(primitives.number(box[dimension], label, positive=True))
+        origin = primitives.exact(outer[axis])
+        require(origin <= start and start + size <= origin + primitives.exact(outer[dimension]),
                 f"{label}: outside visible bounds")
 
 
@@ -399,12 +400,12 @@ def _elements(report, case, targets):
     # Discovery is in DOM order; the approved Tab order can differ (e.g. tabindex).
     focus = set(recipe["focus"])
     expected = focus | {k for k, spec in recipe["elements"].items() if _control(spec["role"])}
-    controls = measure.array(report, "controls")
-    require(len(controls) == len(expected) and all(map(measure.nonblank, controls)) and set(controls) == expected,
+    controls = primitives.array(report, "controls")
+    require(len(controls) == len(expected) and all(map(primitives.nonblank, controls)) and set(controls) == expected,
             "discovered controls differ from approved controls")
     require(report["focusable"] == [k for k in controls if k in focus],
             "discovered keyboard targets differ from approved focus list")
-    viewport = dict(x=0, y=0, **{k: Fraction(n) / measure.exact(device["scale"])
+    viewport = dict(x=0, y=0, **{k: Fraction(n) / primitives.exact(device["scale"])
                                  for k, n in device["viewport"].items()})
     touch = touch_input(case)
     validate_touch(report["max_touch_points"], touch)
@@ -423,7 +424,7 @@ def _elements(report, case, targets):
         _inside(paint, box, f"{key} paint")
         for field in ("role", "name"):
             value = actual[field]
-            require((value is None or measure.nonblank(value)) and (approved[field] is None or value == approved[field]),
+            require((value is None or primitives.nonblank(value)) and (approved[field] is None or value == approved[field]),
                     f"{key}: accessible {field} mismatch")
         for field in ("description", *_RELATIONS):
             require(actual[field] == approved[field], f"{key}: accessible {field} mismatch")
@@ -435,7 +436,7 @@ def _elements(report, case, targets):
         require(font or measure.same_state(paint, box), f"{key}: UI fill must cover the element box")
     for a, b in recipe["peers"]:
         first, second = elements[a]["box"], elements[b]["box"]
-        require(any(measure.exact(left[k]) + measure.exact(left[d]) <= measure.exact(right[k])
+        require(any(primitives.exact(left[k]) + primitives.exact(left[d]) <= primitives.exact(right[k])
                     for k, d in (("x", "w"), ("y", "h")) for left, right in ((first, second), (second, first))),
                 f"{a} and {b}: overlapping peers")
     return expected, touch, minimum
@@ -445,10 +446,10 @@ def _outline(row, device, baseline, data, spec):
     """Replay both the indicator and the control's current paint, not its unfocused colours."""
     key, marker = row["id"], row["marker"]
     require(re.fullmatch(r"#[0-9a-f]{6}", marker), f"{key}: need an opaque focus colour")
-    width = measure.exact(measure.number(row["width"], "outline width", positive=True))
-    offset = measure.exact(measure.number(row["offset"], "outline offset"))
-    x, y, w, h = (measure.exact(row["box"][k]) for k in _BOX)
-    view, zoom = device["viewport"], measure.exact(device["scale"])
+    width = primitives.exact(primitives.number(row["width"], "outline width", positive=True))
+    offset = primitives.exact(primitives.number(row["offset"], "outline offset"))
+    x, y, w, h = (primitives.exact(row["box"][k]) for k in _BOX)
+    view, zoom = device["viewport"], primitives.exact(device["scale"])
     extent = offset + width
     require(0 <= offset and extent <= min(x, y) and (x+w+extent)*zoom <= view["w"]
             and (y+h+extent)*zoom <= view["h"], f"{key}: focus outline outside visible bounds")
@@ -495,7 +496,7 @@ def _outline(row, device, baseline, data, spec):
 
 
 def _traversal(report, recipe, baseline, screenshot):
-    focus = measure.records(report, "focus")
+    focus = primitives.records(report, "focus")
     order = recipe["focus"]
     require([row.get("id") for row in focus] == order, "Tab order mismatch")
     initial = previous = None
@@ -530,8 +531,8 @@ def _traversal(report, recipe, baseline, screenshot):
         _outline(row, report["device"], before, data, recipe["elements"][key])
         if initial is not None:
             previous = data
-    for shift in measure.array(report, "shifts"):
-        require(measure.number(shift, "layout shift") == 0, "observed layout shift")
+    for shift in primitives.array(report, "shifts"):
+        require(primitives.number(shift, "layout shift") == 0, "observed layout shift")
 
 
 def verify_runtime(case, scope, run, root, *, targets=None, delivery=None, certificates=None):
@@ -546,7 +547,7 @@ def verify_runtime(case, scope, run, root, *, targets=None, delivery=None, certi
         require(delivery is None, f"{scope}: unexpected delivery for a native case")
         return None
     validate_delivery(delivery)
-    report = measure.parse_json(artifact(root, row))
+    report = primitives.parse_json(artifact(root, row))
     record(report, scope, "build scope case_sha256 plan_sha256 capture_id url locale",
            "delivery device max_touch_points screenshot contrast elements controls focusable focus shifts"
            + (" modal" if "modal" in case["browser"] else ""))
@@ -573,7 +574,6 @@ def verify_runtime(case, scope, run, root, *, targets=None, delivery=None, certi
     _traversal(report, case["browser"], baseline, screenshot)
     if certificates is not None:
         from formal_browser import cases
-        from formal_cases import _examples
 
         certificates.extend(_examples(cases(case["browser"], report, approved, targets, touch=touch, minimum=minimum)))
     return report["contrast"]

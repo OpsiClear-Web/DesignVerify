@@ -6,6 +6,7 @@ from itertools import combinations
 from math import comb
 
 import measure
+import primitives
 from verification.scopecheck import names, record, require
 from verification.trace_sets import _group, _term
 
@@ -18,7 +19,7 @@ def _axis(items, viewport, position, size, observations):
         exact = _rational
         samples = []
     else:
-        exact = measure.exact
+        exact = primitives.exact
     extent = exact(viewport[size])
     reference = Fraction(extent, 2)
     total = 0
@@ -78,13 +79,13 @@ def _hierarchy(items):
     for item in items:
         rank = item.get("rank")
         if rank is not None:
-            rank = measure.exact(rank)
+            rank = primitives.exact(rank)
             ranked[rank] += 1
         if (rank is None or "text_px" not in item or "weight" not in item or
                 (contrast := measure.item_contrast(item)) is None):
             insufficient.append(item["id"])
             continue
-        samples[rank].append((item["id"], measure.exact(item["text_px"]), measure.exact(item["weight"]), contrast))
+        samples[rank].append((item["id"], primitives.exact(item["text_px"]), primitives.exact(item["weight"]), contrast))
 
     eligible = comb(ranked.total(), 2) - sum(comb(count, 2) for count in ranked.values())
     comparable = 0

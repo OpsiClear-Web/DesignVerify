@@ -3,12 +3,18 @@ from fractions import Fraction
 from itertools import chain, combinations, product
 from math import nextafter
 
-import build
+from primitives import _MISSING, nonblank as text
+import profile_checks
+import calculus
+import formal_graph
+import formal_profile
+import formal_target
 import layout_metrics
 import measure
 import policy
 from decisions import _CONTEXT, _STYLES, context_from, look_of, select
-from formal import example
+from lean_emit import _bool, _examples, _rat, _rational, _term, example
+from verification import graphcheck, traces
 
 
 # Bind the model to adopted rules, not to an arbitrary catalog of the same size.
@@ -41,12 +47,8 @@ _BINDINGS = {
 }
 
 
-def _bool(value):
-    return "true" if value else "false"
-
-
 def _partition(rules, decisions):
-    ids = sorted(rid for rid, rule in rules.items() if build.adopted(rule))
+    ids = sorted(rid for rid, rule in rules.items() if profile_checks.adopted(rule))
     if not ids or not decisions:
         raise ValueError("expected a nonempty catalog and decision partition")
     keys = {rid: n for n, rid in enumerate(ids)}
@@ -58,7 +60,7 @@ def _partition(rules, decisions):
         if len(owned) + len(refs) > len(ids):
             raise ValueError("more decision references than adopted rules")
         for rid in refs:
-            if not build.text(rid) or rid not in keys:
+            if not text(rid) or rid not in keys:
                 raise ValueError("unknown or unadopted decision rule")
             owned.append(keys[rid])
     # The graph loader requires a partition. Independently check all references
@@ -74,7 +76,7 @@ def _selection(rules, decisions):
     owners = scopes(decisions)
     for rid, binding in _BINDINGS.items():
         rule = rules.get(rid, {})
-        if (not build.adopted(rule) or rid not in owners
+        if (not profile_checks.adopted(rule) or rid not in owners
                 or (rule.get("level"), rule.get("check"), owners[rid]) != binding):
             raise ValueError(f"{rid}: expected adopted (level, check, scope) {binding}")
 
@@ -128,38 +130,19 @@ def _brief_policy(rules):
             yield f"blocksBrief .{level} {_bool(issue)}", _bool(policy.blocks_brief(level, status))
 
 
-def _rational(value):
-    # Use round-tripping decimals for profile numbers; never approximate a
-    # denominator to fit the kernel input bound.
-    if not isinstance(value, Fraction):
-        value = Fraction(str(measure.number(value, "formal input")))
-    if max(value.numerator.bit_length(), value.denominator.bit_length()) > 128:
-        raise ValueError("formal input exceeds 128-bit rational components")
-    return value
-
-
-def _rat(value):
-    n, d = _rational(value).as_integer_ratio()
-    return str(n) if d == 1 and n >= 0 else f"({n} / {d})"
-
-
-def _term(name, *values):
-    return name + " " + " ".join(map(_rat, values))
-
-
 def _grid(unit, scale):
     # Isolate device integrality from token alignment. For fractional units,
     # absorb the unit denominator into the reduced scale passed to onGrid.
     step, scale = _rational(unit), _rational(scale)
     factor = _rational(scale / step.denominator)
-    ok = build.whole_device_step(step, scale)
+    ok = profile_checks.whole_device_step(step, scale)
     return f"onGrid {step.numerator} {factor.numerator} {factor.denominator}", _bool(ok)
 
 
 def case_grids(profiles):
     """Project the checked device factors, not just the profile's supported scales."""
-    return _examples(_grid(build.need(p, "grid.unit"), scale)
-                     for p in profiles.values() for scale in build.grid_factors(p))
+    return _examples(_grid(profile_checks.need(p, "grid.unit"), scale)
+                     for p in profiles.values() for scale in profile_checks.grid_factors(p))
 
 
 def _band(fg, lo, hi):
@@ -186,12 +169,12 @@ def _peers(a, b):
 
 
 def _profile(profile):
-    unit = build.need(profile, "grid.unit")
-    for scale in build.grid_factors(profile):
+    unit = profile_checks.need(profile, "grid.unit")
+    for scale in profile_checks.grid_factors(profile):
         yield _grid(unit, scale)
 
     for theme in ("dark", "light"):
-        palette = build.palette(profile, theme)
+        palette = profile_checks.palette(profile, theme)
         fg = policy.luminance(palette["ink"])
         for surface in palette["surfaces"].values():
             bg = policy.luminance(surface)
@@ -199,13 +182,13 @@ def _profile(profile):
 
     # Probe the exact minimum and the box obtained by omitting descent.
     # Neither establishes actual glyph clearance or assigns a face to a role.
-    lo = _rational(build.need(profile, "spacing.inner_pad", build.interval)[0])
-    sizes = sorted({_rational(role["size"]) for _, role in build.type_roles(profile)})
+    lo = _rational(profile_checks.need(profile, "spacing.inner_pad", profile_checks.interval)[0])
+    sizes = sorted({_rational(role["size"]) for _, role in profile_checks.type_roles(profile)})
     for family in ("sans", "mono"):
-        face = build.need(profile, f"fonts.{family}", build.mapping)
+        face = profile_checks.need(profile, f"fonts.{family}", profile_checks.mapping)
         if family == "mono" and "ascent" not in face and "descent" not in face:
             continue  # A mono x-height alone cannot supply a line box.
-        ascent, descent = (_rational(build.need(face, key)) for key in ("ascent", "descent"))
+        ascent, descent = (_rational(profile_checks.need(face, key)) for key in ("ascent", "descent"))
         for size in sizes:
             short = size * ascent + 2 * lo
             yield _term("fitsLine", size, ascent, descent, lo, short + size * descent), "true"
@@ -252,7 +235,7 @@ def _quantities():
 
 def _undo():
     # The theorem covers atomic endpoints, not approval, history or resolution.
-    states = (measure._MISSING, None, 1)
+    states = (_MISSING, None, 1)
     for b, a, c in product(range(len(states)), repeat=3):
         choice = measure._undo_field(states[b], states[a], states[c])
         result = "none" if choice is None else f"some {states.index(choice[0])}"
@@ -260,8 +243,6 @@ def _undo():
 
 
 def _time_limits(rules):
-    from verification import traces
-
     plan = {"trial": {"simple_action": "stay"}}
     via = rules["time-limits"]["model"]["via"]
     needed, expiry = policy.LIMITS["extensions"], policy.LIMITS["extend_s"] + 1
@@ -277,21 +258,41 @@ def _time_limits(rules):
         yield certificate
 
 
-def _examples(observations):
-    """Check every observed result, emitting each distinct Lean input once."""
-    seen = {}
-    for term, result in observations:
-        if term in seen:
-            if seen[term] != result:
-                raise ValueError(f"inconsistent Python results for {term}")
-            continue
-        seen[term] = result
-        yield example(term, result)
+def _move_examples():
+    """Exercise the release projection even when no editor trace was supplied."""
+    def snapshot(x):
+        def node(parent, box, collapsed=False):
+            return dict(parent=parent, box=box, collapsed=collapsed, ports=[])
+
+        return dict(nodes=dict(panel=node(None, [0, 0, x + 4, 4]),
+                               group=node("panel", [x, 0, 4, 4]),
+                               fold=node("group", [x + 1, 1, 2, 2], True),
+                               leaf=node("fold", [x + 1, 1, 1, 1]),
+                               peer=node(None, [8, 0, 1, 1])), edges={})
+
+    step = dict(id="drag", kind="move", selection=["group", "fold"], delta=[2, 0])
+    row = dict(id="drag", ms=1, before=snapshot(0), after=snapshot(2))
+    graphcheck.validate(step)
+    certificates = []
+    graphcheck.verify(step, row, issued=None, certificates=certificates)
+    accepted, = certificates
+    yield accepted
+
+    old = graphcheck._Graph(row["before"])
+    selected = set(step["selection"])
+    moved = old.expand(selected)
+
+    def rejected():
+        new = graphcheck._Graph(row["after"])
+        return example(formal_graph._move_term(old, new, selected, moved, step["delta"], {"panel"}), False)
+
+    row["after"]["nodes"]["peer"]["box"][0] += 1
+    yield rejected()
+    del row["after"]["nodes"]["peer"]
+    yield rejected()
 
 
 def _calculi():
-    import calculus
-
     names = {"PASS": ".pass", "UNKNOWN": ".unknown", "FAIL": ".fail", "CONFLICT": ".conflict"}
     for a in calculus.TRUTHS:
         for b in calculus.TRUTHS:
@@ -333,14 +334,10 @@ def _calculi():
 
 
 def cases(rules, decisions, profile):
-    import formal_graph
-    import formal_profile
-    import formal_target
-
     yield from _examples(chain(_partition(rules, decisions), _selection(rules, decisions),
                                _brief_policy(rules), _profile(profile), formal_target.cases(profile),
                                formal_profile.cases(profile), _quantities(), _undo(), _calculi()))
-    yield from formal_graph.move_examples()
+    yield from _move_examples()
     yield from _time_limits(rules)
 
 

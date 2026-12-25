@@ -33,7 +33,7 @@
   --ink:#E6EAF0; --muted:#B6BFCE; --edge:#727B8D; --rule:#3B414E;
   --accent:#8DE4C5; --accent-hover:#AFF5E1; --accent-press:#6EC9B3; --on-accent:#10231E; --focus:#A8EAFF;
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px;
-  --line:1px; --line-bold:2px; --wire-gap:clamp(6rem,9vw,9rem);
+  --line:1px; --line-bold:2px; --strip:0px; --wire-gap:clamp(6rem,9vw,9rem);
   --radius-small:4px; --radius-control:8px; --radius:12px;
   --sans:"Segoe UI", system-ui, sans-serif;
   --title:600 1.125rem/1.2 var(--sans);
@@ -95,7 +95,7 @@ main { flex:1 0 auto; display:grid; grid-template-columns:minmax(0,1fr) clamp(18
 /* While you choose, the message and Cancel stay above the fields. The script takes .pinned away when they would leave no
    room for a whole field; then they scroll with the page. --strip is their height. */
 :where(.pinned .guide:has(#cancel:not([hidden]))) { position:sticky; top:0; z-index:1 }
-:where(.pinned:has(#cancel:not([hidden]))) { scroll-padding-block-start:calc(var(--strip) + var(--space-3)) }
+:where(.pinned:has(#cancel:not([hidden]))) { scroll-padding-block-start:calc(var(--strip, 0px) + var(--space-3)) }
 /* Every message takes up its room, and so does Cancel. The bar never resizes, and the fields below it stay put. */
 #message { flex:1 1 14rem; min-width:0; display:grid; font-weight:600 }
 .option { grid-area:1 / 1 }
@@ -210,8 +210,8 @@ noscript p { margin-block-end:var(--space-6) }
 }
 /* The editor is taller than a phone. Keep the next step, and the way back from it, in sight at the bottom. */
 @media (max-width:50rem) and (min-height:32rem) {
-  .pinned { scroll-padding-block:0 calc(var(--strip) + var(--space-3)) }
-  .pinned:not(.practicing) .inspector, .pinned #practice-footer { padding-block-end:calc(var(--strip) + var(--space-3)) }
+  .pinned { scroll-padding-block:0 calc(var(--strip, 0px) + var(--space-3)) }
+  .pinned:not(.practicing) .inspector, .pinned #practice-footer { padding-block-end:calc(var(--strip, 0px) + var(--space-3)) }
   .pinned .guide { position:fixed; inset:auto 0 0; z-index:1; margin:0; border-width:var(--line) 0 0; border-radius:0 }
   .pinned:not(.measuring) :is(#cancel[hidden], .rooms) { display:none !important }
   .guide .task { flex:1 0 100% }

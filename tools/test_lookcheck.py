@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 import unittest
 
-from measure import load_yaml
-import cli
+from primitives import load_yaml
+import cli_ops
 import lookcheck
 import policy
 import test_browser
@@ -566,7 +566,7 @@ class LookTests(unittest.TestCase):
                  "soft": '<main style="background:#e0e0e0;padding:40px">' + f'<p style="padding:20px;{self.RAISED}">Card</p>' * 2 + "</main>",
                  "dense": '<div style="columns:4">' + "<p style=margin:0>One</p>" * 90 + "</div>"}
         rows = [row for html in pages.values() for row in self.look(html)["looks"]]
-        self.assertEqual({row["look"] for row in rows if row["clear"]}, set(cli.RECOGNISED))
+        self.assertEqual({row["look"] for row in rows if row["clear"]}, set(cli_ops.RECOGNISED))
         self.assertEqual({rid for row in rows for rid in row["tried"]}, lookcheck.RULES)
 
     def test_python_notices_any_answer_that_the_facts_do_not_give(self):

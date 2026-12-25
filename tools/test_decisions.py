@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 
 import yaml
 
-import build
+import catalog
 from decisions import QUESTIONS, TASKS, blank_brief, context_from, implied, load_brief, load_decisions, load_looks, select
 
 
@@ -205,9 +205,9 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual((statuses["pointer"], statuses["keyboard"]), ("active", "active"))
 
     def test_a_blank_brief_says_what_each_choice_switches_on(self):
-        _, _, _, evidence, _, rules = build.catalog("default")
-        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
-        text = blank_brief(decisions, load_looks(build.GRAPH / "looks.yaml", decisions, evidence))
+        _, _, _, evidence, _, rules = catalog.catalog("default")
+        decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
+        text = blank_brief(decisions, load_looks(catalog.GRAPH / "looks.yaml", decisions, evidence))
         for product, tasks in TASKS.items():
             for task in tasks:
                 with self.subTest(product=product, task=task):

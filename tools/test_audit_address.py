@@ -11,7 +11,7 @@ from time import time
 import unittest
 from urllib.parse import parse_qsl, quote, urlsplit
 
-from measure import load_yaml
+from primitives import load_yaml
 import policy
 
 ROOT = Path(__file__).resolve().parents[1]

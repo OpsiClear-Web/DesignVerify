@@ -9,7 +9,7 @@ from statistics import median
 from unicodedata import category
 from urllib.parse import unquote, urlsplit
 
-import measure
+import primitives
 import policy
 import presets
 
@@ -32,7 +32,7 @@ def load(path: Path) -> dict:
     if len(data) > _FILE_LIMIT:
         raise ValueError("Blueprint exceeds 1 MiB.")
     try:
-        pattern = measure.parse_json(data)
+        pattern = primitives.parse_json(data)
     except ValueError:
         # JSON diagnostics can quote private field names or values.
         raise ValueError("Expected UTF-8 JSON with unique keys and finite, representable numbers.") from None
@@ -188,9 +188,9 @@ def _tree(pattern):
 
 # The bounds below are composition choices, not additional checks on the reference.
 def _type_plan(nodes, styles, profile, changes, *, scale_step=None):
-    body = measure.profile_number(profile, "type_roles.body.size") or 16
-    card = measure.profile_number(profile, "type_roles.cardTitle.size") or body
-    pane = measure.profile_number(profile, "type_roles.paneHeading.size") or body
+    body = primitives.profile_number(profile, "type_roles.body.size") or 16
+    card = primitives.profile_number(profile, "type_roles.cardTitle.size") or body
+    pane = primitives.profile_number(profile, "type_roles.paneHeading.size") or body
     if body > 48 or max(card, pane) > 64:
         raise ValueError("Profile type minima exceed the supported composition range.")
     kinds, outline = [], []

@@ -4,7 +4,7 @@ import re
 
 import yaml
 
-from measure import load_yaml, nonblank, number
+from primitives import load_yaml, nonblank, number
 
 
 PRIORITIES = {
@@ -394,6 +394,18 @@ def _scope(when, context):
     if when in context["features"]:
         return "active", f"Feature {when} is declared."
     return "conditional", f"Feature {when} is unconfirmed; check whether it applies."
+
+
+def look_groups(look):
+    """The rules of one look's audit, in the order to check them."""
+    groups = (("Test the claim", [look["claim"]] if look["claim"] else []), ("Only for this look", look["rules"]),
+              ("What often fails", look["watch"]))
+    return [(label, rids) for label, rids in groups if rids]
+
+
+def look_switch(look):
+    """The line in a brief that claims this look."""
+    return look["set_by"].replace(":", ": ") if look["set_by"] else f"look: [{look['id']}]"
 
 
 def owners(decisions):

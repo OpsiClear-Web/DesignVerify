@@ -18,10 +18,11 @@ from unittest.mock import patch
 import yaml
 
 import axcheck
-import build
+import catalog
 import calculus
 import ci_report
 import cli
+import cli_ops
 import ledger
 import livecheck
 import mcp_server
@@ -80,8 +81,8 @@ def _set_at(obj, path, value):
 class ProfileChecksFuzzTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.profile = yaml.safe_load((build.ROOT / "profiles" / "default.yaml").read_text(encoding="utf-8"))
-        cls.rules = build.catalog("default")[-1]
+        cls.profile = yaml.safe_load((catalog.ROOT / "profiles" / "default.yaml").read_text(encoding="utf-8"))
+        cls.rules = catalog.catalog("default")[-1]
 
     def test_empty_and_non_dict_profiles_never_crash(self):
         for bad_profile in ({}, {"type_roles": None}, {"viewing": "bad"}, {"colors": []}):
@@ -117,7 +118,7 @@ class ProfileChecksFuzzTests(unittest.TestCase):
 class CalculiPropertyInvariantTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.bundle = build.load_bundle("default")
+        cls.bundle = catalog.load_bundle("default")
         cls.rules = cls.bundle["catalog"][-1]
         cls.rule_ids = sorted(rid for rid, r in cls.rules.items() if r.get("status", "adopted") == "adopted")
         cls.ont = ontology.load_ontology(cls.bundle["catalog"], cls.bundle["decisions"], cls.bundle["looks"])
@@ -280,12 +281,12 @@ class CalculiPropertyInvariantTests(unittest.TestCase):
 class LedgerAdversarialIntegrityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        bundle = build.load_bundle("default")
+        bundle = catalog.load_bundle("default")
         cls.rules = bundle["catalog"][-1]
         cls.checks = bundle["catalog"][4]
         cls.decisions = bundle["decisions"]
         cls.methods = {rid: r["check"] for rid, r in cls.rules.items() if "check" in r}
-        cls.book = cli._selection(None, None, cls.rules, cls.checks, cls.decisions)["rules"]
+        cls.book = cli_ops._selection(None, None, cls.rules, cls.checks, cls.decisions)["rules"]
         cls.active = [r for r in cls.book if r["id"] in ("color-contrast", "color-not-alone", "state-wrong-advice")]
         cls.current = {"page": "a" * 64, "brief": "b" * 64, "rules": "c" * 64, "mode": None, "steps": None}
         cls.wording = [r["title"] for r in cls.book]

@@ -6,6 +6,9 @@ import sys
 import unittest
 
 import build
+import catalog
+from livecheck import automation_sets
+import views_html
 import cli
 from decisions import load_decisions, load_looks, owners
 import ledger
@@ -15,17 +18,26 @@ from rulebook import AXIOMS, GENERIC_TRACE_VIAS, PROOF_CEILINGS, TIERS, proof_ce
 
 class ConstitutionTests(unittest.TestCase):
     def setUp(self):
-        self.all_rules = {r["id"]: r for r in build.load(build.GRAPH / "rules.yaml")}
-        self.rules = {rid: r for rid, r in self.all_rules.items() if build.adopted(r)}
-        self.decisions = load_decisions(build.GRAPH / "decisions.yaml", self.rules)
+        self.all_rules = {r["id"]: r for r in catalog.load(catalog.GRAPH / "rules.yaml")}
+        self.rules = {rid: r for rid, r in self.all_rules.items() if catalog.adopted(r)}
+        self.decisions = load_decisions(catalog.GRAPH / "decisions.yaml", self.rules)
         self.owners = owners(self.decisions)
 
     def test_every_adopted_rule_has_valid_tier_axiom_and_invariants(self):
         bad_tier = sorted(rid for rid, r in self.rules.items() if r.get("tier") not in TIERS)
         self.assertEqual(bad_tier, [], f"missing or invalid tier in graph/rules.yaml: {bad_tier}")
 
-        bad_axiom = sorted(rid for rid, r in self.rules.items() if r.get("axiom") not in AXIOMS)
-        self.assertEqual(bad_axiom, [], f"missing or invalid axiom in graph/rules.yaml: {bad_axiom}")
+        self.assertEqual(len(AXIOMS), 7)
+        self.assertNotIn("REVIEW", AXIOMS)
+
+        missing_axiom = sorted(rid for rid, r in self.rules.items() if "axiom" not in r)
+        self.assertEqual(missing_axiom, [], f"missing axiom key in graph/rules.yaml: {missing_axiom}")
+
+        bad_axiom = sorted(
+            rid for rid, r in self.rules.items()
+            if r["axiom"] is not None and r["axiom"] not in AXIOMS
+        )
+        self.assertEqual(bad_axiom, [], f"invalid axiom in graph/rules.yaml: {bad_axiom}")
 
         tier0_unmodelled = sorted(
             rid for rid, r in self.rules.items() if r["tier"] == "tier0" and "model" not in r
@@ -38,34 +50,34 @@ class ConstitutionTests(unittest.TestCase):
         )
         self.assertEqual(look_mismatch, [], f"look:* scope vs H5 tier mismatch: {look_mismatch}")
 
-        bad_review = sorted(
+        bad_null = sorted(
             rid for rid, r in self.rules.items()
-            if r["axiom"] == "REVIEW" and r["tier"] in ("tier0", "tier0-normative", "tier1")
+            if r["axiom"] is None and r["tier"] not in ("H3", "H4")
         )
-        self.assertEqual(bad_review, [], f"REVIEW rules placed in Tier 0/1: {bad_review}")
+        self.assertEqual(bad_null, [], f"null axiom rules outside H3/H4: {bad_null}")
 
     def test_unified_constitution_doc_replaces_axioms_md(self):
-        self.assertFalse((build.ROOT / "docs" / "axioms.md").exists(), "docs/axioms.md should stay deleted")
-        doc = (build.ROOT / "docs" / "constitution.md").read_text(encoding="utf-8")
+        self.assertFalse((catalog.ROOT / "docs" / "axioms.md").exists(), "docs/axioms.md should stay deleted")
+        doc = (catalog.ROOT / "docs" / "constitution.md").read_text(encoding="utf-8")
         self.assertIn("../views/constitution.md", doc)
         self.assertNotIn("<details>", doc, "hand-typed rule partitions belong in views/constitution.md")
 
     def test_constitution_lean_theorems_exist(self):
-        doc = (build.ROOT / "docs" / "constitution.md").read_text(encoding="utf-8")
+        doc = (catalog.ROOT / "docs" / "constitution.md").read_text(encoding="utf-8")
         section = doc.split("## The seven axiom families", 1)[0].split("## Tier 0 — Formal constitution", 1)[1]
         cited = set(re.findall(r"`([a-z][a-z0-9]*(?:_[a-z0-9]+)+)`", section))
-        lean = (build.ROOT / "DesignVerify.lean").read_text(encoding="utf-8")
-        kernel = (build.ROOT / "EpistemicKernel.lean").read_text(encoding="utf-8")
+        lean = (catalog.ROOT / "DesignVerify.lean").read_text(encoding="utf-8")
+        kernel = (catalog.ROOT / "EpistemicKernel.lean").read_text(encoding="utf-8")
         defined = set(re.findall(r"^theorem\s+([a-z][a-z0-9_]*)", lean + "\n" + kernel, re.M))
         self.assertTrue(cited, "expected cited Lean theorems in Tier 0 section")
         self.assertEqual(sorted(cited - defined), [], "cited theorem missing from DesignVerify.lean/EpistemicKernel.lean")
 
     def test_views_constitution_matches_fresh_generation(self):
-        (profile, elements, principles, evidence, checks, rules), _, _ = build._catalog("default")
-        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
-        looks = load_looks(build.GRAPH / "looks.yaml", decisions, evidence)
+        (profile, elements, principles, evidence, checks, rules), _, _ = catalog._catalog("default")
+        decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
+        looks = load_looks(catalog.GRAPH / "looks.yaml", decisions, evidence)
         expected = build.view_constitution(rules, owners(decisions), looks, evidence, checks)
-        actual = (build.VIEWS / "constitution.md").read_text(encoding="utf-8")
+        actual = (catalog.VIEWS / "constitution.md").read_text(encoding="utf-8")
         self.assertEqual(actual, expected)
 
     def test_stale_unknown_rule_in_ledger_does_not_crash(self):
@@ -99,7 +111,7 @@ class ConstitutionTests(unittest.TestCase):
         self.assertIsInstance(result, dict)
 
     def test_validate_rejects_retired_status_and_replaced_by(self):
-        (profile, elements, principles, evidence, checks, rules), proof_lines, _ = build._catalog("default")
+        (profile, elements, principles, evidence, checks, rules), proof_lines, _ = catalog._catalog("default")
         bad_retired = dict(rules)
         bad_retired["temp-retired"] = {
             "id": "temp-retired",
@@ -109,13 +121,13 @@ class ConstitutionTests(unittest.TestCase):
             "elements": ["type"],
             "principles": [next(iter(principles))],
         }
-        errors = build.validate(bad_retired, elements, principles, evidence, checks, profile, proof_lines)
+        errors = catalog.validate(bad_retired, elements, principles, evidence, checks, profile, proof_lines)
         self.assertTrue(any("status must be adopted or proposed" in e for e in errors), errors)
 
         bad_adopted = dict(rules)
         sample_id = next(iter(self.rules))
         bad_adopted[sample_id] = dict(rules[sample_id], replaced_by=["color-contrast"])
-        errors = build.validate(bad_adopted, elements, principles, evidence, checks, profile, proof_lines)
+        errors = catalog.validate(bad_adopted, elements, principles, evidence, checks, profile, proof_lines)
         self.assertTrue(any("unknown field replaced_by" in e for e in errors), errors)
 
     def test_proof_ceiling_covers_every_adopted_rule(self):
@@ -128,7 +140,7 @@ class ConstitutionTests(unittest.TestCase):
         self.assertTrue(all(v > 0 for v in counts.values()), f"expected all ceilings A-D populated: {counts}")
 
     def test_validate_rejects_missing_or_invalid_tier_and_axiom(self):
-        (profile, elements, principles, evidence, checks, rules), proof_lines, _ = build._catalog("default")
+        (profile, elements, principles, evidence, checks, rules), proof_lines, _ = catalog._catalog("default")
         sample_id = next(iter(self.rules))
 
         bad_missing = dict(rules)
@@ -136,7 +148,7 @@ class ConstitutionTests(unittest.TestCase):
         stripped.pop("tier", None)
         stripped.pop("axiom", None)
         bad_missing[sample_id] = stripped
-        errors = build.validate(bad_missing, elements, principles, evidence, checks, profile, proof_lines,
+        errors = catalog.validate(bad_missing, elements, principles, evidence, checks, profile, proof_lines,
                                 require_constitution=True)
         self.assertTrue(any(f"{sample_id}: adopted rule needs a valid tier" in e for e in errors))
         self.assertTrue(any(f"{sample_id}: adopted rule needs a valid axiom" in e for e in errors))
@@ -146,21 +158,26 @@ class ConstitutionTests(unittest.TestCase):
         no_model = dict(rules[tier0_id])
         no_model.pop("model", None)
         bad_tier0[tier0_id] = no_model
-        errors = build.validate(bad_tier0, elements, principles, evidence, checks, profile, proof_lines)
+        errors = catalog.validate(bad_tier0, elements, principles, evidence, checks, profile, proof_lines)
         self.assertTrue(any(f"{tier0_id}: tier0 rule must carry a Lean model" in e for e in errors))
 
+        bad_null = dict(rules)
+        bad_null[sample_id] = dict(rules[sample_id], tier="tier1", axiom=None)
+        errors = catalog.validate(bad_null, elements, principles, evidence, checks, profile, proof_lines)
+        self.assertTrue(any(f"{sample_id}: null axiom is permitted only in H3 or H4" in e for e in errors), errors)
+
         bad_review = dict(rules)
-        bad_review[sample_id] = dict(rules[sample_id], tier="tier1", axiom="REVIEW")
-        errors = build.validate(bad_review, elements, principles, evidence, checks, profile, proof_lines)
-        self.assertTrue(any(f"{sample_id}: REVIEW axiom rule cannot be placed in tier1" in e for e in errors))
+        bad_review[sample_id] = dict(rules[sample_id], tier="H3", axiom="REVIEW")
+        errors = catalog.validate(bad_review, elements, principles, evidence, checks, profile, proof_lines)
+        self.assertTrue(any(f"{sample_id}: axiom must be one of" in e for e in errors), errors)
 
     def test_view_constitution_matches_proof_ceiling_and_livecheck_counts(self):
-        (_, _, _, evidence, checks, rules), _, _ = build._catalog("default")
-        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
-        looks = load_looks(build.GRAPH / "looks.yaml", decisions, evidence)
+        (_, _, _, evidence, checks, rules), _, _ = catalog._catalog("default")
+        decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
+        looks = load_looks(catalog.GRAPH / "looks.yaml", decisions, evidence)
         by_rule = owners(decisions)
         md = build.view_constitution(rules, by_rule, looks, evidence, checks)
-        live = [r for r in rules.values() if build.adopted(r)]
+        live = [r for r in rules.values() if catalog.adopted(r)]
         for key in PROOF_CEILINGS:
             total = sum(1 for r in live if proof_ceiling(r) == key)
             self.assertIn(f"| `{key}` |", md)
@@ -169,23 +186,23 @@ class ConstitutionTests(unittest.TestCase):
         self.assertIn(f"| Automated by `livecheck` | {live_count} |", md)
         generic_count = sum(1 for r in live if "model" in r and r["model"]["via"] in GENERIC_TRACE_VIAS)
         self.assertIn(f"| Generic accounting wrappers | {generic_count} |", md)
-        page_rules, look_rules, live_rules = build._automation_sets()
+        page_rules, look_rules, live_rules = automation_sets()
         page_auto = {rid for rid in page_rules if rid in by_rule}
-        page_fail = len(page_auto & build.PAGECHECK_FAIL_RULES)
-        page_review = len(page_auto - build.PAGECHECK_FAIL_RULES)
+        page_fail = len(page_auto & views_html.PAGECHECK_FAIL_RULES)
+        page_review = len(page_auto - views_html.PAGECHECK_FAIL_RULES)
         union_count = len((page_rules | look_rules | live_rules) & set(by_rule))
         self.assertIn(f"| Automated by `pagecheck` (FAIL-capable) | {page_fail} |", md)
         self.assertIn(f"| Automated by `pagecheck` (REVIEW-only) | {page_review} |", md)
         self.assertIn(f"| Automated combined (unique) | {union_count} |", md)
 
     def test_build_check_mode_exits_zero_without_writing_views(self):
-        target = build.VIEWS / "constitution.md"
+        target = catalog.VIEWS / "constitution.md"
         before_mtime = target.stat().st_mtime_ns
         for i, cmd in enumerate((
-            [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check"],
-            [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check", "color-value-hierarchy"],
+            [sys.executable, "-B", str(catalog.ROOT / "tools" / "build.py"), "--check"],
+            [sys.executable, "-B", str(catalog.ROOT / "tools" / "build.py"), "--check", "color-value-hierarchy"],
         )):
-            proc = subprocess.run(cmd, cwd=build.ROOT, capture_output=True, text=True)
+            proc = subprocess.run(cmd, cwd=catalog.ROOT, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
             if i == 0:
                 self.assertIn("bytes headroom below", proc.stdout)

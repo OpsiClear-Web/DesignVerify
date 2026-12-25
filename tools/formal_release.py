@@ -1,5 +1,5 @@
 """Closed Lean checks of classified release evidence and validated graph queries."""
-from formal import example
+from lean_emit import example
 
 
 _LEVEL = {"must": ".must", "should": ".should"}

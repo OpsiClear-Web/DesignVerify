@@ -16,6 +16,7 @@ from unittest.mock import patch
 import yaml
 
 import cli
+import cli_ops
 import ledger
 import pagecheck
 from test_cli import one_chrome, printed, setUpModule, share_catalogue, started_without_uv, tearDownModule  # noqa: F401
@@ -413,7 +414,8 @@ class LedgerTests(unittest.TestCase):
 
     def test_advice_copied_from_the_rulebook_verifies_nothing(self):
         document = self.evidence()
-        remedies = {rid: decision["remedy"] for decision in cli.load_decisions() for rid in decision["rules"]}
+        import catalog
+        remedies = {rid: decision["remedy"] for decision in catalog.load_bundle()["decisions"] for rid in decision["rules"]}
         for record in document["records"]:
             record["observed"] = remedies[record["rule"]]
         report = self.report(self.write(self.folder / "e.yaml", document), expected=2)
@@ -623,7 +625,7 @@ class LedgerTests(unittest.TestCase):
         for args in ([], ["--start", new]):
             error = self.audit("--evidence", path, *args, expected=2)
             self.assertIn("e.yaml was recorded with --root, so it can't count without it.", error)
-            self.assertIn(f"Add --root {cli._quoted(str(top))} to this command.", error)
+            self.assertIn(f"Add --root {cli_ops._quoted(str(top))} to this command.", error)
         self.assertEqual((self.given, new.exists()), (None, False))
         self.root = top
         self.report(path, expected=0)

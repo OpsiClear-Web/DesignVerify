@@ -11,6 +11,8 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
+import catalog as catalog_mod
+import profile_checks
 import release
 from measure import TRIALS
 from test_runtime import png
@@ -500,7 +502,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("repeat participant_score", str(report["errors"]))
 
     def test_catalog_requires_raw_observations_before_attestations_regardless_of_model(self):
-        rules = release.digests(release.build.catalog("default"), details=True)["rules"]
+        rules = release.digests(catalog_mod.catalog("default"), details=True)["rules"]
         for rid, basis, required in (
             ("type-glyph-distinct", "measured", "legibility trials"),
             ("state-action-labels", "measured", "predictability trials"),
@@ -1085,9 +1087,9 @@ class ReleaseTests(unittest.TestCase):
         for name in (*release.VERIFIER, *SOURCES):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            copyfile(release.build.ROOT / name, path)
-        self.addCleanup(setattr, release.build, "ROOT", release.build.ROOT)
-        release.build.ROOT = root
+            copyfile(catalog_mod.ROOT / name, path)
+        self.addCleanup(setattr, release.catalog_mod, "ROOT", catalog_mod.ROOT)
+        release.catalog_mod.ROOT = root
         self.assertEqual(self.decide()["decision"], "ACCEPTED")
 
         model = root / "DesignVerify.lean"
@@ -1267,7 +1269,7 @@ class ReleaseTests(unittest.TestCase):
             self.decide()
 
     def test_digests_include_tier_axiom_and_proof_ceiling(self):
-        rules = release.digests(release.build.catalog("default"))["rules"]
+        rules = release.digests(catalog_mod.catalog("default"))["rules"]
         body = rules["type-body-size"]
         self.assertEqual(body["tier"], "tier1")
         self.assertEqual(body["axiom"], "A3")
@@ -1292,7 +1294,7 @@ class ReleaseTests(unittest.TestCase):
             self.assertIn(key, template)
 
     def test_validate_plan_cli_valid_and_infeasible(self):
-        catalog = release.build.catalog("default")
+        catalog = catalog_mod.catalog("default")
         conditions = dict(display="1080p", input="touch", accessibility="default", language="en",
                           data="dense", environment="online", lifecycle="initial")
         device = dict(refresh_hz=60, dpr=1, scale=1, viewport=dict(w=800, h=600),
@@ -1309,7 +1311,7 @@ class ReleaseTests(unittest.TestCase):
                          support={k: [v] for k, v in conditions.items()})
         inv_pin = save(self.args.inventory, inventory)
         _, _, _, _, _, rules = catalog
-        live = {rid: r for rid, r in rules.items() if release.build.adopted(r)}
+        live = {rid: r for rid, r in rules.items() if profile_checks.adopted(r)}
         context = dict(cohort="users", task="read", data="sample")
         study = dict(study="s", truth={"a": "O0", "b": "l1"}, minimum=0.5, margin=0.05,
                      assignments={"a": assignment(1), "b": assignment(2)}, min_participants=2,

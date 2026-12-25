@@ -36,7 +36,7 @@ You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `a
 7. Fill in `made_by` and `checked_by` (you).
    - **Distinct session IDs:** when separate agent sessions make and verify a design, use genuinely distinct names — do **not** rely on text in parentheses or brackets (e.g. `agent (maker)` vs `agent (checker)`), because DesignVerify strips parenthetical/bracketed roles when comparing identities and treats them as the same maker!
    - Under `absent`, say how you know each no. If nobody knows, leave it open and report it.
-8. Above each record are its requirement and test. Triage worst harm first using `tier` (`tier0` / `tier0-normative` / `tier1` / `H1`–`H6`), `axiom` (`A1`–`A7` or `REVIEW`) and `proof_ceiling` (`A`–`D`). Test the source and the running page.
+8. Above each record are its requirement and test. Triage worst harm first using `tier` (`tier0` / `tier0-normative` / `tier1` / `H1`–`H6`), `axiom` (`A1`–`A7` or `null` for ungrounded `H3`/`H4` hygiene/triggers) and `proof_ceiling` (`A`–`D`). Test the source and the running page.
    - Say what you saw: name the element or its text. In both `observed` and `absent`, numbers, the rulebook's words, repeated wording and **polish-only words** (`_polish_only` — such as “clean”, “modern”, “simple”, “minimal”, “professional”, “checked”, “verified”, “passed”, or “safe”) do not count.
    - **Bias traps:** visual polish creates the aesthetic-usability effect and processing fluency can feel like correctness. Never treat a clean screenshot or attractive layout as evidence that a fault is absent.
    - Saw a fault: `fail`, finished or not. Saw none, but didn't finish or the behaviour isn't connected: leave `result` blank and fill in `observed`.

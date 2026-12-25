@@ -3,7 +3,7 @@ from copy import deepcopy
 import json
 import unittest
 
-import build
+import catalog
 import ontology
 import rulebook
 
@@ -18,6 +18,7 @@ class OntologyTests(unittest.TestCase):
         stats = self.ont["stats"]
         self.assertEqual(stats["classes"], 16)
         self.assertEqual(stats["relations"], 19)
+        self.assertEqual(stats["disjoint_groups"], 1)
         self.assertGreaterEqual(stats["mechanisms"], 30)
         self.assertEqual(stats["mechanism_covered_rules"], stats["rules"])
         self.assertEqual(sum(stats["verification_calculi"].values()), stats["rules"])
@@ -103,9 +104,9 @@ class OntologyTests(unittest.TestCase):
         self.assertTrue(all(path[0] == "state-keyboard" for path in downstream["state-component-states"]))
 
     def test_exported_ontology_json_and_merged_constitution_html(self):
-        json_path = build.VIEWS / "ontology.json"
-        const_html_path = build.VIEWS / "constitution.html"
-        old_html_path = build.VIEWS / "ontology.html"
+        json_path = catalog.VIEWS / "ontology.json"
+        const_html_path = catalog.VIEWS / "constitution.html"
+        old_html_path = catalog.VIEWS / "ontology.html"
         self.assertTrue(json_path.is_file(), "views/ontology.json missing; run uv run tools/build.py --strict")
         self.assertTrue(const_html_path.is_file(), "views/constitution.html missing; run uv run tools/build.py --strict")
         self.assertFalse(old_html_path.exists(), "views/ontology.html should be removed after merge into constitution.html")
@@ -128,9 +129,17 @@ class OntologyTests(unittest.TestCase):
             self.assertIn(needle, const_html)
         for cls in self.ont["tbox"]["classes"]:
             self.assertIn(f'data-ont-node="{cls["id"]}"', const_html)
+        scope_count = self.ont["stats"]["class_counts"]["Scope"]
+        self.assertIn(f"Applicability scope ({scope_count})", const_html)
+        self.assertIn("Axiom family (7)", const_html)
+        self.assertIn('data-ont-node="Scope" data-ont-role="normative"', const_html)
+        self.assertIn('data-ont-node="Caveat" data-ont-role="verification"', const_html)
+        self.assertIn("rulebook-class-partition", const_html)
 
     def test_single_source_vocabularies_match_rulebook(self):
         voc = ontology.load_vocabularies()
+        self.assertEqual(len(rulebook.AXIOMS), 7)
+        self.assertNotIn("REVIEW", rulebook.AXIOMS)
         self.assertEqual(rulebook.EVIDENCE_KINDS, voc["EVIDENCE_KINDS"])
         self.assertEqual(rulebook.TIERS, voc["TIERS"])
         self.assertEqual(rulebook.TIER_ORDER, voc["TIER_ORDER"])
@@ -141,10 +150,13 @@ class OntologyTests(unittest.TestCase):
         self.assertEqual(rulebook.INFERENCE_CALCULI, voc["INFERENCE_CALCULI"])
 
     def test_minimal_tbox_subsumption_disjointness_and_relation_allows(self):
-        # Verify real ontology relation typing.
+        # Verify real ontology relation typing and disjoint_groups enforcement.
         real_tbox = self.ont["tbox_engine"]
         self.assertTrue(real_tbox.relation_allows("grounded_in", "Rule", "AxiomFamily"))
         self.assertFalse(real_tbox.relation_allows("grounded_in", "Element", "AxiomFamily"))
+        self.assertTrue(real_tbox.are_disjoint("Scope", "Caveat"))
+        self.assertTrue(real_tbox.are_disjoint("Rule", "Decision"))
+        self.assertFalse(real_tbox.are_disjoint("Rule", "Rule"))
 
         # Verify TBox subsumption & symmetric inherited disjointness on a synthetic hierarchy.
         syn = ontology.TBox(
@@ -183,15 +195,42 @@ class OntologyTests(unittest.TestCase):
         errs = ontology.validate_ontology(asym)
         self.assertTrue(any("asymmetric relation violation on entails_prerequisite" in e for e in errs), errs)
 
-        # Violated disjointWith between two classes sharing an entity ID.
+        # Violated disjointWith between two classes sharing an entity ID (via disjoint_groups).
         disj = deepcopy(self.ont)
-        for cls in disj["tbox"]["classes"]:
-            if cls["id"] == "Element":
-                cls["disjointWith"] = ["Principle"]
         shared_el = next(iter(disj["entities"]["elements"]))
         disj["entities"]["principles"][shared_el] = {"id": shared_el, "name": "Conflict"}
         errs = ontology.validate_ontology(disj)
         self.assertTrue(any("disjointWith violation between Element and Principle" in e for e in errs), errs)
+
+        # Bare un-namespaced Scope/Caveat collision ('media') must be caught by disjoint_groups.
+        vp_errs, _ = ontology.validate_tbox_and_abox(
+            classes=[
+                {"id": "Abs", "name": "Abs", "role": "domain", "kind": "entity", "is_abstract": True, "subClassOf": None, "disjointWith": [], "definition": "Abstract."},
+                {"id": "VP", "name": "VP", "role": "epistemic", "kind": "value_partition", "subClassOf": None, "disjointWith": [], "definition": "Enum."},
+                {"id": "Ent", "name": "Ent", "role": "domain", "kind": "entity", "subClassOf": "Abs", "disjointWith": [], "definition": "Entity."},
+            ],
+            relations=[{"id": "bad_rel", "domain": "VP", "range": "Ent", "properties": [], "definition": "Invalid domain."}],
+            property_chains=(),
+            members={"Abs": {"a1"}, "Ent": {"e1"}, "VP": {"v1"}},
+            triples=(),
+            disjoint_groups=[{"id": "g1", "classes": ["Ent", "VP"], "reason": "disjoint"}],
+            direct_members={"Abs": {"a1"}, "Ent": {"e1"}, "VP": {"v1"}},
+        )
+        self.assertTrue(any("value_partition class 'VP' cannot be a relation domain" in e for e in vp_errs), vp_errs)
+        self.assertTrue(any("abstract tbox class 'Abs' cannot have direct ABox members" in e for e in vp_errs), vp_errs)
+
+        collision_errs, _ = ontology.validate_tbox_and_abox(
+            classes=[
+                {"id": "Scope", "name": "Scope", "role": "normative", "kind": "entity", "subClassOf": None, "disjointWith": [], "definition": "Scope."},
+                {"id": "Caveat", "name": "Caveat", "role": "verification", "kind": "entity", "subClassOf": None, "disjointWith": [], "definition": "Caveat."},
+            ],
+            relations=[{"id": "r1", "domain": "Scope", "range": "Caveat", "properties": [], "definition": "Link."}],
+            property_chains=(),
+            members={"Scope": {"media"}, "Caveat": {"media"}},
+            triples=(),
+            disjoint_groups=[{"id": "sc", "classes": ["Scope", "Caveat"], "reason": "disjoint"}],
+        )
+        self.assertTrue(any("disjointWith violation between Caveat and Scope: ['media']" in e for e in collision_errs), collision_errs)
 
         # Domain/range typing violation.
         bad_dom = deepcopy(self.ont)

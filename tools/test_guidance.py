@@ -1,7 +1,8 @@
 import math
 import unittest
 
-import build
+import catalog
+import profile_checks
 from decisions import context_from, load_decisions, select
 from guidance import recommend
 from formal_target import row
@@ -11,8 +12,8 @@ from policy import LIMITS, target_minimum
 class GuidanceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.profile, *_, cls.rules = build.catalog("default")
-        cls.decisions = load_decisions(build.GRAPH / "decisions.yaml", cls.rules)
+        cls.profile, *_, cls.rules = catalog.catalog("default")
+        cls.decisions = load_decisions(catalog.GRAPH / "decisions.yaml", cls.rules)
 
     def brief(self, *, profile=None, decisions=None, rules=None, **fields):
         data = dict(platform="desktop", product="node-editor", density="high", input=["mouse", "keyboard"],
@@ -52,7 +53,7 @@ class GuidanceTests(unittest.TestCase):
                     target_minimum({"touch_min": bad}, touch=True)
         with self.assertRaises(ValueError):
             target_minimum({}, touch=1)
-        with self.assertRaises(build.UnknownInput):
+        with self.assertRaises(profile_checks.UnknownInput):
             self.brief(profile=self.profile | {"targets": {"pointer_min": pointer}}, input=["touch"])
 
     def test_row_witness_is_the_minimum_not_the_cap(self):
@@ -171,7 +172,7 @@ class GuidanceTests(unittest.TestCase):
     def test_missing_detail_slot_never_publishes_partial_graph_thresholds(self):
         roles = {"body": {"size": 14, "weight": 400}, "label": {"size": 16, "weight": 600}}
         profile = self.profile | {"type_roles": roles, "zoom": {"slots": [12, 14]}}
-        with self.assertRaisesRegex(build.UnknownInput, "label"):
+        with self.assertRaisesRegex(profile_checks.UnknownInput, "label"):
             self.brief(profile=profile)
 
     def test_sensitive_find_changes_what_is_shown_and_restored(self):
@@ -392,12 +393,12 @@ class GuidanceTests(unittest.TestCase):
         for count, expected in ((4, "FAIL"), (5, "REVIEW"), (7, "REVIEW"), (8, "FAIL")):
             with self.subTest(count=count):
                 roles = {name: {"size": 14, "weight": 400} for name in names[:count]}
-                status, _, detail = build.check_profile({"type_roles": roles}, {rid: self.rules[rid]})[0]
+                status, _, detail = profile_checks.check_profile({"type_roles": roles}, {rid: self.rules[rid]})[0]
                 self.assertEqual(status, expected)
                 self.assertIn(f"{count} named type roles", detail)
                 self.assertIn("distinct purposes", detail)
         roles[" "] = roles.pop("caption")
-        self.assertEqual(build.check_profile({"type_roles": roles}, {rid: self.rules[rid]})[0][0], "UNKNOWN")
+        self.assertEqual(profile_checks.check_profile({"type_roles": roles}, {rid: self.rules[rid]})[0][0], "UNKNOWN")
 
     def test_missing_or_malformed_role_tokens_are_input_errors(self):
         roles = self.profile["type_roles"]
@@ -409,7 +410,7 @@ class GuidanceTests(unittest.TestCase):
             (roles | {"body": {"size": 14, "weight": "bold"}}, "weight"),
         ):
             with self.subTest(records=records):
-                with self.assertRaisesRegex(build.UnknownInput, field):
+                with self.assertRaisesRegex(profile_checks.UnknownInput, field):
                     self.brief(profile=self.profile | {"type_roles": records})
 
     def test_theme_switch_updates_focus_and_surface_together(self):
@@ -418,7 +419,7 @@ class GuidanceTests(unittest.TestCase):
             expected = self.profile["color"][theme]
             self.assertEqual(token["focus"], expected["focus"])
             self.assertEqual(token["surfaces"]["selected"], expected["surfaces"]["selected"])
-        with self.assertRaisesRegex(build.UnknownInput, "focus"):
+        with self.assertRaisesRegex(profile_checks.UnknownInput, "focus"):
             self.brief(profile=self.profile | {"color": {"dark": self.profile["color"]["dark"] | {"focus": None}}})
 
     def test_task_choices_have_distinct_observable_failure_modes(self):

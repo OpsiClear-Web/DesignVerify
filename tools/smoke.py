@@ -105,7 +105,7 @@ def _target_lemma(model):
 
 def rules_page(page):
     # Compare every row with the published reader. Runs with and without scripting.
-    from build import GRAPH, load
+    from catalog import GRAPH, load
 
     viewport = page.viewport_size
     page.set_viewport_size({"width": 320, "height": 720})
@@ -335,7 +335,7 @@ def at_example(page, orders, domain, anchor):
 
 def reading_order(page):
     # The demo smoke script imports our navigation helpers without the catalogue dependencies.
-    from build import GRAPH, adopted, load
+    from catalog import GRAPH, adopted, load
 
     viewport = page.viewport_size
     page.set_viewport_size({"width": 390, "height": 844})

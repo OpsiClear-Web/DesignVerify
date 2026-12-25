@@ -1,6 +1,8 @@
 """Criteria shared by graph text, profile checks, briefs and measurements."""
 import re
 
+from primitives import number
+
 
 LIMITS = {
     "angle_deg": 0.2,
@@ -51,7 +53,6 @@ def target_minimum(targets, *, touch):
     if not isinstance(targets, dict):
         raise ValueError("targets must be a mapping")
 
-    from measure import number
     for key in (("pointer_min", "touch_min") if touch else ("pointer_min",)):
         if key in targets:
             minimum = max(minimum, number(targets[key], f"targets.{key}", positive=True))

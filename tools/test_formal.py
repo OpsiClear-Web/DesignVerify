@@ -133,12 +133,12 @@ class AuditTests(unittest.TestCase):
             list(_partition(rules, [{"rules": refs}]))
 
     def test_soft_keyboard_audit_rejects_a_mobile_only_partition(self):
-        import build
+        import catalog
         from decisions import load_decisions
         from formal_cases import _selection
 
-        *_, rules = build.catalog("default")
-        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+        *_, rules = catalog.catalog("default")
+        decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
         keyboard = next(d for d in decisions if "space-soft-keyboard" in d["rules"])
         keyboard["when"] = "platform:mobile"
         with self.assertRaisesRegex(ValueError, "space-soft-keyboard"):

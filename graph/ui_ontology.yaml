@@ -51,6 +51,7 @@ vocabularies:
       - region
       - list
       - table
+      - tablist
       - tabpanel
       - group
       - toolbar
@@ -79,6 +80,7 @@ vocabularies:
       - img
       - figure
       - status
+      - progressbar
       - alert
       - error
       - separator
@@ -90,89 +92,115 @@ classes:
   - id: UIEntity
     name: Target UI entity
     role: root
+    kind: entity
+    is_abstract: true
     subClassOf: null
-    disjointWith: [Rule]
+    disjointWith: []
     definition: "Any node, behavioral state, transition, outcome, intent, journey, or step of an audited interface."
 
   # Tree stratum (4 orthogonal projections carried per node in UISnapshot)
   - id: UINode
     name: UI tree node
     role: tree
+    kind: entity
+    is_abstract: true
     subClassOf: UIEntity
-    disjointWith: [UIState, UITransition, UIOutcome, UserIntent, UserJourney, JourneyStep]
+    disjointWith: []
     definition: "Framework-agnostic rendered node carrying structural, semantic, visual, and affordance projections."
   - id: UISurface
     name: UI surface
     role: tree
+    kind: entity
     subClassOf: UINode
-    disjointWith: [UIRegion, UIControl, UIContent]
+    disjointWith: []
     definition: "Top-level document, screen, window, or viewport container holding a UI tree."
   - id: UIRegion
     name: UI region
     role: tree
+    kind: entity
     subClassOf: UINode
-    disjointWith: [UISurface, UIControl, UIContent]
+    disjointWith: []
     definition: "Landmark, form, dialog, list, table, panel, or grouping container (aligns with umlxx Form/Boundary)."
   - id: UIControl
     name: UI control
     role: tree
+    kind: entity
     subClassOf: UINode
-    disjointWith: [UISurface, UIRegion, UIContent]
+    disjointWith: []
     definition: "Interactive touchpoint such as a button, link, input, toggle, or tab (aligns with umlxx Control)."
   - id: UIContent
     name: UI content
     role: tree
+    kind: entity
     subClassOf: UINode
-    disjointWith: [UISurface, UIRegion, UIControl]
+    disjointWith: []
     definition: "Non-interactive heading, label, text, media, status, alert, or error node."
 
   # Behavior stratum
   - id: UIState
     name: UI state
     role: behavior
+    kind: entity
     subClassOf: UIEntity
-    disjointWith: [UITransition, UIOutcome, UserIntent, UserJourney, JourneyStep]
+    disjointWith: []
     definition: "Observable interface state bound to a snapshot and operational flags (dirty, loading, empty, error, offline)."
   - id: UITransition
     name: UI transition
     role: behavior
+    kind: entity
     subClassOf: UIEntity
-    disjointWith: [UIState, UIOutcome, UserIntent, UserJourney, JourneyStep]
+    disjointWith: []
     definition: "Directed behavioral edge from a source UIState to a target UIState triggered by an action."
   - id: UIOutcome
     name: UI outcome
     role: behavior
+    kind: entity
     subClassOf: UIEntity
-    disjointWith: [UIState, UITransition, UserIntent, UserJourney, JourneyStep]
+    disjointWith: []
     definition: "Verifiable postcondition or error state yielded by a transition or step (aligns with umlxx Outcome)."
 
   # Journey stratum (aligns with umlxx UserJourney / JourneyStep / UseCase)
   - id: UserIntent
     name: User intent
     role: journey
+    kind: entity
     subClassOf: UIEntity
-    disjointWith: [UserJourney, JourneyStep]
+    disjointWith: []
     definition: "Declared actor goal with safety class, preconditions, target outcomes, and optional step budget."
   - id: UserJourney
     name: User journey
     role: journey
+    kind: entity
     subClassOf: UIEntity
-    disjointWith: [UserIntent, JourneyStep]
+    disjointWith: []
     definition: "Workflow of ordered or branching steps intended to realize a UserIntent (aligns with umlxx UserJourney)."
   - id: JourneyStep
     name: Journey step
     role: journey
+    kind: entity
     subClassOf: UIEntity
-    disjointWith: [UserIntent, UserJourney]
+    disjointWith: []
     definition: "Individual step inside a UserJourney bound to a UI touchpoint (aligns with umlxx JourneyStep)."
 
   # Bridge to graph/ontology.yaml
   - id: Rule
     name: DesignVerify rule
     role: bridge
+    kind: entity
     subClassOf: null
-    disjointWith: [UIEntity]
+    disjointWith: []
     definition: "Adopted rule ID from graph/rules.yaml linked when a target UI entity violates a rule."
+
+disjoint_groups:
+  - id: ui-vs-rule
+    classes: [UIEntity, Rule]
+    reason: "Target UI entities are disjoint from DesignVerify rule IDs."
+  - id: ui-entity-strata
+    classes: [UINode, UIState, UITransition, UIOutcome, UserIntent, UserJourney, JourneyStep]
+    reason: "Top-level UI entity strata are pairwise disjoint."
+  - id: ui-node-kinds
+    classes: [UISurface, UIRegion, UIControl, UIContent]
+    reason: "Every concrete UINode belongs to exactly one node kind."
 
 relations:
   # Tree (6)
@@ -182,25 +210,25 @@ relations:
     properties: [acyclic, irreflexive, asymmetric, transitive]
     definition: "Composed parent-to-child containment across DOM, Shadow DOM, or native widget trees."
   - id: focus_next
-    domain: UIControl
-    range: UIControl
+    domain: UINode
+    range: UINode
     properties: [irreflexive, functional]
-    definition: "Sequential keyboard/focus traversal edge between interactive controls (cycles allowed for wrapping)."
+    definition: "Sequential keyboard/focus traversal edge between focusable nodes such as controls, scrollable regions, dialogs, and focus-managed headings (cycles allowed for wrapping)."
   - id: labels
-    domain: UIContent
+    domain: UINode
     range: UINode
     properties: [irreflexive, asymmetric]
-    definition: "Programmatic or visible label binding (<label>, aria-labelledby)."
+    definition: "Programmatic or visible label binding (<label>, aria-labelledby), including tabs labelling tabpanels and headings labelling regions."
   - id: describes
-    domain: UIContent
+    domain: UINode
     range: UINode
     properties: [irreflexive, asymmetric]
-    definition: "Hint, help text, or inline error association (aria-describedby, aria-errormessage)."
+    definition: "Hint, help text, error summary region, or inline error association (aria-describedby, aria-errormessage)."
   - id: controls
-    domain: UIControl
+    domain: UINode
     range: UINode
     properties: [irreflexive]
-    definition: "Control governs a region, popup, panel, or form (aria-controls, submit)."
+    definition: "Control or region (for example toolbar/tablist) governs a panel, popup, or form (aria-controls, submit)."
   - id: present_in
     domain: UINode
     range: UIState

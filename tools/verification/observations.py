@@ -7,6 +7,7 @@ from pathlib import Path
 
 import measure
 from measure import INVENTORIES, MEASURED, TIMING, TRIALS
+import primitives
 from . import trial
 from .scopecheck import digest, record, validate_expected
 
@@ -25,7 +26,7 @@ def pinned(path, expected, label):
 
 def artifact(root, row):
     name = row["artifact"]
-    if (not measure.nonblank(name) or ":" in name or "\\" in name
+    if (not primitives.nonblank(name) or ":" in name or "\\" in name
             or {"", ".", ".."}.intersection(name.split("/"))):
         raise ValueError(f"unsafe artifact path: {name}")
     path = (root / name).resolve(strict=True)
@@ -44,13 +45,13 @@ def _protocol(key, plans, *extra):
     plan = plans.get(key) if isinstance(plans, dict) else None
     fields = {"minimum", "min_participant_success", "min_participants", "margin", "max_interval_width",
               "assignments", *_CONTEXT, *extra}
-    if not (isinstance(plan, dict) and plan.keys() == fields and all(measure.nonblank(plan[k]) for k in _CONTEXT)):
+    if not (isinstance(plan, dict) and plan.keys() == fields and all(primitives.nonblank(plan[k]) for k in _CONTEXT)):
         raise ValueError(f"{key} requires an approved protocol with {sorted(fields)} and nonblank context")
     _positive_count(plan["min_participants"], f"{key}.min_participants")
     for field in ("minimum", "min_participant_success", "max_interval_width"):
-        if measure.number(plan[field], f"{key}.{field}", positive=True) > 1:
+        if primitives.number(plan[field], f"{key}.{field}", positive=True) > 1:
             raise ValueError(f"{key}.{field} must not exceed 1")
-    if not 0 <= measure.number(plan["margin"], f"{key}.margin") < plan["minimum"]:
+    if not 0 <= primitives.number(plan["margin"], f"{key}.margin") < plan["minimum"]:
         raise ValueError(f"{key}.margin must be nonnegative and below minimum")
     min_n = plan["min_participants"]
     best_lo, best_hi = measure.wilson(min_n, min_n)
@@ -74,7 +75,7 @@ def _protocol(key, plans, *extra):
     if not isinstance(assignments, dict) or not assignments:
         raise ValueError(f"{key} needs assignments by ID")
     for trial, owners in assignments.items():
-        if not (measure.nonblank(trial) and isinstance(owners, dict) and owners.keys() in _ARMS
+        if not (primitives.nonblank(trial) and isinstance(owners, dict) and owners.keys() in _ARMS
                 and all(isinstance(code, str) and _CODE.fullmatch(code) for code in owners.values())):
             raise ValueError(f"{key}: assignments need nonblank IDs and participant codes p- plus 16 lowercase hex digits")
     return plan
@@ -82,11 +83,11 @@ def _protocol(key, plans, *extra):
 
 def _study(series, studies):
     plan = _protocol(series, studies, "study", "truth")
-    if not measure.nonblank(plan["study"]):
+    if not primitives.nonblank(plan["study"]):
         raise ValueError(f"{series} requires a nonblank study")
     truth = plan["truth"]
     if not (isinstance(truth, dict) and truth.keys() == plan["assignments"].keys()
-            and all(map(measure.nonblank, truth.values()))):
+            and all(map(primitives.nonblank, truth.values()))):
         raise ValueError(f"{series}.truth must supply a nonblank literal for every assigned ID")
     if plan["min_participants"] > len(truth):
         raise ValueError(f"{series}.min_participants exceeds the number of trials")
@@ -140,7 +141,7 @@ def protocol_digest(protocol):
 
 
 def _participant(row, plan, arm):
-    if not isinstance(row, dict) or not measure.nonblank(row.get("id")):
+    if not isinstance(row, dict) or not primitives.nonblank(row.get("id")):
         raise ValueError("expected a row with a nonblank ID")
     owners = plan["assignments"].get(row["id"])
     if not owners or arm not in owners or row.get("participant") != owners[arm]:
@@ -168,11 +169,11 @@ def required_score(rule_id, studies):
 
 
 def _assertions(values, label):
-    if not isinstance(values, dict) or not values or not all(map(measure.nonblank, values)):
+    if not isinstance(values, dict) or not values or not all(map(primitives.nonblank, values)):
         raise ValueError(f"{label} requires nonempty named assertions")
     for name, value in values.items():
-        if not isinstance(value, bool) and not measure.nonblank(value):
-            measure.number(value, f"{label}.{name}")
+        if not isinstance(value, bool) and not primitives.nonblank(value):
+            primitives.number(value, f"{label}.{name}")
 
 
 def validate_assertions(spec, rules, applicable):
@@ -227,8 +228,8 @@ def _contrast_items(items, expected, viewport):
         kind = "text" if "text_px" in item else "ui"
         if expected.get(item.get("id")) != kind:
             raise ValueError("contrast item ID and text/ui kind must match the inventory")
-        if (item["x"] < 0 or item["y"] < 0 or measure.exact(item["x"]) + measure.exact(item["w"]) > viewport["w"]
-                or measure.exact(item["y"]) + measure.exact(item["h"]) > viewport["h"]):
+        if (item["x"] < 0 or item["y"] < 0 or primitives.exact(item["x"]) + primitives.exact(item["w"]) > viewport["w"]
+                or primitives.exact(item["y"]) + primitives.exact(item["h"]) > viewport["h"]):
             raise ValueError(f"contrast item {item['id']} outside approved viewport")
 
 
@@ -254,7 +255,7 @@ def _measured(rule, layout, case, profile, studies=None, arm=None, certificates=
         if layout.get("study") != plan["study"] or any(
                 not isinstance(layout.get(k), dict) or layout[k].keys() != {series} for k in ("trial_plan", "trials")):
             raise ValueError(f"{series} needs only trials matching the approved study")
-        rows = measure.array(layout["trials"], series)
+        rows = primitives.array(layout["trials"], series)
         truth = "expected" if series == "legibility" else "observed"
         for row in rows:
             _participant(row, plan, arm)
@@ -303,7 +304,7 @@ def _measured(rule, layout, case, profile, studies=None, arm=None, certificates=
 
 def _attempts(proof, outcome, arm):
     _context(proof, outcome)
-    attempts = measure.array(proof, "attempts")
+    attempts = primitives.array(proof, "attempts")
     samples = len(attempts)
     if samples != len(outcome["assignments"]):
         raise ValueError("user-test needs every assigned attempt")
@@ -337,7 +338,7 @@ def _capture(root, proof, method, outcome, arm, certificates):
 def evaluate(data: bytes, row, case_sha256, profile, spec, root: Path, case, *,
              arm="primary", certificates=None, model=None) -> dict:
     """Reject invalid evidence; return passed=False for a valid, observed shortfall."""
-    envelope = measure.parse_json(data)
+    envelope = primitives.parse_json(data)
     rule, method = row["rule"], row["method"]
     plans = spec.get("traces", {})
     via = _trace_type(rule, method, model) if rule in plans else None

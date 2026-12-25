@@ -214,7 +214,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-review):** Review: Count named roles, distinct purposes and equal-priority content groups split across multiple roles.
 - **Evidence:** Heuristic + Local choice · [`carbon-type`](evidence.md#evidence-carbon-type)
 - **Tier:** Tier 2 (H4) · Local review trigger
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
 
 Goal: `utility-hierarchy` · Priority: clarity · Principles: [Repetition](principles.md#principle-repetition), [Hierarchy](principles.md#principle-hierarchy)
@@ -246,7 +245,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-review):** Review: Count distinct text tiers per dense card and name any beyond eyebrow, title and supporting detail.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H4) · Local review trigger
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
 
 Goal: `utility-hierarchy` · Priority: clarity · Principles: [Hierarchy](principles.md#principle-hierarchy)
@@ -332,7 +330,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-review):** Review: Count rendered UI and monospace families separately from script fallbacks, plus text runs using synthetic bold or missing glyphs.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H2) · Script-family typography default
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
+- **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Pair the UI sans with a monospace face of similar proportions. Keep stroke minima and, on a canvas, use slots at or above the role minimum even if lowercase heights differ. Measure the difference and compare rendered identifiers in each supported script and weight.
 
 Goal: `utility-type` · Priority: clarity · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
@@ -587,7 +585,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-auto):** Automated: Record Latin tracking in em by role and size, noting normal spacing separately, and count rendered letter pairs with overlapping ink.
 - **Evidence:** Study + Local choice · [`crowding`](evidence.md#evidence-crowding)
 - **Tier:** Tier 2 (H2) · Script-family typography default
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
+- **Axiom:** A3 · Optics, acoustics and temporal psychophysics
 - **Optional remedy:** Try the comparison without unrelated media and commands. For example, compare the same names and paths without cover art, waveforms or playback buttons. Check filled control tiers in greyscale so secondary actions never outweigh primary ones. Keep letters clear and equal alternatives equally prominent. Record what people identify first on each whole page.
 
 Goal: `visual-hierarchy` · Priority: clarity · Principles: [Proportion](principles.md#principle-proportion)
@@ -683,7 +681,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-review):** Review: Count qualified names with incorrect local or path ink roles, missing qualifiers or qualifiers preceding the local name.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H2) · Script-family typography default
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
+- **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Mark language changes and isolate mixed-direction IDs. Move metadata below names. Expand shortened paths on focus, hover or tap, keeping private segments masked until deliberate, authorised disclosure.
 
 Goal: `distinguish-names` · Priority: access · Principles: [Hierarchy](principles.md#principle-hierarchy)
@@ -907,7 +905,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-visual):** Visual: Measure signed rendered ink-centre offsets from box centres in CSS px; keep modelled cap offsets separate.
 - **Evidence:** Standard + Local choice · [`font-metrics`](evidence.md#evidence-font-metrics)
 - **Tier:** Tier 2 (H2) · Script-family typography default
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
+- **Axiom:** A4 · Geometry, topology and structural art foundations
 - **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Alignment](principles.md#principle-alignment), [Balance](principles.md#principle-balance)
@@ -1298,7 +1296,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-auto):** Automated: Divide component colour declarations lacking a semantic role reference by all component colour declarations.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Resolve ink, borders and markers by role in both themes. Tune dark-theme ink separately. Move the focus ring with the keyboard target and keep selection visible through focus and hover. Put draft errors beside the edit, not on the saved item.
 
 Goal: `stable-themes` · Priority: consistency · Principles: [Repetition](principles.md#principle-repetition), [Unity](principles.md#principle-unity)
@@ -1393,7 +1390,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-visual):** Visual: Per region count distinct saturated accents, uses of each and visible area covered (%). If the design has none, count solid buttons instead. For each full view record wrong first choices and misses / search attempts and seconds per attempt. Recheck state and data distinctions.
 - **Evidence:** Study + Local choice · [`treisman-gelade-1980`](evidence.md#evidence-treisman-gelade-1980), [`rosenholtz-2007`](evidence.md#evidence-rosenholtz-2007), [`mairena-2020`](evidence.md#evidence-mairena-2020)
 - **Tier:** Tier 2 (H4) · Local review trigger
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Reuse a label role across peer controls. Fold secondary metadata into the detail line or move it to an expandable section. Compare how often people miss the action with and without decorative accent fills.
 
 Goal: `utility-hierarchy` · Priority: clarity · Principles: [Emphasis](principles.md#principle-emphasis)
@@ -1826,7 +1822,6 @@ Position and extent: grids, gaps, padding, hit areas and room for content to gro
 - **[Verification](rules.md#check-auto):** Automated: Record maximum deviation from a grid multiple (CSS px) and grid pitch minus the nearest whole device pixel per effective scale. Check exact products before rounding for display.
 - **Evidence:** Study + Derivation + Heuristic + Local choice · [`dpi-lcm`](evidence.md#evidence-dpi-lcm), [`swiss-modular-grid`](evidence.md#evidence-swiss-modular-grid), [`mcmanus-2010`](evidence.md#evidence-mcmanus-2010), [`amirshahi-2014`](evidence.md#evidence-amirshahi-2014)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](principles.md#principle-rhythm), [Alignment](principles.md#principle-alignment)
@@ -1975,7 +1970,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-auto):** Automated: Measure default height minus summed rows, gaps and padding in CSS px; count clipped rows after content or setting changes.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Proportion](principles.md#principle-proportion), [Rhythm](principles.md#principle-rhythm)
@@ -2070,7 +2064,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-auto):** Automated: Divide gap and padding declarations outside the named spacing scale by all gap and padding declarations.
 - **Evidence:** House rule
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Snap fixed gaps to whole device pixels. Widen gaps between groups before adding headings or frames. Let rows grow. Align label and value columns and recheck short and long amounts on highlight.
 
 Goal: `spacing-and-alignment` · Priority: consistency · Principles: [Rhythm](principles.md#principle-rhythm), [Repetition](principles.md#principle-repetition)
@@ -2565,7 +2558,6 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-visual):** Visual: Count shared boundaries with multiple strokes / boundaries inspected. Compare wrong groupings / assignments and section misidentifications / prompts. For each pair, record rated appeal separately from completion, errors and seconds per attempt. Flag any incomplete task, extra error or slower attempt, even if the average improves.
 - **Evidence:** Study + Heuristic + Local choice · [`tufte-data-ink`](evidence.md#evidence-tufte-data-ink), [`bell-significant-form`](evidence.md#evidence-bell-significant-form), [`getty-formal-analysis`](evidence.md#evidence-getty-formal-analysis), [`occams-razor`](evidence.md#evidence-occams-razor), [`nielsen-heuristics`](evidence.md#evidence-nielsen-heuristics), [`schlamann-2026`](evidence.md#evidence-schlamann-2026)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Unity](principles.md#principle-unity)
@@ -2597,7 +2589,7 @@ Lean does not verify the product, the observations or the Python checks.
 - **[Verification](rules.md#check-visual):** Visual: Count cards with absent, multiple or inconsistent identity cues / cards inspected per type.
 - **Evidence:** Heuristic + Local choice · [`gestalt-organisation`](evidence.md#evidence-gestalt-organisation)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
+- **Axiom:** A2 · Multi-channel information theory
 - **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Emphasis](principles.md#principle-emphasis)
@@ -2983,7 +2975,6 @@ Goal: `accessible-structure` · Priority: access · Principles: [Unity](principl
 - **[Verification](rules.md#check-auto):** Automated: Count unnamed radius and stroke values; measure maximum absolute rendered deviation from each selected value in CSS px per display scale.
 - **Evidence:** Heuristic + Local choice · [`greenberg-medium-specificity`](evidence.md#evidence-greenberg-medium-specificity)
 - **Tier:** Tier 2 (H3) · Architecture and design-system hygiene
-- **Axiom:** REVIEW · Flagged style, token hygiene or uncalibrated trigger
 - **Optional remedy:** Reuse icons, strokes and corners. Centre by visible ink. Test one seam instead of two. Keep a frame or decoration if removing it makes people lose their place or misread a group.
 
 Goal: `visual-finish` · Priority: expression · Principles: [Repetition](principles.md#principle-repetition), [Rhythm](principles.md#principle-rhythm)

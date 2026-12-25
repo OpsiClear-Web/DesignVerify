@@ -5,7 +5,7 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import build
+import catalog
 import canvas_metrics
 import design
 
@@ -109,7 +109,7 @@ class CanvasMetricTests(unittest.TestCase):
             path.write_text(json.dumps(dict(viewport=dict(w=800, h=600), canvas=canvas)), encoding="utf-8")
             output = StringIO()
             with redirect_stdout(output):
-                code = design.main([str(build.ROOT / "examples" / "editor.yaml"), "--layout", str(path), "--json"])
+                code = design.main([str(catalog.ROOT / "examples" / "editor.yaml"), "--layout", str(path), "--json"])
         self.assertEqual(code, 0)
         findings = {f["check"]: f for f in json.loads(output.getvalue())["layout"]["findings"]}
         self.assertEqual(findings.keys(), {"zoom", "minimap"})

@@ -1,5 +1,5 @@
 """Bind each approved workflow to one ordered trace of actual transitions."""
-from measure import array, milliseconds, nonblank, parse_json, records, same_state
+from primitives import array, milliseconds, nonblank, parse_json, records, same_state
 from . import graphcheck
 from .observations import artifact
 from .scopecheck import digest, names, record, require

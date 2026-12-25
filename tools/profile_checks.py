@@ -8,7 +8,7 @@ from itertools import chain, pairwise
 import math
 import sys
 
-from measure import exact, nonblank as text, px_deg
+from primitives import exact, nonblank as text, px_deg
 from policy import LIMITS, colour, luminance, luminance_ratio
 
 MISSING = object()

@@ -3,6 +3,7 @@ import re
 from unicodedata import normalize
 
 import measure
+import primitives
 from verification.scopecheck import require
 
 _FIELDS = {"bounds", "initial_fit", "nodes", "minimap", "roles", "details", "quantities"}
@@ -49,7 +50,7 @@ def _shows(rendered, expected):
 
 
 def _rows(canvas, key, allowed, required):
-    rows = measure.records(canvas, key)
+    rows = primitives.records(canvas, key)
     for i, row in enumerate(rows):
         where = f"canvas.{key}[{i}]"
         require(required <= row.keys() <= allowed,
@@ -96,8 +97,8 @@ def _visible_nodes(layout, canvas):
         require(node.get("kind", "card") in ("card", "group"), f"{where}.kind must be card or group")
         require(("role" in node) == ("slot_px" in node), f"{where} needs role and slot_px together")
         if "role" in node:
-            require(measure.nonblank(node["role"]), f"{where}.role must name a profile type role")
-            measure.number(node["slot_px"], f"{where}.slot_px", positive=True)
+            require(primitives.nonblank(node["role"]), f"{where}.role must name a profile type role")
+            primitives.number(node["slot_px"], f"{where}.slot_px", positive=True)
         if _intersects(box, bounds):
             visible.append((node, box))
     return visible, len(rows) - len(visible)
@@ -133,7 +134,7 @@ def _zoom(visible, floors, findings):
             continue
         require(role in floors, f"canvas node {name!r} names unknown type role {role!r}")
         floor = floors[role]
-        detail = floor is not None and measure.exact(slot) >= measure.exact(floor)
+        detail = floor is not None and primitives.exact(slot) >= primitives.exact(floor)
         shrunk = not detail and not _blank(node.get("rendered", ""))
         field = "rendered" if detail else "summary"
         if shrunk:
@@ -171,12 +172,12 @@ def _text_series(canvas, check, findings):
     missing, unknown, avoidable = [], [], []
     for i, row in enumerate(rows):
         where = f"canvas.{check}[{i}]"
-        require(measure.nonblank(row["expected"]), f"{where}.expected must be nonblank text")
+        require(primitives.nonblank(row["expected"]), f"{where}.expected must be nonblank text")
         sized = room & row.keys()
         require(not sized or sized == room, f"{where} needs required_px and available_px together")
         if sized:
-            measure.number(row["required_px"], f"{where}.required_px", positive=True)
-            require(measure.number(row["available_px"], f"{where}.available_px") >= 0,
+            primitives.number(row["required_px"], f"{where}.required_px", positive=True)
+            require(primitives.number(row["available_px"], f"{where}.available_px") >= 0,
                     f"{where}.available_px must be nonnegative")
         if "rendered" not in row:
             unknown.append(row["id"])
@@ -186,7 +187,7 @@ def _text_series(canvas, check, findings):
         missing.append(row["id"])
         actual = f"shows {row['rendered']!r}" if row["rendered"].strip() else "shows nothing"
         if sized:
-            if measure.exact(row["required_px"]) > measure.exact(row["available_px"]):
+            if primitives.exact(row["required_px"]) > primitives.exact(row["available_px"]):
                 continue  # Shortening is expected here; the metric still records the loss.
             avoidable.append(row["id"])
             actual += f" with {row['available_px']} CSS px free for {row['required_px']}"

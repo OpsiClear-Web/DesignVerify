@@ -1,12 +1,11 @@
 """Fixed range projections for measured flash windows and warning-based extensions."""
-from measure import array
+from lean_emit import _bool, _rat, _rational
 from policy import LIMITS
+from primitives import array
 from .scopecheck import record, require
 
 
 def _flashing(plan, observed):
-    from formal_cases import _rat, _rational
-
     record(plan, "flash plan", "", "start_s")
     record(observed, "flash window", "", "start_s end_s general red peak_union_sr")
     start = _rational(plan["start_s"])
@@ -25,8 +24,6 @@ def _flashing(plan, observed):
 
 
 def _limits(plan, observed):
-    from formal_cases import _bool, _rat, _rational
-
     record(plan, "extension plan", "simple_action")
     record(observed, "extension trial", "simple_action", "extensions")
     require(observed["simple_action"] == plan["simple_action"], "expected the approved simple_action")

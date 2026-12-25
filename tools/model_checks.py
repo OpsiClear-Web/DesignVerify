@@ -1,5 +1,5 @@
 """Bind rule IDs to the principal conclusions of their models, not to supporting lemmas."""
-from measure import nonblank
+from primitives import nonblank
 from policy import render
 from verification import timing
 from verification.traces import THEOREMS

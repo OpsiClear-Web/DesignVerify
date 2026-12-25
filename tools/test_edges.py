@@ -1,4 +1,6 @@
+from html import escape
 import math
+import re
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,8 +9,14 @@ from unittest.mock import patch
 import yaml
 
 import build
+import catalog
+import formal
 from measure import MEASURES, action_lines, gap, inspect_actions, inspect_items, parse_json, same_state, score_layout, validate_layout
+import model_checks
 from policy import LIMITS
+import profile_checks
+import rulebook
+import views_html
 
 
 class MeasurementTests(unittest.TestCase):
@@ -485,12 +493,12 @@ class MeasurementTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "display.yaml"
             path.write_text("display:\n  scale_factors: [1.250_0, 1.5e+0]\n", encoding="utf-8")
-            self.assertEqual(build.load(path)["display"]["scale_factors"], [1.25, 1.5])
+            self.assertEqual(catalog.load(path)["display"]["scale_factors"], [1.25, 1.5])
             for value in ("1.0000000000000001", "!!float '0.33333333333333334'", "1.0e-500", ".inf", ".nan"):
                 with self.subTest(value=value):
                     path.write_text(f"display:\n  scale_factors: [{value}]\n", encoding="utf-8")
                     with self.assertRaises(yaml.YAMLError) as error:
-                        build.load(path)
+                        catalog.load(path)
                     self.assertIn("float", str(error.exception))
                     self.assertIn("line 2", str(error.exception))
 
@@ -524,7 +532,7 @@ class MeasurementTests(unittest.TestCase):
 
 class ProfileTests(unittest.TestCase):
     def setUp(self):
-        self.profile = build.load(build.PROFILES / "default.yaml")
+        self.profile = catalog.load(catalog.PROFILES / "default.yaml")
         self.profile["viewing"] = {"distance_cm": 57.3, "css_px_per_inch": 100}
         self.profile["display"]["dpr_min"] = 1
         self.profile["fonts"]["sans"].update(x_height=0.55, cap_height=0.77, stem={400: 0.1})
@@ -534,7 +542,7 @@ class ProfileTests(unittest.TestCase):
         }
 
     def statuses(self, rule):
-        return {s for s, rid, _ in build.check_profile(self.profile) if rid == rule}
+        return {s for s, rid, _ in profile_checks.check_profile(self.profile) if rid == rule}
 
     def test_missing_weight_prevents_stem_pass(self):
         self.assertEqual(self.statuses("type-stem-floor"), {"UNKNOWN"})
@@ -545,11 +553,11 @@ class ProfileTests(unittest.TestCase):
         micro = {"size": 9.102222222222222, "weight": 400}
         self.profile["type_roles"] = {"micro": micro}
         # The decimal product is 0.9999999999999999755859375, but binary64 gives 1.
-        status, detail = build.stem_floor(self.profile)
+        status, detail = profile_checks.stem_floor(self.profile)
         self.assertEqual(status, "FAIL")
         self.assertIn("micro", detail)
         micro["size"] = math.nextafter(micro["size"], math.inf)
-        self.assertEqual(build.stem_floor(self.profile)[0], "PASS")
+        self.assertEqual(profile_checks.stem_floor(self.profile)[0], "PASS")
 
     def test_role_sizes_must_be_positive_finite_scalars(self):
         roles = self.profile["type_roles"]
@@ -564,8 +572,8 @@ class ProfileTests(unittest.TestCase):
         self.profile["zoom"] = {"slots": [14, 18, 19]}
         above = math.nextafter(14, math.inf)
         self.profile["type_roles"]["title"] = {"size": above, "weight": 600}
-        self.assertEqual(build.zoom_floors(self.profile), {"label": 14, "body": 14, "title": 18})
-        results = {rid: (status, detail) for status, rid, detail in build.check_profile(self.profile)}
+        self.assertEqual(profile_checks.zoom_floors(self.profile), {"label": 14, "body": 14, "title": 18})
+        results = {rid: (status, detail) for status, rid, detail in profile_checks.check_profile(self.profile)}
         self.assertEqual(results["type-zoom-slots"][0], "FAIL")
         status, detail = results["type-zoom-floor"]
         self.assertEqual(status, "REVIEW")
@@ -574,7 +582,7 @@ class ProfileTests(unittest.TestCase):
     def test_unreachable_role_fails_instead_of_clamping_to_last_slot(self):
         self.profile["zoom"] = {"slots": [14, 18]}
         self.profile["type_roles"] = {"title": {"size": 19}, "label": {"size": 18}}
-        self.assertEqual(build.zoom_floors(self.profile), {"title": None, "label": 18})
+        self.assertEqual(profile_checks.zoom_floors(self.profile), {"title": None, "label": 18})
         self.assertEqual(self.statuses("type-zoom-floor"), {"FAIL"})
         self.assertEqual(self.statuses("type-zoom-slots"), {"PASS"})
         self.assertEqual(self.statuses("type-body-size"), {"UNKNOWN"})
@@ -598,15 +606,15 @@ class ProfileTests(unittest.TestCase):
     def test_one_bad_token_invalidates_its_whole_scale_and_names_the_field(self):
         bad_numbers = (False, True, "1", -1, math.nan, math.inf, None, [])
         for section, field, tokens, invalid in (
-            ("shape", "radius", build.shape_tokens, bad_numbers),
-            ("shape", "stroke", build.shape_tokens, bad_numbers),
-            ("motion", "duration_ms", build.motion_tokens, bad_numbers),
-            ("motion", "easing", build.motion_tokens, ("", "ease; color: red", "var(--ease)", 1, ["linear"])),
+            ("shape", "radius", profile_checks.shape_tokens, bad_numbers),
+            ("shape", "stroke", profile_checks.shape_tokens, bad_numbers),
+            ("motion", "duration_ms", profile_checks.motion_tokens, bad_numbers),
+            ("motion", "easing", profile_checks.motion_tokens, ("", "ease; color: red", "var(--ease)", 1, ["linear"])),
         ):
             for value in invalid:
                 with self.subTest(section=section, field=field, value=value):
                     self.profile[section][field]["bad"] = value
-                    with self.assertRaisesRegex(build.UnknownInput, rf"{section}\.{field}\.bad"):
+                    with self.assertRaisesRegex(profile_checks.UnknownInput, rf"{section}\.{field}\.bad"):
                         tokens(self.profile)
             del self.profile[section][field]["bad"]
 
@@ -657,10 +665,10 @@ class ProfileTests(unittest.TestCase):
     def test_contrast_counts_all_configured_pairs_not_just_the_weakest_pair(self):
         for theme in ("dark", "light"):
             colors = self.profile["color"][theme]
-            colors["surfaces"] = dict.fromkeys(build.SURFACE_LEVELS, "#000000")
+            colors["surfaces"] = dict.fromkeys(profile_checks.SURFACE_LEVELS, "#000000")
             colors.update(ink="#FFFFFF", border="#FFFFFF", focus="#FFFFFF")
         self.profile["color"]["light"]["surfaces"]["menu"] = "#FFFFFF"
-        status, detail = build.theme_contrast(self.profile)
+        status, detail = profile_checks.theme_contrast(self.profile)
         self.assertEqual(status, "FAIL")
         self.assertIn("24 of 27", detail)
         self.assertIn("focus on light.menu", detail)
@@ -684,7 +692,7 @@ class ProfileTests(unittest.TestCase):
         spacing = self.profile["spacing"] = dict(inner_pad=[1.6, 2.4], outer_gap=[4.8, 6.4], scale={"gap": 4.8})
         cards = self.profile["card"]["anatomy"] = {"banner": [0.8, 1.6]}
         self.assertEqual(self.statuses("space-grid"), {"PASS"})
-        status, detail = build.card_height(self.profile)
+        status, detail = profile_checks.card_height(self.profile)
         self.assertEqual(status, "PASS")
         self.assertIn("2.4 px", detail)
         spacing["scale"]["gap"] = math.nextafter(4.8, 0)
@@ -745,13 +753,13 @@ class ProfileTests(unittest.TestCase):
         self.profile["viewing"] = {"distance_cm": 55, "css_px_per_inch": 96}
         self.profile["fonts"]["sans"]["x_height"] = 0.5458984375
         self.profile["type_roles"]["body"]["size"] = 13.292
-        status, detail = build.size_floor(self.profile)
+        status, detail = profile_checks.size_floor(self.profile)
         self.assertEqual(status, "FAIL")
         self.assertIn("≈ 13.292 px", detail)
         self.assertIn("≥ 0.2° / (degrees per CSS px × x_height)", detail)
 
         self.profile["display"]["refresh_hz"] = 60
-        status, detail = build.frame_period(self.profile)
+        status, detail = profile_checks.frame_period(self.profile)
         self.assertEqual(status, "REVIEW")
         self.assertIn("≈ 16.7 ms", detail)
         self.assertIn("≤ 1000 / refresh_hz", detail)
@@ -765,7 +773,7 @@ class ProfileTests(unittest.TestCase):
                 body, caps = 14 + offset, 10 + offset
                 self.profile["type_roles"]["body"]["size"] = body
                 self.profile["type_roles"]["label"]["size"] = caps
-                results = build.check_profile(self.profile)
+                results = profile_checks.check_profile(self.profile)
                 for rule in ("type-body-size", "type-caps-size"):
                     self.assertEqual({s for s, rid, _ in results if rid == rule}, {status})
 
@@ -806,7 +814,7 @@ class ExampleTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.reference_profile = build.load(build.PROFILES / "default.yaml")
+        cls.reference_profile = catalog.load(catalog.PROFILES / "default.yaml")
 
     challenges = {
         "Discovery & <exploration>": ("shop-discovery",),
@@ -841,8 +849,11 @@ class ExampleTests(unittest.TestCase):
                            principles=["clarity", "review"])]
         if topics is None:
             topics = {"semantics": ("Semantic consistency", (rules[0]["id"], "total"))}
+        import views_html
         with (TemporaryDirectory() as folder, patch.object(build, "EXAMPLE_DOMAINS", self.domains),
+              patch.object(views_html, "EXAMPLE_DOMAINS", self.domains),
               patch.object(build, "SCREEN_TOPICS", topics),
+              patch.object(views_html, "SCREEN_TOPICS", topics),
               patch.object(build, "JOURNEY_CHALLENGES", self.challenges)):
             path = Path(folder)
             (path / "journeys").mkdir()
@@ -867,7 +878,7 @@ class ExampleTests(unittest.TestCase):
             decisions = [{"id": "compare-fares", "priority": "task", "intent": "Compare fares & <fees>.",
                           "symptom": 'The "cheap" fare <grew> & grew.',
                           "remedy": "Put <fees> beside the fare.", "when": "style:utility",
-                          "rules": [r["id"] for r in rules if build.adopted(r)]},
+                          "rules": [r["id"] for r in rules if profile_checks.adopted(r)]},
                          {"id": "review-total", "priority": "task", "intent": "Review the total.",
                           "symptom": "The total surprised me.",
                           "remedy": "Show the breakdown before payment.", "rules": [r["id"] for r in supporting]}]
@@ -940,8 +951,8 @@ class ExampleTests(unittest.TestCase):
             attributes, content = self.section(cases, "case", key).split(">", 1)
             for value in ('tabindex="-1"', f'data-domain="{domain}"', f'aria-labelledby="title-{key}"'):
                 self.assertIn(value, attributes)
-            step, _, caption = build.PRODUCT_CASES[domain]
-            title = build.escape(journeys[domain]["title"])
+            step, _, caption = views_html.PRODUCT_CASES[domain]
+            title = escape(journeys[domain]["title"])
             prefix = "" if domain == "rail" else f"{domain}-"
             main = f"{prefix}journey"
             band, rest = content.split(f"<h3>More from {product}</h3>")
@@ -961,7 +972,7 @@ class ExampleTests(unittest.TestCase):
                     anchor = main + stem.removeprefix(domain)
                     self.assertEqual(rows.pop(0).strip(),
                                      f'id="{anchor}" tabindex="-1"><a href="examples.html#{anchor}">Review &lt;costs&gt; {stem}</a>'
-                                     f' <span class="row-meta site-note">{build.escape(challenge)}</span></li>')
+                                     f' <span class="row-meta site-note">{escape(challenge)}</span></li>')
                     self.section(reader, "journey", anchor)
             self.assertEqual(len(rows), 1)
             self.assertIn(f'<a href="examples.html#{prefix}screen-semantics">Browse 1 {product} screens</a>', rows[0])
@@ -972,7 +983,7 @@ class ExampleTests(unittest.TestCase):
         self.assertIn('href="../examples/trial-x.html#practice"', mapping)
         jump_nav = cases.split('<nav class="claims" aria-label="Cases">', 1)[1].split("</nav>", 1)[0]
         for domain, product in self.domains.items():
-            self.assertIn(f'<li><a href="#case-{domain}">{build.escape(product)}</a></li>', jump_nav)
+            self.assertIn(f'<li><a href="#case-{domain}">{escape(product)}</a></li>', jump_nav)
         self.assertIn('<li><a href="#case-mapping">Field mapping</a></li>', jump_nav)
         self.assertIn('<footer><a href="../audit.html">Audit a design</a></footer>', cases)
 
@@ -989,7 +1000,7 @@ class ExampleTests(unittest.TestCase):
             page = pages[f"{name}.html"]
             with self.subTest(page=name):
                 nav = page.split('<nav class="site-links" aria-label="Main">', 1)[1].split("</nav>", 1)[0]
-                links = build.re.findall(r'<a (?:class="([^"]+)" )?href="([^"]+)"(?: aria-current="(\w+)")?>([^<]+)</a>', nav)
+                links = re.findall(r'<a (?:class="([^"]+)" )?href="([^"]+)"(?: aria-current="(\w+)")?>([^<]+)</a>', nav)
                 marks = {"rules": "", "cases": "", current: kind}
                 self.assertEqual(links, [
                     ("", "../audit.html", "", "Audit"), ("", "rules.html", marks["rules"], "Rules"),
@@ -1004,10 +1015,10 @@ class ExampleTests(unittest.TestCase):
             self.assertNotIn("<script src=", page.split("</main>", 1)[0])
 
     def test_practice_links_reach_a_page_that_names_the_same_task(self):
-        examples = build.ROOT / "examples"
-        self.assertEqual(build.PRODUCT_CASES.keys(), build.EXAMPLE_DOMAINS.keys())
-        for domain, (step, *_) in build.PRODUCT_CASES.items():
-            journey = build.load(build.ROOT / f"tools/illustrations/journeys/{domain}.yaml")
+        examples = catalog.ROOT / "examples"
+        self.assertEqual(views_html.PRODUCT_CASES.keys(), views_html.EXAMPLE_DOMAINS.keys())
+        for domain, (step, *_) in views_html.PRODUCT_CASES.items():
+            journey = catalog.load(catalog.ROOT / f"tools/illustrations/journeys/{domain}.yaml")
             self.assertIn(f"<h1>{journey['title']}</h1>", (examples / f"{domain}.html").read_text(encoding="utf-8"))
             # The Cases page outlines the one block that reports the failure.
             self.assertEqual(journey["steps"][step]["sample"].count("ui-bad"), 1)
@@ -1416,7 +1427,7 @@ class ExampleTests(unittest.TestCase):
                         "partition_exact": (), "projection_exact": ()}
         pages = self.pages([rule], dependencies=dependencies)
         page, lean_page = pages["examples.html"], pages["lean.html"]
-        positions = build.formal.theorem_lines()
+        positions = formal.theorem_lines()
         for name in (*rule["proofs"], "partition_exact"):
             self.assertEqual(lean_page.count(f'id="lean-{name}"'), 1)
             self.assertIn(f'data-location="DesignVerify.lean:{positions[name]}">theorem {name} ', lean_page)
@@ -1503,7 +1514,7 @@ class ExampleTests(unittest.TestCase):
         shop = dict(self.samples["shop"], variants=[self.peak])
         page = self.render([self.rule], highlights={"shop": [shop]})
         index = page.split('<ul id="rule-list">', 1)[1].split("</ul>", 1)[0]
-        rules = build.re.findall(r"<code>([^<]+)</code>", index)
+        rules = re.findall(r"<code>([^<]+)</code>", index)
         cases = {"fare": ("shop-fare", "shop-fare--peak-2")}
         order = [anchor for rid in rules for anchor in cases.get(rid, (f"shop-{rid}",))]
         for n, anchor in enumerate(order, 1):
@@ -1594,18 +1605,18 @@ class LookTests(unittest.TestCase):
     def test_every_look_leads_to_its_claim_own_rules_and_general_rules(self):
         from decisions import load_decisions, load_looks, owners
 
-        (_, elements, principles, evidence, checks, rules), proof_lines, profile = build._catalog("default")
-        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
-        looks = load_looks(build.GRAPH / "looks.yaml", decisions, evidence)
+        (_, elements, principles, evidence, checks, rules), proof_lines, profile = catalog._catalog("default")
+        decisions = load_decisions(catalog.GRAPH / "decisions.yaml", rules)
+        looks = load_looks(catalog.GRAPH / "looks.yaml", decisions, evidence)
         pages = build.view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
                                        reference_profile=profile, proof_lines=proof_lines)
         rulebook = build.view_rules(rules, elements, principles, owners(decisions), evidence, checks, proof_lines, looks=looks)
         page = pages["rules.html"]
-        lessons = dict(build.re.findall(r'<section class="lesson" id="([^"]+)"[^>]* data-rule="([^"]+)"', pages["examples.html"]))
+        lessons = dict(re.findall(r'<section class="lesson" id="([^"]+)"[^>]* data-rule="([^"]+)"', pages["examples.html"]))
         # The intro offers each look once, and its link opens that look's audit without a script.
         claims = page.split('<div class="claims">', 1)[1].split("</div>", 1)[0]
-        self.assertEqual(build.re.findall(r'<a href="#look-([^"]+)">([^<]+)</a>', claims),
-                         [(look["id"], build.escape(look["name"])) for look in looks])
+        self.assertEqual(re.findall(r'<a href="#look-([^"]+)">([^<]+)</a>', claims),
+                         [(look["id"], escape(look["name"])) for look in looks])
         for look in looks:
             with self.subTest(look=look["id"]):
                 own = [rid for goal in decisions if goal.get("when") == f"look:{look['id']}" for rid in goal["rules"]]
@@ -1616,21 +1627,21 @@ class LookTests(unittest.TestCase):
                 before, after = page.split(target)
                 self.assertGreater(before.rfind('<details class="look">'), before.rfind("</details>"))
                 audit = after.split("</details>", 1)[0]
-                rows = build.re.findall(r'<li><a href="examples\.html#([^"]+)">([^<]+)</a>', audit)
+                rows = re.findall(r'<li><a href="examples\.html#([^"]+)">([^<]+)</a>', audit)
                 self.assertEqual([lessons[anchor] for anchor, _ in rows], expected)
-                self.assertEqual([title for _, title in rows], [build.escape(rules[rid]["title"]) for rid in expected])
+                self.assertEqual([title for _, title in rows], [escape(rules[rid]["title"]) for rid in expected])
                 chapter = rulebook.split(f'<a {target}></a>', 1)[1].split("\n#", 1)[0]
-                self.assertEqual(build.re.findall(r"\]\(rules\.md#rule-([^)]+)\)", chapter), expected)
+                self.assertEqual(re.findall(r"\]\(rules\.md#rule-([^)]+)\)", chapter), expected)
                 for rid in expected:
                     self.assertEqual(rulebook.count(f'<a id="rule-{rid}"></a>'), 1)
                 for field in ("means", "beware"):
-                    self.assertIn(build.escape(look[field]), audit)
-                    self.assertIn(build.escape(look[field], quote=False), chapter)
+                    self.assertIn(escape(look[field]), audit)
+                    self.assertIn(escape(look[field], quote=False), chapter)
         # A rule without an outside source says so wherever its level is shown. A derivation is our own reasoning.
-        levels = [(lessons[anchor], level) for anchor, level in build.re.findall(
+        levels = [(lessons[anchor], level) for anchor, level in re.findall(
             r'<a href="examples\.html#([^"]+)">[^<]+</a> <span class="row-meta site-note">(Re[^<]+)</span>', page)]
-        levels += build.re.findall(r'data-rule="([^"]+)"[^>]* data-kicker="(Re[^"]+)"', pages["examples.html"])
-        self.assertEqual({rid for rid, _ in levels}, {rid for rid, r in rules.items() if build.adopted(r)})
+        levels += re.findall(r'data-rule="([^"]+)"[^>]* data-kicker="(Re[^"]+)"', pages["examples.html"])
+        self.assertEqual({rid for rid, _ in levels}, {rid for rid, r in rules.items() if profile_checks.adopted(r)})
         for rid, level in levels:
             outside = any(evidence[ref]["kind"] != "principle" for ref in rules[rid].get("evidence", ()))
             self.assertNotEqual("House rule" in level or "Derivation" in level, outside, (rid, level))
@@ -1644,7 +1655,7 @@ class GraphTests(unittest.TestCase):
 
     def test_only_explicit_unmeasured_principles_can_use_review(self):
         def errors(principle):
-            return build.validate({}, {}, {principle["id"]: principle}, {}, {}, {}, {})
+            return catalog.validate({}, {}, {principle["id"]: principle}, {}, {}, {}, {})
 
         unity = {"id": "unity", "name": "Unity", "definition": "Coherent views."}
         review = "Compare heading styles across views."
@@ -1662,7 +1673,7 @@ class GraphTests(unittest.TestCase):
                 with self.subTest(kind=kind):
                     path.write_text(f"targets:\n  pointer_min: !!{kind} {value}\n", encoding="utf-8")
                     with self.assertRaises(yaml.YAMLError) as error:
-                        build.load(path)
+                        catalog.load(path)
                     self.assertIn(kind, str(error.exception))
                     self.assertIn("line 2", str(error.exception))
 
@@ -1671,7 +1682,7 @@ class GraphTests(unittest.TestCase):
             path = Path(folder) / "profile.yaml"
             path.write_text("targets:\n  pointer_min: 16\n  pointer_min: 32\n", encoding="utf-8")
             with self.assertRaises(yaml.YAMLError):
-                build.load(path)
+                catalog.load(path)
 
     rule = {"id": "align", "title": "Line up <peer> labels", "rule": "Align labels.", "level": "should", "check": "review",
             "elements": ["type"], "principles": ["alignment"], "metric": "Record baseline offsets in CSS px."}
@@ -1681,8 +1692,8 @@ class GraphTests(unittest.TestCase):
              "scope": "Only paired columns.", "cite": "Reading study."}
 
     def rule_errors(self, rules, evidence=()):
-        return build.validate(rules, self.elements, {"alignment": self.alignment},
-                              {e["id"]: e for e in evidence}, self.checks, {}, build.formal.theorem_lines())
+        return catalog.validate(rules, self.elements, {"alignment": self.alignment},
+                              {e["id"]: e for e in evidence}, self.checks, {}, formal.theorem_lines())
 
     def test_require_a_measurement_plan_on_adoption_and_reject_blank_proposals(self):
         rule = dict(self.rule)
@@ -1767,22 +1778,22 @@ class GraphTests(unittest.TestCase):
         for key, candidate in ((rid, plain), ("unreviewed", dict(raw, id="unreviewed")),
                                (rid, dict(raw, model=dict(model, via="projection"), proofs=["projection_exact"]))):
             with self.subTest(candidate=candidate):
-                self.assertTrue(build.model_checks.validate_models({key: candidate}, build.formal.theorem_lines()))
+                self.assertTrue(model_checks.validate_models({key: candidate}, formal.theorem_lines()))
                 unbound = {k: v for k, v in candidate.items() if k != "proofs"}
                 with self.assertRaises(ValueError):
                     bind_models({key: unbound})
 
     def test_catalogue_keeps_support_out_of_conclusions_and_timing_logic_out_of_the_range_lemma(self):
-        *_, rules = build.catalog("default")
+        *_, rules = catalog.catalog("default")
         rid = "state-target-size"
         targets = rules[rid]
         roots = targets["proofs"]
         self.assertCountEqual(roots, ["target_minimum_exact", "target_row_witness", "target_row_conflict"])
-        lines = build.formal.theorem_lines()
+        lines = formal.theorem_lines()
         for proofs in ([*roots, "share_bounds"], [*roots, "feasible_size_conflict"],
                        [name for name in roots if name != "target_row_conflict"]):
             with self.subTest(proofs=proofs):
-                errors = build.model_checks.validate_models({rid: dict(targets, proofs=proofs)}, lines)
+                errors = model_checks.validate_models({rid: dict(targets, proofs=proofs)}, lines)
                 self.assertIn("proofs", " ".join(errors))
 
         limits = rules["time-limits"]
@@ -1794,10 +1805,10 @@ class GraphTests(unittest.TestCase):
         for field in ("claim", "assumes", "open", "computed"):
             with self.subTest(field=field):
                 bad = dict(limits, model={**model, field: "Use {unknown_limit}."})
-                errors = build.model_checks.validate_models({"time-limits": bad}, lines)
+                errors = model_checks.validate_models({"time-limits": bad}, lines)
                 self.assertIn("placeholder", " ".join(errors))
         missing = dict(limits, model={k: v for k, v in model.items() if k != "computed"})
-        self.assertTrue(build.model_checks.validate_models({"time-limits": missing}, lines))
+        self.assertTrue(model_checks.validate_models({"time-limits": missing}, lines))
 
     goal = {"id": "scan-row", "priority": "clarity", "when": "platform:mobile", "rules": ["align"],
             "intent": "Read across a row", "remedy": "Use a shared baseline."}
@@ -1812,7 +1823,7 @@ class GraphTests(unittest.TestCase):
         rules = {rid: align, "gap": dict(self.rule, id="gap"), "future": future}
         goal = dict(self.goal, rules=[rid, "gap"])
         catalogue = build.view_rules(rules, self.elements, {"alignment": self.alignment},
-                                     {rid: goal, "gap": goal}, {}, self.checks, build.formal.theorem_lines())
+                                     {rid: goal, "gap": goal}, {}, self.checks, formal.theorem_lines())
         modelled, rest = catalogue.split('id="rule-gap"')
         neighbour, proposal = rest.split('id="rule-future"')
         for value in ("Model conclusion:", model["claim"], "Assumptions:", model["assumes"], "Computed by Python:",
@@ -1820,7 +1831,7 @@ class GraphTests(unittest.TestCase):
             self.assertIn(value, modelled)
         self.assertNotIn("Supporting lemmas:", modelled)
         self.assertNotIn("Proved in Lean", modelled)
-        location = build.formal.theorem_lines()["sample_range_exact"]
+        location = formal.theorem_lines()["sample_range_exact"]
         self.assertIn(f"[sample_range_exact](../DesignVerify.lean#L{location})", modelled)
         self.assertNotIn("DesignVerify.lean", rest)
         self.assertIn("`gap` · Line up &lt;peer&gt; labels · should", neighbour)
@@ -1839,7 +1850,7 @@ class GraphTests(unittest.TestCase):
                      assumes="Disjoint endpoint boundaries.", computed="Check <turns> & endpoints.",
                      open="Observe arrow direction.")
         rule = dict(self.rule, id=rid, model=model, proofs=[sound, reverse])
-        lines = build.formal.theorem_lines()
+        lines = formal.theorem_lines()
         catalogue = build.view_rules({rid: rule}, self.elements, {"alignment": self.alignment},
                                      {rid: dict(self.goal, rules=[rid])}, {}, self.checks, lines,
                                      dependencies={sound: (), reverse: (sound,)})
@@ -1880,7 +1891,7 @@ class GraphTests(unittest.TestCase):
             def errors(**extra):
                 principle = dict(id="contrast", name="Contrast", definition="Distinct pairs.",
                                  measure=dict(measure, grade=grade, **extra))
-                return build.validate({}, {}, {"contrast": principle}, {"scan": self.study}, {}, {}, {})
+                return catalog.validate({}, {}, {"contrast": principle}, {"scan": self.study}, {}, {}, {})
 
             with self.subTest(grade=grade):
                 self.assertIn("assumes", " ".join(errors()))
@@ -1903,9 +1914,9 @@ class GraphTests(unittest.TestCase):
     def test_unverified_sources_stay_visible_but_confer_no_basis(self):
         pending = {"scan": dict(self.study, verify="Check sample.")}
         rule = dict(self.rule, evidence=["scan"])
-        self.assertEqual(build.basis(rule, pending), "Unverified")
-        self.assertEqual(build.basis(dict(rule, chosen=True), pending), "Local choice + Unverified")
-        self.assertEqual(build.basis(dict(self.rule, chosen=True), {}), "House rule")
+        self.assertEqual(rulebook.basis(rule, pending), "Unverified")
+        self.assertEqual(rulebook.basis(dict(rule, chosen=True), pending), "Local choice + Unverified")
+        self.assertEqual(rulebook.basis(dict(self.rule, chosen=True), {}), "House rule")
 
     def test_markdown_links_each_rule_and_source_once_even_when_shared_and_flagged(self):
         source = dict(self.study, id="scan.2", verify="Which edition?")
@@ -1954,7 +1965,7 @@ class GraphTests(unittest.TestCase):
         for status in ("adpoted", None, False):
             with self.subTest(status=status):
                 invalid = dict(rule, status=status)
-                self.assertFalse(build.adopted(invalid))
+                self.assertFalse(profile_checks.adopted(invalid))
                 self.assertTrue(errors(invalid))
         for field in ("elements", "principles", "evidence", "params", "check"):
             with self.subTest(field=field):

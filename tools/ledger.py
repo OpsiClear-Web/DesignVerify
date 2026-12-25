@@ -16,7 +16,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 import yaml
 
 from decisions import QUESTIONS, near, scope_label
-from measure import UniqueLoader, load_yaml
+from primitives import UniqueLoader, load_yaml
 import pagecheck
 from pagecheck import HTML_LIMIT, too_large
 from rulebook import TIER_ORDER

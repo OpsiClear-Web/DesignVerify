@@ -2,8 +2,7 @@
 from fractions import Fraction
 from itertools import pairwise
 
-from formal import example
-from formal_cases import _rat
+from lean_emit import _rat, example
 
 
 def _point(p):
@@ -35,44 +34,6 @@ def _move_term(old, new, selected, moved, delta, refits):
 
 def move_case(old, new, selected, moved, delta, refits):
     return example(_move_term(old, new, selected, moved, delta, refits))
-
-
-def move_examples():
-    """Exercise the release projection even when no editor trace was supplied."""
-    from verification import graphcheck
-
-    def snapshot(x):
-        def node(parent, box, collapsed=False):
-            return dict(parent=parent, box=box, collapsed=collapsed, ports=[])
-
-        return dict(nodes=dict(panel=node(None, [0, 0, x + 4, 4]),
-                               group=node("panel", [x, 0, 4, 4]),
-                               fold=node("group", [x + 1, 1, 2, 2], True),
-                               leaf=node("fold", [x + 1, 1, 1, 1]),
-                               peer=node(None, [8, 0, 1, 1])), edges={})
-
-    step = dict(id="drag", kind="move", selection=["group", "fold"], delta=[2, 0])
-    row = dict(id="drag", ms=1, before=snapshot(0), after=snapshot(2))
-    graphcheck.validate(step)
-    certificates = []
-    graphcheck.verify(step, row, issued=None, certificates=certificates)
-    accepted, = certificates
-    yield accepted
-
-    # Replay rejects both before certification. Challenge the kernel independently:
-    # neither a changed peer nor its omission can turn it into an allowed refit.
-    old = graphcheck._Graph(row["before"])
-    selected = set(step["selection"])
-    moved = old.expand(selected)
-
-    def rejected():
-        new = graphcheck._Graph(row["after"])
-        return example(_move_term(old, new, selected, moved, step["delta"], {"panel"}), False)
-
-    row["after"]["nodes"]["peer"]["box"][0] += 1
-    yield rejected()
-    del row["after"]["nodes"]["peer"]
-    yield rejected()
 
 
 def _direction(a, b):

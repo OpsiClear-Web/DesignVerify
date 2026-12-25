@@ -3,7 +3,7 @@ from collections import defaultdict
 from itertools import groupby, pairwise
 
 from formal_release import Collapse
-from measure import exact, nonblank, number, same_state
+from primitives import exact, nonblank, number, same_state
 from .scopecheck import names, record, require
 
 

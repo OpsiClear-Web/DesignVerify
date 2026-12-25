@@ -21,9 +21,9 @@ import math
 import re
 
 from decisions import scope_label, select
-from measure import wilson as _measure_wilson
 from ontology import transitive_downstream
-from rulebook import TIER_ORDER
+from primitives import wilson as _measure_wilson
+from tbox import TIER_ORDER
 
 
 TRUTHS = ("PASS", "FAIL", "UNKNOWN", "CONFLICT")
@@ -1174,7 +1174,7 @@ def analogize_rule(ontology, rid: str, *, limit: int = 5) -> dict:
         shared_thms = sorted(src_thms & set(dst["proofs"]))
         shared_mechs = sorted(src_mechs & _rule_mechanisms(ontology, other_id))
         shared_princ = sorted(src_princ & set(dst["principles"]))
-        same_axiom = dst["axiom"] == src["axiom"]
+        same_axiom = bool(src["axiom"]) and dst["axiom"] == src["axiom"]
         if not (shared_thms or shared_mechs or (shared_princ and same_axiom)):
             continue
         tier_diff = abs(TIER_ORDER.get(dst["tier"], 99) - src_tier_idx)
@@ -1247,7 +1247,7 @@ def analogize_transfer(
                 -len(shared_thms),
                 -len(shared_mechs),
                 -len(shared_princ),
-                dst["axiom"] != src["axiom"],
+                not (bool(src["axiom"]) and dst["axiom"] == src["axiom"]),
                 TIER_ORDER.get(dst["tier"], 99),
                 dst_id,
             )
@@ -1291,6 +1291,7 @@ def analogize_overlap_audit(ontology) -> dict:
             shared_thms = sorted(a_thms & set(b["proofs"]))
             if (
                 a["elements"][0] == b["elements"][0]
+                and bool(a["axiom"])
                 and a["axiom"] == b["axiom"]
                 and a["check"] == b["check"]
                 and (shared_mechs or shared_thms)

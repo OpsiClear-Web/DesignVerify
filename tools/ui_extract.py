@@ -14,7 +14,6 @@ import axcheck
 import chrome
 import livecheck
 import pagecheck
-import ui_model
 
 
 _MAX_NODES = 1500
@@ -24,7 +23,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
   const LANDMARKS = new Set([
     "main", "navigation", "banner", "contentinfo", "complementary",
     "search", "form", "dialog", "alertdialog", "region", "list",
-    "table", "tabpanel", "group", "toolbar", "menu",
+    "table", "tablist", "tabpanel", "group", "toolbar", "menu",
   ]);
   const CONTROLS = new Set([
     "button", "link", "textbox", "searchbox", "combobox", "checkbox",
@@ -224,7 +223,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
       kind = "UIControl";
     } else if (LANDMARKS.has(role) || isOpenDialog || isOverlay) {
       kind = "UIRegion";
-    } else if (role === "heading" || role === "label" || role === "img" || role === "status" || role === "alert" || role === "figure" || role === "separator" || role === "listitem" || role === "cell") {
+    } else if (role === "heading" || role === "label" || role === "img" || role === "status" || role === "progressbar" || role === "alert" || role === "figure" || role === "separator" || role === "listitem" || role === "cell") {
       kind = "UIContent";
     } else if (dText.length > 0 || (vis && (cursorPtr || hasOnclick))) {
       kind = "UIContent";
@@ -315,7 +314,7 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
         nodes.push(record);
         elToId.set(el, nid);
         if (isModal && vis && activeModalId === null) activeModalId = nid;
-        if (focusable && kind === "UIControl") {
+        if (focusable) {
           focusables.push({ nid, tabIndex: tabIndex && tabIndex > 0 ? tabIndex : 0, order: nextIdx - 1 });
         }
         // Queue semantic edge resolution after full traversal.

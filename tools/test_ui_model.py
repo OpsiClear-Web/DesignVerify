@@ -149,7 +149,7 @@ class UIOntologyAndClosureTests(unittest.TestCase):
     def test_ui_ontology_validates_with_exact_shape(self):
         ui_ont = ui_model.load_ui_ontology()
         self.assertEqual(ui_model.validate_ui_ontology(ui_ont), [])
-        self.assertEqual(ui_ont["stats"], {"classes": 13, "relations": 21, "property_chains": 5})
+        self.assertEqual(ui_ont["stats"], {"classes": 13, "relations": 21, "property_chains": 5, "disjoint_groups": 3})
 
         tbox = ui_ont["tbox_engine"]
         self.assertTrue(tbox.is_subkind("UIControl", "UINode"))
@@ -199,6 +199,63 @@ class UIOntologyAndClosureTests(unittest.TestCase):
         self.assertIn(("achieves_outcome", "journey:buy", "out:ordered"), derived_facts)
         self.assertIn(("contains", "state:s0::n0", "state:s0::n6"), derived_facts)
         self.assertEqual(derived_facts[("achieves_outcome", "journey:buy", "out:ordered")]["rule"], "journey-achieves-outcome")
+
+    def test_wai_aria_cross_kind_relations_and_abstract_enforcement(self):
+        ui_ont = ui_model.load_ui_ontology()
+        snap = _clean_snapshot()
+        snap["nodes"].extend([
+            {
+                "id": "n_tablist", "kind": "UIRegion", "parent_id": "n1", "order": 7,
+                "semantics": {"role": "tablist", "name": "Sections", "states": {}},
+                "visual": {"rect": [24, 260, 300, 40], "visible": True}, "affordance": {},
+            },
+            {
+                "id": "n_tab1", "kind": "UIControl", "parent_id": "n_tablist", "order": 8,
+                "semantics": {"role": "tab", "name": "Details", "visible_text": "Details", "states": {}},
+                "visual": {"rect": [24, 260, 100, 40], "visible": True, "looks_like_control": True},
+                "affordance": {"focusable": True},
+            },
+            {
+                "id": "n_panel1", "kind": "UIRegion", "parent_id": "n1", "order": 9,
+                "semantics": {"role": "tabpanel", "name": "Details", "states": {}},
+                "visual": {"rect": [24, 310, 400, 120], "visible": True},
+                "affordance": {"focusable": True, "tab_index": 0},
+            },
+            {
+                "id": "n_toolbar", "kind": "UIRegion", "parent_id": "n1", "order": 10,
+                "semantics": {"role": "toolbar", "name": "Actions", "states": {}},
+                "visual": {"rect": [24, 440, 300, 40], "visible": True}, "affordance": {},
+            },
+            {
+                "id": "n_prog", "kind": "UIContent", "parent_id": "n1", "order": 11,
+                "semantics": {"role": "progressbar", "name": "Loading", "states": {}},
+                "visual": {"rect": [24, 490, 200, 16], "visible": True}, "affordance": {},
+            },
+        ])
+        snap["edges"].extend([
+            {"rel": "labels", "src": "n_tab1", "dst": "n_panel1"},
+            {"rel": "describes", "src": "n_panel1", "dst": "n5"},
+            {"rel": "controls", "src": "n_toolbar", "dst": "n_panel1"},
+            {"rel": "focus_next", "src": "n_tab1", "dst": "n_panel1"},
+        ])
+        abox = ui_model.build_ui_abox(ui_ont, [snap])
+        self.assertEqual(abox["validation_errors"], [])
+        self.assertIn("tablist", ui_ont["vocabularies"]["node_roles"]["region"])
+        self.assertIn("progressbar", ui_ont["vocabularies"]["node_roles"]["content"])
+
+        # Strict triggers invariant & abstract UIEntity/UINode guard remain enforced.
+        tbox = ui_ont["tbox"]
+        errs, _ = ontology.validate_tbox_and_abox(
+            tbox["classes"], tbox["relations"], tbox["property_chains"],
+            {"UINode": {"ghost"}, "UIRegion": {"r1"}, "UITransition": {"t1"}},
+            [("r1", "triggers", "t1")],
+            allowed_roles={"root", "tree", "behavior", "journey", "bridge"},
+            disjoint_groups=tbox["disjoint_groups"],
+            direct_members={"UINode": {"ghost"}, "UIRegion": {"r1"}, "UITransition": {"t1"}},
+        )
+        joined = "\n".join(errs)
+        self.assertIn("triggers", joined)
+        self.assertIn("abstract tbox class 'UINode'", joined)
 
 
 class DeductiveProverTests(unittest.TestCase):
@@ -499,6 +556,30 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             report = ui_model.audit_ui_model(snaps, beh)
             audits = {f["audit"] for f in report["findings"]}
             self.assertIn("focus-drop-on-transition", audits, report["findings"])
+
+    def test_chrome_extract_wai_aria_tabs_scroll_region_and_progress(self):
+        with TemporaryDirectory() as tmp:
+            page = Path(tmp) / "tabs.html"
+            page.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tabs</title></head>
+<body>
+  <main>
+    <h1>Details</h1>
+    <div role="tablist" aria-label="Views">
+      <button id="t1" role="tab" type="button" aria-controls="p1" aria-selected="true">Summary</button>
+    </div>
+    <div id="p1" role="tabpanel" aria-labelledby="t1" tabindex="0">Panel body</div>
+    <progress value="50" max="100" aria-label="Progress"></progress>
+  </main>
+</body></html>""", encoding="utf-8")
+            snaps, _ = ui_extract.extract_ui(str(page))
+            report = ui_model.audit_ui_model(snaps)
+            self.assertTrue(report["ontology_validation"]["ok"], report["ontology_validation"]["errors"])
+            edges = snaps[0]["edges"]
+            nodes = {n["id"]: n for n in snaps[0]["nodes"]}
+            self.assertTrue(any(e["rel"] == "labels" and nodes[e["src"]]["semantics"]["role"] == "tab" and nodes[e["dst"]]["semantics"]["role"] == "tabpanel" for e in edges))
+            self.assertTrue(any(e["rel"] == "focus_next" and nodes[e["dst"]]["semantics"]["role"] == "tabpanel" for e in edges))
+            self.assertTrue(any(n["semantics"]["role"] == "progressbar" for n in nodes.values()))
 
     def test_cli_and_mcp_ui_endpoints(self):
         # CLI ontology --ui --check

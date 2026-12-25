@@ -113,7 +113,7 @@ Consent, honest pricing, privacy minimization, automated-agent disclosure, and h
 
 ## The seven axiom families
 
-Every adopted entry in [rules.yaml](../graph/rules.yaml) carries one `axiom` field (`A1`–`A7`, or `REVIEW` when flagged for style, token hygiene, or uncalibrated triggers).
+Every adopted entry in [rules.yaml](../graph/rules.yaml) carries one `axiom` field (`A1`–`A7`, or explicit `null` for ungrounded `H3` system-hygiene conventions and `H4` uncalibrated local review triggers).
 
 ### A1 — Epistemic and verification logic (Zero Trust)
 

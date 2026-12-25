@@ -5,6 +5,7 @@ from itertools import combinations
 from math import comb, inf
 
 import measure
+import primitives
 from verification.scopecheck import names, record, require
 
 
@@ -60,7 +61,7 @@ def _peer_metrics(index, peer, by_id):
             raise ValueError(f"{where} {align} spread must be finite")
         # Round only the displayed measurement, never a contact or containment test.
         spread = (spread.numerator if spread.denominator == 1 else
-                  measure.number(float(spread), f"{where} {align} spread", positive=True))
+                  primitives.number(float(spread), f"{where} {align} spread", positive=True))
         yield dict(rule="space-alignment-axes", peer_id=peer_id, align=align, item_count=len(boxes), spread_px=spread,
                    detail=f"{peer_id!r}: {align} spread {spread} CSS px across {len(boxes)} boxes.")
     yield _overlap(peer_id, boxes.values())
@@ -83,7 +84,7 @@ def summarize(layout, target_px, findings) -> list[dict]:
                                 detail=f"{below}/{count} interactive boxes below {target_px} CSS px on either side; "
                                        f"smallest side {smallest} CSS px."))
 
-    peers = measure.records(layout, "peers")
+    peers = primitives.records(layout, "peers")
     if peers:
         by_id = {item["id"]: measure.Box.from_item(item) for item in items if "id" in item}
         for i, peer in enumerate(peers):
@@ -93,8 +94,7 @@ def summarize(layout, target_px, findings) -> list[dict]:
 
 def _ablation_case(spec, case, observations):
     if observations is not None:
-        from formal_cases import _bool, _rat
-        from verification.trace_sets import _term
+        from lean_emit import _bool, _rat, id_term as _term
 
     required = spec["tasks"][case]
     wanted = names(required, f"ablation.tasks[{case!r}]")
@@ -105,7 +105,7 @@ def _ablation_case(spec, case, observations):
         record(row, where, "", "available completed errors ms")
         require(type(row["completed"]) is bool, f"{where}.completed must be a boolean")
         require(type(row["errors"]) is int and row["errors"] >= 0, f"{where}.errors must be a nonnegative integer")
-        measure.milliseconds(row, "ms", where)
+        primitives.milliseconds(row, "ms", where)
         available = row["available"]
         supplied = names(available, f"{where}.available") if available != [] else ()
         missing[arm] = [key for key in required if key not in supplied]
@@ -121,7 +121,7 @@ def _ablation_case(spec, case, observations):
     before, after = spec["with"][case], spec["without"][case]
     increased = []
     for key in ("errors", "ms"):
-        baseline, candidate = measure.exact(before[key]), measure.exact(after[key])
+        baseline, candidate = primitives.exact(before[key]), primitives.exact(after[key])
         if candidate > baseline:
             increased.append(key)
             reasons.append(f"{key} increased from {before[key]} to {after[key]}")
@@ -143,7 +143,7 @@ def ablation(spec, observations=None) -> dict:
     """Compare one declared removal case by case, without pooling costs or judging the design."""
     record(spec, "ablation", "removed", "tasks with without")
     tasks = spec["tasks"]
-    require(isinstance(tasks, dict) and tasks and all(map(measure.nonblank, tasks)),
+    require(isinstance(tasks, dict) and tasks and all(map(primitives.nonblank, tasks)),
             "ablation.tasks must be a nonempty object keyed by nonblank case IDs")
     for arm in ("with", "without"):
         require(isinstance(spec[arm], dict) and spec[arm].keys() == tasks.keys(),

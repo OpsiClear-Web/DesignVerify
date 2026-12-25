@@ -16,11 +16,14 @@ from pathlib import Path
 import yaml
 
 sys.dont_write_bytecode = True
-import build
+import catalog as catalog_mod
 import formal_release
 from decisions import load_decisions
-from measure import INVENTORIES, MEASURED, TIMING, TRIALS, number, parse_json
+from measure import INVENTORIES, MEASURED, TIMING, TRIALS
+from primitives import exact, nonblank as text, number, parse_json
 from policy import LIMITS
+import profile_checks
+from rulebook import basis
 from verification import continuity, workflow
 from verification.observations import (
     artifact, browser_contrast, evaluate, pinned, protocol_digest,
@@ -28,20 +31,22 @@ from verification.observations import (
 )
 from verification.runtime import verify_runtime
 from verification.scenarios import SCENARIOS, verify_scenarios
+from verification.inventory import inventory_cases, validate_inventory
 from verification.scopecheck import (
-    day, digest, expand_exclusions, governance, identity, inventory_cases, record, require,
-    utc_time, validate_inventory, validate_privacy,
+    day, digest, expand_exclusions, governance, identity, record, require,
+    utc_time, validate_privacy,
 )
 
 
 VERIFIER = (
-    "tools/build.py", "tools/profile_checks.py", "tools/capture.py", "tools/decisions.py", "tools/rulebook.py",
+    "tools/catalog.py", "tools/primitives.py", "tools/tbox.py",
+    "tools/profile_checks.py", "tools/capture.py", "tools/decisions.py", "tools/rulebook.py",
     "tools/ontology.py", "tools/calculus.py",
     "tools/formal_release.py", "tools/measure.py", "tools/policy.py", "tools/release.py",
     "tools/verification/__init__.py", "tools/verification/continuity.py", "tools/verification/fontcheck.py",
-    "tools/verification/graphcheck.py", "tools/verification/observations.py", "tools/verification/runtime.py",
-    "tools/verification/scenarios.py", "tools/verification/scopecheck.py", "tools/verification/surface.js",
-    "tools/verification/timing.py", "tools/verification/workflow.py",
+    "tools/verification/graphcheck.py", "tools/verification/inventory.py", "tools/verification/observations.py",
+    "tools/verification/runtime.py", "tools/verification/scenarios.py", "tools/verification/scopecheck.py",
+    "tools/verification/surface.js", "tools/verification/timing.py", "tools/verification/workflow.py",
 )
 
 
@@ -75,7 +80,7 @@ def digests(catalog, decisions=(), *, details=False):
     _, _, principles, evidence, checks, rules = catalog
     live = {}
     for rid, rule in rules.items():
-        if not build.adopted(rule):
+        if not profile_checks.adopted(rule):
             continue
         method = rule["check"]
         sources = set(rule.get("evidence", ()))
@@ -90,13 +95,13 @@ def digests(catalog, decisions=(), *, details=False):
         if "model" in rule:
             entry["model"] = rule["model"]
         if details:
-            entry.update(metric=rule["metric"], rule_basis=build.basis(rule, evidence),
+            entry.update(metric=rule["metric"], rule_basis=basis(rule, evidence),
                          direct_sources=rule.get("evidence", []), model_theorems=rule.get("proofs", []),
                          required_evidence=_required_evidence(rid, method))
     for decision in decisions:
         for rid in decision["rules"]:
             live[rid]["design_scope"] = decision.get("when", "universal")
-    verifier = {name: sha256((build.ROOT / name).read_bytes()).hexdigest() for name in chain(VERIFIER, SOURCES)}
+    verifier = {name: sha256((catalog_mod.ROOT / name).read_bytes()).hexdigest() for name in chain(VERIFIER, SOURCES)}
     return {"policy_sha256": digest((*catalog, decisions, LIMITS, verifier)), "rules": live, "scenarios": SCENARIOS,
             "sources": {eid: digest(source) for eid, source in evidence.items()}}
 
@@ -145,7 +150,7 @@ def applicability(scopes, cases, rules, today):
 def case_profiles(profile, graph, cases, errors):
     """Retain the whole-profile gate and recheck display-dependent limits per approved display."""
     def check(p, rules, prefix):
-        errors.extend(f"{prefix}{rid}: profile {status}: {detail}" for status, rid, detail in build.check_profile(p, rules)
+        errors.extend(f"{prefix}{rid}: profile {status}: {detail}" for status, rid, detail in profile_checks.check_profile(p, rules)
                       if status not in ("PASS", "REVIEW"))
 
     check(profile, graph, "")
@@ -156,7 +161,7 @@ def case_profiles(profile, graph, cases, errors):
         display = case["conditions"]["display"]
         if display not in profiles:
             device = case["device"]
-            factor = build.exact(device["dpr"]) * build.exact(device["scale"])
+            factor = exact(device["dpr"]) * exact(device["scale"])
             settings = dict(refresh_hz=device["refresh_hz"], dpr_min=device["dpr"], scale_factors=[factor])
             profiles[display] = profile | {"display": settings}
             check(profiles[display], dependent, f"{display}/")
@@ -350,7 +355,7 @@ def decide(args, catalog, today, *, decisions=(), certificates=None):
     expected = applicability(scopes, cases, rules, today)
     workflow.validate_coverage(cases, scopes, rules)
     repeat = plan["repeat"]
-    require(isinstance(repeat, list) and all(map(build.text, repeat)), "repeat must be a list of scope IDs")
+    require(isinstance(repeat, list) and all(map(text, repeat)), "repeat must be a list of scope IDs")
     repeated_scopes = set(repeat)
     high_risk = {scope for scope, case in cases.items() if "high-risk" in case["tags"]}
     require(len(repeated_scopes) == len(repeat) and high_risk <= repeated_scopes <= cases.keys(),
@@ -546,7 +551,7 @@ def validate_plan(plan_path, inventory_path, profile_name, catalog, today, *, de
     expected = applicability(scopes, cases, rules, today)
     workflow.validate_coverage(cases, scopes, rules)
     repeat = plan["repeat"]
-    require(isinstance(repeat, list) and all(map(build.text, repeat)), "repeat must be a list of scope IDs")
+    require(isinstance(repeat, list) and all(map(text, repeat)), "repeat must be a list of scope IDs")
     repeated_scopes = set(repeat)
     high_risk = {scope for scope, case in cases.items() if "high-risk" in case["tags"]}
     require(len(repeated_scopes) == len(repeat) and high_risk <= repeated_scopes <= cases.keys(),
@@ -611,9 +616,9 @@ def main(argv=None):
                     and args.baseline is args.repeat is args.repeat_sha256 is None,
                     "--validate-plan requires --inventory and accepts only --profile and --today")
             today = day(args.today) if args.today is not None else datetime.now(timezone.utc).date()
-            catalog = build.catalog(args.profile)
+            catalog = catalog_mod.catalog(args.profile)
             _, _, _, _, _, rules = catalog
-            decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+            decisions = load_decisions(catalog_mod.GRAPH / "decisions.yaml", rules)
             report = validate_plan(args.validate_plan, args.inventory, args.profile, catalog, today, decisions=decisions)
             print(json.dumps(report, sort_keys=True))
             return int(report.get("decision") == "BLOCKED")
@@ -629,9 +634,9 @@ def main(argv=None):
         import formal
         from formal_cases import _examples
 
-        catalog = build.catalog(args.profile)
+        catalog = catalog_mod.catalog(args.profile)
         profile, _, _, _, _, rules = catalog
-        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+        decisions = load_decisions(catalog_mod.GRAPH / "decisions.yaml", rules)
         certificates = []
         if not args.digests:
             from verification.fontcheck import verify_fonts

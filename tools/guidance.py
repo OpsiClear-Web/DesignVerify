@@ -1,7 +1,7 @@
 """Turn selected rules and a checked CSS reference profile into a design brief."""
-import build
 from decisions import POINTERS
 from policy import LIMITS, target_minimum
+import profile_checks
 
 
 # Pair each proposed interaction with a task on which it could fail.
@@ -90,44 +90,44 @@ _RESEARCH_PROTOCOL = (
 
 def _tokens(context, profile, active):
     roles = {}
-    for name, role in build.type_roles(profile):
-        roles[name] = {"size": role["size"], "weight": build.need(role, "weight")}
+    for name, role in profile_checks.type_roles(profile):
+        roles[name] = {"size": role["size"], "weight": profile_checks.need(role, "weight")}
         if "case" in role:
             roles[name]["case"] = role["case"]
     if "body" not in roles:
-        raise build.UnknownInput("missing type_roles.body")
+        raise profile_checks.UnknownInput("missing type_roles.body")
     end = 0 if context["density"] == "high" else 1
-    palette = build.palette(profile, context["theme"])
+    palette = profile_checks.palette(profile, context["theme"])
     target = None
     if any(mode in context["input"] for mode in POINTERS):
         # A brief still requires the profile settings, even where policy is stricter.
         touch = "touch" in context["input"]
-        build.need(profile, "targets.pointer_min")
+        profile_checks.need(profile, "targets.pointer_min")
         if touch:
-            build.need(profile, "targets.touch_min")
+            profile_checks.need(profile, "targets.touch_min")
         target = target_minimum(profile["targets"], touch=touch)
     tokens = {
         "type": roles,
-        "pad_px": build.need(profile, "spacing.inner_pad", build.interval)[end],
-        "gap_px": build.need(profile, "spacing.outer_gap", build.interval)[end],
-        "grid_px": build.need(profile, "grid.unit"),
+        "pad_px": profile_checks.need(profile, "spacing.inner_pad", profile_checks.interval)[end],
+        "gap_px": profile_checks.need(profile, "spacing.outer_gap", profile_checks.interval)[end],
+        "grid_px": profile_checks.need(profile, "grid.unit"),
         "target_px": target,
-        "color": {key: palette[key] for key in (*build.CUE_LIMITS, "surfaces")},
+        "color": {key: palette[key] for key in (*profile_checks.CUE_LIMITS, "surfaces")},
     }
     if "shape-radius-stroke" in active:
         try:
-            tokens["shape"] = build.shape_tokens(profile)
-        except build.UnknownInput:
+            tokens["shape"] = profile_checks.shape_tokens(profile)
+        except profile_checks.UnknownInput:
             # The profile report carries the warning. Never publish a partial scale.
             if active["shape-radius-stroke"]["level"] != "should":
                 raise
     if "time-motion" in active:
-        tokens["motion"] = build.motion_tokens(profile)
+        tokens["motion"] = profile_checks.motion_tokens(profile)
     if "type-zoom-floor" in active:
-        floors = build.zoom_floors(profile)
+        floors = profile_checks.zoom_floors(profile)
         for name, floor in floors.items():
             if floor is None:
-                raise build.UnknownInput(f"zoom.slots: no slot reaches type_roles.{name}.size")
+                raise profile_checks.UnknownInput(f"zoom.slots: no slot reaches type_roles.{name}.size")
         tokens["zoom_min_px"] = floors
     return tokens
 
@@ -310,8 +310,8 @@ def recommend(context, profile, selected, active, *, expanded=False):
         if "type-mono-scale" in active:
             slots = sorted(set(tokens["zoom_min_px"].values()))
             try:
-                _, comparison = build.mono_scale(profile, shared_slots=slots)
-            except build.UnknownInput:
+                _, comparison = profile_checks.mono_scale(profile, shared_slots=slots)
+            except profile_checks.UnknownInput:
                 comparison = "Supply both x-height fractions before comparing inline identifiers at detail slots."
             checks.append(comparison)
     if "time-interruption" in active:

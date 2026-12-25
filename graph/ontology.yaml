@@ -1,6 +1,6 @@
 # Formal ontology (TBox) and causal/epistemic ABox.
 # Single source of truth for 16 concrete classes, 19 typed relations,
-# property chains, controlled vocabularies, observation caveats,
+# disjoint_groups, property chains, controlled vocabularies, observation caveats,
 # prerequisite entailments, context tensions, and 30 failure mechanisms
 # covering 100% of adopted rules.
 
@@ -43,7 +43,6 @@ vocabularies:
     A5: "A5 · Motor physics and input-channel topology"
     A6: "A6 · Control theory, state integrity and error tolerance"
     A7: "A7 · Human agency, disclosure and empirical comprehension"
-    REVIEW: "REVIEW · Flagged style, token hygiene or uncalibrated trigger"
   proof_ceilings:
     A: "Ceiling A · Direct mathematical, geometric, or mechanical"
     B: "Ceiling B · State-trace, profile, or protocol invariant"
@@ -64,96 +63,111 @@ classes:
   - id: Element
     name: Design element
     role: domain
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Material interface dimension constrained by rules (type, color, space, shape, depth, time, state)."
   - id: Principle
     name: Diagnostic principle
     role: domain
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Human-facing design question linking rules to a review task or observable diagnostic."
+
+  # Normative specifications
   - id: Scope
     name: Applicability scope
-    role: domain
+    role: normative
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Selector binding a decision to universal, context, feature, or declared look conditions."
-
-  # Normative specifications
   - id: Decision
     name: Design decision
     role: normative
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Goal-level partition cell grouping rules by priority, user intent, symptom, scope, and remedy."
   - id: Rule
     name: Design rule
     role: normative
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Single falsifiable requirement against measurable user harm, owned by exactly one decision."
   - id: Look
     name: Declared look
     role: normative
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Self-declared style contract tested by a claim rule and paired with a risk watch list."
 
-  # Epistemic constructs
+  # Epistemic axes (closed value partitions)
   - id: AxiomFamily
     name: Axiom family
     role: epistemic
+    kind: value_partition
     subClassOf: null
     disjointWith: []
-    definition: "Constitutional foundation (A1-A7) or REVIEW flag separating formal invariants from triggers."
+    definition: "Constitutional foundation (A1-A7) grounding rules in the human-machine control loop."
   - id: EpistemicTier
     name: Epistemic tier
     role: epistemic
+    kind: value_partition
     subClassOf: null
     disjointWith: []
     definition: "Stratification of warrant from parameter-free Tier 0 invariants to Tier 2 heuristics (H1-H6)."
   - id: ProofCeiling
     name: Proof ceiling
     role: epistemic
+    kind: value_partition
     subClassOf: null
     disjointWith: []
     definition: "Honest upper bound (A-D) on what formal mathematics can establish for a rule."
   - id: VerificationCalculus
     name: Verification calculus
     role: epistemic
+    kind: value_partition
     subClassOf: null
     disjointWith: []
     definition: "Popperian verdict structure of a single rule (deductive_exhaustive, deductive_falsifiable, inductive_empirical)."
+
+  # Verification & observation artifacts
   - id: Caveat
     name: Observation caveat
-    role: epistemic
+    role: verification
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Measurement limitation from Chrome or static parsing that masks specific rules as UNKNOWN."
-
-  # Verification artifacts
   - id: CheckMethod
     name: Check method
     role: verification
+    kind: value_partition
     subClassOf: null
     disjointWith: []
     definition: "Verification route required by a rule (auto, visual, review, user-test)."
   - id: EvidenceKind
     name: Evidence kind
     role: verification
+    kind: value_partition
     subClassOf: null
     disjointWith: []
     definition: "Source category supporting a rule (empirical, principle, standard, heuristic)."
   - id: EvidenceSource
     name: Evidence source
     role: verification
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Cited standard, empirical study, derivation, or heuristic record in graph/evidence.yaml."
   - id: LeanTheorem
     name: Lean theorem
     role: verification
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Machine-checked theorem in DesignVerify.lean audited against approved axioms."
@@ -162,6 +176,7 @@ classes:
   - id: FailureMechanism
     name: Failure mechanism
     role: causal
+    kind: entity
     subClassOf: null
     disjointWith: []
     definition: "Concrete engineering root-cause hypothesis explaining co-occurring faults for abduction."
@@ -181,7 +196,7 @@ relations:
     domain: Rule
     range: AxiomFamily
     properties: [functional]
-    definition: "Rule traces its normative basis to one constitutional axiom family or REVIEW."
+    definition: "Partial functional grounding of a rule in one constitutional axiom family (A1-A7); ungrounded H3/H4 rules omit this edge."
   - id: stratified_at
     domain: Rule
     range: EpistemicTier
@@ -274,6 +289,27 @@ property_chains:
     second: entails_prerequisite
     implies: entails_prerequisite
     reason: "Prerequisite failure propagates transitively along the prerequisite DAG."
+
+disjoint_groups:
+  - id: rulebook-class-partition
+    classes:
+      - Element
+      - Principle
+      - Scope
+      - Decision
+      - Rule
+      - Look
+      - AxiomFamily
+      - EpistemicTier
+      - ProofCeiling
+      - VerificationCalculus
+      - Caveat
+      - CheckMethod
+      - EvidenceKind
+      - EvidenceSource
+      - LeanTheorem
+      - FailureMechanism
+    reason: "All 16 concrete meta-ontology classes represent pairwise disjoint entity or value-partition sets."
 
 caveats:
   styles:
@@ -669,7 +705,7 @@ mechanisms:
     name: Inconsistent type scale, spacing, and role hygiene
     summary: "Type roles, steps, measure, tracking, case, tabular numerals, or grapheme boundaries drift or degrade scanning."
     elements: [type]
-    axioms: [A2, A3, A4, REVIEW]
+    axioms: [A2, A3, A4]
     primary: [type-scale-step, type-measure, type-tabular-numerals, type-grapheme-integrity]
     secondary: [type-role-count, type-card-tiers, type-families, type-mono-scale, type-flush-left, type-case, type-tracking]
     necessary: []
@@ -681,7 +717,7 @@ mechanisms:
     name: Lossy truncation, jargon, and unstable naming
     summary: "Long paths/titles hide distinguishing segments, abbreviations lack definitions, or nouns shift across screens."
     elements: [type, state]
-    axioms: [A2, A7, REVIEW]
+    axioms: [A2, A7]
     primary: [type-path-truncation, type-title-priority, state-stable-nouns]
     secondary: [type-qualified-names, type-abbreviations]
     necessary: []
@@ -693,7 +729,7 @@ mechanisms:
     name: Misaligned layout, spacing, and container drift
     summary: "Peers miss scan axes, groups rely on noise instead of space, or grid/accent/divider conventions drift."
     elements: [space, shape, color]
-    axioms: [A4, REVIEW]
+    axioms: [A4]
     primary: [space-alignment-axes, space-common-region, space-compare-in-view, space-balance, space-reading-order]
     secondary: [space-aspect-ratio, space-card-height, space-control-order, space-device-orientation, space-grid, space-scale, space-zones, shape-label-association, shape-identity-cue, shape-radius-stroke, shape-single-divider, color-accent-budget]
     necessary: []

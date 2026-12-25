@@ -3,7 +3,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 
-import build
+import catalog
 import design
 import formal_cases
 import measure
@@ -112,7 +112,7 @@ class LayoutMetricTests(unittest.TestCase):
                 metrics(dict(items=[a, item], peers=peers))
 
     def test_example_briefs_distinguish_column_spread_from_cross_column_overlap(self):
-        examples = build.ROOT / "examples"
+        examples = catalog.ROOT / "examples"
 
         def brief(name, *flags):
             output = StringIO()
