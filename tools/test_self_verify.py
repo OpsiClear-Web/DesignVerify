@@ -80,6 +80,53 @@ class SelfVerifyTests(unittest.TestCase):
         self.assertTrue(loops["repair_convergence"]["converged"], loops["repair_convergence"])
         self.assertIn("A1.1/A7.3", payload["epistemic_boundary"])
 
+    def test_verify_fix_diff_cli_and_mcp(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import mcp_server
+
+        f_a = {"status": "FAIL", "rule": "color-contrast", "audit": "contrast", "where": "#a", "observed": "2.1:1", "next": "Fix"}
+        f_b = {"status": "FAIL", "rule": "shape-signifiers", "audit": "fake-control", "where": "#b", "observed": "div", "next": "Fix"}
+        f_c = {"status": "FAIL", "rule": "state-forms", "audit": "unlabelled-input", "where": "#c", "observed": "no label", "next": "Fix"}
+
+        self.assertEqual(self_verify.compare_fix_findings([f_a], [])["verdict"], "converged")
+        self.assertEqual(self_verify.compare_fix_findings([f_a, f_b], [f_b])["verdict"], "progressed")
+        reg = self_verify.compare_fix_findings([f_a], [f_c])
+        self.assertEqual(reg["verdict"], "regressed")
+        self.assertFalse(reg["no_regressions"])
+        self.assertEqual(reg["regressed_rules"], ["state-forms"])
+
+        with TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            old_p = tdir / "old.html"
+            new_p = tdir / "new.html"
+            old_p.write_text(self_verify._FLAWED_CONVERGENCE_HTML, encoding="utf-8")
+            new_p.write_text(self_verify._REPAIRED_CONVERGENCE_HTML, encoding="utf-8")
+
+            out = StringIO()
+            with redirect_stdout(out):
+                code = cli.main(["verify-fix", str(new_p), "--before-page", str(old_p), "--json"])
+            self.assertEqual(code, 0, out.getvalue())
+            data = json.loads(out.getvalue())
+            self.assertEqual(data["schema_version"], "verify-fix/1")
+            self.assertEqual(data["verdict"], "converged")
+            self.assertTrue(data["converged"])
+            self.assertEqual(data["after_fail_count"], 0)
+            self.assertIn("A1.1/A7.3", data["epistemic_boundary"])
+
+            state = mcp_server.ServerState()
+            resp = mcp_server.handle_request({
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": {"name": "verify_fix", "arguments": {
+                    "target": str(old_p),
+                    "before_report": {"findings": []},
+                }},
+            }, state)
+            self.assertFalse(resp["result"]["isError"], resp["result"]["content"][0]["text"])
+            mdata = json.loads(resp["result"]["content"][0]["text"])
+            self.assertEqual(mdata["verdict"], "regressed")
+            self.assertEqual(mdata["exit_code"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

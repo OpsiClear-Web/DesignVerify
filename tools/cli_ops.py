@@ -755,6 +755,35 @@ def _report(args):
     if args.command == "ontology":
         import calculus
         import ontology as ont_mod
+        import tbox as tbox_mod
+
+        fmt = getattr(args, "format", None) or ("umlxx-ir" if getattr(args, "umlxx_ir", False) else None)
+
+        def _format_ir(ir_doc):
+            if fmt == "umlxx-ir" or fmt == "umlxx-overlay":
+                return ir_doc
+            if fmt == "jsonld":
+                return tbox_mod.ir_to_jsonld(ir_doc)
+            if fmt == "turtle":
+                return {"format": "turtle", "text": tbox_mod.ir_to_turtle(ir_doc)}
+            if fmt == "clif":
+                return {"format": "clif", "text": tbox_mod.ir_to_clif(ir_doc)}
+            return ir_doc
+
+        if fmt == "umlxx-overlay":
+            import ui_model
+
+            ont_data = ont_mod.load_ontology(
+                catalog=(profile, elements, principles, evidence, checks, rules),
+                decisions=authored,
+                looks=looks,
+            )
+            combined = tbox_mod.merge_umlxx_irs(
+                ont_mod.to_umlxx_ir(ont_data),
+                ui_model.to_umlxx_ontology_ir(),
+                union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
+            )
+            return combined, 0
 
         if args.ui:
             import ui_model
@@ -763,6 +792,8 @@ def _report(args):
             if args.check:
                 errors = ui_model.validate_ui_ontology(ui_ont)
                 return {"ok": not errors, "errors": errors, "stats": ui_ont["stats"], "scope": "ui"}, (1 if errors else 0)
+            if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
+                return _format_ir(ui_model.to_umlxx_ontology_ir(ui_ont)), 0
             if args.closure:
                 contract = ui_model.schema_contract()
                 return {
@@ -816,6 +847,8 @@ def _report(args):
         if args.check:
             errors = ont_mod.validate_ontology(ont_data)
             return {"ok": not errors, "errors": errors, "stats": ont_data["stats"]}, (1 if errors else 0)
+        if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
+            return _format_ir(ont_mod.to_umlxx_ir(ont_data)), 0
         return {"stats": ont_data["stats"], "classes": ont_data["tbox"]["classes"],
                 "relations": ont_data["tbox"]["relations"],
                 "disjoint_groups": ont_data["tbox"].get("disjoint_groups") or [],
@@ -939,6 +972,28 @@ def _report(args):
             with_benchmark=bool(args.with_benchmark),
         )
         return report, (0 if report["passed"] else 1)
+
+    if args.command == "verify-fix":
+        import self_verify
+
+        before_report = None
+        if args.before:
+            before_path = _file(args.before, (".json",))
+            before_report = json.loads(before_path.read_text(encoding="utf-8"))
+        report = self_verify.run_verify_fix(
+            args.target,
+            before_report=before_report,
+            before_target=args.before_page,
+            root=args.root,
+            pixels=bool(args.pixels),
+            live=bool(args.live),
+            steps_path=args.steps,
+            explore=bool(args.explore),
+            max_states=args.max_states,
+            include_ui=not args.no_ui,
+            intents_path=args.intents,
+        )
+        return report, (0 if report["verdict"] in ("clean", "converged") else 1)
 
     if args.command == "diagnose":
         if (args.evidence or args.evidence_dir) and _ADDRESS.match(args.target):

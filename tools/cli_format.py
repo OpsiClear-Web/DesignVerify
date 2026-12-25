@@ -407,6 +407,23 @@ def _diagnosis_lines(diag):
 
 
 def _ontology_lines(report):
+    if report.get("format") in ("turtle", "clif") and "text" in report:
+        yield report["text"].rstrip("\n")
+        return
+    if "@context" in report and "@graph" in report:
+        import json as _json
+
+        yield _json.dumps(report, indent=2, allow_nan=False)
+        return
+    if report.get("schema_version") == 1 and "concepts" in report:
+        yield (
+            f"Unified Ontology IR (umlxx schema_version=1): "
+            f"{len(report['concepts'])} concepts, {len(report['relations'])} relations, "
+            f"{len(report['disjoint_pairs'])} disjoint pairs, {len(report['property_chains'])} property chains, "
+            f"{len(report['caveats'])} caveats, {len(report['rules'])} rules, "
+            f"{len(report['mechanisms'])} mechanisms, {len(report['glossary'])} glossary terms."
+        )
+        return
     if "analogies" in report and "theorems" in report:
         yield f"Analogies for {report['rule']} (axiom: {report['axiom'] or 'none'}):"
         for item in report["analogies"]:
@@ -539,6 +556,10 @@ def _benchmark_lines(report):
     agg, g4 = report["aggregate"], report["gate4"]
     yield f"Benchmark ({report['corpus_size']} pages, include_ui={report['include_ui']}): {'PASS' if report['passed'] else 'FAIL'} (Gate 4)"
     yield f"  TP={agg['tp']} FN={agg['fn']} FP={agg['fp']} TN={agg['tn']} | sensitivity={g4['sensitivity']:.2f} specificity={g4['specificity']:.2f} youden_j={g4['youden_j']:.2f}"
+    by_slice = report.get("by_slice") or {}
+    if len(by_slice) > 1:
+        for name, row in by_slice.items():
+            yield f"  slice {name} ({row['count']}): TP={row['tp']} FN={row['fn']} FP={row['fp']} TN={row['tn']}"
     for page in report["pages"]:
         if page["missed_rules"] or page["false_positive_rules"]:
             yield f"  - {page['id']}: missed={page['missed_rules']} fp={page['false_positive_rules']}"
@@ -588,5 +609,29 @@ def _self_verify_lines(report):
         )
     else:
         yield "  gate4_benchmark: SKIPPED"
+    yield f"  Boundary: {report['epistemic_boundary']}"
+
+
+def _verify_fix_lines(report):
+    yield (
+        f"Verify-fix: {report['verdict'].upper()} "
+        f"({report['before_fail_count']} -> {report['after_fail_count']} FAILs; "
+        f"fixed={len(report['fixed_fails'])}, remaining={len(report['remaining_fails'])}, "
+        f"regressions={len(report['regressions'])})"
+    )
+    if report["fixed_fails"]:
+        yield "  Fixed:"
+        for f in report["fixed_fails"][:10]:
+            yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
+    if report["regressions"]:
+        yield "  Regressions:"
+        for f in report["regressions"][:10]:
+            yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
+    if report["remaining_fails"]:
+        yield "  Remaining:"
+        for f in report["remaining_fails"][:10]:
+            yield f"    - {f['rule']} at {f['where']}: {f['observed']}"
+    if report["review_regressions"]:
+        yield f"  New REVIEW items: {len(report['review_regressions'])}"
     yield f"  Boundary: {report['epistemic_boundary']}"
 

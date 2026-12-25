@@ -625,32 +625,187 @@ async def _probe_dead_controls(evaluate):
 
 
 async def _probe_modal_focus(page, evaluate, modal_sel):
-    """Verify Tab cycles remain inside an open modal dialog."""
+    """Verify Tab/Shift+Tab cycles remain inside an open modal dialog and Escape dismisses non-alert dialogs."""
     findings = []
     escaped = None
+    escaped_dir = "Tab"
+    sel_json = json.dumps(modal_sel)
+    is_inside_js = f"""(() => {{
+        const modal = document.querySelector({sel_json});
+        const active = document.activeElement;
+        if (!modal || !active) return true;
+        return modal.contains(active);
+    }})()"""
     for _ in range(_MODAL_TAB_STOPS):
         await page.keyboard.press("Tab")
         await evaluate("new Promise(r => requestAnimationFrame(r))")
-        inside = await evaluate(f"""(() => {{
-            const modal = document.querySelector({json.dumps(modal_sel)});
-            const active = document.activeElement;
-            if (!modal || !active) return true;
-            return modal.contains(active);
-        }})()""")
-        if not inside:
+        if not await evaluate(is_inside_js):
             active = await evaluate(_ACTIVE_JS)
             escaped = active["sel"] if active else modal_sel
             break
+    if not escaped:
+        for _ in range(3):
+            await page.keyboard.press("Shift+Tab")
+            await evaluate("new Promise(r => requestAnimationFrame(r))")
+            if not await evaluate(is_inside_js):
+                active = await evaluate(_ACTIVE_JS)
+                escaped = active["sel"] if active else modal_sel
+                escaped_dir = "Shift+Tab"
+                break
     if escaped:
         findings.append({
             "status": "FAIL",
             "rule": "state-modal-focus",
             "audit": "modal-focus-escape",
             "where": escaped,
-            "observed": "Tab moved keyboard focus outside the open modal dialog",
+            "observed": f"{escaped_dir} moved keyboard focus outside the open modal dialog",
             "expected": "focus wraps inside the open modal while the background is inert",
             "next": "Make the background inert or trap Tab/Shift+Tab inside the open modal.",
         })
+    is_alert_dialog = await evaluate(f"""(() => {{
+        const modal = document.querySelector({sel_json});
+        return !!(modal && (modal.getAttribute('role') || '').toLowerCase() === 'alertdialog');
+    }})()""")
+    if not is_alert_dialog:
+        try:
+            await page.keyboard.press("Escape")
+            await page.wait_for_timeout(80)
+            still_open = await evaluate(f"""(() => {{
+                const modal = document.querySelector({sel_json});
+                if (!modal || !modal.isConnected) return false;
+                if (modal.tagName === 'DIALOG' && !modal.open) return false;
+                const s = getComputedStyle(modal);
+                const r = modal.getBoundingClientRect();
+                return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+            }})()""")
+        except Exception:
+            still_open = False
+        if still_open:
+            findings.append({
+                "status": "REVIEW",
+                "rule": "state-modal-focus",
+                "audit": "modal-no-escape",
+                "where": modal_sel,
+                "observed": "pressing Escape did not close the open modal dialog",
+                "expected": "non-critical modal dialogs can be dismissed with Escape",
+                "next": "Bind Escape to close the dialog (native <dialog>.showModal() handles this automatically) unless dismissal must be blocked.",
+            })
+    return findings
+
+
+_STATE_CONTRAST_MEASURE_JS = """sel => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const parseColor = str => {
+        const m = (str || '').match(/rgba?\\(\\s*([\\d.]+)[,\\s]+([\\d.]+)[,\\s]+([\\d.]+)(?:[,\\s/]+([\\d.]+))?\\s*\\)/i);
+        if (!m) return null;
+        return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+    };
+    const lin = c => {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const ratio = (c1, c2) => {
+        const l1 = lum(c1), l2 = lum(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    const s = getComputedStyle(el);
+    if (s.backgroundImage && s.backgroundImage !== 'none') return null;
+    const fg = parseColor(s.color);
+    if (!fg || fg[3] < 0.99) return null;
+    let bg = null;
+    for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
+        const cs = getComputedStyle(cur);
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') return null;
+        const c = parseColor(cs.backgroundColor);
+        if (c && c[3] >= 0.99) { bg = c; break; }
+        if (c && c[3] > 0) return null;
+    }
+    if (!bg) bg = [255, 255, 255, 1];
+    const px = parseFloat(s.fontSize) || 16;
+    const wt = parseFloat(s.fontWeight) || 400;
+    const limit = (px >= 24 || (px >= 18.66 && wt >= 700)) ? 3.0 : 4.5;
+    return {
+        fg: s.color,
+        bg: bg.slice(0, 3).join(','),
+        ratio: Number(ratio(fg, bg).toFixed(4)),
+        limit,
+    };
+}"""
+
+
+async def _probe_state_contrast(page, evaluate, bounds):
+    """Measure hover and focus contrast drops on up to 12 interactive controls with solid opaque backgrounds."""
+    controls = await evaluate("""(() => {
+        const q = 'a[href],button,[role="button"]';
+        const out = [];
+        for (const el of document.querySelectorAll(q)) {
+            if (el.disabled || el.closest('[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 1 || r.height <= 1) continue;
+            if (!(el.innerText || '').trim()) continue;
+            const parts = [];
+            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+            }
+            out.push('html > ' + parts.join(' > '));
+            if (out.length >= 12) break;
+        }
+        return out;
+    })()""")
+    if not controls:
+        return []
+    findings = []
+    seen = set()
+    try:
+        for sel in controls:
+            rest = await evaluate(f"({_STATE_CONTRAST_MEASURE_JS})({json.dumps(sel)})")
+            if not rest:
+                continue
+            for state_name in ("focus", "hover"):
+                if state_name == "focus":
+                    try:
+                        await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); if (el) el.focus({{preventScroll: true}}); }})()")
+                        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+                    except Exception:
+                        continue
+                else:
+                    try:
+                        await page.locator(sel).first.hover(timeout=1_000)
+                        await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+                    except Exception:
+                        continue
+                cur = await evaluate(f"({_STATE_CONTRAST_MEASURE_JS})({json.dumps(sel)})")
+                if state_name == "focus":
+                    try:
+                        await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur();")
+                    except Exception:
+                        pass
+                if not cur:
+                    continue
+                if cur["fg"] == rest["fg"] and cur["bg"] == rest["bg"]:
+                    continue
+                if cur["ratio"] < cur["limit"] and (sel, state_name) not in seen:
+                    seen.add((sel, state_name))
+                    findings.append({
+                        "status": "FAIL",
+                        "rule": "color-contrast",
+                        "audit": "state-contrast-drop",
+                        "where": sel,
+                        "state": state_name,
+                        "observed": f"{state_name} contrast dropped from {rest['ratio']:.2f}:1 to {cur['ratio']:.2f}:1 (limit {cur['limit']:.1f}:1)",
+                        "expected": f"contrast stays at least {cur['limit']:.1f}:1 in {state_name} state",
+                        "next": f"Adjust foreground or background colours for :{state_name} so contrast remains >= {cur['limit']:.1f}:1.",
+                    })
+    finally:
+        try:
+            await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur();")
+            await page.mouse.move(0, 0)
+        except Exception:
+            pass
     return findings
 
 
@@ -997,6 +1152,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         shortcut_findings = await _probe_character_shortcuts(page, evaluate)
         is_local = folder is not None or url.lower().startswith(("http://localhost", "http://127.0.0.1"))
         preserve_findings = await _probe_input_preservation(page, evaluate, is_local=is_local)
+        state_contrast_findings = await _probe_state_contrast(page, evaluate, bounds)
         ax_data = await axcheck.inspect_ax_tree(send)
         report["findings"].extend(fc_findings)
         report["findings"].extend(kb_findings)
@@ -1006,6 +1162,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         report["findings"].extend(dead_findings)
         report["findings"].extend(shortcut_findings)
         report["findings"].extend(preserve_findings)
+        report["findings"].extend(state_contrast_findings)
         axcheck.merge_ax_findings(report, ax_data)
 
         await record_names(

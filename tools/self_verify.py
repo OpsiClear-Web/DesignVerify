@@ -512,3 +512,253 @@ def run_self_verification(
         max_states=max_states,
         with_benchmark=with_benchmark,
     ))
+
+
+# ---------------------------------------------------------------------------
+# Regression-guarded fix verification (`designverify verify-fix` / `verify_fix`)
+# ---------------------------------------------------------------------------
+
+def _is_placeholder_finding(finding: dict) -> bool:
+    if finding.get("rule") == "state-focus-visible" and finding.get("observed") == "keyboard interaction not exercised":
+        return True
+    if finding.get("rule") == "color-contrast" and finding.get("reason") == "skipped":
+        return True
+    return False
+
+
+def _finding_key(finding: dict) -> tuple[str, str, str]:
+    return (
+        str(finding.get("rule") or ""),
+        str(finding.get("audit") or ""),
+        str(finding.get("where") or ""),
+    )
+
+
+def _extract_findings_from_report(report: dict) -> list[dict]:
+    """Extract normalized findings from check, diagnose, ui, audit, or raw {findings} reports."""
+    if not isinstance(report, dict):
+        raise ValueError("before_report must be a JSON object")
+    out: list[dict] = []
+    if isinstance(report.get("findings"), list):
+        out.extend(f for f in report["findings"] if isinstance(f, dict))
+    ded = report.get("deduction")
+    if isinstance(ded, dict) and isinstance(ded.get("findings"), list):
+        out.extend(f for f in ded["findings"] if isinstance(f, dict))
+    ui_rep = report.get("ui_audit") or report.get("ui")
+    if isinstance(ui_rep, dict) and isinstance(ui_rep.get("findings"), list):
+        out.extend(f for f in ui_rep["findings"] if isinstance(f, dict))
+    if not out and isinstance(report.get("rules"), list):
+        for r in report["rules"]:
+            if isinstance(r, dict) and isinstance(r.get("findings"), list):
+                out.extend(f for f in r["findings"] if isinstance(f, dict))
+    return out
+
+
+def compare_fix_findings(before_findings, after_findings) -> dict[str, Any]:
+    """Compare before/after findings to detect fixed faults, remaining faults, and regressions."""
+    def _index(seq, status: str) -> dict[tuple[str, str, str], dict]:
+        idx: dict[tuple[str, str, str], dict] = {}
+        for f in seq or ():
+            if not isinstance(f, dict) or f.get("status") != status or _is_placeholder_finding(f):
+                continue
+            key = _finding_key(f)
+            if key not in idx:
+                idx[key] = f
+        return idx
+
+    b_fail = _index(before_findings, "FAIL")
+    a_fail = _index(after_findings, "FAIL")
+    b_rev = _index(before_findings, "REVIEW")
+    a_rev = _index(after_findings, "REVIEW")
+
+    fixed_keys = sorted(set(b_fail) - set(a_fail))
+    rem_keys = sorted(set(b_fail) & set(a_fail))
+    reg_keys = sorted(set(a_fail) - set(b_fail))
+    fixed_rev_keys = sorted(set(b_rev) - set(a_rev))
+    reg_rev_keys = sorted(set(a_rev) - set(b_rev))
+
+    before_cnt = len(b_fail)
+    after_cnt = len(a_fail)
+    no_regressions = len(reg_keys) == 0
+    converged = after_cnt == 0 and no_regressions
+
+    if before_cnt == 0 and after_cnt == 0:
+        verdict = "clean"
+    elif before_cnt > 0 and after_cnt == 0:
+        verdict = "converged"
+    elif not no_regressions:
+        verdict = "regressed"
+    elif after_cnt < before_cnt:
+        verdict = "progressed"
+    else:
+        verdict = "unchanged"
+
+    return {
+        "verdict": verdict,
+        "converged": converged,
+        "no_regressions": no_regressions,
+        "before_fail_count": before_cnt,
+        "after_fail_count": after_cnt,
+        "before_rules": sorted({k[0] for k in b_fail}),
+        "after_rules": sorted({k[0] for k in a_fail}),
+        "fixed_rules": sorted({k[0] for k in fixed_keys}),
+        "regressed_rules": sorted({k[0] for k in reg_keys}),
+        "fixed_fails": [_compact_fail(b_fail[k]) for k in fixed_keys],
+        "remaining_fails": [_compact_fail(a_fail[k]) for k in rem_keys],
+        "regressions": [_compact_fail(a_fail[k]) for k in reg_keys],
+        "fixed_reviews": [_compact_fail(b_rev[k]) for k in fixed_rev_keys],
+        "review_regressions": [_compact_fail(a_rev[k]) for k in reg_rev_keys],
+    }
+
+
+async def _measure_target_findings_async(
+    browser,
+    target: str,
+    root: str | None,
+    bounds: dict,
+    adopted_ids: frozenset[str],
+    *,
+    pixels: bool = False,
+    live: bool = False,
+    steps: list[dict] = (),
+    explore: bool = False,
+    max_states: int = 8,
+    include_ui: bool = True,
+    intents_doc: dict | None = None,
+) -> list[dict]:
+    if live:
+        measured = await livecheck._inspect_live_async(
+            target, bounds, root=root, steps=steps, browser=browser,
+        )
+    else:
+        target_path = Path(target)
+        repo_root = Path(root).resolve() if root is not None else None
+        measured = await _inspect_page_shared(
+            browser, target_path, repo_root, bounds, pixels=pixels, timeout_s=120.0,
+        )
+    findings = list(measured.get("findings") or ())
+    if include_ui:
+        snaps, beh = await ui_extract._extract_async(
+            target,
+            root=root,
+            live=live,
+            steps=steps,
+            explore=explore,
+            max_states=max_states,
+            browser=browser,
+        )
+        ui_rep = ui_model.audit_ui_model(
+            snaps, behavior=beh, intents=intents_doc, adopted_rules=adopted_ids,
+        )
+        findings.extend(ui_rep.get("findings") or ())
+    return findings
+
+
+async def _run_verify_fix_async(
+    target: str,
+    *,
+    before_report: dict | None,
+    before_target: str | None,
+    root: str | None,
+    bounds: dict,
+    adopted_ids: frozenset[str],
+    pixels: bool,
+    live: bool,
+    steps: list[dict],
+    explore: bool,
+    max_states: int,
+    include_ui: bool,
+    intents_doc: dict | None,
+) -> dict[str, Any]:
+    from playwright.async_api import async_playwright
+
+    playwright = browser = None
+    try:
+        playwright = await async_playwright().start()
+        offline = not str(target).lower().startswith("https://")
+        browser = await chrome.launch(playwright, offline=offline)
+        if before_target is not None:
+            before_findings = await _measure_target_findings_async(
+                browser, before_target, root, bounds, adopted_ids,
+                pixels=pixels, live=live, steps=steps, explore=explore,
+                max_states=max_states, include_ui=include_ui, intents_doc=intents_doc,
+            )
+        else:
+            before_findings = _extract_findings_from_report(before_report or {})
+        after_findings = await _measure_target_findings_async(
+            browser, target, root, bounds, adopted_ids,
+            pixels=pixels, live=live, steps=steps, explore=explore,
+            max_states=max_states, include_ui=include_ui, intents_doc=intents_doc,
+        )
+    finally:
+        if browser is not None:
+            try:
+                await browser.close()
+            except Exception:
+                pass
+        if playwright is not None:
+            try:
+                await asyncio.wait_for(playwright.stop(), timeout=15)
+            except Exception:
+                pass
+
+    diff = compare_fix_findings(before_findings, after_findings)
+    return _sanitize_json({
+        "schema_version": "verify-fix/1",
+        "target": str(target),
+        "before_source": str(before_target) if before_target is not None else "report",
+        **diff,
+        "epistemic_boundary": (
+            "Per Constitution A1.1/A7.3, verify-fix confirms automated fault reduction and absence of "
+            "automated regressions only. It does not substitute for independent blind verification "
+            "or human comprehension testing."
+        ),
+    })
+
+
+def run_verify_fix(
+    target: str,
+    *,
+    before_report: dict | None = None,
+    before_target: str | None = None,
+    root: str | None = None,
+    pixels: bool = False,
+    live: bool = False,
+    steps_path: str | None = None,
+    explore: bool = False,
+    max_states: int = 8,
+    include_ui: bool = True,
+    intents_path: str | None = None,
+) -> dict[str, Any]:
+    """Verify that fixing a page resolved automated FAILs without introducing new regressions."""
+    if bool(before_report is not None) == bool(before_target is not None):
+        raise ValueError("Provide exactly one of before_report or before_target.")
+    if steps_path and not live:
+        raise ValueError("steps_path requires live=True")
+    if explore and not live:
+        raise ValueError("explore requires live=True")
+    if not isinstance(max_states, int) or isinstance(max_states, bool) or not (1 <= max_states <= 25):
+        raise ValueError("max_states must be an integer between 1 and 25")
+
+    bundle = catalog.load_bundle("default")
+    profile = bundle["catalog"][0]
+    bounds = pagecheck.limits(profile["targets"])
+    adopted_ids = frozenset(bundle["by_rule"])
+    steps = livecheck.load_steps(steps_path) if steps_path else []
+    intents_doc = ui_model.load_json_or_yaml(Path(intents_path)) if intents_path else None
+    chrome.wait_for_turn()
+    return asyncio.run(_run_verify_fix_async(
+        str(target),
+        before_report=before_report,
+        before_target=str(before_target) if before_target is not None else None,
+        root=root,
+        bounds=bounds,
+        adopted_ids=adopted_ids,
+        pixels=pixels,
+        live=live,
+        steps=steps,
+        explore=explore,
+        max_states=max_states,
+        include_ui=include_ui,
+        intents_doc=intents_doc,
+    ))

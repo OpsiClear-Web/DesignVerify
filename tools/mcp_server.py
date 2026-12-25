@@ -1,7 +1,7 @@
 """Pure-stdlib JSON-RPC 2.0 stdio MCP server for DesignVerify.
 
 Keeps the validated catalogue (`catalog.load_bundle("default")`), decisions, and looks
-warm in memory across calls. Exposes 10 typed tools over standard MCP stdio
+warm in memory across calls. Exposes 11 typed tools over standard MCP stdio
 transport without external MCP dependencies.
 """
 from __future__ import annotations
@@ -195,6 +195,8 @@ TOOLS: list[dict] = [
                 "mechanism": {"type": "string"},
                 "brief_path": {"type": "string"},
                 "validate": {"type": "boolean", "default": False},
+                "umlxx_ir": {"type": "boolean", "default": False},
+                "format": {"type": "string", "enum": ["json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif"]},
                 "closure": {"type": "boolean", "default": False},
                 "sample_size": {"type": "object"},
                 "pessimistic_coverage": {"type": "object"},
@@ -230,6 +232,29 @@ TOOLS: list[dict] = [
                 "umlxx": {"type": "object"},
                 "export_umlxx": {"type": "boolean", "default": False},
                 "diagnose": {"type": "boolean", "default": False},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "verify_fix",
+        "description": "Verify that a fixed page reduces automated FAILs relative to a prior report or earlier page without introducing regressions.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["target"],
+            "properties": {
+                "target": {"type": "string"},
+                "before_path": {"type": "string"},
+                "before_report": {"type": "object"},
+                "before_target": {"type": "string"},
+                "root": {"type": "string"},
+                "pixels": {"type": "boolean", "default": False},
+                "live": {"type": "boolean", "default": False},
+                "steps": {"type": "string"},
+                "explore": {"type": "boolean", "default": False},
+                "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
+                "include_ui": {"type": "boolean", "default": True},
+                "intents_path": {"type": "string"},
             },
             "additionalProperties": False,
         },
@@ -468,6 +493,29 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
         if name == "query_ontology":
             import calculus
             import ontology as ont_mod
+            import tbox as tbox_mod
+
+            fmt = args.get("format") or ("umlxx-ir" if args.get("umlxx_ir") else None)
+
+            def _fmt_ir(ir_doc):
+                if fmt in ("umlxx-ir", "umlxx-overlay"):
+                    return ir_doc
+                if fmt == "jsonld":
+                    return tbox_mod.ir_to_jsonld(ir_doc)
+                if fmt == "turtle":
+                    return {"format": "turtle", "text": tbox_mod.ir_to_turtle(ir_doc)}
+                if fmt == "clif":
+                    return {"format": "clif", "text": tbox_mod.ir_to_clif(ir_doc)}
+                return ir_doc
+
+            if fmt == "umlxx-overlay":
+                import ui_model
+
+                return tbox_mod.merge_umlxx_irs(
+                    ont_mod.to_umlxx_ir(state.ontology),
+                    ui_model.to_umlxx_ontology_ir(),
+                    union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
+                ), False
 
             if args.get("ui"):
                 import ui_model
@@ -476,6 +524,8 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 if args.get("validate"):
                     errs = ui_model.validate_ui_ontology(ui_ont)
                     return {"ok": not errs, "errors": errs, "stats": ui_ont["stats"], "scope": "ui"}, False
+                if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
+                    return _fmt_ir(ui_model.to_umlxx_ontology_ir(ui_ont)), False
                 return {
                     "scope": "ui",
                     "stats": ui_ont["stats"],
@@ -544,6 +594,8 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             if args.get("validate"):
                 errs = ont_mod.validate_ontology(state.ontology)
                 return {"ok": not errs, "errors": errs, "stats": state.ontology["stats"]}, False
+            if fmt in ("umlxx-ir", "jsonld", "turtle", "clif"):
+                return _fmt_ir(ont_mod.to_umlxx_ir(state.ontology)), False
             return {
                 "stats": state.ontology["stats"],
                 "classes": state.ontology["tbox"]["classes"],
@@ -661,6 +713,34 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 2 if (not report["ontology_validation"]["ok"] or report["counts"]["UNKNOWN"] > 0)
                 else (1 if report["counts"]["FAIL"] > 0 else 0)
             )
+            return report, False
+
+        if name == "verify_fix":
+            import self_verify
+
+            before_report = None
+            before_target = args.get("before_target")
+            if args.get("before_report") is not None:
+                if not isinstance(args["before_report"], dict):
+                    raise ValueError("`before_report` must be an object.")
+                before_report = args["before_report"]
+            elif args.get("before_path"):
+                before_path = cli_ops._file(args["before_path"], (".json",))
+                before_report = json.loads(before_path.read_text(encoding="utf-8"))
+            report = self_verify.run_verify_fix(
+                args["target"],
+                before_report=before_report,
+                before_target=before_target,
+                root=args.get("root"),
+                pixels=bool(args.get("pixels", False)),
+                live=bool(args.get("live", False)),
+                steps_path=args.get("steps"),
+                explore=bool(args.get("explore", False)),
+                max_states=int(args.get("max_states", 8)),
+                include_ui=bool(args.get("include_ui", True)),
+                intents_path=args.get("intents_path"),
+            )
+            report["exit_code"] = 0 if report["verdict"] in ("clean", "converged") else 1
             return report, False
 
         return {"error": f"Unknown tool {name!r}."}, True

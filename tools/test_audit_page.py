@@ -655,7 +655,7 @@ class PastedPageTests(Page):
         expect(caption).to_contain_text("Place 3 of 3.")
 
     def test_cancel_clears_stale_copy_summary_and_agent_command_v130(self):
-        self.assertIn("@v1.3.0 designverify audit page.html", self.page.locator("#agent-command").inner_text())
+        self.assertIn("@v1.4.0 designverify audit page.html", self.page.locator("#agent-command").inner_text())
         # Link to constitution in #full-audit.
         self.assertTrue(self.page.locator('#full-audit a[href="views/constitution.html"]').is_visible())
         self.choose("good.html", page(FAINT))
@@ -676,7 +676,7 @@ class PastedPageTests(Page):
         self.assertIn("## Failed", copied)
         # Dynamic check --live hint on address check.
         self.audit_address()
-        self.assertIn("@v1.3.0 designverify check --live https://www.w3.org/", self.page.locator("#agent-command").inner_text())
+        self.assertIn("@v1.4.0 designverify check --live https://www.w3.org/", self.page.locator("#agent-command").inner_text())
 
 
 class WebKitTests(Page):

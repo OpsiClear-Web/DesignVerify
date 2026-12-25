@@ -32,10 +32,11 @@ _COMMON_HEAD = """<!doctype html>
 </style></head><body>{body}</body></html>"""
 
 
-def _page(pid: str, kind: str, title: str, body: str, expected_rules: tuple[str, ...] = (), extra_css: str = "") -> dict:
+def _page(pid: str, kind: str, title: str, body: str, expected_rules: tuple[str, ...] = (), extra_css: str = "", *, slice_name: str = "synthetic") -> dict:
     return {
         "id": pid,
         "kind": kind,
+        "slice": slice_name,
         "title": title,
         "html": _COMMON_HEAD.format(title=title, body=body, extra_css=extra_css),
         "expected_rules": tuple(expected_rules),
@@ -171,6 +172,192 @@ CORPUS: tuple[dict[str, Any], ...] = (
         expected_rules=("depth-figure-ground",),
         extra_css=".faint { background: #f7f7f7; padding: 16px; border: 0; box-shadow: none; }",
     ),
+    # --- 5 realistic messy CLEAN pages (ground truth: 0 expected faults) ---
+    _page(
+        "clean-utility-grid", "clean", "Operations Console",
+        "<div class='shell'><nav aria-label='Workspace'><a href='#overview'>Overview</a>"
+        "<a href='#queues'>Queues</a><a href='#reports'>Reports</a></nav>"
+        "<main id='overview'><h1>Operations Console</h1>"
+        "<div class='kpis'>"
+        "<article class='card'><h2>Active workers</h2><p class='num'>24</p><span class='badge'>Healthy</span></article>"
+        "<article class='card'><h2>Median latency</h2><p class='num'>38 ms</p><span class='badge'>Nominal</span></article>"
+        "<article class='card'><h2>Open alerts</h2><p class='num'>0</p><span class='badge'>Clear</span></article>"
+        "</div><section id='queues'><h2>Queues</h2><p>Background jobs are draining on schedule.</p></section>"
+        "<section id='reports'><h2>Reports</h2><p>Daily digests exported cleanly.</p></section></main></div>",
+        extra_css=(
+            ":root { --bg: #f8fafc; --ink: #1e293b; --card: #ffffff; --line: #64748b; }"
+            "body { background: var(--bg); color: var(--ink); }"
+            ".shell { display: grid; grid-template-columns: 180px 1fr; gap: 24px; max-width: 960px; margin: 0 auto; padding: 24px; }"
+            "nav { display: flex; flex-direction: column; gap: 8px; }"
+            "nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }"
+            "main { max-width: none; padding: 0; margin: 0; }"
+            ".kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 16px 0; }"
+            ".card { background: var(--card); border: 1px solid var(--line); padding: 16px; }"
+            ".card h2 { font-size: 16px; margin: 0 0 8px; }"
+            ".num { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0 0 8px; }"
+            ".badge { display: inline-block; padding: 2px 8px; background: #e2e8f0; color: #0f172a; font-size: 14px; border: 1px solid #64748b; }"
+            "@media (max-width: 600px) { .shell, .kpis { grid-template-columns: 1fr; } }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-dark-toggle-app", "clean", "Theme Aware Reader",
+        "<a class='skip' href='#content'>Skip to main content</a>"
+        "<header class='top'><strong>Field Manual</strong> <nav aria-label='Sections'><a href='#s1'>Setup</a> <a href='#s2'>Checks</a></nav></header>"
+        "<main id='content'><h1>Theme Aware Reader</h1>"
+        "<section id='s1' class='panel'><h2>Setup</h2><p>Color variables adapt cleanly between light and dark themes.</p></section>"
+        "<section id='s2' class='panel'><h2>Checks</h2><p>Sticky header offsets anchor scroll positions cleanly.</p>"
+        "<button type='button'>Copy link</button></section></main>",
+        extra_css=(
+            ":root { --bg: #ffffff; --fg: #0f172a; --surf: #f1f5f9; --line: #475569; --link: #0a4d8c; }"
+            "@media (prefers-color-scheme: dark) { :root { --bg: #0f172a; --fg: #cbd5e1; --surf: #1e293b; --line: #94a3b8; --link: #93c5fd; } }"
+            "body { background: var(--bg); color: var(--fg); }"
+            "a { color: var(--link); display: inline-flex; align-items: center; min-height: 28px; padding: 2px 6px; }"
+            ".skip { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 12px; }"
+            ".top { position: sticky; top: 0; background: var(--surf); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }"
+            ".panel { background: var(--surf); border: 1px solid var(--line); padding: 16px; margin-bottom: 16px; scroll-margin-top: 72px; }"
+            "button { background: var(--surf); color: var(--fg); border: 1px solid var(--line); }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-data-table-toolbar", "clean", "Invoice Ledger",
+        "<main><h1>Invoice Ledger</h1>"
+        "<form class='bar'><label for='q'>Filter invoices</label><input id='q' type='search' name='q'>"
+        "<button type='submit'>Apply filter</button></form>"
+        "<p><output aria-live='polite'>Showing 2 of 2 invoices</output></p>"
+        "<table><thead><tr><th>ID</th><th>Client</th><th>Amount</th><th>Action</th></tr></thead>"
+        "<tbody id='p1'>"
+        "<tr><td>INV-101</td><td>Northwind</td><td class='n'>$1,240.00</td><td><button type='button'>View INV-101</button></td></tr>"
+        "<tr><td>INV-102</td><td>Contoso</td><td class='n'>$890.00</td><td><button type='button'>View INV-102</button></td></tr>"
+        "</tbody></table>"
+        "<section id='p2'><h2>Archived pages</h2><p>Older invoices remain accessible in the archive.</p></section>"
+        "<nav class='pager' aria-label='Pagination'><a href='#p1' aria-current='page'>Page 1</a><a href='#p2'>Page 2</a></nav></main>",
+        extra_css=(
+            ".bar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }"
+            "label { display: block; margin-bottom: 4px; }"
+            "input { font: inherit; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; box-sizing: border-box; }"
+            "table { width: 100%; border-collapse: collapse; margin: 12px 0; }"
+            "th, td { padding: 8px; border-bottom: 1px solid #94a3b8; text-align: left; }"
+            ".n { font-variant-numeric: tabular-nums; }"
+            ".pager { display: flex; gap: 16px; margin-top: 12px; }"
+            ".pager a { display: inline-flex; align-items: center; min-height: 44px; }"
+            "@media (max-width: 600px) { table, thead, tbody, tr, th, td { display: block; } }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-llm-landing", "clean", "Static Check Platform",
+        "<header class='hero'><div class='inner'><h1>Ship reliable interfaces</h1>"
+        "<p>Automated geometry and semantics checks without guesswork.</p>"
+        "<a class='cta' href='#pricing'>View plans</a></div></header>"
+        "<main><section class='features'>"
+        "<article class='card'><h2>Contrast</h2><p>Exact WCAG luminance ratios.</p></article>"
+        "<article class='card'><h2>Reflow</h2><p>Tests narrow 320 px layouts.</p></article>"
+        "<article class='card'><h2>Semantics</h2><p>Checks names, roles, and landmarks.</p></article>"
+        "</section><section id='pricing'><h2>Plans</h2>"
+        "<table><thead><tr><th>Tier</th><th>Monthly</th></tr></thead>"
+        "<tbody><tr><td>Team</td><td class='n'>$49</td></tr><tr><td>Org</td><td class='n'>$199</td></tr></tbody></table>"
+        "</section><section><h2>FAQ</h2>"
+        "<details open><summary>How is billing calculated?</summary><p>Monthly per active seat with no hidden overages.</p></details>"
+        "</section></main><footer><div class='inner'><p>Copyright Example Corp.</p></div></footer>",
+        extra_css=(
+            ".hero { background: #0f172a; color: #cbd5e1; padding: 32px 24px; }"
+            ".inner { max-width: 720px; margin: 0 auto; }"
+            ".cta { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; background: #e2e8f0; color: #0f172a; border: 1px solid #e2e8f0; text-decoration: none; font-weight: 700; }"
+            ".features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }"
+            ".card { border: 1px solid #475569; padding: 16px; background: #ffffff; }"
+            ".card h2 { font-size: 18px; margin: 0 0 8px; }"
+            "table { width: 100%; border-collapse: collapse; margin: 12px 0; }"
+            "th, td { padding: 8px; border-bottom: 1px solid #94a3b8; text-align: left; }"
+            ".n { font-variant-numeric: tabular-nums; }"
+            "summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }"
+            "footer { background: #f1f5f9; border-top: 1px solid #475569; padding: 16px 24px; margin-top: 24px; }"
+            "@media (max-width: 600px) { .features { grid-template-columns: 1fr; } }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-dialog-drawer-form", "clean", "Notification Preferences",
+        "<main><h1>Workspace Settings</h1><p>Configure delivery preferences.</p>"
+        "<dialog open aria-labelledby='pref-title'><h2 id='pref-title'>Notification Preferences</h2>"
+        "<form><fieldset><legend>Digest options</legend>"
+        "<label for='freq'>Digest frequency</label>"
+        "<select id='freq' name='freq'><option>Daily</option><option>Weekly</option></select>"
+        "<label for='note'>Routing note</label>"
+        "<textarea id='note' name='note' rows='2'></textarea>"
+        "</fieldset><div class='acts'>"
+        "<button type='submit'>Save preferences</button>"
+        "<button type='button'>Cancel</button></div></form></dialog></main>",
+        extra_css=(
+            "dialog { border: 1px solid #1e293b; background: #ffffff; color: #1a1f24; padding: 16px; overscroll-behavior: contain; max-width: 480px; width: calc(100% - 32px); box-sizing: border-box; }"
+            "fieldset { border: 1px solid #475569; padding: 12px; margin: 12px 0; }"
+            "label { display: block; margin: 8px 0 4px; }"
+            "select, textarea { font: inherit; width: 100%; min-height: 44px; padding: 8px; border: 1px solid #1a1f24; box-sizing: border-box; }"
+            ".acts { display: flex; gap: 12px; flex-wrap: wrap; }"
+        ),
+        slice_name="realistic",
+    ),
+    # --- 5 realistic messy FLAWED pages (real-world + LLM failure modes) ---
+    _page(
+        "flawed-llm-hero-contrast-and-divs", "flawed", "Hero Landing",
+        "<main><h1>Build faster today</h1>"
+        "<p class='subtitle'>Automated audits delivered in seconds for modern teams.</p>"
+        "<div class='cta' onclick='void 0'>Get started</div></main>",
+        expected_rules=("color-contrast", "shape-signifiers"),
+        extra_css=(
+            ".subtitle { color: #94a3b8; background: #ffffff; }"
+            ".cta { display: inline-block; cursor: pointer; padding: 12px 20px; border: 1px solid #1a1f24; background: #e2e8f0; }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-dark-mode-contrast-collapse", "flawed", "Dark Mode Collapse",
+        "<main><h1>Release Summary</h1>"
+        "<section class='card'><h2>Build status</h2>"
+        "<p class='body-copy'>All services deployed without interruption.</p></section></main>",
+        expected_rules=("color-contrast",),
+        extra_css=(
+            ".card { background: #ffffff; border: 1px solid #475569; padding: 16px; }"
+            ".body-copy { color: #334155; }"
+            "@media (prefers-color-scheme: dark) { body { background: #0f172a; color: #f8fafc; } .card { background: #0f172a; border-color: #94a3b8; } }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-dense-table-actions-and-clip", "flawed", "Admin Panel",
+        "<main><h1>Orders</h1>"
+        "<p class='cell-clip'>ORD-2026-LONG-REFERENCE-IDENTIFIER-99887766</p>"
+        "<div class='row-acts'><button type='button'>Edit</button> <button type='button'>Edit</button></div></main>",
+        expected_rules=("state-record-identity", "space-silent-truncation"),
+        extra_css=(
+            ".cell-clip { width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }"
+            ".row-acts { display: flex; gap: 8px; }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-blocking-overlay-div", "flawed", "Blocking Backdrop",
+        "<main><h1>Workspace</h1><p>Content beneath overlay.</p></main>"
+        "<div class='modal-backdrop'><button type='button' aria-label=''></button></div>",
+        expected_rules=("state-modal-focus", "state-accessible-names"),
+        extra_css=(
+            ".modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.7); display: flex; align-items: center; justify-content: center; }"
+        ),
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-mobile-reflow-and-tiny-target", "flawed", "Rigid Toolbar",
+        "<main><div class='sheet'><h1>Dashboard</h1>"
+        "<p>Fixed-width sheet overflows narrow screens.</p>"
+        "<button class='tiny' type='button' aria-label='Filter'>+</button></div></main>",
+        expected_rules=("type-user-scaling", "state-target-size"),
+        extra_css=(
+            ".sheet { width: 960px; }"
+            ".tiny { width: 14px; height: 14px; min-width: 14px; min-height: 14px; padding: 0; font-size: 12px; line-height: 1; }"
+        ),
+        slice_name="realistic",
+    ),
 )
 
 
@@ -196,6 +383,7 @@ def load_corpus(corpus_dir: Path | None = None) -> list[dict[str, Any]]:
         items.append({
             "id": str(entry["id"]),
             "kind": kind,
+            "slice": str(entry.get("slice") or "external"),
             "title": str(entry.get("title") or entry["id"]),
             "html": html_path.read_text(encoding="utf-8"),
             "expected_rules": expected,
@@ -233,6 +421,7 @@ async def _run_benchmark_async(
 
     page_results = []
     tp = fn = fp = tn = 0
+    by_slice: dict[str, dict[str, int]] = {}
     per_rule_tp: Counter[str] = Counter()
     per_rule_fn: Counter[str] = Counter()
     per_rule_fp: Counter[str] = Counter()
@@ -269,23 +458,30 @@ async def _run_benchmark_async(
 
                 detected = _detected_rules(findings)
                 expected = set(item["expected_rules"])
+                slice_name = str(item.get("slice") or "synthetic")
+                bucket = by_slice.setdefault(slice_name, {"tp": 0, "fn": 0, "fp": 0, "tn": 0, "count": 0})
+                bucket["count"] += 1
                 if item["kind"] == "clean":
                     # Unexpected FAIL or REVIEW on clean corpus counts as FP.
                     bad_fp = sorted(detected)
                     if bad_fp:
                         fp += 1
+                        bucket["fp"] += 1
                         for r in bad_fp:
                             per_rule_fp[r] += 1
                     else:
                         tn += 1
+                        bucket["tn"] += 1
                     missed = []
                 else:
                     missed = sorted(expected - detected)
                     hit = sorted(expected & detected)
                     if not missed:
                         tp += 1
+                        bucket["tp"] += 1
                     else:
                         fn += 1
+                        bucket["fn"] += 1
                     for r in hit:
                         per_rule_tp[r] += 1
                     for r in missed:
@@ -295,6 +491,7 @@ async def _run_benchmark_async(
                 page_results.append({
                     "id": item["id"],
                     "kind": item["kind"],
+                    "slice": slice_name,
                     "expected_rules": sorted(expected),
                     "detected_rules": sorted(detected),
                     "missed_rules": missed,
@@ -328,6 +525,7 @@ async def _run_benchmark_async(
         "include_ui": include_ui,
         "corpus_size": len(corpus),
         "aggregate": {"tp": tp, "fn": fn, "fp": fp, "tn": tn},
+        "by_slice": by_slice,
         "gate4": gate4_json,
         "passed": bool(gate4["passes_gate4"]),
         "per_rule": per_rule,

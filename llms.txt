@@ -30,9 +30,9 @@ An interface is a closed control loop between a bounded human and a stateful mac
 Run the full local audit using `uvx` (requires `uv`, Git, and Google Chrome):
 
 ```sh
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify audit page.html
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify check page.html
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify mcp
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.4.0 designverify audit page.html
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.4.0 designverify check page.html
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.4.0 designverify mcp
 ```
 
 Use `designverify mcp` to expose DesignVerify checks and catalogue queries to MCP-capable agents. Follow `skills/designverify/SKILL.md` for auditing existing designs or constraining new ones.

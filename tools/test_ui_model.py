@@ -889,6 +889,77 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
         self.assertIn("state:s0::n_dead_hash", dead_wheres)
         self.assertIn("state:s0::n_dead_btn", dead_wheres)
 
+    def test_live_announcements_and_silent_error_transition(self):
+        # Static aria-live region present in initial state, enters error state with ZERO mutations -> REVIEW.
+        s0 = _clean_snapshot()
+        s0["nodes"].append({
+            "id": "n_live", "kind": "UIContent", "parent_id": "n1", "order": 10,
+            "semantics": {"role": "status", "name": "", "visible_text": "", "live": "polite", "states": {}},
+            "visual": {"rect": [0, 0, 100, 20], "visible": True},
+        })
+        s1 = _clean_snapshot()
+        s1["state_id"] = "state:err"
+        s1["nodes"].append({
+            "id": "n_live", "kind": "UIContent", "parent_id": "n1", "order": 10,
+            "semantics": {"role": "status", "name": "", "visible_text": "Oops", "live": "polite", "states": {}},
+            "visual": {"rect": [0, 0, 100, 20], "visible": True},
+        })
+        beh_silent = {
+            "schema_version": "ui-behavior/1",
+            "provenance": "observed",
+            "initial_state_id": "state:s0",
+            "states": {
+                "state:s0": {"flags": {"dirty": False, "loading": False, "empty": False, "error": False, "offline": False}},
+                "state:err": {"flags": {"dirty": False, "loading": False, "empty": False, "error": True, "offline": False}},
+            },
+            "outcomes": {},
+            "transitions": [{
+                "id": "tr:err", "from_state": "state:s0", "to_state": "state:err",
+                "control_id": "n6", "action": "click", "outcomes": [],
+                "observed_delta": {"route_changed": False, "dom_changed": True, "aria_changed": True, "live_announcements": []},
+                "provenance": "observed",
+            }],
+        }
+        rep_silent = ui_model.audit_ui_model([s0, s1], beh_silent)
+        self.assertTrue(
+            any(f["audit"] == "silent-error-transition" and f["status"] == "REVIEW" for f in rep_silent["findings"]),
+            rep_silent["findings"],
+        )
+
+        # With live_announcements populated, neither state-desync-error nor silent-error-transition fires.
+        beh_ok = json.loads(json.dumps(beh_silent))
+        beh_ok["transitions"][0]["observed_delta"]["live_announcements"] = [
+            {"role": "status", "live": "polite", "text": "Oops"}
+        ]
+        rep_ok = ui_model.audit_ui_model([s0, s1], beh_ok)
+        self.assertFalse(
+            any(f["audit"] in ("state-desync-error", "silent-error-transition") for f in rep_ok["findings"]),
+            rep_ok["findings"],
+        )
+
+        # End-to-end MutationObserver capture via ui_extract in live mode.
+        with TemporaryDirectory() as tmp:
+            page = Path(tmp) / "live_ann.html"
+            page.write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Live Announce</title></head>
+<body><main>
+  <button id="go" type="button">Trigger status</button>
+  <div id="msg" role="status" aria-live="polite"></div>
+</main><script>
+  document.getElementById('go').addEventListener('click', () => {
+    document.getElementById('msg').textContent = 'Saved 3 items';
+  });
+</script></body></html>""", encoding="utf-8")
+            import ui_extract
+
+            snaps, beh = ui_extract.extract_ui(str(page), live=True, explore=True, max_states=4)
+            anns = [
+                a
+                for tr in beh["transitions"]
+                for a in (tr.get("observed_delta") or {}).get("live_announcements") or ()
+            ]
+            self.assertTrue(any("Saved 3 items" in a["text"] for a in anns), beh["transitions"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,7 +22,7 @@ Designing something new? Ask your agent to load the required rules as constraint
 **By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Git](https://git-scm.com/), [Google Chrome](https://www.google.com/chrome/) and your page's HTML file:
 
 ```sh
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify audit page.html
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.4.0 designverify audit page.html
 ```
 
 This shows what is wrong with the page and writes a blank brief that asks what the page is for. It ends with the next command to run. So does each command after it, [until you have a verdict](docs/guide.md#verify-with-evidence).
@@ -41,7 +41,7 @@ The idea comes from [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/fina
 
 ## Use the command line
 
-Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
+Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.4.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
 
 | Command | What it does |
 | --- | --- |
@@ -54,10 +54,16 @@ Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignV
 | `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
 | `explain RULE` | Gives one rule's requirement, test, sources and remedy (batch mode supports `--for BRIEF.yaml --compact`) |
 | `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
+| `diagnose PAGE` | Runs deductive, inductive, abductive and analogical diagnosis (`--intents`, `--explore`, `--no-ui`) |
+| `verify-fix PAGE` | Checks that a fix reduces automated FAILs without regressions (`--before PREV.json` or `--before-page OLD.html`) |
+| `ui [PAGE]` | Audits UI logic trees, state transitions, journeys, or non-web exports (`--explore`, `--from FILE --adapter`, `--export-umlxx`) |
+| `ontology` | Inspects or exports the rulebook or Target-UI ontology (`--ui`, `--check`, `--closure`, `--format jsonld\|turtle\|clif\|umlxx-ir\|umlxx-overlay`) |
+| `benchmark` | Runs the held-out Gate #4 calibration benchmark across synthetic and realistic pages |
+| `self-verify` | Runs closed-loop self-verification across ontology, public surfaces, live exploration and repair convergence (`--with-benchmark`) |
 | `mcp` | Starts a local Model Context Protocol server exposing DesignVerify checks and lookups to agents |
 | `guide` | Opens the website locally; `guide audit` opens the audit page |
 
-`@v1.3.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
+`@v1.4.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
 
 ## Use the website
 

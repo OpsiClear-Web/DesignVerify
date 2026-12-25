@@ -426,10 +426,10 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     if (source?.report?.final) {
       const cleanUrl = bare(source.report.final).replace(/\?…$/, '');
       command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
-        `/DesignVerify@v1.3.0 designverify check --live ${cleanUrl}`);
+        `/DesignVerify@v1.4.0 designverify check --live ${cleanUrl}`);
     } else {
       command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
-        '/DesignVerify@v1.3.0 designverify audit page.html');
+        '/DesignVerify@v1.4.0 designverify audit page.html');
     }
   }
 

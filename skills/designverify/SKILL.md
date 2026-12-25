@@ -17,7 +17,7 @@ You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `a
 4. Measure it. This writes a blank `brief.yaml`, and each command ends with the next one to run.
 
    ```sh
-   uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify audit page.html
+   uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.4.0 designverify audit page.html
    ```
 
    - If it uses files from above its folder, such as `../site.css`, add `--root SITE_FOLDER` to every `check` and `audit`.
@@ -45,6 +45,16 @@ You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `a
 9. Get the verdict with `--for brief.yaml --evidence evidence.yaml` (add `--pixels` / `--live` / `--steps` consistently if you audited that mode).
 
 ## After a fix
+
+Quick regression guard (optional before independent review):
+
+```sh
+designverify verify-fix page.html --before prev-report.json
+# or compare two page versions directly:
+designverify verify-fix page.html --before-page old-page.html
+```
+
+MCP agents can call `verify_fix` with `target` and `before_path`, `before_report`, or `before_target`. Per Constitution A1.1/A7.3, `verify-fix` checks automated fault reduction and absence of automated regressions only — it never replaces independent verification.
 
 Whoever makes or fixes a design can record failures, but their passes and `absent` answers don't count. Give a separate agent session or a person the page, brief and this skill, not your conclusions. Use distinct session IDs (no shared base name with bracketed roles). They start a new evidence file with `--blind`, with you in `made_by` and every old file as `--evidence`, there and for the verdict: failures stand until rechecked. Never write evidence in someone else's name.
 
@@ -78,8 +88,10 @@ If you claim a look, list rules without `--level`. In a requirement, “the prof
 
 ## Diagnose & Ontology
 
-- `designverify diagnose page.html` (or `--diagnose` on `check`/`audit`, or MCP `diagnose_page`) runs deductive conflict/caveat/prerequisite analysis, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and analogical blindspot probes (`UNKNOWN`, never `PASS`/`FAIL`).
-- `designverify ontology` (or MCP `query_ontology`) inspects the formal ontology (`--check`, `--rule RULE`, `--analogies RULE`, `--overlap-audit`, `--mechanism MECH`, `--for brief.yaml`, or `--sample-size MIN --max-width W`).
+- `designverify diagnose page.html` (or `--diagnose` on `check`/`audit`, or MCP `diagnose_page`) runs deductive conflict/caveat/prerequisite analysis, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and analogical blindspot probes (`UNKNOWN`, never `PASS`/`FAIL`). Add `--intents FILE` for journey checks or `--live --explore --max-states N` for bounded autonomous SPA exploration.
+- `designverify ui` (or MCP `audit_ui_model`) audits framework-agnostic UI logic trees, live `aria-live` announcements, state transitions, and non-web exports (`--from FILE --adapter auto|flutter|android-xml|swiftui|figma`, `--export-umlxx OUT.json`).
+- `designverify ontology` (or MCP `query_ontology`) inspects or exports the formal ontology (`--ui`, `--check`, `--closure`, `--format json|umlxx-ir|umlxx-overlay|jsonld|turtle|clif`, `--rule RULE`, `--analogies RULE`, `--overlap-audit`, `--mechanism MECH`, `--for brief.yaml`, or `--sample-size MIN --max-width W`).
+- `designverify benchmark` runs the held-out Gate #4 calibration benchmark across synthetic and realistic clean/flawed slices; `designverify self-verify --with-benchmark` runs all five closed-loop checks on DesignVerify itself.
 - Abductive hypotheses and analogical probes are never proved causes or verdicts: confirm them independently and re-run `check` after fixing.
 
 ## Report

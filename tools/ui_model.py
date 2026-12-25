@@ -148,6 +148,7 @@ def schema_contract() -> dict:
             "behavior": _BEHAVIOR_VERSION,
             "intents": _INTENTS_VERSION,
             "umlxx_bridge": _UMLXX_VERSION,
+            "umlxx_ontology_ir": "umlxx-ontology/1",
         },
         "adapters": ["web-dom", "umlxx", "flutter", "android-xml", "swiftui", "figma"],
         "epistemic_rules": {
@@ -892,7 +893,7 @@ def _check_snapshots(snapshots: list[dict], emit) -> None:
                             expected="every enabled interactive control exposes a non-empty accessible name",
                             next_action="Add visible label text, an associated <label>, or an explicit aria-label describing the action.",
                         )
-                    elif vtext and _norm_text(vtext) not in _norm_text(name):
+                    elif role not in ("combobox", "listbox") and vtext and _norm_text(vtext) not in _norm_text(name):
                         emit(
                             rule="state-label-in-name",
                             audit="label-name-mismatch",
@@ -1111,8 +1112,10 @@ def _check_behavior_and_intents(
             # Prover 6: Visual-semantic state desync after DOM change.
             if delta.get("dom_changed") is True and dst_s in snap_by_state:
                 dst_nodes = snap_by_state[dst_s].get("nodes") or ()
+                live_ann = delta.get("live_announcements")
+                announced = isinstance(live_ann, list) and len(live_ann) > 0
                 if dst_flags.get("error") is True:
-                    has_err_cue = any(
+                    has_err_cue = announced or any(
                         (n.get("visual") or {}).get("visible") is not False
                         and (
                             ((n.get("semantics") or {}).get("role") or "").lower() in _ERROR_SIGNAL_ROLES
@@ -1133,8 +1136,30 @@ def _check_behavior_and_intents(
                             expected="errors announced by a state change expose role='alert', aria-live, or invalid field semantics",
                             next_action="Render the error with role='alert' (or aria-live='assertive') and mark affected fields aria-invalid='true'.",
                         )
+                    elif (
+                        src_flags.get("error") is not True
+                        and isinstance(live_ann, list)
+                        and len(live_ann) == 0
+                        and src_s in snap_by_state
+                        and any(
+                            ((n.get("semantics") or {}).get("live") or "").lower() in _LIVE_VALUES
+                            for n in (snap_by_state[src_s].get("nodes") or ())
+                        )
+                    ):
+                        emit(
+                            rule="state-announcements",
+                            audit="silent-error-transition",
+                            where=tid,
+                            entity_id=tid,
+                            state=dst_s,
+                            provenance=t_prov,
+                            status="REVIEW",
+                            observed=f"transition {tid} entered error state {dst_s} with zero mutations in existing aria-live region(s)",
+                            expected="error messages trigger a dynamic announcement inside an alert or aria-live region",
+                            next_action="Inject or update the error message text inside the live region when entering the error state.",
+                        )
                 if dst_flags.get("loading") is True:
-                    has_busy_cue = any(
+                    has_busy_cue = announced or any(
                         (n.get("visual") or {}).get("visible") is not False
                         and (
                             ((n.get("semantics") or {}).get("role") or "").lower() in _LOADING_SIGNAL_ROLES
@@ -1501,6 +1526,7 @@ def audit_ui_model(
         observed: str,
         expected: str,
         next_action: str,
+        status: str | None = None,
     ) -> None:
         if rule not in adopted_rules:
             raise ValueError(f"Prover emitted unknown/unadopted rule ID: {rule!r}")
@@ -1510,9 +1536,9 @@ def audit_ui_model(
         seen_keys.add(key)
         # Axiom A1.1: inferred snapshots cannot emit corroborated FAIL or certify PASS.
         is_inferred = provenance == "inferred"
-        status = "REVIEW" if is_inferred else "FAIL"
+        out_status = "REVIEW" if is_inferred else (status or "FAIL")
         row: dict[str, Any] = {
-            "status": status,
+            "status": out_status,
             "rule": rule,
             "audit": audit,
             "where": where,
@@ -1857,3 +1883,14 @@ def to_umlxx(
                     edges.append({"kind": "journeyNext", "src": st["id"], "dst": nxt["to"], "attrs": nattrs})
 
     return {"schema_version": _UMLXX_VERSION, "nodes": nodes, "edges": edges}
+
+
+def to_umlxx_ontology_ir(ui_ont: dict | None = None) -> dict:
+    """Export the Target-UI & Journey TBox as umlxx Unified Ontology IR (schema_version: 1)."""
+    ont = ui_ont or load_ui_ontology()
+    return tbox_mod.export_umlxx_ir(
+        ont["tbox"]["classes"],
+        ont["tbox"]["relations"],
+        property_chains=ont["tbox"]["property_chains"],
+        disjoint_groups=ont["tbox"].get("disjoint_groups") or (),
+    )

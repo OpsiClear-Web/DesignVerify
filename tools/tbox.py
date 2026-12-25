@@ -137,10 +137,24 @@ class TBox:
 
         for cid in self.classes:
             anc = {cid}
-            cur = self.classes[cid].get("subClassOf")
-            while cur and cur not in anc and cur in self.classes:
+            stack = []
+            spec = self.classes[cid]
+            if spec.get("subClassOf"):
+                stack.append(spec["subClassOf"])
+            for p in spec.get("parents") or ():
+                if p:
+                    stack.append(p)
+            while stack:
+                cur = stack.pop()
+                if not cur or cur in anc or cur not in self.classes:
+                    continue
                 anc.add(cur)
-                cur = self.classes[cur].get("subClassOf")
+                pspec = self.classes[cur]
+                if pspec.get("subClassOf"):
+                    stack.append(pspec["subClassOf"])
+                for p in pspec.get("parents") or ():
+                    if p:
+                        stack.append(p)
             self._ancestors[cid] = frozenset(anc)
             for parent in anc:
                 self._descendants[parent].add(cid)
@@ -471,3 +485,777 @@ def validate_tbox_and_abox(
             errors.append(f"dangling tbox leaf class {cid!r}: not used in any relation")
 
     return errors, tbox
+
+
+# ---------------------------------------------------------------------------
+# Unified Ontology IR codec (wire-compatible with umlxx schema_version: 1)
+# ---------------------------------------------------------------------------
+
+UMLXX_IR_VERSION = 1
+RELATION_PROP_ORDER = (
+    "transitive",
+    "symmetric",
+    "asymmetric",
+    "irreflexive",
+    "acyclic",
+    "functional",
+    "inverse_functional",
+)
+RELATION_PROP_FLAGS = {name: 1 << idx for idx, name in enumerate(RELATION_PROP_ORDER)}
+
+
+def _relation_props_and_mask(props_in, raw_mask=0) -> tuple[list[str], int]:
+    mask = int(raw_mask) if isinstance(raw_mask, int) and not isinstance(raw_mask, bool) else 0
+    for item in props_in or ():
+        if item in RELATION_PROP_FLAGS:
+            mask |= RELATION_PROP_FLAGS[item]
+    ordered = [name for name in RELATION_PROP_ORDER if mask & RELATION_PROP_FLAGS[name]]
+    return ordered, mask
+
+
+def export_umlxx_ir(
+    classes,
+    relations,
+    *,
+    property_chains=(),
+    disjoint_groups=(),
+    caveats=(),
+    rules=(),
+    mechanisms=(),
+    glossary=(),
+    datalog_rules=(),
+    axioms=(),
+) -> dict:
+    """Export a TBox and optional epistemic metadata as umlxx Unified Ontology IR (schema_version: 1)."""
+    concepts = []
+    for c in classes or ():
+        if not isinstance(c, dict) or not nonblank(c.get("id")):
+            continue
+        parents = []
+        if nonblank(c.get("subClassOf")):
+            parents.append(c["subClassOf"])
+        for p in c.get("parents") or ():
+            if nonblank(p) and p not in parents:
+                parents.append(p)
+        concepts.append({
+            "name": str(c["id"]),
+            "parents": parents,
+            "is_abstract": bool(c.get("is_abstract", False)),
+            "upper_category": str(c.get("role") or c.get("upper_category") or ""),
+            "description": str(c.get("definition") or c.get("description") or c.get("name") or ""),
+            "attrs": list(c.get("attrs") or ()),
+        })
+
+    rel_out = []
+    for r in relations or ():
+        if not isinstance(r, dict) or not nonblank(r.get("id")):
+            continue
+        domains = []
+        if nonblank(r.get("domain")):
+            domains.append(r["domain"])
+        for d in r.get("domains") or ():
+            if nonblank(d) and d not in domains:
+                domains.append(d)
+        ranges = []
+        if nonblank(r.get("range")):
+            ranges.append(r["range"])
+        for rg in r.get("ranges") or ():
+            if nonblank(rg) and rg not in ranges:
+                ranges.append(rg)
+        ordered_props, bitmask = _relation_props_and_mask(r.get("properties"), r.get("property_flags", 0))
+        rel_out.append({
+            "kind": str(r["id"]),
+            "domains": domains,
+            "ranges": ranges,
+            "properties": ordered_props,
+            "property_flags": bitmask,
+            "inverse_of": str(r.get("inverse_of") or ""),
+            "sub_property_of": str(r.get("sub_property_of") or ""),
+            "description": str(r.get("definition") or r.get("description") or ""),
+            "attrs": list(r.get("attrs") or ()),
+        })
+
+    pair_set: set[tuple[str, str]] = set()
+    for c in classes or ():
+        if not isinstance(c, dict) or not nonblank(c.get("id")):
+            continue
+        cid = str(c["id"])
+        for other in c.get("disjointWith") or ():
+            if nonblank(other) and other != cid:
+                a, b = (cid, str(other)) if cid < str(other) else (str(other), cid)
+                pair_set.add((a, b))
+    for group in disjoint_groups or ():
+        if not isinstance(group, dict):
+            continue
+        members = sorted({str(m) for m in (group.get("classes") or ()) if nonblank(m)})
+        for i, a in enumerate(members):
+            for b in members[i + 1:]:
+                pair_set.add((a, b))
+    disjoint_pairs = [{"concept_a": a, "concept_b": b} for a, b in sorted(pair_set)]
+
+    chains_out = []
+    for ch in property_chains or ():
+        if not isinstance(ch, dict):
+            continue
+        first = ch.get("first") or ch.get("first_relation")
+        second = ch.get("second") or ch.get("second_relation")
+        implies = ch.get("implies") or ch.get("implied_relation")
+        if nonblank(first) and nonblank(second) and nonblank(implies):
+            chains_out.append({
+                "first_relation": str(first),
+                "second_relation": str(second),
+                "implied_relation": str(implies),
+            })
+
+    return {
+        "schema_version": UMLXX_IR_VERSION,
+        "concepts": concepts,
+        "relations": rel_out,
+        "disjoint_pairs": disjoint_pairs,
+        "property_chains": chains_out,
+        "caveats": list(caveats or ()),
+        "rules": list(rules or ()),
+        "mechanisms": list(mechanisms or ()),
+        "glossary": list(glossary or ()),
+        "datalog_rules": list(datalog_rules or ()),
+        "axioms": list(axioms or ()),
+        "vocabularies": {
+            "epistemic_truth": ["pass", "unknown", "fail", "conflict"],
+            "proof_ceilings": ["A", "B", "C", "D"],
+            "verification_calculi": [
+                "deductive_exhaustive",
+                "deductive_falsifiable",
+                "inductive_empirical",
+            ],
+        },
+    }
+
+
+def import_umlxx_ir(doc: dict) -> dict:
+    """Import an umlxx Unified Ontology IR (schema_version: 1) dict into DesignVerify TBox shape."""
+    if not isinstance(doc, dict):
+        raise ValueError("umlxx ontology IR: expected an object")
+    if doc.get("schema_version") != UMLXX_IR_VERSION:
+        raise ValueError(
+            f"umlxx ontology IR: expected schema_version {UMLXX_IR_VERSION}, got {doc.get('schema_version')!r}"
+        )
+
+    disjoint_by_cls: dict[str, set[str]] = defaultdict(set)
+    disjoint_groups = []
+    for idx, pair in enumerate(doc.get("disjoint_pairs") or ()):
+        if not isinstance(pair, dict):
+            continue
+        a, b = pair.get("concept_a"), pair.get("concept_b")
+        if nonblank(a) and nonblank(b) and a != b:
+            disjoint_by_cls[a].add(b)
+            disjoint_by_cls[b].add(a)
+            disjoint_groups.append({
+                "id": f"disjoint:{idx + 1}",
+                "classes": sorted((str(a), str(b))),
+                "reason": "Imported from umlxx disjoint_pairs.",
+            })
+
+    classes = []
+    for c in doc.get("concepts") or ():
+        if not isinstance(c, dict) or not nonblank(c.get("name")):
+            continue
+        cid = str(c["name"])
+        parents = [str(p) for p in (c.get("parents") or ()) if nonblank(p)]
+        classes.append({
+            "id": cid,
+            "name": cid,
+            "role": str(c.get("upper_category") or ""),
+            "kind": "entity",
+            "is_abstract": bool(c.get("is_abstract", False)),
+            "subClassOf": parents[0] if parents else None,
+            "parents": parents,
+            "disjointWith": sorted(disjoint_by_cls.get(cid, ())),
+            "definition": str(c.get("description") or ""),
+            "attrs": list(c.get("attrs") or ()),
+        })
+
+    relations = []
+    for r in doc.get("relations") or ():
+        if not isinstance(r, dict) or not nonblank(r.get("kind")):
+            continue
+        domains = [str(d) for d in (r.get("domains") or ()) if nonblank(d)]
+        ranges = [str(rg) for rg in (r.get("ranges") or ()) if nonblank(rg)]
+        ordered_props, _ = _relation_props_and_mask(r.get("properties"), r.get("property_flags", 0))
+        relations.append({
+            "id": str(r["kind"]),
+            "domain": domains[0] if domains else None,
+            "range": ranges[0] if ranges else None,
+            "domains": domains,
+            "ranges": ranges,
+            "properties": ordered_props,
+            "inverse_of": str(r.get("inverse_of") or ""),
+            "sub_property_of": str(r.get("sub_property_of") or ""),
+            "definition": str(r.get("description") or ""),
+            "attrs": list(r.get("attrs") or ()),
+        })
+
+    property_chains = []
+    for idx, ch in enumerate(doc.get("property_chains") or ()):
+        if not isinstance(ch, dict):
+            continue
+        first, second, implies = ch.get("first_relation"), ch.get("second_relation"), ch.get("implied_relation")
+        if nonblank(first) and nonblank(second) and nonblank(implies):
+            property_chains.append({
+                "id": f"chain:{idx + 1}",
+                "first": str(first),
+                "second": str(second),
+                "implies": str(implies),
+            })
+
+    return {
+        "schema_version": UMLXX_IR_VERSION,
+        "classes": classes,
+        "relations": relations,
+        "disjoint_groups": disjoint_groups,
+        "property_chains": property_chains,
+        "caveats": list(doc.get("caveats") or ()),
+        "rules": list(doc.get("rules") or ()),
+        "mechanisms": list(doc.get("mechanisms") or ()),
+        "glossary": list(doc.get("glossary") or ()),
+        "datalog_rules": list(doc.get("datalog_rules") or ()),
+        "axioms": list(doc.get("axioms") or ()),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Unified IR merging & pure-Python standards serializers (JSON-LD, Turtle, CLIF)
+# ---------------------------------------------------------------------------
+
+UMLXX_CONTAINS_UNION: dict[str, tuple[list[str], list[str]]] = {
+    "contains": (
+        ["Agent", "Artifact", "Behavior", "UINode"],
+        ["Artifact", "Behavior", "UINode"],
+    ),
+}
+
+_OWL_PROP_TYPES: dict[str, str] = {
+    "transitive": "owl:TransitiveProperty",
+    "symmetric": "owl:SymmetricProperty",
+    "asymmetric": "owl:AsymmetricProperty",
+    "irreflexive": "owl:IrreflexiveProperty",
+    "functional": "owl:FunctionalProperty",
+    "inverse_functional": "owl:InverseFunctionalProperty",
+}
+
+
+def _dedup_ordered(items) -> list:
+    out = []
+    seen = set()
+    for item in items or ():
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def _dedup_dicts(base_items, overlay_items, key_fields: tuple[str, ...]) -> list[dict]:
+    out = []
+    seen = set()
+    for seq in (base_items or (), overlay_items or ()):
+        for item in seq:
+            if not isinstance(item, dict):
+                continue
+            key = None
+            for kf in key_fields:
+                if nonblank(item.get(kf)):
+                    key = (kf, str(item[kf]))
+                    break
+            if key is None:
+                key = ("json", str(sorted(item.items())))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(dict(item))
+    return out
+
+
+def merge_umlxx_irs(
+    base_ir: dict,
+    overlay_ir: dict,
+    *,
+    union_relations: dict[str, tuple[list[str], list[str]]] | None = None,
+) -> dict:
+    """Merge two umlxx Unified Ontology IR (schema_version: 1) dicts without mutating inputs."""
+    concepts_by_name: dict[str, dict] = {}
+    concept_order: list[str] = []
+    for src in (base_ir, overlay_ir):
+        for c in src.get("concepts") or ():
+            if not isinstance(c, dict) or not nonblank(c.get("name")):
+                continue
+            name = str(c["name"])
+            if name not in concepts_by_name:
+                concepts_by_name[name] = {
+                    "name": name,
+                    "parents": _dedup_ordered(str(p) for p in (c.get("parents") or ()) if nonblank(p)),
+                    "is_abstract": bool(c.get("is_abstract", False)),
+                    "upper_category": str(c.get("upper_category") or ""),
+                    "description": str(c.get("description") or ""),
+                    "attrs": _dedup_ordered(c.get("attrs") or ()),
+                }
+                concept_order.append(name)
+            else:
+                cur = concepts_by_name[name]
+                cur["parents"] = _dedup_ordered([
+                    *cur["parents"],
+                    *(str(p) for p in (c.get("parents") or ()) if nonblank(p)),
+                ])
+                if not cur["upper_category"] and c.get("upper_category"):
+                    cur["upper_category"] = str(c["upper_category"])
+                if not cur["description"] and c.get("description"):
+                    cur["description"] = str(c["description"])
+                cur["attrs"] = _dedup_ordered([*cur["attrs"], *(c.get("attrs") or ())])
+
+    rels_by_kind: dict[str, dict] = {}
+    rel_order: list[str] = []
+    for src in (base_ir, overlay_ir):
+        for r in src.get("relations") or ():
+            if not isinstance(r, dict) or not nonblank(r.get("kind")):
+                continue
+            kind = str(r["kind"])
+            props, mask = _relation_props_and_mask(r.get("properties"), r.get("property_flags", 0))
+            if kind not in rels_by_kind:
+                rels_by_kind[kind] = {
+                    "kind": kind,
+                    "domains": _dedup_ordered(str(d) for d in (r.get("domains") or ()) if nonblank(d)),
+                    "ranges": _dedup_ordered(str(rg) for rg in (r.get("ranges") or ()) if nonblank(rg)),
+                    "properties": props,
+                    "property_flags": mask,
+                    "inverse_of": str(r.get("inverse_of") or ""),
+                    "sub_property_of": str(r.get("sub_property_of") or ""),
+                    "description": str(r.get("description") or ""),
+                    "attrs": _dedup_ordered(r.get("attrs") or ()),
+                }
+                rel_order.append(kind)
+            else:
+                cur = rels_by_kind[kind]
+                cur["domains"] = _dedup_ordered([
+                    *cur["domains"],
+                    *(str(d) for d in (r.get("domains") or ()) if nonblank(d)),
+                ])
+                cur["ranges"] = _dedup_ordered([
+                    *cur["ranges"],
+                    *(str(rg) for rg in (r.get("ranges") or ()) if nonblank(rg)),
+                ])
+                merged_props, merged_mask = _relation_props_and_mask(
+                    [*cur["properties"], *props], cur["property_flags"] | mask
+                )
+                cur["properties"] = merged_props
+                cur["property_flags"] = merged_mask
+                if not cur["inverse_of"] and r.get("inverse_of"):
+                    cur["inverse_of"] = str(r["inverse_of"])
+                if not cur["sub_property_of"] and r.get("sub_property_of"):
+                    cur["sub_property_of"] = str(r["sub_property_of"])
+                if not cur["description"] and r.get("description"):
+                    cur["description"] = str(r["description"])
+                cur["attrs"] = _dedup_ordered([*cur["attrs"], *(r.get("attrs") or ())])
+
+    if union_relations:
+        for kind, (domains, ranges) in union_relations.items():
+            if kind in rels_by_kind:
+                cur = rels_by_kind[kind]
+                cur["domains"] = _dedup_ordered([*domains, *cur["domains"]])
+                cur["ranges"] = _dedup_ordered([*ranges, *cur["ranges"]])
+
+    pair_set: set[tuple[str, str]] = set()
+    for src in (base_ir, overlay_ir):
+        for pair in src.get("disjoint_pairs") or ():
+            if not isinstance(pair, dict):
+                continue
+            a, b = pair.get("concept_a"), pair.get("concept_b")
+            if nonblank(a) and nonblank(b) and a != b:
+                sa, sb = str(a), str(b)
+                pair_set.add((sa, sb) if sa < sb else (sb, sa))
+    disjoint_pairs = [{"concept_a": a, "concept_b": b} for a, b in sorted(pair_set)]
+
+    chain_set: set[tuple[str, str, str]] = set()
+    property_chains = []
+    for src in (base_ir, overlay_ir):
+        for ch in src.get("property_chains") or ():
+            if not isinstance(ch, dict):
+                continue
+            first, second, implies = (
+                ch.get("first_relation"), ch.get("second_relation"), ch.get("implied_relation")
+            )
+            if nonblank(first) and nonblank(second) and nonblank(implies):
+                key = (str(first), str(second), str(implies))
+                if key not in chain_set:
+                    chain_set.add(key)
+                    property_chains.append({
+                        "first_relation": key[0],
+                        "second_relation": key[1],
+                        "implied_relation": key[2],
+                    })
+
+    voc = dict(base_ir.get("vocabularies") or {})
+    for k, v in (overlay_ir.get("vocabularies") or {}).items():
+        if k not in voc:
+            voc[k] = list(v) if isinstance(v, list) else v
+
+    return {
+        "schema_version": UMLXX_IR_VERSION,
+        "concepts": [concepts_by_name[n] for n in concept_order],
+        "relations": [rels_by_kind[k] for k in rel_order],
+        "disjoint_pairs": disjoint_pairs,
+        "property_chains": property_chains,
+        "caveats": _dedup_dicts(base_ir.get("caveats"), overlay_ir.get("caveats"), ("id", "name")),
+        "rules": _dedup_dicts(base_ir.get("rules"), overlay_ir.get("rules"), ("id", "rule_id")),
+        "mechanisms": _dedup_dicts(base_ir.get("mechanisms"), overlay_ir.get("mechanisms"), ("id", "name")),
+        "glossary": _dedup_dicts(base_ir.get("glossary"), overlay_ir.get("glossary"), ("term", "id")),
+        "datalog_rules": _dedup_dicts(base_ir.get("datalog_rules"), overlay_ir.get("datalog_rules"), ("id", "name")),
+        "axioms": _dedup_dicts(base_ir.get("axioms"), overlay_ir.get("axioms"), ("id", "name")),
+        "vocabularies": voc,
+    }
+
+
+def _ttl_escape(text: str) -> str:
+    return (
+        str(text)
+        .replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\r", "\\r")
+        .replace("\n", "\\n")
+        .replace("\t", "\\t")
+    )
+
+
+def _curie_local(raw: str) -> str:
+    return "".join(ch if (ch.isalnum() or ch in ("_", "-", ".")) else "_" for ch in str(raw))
+
+
+def _disjoint_map(ir: dict) -> dict[str, list[str]]:
+    out: dict[str, set[str]] = defaultdict(set)
+    for pair in ir.get("disjoint_pairs") or ():
+        if not isinstance(pair, dict):
+            continue
+        a, b = pair.get("concept_a"), pair.get("concept_b")
+        if nonblank(a) and nonblank(b) and a != b:
+            out[str(a)].add(str(b))
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def _chains_by_implied(ir: dict) -> dict[str, list[tuple[str, str]]]:
+    out: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for ch in ir.get("property_chains") or ():
+        if not isinstance(ch, dict):
+            continue
+        first, second, implies = (
+            ch.get("first_relation"), ch.get("second_relation"), ch.get("implied_relation")
+        )
+        if nonblank(first) and nonblank(second) and nonblank(implies):
+            out[str(implies)].append((str(first), str(second)))
+    return out
+
+
+def ir_to_jsonld(
+    ir: dict,
+    *,
+    base_iri: str = "https://opsiclear-web.github.io/DesignVerify/ontology#",
+) -> dict:
+    """Serialize a schema_version: 1 Unified Ontology IR dict to W3C JSON-LD."""
+    ont_iri = base_iri.rstrip("#/")
+    graph: list[dict] = [
+        {
+            "@id": ont_iri,
+            "@type": "owl:Ontology",
+            "rdfs:label": "DesignVerify Ontology",
+            "dv:schemaVersion": ir.get("schema_version", UMLXX_IR_VERSION),
+        }
+    ]
+    disj_map = _disjoint_map(ir)
+    chains_map = _chains_by_implied(ir)
+
+    for c in ir.get("concepts") or ():
+        if not isinstance(c, dict) or not nonblank(c.get("name")):
+            continue
+        name = str(c["name"])
+        node: dict = {
+            "@id": f"dv:{_curie_local(name)}",
+            "@type": "owl:Class",
+            "dv:isAbstract": bool(c.get("is_abstract", False)),
+        }
+        if nonblank(c.get("upper_category")):
+            node["dv:upperCategory"] = str(c["upper_category"])
+        if c.get("parents"):
+            node["rdfs:subClassOf"] = [{"@id": f"dv:{_curie_local(p)}"} for p in c["parents"] if nonblank(p)]
+        if name in disj_map:
+            node["owl:disjointWith"] = [{"@id": f"dv:{_curie_local(o)}"} for o in disj_map[name]]
+        if nonblank(c.get("description")):
+            node["rdfs:comment"] = str(c["description"])
+        graph.append(node)
+
+    for r in ir.get("relations") or ():
+        if not isinstance(r, dict) or not nonblank(r.get("kind")):
+            continue
+        kind = str(r["kind"])
+        props, _ = _relation_props_and_mask(r.get("properties"), r.get("property_flags", 0))
+        types = ["owl:ObjectProperty", *(_OWL_PROP_TYPES[p] for p in props if p in _OWL_PROP_TYPES)]
+        node = {
+            "@id": f"dv:{_curie_local(kind)}",
+            "@type": types,
+        }
+        if "acyclic" in props:
+            node["dv:isAcyclic"] = True
+        if r.get("domains"):
+            node["rdfs:domain"] = [{"@id": f"dv:{_curie_local(d)}"} for d in r["domains"] if nonblank(d)]
+        if r.get("ranges"):
+            node["rdfs:range"] = [{"@id": f"dv:{_curie_local(rg)}"} for rg in r["ranges"] if nonblank(rg)]
+        if nonblank(r.get("inverse_of")):
+            node["owl:inverseOf"] = {"@id": f"dv:{_curie_local(r['inverse_of'])}"}
+        if nonblank(r.get("sub_property_of")):
+            node["rdfs:subPropertyOf"] = {"@id": f"dv:{_curie_local(r['sub_property_of'])}"}
+        if kind in chains_map:
+            node["owl:propertyChainAxiom"] = [
+                {"@list": [{"@id": f"dv:{_curie_local(p1)}"}, {"@id": f"dv:{_curie_local(p2)}"}]}
+                for p1, p2 in chains_map[kind]
+            ]
+        if nonblank(r.get("description")):
+            node["rdfs:comment"] = str(r["description"])
+        graph.append(node)
+
+    for rule in ir.get("rules") or ():
+        if not isinstance(rule, dict):
+            continue
+        rid = rule.get("id") or rule.get("rule_id")
+        if not nonblank(rid):
+            continue
+        rnode: dict = {
+            "@id": f"dv:rule_{_curie_local(rid)}",
+            "@type": "dv:Rule",
+            "dv:id": str(rid),
+        }
+        if nonblank(rule.get("title")):
+            rnode["rdfs:label"] = str(rule["title"])
+        if nonblank(rule.get("description") or rule.get("rule")):
+            rnode["rdfs:comment"] = str(rule.get("description") or rule.get("rule"))
+        graph.append(rnode)
+
+    for mech in ir.get("mechanisms") or ():
+        if not isinstance(mech, dict) or not nonblank(mech.get("id")):
+            continue
+        mnode: dict = {
+            "@id": f"dv:mech_{_curie_local(mech['id'])}",
+            "@type": "dv:FailureMechanism",
+            "dv:id": str(mech["id"]),
+        }
+        if nonblank(mech.get("name")):
+            mnode["rdfs:label"] = str(mech["name"])
+        if nonblank(mech.get("summary") or mech.get("description")):
+            mnode["rdfs:comment"] = str(mech.get("summary") or mech.get("description"))
+        graph.append(mnode)
+
+    for cav in ir.get("caveats") or ():
+        if not isinstance(cav, dict) or not nonblank(cav.get("id")):
+            continue
+        cnode: dict = {
+            "@id": f"dv:caveat_{_curie_local(cav['id'])}",
+            "@type": "dv:ObservationCaveat",
+            "dv:id": str(cav["id"]),
+        }
+        if nonblank(cav.get("label") or cav.get("name")):
+            cnode["rdfs:label"] = str(cav.get("label") or cav.get("name"))
+        if nonblank(cav.get("description") or cav.get("meaning")):
+            cnode["rdfs:comment"] = str(cav.get("description") or cav.get("meaning"))
+        graph.append(cnode)
+
+    for term in ir.get("glossary") or ():
+        if not isinstance(term, dict):
+            continue
+        label = term.get("term") or term.get("id")
+        if not nonblank(label):
+            continue
+        gnode: dict = {
+            "@id": f"dv:term_{_curie_local(label)}",
+            "@type": "skos:Concept",
+            "skos:prefLabel": str(label),
+        }
+        if nonblank(term.get("definition")):
+            gnode["skos:definition"] = str(term["definition"])
+        graph.append(gnode)
+
+    return {
+        "@context": {
+            "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+            "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+            "owl": "http://www.w3.org/2002/07/owl#",
+            "skos": "http://www.w3.org/2004/02/skos/core#",
+            "dv": base_iri,
+        },
+        "@graph": graph,
+    }
+
+
+def ir_to_turtle(
+    ir: dict,
+    *,
+    base_iri: str = "https://opsiclear-web.github.io/DesignVerify/ontology#",
+) -> str:
+    """Serialize a schema_version: 1 Unified Ontology IR dict to W3C Turtle (.ttl)."""
+    ont_iri = base_iri.rstrip("#/")
+    lines = [
+        "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .",
+        "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .",
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> .",
+        "@prefix skos: <http://www.w3.org/2004/02/skos/core#> .",
+        f"@prefix dv: <{base_iri}> .",
+        "",
+        f"<{ont_iri}> a owl:Ontology ;",
+        '  rdfs:label "DesignVerify Ontology" .',
+        "",
+    ]
+    disj_map = _disjoint_map(ir)
+    chains_map = _chains_by_implied(ir)
+
+    for c in ir.get("concepts") or ():
+        if not isinstance(c, dict) or not nonblank(c.get("name")):
+            continue
+        name = str(c["name"])
+        preds = [f"dv:{_curie_local(name)} a owl:Class"]
+        if nonblank(c.get("upper_category")):
+            preds.append(f'  dv:upperCategory "{_ttl_escape(c["upper_category"])}"')
+        for p in c.get("parents") or ():
+            if nonblank(p):
+                preds.append(f"  rdfs:subClassOf dv:{_curie_local(p)}")
+        for o in disj_map.get(name, ()):
+            preds.append(f"  owl:disjointWith dv:{_curie_local(o)}")
+        if nonblank(c.get("description")):
+            preds.append(f'  rdfs:comment "{_ttl_escape(c["description"])}"')
+        lines.append(" ;\n".join(preds) + " .")
+
+    for r in ir.get("relations") or ():
+        if not isinstance(r, dict) or not nonblank(r.get("kind")):
+            continue
+        kind = str(r["kind"])
+        props, _ = _relation_props_and_mask(r.get("properties"), r.get("property_flags", 0))
+        types = ["owl:ObjectProperty", *(_OWL_PROP_TYPES[p] for p in props if p in _OWL_PROP_TYPES)]
+        preds = [f"dv:{_curie_local(kind)} a {', '.join(types)}"]
+        if "acyclic" in props:
+            preds.append("  dv:isAcyclic true")
+        for d in r.get("domains") or ():
+            if nonblank(d):
+                preds.append(f"  rdfs:domain dv:{_curie_local(d)}")
+        for rg in r.get("ranges") or ():
+            if nonblank(rg):
+                preds.append(f"  rdfs:range dv:{_curie_local(rg)}")
+        if nonblank(r.get("inverse_of")):
+            preds.append(f"  owl:inverseOf dv:{_curie_local(r['inverse_of'])}")
+        if nonblank(r.get("sub_property_of")):
+            preds.append(f"  rdfs:subPropertyOf dv:{_curie_local(r['sub_property_of'])}")
+        for p1, p2 in chains_map.get(kind, ()):
+            preds.append(f"  owl:propertyChainAxiom ( dv:{_curie_local(p1)} dv:{_curie_local(p2)} )")
+        if nonblank(r.get("description")):
+            preds.append(f'  rdfs:comment "{_ttl_escape(r["description"])}"')
+        lines.append(" ;\n".join(preds) + " .")
+
+    for rule in ir.get("rules") or ():
+        if not isinstance(rule, dict):
+            continue
+        rid = rule.get("id") or rule.get("rule_id")
+        if not nonblank(rid):
+            continue
+        preds = [f"dv:rule_{_curie_local(rid)} a dv:Rule", f'  dv:id "{_ttl_escape(rid)}"']
+        if nonblank(rule.get("title")):
+            preds.append(f'  rdfs:label "{_ttl_escape(rule["title"])}"')
+        if nonblank(rule.get("description") or rule.get("rule")):
+            preds.append(f'  rdfs:comment "{_ttl_escape(rule.get("description") or rule.get("rule"))}"')
+        lines.append(" ;\n".join(preds) + " .")
+
+    for mech in ir.get("mechanisms") or ():
+        if not isinstance(mech, dict) or not nonblank(mech.get("id")):
+            continue
+        preds = [f"dv:mech_{_curie_local(mech['id'])} a dv:FailureMechanism", f'  dv:id "{_ttl_escape(mech["id"])}"']
+        if nonblank(mech.get("name")):
+            preds.append(f'  rdfs:label "{_ttl_escape(mech["name"])}"')
+        if nonblank(mech.get("summary") or mech.get("description")):
+            preds.append(f'  rdfs:comment "{_ttl_escape(mech.get("summary") or mech.get("description"))}"')
+        lines.append(" ;\n".join(preds) + " .")
+
+    for cav in ir.get("caveats") or ():
+        if not isinstance(cav, dict) or not nonblank(cav.get("id")):
+            continue
+        preds = [f"dv:caveat_{_curie_local(cav['id'])} a dv:ObservationCaveat", f'  dv:id "{_ttl_escape(cav["id"])}"']
+        if nonblank(cav.get("label") or cav.get("name")):
+            preds.append(f'  rdfs:label "{_ttl_escape(cav.get("label") or cav.get("name"))}"')
+        if nonblank(cav.get("description") or cav.get("meaning")):
+            preds.append(f'  rdfs:comment "{_ttl_escape(cav.get("description") or cav.get("meaning"))}"')
+        lines.append(" ;\n".join(preds) + " .")
+
+    for term in ir.get("glossary") or ():
+        if not isinstance(term, dict):
+            continue
+        label = term.get("term") or term.get("id")
+        if not nonblank(label):
+            continue
+        preds = [f"dv:term_{_curie_local(label)} a skos:Concept", f'  skos:prefLabel "{_ttl_escape(label)}"']
+        if nonblank(term.get("definition")):
+            preds.append(f'  skos:definition "{_ttl_escape(term["definition"])}"')
+        lines.append(" ;\n".join(preds) + " .")
+
+    return "\n".join(lines) + "\n"
+
+
+def _clif_sym(name: str) -> str:
+    return "".join(ch if (ch.isalnum() or ch in ("_", "-")) else "_" for ch in str(name))
+
+
+def ir_to_clif(ir: dict) -> str:
+    """Serialize a schema_version: 1 Unified Ontology IR dict to ISO/IEC 24707 CLIF."""
+    lines = ["(cl-text designverify-ontology"]
+
+    for c in ir.get("concepts") or ():
+        if not isinstance(c, dict) or not nonblank(c.get("name")):
+            continue
+        cname = _clif_sym(c["name"])
+        for p in c.get("parents") or ():
+            if nonblank(p):
+                lines.append(f"  (forall (x) (if ({cname} x) ({_clif_sym(p)} x)))")
+
+    for pair in ir.get("disjoint_pairs") or ():
+        if not isinstance(pair, dict):
+            continue
+        a, b = pair.get("concept_a"), pair.get("concept_b")
+        if nonblank(a) and nonblank(b) and a != b:
+            lines.append(f"  (forall (x) (not (and ({_clif_sym(a)} x) ({_clif_sym(b)} x))))")
+
+    for r in ir.get("relations") or ():
+        if not isinstance(r, dict) or not nonblank(r.get("kind")):
+            continue
+        rk = _clif_sym(r["kind"])
+        for d in r.get("domains") or ():
+            if nonblank(d):
+                lines.append(f"  (forall (x y) (if ({rk} x y) ({_clif_sym(d)} x)))")
+        for rg in r.get("ranges") or ():
+            if nonblank(rg):
+                lines.append(f"  (forall (x y) (if ({rk} x y) ({_clif_sym(rg)} y)))")
+        props, _ = _relation_props_and_mask(r.get("properties"), r.get("property_flags", 0))
+        if "transitive" in props:
+            lines.append(f"  (forall (x y z) (if (and ({rk} x y) ({rk} y z)) ({rk} x z)))")
+        if "symmetric" in props:
+            lines.append(f"  (forall (x y) (if ({rk} x y) ({rk} y x)))")
+        if "asymmetric" in props:
+            lines.append(f"  (forall (x y) (if ({rk} x y) (not ({rk} y x))))")
+        if "irreflexive" in props:
+            lines.append(f"  (forall (x) (not ({rk} x x)))")
+        if "functional" in props:
+            lines.append(f"  (forall (x y z) (if (and ({rk} x y) ({rk} x z)) (= y z)))")
+        if "inverse_functional" in props:
+            lines.append(f"  (forall (x y z) (if (and ({rk} x z) ({rk} y z)) (= x y)))")
+
+    for ch in ir.get("property_chains") or ():
+        if not isinstance(ch, dict):
+            continue
+        first, second, implies = (
+            ch.get("first_relation"), ch.get("second_relation"), ch.get("implied_relation")
+        )
+        if nonblank(first) and nonblank(second) and nonblank(implies):
+            lines.append(
+                f"  (forall (x y z) (if (and ({_clif_sym(first)} x y) ({_clif_sym(second)} y z)) "
+                f"({_clif_sym(implies)} x z)))"
+            )
+
+    lines.append(")")
+    return "\n".join(lines) + "\n"

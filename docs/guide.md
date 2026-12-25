@@ -218,7 +218,7 @@ It looks sparse, but three needs are missing and the photo is spare. Add the fac
 ```yaml
 - uses: actions/checkout@v4
 - uses: astral-sh/setup-uv@v6
-- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
+- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.4.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
 ```
 
 The runner needs Google Chrome. Keep the release in the address, so that new code and rules arrive only when you choose. A tag can be moved; use a full commit ID to rule that out. The version covers exact bytes, so check out the same line endings that you audited.
@@ -546,3 +546,12 @@ Both designers originally received `examples/compare.yaml`. X also received the 
 For separate practice only, open [X in practice mode](../examples/trial-x.html#practice) and use **Swap amount rows** to check that the connection follows the endpoints. Connect two fields and undo while the new link is highlighted. Repeat with reduced motion: only the original link should remain. Trace the cue with `uv run tools/design.py examples/editor.yaml --explain time-choreography`.
 
 </details>
+
+## Diagnose, UI logic trees, and self-verification
+
+Beyond static checks and manual evidence ledgers, the CLI and MCP server expose four higher-level workflows:
+
+- **Formal diagnosis (`diagnose`):** combines deductive verdict/conflict/caveat/prerequisite checks, inductive cluster-aware pessimistic bounds, abductive Kraft-valid MDL root-cause hypotheses with VoI tests, and advisory analogical probes. Add `--intents FILE` to evaluate declared user journeys, or `--live --explore --max-states N` for bounded autonomous SPA state exploration (skipping destructive-looking controls unless `--allow-destructive` is passed).
+- **Regression-guarded fix checks (`verify-fix`):** compare a fixed page against either a saved JSON report (`--before PREV.json`) or an earlier page (`--before-page OLD.html`). It reports `clean`, `converged`, `progressed`, `unchanged`, or `regressed` alongside fixed faults, remaining faults, and new regressions. Per Constitution A1.1/A7.3, `verify-fix` verifies automated fault reduction only — it never replaces an independent blind audit.
+- **Framework-agnostic UI models (`ui`) and ontology exports (`ontology`):** inspect extracted DOM/AX trees and dynamic `aria-live` announcements, ingest non-web trees (`--from FILE --adapter auto|flutter|android-xml|swiftui|figma`), or export the rulebook and Target-UI ontologies via `--format json|umlxx-ir|umlxx-overlay|jsonld|turtle|clif`. The strict build also writes the combined overlay to `views/ontology-ir.json`, referenced by [umlxx.toml](../umlxx.toml) for joint `umlxx check --with-ontology` checks.
+- **Calibration and self-verification (`benchmark`, `self-verify`):** `benchmark` scores sensitivity, specificity, and Youden's J across synthetic and realistic clean/flawed slices (Gate #4). `self-verify --with-benchmark` runs all five closed-loop checks on DesignVerify itself (formal ontology, public surfaces, live exploration, deterministic repair convergence, and the calibration benchmark) while preserving the A1.1/A7.3 boundary that human comprehension and `REVIEW` items remain human-gated.

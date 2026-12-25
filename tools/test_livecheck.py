@@ -295,6 +295,40 @@ class LiveCheckTests(unittest.TestCase):
         self.assertNotIn("motion-not-reduced", audit_ids)
         self.assertNotIn("unbacked-transparency", audit_ids)
 
+    def test_live_modal_escape_review_shift_tab_and_state_contrast_drop(self):
+        page = self.write("states.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>State Probes</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; padding: 16px; }
+  button { padding: 10px 16px; background: #1e293b; color: #f1f5f9; border: 1px solid #0f172a; }
+  #bad-hover:hover, #bad-hover:focus { background: #e2e8f0; color: #cbd5e1; }
+  #good-hover:hover, #good-hover:focus { background: #0f172a; color: #ffffff; }
+</style>
+</head>
+<body>
+  <button id="bad-hover" type="button">Bad hover</button>
+  <button id="good-hover" type="button">Good hover</button>
+  <div id="custom-dlg" role="dialog" aria-modal="true" aria-label="Custom dialog" style="border:1px solid #111;padding:16px;margin-top:16px">
+    <button id="dlg-btn" type="button">Stay open</button>
+  </div>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        report = self.loop.run_until_complete(livecheck._inspect_live_async(str(page), bounds, browser=self.browser))
+        hits = {(f["rule"], f.get("audit"), f["status"]) for f in report["findings"]}
+        self.assertIn(("color-contrast", "state-contrast-drop", "FAIL"), hits)
+        self.assertIn(("state-modal-focus", "modal-no-escape", "REVIEW"), hits)
+        self.assertIn(("state-modal-focus", "modal-focus-escape", "FAIL"), hits)
+        # Ensure good-hover is not flagged for state-contrast-drop.
+        drop_places = [
+            report["names"].get(f["where"], f["where"])
+            for f in report["findings"]
+            if f.get("audit") == "state-contrast-drop"
+        ]
+        self.assertTrue(any("Bad hover" in p for p in drop_places), drop_places)
+        self.assertFalse(any("Good hover" in p for p in drop_places), drop_places)
+
     def test_live_invalid_steps_yaml_rejected(self):
         for idx, body in enumerate((
             "not a list", "- just a string", "- name: ok\n  bogus: 1\n  wait_ms: 10",

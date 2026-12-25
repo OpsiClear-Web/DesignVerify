@@ -11,6 +11,7 @@ import yaml
 from cli_format import (
     _benchmark_lines, _diagnosis_lines, _evidence_recorded, _explanation, _ledger, _listing,
     _looks, _observations, _ontology_lines, _presets, _self_verify_lines, _ui_lines,
+    _verify_fix_lines,
 )
 from cli_ops import (
     _ONLY_SECTIONS, _ROOT, WHERE, _file, _guide, _message, _pkg_version, _report, _save,
@@ -206,6 +207,9 @@ def _arguments(argv):
     )
     ont_cmd.add_argument("--ui", action="store_true", help="inspect or validate the Target-UI & Journey ontology (graph/ui_ontology.yaml)")
     ont_cmd.add_argument("--check", action="store_true", help="validate ontology integrity and invariants")
+    ont_cmd.add_argument("--umlxx-ir", action="store_true", help="export Unified Ontology IR (umlxx schema_version: 1)")
+    ont_cmd.add_argument("--format", choices=("json", "umlxx-ir", "umlxx-overlay", "jsonld", "turtle", "clif"),
+                         default=None, help="output format for ontology export")
     ont_cmd.add_argument("--closure", action="store_true", help="compute TBox property-chain fixpoint closure with provenance")
     ont_cmd.add_argument("--rule", metavar="RULE", help="inspect full ontological neighborhood for one rule ID")
     ont_cmd.add_argument("--analogies", metavar="RULE", help="find structurally analogous rules via Gentner mapping")
@@ -263,6 +267,24 @@ def _arguments(argv):
     sv_cmd.add_argument("--with-benchmark", action="store_true", help="also run the held-out Gate #4 benchmark")
     sv_cmd.add_argument("--json", action="store_true", help="write JSON report")
 
+    vf_cmd = commands.add_parser(
+        "verify-fix", allow_abbrev=False,
+        help="verify that a fixed page reduces automated FAILs without introducing regressions",
+    )
+    vf_cmd.add_argument("target", metavar="PAGE.html", help="fixed local .html/.htm page or public HTTPS URL")
+    vf_src = vf_cmd.add_mutually_exclusive_group(required=True)
+    vf_src.add_argument("--before", metavar="PREV.json", help="prior JSON report from check, diagnose, ui, or audit")
+    vf_src.add_argument("--before-page", metavar="OLD.html", help="previous version of the page to measure and compare")
+    vf_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
+    vf_cmd.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels")
+    vf_cmd.add_argument("--live", action="store_true", help="run scripts, live images, forced-colors and keyboard probes")
+    vf_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps (requires --live)")
+    vf_cmd.add_argument("--explore", action="store_true", help="autonomously explore live UI states (requires --live)")
+    vf_cmd.add_argument("--max-states", type=int, default=8, help="maximum states for --explore (1-25)")
+    vf_cmd.add_argument("--no-ui", action="store_true", help="skip UI logic-tree provers")
+    vf_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON file")
+    vf_cmd.add_argument("--json", action="store_true", help="write JSON report")
+
     args = parser.parse_args(argv)
     if args.command == "ui":
         if args.steps and not args.live:
@@ -317,6 +339,13 @@ def _arguments(argv):
             explain.error("--level and --tier require --for BRIEF.yaml")
     if args.command == "self-verify" and not (1 <= args.max_states <= 25):
         sv_cmd.error("--max-states must be between 1 and 25")
+    if args.command == "verify-fix":
+        if args.steps and not args.live:
+            vf_cmd.error("--steps requires --live")
+        if args.explore and not args.live:
+            vf_cmd.error("--explore requires --live")
+        if not (1 <= args.max_states <= 25):
+            vf_cmd.error("--max-states must be between 1 and 25")
     if args.command == "compose" and not args.list_presets:
         if not args.target:
             compose.error("target blueprint FILE.json is required (or use --list-presets)")
@@ -389,7 +418,8 @@ def main(argv=None):
             lines = {"explain": _explanation, "look": _looks, "rules": _listing,
                      "audit": _ledger, "diagnose": _diagnosis_lines, "ontology": _ontology_lines,
                      "ui": _ui_lines, "benchmark": _benchmark_lines,
-                     "self-verify": _self_verify_lines}.get(
+                     "self-verify": _self_verify_lines,
+                     "verify-fix": _verify_fix_lines}.get(
                          args.command, _observations
                      )(report)
             _write("\n".join(map(printable, lines)))

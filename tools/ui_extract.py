@@ -434,6 +434,50 @@ _EXTRACT_TREE_JS = r"""(maxNodes) => {
 }"""
 
 
+_INSTALL_LIVE_OBSERVER_JS = r"""(() => {
+  if (window.__dvLiveObserver) return;
+  window.__dvLiveLog = [];
+  const pushNode = el => {
+    if (!el || el.nodeType !== 1) return;
+    const role = (el.getAttribute("role") || "").toLowerCase();
+    const live = (el.getAttribute("aria-live") || "").toLowerCase() || (role === "alert" ? "assertive" : (role === "status" || role === "log" ? "polite" : ""));
+    if (!live) return;
+    const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160);
+    if (!text) return;
+    const key = role + "|" + live + "|" + text;
+    if (window.__dvLiveLog.some(item => (item.role + "|" + item.live + "|" + item.text) === key)) return;
+    if (window.__dvLiveLog.length < 50) window.__dvLiveLog.push({ role, live, text });
+  };
+  const mo = new MutationObserver(mutations => {
+    for (const m of mutations) {
+      let target = m.target;
+      if (target && target.nodeType === 3) target = target.parentElement;
+      if (target && target.closest) {
+        const region = target.closest('[aria-live], [role="status"], [role="alert"], [role="log"]');
+        if (region) pushNode(region);
+      }
+      if (m.addedNodes) {
+        for (const n of m.addedNodes) {
+          if (n.nodeType !== 1) continue;
+          if (n.matches && n.matches('[aria-live], [role="status"], [role="alert"], [role="log"]')) pushNode(n);
+          if (n.querySelectorAll) {
+            for (const sub of n.querySelectorAll('[aria-live], [role="status"], [role="alert"], [role="log"]')) pushNode(sub);
+          }
+        }
+      }
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-live", "role", "hidden"] });
+  window.__dvLiveObserver = mo;
+})()"""
+
+_DRAIN_LIVE_OBSERVER_JS = r"""(() => {
+  const items = Array.isArray(window.__dvLiveLog) ? window.__dvLiveLog.slice() : [];
+  window.__dvLiveLog = [];
+  return items;
+})()"""
+
+
 def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = None) -> tuple[dict, str, str, str | None]:
     dom_sig = raw.pop("dom_sig", "")
     aria_sig = raw.pop("aria_sig", "")
@@ -635,6 +679,7 @@ async def _extract_async(
         if not live:
             return snapshots, None
 
+        await page.evaluate(_INSTALL_LIVE_OBSERVER_JS)
         states: dict[str, dict] = {"state:initial": {"flags": _infer_flags(init_snap, dirty=False)}}
         transitions: list[dict] = []
         prev_sid = "state:initial"
@@ -647,6 +692,7 @@ async def _extract_async(
             ctrl_sel = step.get("click") or step.get("fill")
             ctrl_id = _node_by_selector(prev_snap, ctrl_sel)
             focus_before = prev_focus
+            await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             if "click" in step:
                 action = "click"
                 await page.locator(step["click"]).first.click(timeout=10_000)
@@ -662,6 +708,7 @@ async def _extract_async(
             wait_ms = int(step.get("wait_ms", 120))
             if wait_ms > 0:
                 await page.wait_for_timeout(wait_ms)
+            announced = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
             latency_ms = round((time.monotonic() - t0) * 1000, 1)
 
             sid = f"state:{step['name']}"
@@ -685,6 +732,7 @@ async def _extract_async(
                     "aria_changed": aria_sig != prev_aria,
                     "focus_before": focus_before,
                     "focus_after": focus_after,
+                    "live_announcements": announced,
                 },
                 "provenance": "observed",
             })
@@ -735,6 +783,7 @@ async def _extract_async(
                 try:
                     await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
                     await page.wait_for_timeout(120)
+                    await page.evaluate(_INSTALL_LIVE_OBSERVER_JS)
                     await run_steps_replay()
                     for rsel in replay_of[want_sid]:
                         await page.locator(rsel).first.click(timeout=3_000)
@@ -765,11 +814,13 @@ async def _extract_async(
                     src_dom, src_aria, src_focus = meta_by_sid[src_sid]
                     src_route = src_snap.get("route", "")
                     t0 = time.monotonic()
+                    await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
                     try:
                         await page.locator(sel).first.click(timeout=3_000)
                         await page.wait_for_timeout(120)
                     except Exception:
                         continue
+                    announced = await page.evaluate(_DRAIN_LIVE_OBSERVER_JS)
                     latency_ms = round((time.monotonic() - t0) * 1000, 1)
                     probed_controls.add(f"{src_sid}::{ctrl_id}")
 
@@ -806,6 +857,7 @@ async def _extract_async(
                             "aria_changed": post_aria != src_aria,
                             "focus_before": src_focus,
                             "focus_after": post_focus,
+                            "live_announcements": announced,
                         },
                         "provenance": "observed",
                     })

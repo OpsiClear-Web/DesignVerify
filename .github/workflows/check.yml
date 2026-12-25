@@ -60,12 +60,43 @@ jobs:
           git add --intent-to-add views
           git diff --exit-code --stat -- views
 
-  tests:
-    name: Python ${{ matrix.python }} tests
+  tests-fast:
+    name: Fast offline tests (Python ${{ matrix.python }})
     strategy:
       fail-fast: false
       matrix:
         python: ["3.10", "3.14"] # the oldest that pyproject.toml promises, and the newest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *uv
+      - name: Verify fast/browser test partition covers every module
+        run: |
+          uv run --python ${{ matrix.python }} --locked python - <<'PY'
+          from pathlib import Path
+          fast = set("test_architecture test_canvas_metrics test_composition test_constitution test_decisions test_design test_docs test_edges test_fonts test_formal test_graphcheck test_guidance test_layout_metrics test_measure_cli test_observations test_ontology test_pixelcheck test_review test_scenarios test_timing test_trace_sets test_trace_steps test_trial test_ui_adapters test_workflow".split())
+          browser = set("test_audit_address test_audit_page test_benchmark test_blueprint test_browser test_calculus test_ci_report test_cli test_continuity test_first_visit test_ledger test_livecheck test_lookcheck test_pagecheck test_presets test_release test_runtime test_scopecheck test_self_verify test_ui_model".split())
+          disk = {p.stem for p in Path("tools").glob("test_*.py")}
+          assert fast.isdisjoint(browser), f"overlap: {fast & browser}"
+          assert fast | browser == disk, f"missing={disk - (fast | browser)} extra={(fast | browser) - disk}"
+          PY
+      - name: Run offline unit tests
+        run: |
+          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v \
+            test_architecture test_canvas_metrics test_composition test_constitution test_decisions test_design \
+            test_docs test_edges test_fonts test_formal test_graphcheck test_guidance test_layout_metrics \
+            test_measure_cli test_observations test_ontology test_pixelcheck test_review test_scenarios \
+            test_timing test_trace_sets test_trace_steps test_trial test_ui_adapters test_workflow \
+            2>&1 | tee "$RUNNER_TEMP/tests-fast.log"
+          ! grep "skipped ['\"]" "$RUNNER_TEMP/tests-fast.log" | grep -v "'Only Windows"
+
+  tests-browser:
+    name: Browser & CLI tests (Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -83,10 +114,26 @@ jobs:
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
             uv run --python ${{ matrix.python }} --locked playwright install webkit
           fi
-      - name: Run the tests, skipping only those for Windows
+      - name: Run browser and CLI tests, skipping only those for Windows
         run: |
-          uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest discover -v -s tools 2>&1 | tee "$RUNNER_TEMP/tests.log"
-          ! grep "skipped ['\"]" "$RUNNER_TEMP/tests.log" | grep -v "'Only Windows"
+          PYTHONPATH=tools uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest -v \
+            test_audit_address test_audit_page test_benchmark test_blueprint test_browser test_calculus \
+            test_ci_report test_cli test_continuity test_first_visit test_ledger test_livecheck \
+            test_lookcheck test_pagecheck test_presets test_release test_runtime test_scopecheck \
+            test_self_verify test_ui_model \
+            2>&1 | tee "$RUNNER_TEMP/tests-browser.log"
+          ! grep "skipped ['\"]" "$RUNNER_TEMP/tests-browser.log" | grep -v "'Only Windows"
+
+  self-verify:
+    name: Closed-loop self-verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *uv
+      - run: google-chrome --version
+      - name: Run closed-loop self-verify with Gate #4 benchmark
+        run: uv run designverify self-verify --with-benchmark
 
   browser-smoke:
     name: Guide pages in Chrome

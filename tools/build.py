@@ -1687,6 +1687,14 @@ def main():
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
 
+    import tbox as tbox_mod
+    import ui_model as ui_model_mod
+
+    combined_ir = tbox_mod.merge_umlxx_irs(
+        ont_mod.to_umlxx_ir(ont_data),
+        ui_model_mod.to_umlxx_ontology_ir(),
+        union_relations=tbox_mod.UMLXX_CONTAINS_UNION,
+    )
     results = check_profile(profile, rules)
     evidence_md, unused = view_evidence(rules, evidence, checks, principles, looks)
     views.update({
@@ -1697,10 +1705,11 @@ def main():
         "profile-report.md": view_profile(profile, results, rules, evidence, by_rule),
         "constitution.md": view_constitution(rules, by_rule, looks, evidence, checks),
         "ontology.json": json.dumps(ont_mod.export_ontology(ont_data), ensure_ascii=False, separators=(",", ":")) + "\n",
+        "ontology-ir.json": json.dumps(combined_ir, ensure_ascii=False, separators=(",", ":")) + "\n",
     })
     try:
         for name, content in views.items():
-            if name not in ("examples.html", "rules-index.json", "ontology.json", "references.html", "lean.html", "constitution.html"):
+            if name not in ("examples.html", "rules-index.json", "ontology.json", "ontology-ir.json", "references.html", "lean.html", "constitution.html"):
                 _filled(content, name)
         _light(views["examples.html"])
     except ValueError as exc:

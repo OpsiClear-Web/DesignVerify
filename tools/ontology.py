@@ -11,7 +11,8 @@ from primitives import nonblank
 from tbox import (
     AXIOMS, GRAPH, ONTOLOGY_PATH, PROOF_CEILINGS, TBox, TIERS, VERIFICATION_CALCULI,
     _REQUIRED_ROLES, _VOCAB_KEYS,
-    derive_closure, load_vocabularies, proof_ceiling, validate_tbox_and_abox, verification_calculus,
+    derive_closure, export_umlxx_ir, load_vocabularies, proof_ceiling,
+    validate_tbox_and_abox, verification_calculus,
 )
 
 
@@ -559,3 +560,75 @@ def export_ontology(ontology):
         "mechanisms": [ontology["mechanisms"][k] for k in sorted(ontology["mechanisms"])],
         "rule_relations": rule_relations,
     }
+
+
+def to_umlxx_ir(ontology) -> dict:
+    """Export the DesignVerify rulebook ontology as umlxx Unified Ontology IR (schema_version: 1)."""
+    tbox_data = ontology["tbox"]
+    caveats_out = [
+        {
+            "id": cid,
+            "description": str(spec.get("description") or "") if isinstance(spec, dict) else "",
+            "masks": list(spec.get("masks") or ()) if isinstance(spec, dict) else [],
+            "unmask_action": str(spec.get("unmask_action") or "") if isinstance(spec, dict) else "",
+        }
+        for cid, spec in sorted(ontology["caveats"].items())
+    ]
+    prereq_rev = ontology["prerequisites"]["reverse"]
+    rules_out = [
+        {
+            "rule_id": rid,
+            "category": node["elements"][0] if node["elements"] else "",
+            "proof_ceiling": node["proof_ceiling"],
+            "verification_calculus": node["verification_calculus"],
+            "epistemic_tier": node["tier"],
+            "prerequisites": sorted(prereq_rev.get(rid, ())),
+            "summary": node["title"],
+        }
+        for rid, node in sorted(ontology["entities"]["rules"].items())
+    ]
+    mechs_out = [
+        {
+            "id": mid,
+            "name": m["name"],
+            "summary": m["summary"],
+            "primary_rules": list(m["primary"]),
+            "secondary_rules": list(m["secondary"]),
+            "necessary_rules": list(m["necessary"]),
+            "shared_fact_signal": bool(m["shared_element_signal"]),
+            "discriminating_test": m["discriminating_test"],
+            "remediation": m["remedy"],
+        }
+        for mid, m in sorted(ontology["mechanisms"].items())
+    ]
+    glossary_out = []
+    for eid, el in sorted(ontology["entities"]["elements"].items()):
+        glossary_out.append({
+            "id": eid,
+            "pref_label": str(el.get("name") or eid) if isinstance(el, dict) else str(el),
+            "alt_labels": [],
+            "hidden_labels": [],
+            "broader": "",
+            "domain": "element",
+            "definition": str(el.get("summary") or el.get("definition") or "") if isinstance(el, dict) else "",
+        })
+    for pid, pr in sorted(ontology["entities"]["principles"].items()):
+        glossary_out.append({
+            "id": pid,
+            "pref_label": str(pr.get("name") or pid) if isinstance(pr, dict) else str(pr),
+            "alt_labels": [],
+            "hidden_labels": [],
+            "broader": "",
+            "domain": "principle",
+            "definition": str(pr.get("summary") or pr.get("definition") or "") if isinstance(pr, dict) else "",
+        })
+    return export_umlxx_ir(
+        tbox_data["classes"],
+        tbox_data["relations"],
+        property_chains=tbox_data.get("property_chains") or (),
+        disjoint_groups=tbox_data.get("disjoint_groups") or (),
+        caveats=caveats_out,
+        rules=rules_out,
+        mechanisms=mechs_out,
+        glossary=glossary_out,
+    )
