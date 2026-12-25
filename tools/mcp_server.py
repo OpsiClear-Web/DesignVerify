@@ -1,7 +1,7 @@
 """Pure-stdlib JSON-RPC 2.0 stdio MCP server for DesignVerify.
 
 Keeps the validated catalogue (`build.load_bundle("default")`), decisions, and looks
-warm in memory across calls. Exposes 9 typed tools over standard MCP stdio
+warm in memory across calls. Exposes 10 typed tools over standard MCP stdio
 transport without external MCP dependencies.
 """
 from __future__ import annotations
@@ -184,6 +184,7 @@ TOOLS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
+                "ui": {"type": "boolean", "default": False},
                 "rule": {"type": "string"},
                 "analogies": {"type": "string"},
                 "overlap_audit": {"type": "boolean", "default": False},
@@ -195,6 +196,31 @@ TOOLS: list[dict] = [
                 "pessimistic_coverage": {"type": "object"},
                 "held_out_discrimination": {"type": "object"},
                 "family_wise_alpha": {"type": "object"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "audit_ui_model",
+        "description": "Audit a framework-agnostic UI logic tree, behavior state graph, user intentions/journeys, or ../umlxx graph. Returns canonical semantic faults, ontology closure, and Axiom A1.1 epistemic status.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "schema": {"type": "boolean", "default": False},
+                "target": {"type": "string"},
+                "root": {"type": "string"},
+                "live": {"type": "boolean", "default": False},
+                "steps": {"type": "string"},
+                "snapshot_path": {"type": "string"},
+                "snapshot": {"type": "object"},
+                "behavior_path": {"type": "string"},
+                "behavior": {"type": "object"},
+                "intents_path": {"type": "string"},
+                "intents": {"type": "object"},
+                "umlxx_path": {"type": "string"},
+                "umlxx": {"type": "object"},
+                "export_umlxx": {"type": "boolean", "default": False},
+                "diagnose": {"type": "boolean", "default": False},
             },
             "additionalProperties": False,
         },
@@ -428,6 +454,22 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             import calculus
             import ontology as ont_mod
 
+            if args.get("ui"):
+                import ui_model
+
+                ui_ont = ui_model.load_ui_ontology()
+                if args.get("validate"):
+                    errs = ui_model.validate_ui_ontology(ui_ont)
+                    return {"ok": not errs, "errors": errs, "stats": ui_ont["stats"], "scope": "ui"}, False
+                return {
+                    "scope": "ui",
+                    "stats": ui_ont["stats"],
+                    "classes": ui_ont["tbox"]["classes"],
+                    "relations": ui_ont["tbox"]["relations"],
+                    "property_chains": ui_ont["tbox"]["property_chains"],
+                    "vocabularies": ui_ont["vocabularies"],
+                }, False
+
             if args.get("sample_size") is not None:
                 spec = args["sample_size"]
                 if not isinstance(spec, dict):
@@ -492,6 +534,93 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
                 "relations": state.ontology["tbox"]["relations"],
                 "mechanisms": sorted(state.ontology["mechanisms"]),
             }, False
+
+        if name == "audit_ui_model":
+            import ui_model
+
+            if args.get("schema"):
+                return ui_model.schema_contract(), False
+
+            live = bool(args.get("live", False))
+            steps = args.get("steps")
+            if steps and not live:
+                raise ValueError("`steps` requires `live: true`.")
+
+            snapshots = []
+            behavior = None
+            intents = None
+
+            if args.get("umlxx") is not None:
+                if not isinstance(args["umlxx"], dict):
+                    raise ValueError("`umlxx` must be an object.")
+                snapshots, behavior, intents = ui_model.from_umlxx(args["umlxx"])
+            elif args.get("umlxx_path"):
+                doc = ui_model.load_json_or_yaml(cli._file(args["umlxx_path"], (".json", ".yaml", ".yml")))
+                snapshots, behavior, intents = ui_model.from_umlxx(doc)
+            elif args.get("snapshot") is not None:
+                if not isinstance(args["snapshot"], dict):
+                    raise ValueError("`snapshot` must be an object.")
+                raw_snap = args["snapshot"]
+                if raw_snap.get("schema_version") == "ui-snapshot/1":
+                    snapshots = [raw_snap]
+                elif isinstance(raw_snap.get("snapshots"), list):
+                    snapshots = list(raw_snap["snapshots"])
+                    behavior = raw_snap.get("behavior")
+                    intents = raw_snap.get("intents")
+                else:
+                    raise ValueError("`snapshot` must be a ui-snapshot/1 object or bundle.")
+            elif args.get("snapshot_path"):
+                doc = ui_model.load_json_or_yaml(cli._file(args["snapshot_path"], (".json", ".yaml", ".yml")))
+                if doc.get("schema_version") == "ui-snapshot/1":
+                    snapshots = [doc]
+                elif isinstance(doc.get("snapshots"), list):
+                    snapshots = list(doc["snapshots"])
+                    behavior = doc.get("behavior")
+                    intents = doc.get("intents")
+                else:
+                    raise ValueError("`snapshot_path` must contain ui-snapshot/1 or a bundle.")
+            elif args.get("target"):
+                import ui_extract
+
+                snapshots, behavior = ui_extract.extract_ui(
+                    args["target"], root=args.get("root"), live=live, steps_path=steps,
+                )
+            else:
+                raise ValueError("Provide `schema: true`, `target`, `snapshot`/`snapshot_path`, or `umlxx`/`umlxx_path`.")
+
+            if args.get("behavior") is not None:
+                if not isinstance(args["behavior"], dict):
+                    raise ValueError("`behavior` must be an object.")
+                behavior = args["behavior"]
+            elif args.get("behavior_path"):
+                behavior = ui_model.load_json_or_yaml(cli._file(args["behavior_path"], (".json", ".yaml", ".yml")))
+
+            if args.get("intents") is not None:
+                if not isinstance(args["intents"], dict):
+                    raise ValueError("`intents` must be an object.")
+                intents = args["intents"]
+            elif args.get("intents_path"):
+                intents = ui_model.load_json_or_yaml(cli._file(args["intents_path"], (".json", ".yaml", ".yml")))
+
+            report = ui_model.audit_ui_model(
+                snapshots, behavior=behavior, intents=intents, adopted_rules=frozenset(state.decisions),
+            )
+            if args.get("export_umlxx"):
+                report["umlxx"] = ui_model.to_umlxx(snapshots, behavior=behavior, intents=intents)
+            if args.get("diagnose"):
+                import calculus
+
+                report["diagnosis"] = calculus.diagnose(
+                    state.ontology,
+                    findings=report["findings"],
+                    looks=state.looks,
+                    check_result=report,
+                )
+            report["exit_code"] = (
+                2 if (not report["ontology_validation"]["ok"] or report["counts"]["UNKNOWN"] > 0)
+                else (1 if report["counts"]["FAIL"] > 0 else 0)
+            )
+            return report, False
 
         return {"error": f"Unknown tool {name!r}."}, True
     except (OSError, ValueError, KeyError, TypeError, ArithmeticError, RecursionError, yaml.YAMLError) as exc:

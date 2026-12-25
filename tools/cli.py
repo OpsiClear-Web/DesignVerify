@@ -318,6 +318,7 @@ def _arguments(argv):
         "ontology", allow_abbrev=False,
         help="inspect the formal ontology, rule neighborhoods, mechanisms, scope chains, or sample sizes",
     )
+    ont_cmd.add_argument("--ui", action="store_true", help="inspect or validate the Target-UI & Journey ontology (graph/ui_ontology.yaml)")
     ont_cmd.add_argument("--check", action="store_true", help="validate ontology integrity and invariants")
     ont_cmd.add_argument("--closure", action="store_true", help="compute TBox property-chain fixpoint closure with provenance")
     ont_cmd.add_argument("--rule", metavar="RULE", help="inspect full ontological neighborhood for one rule ID")
@@ -332,7 +333,38 @@ def _arguments(argv):
                          help="maximum CI width for --sample-size")
     ont_cmd.add_argument("--json", action="store_true", help="write JSON output")
 
+    ui_cmd = commands.add_parser(
+        "ui", allow_abbrev=False,
+        help="audit framework-agnostic UI logic trees, user intentions, journeys, and semantic contradictions",
+    )
+    ui_cmd.add_argument("target", nargs="?", metavar="TARGET", help="local .html/.htm, localhost URL, or public HTTPS URL")
+    ui_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
+    ui_cmd.add_argument("--live", action="store_true", help="run scripts and capture live interactive state transitions")
+    ui_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
+    ui_cmd.add_argument("--from", dest="from_path", metavar="FILE", help="ingest canonical ui-snapshot/1 or bundle JSON/YAML")
+    ui_cmd.add_argument("--behavior", metavar="FILE", help="optional ui-behavior/1 JSON/YAML state & transition graph")
+    ui_cmd.add_argument("--intents", metavar="FILE", help="optional ui-intents/1 YAML/JSON user intentions & journeys")
+    ui_cmd.add_argument("--from-umlxx", metavar="FILE", help="ingest a wire-compatible ../umlxx JSON graph")
+    ui_cmd.add_argument("--schema", action="store_true", help="print canonical UI IR schemas and Target-UI ontology summary")
+    ui_cmd.add_argument("--dump-snapshot", metavar="OUT.json", help="write extracted/loaded UISnapshot JSON")
+    ui_cmd.add_argument("--dump-behavior", metavar="OUT.json", help="write extracted/loaded BehaviorGraph JSON")
+    ui_cmd.add_argument("--export-umlxx", metavar="OUT.json", help="write wire-compatible ../umlxx JSON export")
+    ui_cmd.add_argument("--diagnose", action="store_true", help="attach deductive, inductive, abductive and analogical diagnosis")
+    ui_cmd.add_argument("--sarif", action="store_true", help="write SARIF 2.1.0 JSON for CI code scanning")
+    ui_cmd.add_argument("--report", metavar="OUT.html", help="write a self-contained annotated HTML report")
+    ui_cmd.add_argument("--json", action="store_true", help="write JSON output")
+
     args = parser.parse_args(argv)
+    if args.command == "ui":
+        if args.steps and not args.live:
+            ui_cmd.error("--steps requires --live")
+        sources = sum(bool(x) for x in (args.target, args.from_path, args.from_umlxx))
+        if args.schema and sources:
+            ui_cmd.error("--schema cannot be combined with a target, --from, or --from-umlxx")
+        if not args.schema and sources == 0:
+            ui_cmd.error("give a TARGET, --from FILE, --from-umlxx FILE, or --schema")
+        if not args.schema and sources > 1:
+            ui_cmd.error("choose only one of TARGET, --from, or --from-umlxx")
     if args.command == "audit":
         if not args.brief and (args.start or args.evidence or args.evidence_dir or args.validate_evidence):
             audit.error("--start, --evidence, --evidence-dir and --validate-evidence need --for BRIEF.yaml")
@@ -981,11 +1013,40 @@ def _report(args):
     authored = load_decisions(build.GRAPH / "decisions.yaml", rules)
     decisions = owners(authored)
     sets = automation_sets()
-    if args.command in ("look", "rules", "audit", "check", "diagnose", "ontology"):
+    if args.command in ("look", "rules", "audit", "check", "diagnose", "ontology", "ui"):
         looks = {look["id"]: look for look in load_looks(build.GRAPH / "looks.yaml", authored, evidence)}
     if args.command == "ontology":
         import calculus
         import ontology as ont_mod
+
+        if args.ui:
+            import ui_model
+
+            ui_ont = ui_model.load_ui_ontology()
+            if args.check:
+                errors = ui_model.validate_ui_ontology(ui_ont)
+                return {"ok": not errors, "errors": errors, "stats": ui_ont["stats"], "scope": "ui"}, (1 if errors else 0)
+            if args.closure:
+                contract = ui_model.schema_contract()
+                return {
+                    "asserted_count": 0,
+                    "derived_count": 0,
+                    "iterations": 0,
+                    "truncated": False,
+                    "derived": [],
+                    "property_chains": ui_ont["tbox"]["property_chains"],
+                    "stats": ui_ont["stats"],
+                    "schema_versions": contract["schema_versions"],
+                    "scope": "ui",
+                }, 0
+            return {
+                "scope": "ui",
+                "stats": ui_ont["stats"],
+                "classes": ui_ont["tbox"]["classes"],
+                "relations": ui_ont["tbox"]["relations"],
+                "property_chains": ui_ont["tbox"]["property_chains"],
+                "vocabularies": ui_ont["vocabularies"],
+            }, 0
 
         ont_data = ont_mod.load_ontology(
             catalog=(profile, elements, principles, evidence, checks, rules),
@@ -1019,6 +1080,72 @@ def _report(args):
             return {"ok": not errors, "errors": errors, "stats": ont_data["stats"]}, (1 if errors else 0)
         return {"stats": ont_data["stats"], "classes": ont_data["tbox"]["classes"],
                 "relations": ont_data["tbox"]["relations"], "mechanisms": sorted(ont_data["mechanisms"])}, 0
+    if args.command == "ui":
+        import ui_model
+
+        if args.schema:
+            return ui_model.schema_contract(), 0
+
+        behavior = None
+        intents = None
+        snapshots = []
+        if args.from_umlxx:
+            umlxx_doc = ui_model.load_json_or_yaml(_file(args.from_umlxx, (".json", ".yaml", ".yml")))
+            snapshots, behavior, intents = ui_model.from_umlxx(umlxx_doc)
+        elif args.from_path:
+            loaded = ui_model.load_json_or_yaml(_file(args.from_path, (".json", ".yaml", ".yml")))
+            if loaded.get("schema_version") == "ui-snapshot/1":
+                snapshots = [loaded]
+            elif "snapshots" in loaded or "snapshot" in loaded:
+                if isinstance(loaded.get("snapshots"), list):
+                    snapshots = list(loaded["snapshots"])
+                elif isinstance(loaded.get("snapshot"), dict):
+                    snapshots = [loaded["snapshot"]]
+                behavior = loaded.get("behavior")
+                intents = loaded.get("intents")
+            else:
+                raise ValueError("Expected a ui-snapshot/1 document or a bundle containing 'snapshots'/'snapshot'.")
+        else:
+            import ui_extract
+
+            snapshots, behavior = ui_extract.extract_ui(
+                args.target,
+                root=args.root,
+                live=args.live,
+                steps_path=args.steps,
+            )
+
+        if args.behavior:
+            behavior = ui_model.load_json_or_yaml(_file(args.behavior, (".json", ".yaml", ".yml")))
+        if args.intents:
+            intents = ui_model.load_json_or_yaml(_file(args.intents, (".json", ".yaml", ".yml")))
+
+        if args.dump_snapshot:
+            out_snap = _file(args.dump_snapshot, (".json",), new=True)
+            payload_snap = snapshots[0] if len(snapshots) == 1 else snapshots
+            _save(out_snap, json.dumps(payload_snap, indent=2, allow_nan=False).encode("utf-8"))
+        if args.dump_behavior and behavior is not None:
+            out_beh = _file(args.dump_behavior, (".json",), new=True)
+            _save(out_beh, json.dumps(behavior, indent=2, allow_nan=False).encode("utf-8"))
+        if args.export_umlxx:
+            out_uml = _file(args.export_umlxx, (".json",), new=True)
+            _save(out_uml, json.dumps(ui_model.to_umlxx(snapshots, behavior, intents), indent=2, allow_nan=False).encode("utf-8"))
+
+        adopted_ids = frozenset(decisions)
+        report = ui_model.audit_ui_model(snapshots, behavior=behavior, intents=intents, adopted_rules=adopted_ids)
+        report["rules"] = {
+            f["rule"]: explain_rule(f["rule"], rules, decisions, evidence, checks, sets=sets)
+            for f in report["findings"]
+            if f["rule"] in decisions
+        }
+        if args.diagnose:
+            report["diagnosis"] = _run_diagnosis(catalog, authored, looks, report, live=bool(args.live))
+        if not report["ontology_validation"]["ok"] or report["counts"]["UNKNOWN"] > 0:
+            return report, 2
+        if report["counts"]["FAIL"] > 0:
+            return report, 1
+        return report, 0
+
     if args.command in ("look", "rules"):
         if args.command == "look":
             return _look(args.look, looks, rules, checks, evidence, decisions), 0
@@ -1604,6 +1731,37 @@ def _ontology_lines(report):
     yield f"Proof ceilings: {s['proof_ceilings']}"
 
 
+def _ui_lines(report):
+    if "schema_versions" in report and "snapshot_contract" in report:
+        s = report["ontology"]["stats"]
+        yield (f"Target-UI ontology: {s['classes']} classes, {s['relations']} relations, "
+               f"{s['property_chains']} property chains.")
+        yield f"Schemas: {report['schema_versions']}"
+        yield "Provenance rules:"
+        for key, text in report["epistemic_rules"].items():
+            yield f"  {key}: {text}"
+        return
+    c = report["counts"]
+    st = report["stats"]
+    ep = report["epistemic"]
+    yield (f"UI audit ({ep['authority']}): {c['FAIL']} failed, {c['REVIEW']} to review, {c['UNKNOWN']} unknown "
+           f"({st['snapshots']} snapshot(s), {st['nodes']} node(s), {st['transitions']} transition(s), "
+           f"{st['intents']} intent(s), {st['journeys']} journey(s)).")
+    if not report["ontology_validation"]["ok"]:
+        yield "Validation errors:"
+        for err in report["ontology_validation"]["errors"]:
+            yield f"  - {err}"
+    for f in report["findings"]:
+        yield f"  {f['status']} {f['rule']} [{f['audit']}] at {f['where']}: {f['observed']}"
+        yield f"    Expected: {f['expected']}"
+        yield f"    Next: {f['next']}"
+    if st.get("derived_triples"):
+        yield f"Ontology closure: {st['derived_triples']} derived triple(s) from {st['asserted_triples']} asserted."
+    if diag := report.get("diagnosis"):
+        yield ""
+        yield from _diagnosis_lines(diag)
+
+
 def _presets(report):
     yield "Opt-in utility presets (composition choices, not audit requirements):"
     for name, spec in report["presets"].items():
@@ -1649,19 +1807,25 @@ def main(argv=None):
             return mcp_server.main()
         report, code = _report(args)
         screenshot_b64 = report.pop("_screenshot", None)
+        target_label = (
+            getattr(args, "target", None)
+            or getattr(args, "from_path", None)
+            or getattr(args, "from_umlxx", None)
+            or "ui-model"
+        )
         if getattr(args, "report", None):
             import ci_report
 
             out_path = _file(args.report, (".html", ".htm"), new=True)
             html_out = ci_report.render_html_report(
-                report, args.target, screenshot_b64=screenshot_b64, rules_meta=report.get("rules"),
+                report, target_label, screenshot_b64=screenshot_b64, rules_meta=report.get("rules"),
             )
             _save(out_path, html_out.encode("utf-8"))
         if getattr(args, "sarif", False):
             import ci_report
 
             sarif = ci_report.to_sarif(
-                report, args.target, version=_pkg_version(), rules_meta=report.get("rules"),
+                report, target_label, version=_pkg_version(), rules_meta=report.get("rules"),
             )
             _write(json.dumps(sarif, allow_nan=False))
         elif args.json:
@@ -1683,7 +1847,8 @@ def main(argv=None):
             _write("\n".join(map(printable, design.render(report, ns))))
         else:
             lines = {"explain": _explanation, "look": _looks, "rules": _listing,
-                     "audit": _ledger, "diagnose": _diagnosis_lines, "ontology": _ontology_lines}.get(
+                     "audit": _ledger, "diagnose": _diagnosis_lines, "ontology": _ontology_lines,
+                     "ui": _ui_lines}.get(
                          args.command, _observations
                      )(report)
             _write("\n".join(map(printable, lines)))

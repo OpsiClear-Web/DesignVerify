@@ -4363,7 +4363,13 @@ private def auditProofs (expected : Nat) (linked : List Name := []) : Elab.Comma
       `EpistemicKernel.maker_checker_disjoint,
       `EpistemicKernel.specific_mechanism_beats_broad,
       `EpistemicKernel.analogy_preserves_counterexample,
-      `EpistemicKernel.analogy_alone_never_verifies]
+      `EpistemicKernel.analogy_alone_never_verifies,
+      `EpistemicKernel.inferred_snapshot_never_verifies,
+      `EpistemicKernel.intent_unreachable_sound,
+      `EpistemicKernel.dead_end_blocks_completion,
+      `EpistemicKernel.destructive_guard_required,
+      `EpistemicKernel.ambiguous_control_not_injective,
+      `EpistemicKernel.modal_focus_escape]
   for name in [`DesignVerify.must_pass, `DesignVerify.mandatory_pass, `DesignVerify.missing_blocks,
       `DesignVerify.style_change_only, `DesignVerify.look_change_only,
       `DesignVerify.brief_blockers, `DesignVerify.should_pass,

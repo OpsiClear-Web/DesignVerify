@@ -240,4 +240,93 @@ theorem analogy_alone_never_verifies :
     analogicalProbe ≠ .pass := by
   decide
 
+-- Target-UI provenance, state reachability, safety, injectivity, and focus-trap laws.
+inductive UIProvenance where
+  | observed | inferred | declared
+  deriving DecidableEq
+
+def provenanceCeiling (p : UIProvenance) (t : EpistemicTruth) : EpistemicTruth :=
+  match p, t with
+  | .inferred, .pass => .unknown
+  | _, other => other
+
+theorem inferred_snapshot_never_verifies (t : EpistemicTruth) :
+    provenanceCeiling .inferred t ≠ .pass := by
+  cases t <;> decide
+
+def stepReach (edges : List (Nat × Nat)) (visited : List Nat) : List Nat :=
+  visited ++ (edges.filter (fun e => visited.contains e.1)).map Prod.snd
+
+def reachIter (edges : List (Nat × Nat)) : Nat → List Nat → List Nat
+  | 0, visited => visited
+  | k + 1, visited => reachIter edges k (stepReach edges visited)
+
+private theorem step_reach_closed {edges : List (Nat × Nat)} {visited : List Nat}
+    (hclosed : ∀ e ∈ edges, e.1 ∈ visited → e.2 ∈ visited) :
+    ∀ x ∈ stepReach edges visited, x ∈ visited := by
+  intro x hx
+  rw [stepReach, List.mem_append] at hx
+  rcases hx with hv | hm
+  · exact hv
+  · obtain ⟨e, hf, rfl⟩ := List.mem_map.mp hm
+    obtain ⟨he, hsrc⟩ := List.mem_filter.mp hf
+    exact hclosed e he (List.contains_iff_mem.mp hsrc)
+
+theorem intent_unreachable_sound {edges : List (Nat × Nat)} {visited : List Nat} {target : Nat}
+    (hclosed : ∀ e ∈ edges, e.1 ∈ visited → e.2 ∈ visited) (hnot : target ∉ visited) (k : Nat) :
+    target ∉ reachIter edges k visited := by
+  induction k generalizing visited with
+  | zero => exact hnot
+  | succ n ih =>
+    have hsub : ∀ x ∈ stepReach edges visited, x ∈ visited := step_reach_closed hclosed
+    have hclosed' : ∀ e ∈ edges, e.1 ∈ stepReach edges visited → e.2 ∈ stepReach edges visited := by
+      intro e he hsrc
+      rw [stepReach, List.mem_append]
+      exact Or.inl (hclosed e he (hsub e.1 hsrc))
+    have hnot' : target ∉ stepReach edges visited := fun hm => hnot (hsub target hm)
+    exact ih hclosed' hnot'
+
+def hasOutgoing (edges : List (Nat × Nat)) (s : Nat) : Bool :=
+  edges.any (fun e => decide (e.1 = s))
+
+theorem dead_end_blocks_completion {edges : List (Nat × Nat)} {s t : Nat}
+    (hdead : hasOutgoing edges s = false) (hne : t ≠ s) (k : Nat) :
+    t ∉ reachIter edges k [s] := by
+  have hclosed : ∀ e ∈ edges, e.1 ∈ [s] → e.2 ∈ [s] := by
+    intro e he hsrc
+    have heq : e.1 = s := by simpa using hsrc
+    have htrue : hasOutgoing edges s = true :=
+      List.any_eq_true.mpr ⟨e, he, by simp [heq]⟩
+    simp [hdead] at htrue
+  have hnot : t ∉ [s] := by simpa using hne
+  exact intent_unreachable_sound hclosed hnot k
+
+def destructiveSafe (destructive reversible confirmed : Bool) : Bool :=
+  !destructive || reversible || confirmed
+
+theorem destructive_guard_required (reversible confirmed : Bool) :
+    destructiveSafe true reversible confirmed = true ↔ reversible = true ∨ confirmed = true := by
+  cases reversible <;> cases confirmed <;> decide
+
+theorem ambiguous_control_not_injective {α β γ : Type}
+    (label : α → β) (target : α → γ) {x y : α}
+    (hlabel : label x = label y) (htarget : target x ≠ target y) (decode : β → γ) :
+    ¬ (decode (label x) = target x ∧ decode (label y) = target y) := by
+  intro ⟨hx, hy⟩
+  apply htarget
+  rw [← hx, hlabel, hy]
+
+def modalFocusContained (inModal : Nat → Bool) (edges : List (Nat × Nat)) : Bool :=
+  edges.all (fun (u, v) => !inModal u || inModal v)
+
+theorem modal_focus_escape {inModal : Nat → Bool} {edges : List (Nat × Nat)} {u v : Nat}
+    (hedge : (u, v) ∈ edges) (hu : inModal u = true) (hv : inModal v = false) :
+    modalFocusContained inModal edges = false := by
+  unfold modalFocusContained
+  cases hall : edges.all (fun (a, b) => !inModal a || inModal b) with
+  | false => rfl
+  | true =>
+    have hpair := List.all_eq_true.mp hall (u, v) hedge
+    simp [hu, hv] at hpair
+
 end EpistemicKernel

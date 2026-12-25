@@ -1,0 +1,669 @@
+"""Chrome CDP 4-channel UI logic tree & live transition extractor (provenance: observed)."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import mimetypes
+import os
+from pathlib import Path
+import time
+from urllib.parse import unquote, urlsplit
+
+import axcheck
+import chrome
+import livecheck
+import pagecheck
+import ui_model
+
+
+_MAX_NODES = 1500
+_EXTRACT_SECONDS = 90
+
+_EXTRACT_TREE_JS = r"""(maxNodes) => {
+  const LANDMARKS = new Set([
+    "main", "navigation", "banner", "contentinfo", "complementary",
+    "search", "form", "dialog", "alertdialog", "region", "list",
+    "table", "tabpanel", "group", "toolbar", "menu",
+  ]);
+  const CONTROLS = new Set([
+    "button", "link", "textbox", "searchbox", "combobox", "checkbox",
+    "radio", "switch", "tab", "menuitem", "menuitemcheckbox",
+    "menuitemradio", "slider", "spinbutton", "treeitem", "option",
+  ]);
+  const INPUT_ROLES = new Set([
+    "textbox", "searchbox", "combobox", "checkbox",
+    "radio", "switch", "spinbutton", "slider",
+  ]);
+  const SKIP_TAGS = new Set([
+    "SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "META", "LINK", "HEAD", "TITLE", "BR", "WBR",
+  ]);
+  const IMPLICIT_ROLE = {
+    MAIN: "main", NAV: "navigation", HEADER: "banner", FOOTER: "contentinfo",
+    ASIDE: "complementary", FORM: "form", DIALOG: "dialog", SECTION: "region",
+    UL: "list", OL: "list", TABLE: "table", MENU: "menu", FIELDSET: "group",
+    BUTTON: "button", SUMMARY: "button", TEXTAREA: "textbox", SELECT: "combobox",
+    H1: "heading", H2: "heading", H3: "heading", H4: "heading", H5: "heading", H6: "heading",
+    LABEL: "label", IMG: "img", FIGURE: "figure", HR: "separator", LI: "listitem",
+    TD: "cell", TH: "cell", PROGRESS: "progressbar", OUTPUT: "status",
+  };
+
+  function implicitRole(el) {
+    const explicit = (el.getAttribute("role") || "").trim().toLowerCase().split(/\s+/)[0];
+    if (explicit) return explicit;
+    const tag = el.tagName;
+    if (tag === "A") return el.hasAttribute("href") ? "link" : "";
+    if (tag === "INPUT") {
+      const t = (el.getAttribute("type") || "text").toLowerCase();
+      if (t === "hidden") return "";
+      if (t === "button" || t === "submit" || t === "reset" || t === "image") return "button";
+      if (t === "checkbox") return "checkbox";
+      if (t === "radio") return "radio";
+      if (t === "search") return "searchbox";
+      if (t === "range") return "slider";
+      if (t === "number") return "spinbutton";
+      return "textbox";
+    }
+    return IMPLICIT_ROLE[tag] || "";
+  }
+
+  function directText(el) {
+    let out = "";
+    for (const ch of el.childNodes) {
+      if (ch.nodeType === 3) out += ch.nodeValue;
+    }
+    return out.replace(/\s+/g, " ").trim();
+  }
+
+  function visibleTextOf(el) {
+    return (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 240);
+  }
+
+  function isVisible(el, st) {
+    if (!st) return false;
+    if (st.display === "none" || st.visibility === "hidden" || st.visibility === "collapse") return false;
+    if (parseFloat(st.opacity) === 0) return false;
+    if (el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function cssSelector(el) {
+    if (el.id) return "#" + CSS.escape(el.id);
+    const tag = el.tagName.toLowerCase();
+    const cls = (typeof el.className === "string" ? el.className.trim().split(/\s+/)[0] : "");
+    if (cls) return tag + "." + CSS.escape(cls);
+    const p = el.parentElement;
+    if (!p) return tag;
+    const idx = Array.prototype.indexOf.call(p.children, el) + 1;
+    return tag + ":nth-child(" + idx + ")";
+  }
+
+  function findById(rootScope, id) {
+    if (!id) return null;
+    if (rootScope && typeof rootScope.getElementById === "function") {
+      const hit = rootScope.getElementById(id);
+      if (hit) return hit;
+    }
+    return document.getElementById(id);
+  }
+
+  function idsText(el, attr) {
+    const raw = (el.getAttribute(attr) || "").trim();
+    if (!raw) return "";
+    const rootScope = el.getRootNode();
+    return raw.split(/\s+/)
+      .map(id => findById(rootScope, id))
+      .filter(Boolean)
+      .map(n => (n.innerText || n.textContent || "").replace(/\s+/g, " ").trim())
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  function labelTextFor(el) {
+    if (el.id) {
+      const rootScope = el.getRootNode();
+      const esc = CSS.escape(el.id);
+      const q = (rootScope && typeof rootScope.querySelector === "function")
+        ? rootScope.querySelector('label[for="' + esc + '"]')
+        : null;
+      const lbl = q || document.querySelector('label[for="' + esc + '"]');
+      if (lbl) return (lbl.innerText || lbl.textContent || "").replace(/\s+/g, " ").trim();
+    }
+    const wrap = el.closest && el.closest("label");
+    if (wrap) return (wrap.innerText || wrap.textContent || "").replace(/\s+/g, " ").trim();
+    return "";
+  }
+
+  function accessibleName(el, role, kind) {
+    const ariaLbl = (el.getAttribute("aria-label") || "").trim();
+    if (ariaLbl) return ariaLbl;
+    const labelledBy = idsText(el, "aria-labelledby");
+    if (labelledBy) return labelledBy;
+    if (el.tagName === "IMG") return (el.getAttribute("alt") || "").trim();
+    if (el.tagName === "INPUT") {
+      const t = (el.getAttribute("type") || "text").toLowerCase();
+      if (t === "submit" || t === "button" || t === "reset") {
+        return (el.getAttribute("value") || el.getAttribute("title") || t).trim();
+      }
+      if (t === "image") return (el.getAttribute("alt") || el.getAttribute("title") || "").trim();
+      return labelTextFor(el) || (el.getAttribute("title") || "").trim();
+    }
+    if (INPUT_ROLES.has(role)) {
+      return labelTextFor(el) || (el.getAttribute("title") || "").trim();
+    }
+    if (kind === "UIControl" || role === "heading" || role === "label") {
+      return visibleTextOf(el) || (el.getAttribute("title") || "").trim();
+    }
+    if (kind === "UIRegion") {
+      return (el.getAttribute("title") || "").trim();
+    }
+    return "";
+  }
+
+  function isBoolState(val) {
+    if (val === "true") return true;
+    if (val === "false") return false;
+    return null;
+  }
+
+  const vpW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1280);
+  const vpH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 800);
+  const caveats = [];
+  let truncated = false;
+  let activeModalId = null;
+
+  const nodes = [];
+  const elToId = new Map();
+  const focusables = [];
+  const pendingEdges = [];
+  let nextIdx = 0;
+
+  function emitNode(el, parentId, isRoot) {
+    if (nodes.length >= maxNodes) {
+      truncated = true;
+      return parentId;
+    }
+    const tag = el.tagName;
+    if (SKIP_TAGS.has(tag)) return parentId;
+
+    const st = window.getComputedStyle(el);
+    const hasCanvas = tag === "CANVAS" || tag === "EMBED" || tag === "OBJECT";
+    const rawRect = el.getBoundingClientRect();
+    let effW = rawRect.width;
+    let effH = rawRect.height;
+    let vis = isVisible(el, st);
+    // When JS is disabled, Chromium may collapse <canvas> to fallback content (0x0);
+    // honour declared width/height attributes (or HTML default 300x150) when not CSS-hidden.
+    if (tag === "CANVAS" && !vis && st.display !== "none" && st.visibility !== "hidden" && !el.hidden && el.getAttribute("aria-hidden") !== "true") {
+      const aw = parseFloat(el.getAttribute("width"));
+      const ah = parseFloat(el.getAttribute("height"));
+      effW = Number.isFinite(aw) && aw > 0 ? aw : 300;
+      effH = Number.isFinite(ah) && ah > 0 ? ah : 150;
+      vis = true;
+    }
+    const rect = { x: rawRect.x, y: rawRect.y, left: rawRect.left, top: rawRect.top, width: effW, height: effH };
+    const role = isRoot ? "document" : implicitRole(el);
+    const area = Math.max(0, rect.width) * Math.max(0, rect.height);
+    const isOpenDialog = (tag === "DIALOG" && el.open) || (role === "dialog" || role === "alertdialog");
+    const isModal = el.getAttribute("aria-modal") === "true" || (tag === "DIALOG" && el.open && el.matches(":modal"));
+    const cursorPtr = st.cursor === "pointer";
+    const hasOnclick = el.hasAttribute("onclick");
+    const rawTab = el.getAttribute("tabindex");
+    const tabIndex = rawTab !== null && /^-?\d+$/.test(rawTab.trim()) ? parseInt(rawTab.trim(), 10) : (el.tabIndex >= 0 ? el.tabIndex : null);
+    const nativeCtrl = tag === "BUTTON" || tag === "SELECT" || tag === "TEXTAREA" || (tag === "A" && el.hasAttribute("href")) || (tag === "INPUT" && (el.getAttribute("type") || "text").toLowerCase() !== "hidden");
+    const dText = directText(el);
+    const isOverlay = !isRoot && vis && (st.position === "fixed" || st.position === "absolute") && area >= 0.25 * vpW * vpH && (parseInt(st.zIndex, 10) || 0) >= 1;
+
+    let kind = null;
+    if (isRoot) {
+      kind = "UISurface";
+    } else if (hasCanvas) {
+      kind = "UISurface";
+    } else if (CONTROLS.has(role) || nativeCtrl) {
+      kind = "UIControl";
+    } else if (LANDMARKS.has(role) || isOpenDialog || isOverlay) {
+      kind = "UIRegion";
+    } else if (role === "heading" || role === "label" || role === "img" || role === "status" || role === "alert" || role === "figure" || role === "separator" || role === "listitem" || role === "cell") {
+      kind = "UIContent";
+    } else if (dText.length > 0 || (vis && (cursorPtr || hasOnclick))) {
+      kind = "UIContent";
+    }
+
+    let currentParent = parentId;
+    if (kind !== null) {
+      // Collapse invisible non-root non-modal wrapper noise, keep hidden controls/regions only if explicitly semantic.
+      const keep = isRoot || vis || (kind === "UIControl" && nativeCtrl) || isOpenDialog;
+      if (keep) {
+        const nid = "n" + (nextIdx++);
+        const fpx = parseFloat(st.fontSize);
+        const fwt = parseFloat(st.fontWeight);
+        const disabled = !!el.disabled || el.getAttribute("aria-disabled") === "true";
+        const looksLikeControl = kind === "UIControl"
+          ? (cursorPtr || st.borderTopWidth !== "0px" || st.backgroundColor !== "rgba(0, 0, 0, 0)" || st.textDecorationLine.includes("underline"))
+          : (cursorPtr || hasOnclick);
+        let obscured = false;
+        if (vis && kind === "UIControl" && rect.width >= 2 && rect.height >= 2) {
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          if (cx >= 0 && cy >= 0 && cx <= vpW && cy <= vpH) {
+            const topEl = (el.getRootNode() && typeof el.getRootNode().elementFromPoint === "function")
+              ? el.getRootNode().elementFromPoint(cx, cy)
+              : document.elementFromPoint(cx, cy);
+            if (topEl && topEl !== el && !el.contains(topEl) && !topEl.contains(el)) {
+              obscured = true;
+            }
+          }
+        }
+        const clipped = vis && (st.overflowX === "hidden" || st.overflowY === "hidden" || st.overflowX === "clip" || st.overflowY === "clip") &&
+          (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2);
+        const level = /^H([1-6])$/.test(tag)
+          ? parseInt(tag[1], 10)
+          : (el.getAttribute("aria-level") ? parseInt(el.getAttribute("aria-level"), 10) : null);
+        const name = accessibleName(el, role, kind);
+        const live = el.getAttribute("aria-live") || (role === "alert" ? "assertive" : (role === "status" ? "polite" : null));
+        const actionHint = (tag === "BUTTON" || tag === "INPUT") && (el.getAttribute("type") || "").toLowerCase() === "submit" ? "submit" : null;
+        const focusable = !disabled && vis && (nativeCtrl || (tabIndex !== null && tabIndex >= 0));
+        const nodeRole = isRoot ? "document" : (hasCanvas ? "canvas" : (role || (kind === "UIContent" ? "text" : "region")));
+
+        const record = {
+          id: nid,
+          kind,
+          parent_id: isRoot ? null : parentId,
+          order: nextIdx - 1,
+          provenance: "observed",
+          selector: cssSelector(el),
+          semantics: {
+            role: nodeRole,
+            name,
+            visible_text: (kind === "UIContent" && dText && el.children.length > 0 ? dText : visibleTextOf(el)).slice(0, 240),
+            level: Number.isFinite(level) ? level : null,
+            states: {
+              disabled,
+              expanded: isBoolState(el.getAttribute("aria-expanded")),
+              checked: el.type === "checkbox" || el.type === "radio" ? !!el.checked : isBoolState(el.getAttribute("aria-checked")),
+              selected: isBoolState(el.getAttribute("aria-selected")),
+              invalid: el.getAttribute("aria-invalid") === "true" || (typeof el.matches === "function" && el.matches(":invalid")),
+              required: !!el.required || el.getAttribute("aria-required") === "true",
+              modal: isModal,
+              busy: el.getAttribute("aria-busy") === "true",
+              hidden: !vis,
+              current: el.getAttribute("aria-current") || null,
+            },
+            live,
+          },
+          visual: {
+            rect: [Math.round(rect.x * 100) / 100, Math.round(rect.y * 100) / 100, Math.max(0, Math.round(rect.width * 100) / 100), Math.max(0, Math.round(rect.height * 100) / 100)],
+            visible: vis,
+            obscured,
+            clipped,
+            font_px: Number.isFinite(fpx) ? Math.round(fpx * 100) / 100 : null,
+            font_weight: Number.isFinite(fwt) ? fwt : null,
+            pointer_affordance: cursorPtr,
+            looks_like_control: looksLikeControl,
+            is_overlay: isOverlay,
+            opaque_canvas: hasCanvas,
+          },
+          affordance: {
+            focusable,
+            tab_index: tabIndex,
+            keyboard_activatable: nativeCtrl || (focusable && (role === "button" || role === "link")),
+            pointer_activatable: nativeCtrl || cursorPtr || hasOnclick,
+            action_hint: actionHint,
+          },
+        };
+        nodes.push(record);
+        elToId.set(el, nid);
+        if (isModal && vis && activeModalId === null) activeModalId = nid;
+        if (focusable && kind === "UIControl") {
+          focusables.push({ nid, tabIndex: tabIndex && tabIndex > 0 ? tabIndex : 0, order: nextIdx - 1 });
+        }
+        // Queue semantic edge resolution after full traversal.
+        if (tag === "LABEL") {
+          const forId = el.getAttribute("for");
+          if (forId) pendingEdges.push({ rel: "labels", src: el, dstId: forId, scope: el.getRootNode() });
+          else if (el.control) pendingEdges.push({ rel: "labels", src: el, dstEl: el.control });
+        }
+        for (const attr of ["aria-labelledby", "aria-describedby", "aria-errormessage", "aria-controls"]) {
+          const raw = (el.getAttribute(attr) || "").trim();
+          if (!raw) continue;
+          for (const ref of raw.split(/\s+/)) {
+            if (attr === "aria-labelledby") pendingEdges.push({ rel: "labels", dst: el, srcId: ref, scope: el.getRootNode() });
+            else if (attr === "aria-controls") pendingEdges.push({ rel: "controls", src: el, dstId: ref, scope: el.getRootNode() });
+            else pendingEdges.push({ rel: "describes", dst: el, srcId: ref, scope: el.getRootNode() });
+          }
+        }
+        if (actionHint === "submit" && el.form) {
+          pendingEdges.push({ rel: "controls", src: el, dstEl: el.form });
+        }
+        currentParent = nid;
+      }
+    }
+
+    // Walk open shadow DOM first, then light DOM children.
+    if (el.shadowRoot) {
+      for (const ch of el.shadowRoot.children) emitNode(ch, currentParent, false);
+    }
+    for (const ch of el.children) {
+      emitNode(ch, currentParent, false);
+    }
+    return currentParent;
+  }
+
+  emitNode(document.documentElement, null, true);
+
+  const edges = [];
+  const edgeKeys = new Set();
+  function addEdge(rel, src, dst) {
+    if (!src || !dst || src === dst) return;
+    const key = rel + "|" + src + "|" + dst;
+    if (edgeKeys.has(key)) return;
+    edgeKeys.add(key);
+    edges.push({ rel, src, dst });
+  }
+  for (const pe of pendingEdges) {
+    let sEl = pe.src || (pe.srcId ? findById(pe.scope, pe.srcId) : null);
+    let dEl = pe.dst || pe.dstEl || (pe.dstId ? findById(pe.scope, pe.dstId) : null);
+    if (sEl && dEl) addEdge(pe.rel, elToId.get(sEl), elToId.get(dEl));
+  }
+
+  focusables.sort((a, b) => {
+    const aPos = a.tabIndex > 0 ? a.tabIndex : 1e9;
+    const bPos = b.tabIndex > 0 ? b.tabIndex : 1e9;
+    if (aPos !== bPos) return aPos - bPos;
+    return a.order - b.order;
+  });
+  for (let i = 0; i + 1 < focusables.length; i++) {
+    addEdge("focus_next", focusables[i].nid, focusables[i + 1].nid);
+  }
+
+  if (truncated) caveats.push("limit");
+  const activeEl = document.activeElement;
+  const activeNodeId = activeEl ? (elToId.get(activeEl) || null) : null;
+
+  return {
+    viewport: { w: vpW, h: vpH, scale: window.devicePixelRatio || 1.0 },
+    route: location.pathname + location.search,
+    title: document.title || "",
+    active_modal_id: activeModalId,
+    active_node_id: activeNodeId,
+    caveats,
+    root_id: nodes.length ? nodes[0].id : "n0",
+    nodes,
+    edges,
+    dom_sig: nodes.map(n => n.kind + ":" + n.semantics.role + ":" + n.semantics.name).join("|"),
+    aria_sig: nodes.map(n => n.semantics.role + ":" + JSON.stringify(n.semantics.states) + ":" + (n.semantics.live || "")).join("|"),
+  };
+}"""
+
+
+def _snapshot_from_raw(raw: dict, state_id: str, *, ax_summary: dict | None = None) -> tuple[dict, str, str, str | None]:
+    dom_sig = raw.pop("dom_sig", "")
+    aria_sig = raw.pop("aria_sig", "")
+    active_node_id = raw.pop("active_node_id", None)
+    canonical = {
+        "schema_version": "ui-snapshot/1",
+        "state_id": state_id,
+        "framework": "web-dom",
+        "provenance": "observed",
+        "viewport": raw.get("viewport"),
+        "route": raw.get("route", ""),
+        "title": raw.get("title", ""),
+        "active_modal_id": raw.get("active_modal_id"),
+        "caveats": list(raw.get("caveats") or ()),
+        "root_id": raw["root_id"],
+        "nodes": raw["nodes"],
+        "edges": raw["edges"],
+    }
+    if ax_summary is not None:
+        canonical["ax_summary"] = ax_summary
+    digest = hashlib.sha256(json.dumps(canonical, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    canonical["capture_digest"] = f"sha256:{digest}"
+    return canonical, dom_sig, aria_sig, active_node_id
+
+
+def _infer_flags(snap: dict, *, dirty: bool = False) -> dict:
+    nodes = snap.get("nodes") or ()
+    has_err = any(
+        (n.get("visual") or {}).get("visible") is not False
+        and (
+            ((n.get("semantics") or {}).get("role") or "") == "alert"
+            or (((n.get("semantics") or {}).get("states") or {}).get("invalid") is True)
+        )
+        for n in nodes
+    )
+    has_loading = any(
+        (n.get("visual") or {}).get("visible") is not False
+        and (
+            ((n.get("semantics") or {}).get("role") or "") == "progressbar"
+            or (((n.get("semantics") or {}).get("states") or {}).get("busy") is True)
+        )
+        for n in nodes
+    )
+    return {
+        "dirty": dirty,
+        "loading": has_loading,
+        "empty": False,
+        "error": has_err,
+        "offline": False,
+    }
+
+
+def _node_by_selector(snap: dict, selector: str | None) -> str | None:
+    if not selector:
+        return None
+    for n in snap.get("nodes") or ():
+        if n.get("selector") == selector:
+            return n["id"]
+    return None
+
+
+async def _extract_async(
+    target: str,
+    *,
+    root: str | None = None,
+    live: bool = False,
+    steps: list[dict] = (),
+) -> tuple[list[dict], dict | None]:
+    from playwright.async_api import Error, async_playwright
+
+    if live:
+        url, folder, base = livecheck._open_live(target, root=root)
+    else:
+        url, read = pagecheck._open(target, root=root)
+        folder, base = None, None
+
+    playwright = browser = context = None
+    owns_browser = True
+    try:
+        playwright = await async_playwright().start()
+        try:
+            offline = (folder is not None) if live else url.startswith(pagecheck._HOST)
+            browser = await chrome.launch(playwright, offline=offline)
+        except Error:
+            raise ValueError("Google Chrome didn't start, so nothing was extracted.") from None
+        context = await browser.new_context(
+            viewport={"width": 1280, "height": 800},
+            java_script_enabled=bool(live),
+            accept_downloads=False,
+            service_workers="block",
+        )
+        if live:
+            if folder is not None:
+                async def serve_local(route):
+                    req_url = route.request.url
+                    if not req_url.startswith(base):
+                        await route.abort()
+                        return
+                    rel = unquote(urlsplit(req_url).path[len(urlsplit(base).path):], errors="strict")
+                    if "\\" in rel or ":" in rel or any(not p or p.endswith((".", " ")) for p in rel.split("/")):
+                        await route.abort()
+                        return
+                    try:
+                        file = pagecheck.local_path(folder / rel, livecheck._LIVE_SUFFIXES)
+                        data = file.read_bytes()
+                        ctype = livecheck._MIME_MAP.get(file.suffix.lower()) or mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+                        await route.fulfill(body=data, content_type=ctype)
+                    except (OSError, ValueError):
+                        await route.abort()
+                await context.route("**/*", serve_local)
+            else:
+                origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
+                async def serve_remote(route):
+                    if livecheck._same_origin(route.request.url, origin):
+                        await route.continue_()
+                    else:
+                        await route.abort()
+                await context.route("**/*", serve_remote)
+        else:
+            async def serve_static(route):
+                req_url = route.request.url
+                rtype = route.request.resource_type
+                if rtype == "document" and req_url == url:
+                    try:
+                        data = read(url, "text/html", pagecheck.HTML_LIMIT)
+                        await route.fulfill(body=data, content_type="text/html; charset=utf-8")
+                    except (OSError, ValueError):
+                        await route.abort()
+                    return
+                if rtype in pagecheck._LIMITS:
+                    _, mime, limit = pagecheck._LIMITS[rtype]
+                    try:
+                        data = read(req_url, mime, limit)
+                        await route.fulfill(body=data, content_type=mime)
+                    except (OSError, ValueError):
+                        await route.abort()
+                    return
+                if rtype == "image":
+                    await route.fulfill(body=pagecheck._NO_PICTURE, content_type="image/svg+xml")
+                    return
+                await route.abort()
+            await context.route("**/*", serve_static)
+
+        page = await context.new_page()
+        send = (await context.new_cdp_session(page)).send
+        await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+        if live:
+            await page.wait_for_timeout(150)
+
+        async def capture(state_id: str) -> tuple[dict, str, str, str | None]:
+            raw = await page.evaluate(_EXTRACT_TREE_JS, _MAX_NODES)
+            ax_data = await axcheck.inspect_ax_tree(send)
+            return _snapshot_from_raw(raw, state_id, ax_summary=ax_data)
+
+        init_snap, prev_dom, prev_aria, prev_focus = await capture("state:initial")
+        snapshots = [init_snap]
+        if not live:
+            return snapshots, None
+
+        states: dict[str, dict] = {"state:initial": {"flags": _infer_flags(init_snap, dirty=False)}}
+        transitions: list[dict] = []
+        prev_sid = "state:initial"
+        prev_route = init_snap.get("route", "")
+        prev_snap = init_snap
+        dirty = False
+
+        for idx, step in enumerate(steps, 1):
+            t0 = time.monotonic()
+            ctrl_sel = step.get("click") or step.get("fill")
+            ctrl_id = _node_by_selector(prev_snap, ctrl_sel)
+            focus_before = prev_focus
+            if "click" in step:
+                action = "click"
+                await page.locator(step["click"]).first.click(timeout=10_000)
+            elif "fill" in step:
+                action = "input"
+                dirty = True
+                await page.locator(step["fill"]).first.fill(step["value"], timeout=10_000)
+            elif "press" in step:
+                action = "escape" if str(step["press"]).lower() == "escape" else "key"
+                await page.keyboard.press(step["press"])
+            else:
+                action = "system"
+            wait_ms = int(step.get("wait_ms", 120))
+            if wait_ms > 0:
+                await page.wait_for_timeout(wait_ms)
+            latency_ms = round((time.monotonic() - t0) * 1000, 1)
+
+            sid = f"state:{step['name']}"
+            if sid in states:
+                sid = f"state:{step['name']}-{idx}"
+            snap, dom_sig, aria_sig, focus_after = await capture(sid)
+            snapshots.append(snap)
+            states[sid] = {"flags": _infer_flags(snap, dirty=dirty)}
+            cur_route = snap.get("route", "")
+            transitions.append({
+                "id": f"tr:{idx}:{step['name']}",
+                "from_state": prev_sid,
+                "to_state": sid,
+                "control_id": ctrl_id,
+                "action": action,
+                "latency_ms": latency_ms,
+                "outcomes": [],
+                "observed_delta": {
+                    "route_changed": cur_route != prev_route,
+                    "dom_changed": dom_sig != prev_dom,
+                    "aria_changed": aria_sig != prev_aria,
+                    "focus_before": focus_before,
+                    "focus_after": focus_after,
+                },
+                "provenance": "observed",
+            })
+            prev_sid, prev_route, prev_dom, prev_aria, prev_focus, prev_snap = (
+                sid, cur_route, dom_sig, aria_sig, focus_after, snap,
+            )
+
+        behavior = {
+            "schema_version": "ui-behavior/1",
+            "provenance": "observed",
+            "initial_state_id": "state:initial",
+            "states": states,
+            "outcomes": {},
+            "transitions": transitions,
+        }
+        return snapshots, behavior
+    except Error:
+        raise ValueError("Chrome stopped before the UI tree extraction finished.") from None
+    finally:
+        if context is not None:
+            try:
+                await context.close()
+            except Exception:
+                pass
+        if owns_browser:
+            if browser is not None:
+                try:
+                    await browser.close()
+                except Exception:
+                    pass
+            if playwright is not None:
+                try:
+                    await asyncio.wait_for(playwright.stop(), timeout=15)
+                except Exception:
+                    pass
+
+
+def extract_ui(
+    target: str,
+    *,
+    root: str | None = None,
+    live: bool = False,
+    steps_path: str | Path | None = None,
+) -> tuple[list[dict], dict | None]:
+    """Extract observed 4-channel UISnapshot(s) and optional BehaviorGraph via Chrome CDP."""
+    if steps_path and not live:
+        raise ValueError("steps_path requires live=True")
+    steps = livecheck.load_steps(steps_path) if steps_path else []
+    chrome.wait_for_turn()
+    try:
+        return asyncio.run(asyncio.wait_for(
+            _extract_async(
+                os.fspath(target),
+                root=root and os.fspath(root),
+                live=live,
+                steps=steps,
+            ),
+            timeout=_EXTRACT_SECONDS,
+        ))
+    except (TimeoutError, asyncio.TimeoutError):
+        raise ValueError(f"UI extraction exceeded {_EXTRACT_SECONDS} seconds and was stopped.") from None

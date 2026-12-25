@@ -470,32 +470,19 @@ def _class_members(ontology, tbox: TBox) -> dict[str, set[str]]:
     return members
 
 
-def validate_ontology(ontology):
-    """Validate TBox typing, vocabularies, property chains, disjointness, relation algebra, mechanism coverage, and stratification."""
+def validate_tbox_and_abox(
+    classes,
+    relations,
+    property_chains,
+    members,
+    triples,
+    *,
+    allowed_roles=_REQUIRED_ROLES,
+):
+    """Validate TBox classes, relations, property chains, disjointness, and ABox relation algebra."""
     errors = []
-    tbox_classes = ontology["tbox"]["classes"]
-    tbox_relations = ontology["tbox"]["relations"]
-    property_chains = ontology["tbox"].get("property_chains") or []
-
-    # 0. Controlled vocabularies validation.
-    raw_voc = ontology.get("raw_vocabularies")
-    if isinstance(raw_voc, dict) and raw_voc:
-        for key in _VOCAB_KEYS:
-            section = raw_voc.get(key)
-            if not isinstance(section, dict) or not section:
-                errors.append(f"vocabularies.{key}: must be a non-empty mapping")
-                continue
-            for vkey, val in section.items():
-                if key == "tiers":
-                    if not isinstance(val, dict) or not nonblank(val.get("label")):
-                        errors.append(f"vocabularies.tiers.{vkey}: requires nonblank label")
-                    if "override_when" in (val if isinstance(val, dict) else {}) and not nonblank(val["override_when"]):
-                        errors.append(f"vocabularies.tiers.{vkey}: override_when must be nonblank")
-                elif not nonblank(val):
-                    errors.append(f"vocabularies.{key}.{vkey}: requires nonblank label")
-
     class_map = {}
-    for cls in tbox_classes:
+    for cls in classes:
         cid = cls.get("id") if isinstance(cls, dict) else None
         if not nonblank(cid):
             errors.append("tbox class missing id")
@@ -505,7 +492,7 @@ def validate_ontology(ontology):
         class_map[cid] = cls
         if not nonblank(cls.get("name")) or not nonblank(cls.get("definition")):
             errors.append(f"tbox class {cid}: requires nonblank name and definition")
-        if cls.get("role") not in _REQUIRED_ROLES:
+        if cls.get("role") not in allowed_roles:
             errors.append(f"tbox class {cid}: invalid role {cls.get('role')!r}")
 
     class_ids = set(class_map)
@@ -530,7 +517,7 @@ def validate_ontology(ontology):
 
     rel_map = {}
     rel_participating = set()
-    for rel in tbox_relations:
+    for rel in relations:
         rid = rel.get("id") if isinstance(rel, dict) else None
         if not nonblank(rid):
             errors.append("tbox relation missing id")
@@ -553,7 +540,7 @@ def validate_ontology(ontology):
             if prop not in _ALLOWED_PROPS:
                 errors.append(f"tbox relation {rid}: unknown property {prop!r}")
 
-    tbox = TBox(tbox_classes, tbox_relations, property_chains)
+    tbox = TBox(classes, relations, property_chains)
 
     # Validate property_chains typing and composition.
     seen_chains = set()
@@ -582,30 +569,36 @@ def validate_ontology(ontology):
             if not tbox.relation_allows(implies, r1["domain"], r2["range"]):
                 errors.append(f"property_chain {cid}: {implies} ({r3['domain']} -> {r3['range']}) does not cover ({r1['domain']} -> {r2['range']})")
 
-    # Generic ABox disjointness enforcement.
-    members = _class_members(ontology, tbox)
+    # Generic ABox disjointness enforcement (rolled up along subClassOf).
+    rolled_members: dict[str, set[str]] = {cid: set(members.get(cid, ())) for cid in tbox.classes}
+    for cid, ids in members.items():
+        if cid in rolled_members:
+            rolled_members[cid].update(ids)
+        for anc in tbox._ancestors.get(cid, ()):
+            rolled_members.setdefault(anc, set()).update(ids)
+
     checked_disj = set()
     for a, b in sorted(tbox._disjoint_pairs):
         pair = (a, b) if a <= b else (b, a)
         if pair in checked_disj:
             continue
         checked_disj.add(pair)
-        overlap = sorted(members.get(a, set()) & members.get(b, set()))
+        overlap = sorted(rolled_members.get(a, set()) & rolled_members.get(b, set()))
         if overlap:
             errors.append(f"disjointWith violation between {a} and {b}: {overlap[:5]}")
 
     # Generic triple predicate, domain/range typing, and relation-algebra enforcement.
     by_pred: dict[str, list[tuple[str, str]]] = defaultdict(list)
     rel_ids = set(rel_map)
-    for s, pred, o in ontology["triples"]:
+    for s, pred, o in triples:
         if pred not in rel_ids:
             errors.append(f"undeclared triple predicate {pred!r}")
             break
         rel = rel_map[pred]
         dom, rng = rel.get("domain"), rel.get("range")
-        if dom in members and s not in members[dom]:
+        if dom in rolled_members and s not in rolled_members[dom]:
             errors.append(f"triple domain violation: ({s!r}, {pred!r}, {o!r}) subject not in {dom}")
-        if rng in members and o not in members[rng]:
+        if rng in rolled_members and o not in rolled_members[rng]:
             errors.append(f"triple range violation: ({s!r}, {pred!r}, {o!r}) object not in {rng}")
         by_pred[pred].append((s, o))
 
@@ -648,6 +641,45 @@ def validate_ontology(ontology):
     for cid in sorted(class_ids - parents_used):
         if not (tbox._ancestors.get(cid, frozenset()) & rel_participating):
             errors.append(f"dangling tbox leaf class {cid!r}: not used in any relation")
+
+    return errors, tbox
+
+
+def validate_ontology(ontology):
+    """Validate TBox typing, vocabularies, property chains, disjointness, relation algebra, mechanism coverage, and stratification."""
+    errors = []
+    tbox_classes = ontology["tbox"]["classes"]
+    tbox_relations = ontology["tbox"]["relations"]
+    property_chains = ontology["tbox"].get("property_chains") or []
+
+    # 0. Controlled vocabularies validation.
+    raw_voc = ontology.get("raw_vocabularies")
+    if isinstance(raw_voc, dict) and raw_voc:
+        for key in _VOCAB_KEYS:
+            section = raw_voc.get(key)
+            if not isinstance(section, dict) or not section:
+                errors.append(f"vocabularies.{key}: must be a non-empty mapping")
+                continue
+            for vkey, val in section.items():
+                if key == "tiers":
+                    if not isinstance(val, dict) or not nonblank(val.get("label")):
+                        errors.append(f"vocabularies.tiers.{vkey}: requires nonblank label")
+                    if "override_when" in (val if isinstance(val, dict) else {}) and not nonblank(val["override_when"]):
+                        errors.append(f"vocabularies.tiers.{vkey}: override_when must be nonblank")
+                elif not nonblank(val):
+                    errors.append(f"vocabularies.{key}.{vkey}: requires nonblank label")
+
+    tbox_preview = TBox(tbox_classes, tbox_relations, property_chains)
+    members = _class_members(ontology, tbox_preview)
+    tbox_errors, _ = validate_tbox_and_abox(
+        tbox_classes,
+        tbox_relations,
+        property_chains,
+        members,
+        ontology["triples"],
+        allowed_roles=_REQUIRED_ROLES,
+    )
+    errors.extend(tbox_errors)
 
     adopted = set(ontology["entities"]["rules"])
     elements = set(ontology["entities"]["elements"])

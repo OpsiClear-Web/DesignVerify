@@ -943,7 +943,7 @@ class AgentCliTests(unittest.TestCase):
         self.assertEqual(tool_names, {
             "rules_for_brief", "explain_rules", "brief_tokens",
             "check_page", "audit_status", "start_evidence", "record_evidence",
-            "diagnose_page", "query_ontology",
+            "diagnose_page", "query_ontology", "audit_ui_model",
         })
 
         brief = self._brief()

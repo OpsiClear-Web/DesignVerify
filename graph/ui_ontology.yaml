@@ -1,0 +1,316 @@
+# Target-system UI & Journey ontology (TBox).
+# Separate from graph/ontology.yaml (the rulebook meta-ontology), linked via violates_rule.
+# Reuses tools/ontology.py's TBox, validation, and stratified fixpoint closure engine.
+
+vocabularies:
+  provenances:
+    observed: "Measured from a live runtime (Chrome CDP composed DOM, AXTree, geometry, or runtime hooks)."
+    inferred: "Extracted statically or emitted by an adapter/LLM; cannot certify PASS under Axiom A1.1."
+    declared: "Authored by a human, specification, or umlxx model describing intended user journeys."
+  safety_classes:
+    benign: "Read-only or reversible view change with no persistent side effect."
+    state_changing: "Modifies recoverable application state."
+    destructive: "Deletes, overwrites, or discards user data or work."
+    irreversible: "Cannot be undone once committed (for example payment or external send)."
+  step_branch_kinds:
+    happy: "Nominal forward path toward the user intent."
+    error: "Failure or validation error branch."
+    recovery: "Path back from an error or blocked state."
+    cancel: "Explicit user abort leaving the current task."
+    undo: "Reversal of a prior state-changing step."
+  outcome_kinds:
+    goal: "Postcondition fulfilling a declared user intent."
+    error: "Visible failure or validation error state."
+    recovery: "Restoration to a safe editable or prior state."
+    side_effect: "Auxiliary state mutation triggered by a transition."
+  action_kinds:
+    click: "Pointer or programmatic click activation."
+    key: "Keyboard key activation or navigation."
+    submit: "Form submission action."
+    input: "Text or value entry."
+    escape: "Dismiss/escape action."
+    back: "Back/history navigation."
+    system: "System-initiated transition (async load, timeout, or error)."
+  node_roles:
+    surface:
+      - document
+      - window
+      - screen
+      - dialog_surface
+      - canvas
+    region:
+      - main
+      - navigation
+      - banner
+      - contentinfo
+      - complementary
+      - search
+      - form
+      - dialog
+      - alertdialog
+      - region
+      - list
+      - table
+      - tabpanel
+      - group
+      - toolbar
+      - menu
+    control:
+      - button
+      - link
+      - textbox
+      - searchbox
+      - combobox
+      - checkbox
+      - radio
+      - switch
+      - tab
+      - menuitem
+      - menuitemcheckbox
+      - menuitemradio
+      - slider
+      - spinbutton
+      - treeitem
+      - option
+    content:
+      - heading
+      - text
+      - label
+      - img
+      - figure
+      - status
+      - alert
+      - error
+      - separator
+      - listitem
+      - cell
+
+classes:
+  # Root
+  - id: UIEntity
+    name: Target UI entity
+    role: root
+    subClassOf: null
+    disjointWith: [Rule]
+    definition: "Any node, behavioral state, transition, outcome, intent, journey, or step of an audited interface."
+
+  # Tree stratum (4 orthogonal projections carried per node in UISnapshot)
+  - id: UINode
+    name: UI tree node
+    role: tree
+    subClassOf: UIEntity
+    disjointWith: [UIState, UITransition, UIOutcome, UserIntent, UserJourney, JourneyStep]
+    definition: "Framework-agnostic rendered node carrying structural, semantic, visual, and affordance projections."
+  - id: UISurface
+    name: UI surface
+    role: tree
+    subClassOf: UINode
+    disjointWith: [UIRegion, UIControl, UIContent]
+    definition: "Top-level document, screen, window, or viewport container holding a UI tree."
+  - id: UIRegion
+    name: UI region
+    role: tree
+    subClassOf: UINode
+    disjointWith: [UISurface, UIControl, UIContent]
+    definition: "Landmark, form, dialog, list, table, panel, or grouping container (aligns with umlxx Form/Boundary)."
+  - id: UIControl
+    name: UI control
+    role: tree
+    subClassOf: UINode
+    disjointWith: [UISurface, UIRegion, UIContent]
+    definition: "Interactive touchpoint such as a button, link, input, toggle, or tab (aligns with umlxx Control)."
+  - id: UIContent
+    name: UI content
+    role: tree
+    subClassOf: UINode
+    disjointWith: [UISurface, UIRegion, UIControl]
+    definition: "Non-interactive heading, label, text, media, status, alert, or error node."
+
+  # Behavior stratum
+  - id: UIState
+    name: UI state
+    role: behavior
+    subClassOf: UIEntity
+    disjointWith: [UITransition, UIOutcome, UserIntent, UserJourney, JourneyStep]
+    definition: "Observable interface state bound to a snapshot and operational flags (dirty, loading, empty, error, offline)."
+  - id: UITransition
+    name: UI transition
+    role: behavior
+    subClassOf: UIEntity
+    disjointWith: [UIState, UIOutcome, UserIntent, UserJourney, JourneyStep]
+    definition: "Directed behavioral edge from a source UIState to a target UIState triggered by an action."
+  - id: UIOutcome
+    name: UI outcome
+    role: behavior
+    subClassOf: UIEntity
+    disjointWith: [UIState, UITransition, UserIntent, UserJourney, JourneyStep]
+    definition: "Verifiable postcondition or error state yielded by a transition or step (aligns with umlxx Outcome)."
+
+  # Journey stratum (aligns with umlxx UserJourney / JourneyStep / UseCase)
+  - id: UserIntent
+    name: User intent
+    role: journey
+    subClassOf: UIEntity
+    disjointWith: [UserJourney, JourneyStep]
+    definition: "Declared actor goal with safety class, preconditions, target outcomes, and optional step budget."
+  - id: UserJourney
+    name: User journey
+    role: journey
+    subClassOf: UIEntity
+    disjointWith: [UserIntent, JourneyStep]
+    definition: "Workflow of ordered or branching steps intended to realize a UserIntent (aligns with umlxx UserJourney)."
+  - id: JourneyStep
+    name: Journey step
+    role: journey
+    subClassOf: UIEntity
+    disjointWith: [UserIntent, UserJourney]
+    definition: "Individual step inside a UserJourney bound to a UI touchpoint (aligns with umlxx JourneyStep)."
+
+  # Bridge to graph/ontology.yaml
+  - id: Rule
+    name: DesignVerify rule
+    role: bridge
+    subClassOf: null
+    disjointWith: [UIEntity]
+    definition: "Adopted rule ID from graph/rules.yaml linked when a target UI entity violates a rule."
+
+relations:
+  # Tree (6)
+  - id: contains
+    domain: UINode
+    range: UINode
+    properties: [acyclic, irreflexive, asymmetric, transitive]
+    definition: "Composed parent-to-child containment across DOM, Shadow DOM, or native widget trees."
+  - id: focus_next
+    domain: UIControl
+    range: UIControl
+    properties: [irreflexive, functional]
+    definition: "Sequential keyboard/focus traversal edge between interactive controls (cycles allowed for wrapping)."
+  - id: labels
+    domain: UIContent
+    range: UINode
+    properties: [irreflexive, asymmetric]
+    definition: "Programmatic or visible label binding (<label>, aria-labelledby)."
+  - id: describes
+    domain: UIContent
+    range: UINode
+    properties: [irreflexive, asymmetric]
+    definition: "Hint, help text, or inline error association (aria-describedby, aria-errormessage)."
+  - id: controls
+    domain: UIControl
+    range: UINode
+    properties: [irreflexive]
+    definition: "Control governs a region, popup, panel, or form (aria-controls, submit)."
+  - id: present_in
+    domain: UINode
+    range: UIState
+    properties: [functional]
+    definition: "Binds a UI tree node to the UIState snapshot where it appeared."
+
+  # Behavior (5)
+  - id: triggers
+    domain: UIControl
+    range: UITransition
+    properties: [irreflexive, asymmetric]
+    definition: "Activating the control initiates the transition."
+  - id: transitions_from
+    domain: UITransition
+    range: UIState
+    properties: [functional]
+    definition: "Source UIState of a transition."
+  - id: transitions_to
+    domain: UITransition
+    range: UIState
+    properties: [functional]
+    definition: "Target UIState of a transition."
+  - id: inverse_of
+    domain: UITransition
+    range: UITransition
+    properties: [symmetric, irreflexive]
+    definition: "Symmetric reversibility pair (undo or cancel inverse transition)."
+  - id: yields_outcome
+    domain: UITransition
+    range: UIOutcome
+    properties: [irreflexive, asymmetric]
+    definition: "Transition produces an observable outcome."
+
+  # Journey (9)
+  - id: realizes_intent
+    domain: UserJourney
+    range: UserIntent
+    properties: [functional]
+    definition: "Journey is intended to fulfill one declared UserIntent."
+  - id: requires_outcome
+    domain: UserIntent
+    range: UIOutcome
+    properties: [irreflexive, asymmetric]
+    definition: "Target outcome required to satisfy the UserIntent."
+  - id: has_step
+    domain: UserJourney
+    range: JourneyStep
+    properties: [irreflexive, asymmetric]
+    definition: "Journey owns a step (umlxx:hasStep)."
+  - id: sub_step
+    domain: JourneyStep
+    range: JourneyStep
+    properties: [acyclic, irreflexive, asymmetric]
+    definition: "Strict step decomposition (umlxx:subStep)."
+  - id: journey_next
+    domain: JourneyStep
+    range: JourneyStep
+    properties: [irreflexive]
+    definition: "Step transition edge; cycles allowed for retries (umlxx:journeyNext)."
+  - id: uses_touchpoint
+    domain: JourneyStep
+    range: UINode
+    properties: [irreflexive, asymmetric]
+    definition: "Step interacts through a UI node touchpoint (umlxx:usesTouchpoint)."
+  - id: exercises_transition
+    domain: JourneyStep
+    range: UITransition
+    properties: [irreflexive, asymmetric]
+    definition: "Step exercises a behavioral transition (asserted or derived)."
+  - id: produces_outcome
+    domain: JourneyStep
+    range: UIOutcome
+    properties: [irreflexive, asymmetric]
+    definition: "Step yields an outcome (umlxx:producesOutcome)."
+  - id: achieves_outcome
+    domain: UserJourney
+    range: UIOutcome
+    properties: [irreflexive, asymmetric]
+    definition: "Journey achieves an outcome (asserted or derived from its steps)."
+
+  # Bridge (1)
+  - id: violates_rule
+    domain: UIEntity
+    range: Rule
+    properties: []
+    definition: "Links a target UI entity to an adopted DesignVerify rule violated by it."
+
+property_chains:
+  - id: substep-touchpoint
+    first: sub_step
+    second: uses_touchpoint
+    implies: uses_touchpoint
+    reason: "A step inherits touchpoints used by its sub-steps (matches umlxx)."
+  - id: substep-outcome
+    first: sub_step
+    second: produces_outcome
+    implies: produces_outcome
+    reason: "A step inherits outcomes produced by its sub-steps."
+  - id: step-exercises-transition
+    first: uses_touchpoint
+    second: triggers
+    implies: exercises_transition
+    reason: "A step using a control that triggers a transition exercises that transition."
+  - id: step-produces-outcome
+    first: exercises_transition
+    second: yields_outcome
+    implies: produces_outcome
+    reason: "A step exercising a transition produces the outcomes yielded by that transition."
+  - id: journey-achieves-outcome
+    first: has_step
+    second: produces_outcome
+    implies: achieves_outcome
+    reason: "A journey achieves every outcome produced by its steps (matches umlxx)."
