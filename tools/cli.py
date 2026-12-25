@@ -227,12 +227,13 @@ def _arguments(argv):
         "ui", allow_abbrev=False,
         help="audit framework-agnostic UI logic trees, user intentions, journeys, and semantic contradictions",
     )
-    ui_cmd.add_argument("target", nargs="?", metavar="TARGET", help="local .html/.htm, localhost URL, or public HTTPS URL")
+    ui_cmd.add_argument("target", nargs="?", metavar="TARGET", help="local .html/.htm, directory of HTML pages, localhost URL, or public HTTPS URL")
     ui_cmd.add_argument("--root", metavar="DIR", help=_ROOT)
     ui_cmd.add_argument("--live", action="store_true", help="run scripts and capture live interactive state transitions")
     ui_cmd.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
     ui_cmd.add_argument("--explore", action="store_true", help="autonomously explore live UI states via BFS (requires --live)")
     ui_cmd.add_argument("--max-states", type=int, default=8, help="maximum states to discover with --explore (1-25)")
+    ui_cmd.add_argument("--max-pages", type=int, default=25, help="maximum HTML pages to crawl when TARGET is a directory (1-100)")
     ui_cmd.add_argument("--allow-destructive", action="store_true", help="allow --explore to click destructive-looking controls")
     ui_cmd.add_argument("--from", dest="from_path", metavar="FILE", help="ingest canonical ui-snapshot/1, bundle, or non-web UI tree")
     ui_cmd.add_argument("--adapter", choices=("auto", "flutter", "android-xml", "swiftui", "figma"), default=None,
@@ -293,6 +294,8 @@ def _arguments(argv):
             ui_cmd.error("--explore requires --live")
         if not (1 <= args.max_states <= 25):
             ui_cmd.error("--max-states must be between 1 and 25")
+        if not (1 <= args.max_pages <= 100):
+            ui_cmd.error("--max-pages must be between 1 and 100")
         if args.adapter and not args.from_path:
             ui_cmd.error("--adapter requires --from FILE")
         sources = sum(bool(x) for x in (args.target, args.from_path, args.from_umlxx))

@@ -67,7 +67,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   let started = 0;
   // What the findings on show are about: its name, with its HTML or its report. It stays until another check succeeds.
   // They are `old` once anything newer was tried.
-  let shown = null, old = false;
+  let shown = null, old = false, lastResult = null;
   // What the last visit left unfinished or couldn't keep. It stays beside the buttons until the next check.
   let notice = '';
 
@@ -277,7 +277,9 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     $('results').hidden = false;
     showFindings(result, view);
     shown = source;
+    lastResult = {source, result};
     old = false;
+    renderAbductive(result);
     note();
     keep();
     if (still) {
@@ -555,7 +557,120 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     button.hidden = false;
     button.addEventListener('click', copyText);
   }
+  function abductiveHypotheses(result) {
+    const active = new Set([...(result.below || []), ...(result.review || [])].map(r => r.rule).filter(Boolean));
+    const mechs = window.AuditMeta?.mechanisms || [];
+    const hits = [];
+    for (const m of mechs) {
+      const primaryHits = (m.primary || []).filter(r => active.has(r));
+      const secondaryHits = (m.secondary || []).filter(r => active.has(r));
+      const score = 2 * primaryHits.length + secondaryHits.length;
+      if (score > 0) hits.push({id: m.id, name: m.name, summary: m.summary, remedy: m.remedy, covered: [...primaryHits, ...secondaryHits], primaryCount: primaryHits.length, score});
+    }
+    hits.sort((a, b) => (b.score - a.score) || (b.primaryCount - a.primaryCount) || a.id.localeCompare(b.id));
+    return hits.slice(0, 4);
+  }
+
+  function renderAbductive(result) {
+    const box = $('abductive-summary'), list = $('abductive-list');
+    if (!box || !list) return;
+    box.open = false;
+    const hyps = abductiveHypotheses(result);
+    if (!hyps.length) {
+      box.hidden = true;
+      list.replaceChildren();
+      return;
+    }
+    const ul = element('ul');
+    for (const h of hyps) {
+      const li = element('li');
+      li.append(element('strong', h.name), ` (${h.covered.join(', ')})`);
+      if (h.remedy) li.append(': ', h.remedy);
+      ul.append(li);
+    }
+    list.replaceChildren(ul, element('p', 'Advisory hypotheses only — not proved causes or verdicts.', 'site-note'));
+    box.hidden = false;
+  }
+
+  function _rowToFinding(row, status) {
+    return {
+      status,
+      rule: row.rule || null,
+      title: row.rule ? (titles[row.rule] || row.rule) : null,
+      value: row.value || null,
+      limit: row.limit || null,
+      count: row.count || 0,
+      detail: row.detail || '',
+      places: (row.places || []).map(p => p.where || p)
+    };
+  }
+
+  function buildJsonReport() {
+    if (!lastResult) return {};
+    const {source, result} = lastResult;
+    return {
+      tool: 'DesignVerify',
+      version: '1.4.0',
+      schema_version: 'audit-page/1',
+      target: source.name,
+      headline: $('findings-title').textContent,
+      counts: result.counts,
+      findings: [
+        ...(result.below || []).map(r => _rowToFinding(r, 'FAIL')),
+        ...(result.review || []).map(r => _rowToFinding(r, 'REVIEW'))
+      ],
+      unmeasured: result.missed || [],
+      hypotheses: abductiveHypotheses(result)
+    };
+  }
+
+  function buildSarifReport() {
+    if (!lastResult) return {};
+    const {source, result} = lastResult;
+    const allRows = [
+      ...(result.below || []).map(r => ({row: r, level: 'error'})),
+      ...(result.review || []).map(r => ({row: r, level: 'warning'}))
+    ];
+    const ruleMap = new Map();
+    const results = allRows.map(({row, level}) => {
+      const rid = row.rule || 'unknown';
+      if (!ruleMap.has(rid)) {
+        ruleMap.set(rid, {id: rid, shortDescription: {text: titles[rid] || rid}});
+      }
+      const where = row.places?.[0]?.where || 'document';
+      const msg = [row.value, row.detail].filter(Boolean).join(': ') || rid;
+      return {
+        ruleId: rid,
+        level,
+        message: {text: msg},
+        locations: [{physicalLocation: {artifactLocation: {uri: source.name || 'page.html'}, region: {snippet: {text: String(where)}}}}]
+      };
+    });
+    return {
+      $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+      version: '2.1.0',
+      runs: [{
+        tool: {driver: {name: 'DesignVerify', version: '1.4.0', rules: [...ruleMap.values()]}},
+        results
+      }]
+    };
+  }
+
+  function downloadBlob(filename, mime, text) {
+    const blob = new Blob([text], {type: mime});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   $('copy-summary').hidden = false;
+  $('download-json').hidden = false;
+  $('download-sarif').hidden = false;
   $('copy-summary').addEventListener('click', async () => {
     const status = $('copy-summary-status');
     status.textContent = '';
@@ -565,6 +680,16 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     } catch {
       status.textContent = 'Could not copy. Select the findings and copy manually.';
     }
+  });
+  $('download-json').addEventListener('click', () => {
+    if (!lastResult) return;
+    downloadBlob('designverify-audit.json', 'application/json', JSON.stringify(buildJsonReport(), null, 2));
+    $('copy-summary-status').textContent = 'Downloaded JSON';
+  });
+  $('download-sarif').addEventListener('click', () => {
+    if (!lastResult) return;
+    downloadBlob('designverify-audit.sarif', 'application/sarif+json', JSON.stringify(buildSarifReport(), null, 2));
+    $('copy-summary-status').textContent = 'Downloaded SARIF';
   });
 
   // Without its layout, this page can neither show a page nor measure it.

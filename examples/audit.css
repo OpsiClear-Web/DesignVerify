@@ -70,6 +70,10 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 /* Findings are rows. The reading selects, the title leads to the rule. */
 #results h2 ~ p:not(:empty) { margin-top: var(--site-space-3); }
 .results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-3); margin-top: var(--site-space-5); }
+#abductive-summary { margin-top: var(--site-space-5); }
+#abductive-summary summary { font-weight: 700; cursor: pointer; }
+#abductive-list { display: grid; gap: var(--site-space-3); margin-top: var(--site-space-3); }
+#abductive-list ul { display: grid; gap: var(--site-space-2); margin: 0; padding-inline-start: var(--site-space-5); }
 #findings h3 { margin-top: var(--site-space-8); }
 #findings > h3:first-child { margin-top: var(--site-space-6); }
 #findings h3 + ul { margin-top: var(--site-space-2); }

@@ -731,8 +731,18 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             }
         };
         walkExtraRules([...page('styleSheets')(), ...page('adoptedStyleSheets')()]);
-        // Single CSS-first pass for scrollable regions, silent truncation, reading order, cramped line boxes, and unpausable motion.
+        const rtlCharRe = /[\u0590-\u08FF]/;
+        const ltrTokenRe = /(?:https?:\/\/\S+|[A-Za-z0-9]+(?:[\/._-][A-Za-z0-9]+)+)/;
+        const errorTargets = new Set(all('[role=alert i],.error,.field-error,.form-error'));
+        for (const el of all('[aria-errormessage]')) {
+            for (const id of tokens(el, 'aria-errormessage')) {
+                const target = elementById(id);
+                if (target) errorTargets.add(target);
+            }
+        }
+        // Single CSS-first pass for scrollable regions, silent truncation, reading order, cramped line boxes, motion, clipboard, error wrap, and bidi.
         let flaggedAnim = hasPauseControl || hasReducedMotion;
+        let flashHits = 0;
         for (const el of all('*')) {
             if (!met(el) || matches(el, 'html,body,svg,svg *')) continue;
             const s = getComputedStyle(el);
@@ -795,6 +805,40 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             if (!flaggedAnim && s.animationName !== 'none' && s.animationIterationCount === 'infinite' && parseFloat(s.animationDuration) > 0) {
                 note('unpausable-motion', el);
                 flaggedAnim = true;
+            }
+            // time-flashing: infinite CSS animation cycling faster than 3 Hz (<= 0.333 s).
+            if (flashHits < 10 && s.animationName !== 'none' && s.animationIterationCount === 'infinite') {
+                const dur = parseFloat(s.animationDuration);
+                if (dur > 0 && dur <= 0.333) {
+                    const r = boxOf(el);
+                    if (r.width >= 16 && r.height >= 16) {
+                        note('rapid-flashing', el);
+                        flashHits++;
+                    }
+                }
+            }
+            // state-clipboard: user-select: none on copyable data, code, prose, or error text.
+            if ((s.userSelect === 'none' || s.webkitUserSelect === 'none') &&
+                matches(el, 'code,pre,kbd,samp,p,td,dd,[role=alert i],[role=status i]') &&
+                !closest(el, 'button,a[href],nav,[role=button i],[role=tab i],[role=menuitem i]') &&
+                speaks(el) && shownText(el).trim().length >= 4) {
+                note('copy-blocked', el);
+            }
+            // type-error-wrap: error or alert text disabling wrapping and clipping horizontally.
+            if (errorTargets.has(el) &&
+                (s.whiteSpace === 'nowrap' || s.whiteSpace === 'pre') &&
+                clipX && el.scrollWidth > el.clientWidth + 2 && speaks(el)) {
+                note('error-text-clipped', el);
+            }
+            // type-bidirectional: RTL text embedding unisolated Latin identifier, path, or URL.
+            if (s.direction === 'rtl' && !matches(el, 'bdi,bdo,code,pre,script,style')) {
+                let directTxt = '';
+                for (const node of nodesOf(el)) {
+                    if (node.nodeType === Node.TEXT_NODE) directTxt += node.nodeValue;
+                }
+                if (rtlCharRe.test(directTxt) && ltrTokenRe.test(directTxt)) {
+                    note('unisolated-bidi', el);
+                }
             }
         }
         // type-line-height: cramped leading on multi-line prose.

@@ -23,6 +23,8 @@ window.AuditFindings = (() => {
     'state-scroll-containment': 'Scroll or zoom only the area people are using',
     'space-device-orientation': 'Support both portrait and landscape',
     'type-box-height': 'Leave room for tall letters, tails and accents',
+    'state-clipboard': 'Copy exact text and full IDs, even when shortened on screen',
+    'type-bidirectional': 'Keep IDs and paths in order in right-to-left text',
     // must: tier0-normative
     'shape-text-alternatives': 'Describe images, charts and recordings in text',
     // must: tier1
@@ -30,9 +32,11 @@ window.AuditFindings = (() => {
     'state-target-size': 'Make controls big enough to tap or click',
     'time-limits': 'Let people turn off, adjust or extend time limits',
     'time-pause': 'Let people stop movement, updates and sound',
+    'time-flashing': 'Keep flashing within safe limits',
     'depth-figure-ground': 'Make panels distinct and keep backgrounds from hiding text',
     'color-forced-colors': 'Stay usable when the system replaces your colours',
-    // must: H6
+    // must: H2 / H6
+    'type-error-wrap': 'Wrap error text instead of cutting it off',
     'state-orientation': 'Show where people are and how to go back',
     'shape-signifiers': 'Show what can be tapped or dragged without hovering',
     'state-link-purpose': 'Say where each link goes',
@@ -172,7 +176,11 @@ window.AuditFindings = (() => {
     'orientation-reflow': ['space-device-orientation', 'Landscape overflow', 'Content overflows or clips in narrow landscape viewport'],
     'unpausable-motion': ['time-pause', 'No pause control', 'Continuous or auto-playing motion lacks pause control or reduced-motion fallback'],
     'weak-figure-ground': ['depth-figure-ground', 'Faint surface', 'Borderless, shadowless surface differs only faintly from its parent'],
-    'hover-only-content': ['state-hover-content', 'Not hoverable', 'Hover-revealed popup or descendant disables pointer events']
+    'hover-only-content': ['state-hover-content', 'Not hoverable', 'Hover-revealed popup or descendant disables pointer events'],
+    'rapid-flashing': ['time-flashing', 'Fast flash', 'Infinite CSS animation cycles faster than 3 times per second'],
+    'copy-blocked': ['state-clipboard', 'Copy blocked', 'user-select: none blocks copying data, code or error text'],
+    'error-text-clipped': ['type-error-wrap', 'Clipped error', 'Error or alert text disables wrapping and clips horizontally'],
+    'unisolated-bidi': ['type-bidirectional', 'Mixed direction', 'Right-to-left text embeds an unisolated Latin ID, path or URL']
   };
 
   // What wasn't measured, by the engine's code for the reason.

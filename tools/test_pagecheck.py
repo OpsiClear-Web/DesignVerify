@@ -592,6 +592,15 @@ PAGES = {
         '<main><div class="spin">Loading</div>'
         '<aside class="faint">Subtle panel</aside>'
         '<span class="tip">Hover tip</span></main>'),
+    "flashing, clipboard, error wrap and bidi": page(
+        "html {background:#fff} "
+        "@keyframes dvflash {from {opacity:0} to {opacity:1}} .flash {animation:dvflash 0.2s infinite;width:40px;height:40px} "
+        ".nocopy {user-select:none} "
+        ".errclip {width:110px;white-space:nowrap;overflow:hidden}",
+        '<main><div class="flash">Alert</div>'
+        '<code class="nocopy">REC-1042</code>'
+        '<p role="alert" class="errclip">Invalid routing number entered on this form</p>'
+        '<p dir="rtl">سجل المريض D-1042/A يحتاج مراجعة</p></main>'),
 } | {name: page(*parts) for name, parts in (SHOWN | UNREAD).items() if name not in (
     # The Audit page renames such fields, and drops @counter-style and says so.
     "fields named after the sampler's own calls", "a familiar marker with new words")}
@@ -1409,6 +1418,21 @@ class PageObservationTests(LocalPage):
             <p style="color:#999">Read <a href="#">this</a>.</p>"""))["findings"] if "ratio" in row}
         self.assertEqual({colour: (row["status"], row["limit"]) for colour, row in rows.items()},
                          {"#33aa33": ("REVIEW", 3), "#bbbbbb": ("REVIEW", 3), "#999999": ("FAIL", 4.5)})
+
+    def test_new_static_must_rules_precision_negative_cases(self):
+        html = page(
+            "html {background:#fff} "
+            "@keyframes dvslow {from {opacity:.5} to {opacity:1}} .slow {animation:dvslow 1.2s infinite;width:40px;height:40px} "
+            "button {user-select:none}",
+            '<main><div class="slow">Gentle</div>'
+            '<button type="button">Pause animation</button>'
+            '<code>REC-1042</code>'
+            '<p role="alert">Please enter a valid nine-digit routing number before saving.</p>'
+            '<p dir="rtl">سجل المريض <bdi>D-1042/A</bdi> يحتاج مراجعة</p></main>',
+        )
+        audits = {row.get("audit") for row in self.check(html)["findings"]}
+        for bad in ("rapid-flashing", "copy-blocked", "error-text-clipped", "unisolated-bidi"):
+            self.assertNotIn(bad, audits)
 
     def tab(self, **options):
         tab = self.wait(self.wait(self.browser.new_context(offline=True, **options)).new_page())

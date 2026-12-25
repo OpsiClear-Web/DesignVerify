@@ -960,6 +960,46 @@ class ChromeExtractorCliAndMcpTests(unittest.TestCase):
             ]
             self.assertTrue(any("Saved 3 items" in a["text"] for a in anns), beh["transitions"])
 
+    def test_directory_site_crawl_cross_page_navigation_and_umlxx_export(self):
+        with TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            (site / "sub").mkdir()
+            (site / "index.html").write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Home</title></head>
+<body><main><h1>Home</h1><nav aria-label="Primary">
+  <a href="settings.html">Settings</a>
+  <a href="sub/help.html">Help</a>
+</nav></main></body></html>""", encoding="utf-8")
+            (site / "settings.html").write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Settings</title></head>
+<body><main><h1>Settings</h1><nav aria-label="Primary">
+  <a href="index.html">Home</a>
+</nav></main></body></html>""", encoding="utf-8")
+            (site / "sub" / "help.html").write_text("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Help</title></head>
+<body><main><h1>Help</h1><nav aria-label="Primary">
+  <a href="../index.html">Back home</a>
+</nav></main></body></html>""", encoding="utf-8")
+
+            umlxx_out = site / "site-umlxx.json"
+            out = StringIO()
+            with redirect_stdout(out):
+                code = cli.main(["ui", str(site), "--export-umlxx", str(umlxx_out), "--json"])
+            self.assertEqual(code, 0, out.getvalue())
+            report = json.loads(out.getvalue())
+            self.assertEqual(report["stats"]["snapshots"], 3)
+            self.assertGreaterEqual(report["stats"]["transitions"], 3)
+            self.assertTrue(report["ontology_validation"]["ok"])
+            self.assertTrue(umlxx_out.is_file())
+            bridge = json.loads(umlxx_out.read_text(encoding="utf-8"))
+            node_ids = {n["id"] for n in bridge.get("nodes") or ()}
+            for sid in ("page:index.html", "page:settings.html", "page:sub/help.html"):
+                self.assertIn(sid, node_ids)
+            edges = {(e["kind"], e["src"], e["dst"]) for e in bridge.get("edges") or ()}
+            self.assertIn(("transitionsTo", "page:index.html", "page:settings.html"), edges)
+            self.assertIn(("transitionsTo", "page:index.html", "page:sub/help.html"), edges)
+            self.assertIn(("transitionsTo", "page:sub/help.html", "page:index.html"), edges)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -358,6 +358,53 @@ CORPUS: tuple[dict[str, Any], ...] = (
         ),
         slice_name="realistic",
     ),
+    # --- 3 clean realistic pages covering new static MUST rules (0 expected faults) ---
+    _page(
+        "clean-rtl-bdi", "clean", "RTL Record View",
+        "<main dir='rtl' lang='ar'><h1>تفاصيل السجل</h1>"
+        "<p>رقم المرجع <bdi>D-1042/A</bdi> والرابط <bdi>https://example.invalid/v1</bdi>.</p></main>",
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-copyable-code-and-error", "clean", "Copyable Code and Wrapping Alert",
+        "<main><h1>Diagnostics</h1>"
+        "<p>Reference code: <code>REC-9941</code></p>"
+        "<p role='alert'>Please enter a valid nine-digit routing number before saving.</p>"
+        "<button type='button'>Copy code</button></main>",
+        extra_css="button { user-select: none; } code { font-family: monospace; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "clean-gentle-motion-with-pause", "clean", "Gentle Pulse",
+        "<main><h1>Sync Monitor</h1>"
+        "<div class='gentle'>Background sync active</div>"
+        "<button type='button'>Pause animation</button></main>",
+        extra_css="@keyframes g { from { opacity: 0.75; } to { opacity: 1; } } .gentle { animation: g 1.5s infinite; } @media (prefers-reduced-motion: reduce) { .gentle { animation: none; } }",
+        slice_name="realistic",
+    ),
+    # --- 3 flawed realistic pages covering all 4 new static MUST rules ---
+    _page(
+        "flawed-rapid-flashing", "flawed", "Rapid Flashing Banner",
+        "<main><h1>Critical Notice</h1><div class='blink'>ALERT</div></main>",
+        expected_rules=("time-flashing",),
+        extra_css="@keyframes fl { from { opacity: 0; } to { opacity: 1; } } .blink { animation: fl 0.2s infinite; width: 120px; height: 48px; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-clipboard-and-clipped-error", "flawed", "Blocked Copy and Clipped Error",
+        "<main><h1>Checkout</h1>"
+        "<code class='no-copy'>ORD-2026-9941</code>"
+        "<p role='alert' class='err-clip'>Please enter a valid nine-digit routing number before saving.</p></main>",
+        expected_rules=("state-clipboard", "type-error-wrap"),
+        extra_css=".no-copy { user-select: none; } .err-clip { width: 120px; white-space: nowrap; overflow: hidden; }",
+        slice_name="realistic",
+    ),
+    _page(
+        "flawed-rtl-unisolated-id", "flawed", "Unisolated RTL Identifier",
+        "<main><h1>RTL Issue</h1><p dir='rtl'>سجل المريض D-1042/A يحتاج مراجعة</p></main>",
+        expected_rules=("type-bidirectional",),
+        slice_name="realistic",
+    ),
 )
 
 

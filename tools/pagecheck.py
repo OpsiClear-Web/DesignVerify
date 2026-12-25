@@ -87,6 +87,10 @@ RULE_SAMPLES = {
     "time-pause": "text_runs",
     "depth-figure-ground": "text_runs",
     "state-hover-content": "targets",
+    "time-flashing": "text_runs",
+    "state-clipboard": "text_runs",
+    "type-error-wrap": "text_runs",
+    "type-bidirectional": "text_runs",
     "type-optical-centre": None,
     "state-focus-visible": None,
 }

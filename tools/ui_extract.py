@@ -929,3 +929,155 @@ def extract_ui(
         ))
     except (TimeoutError, asyncio.TimeoutError):
         raise ValueError(f"UI extraction exceeded {_EXTRACT_SECONDS} seconds and was stopped.") from None
+
+
+def _resolve_local_href(raw_href: str, src_rel_posix: str, known_pages: set[str]) -> str | None:
+    if not isinstance(raw_href, str):
+        return None
+    href = raw_href.strip()
+    if not href or href.startswith("#"):
+        return None
+    if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", href, re.I):
+        return None
+    path_part = href.split("#", 1)[0].split("?", 1)[0]
+    if not path_part:
+        return None
+    import posixpath
+
+    if path_part.startswith("/"):
+        norm = posixpath.normpath(path_part.lstrip("/"))
+    else:
+        base_dir = posixpath.dirname(src_rel_posix)
+        norm = posixpath.normpath(posixpath.join(base_dir, path_part) if base_dir else path_part)
+    if norm in known_pages:
+        return norm
+    if f"{norm}/index.html" in known_pages:
+        return f"{norm}/index.html"
+    return None
+
+
+def extract_ui_directory(
+    directory: str | Path,
+    *,
+    root: str | None = None,
+    live: bool = False,
+    max_pages: int = 25,
+) -> tuple[list[dict], dict]:
+    """Crawl a local directory of HTML pages on one shared Chrome browser and synthesize cross-page transitions."""
+    import stat
+
+    if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not (1 <= max_pages <= 100):
+        raise ValueError("max_pages must be an integer between 1 and 100")
+    raw = os.path.abspath(os.fspath(directory))
+    if raw.startswith("\\\\") or raw.startswith("//"):
+        raise ValueError("Use a local directory without network shares.")
+    dir_path = Path(raw)
+    if not dir_path.is_dir():
+        raise ValueError(f"Directory not found: {directory}")
+    for candidate in (dir_path, *dir_path.parents):
+        try:
+            info = os.lstat(candidate)
+        except OSError:
+            raise ValueError("Could not access directory.") from None
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError("Use a local directory without links or junctions.")
+
+    html_files: list[Path] = []
+    for p in sorted(dir_path.rglob("*")):
+        if len(html_files) >= max_pages:
+            break
+        if p.is_symlink() or not p.is_file():
+            continue
+        if p.suffix.lower() in (".html", ".htm"):
+            html_files.append(p)
+    if not html_files:
+        raise ValueError(f"No .html or .htm files found under {directory}")
+
+    # Prefer index.html as the initial state if present.
+    html_files.sort(key=lambda p: (0 if p.relative_to(dir_path).as_posix() == "index.html" else 1, p.relative_to(dir_path).as_posix()))
+    rel_map = {p: p.relative_to(dir_path).as_posix() for p in html_files}
+    known_pages = set(rel_map.values())
+    effective_root = os.path.abspath(root) if root is not None else str(dir_path)
+
+    async def _crawl_async() -> tuple[list[dict], dict]:
+        from playwright.async_api import async_playwright
+
+        playwright = browser = None
+        snapshots: list[dict] = []
+        states: dict[str, dict] = {}
+        try:
+            playwright = await async_playwright().start()
+            browser = await chrome.launch(playwright, offline=True)
+            for p in html_files:
+                rel = rel_map[p]
+                sid = f"page:{rel}"
+                snaps, _ = await _extract_async(
+                    str(p),
+                    root=effective_root,
+                    live=live,
+                    browser=browser,
+                )
+                snap = snaps[0]
+                snap["state_id"] = sid
+                snapshots.append(snap)
+                states[sid] = {
+                    "flags": _infer_flags(snap, dirty=False),
+                    "unexpanded": True,
+                    "path": rel,
+                }
+        finally:
+            if browser is not None:
+                try:
+                    await browser.close()
+                except Exception:
+                    pass
+            if playwright is not None:
+                try:
+                    await asyncio.wait_for(playwright.stop(), timeout=15)
+                except Exception:
+                    pass
+
+        transitions: list[dict] = []
+        seen_nav: set[tuple[str, str, str]] = set()
+        for snap in snapshots:
+            src_sid = snap["state_id"]
+            src_rel = src_sid.removeprefix("page:")
+            for node in snap.get("nodes") or ():
+                if node.get("kind") != "UIControl":
+                    continue
+                href = (node.get("affordance") or {}).get("target_href")
+                dst_rel = _resolve_local_href(href, src_rel, known_pages) if href else None
+                if not dst_rel or dst_rel == src_rel:
+                    continue
+                dst_sid = f"page:{dst_rel}"
+                key = (src_sid, dst_sid, node["id"])
+                if key in seen_nav:
+                    continue
+                seen_nav.add(key)
+                transitions.append({
+                    "id": f"tr:nav:{len(transitions) + 1}",
+                    "from_state": src_sid,
+                    "to_state": dst_sid,
+                    "control_id": node["id"],
+                    "action": "click",
+                    "outcomes": [],
+                    "observed_delta": {
+                        "route_changed": True,
+                        "dom_changed": True,
+                        "aria_changed": True,
+                    },
+                    "provenance": "observed",
+                })
+
+        behavior = {
+            "schema_version": "ui-behavior/1",
+            "provenance": "observed",
+            "initial_state_id": snapshots[0]["state_id"],
+            "states": states,
+            "outcomes": {},
+            "transitions": transitions,
+        }
+        return snapshots, behavior
+
+    chrome.wait_for_turn()
+    return asyncio.run(_crawl_async())

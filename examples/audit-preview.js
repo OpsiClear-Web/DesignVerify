@@ -78,17 +78,33 @@ window.AuditPreview = function (figure, title) {
     };
   }
 
+  const DESTYLE_CSS = '*,*::before,*::after{background:transparent!important;background-image:none!important;color:#111!important;box-shadow:none!important;text-shadow:none!important;border-radius:0!important;filter:none!important;backdrop-filter:none!important;}body,html{background:#fff!important;}div,section,article,main,header,footer,nav,aside,form,button,input,select,textarea,table,th,td,a,dialog{outline:1px solid #888!important;outline-offset:-1px!important;}';
   const whole = view('whole'), close = view('close');
   const caption = element('figcaption', 'site-note'), status = element('span', '');
   const grey = element('button', 'site-action quiet', 'Greyscale');
+  const destyle = element('button', 'site-action quiet', 'De-style');
   const up = element('button', 'site-action quiet', 'Up'), down = element('button', 'site-action quiet', 'Down');
-  grey.type = up.type = down.type = 'button';
+  grey.type = destyle.type = up.type = down.type = 'button';
   grey.setAttribute('aria-pressed', 'false');
+  destyle.setAttribute('aria-pressed', 'false');
   status.setAttribute('role', 'status');
-  caption.append(status, grey, up, down);
+  caption.append(status, grey, destyle, up, down);
   figure.replaceChildren(whole.sheet, close.sheet, caption);
   // The page's own width, and how far it can be enlarged before a picture of it blurs.
-  let full = 1280, sharp = 2;
+  let full = 1280, sharp = 2, destyled = false;
+  function applyDestyle(sheet) {
+    const doc = sheet.sheet.querySelector('iframe:not(.pending)')?.contentDocument;
+    if (!doc?.head) return;
+    let tag = doc.head.querySelector('style[data-dv-destyle]');
+    if (destyled && !tag) {
+      tag = doc.createElement('style');
+      tag.setAttribute('data-dv-destyle', '1');
+      tag.textContent = DESTYLE_CSS;
+      doc.head.append(tag);
+    } else if (!destyled && tag) {
+      tag.remove();
+    }
+  }
   // What is outlined, how many there are, which one the close-up shows if it is alone, and how far down the whole page is.
   // `held` is where the reader has moved it, if they have.
   let places = [], count = 0, chosen = 0, narrow = false, ready = false, position = 0, held = null;
@@ -159,6 +175,12 @@ window.AuditPreview = function (figure, title) {
     whole.sheet.classList.toggle('greyscale', on);
     close.sheet.classList.toggle('greyscale', on);
   });
+  destyle.addEventListener('click', () => {
+    destyled = destyle.getAttribute('aria-pressed') !== 'true';
+    destyle.setAttribute('aria-pressed', String(destyled));
+    applyDestyle(whole);
+    applyDestyle(close);
+  });
   up.addEventListener('click', () => step(-1));
   down.addEventListener('click', () => step(1));
   new ResizeObserver(draw).observe(figure);
@@ -175,6 +197,9 @@ window.AuditPreview = function (figure, title) {
         options.signal.throwIfAborted();
         whole.take(frames[0]);
         close.take(frames[1]);
+        destyle.hidden = false;
+        applyDestyle(whole);
+        applyDestyle(close);
         [full, sharp, ready] = [1280, 2, true];
         return result;
       } catch (error) {
@@ -199,6 +224,7 @@ window.AuditPreview = function (figure, title) {
       copy.alt = '';
       whole.paste(image, picture.height);
       close.paste(copy, picture.height);
+      destyle.hidden = true;
       full = picture.width;
       sharp = Math.min(2, 2.5 * image.naturalWidth / full);
       return true;

@@ -101,8 +101,14 @@
         <div class="results-actions">
           <a class="site-action quiet" href="#full-audit">Run the full audit</a>
           <button id="copy-summary" class="site-action quiet" type="button" hidden>Copy summary</button>
+          <button id="download-json" class="site-action quiet" type="button" hidden>Download JSON</button>
+          <button id="download-sarif" class="site-action quiet" type="button" hidden>Download SARIF</button>
           <span id="copy-summary-status" class="site-note" role="status"></span>
         </div>
+        <details id="abductive-summary" class="site-panel" hidden>
+          <summary>Likely root causes (advisory hypotheses)</summary>
+          <div id="abductive-list"></div>
+        </details>
         <div id="findings"></div>
       </div>
       <figure id="page-preview" class="site-panel preview"></figure>
@@ -111,7 +117,7 @@
     <section id="full-audit" class="split" aria-labelledby="full-audit-title" tabindex="-1">
       <div>
         <h2 id="full-audit-title">Run the full audit on your computer</h2>
-        <p class="site-lead">This quick check tests part of at most 37 of 201 rules. The full audit is free. It covers every rule that applies to your design. It records evidence and gives a verdict.</p>
+        <p class="site-lead">This quick check tests part of at most 41 of 201 rules. The full audit is free. It covers every rule that applies to your design. It records evidence and gives a verdict.</p>
       </div>
       <div>
         <div class="command">

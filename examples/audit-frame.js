@@ -95,9 +95,9 @@ window.AuditFrame = (() => {
     caption-side clear clip clip-path color color-scheme contain content content-visibility counter-increment counter-reset
     counter-set cursor direction display field-sizing filter float gap hyphens isolation left letter-spacing line-break
     line-height mask-image mix-blend-mode object-fit object-position opacity order overscroll-behavior overscroll-behavior-x overscroll-behavior-y perspective perspective-origin pointer-events position
-    position-anchor position-area right rotate row-gap scale tab-size table-layout top translate unicode-bidi
+    position-anchor position-area right rotate row-gap scale tab-size table-layout top translate unicode-bidi user-select
     vertical-align visibility z-index zoom -webkit-border-horizontal-spacing -webkit-border-vertical-spacing
-    -webkit-line-clamp -webkit-text-fill-color -webkit-text-stroke-color -webkit-text-stroke-width -webkit-writing-mode`);
+    -webkit-line-clamp -webkit-text-fill-color -webkit-text-stroke-color -webkit-text-stroke-width -webkit-user-select -webkit-writing-mode`);
   const families = /^(?:(?:-webkit-)?box|align|background|border|break|column|container|flex|font|grid|inset|justify|list-style|margin|offset|outline|overflow|padding|place|text|transform|white-space|word|writing)(?:-|$)/;
   const dimensions = /^(?:min-|max-)?(?:width|height|block-size|inline-size)$/;
   // Left out without a note: these can't change what is measured in a still page. Text under an

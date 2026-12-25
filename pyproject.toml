@@ -33,4 +33,4 @@ designverify = [
 ]
 
 [tool.setuptools.exclude-package-data]
-designverify = ["tools/test_*.py", "tools/smoke*.py", "tools/capture.py", "tools/release.py", "tools/review.py"]
+designverify = ["tools/test_*.py", "tools/smoke*.py", "tools/capture.py", "tools/release.py", "tools/review.py", "tools/run_tests.py"]

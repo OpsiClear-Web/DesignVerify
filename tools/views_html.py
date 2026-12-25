@@ -1262,7 +1262,7 @@ def _rules_index_json(rules, by_rule, primaries, automation):
     return json.dumps(items, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
-def _audit_meta_js(rules, by_rule, primaries):
+def _audit_meta_js(rules, by_rule, primaries, mechanisms=None):
     page_rules, _, _ = automation_sets()
     tested = sorted(rid for rid in page_rules if rid in by_rule and adopted(rules[rid]))
     titles = {rid: rules[rid]["title"] for rid in sorted(by_rule) if adopted(rules[rid])}
@@ -1283,6 +1283,18 @@ def _audit_meta_js(rules, by_rule, primaries):
         "total": len(by_rule),
         "tested": len(tested),
     }
+    if mechanisms:
+        payload["mechanisms"] = [
+            {
+                "id": mid,
+                "name": m["name"],
+                "primary": list(m.get("primary") or ()),
+                "secondary": list(m.get("secondary") or ()),
+                "summary": m.get("summary", ""),
+                "remedy": m.get("remedy", ""),
+            }
+            for mid, m in sorted(mechanisms.items())
+        ]
     return "window.AuditMeta = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
 

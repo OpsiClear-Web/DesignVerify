@@ -428,7 +428,7 @@ class PastedPageTests(Page):
         self.expect("#findings-title").to_be_focused()
         row = self.page.locator("#findings button", has_text="3.25:1")
         row.press("Enter")
-        down, caption = self.page.get_by_role("button", name="Down"), self.page.locator("#page-preview figcaption")
+        down, caption = self.page.get_by_role("button", name="Down", exact=True), self.page.locator("#page-preview figcaption")
         for _ in range(4):
             down.press("Enter")
         expect(caption).to_contain_text("Place 5 of 15")
@@ -486,7 +486,7 @@ class PastedPageTests(Page):
         self.audit(page(FAINT * 3))
         self.page.add_style_tag(content="html { font-size: 200% }")
         for name in ("Up", "Down"):
-            button = self.page.get_by_role("button", name=name)
+            button = self.page.get_by_role("button", name=name, exact=True)
             lines = button.evaluate("node => { const range = document.createRange(); range.selectNodeContents(node); return range.getClientRects().length; }")
             self.assertEqual(lines, 1)
         self.assertLessEqual(self.page.evaluate("document.documentElement.scrollWidth - innerWidth"), 0)
@@ -533,7 +533,7 @@ class PastedPageTests(Page):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.audit(page("".join(f'<p style="color: #999; margin: 90px 0">Bed {n}</p>' for n in range(3))))
         picture = self.page.locator("#page-preview")
-        down = picture.get_by_role("button", name="Down")
+        down = picture.get_by_role("button", name="Down", exact=True)
         for n in (1, 2, 3):
             expect(picture.locator("figcaption")).to_have_text(re.compile(rf"^Place {n} of 3\."))
             shown = picture.locator(".close").bounding_box()
@@ -649,7 +649,7 @@ class PastedPageTests(Page):
         # Desktop close-up steps via Down button and clickable mark.
         caption = preview.locator("figcaption")
         expect(caption).to_contain_text("Place 1 of 3.")
-        preview.get_by_role("button", name="Down").click()
+        preview.get_by_role("button", name="Down", exact=True).click()
         expect(caption).to_contain_text("Place 2 of 3.")
         preview.locator(".whole .marks span").nth(2).click()
         expect(caption).to_contain_text("Place 3 of 3.")
@@ -677,6 +677,45 @@ class PastedPageTests(Page):
         # Dynamic check --live hint on address check.
         self.audit_address()
         self.assertIn("@v1.4.0 designverify check --live https://www.w3.org/", self.page.locator("#agent-command").inner_text())
+
+    def test_abductive_exports_and_destyle_toggle(self):
+        # Sample page triggers abductive hypotheses, JSON/SARIF exports, and De-style wireframe mode.
+        self.page.locator("#sample").press("Enter")
+        self.expect("#findings-title").to_be_focused()
+        self.expect("#abductive-summary").to_be_visible()
+        self.page.locator("#abductive-summary summary").click()
+        self.expect("#abductive-list").to_contain_text("Advisory hypotheses only")
+
+        with self.page.expect_download() as dl_json:
+            self.page.locator("#download-json").click()
+        jdata = json.loads(Path(dl_json.value.path()).read_text(encoding="utf-8"))
+        self.assertEqual(jdata["version"], "1.4.0")
+        self.assertTrue(jdata["findings"])
+        self.assertTrue(jdata["hypotheses"])
+
+        with self.page.expect_download() as dl_sarif:
+            self.page.locator("#download-sarif").click()
+        sdata = json.loads(Path(dl_sarif.value.path()).read_text(encoding="utf-8"))
+        self.assertEqual(sdata["version"], "2.1.0")
+        self.assertTrue(sdata["runs"][0]["results"])
+
+        destyle = self.page.get_by_role("button", name="De-style", exact=True)
+        self.assertEqual(destyle.get_attribute("aria-pressed"), "false")
+        destyle.click()
+        self.assertEqual(destyle.get_attribute("aria-pressed"), "true")
+        has_style = self.page.locator("#page-preview .whole iframe").first.evaluate(
+            "fr => !!fr.contentDocument?.head?.querySelector('style[data-dv-destyle]')"
+        )
+        self.assertTrue(has_style)
+        destyle.click()
+        has_style_off = self.page.locator("#page-preview .whole iframe").first.evaluate(
+            "fr => !!fr.contentDocument?.head?.querySelector('style[data-dv-destyle]')"
+        )
+        self.assertFalse(has_style_off)
+
+        # Clean page hides abductive hypotheses panel.
+        self.audit(page("<main><h1>Title</h1><p>Plain readable copy.</p></main>"))
+        self.expect("#abductive-summary").to_be_hidden()
 
 
 class WebKitTests(Page):

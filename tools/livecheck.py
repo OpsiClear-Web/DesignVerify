@@ -34,6 +34,9 @@ LIVE_RULES = frozenset({
     "state-dead-controls",
     "state-input-preservation",
     "state-character-shortcuts",
+    "state-click-not-hover",
+    "state-ime-composition",
+    "state-boundary-data",
 })
 
 
@@ -760,6 +763,10 @@ async def _probe_state_contrast(page, evaluate, bounds):
         return []
     findings = []
     seen = set()
+    await evaluate("""(() => {
+        window.__dvContrastSubmitGuard = e => { e.preventDefault(); };
+        document.addEventListener('submit', window.__dvContrastSubmitGuard, true);
+    })()""")
     try:
         for sel in controls:
             rest = await evaluate(f"({_STATE_CONTRAST_MEASURE_JS})({json.dumps(sel)})")
@@ -802,7 +809,13 @@ async def _probe_state_contrast(page, evaluate, bounds):
                     })
     finally:
         try:
-            await evaluate("document.activeElement && document.activeElement !== document.body && document.activeElement.blur();")
+            await evaluate("""(() => {
+                if (window.__dvContrastSubmitGuard) {
+                    document.removeEventListener('submit', window.__dvContrastSubmitGuard, true);
+                    delete window.__dvContrastSubmitGuard;
+                }
+                document.activeElement && document.activeElement !== document.body && document.activeElement.blur();
+            })()""")
             await page.mouse.move(0, 0)
         except Exception:
             pass
@@ -954,6 +967,256 @@ async def _probe_keyboard(page, send, evaluate):
                 "expected": "every operable control is reachable by keyboard",
                 "next": "Check tabindex values and ensure custom controls are focusable with keyboard activation.",
             })
+    return findings
+
+
+async def _probe_click_not_hover(page, evaluate):
+    """Verify hovering or focusing controls does not trigger navigation or form submission."""
+    controls = await evaluate("""(() => {
+        const q = 'button,a[href],[role="button"],input:not([type=hidden])';
+        const out = [];
+        for (const el of document.querySelectorAll(q)) {
+            if (el.disabled || el.closest('[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 1 || r.height <= 1) continue;
+            const parts = [];
+            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+            }
+            out.push('html > ' + parts.join(' > '));
+            if (out.length >= 8) break;
+        }
+        return out;
+    })()""")
+    if not controls:
+        return []
+    start_url = await evaluate("location.href")
+    await evaluate("""(() => {
+        window.__dvHoverSubmits = 0;
+        window.__dvHoverSubmitGuard = e => { window.__dvHoverSubmits++; e.preventDefault(); };
+        document.addEventListener('submit', window.__dvHoverSubmitGuard, true);
+    })()""")
+    findings = []
+    seen = set()
+    try:
+        for sel in controls:
+            await evaluate("window.__dvHoverSubmits = 0;")
+            try:
+                await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); if (el) el.focus({{preventScroll: true}}); }})()")
+                await page.wait_for_timeout(50)
+            except Exception:
+                pass
+            submits = await evaluate("window.__dvHoverSubmits || 0")
+            cur_url = await evaluate("location.href")
+            if (submits > 0 or cur_url != start_url) and sel not in seen:
+                seen.add(sel)
+                findings.append({
+                    "status": "FAIL",
+                    "rule": "state-click-not-hover",
+                    "audit": "action-on-hover-or-focus",
+                    "where": sel,
+                    "observed": "hover or focus triggered navigation or form submission without deliberate activation",
+                    "expected": "controls act only on deliberate activation, never on hover or focus",
+                    "next": "Move navigation and submission handlers to click/submit activation events instead of hover or focus.",
+                })
+                continue
+            await evaluate("window.__dvHoverSubmits = 0;")
+            try:
+                await page.locator(sel).first.hover(timeout=800)
+                await page.wait_for_timeout(50)
+            except Exception:
+                continue
+            submits = await evaluate("window.__dvHoverSubmits || 0")
+            cur_url = await evaluate("location.href")
+            if (submits > 0 or cur_url != start_url) and sel not in seen:
+                seen.add(sel)
+                findings.append({
+                    "status": "FAIL",
+                    "rule": "state-click-not-hover",
+                    "audit": "action-on-hover-or-focus",
+                    "where": sel,
+                    "observed": "hover or focus triggered navigation or form submission without deliberate activation",
+                    "expected": "controls act only on deliberate activation, never on hover or focus",
+                    "next": "Move navigation and submission handlers to click/submit activation events instead of hover or focus.",
+                })
+    finally:
+        try:
+            await evaluate("""(() => {
+                if (window.__dvHoverSubmitGuard) {
+                    document.removeEventListener('submit', window.__dvHoverSubmitGuard, true);
+                    delete window.__dvHoverSubmitGuard;
+                }
+                delete window.__dvHoverSubmits;
+                document.activeElement && document.activeElement !== document.body && document.activeElement.blur();
+            })()""")
+            await page.mouse.move(0, 0)
+        except Exception:
+            pass
+    return findings
+
+
+async def _probe_ime_composition(page, evaluate, *, is_local: bool):
+    """Verify synthetic IME composition Enter (isComposing=true) does not submit forms or fire commands."""
+    if not is_local:
+        return []
+    fields = await evaluate("""(() => {
+        const q = 'input[type="text"],input[type="search"],input[type="email"],input:not([type]),textarea';
+        const out = [];
+        for (const el of document.querySelectorAll(q)) {
+            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 1 || r.height <= 1) continue;
+            const parts = [];
+            for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
+                parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+            }
+            out.push('html > ' + parts.join(' > '));
+            if (out.length >= 4) break;
+        }
+        return out;
+    })()""")
+    if not fields:
+        return []
+    start_url = await evaluate("location.href")
+    start_modal = await evaluate(_OPEN_MODAL_JS)
+    await evaluate("""(() => {
+        window.__dvImeSubmits = 0;
+        window.__dvImeSubmitGuard = e => { window.__dvImeSubmits++; e.preventDefault(); };
+        document.addEventListener('submit', window.__dvImeSubmitGuard, true);
+    })()""")
+    findings = []
+    try:
+        for sel in fields:
+            await evaluate(f"""(() => {{
+                window.__dvImeSubmits = 0;
+                const el = document.querySelector({json.dumps(sel)});
+                if (!el) return;
+                el.focus({{preventScroll: true}});
+                el.dispatchEvent(new CompositionEvent('compositionstart', {{ bubbles: true, data: 'に' }}));
+                el.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Enter', code: 'Enter', keyCode: 229, isComposing: true, bubbles: true, cancelable: true }}));
+                el.dispatchEvent(new CompositionEvent('compositionend', {{ bubbles: true, data: 'に' }}));
+            }})()""")
+            await page.wait_for_timeout(50)
+            submits = await evaluate("window.__dvImeSubmits || 0")
+            cur_url = await evaluate("location.href")
+            cur_modal = await evaluate(_OPEN_MODAL_JS)
+            if submits > 0 or cur_url != start_url or cur_modal != start_modal:
+                findings.append({
+                    "status": "FAIL",
+                    "rule": "state-ime-composition",
+                    "audit": "ime-key-triggers-command",
+                    "where": sel,
+                    "observed": "IME composition Enter (isComposing=true) triggered submission, navigation, or dialog change",
+                    "expected": "keys pressed while composing text never trigger application commands or form submission",
+                    "next": "Ignore keydown events when event.isComposing is true or event.keyCode === 229.",
+                })
+    finally:
+        try:
+            await evaluate("""(() => {
+                if (window.__dvImeSubmitGuard) {
+                    document.removeEventListener('submit', window.__dvImeSubmitGuard, true);
+                    delete window.__dvImeSubmitGuard;
+                }
+                delete window.__dvImeSubmits;
+                document.activeElement && document.activeElement !== document.body && document.activeElement.blur();
+            })()""")
+        except Exception:
+            pass
+    return findings
+
+
+async def _probe_boundary_data(page, evaluate, *, is_local: bool):
+    """Inject a long unbroken identifier into the first text input and verify adjacent actions stay reachable."""
+    if not is_local:
+        return []
+    info = await evaluate("""(() => {
+        const q = 'input[type="text"],input[type="search"],input:not([type])';
+        for (const el of document.querySelectorAll(q)) {
+            if (el.disabled || el.readOnly || el.closest('[inert],[aria-hidden="true"]')) continue;
+            const s = getComputedStyle(el);
+            if (s.display === 'none' || s.visibility === 'hidden') continue;
+            const container = el.form || el.parentElement;
+            if (!container) continue;
+            const btn = container.querySelector('button:not([disabled]), input[type="submit"]:not([disabled])');
+            if (!btn) continue;
+            const bs = getComputedStyle(btn);
+            if (bs.display === 'none' || bs.visibility === 'hidden') continue;
+            const br = btn.getBoundingClientRect();
+            if (br.width <= 1 || br.height <= 1 || br.right > innerWidth + 2) continue;
+            const selOf = node => {
+                const parts = [];
+                for (let cur = node; cur && cur.parentElement; cur = cur.parentElement) {
+                    parts.unshift(':nth-child(' + (Array.prototype.indexOf.call(cur.parentElement.children, cur) + 1) + ')');
+                }
+                return 'html > ' + parts.join(' > ');
+            };
+            return {
+                inputSel: selOf(el),
+                btnSel: selOf(btn),
+                origVal: el.value || '',
+                baseOverflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+            };
+        }
+        return null;
+    })()""")
+    if not info:
+        return []
+    long_val = "ID-" + "X" * 117
+    findings = []
+    try:
+        res = await evaluate(f"""(async () => {{
+            const el = document.querySelector({json.dumps(info['inputSel'])});
+            const btn = document.querySelector({json.dumps(info['btnSel'])});
+            if (!el || !btn) return null;
+            el.value = {json.dumps(long_val)};
+            el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+            el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const br = btn.getBoundingClientRect();
+            return {{
+                btnRight: br.right,
+                btnWidth: br.width,
+                innerW: innerWidth,
+                overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+            }};
+        }})()""")
+        if res:
+            if res["btnRight"] > res["innerW"] + 2 or res["btnWidth"] <= 1:
+                findings.append({
+                    "status": "FAIL",
+                    "rule": "state-boundary-data",
+                    "audit": "boundary-data-action-unreachable",
+                    "where": info["btnSel"],
+                    "observed": f"120-char unbroken input pushed adjacent action button out of viewport (right={res['btnRight']:.1f}px vs width={res['innerW']}px)",
+                    "expected": "primary actions remain visible and reachable under long unbroken input",
+                    "next": "Constrain inputs with min-width: 0 / max-width: 100% and let action rows wrap.",
+                })
+            elif res["overflow"] - info["baseOverflow"] > 16:
+                findings.append({
+                    "status": "REVIEW",
+                    "rule": "state-boundary-data",
+                    "audit": "boundary-data-overflow",
+                    "where": info["inputSel"],
+                    "observed": f"120-char unbroken input increased horizontal overflow by {res['overflow'] - info['baseOverflow']:.0f}px",
+                    "expected": "long unbroken input does not push layout outside the viewport",
+                    "next": "Constrain input sizing with box-sizing: border-box and max-width: 100%.",
+                })
+    finally:
+        try:
+            await evaluate(f"""(() => {{
+                const el = document.querySelector({json.dumps(info['inputSel'])});
+                if (el) {{
+                    el.value = {json.dumps(info['origVal'])};
+                    el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+                    el.dispatchEvent(new Event('change', {{ bubbles: true }}));
+                }}
+            }})()""")
+        except Exception:
+            pass
     return findings
 
 
@@ -1152,6 +1415,9 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         shortcut_findings = await _probe_character_shortcuts(page, evaluate)
         is_local = folder is not None or url.lower().startswith(("http://localhost", "http://127.0.0.1"))
         preserve_findings = await _probe_input_preservation(page, evaluate, is_local=is_local)
+        hover_act_findings = await _probe_click_not_hover(page, evaluate)
+        ime_findings = await _probe_ime_composition(page, evaluate, is_local=is_local)
+        boundary_findings = await _probe_boundary_data(page, evaluate, is_local=is_local)
         state_contrast_findings = await _probe_state_contrast(page, evaluate, bounds)
         ax_data = await axcheck.inspect_ax_tree(send)
         report["findings"].extend(fc_findings)
@@ -1163,6 +1429,9 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         report["findings"].extend(shortcut_findings)
         report["findings"].extend(preserve_findings)
         report["findings"].extend(state_contrast_findings)
+        report["findings"].extend(hover_act_findings)
+        report["findings"].extend(ime_findings)
+        report["findings"].extend(boundary_findings)
         axcheck.merge_ax_findings(report, ax_data)
 
         await record_names(

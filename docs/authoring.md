@@ -81,10 +81,11 @@ uv run playwright install webkit
 uv run --with fonttools==4.61.1 python -B -m unittest discover -s tools
 ```
 
-For fast offline iteration (zero Chrome/Playwright launch):
+For fast offline iteration (zero Chrome/Playwright launch) or parallel local full runs:
 
 ```sh
-PYTHONPATH=tools uv run --with fonttools==4.61.1 python -B -m unittest test_architecture test_docs test_ontology test_constitution test_decisions test_design test_formal test_ui_adapters
+uv run --with fonttools==4.61.1 tools/run_tests.py --fast
+uv run --with fonttools==4.61.1 tools/run_tests.py --workers 4
 ```
 
 To run the full closed-loop self-verification gate (formal ontology, public surfaces, live exploration, deterministic repair convergence and the held-out Gate #4 benchmark):

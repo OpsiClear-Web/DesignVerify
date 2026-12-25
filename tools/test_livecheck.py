@@ -329,6 +329,73 @@ class LiveCheckTests(unittest.TestCase):
         self.assertTrue(any("Bad hover" in p for p in drop_places), drop_places)
         self.assertFalse(any("Good hover" in p for p in drop_places), drop_places)
 
+    def test_live_click_not_hover_ime_composition_and_boundary_data(self):
+        flawed = self.write("new_live_flawed.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Live Must Flaws</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; }
+  form { display: flex; flex-wrap: nowrap; white-space: nowrap; }
+  .mirror { display: inline-block; flex: 0 0 auto; }
+  button { padding: 8px 16px; flex: 0 0 auto; }
+</style>
+</head>
+<body>
+  <form id="f">
+    <input id="q" type="text" aria-label="Search">
+    <span id="m" class="mirror"></span>
+    <button id="go" type="submit">Go</button>
+  </form>
+  <button id="hover-submit" type="button">Hover trap</button>
+  <script>
+    const f = document.getElementById('f');
+    const q = document.getElementById('q');
+    const m = document.getElementById('m');
+    q.addEventListener('input', () => { m.textContent = q.value; });
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') f.requestSubmit();
+    });
+    document.getElementById('hover-submit').addEventListener('mouseenter', () => {
+      f.requestSubmit();
+    });
+  </script>
+</body></html>""")
+        clean = self.write("new_live_clean.html", """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Live Must Clean</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html, body { margin: 0; background: #fff; color: #111; font: 16px/1.5 Arial; padding: 16px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; max-width: 100%; }
+  input { min-width: 0; max-width: 100%; flex: 1 1 200px; min-height: 44px; padding: 8px; }
+  button { min-height: 44px; padding: 8px 16px; }
+</style>
+</head>
+<body>
+  <form id="f">
+    <label for="q">Search</label>
+    <input id="q" type="text">
+    <button id="go" type="submit">Go</button>
+  </form>
+  <script>
+    document.getElementById('q').addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+    });
+  </script>
+</body></html>""")
+        bounds = pagecheck.limits(PROFILE["targets"])
+        rep_bad = self.loop.run_until_complete(livecheck._inspect_live_async(str(flawed), bounds, browser=self.browser))
+        bad_audits = {(f["rule"], f.get("audit"), f["status"]) for f in rep_bad["findings"]}
+        self.assertIn(("state-click-not-hover", "action-on-hover-or-focus", "FAIL"), bad_audits)
+        self.assertIn(("state-ime-composition", "ime-key-triggers-command", "FAIL"), bad_audits)
+        self.assertIn(("state-boundary-data", "boundary-data-action-unreachable", "FAIL"), bad_audits)
+
+        rep_ok = self.loop.run_until_complete(livecheck._inspect_live_async(str(clean), bounds, browser=self.browser))
+        ok_audits = {f.get("audit") for f in rep_ok["findings"]}
+        for unexpected in ("action-on-hover-or-focus", "ime-key-triggers-command", "boundary-data-action-unreachable", "boundary-data-overflow"):
+            self.assertNotIn(unexpected, ok_audits)
+
     def test_live_invalid_steps_yaml_rejected(self):
         for idx, body in enumerate((
             "not a list", "- just a string", "- name: ok\n  bogus: 1\n  wait_ms: 10",

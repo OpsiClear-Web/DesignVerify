@@ -173,6 +173,7 @@ TOOLS: list[dict] = [
                 "steps": {"type": "string"},
                 "explore": {"type": "boolean", "default": False},
                 "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
+                "max_pages": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
                 "include_ui": {"type": "boolean", "default": True},
                 "intents_path": {"type": "string"},
                 "brief_path": {"type": "string"},
@@ -219,6 +220,7 @@ TOOLS: list[dict] = [
                 "steps": {"type": "string"},
                 "explore": {"type": "boolean", "default": False},
                 "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
+                "max_pages": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
                 "allow_destructive": {"type": "boolean", "default": False},
                 "adapter": {"type": "string", "enum": ["auto", "flutter", "android-xml", "swiftui", "figma"]},
                 "xml_text": {"type": "string"},
@@ -253,6 +255,7 @@ TOOLS: list[dict] = [
                 "steps": {"type": "string"},
                 "explore": {"type": "boolean", "default": False},
                 "max_states": {"type": "integer", "minimum": 1, "maximum": 25, "default": 8},
+                "max_pages": {"type": "integer", "minimum": 1, "maximum": 100, "default": 25},
                 "include_ui": {"type": "boolean", "default": True},
                 "intents_path": {"type": "string"},
             },
@@ -674,10 +677,18 @@ def call_tool(name: str, arguments: dict | None, state: ServerState) -> tuple[di
             elif args.get("target"):
                 import ui_extract
 
-                snapshots, behavior = ui_extract.extract_ui(
-                    args["target"], root=args.get("root"), live=live, steps_path=steps,
-                    explore=explore, max_states=max_states, allow_destructive=allow_destructive,
-                )
+                if Path(args["target"]).is_dir():
+                    if explore or steps:
+                        raise ValueError("`explore` and `steps` cannot be combined with a directory target.")
+                    snapshots, behavior = ui_extract.extract_ui_directory(
+                        args["target"], root=args.get("root"), live=live,
+                        max_pages=int(args.get("max_pages", 25)),
+                    )
+                else:
+                    snapshots, behavior = ui_extract.extract_ui(
+                        args["target"], root=args.get("root"), live=live, steps_path=steps,
+                        explore=explore, max_states=max_states, allow_destructive=allow_destructive,
+                    )
             else:
                 raise ValueError("Provide `schema: true`, `target`, `snapshot`/`snapshot_path`, `xml_text`, or `umlxx`/`umlxx_path`.")
 

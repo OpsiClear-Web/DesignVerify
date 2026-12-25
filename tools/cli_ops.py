@@ -888,15 +888,25 @@ def _report(args):
         else:
             import ui_extract
 
-            snapshots, behavior = ui_extract.extract_ui(
-                args.target,
-                root=args.root,
-                live=args.live,
-                steps_path=args.steps,
-                explore=args.explore,
-                max_states=args.max_states,
-                allow_destructive=args.allow_destructive,
-            )
+            if Path(args.target).is_dir():
+                if args.explore or args.steps:
+                    raise ValueError("--explore and --steps cannot be combined with a directory TARGET.")
+                snapshots, behavior = ui_extract.extract_ui_directory(
+                    args.target,
+                    root=args.root,
+                    live=bool(args.live),
+                    max_pages=args.max_pages,
+                )
+            else:
+                snapshots, behavior = ui_extract.extract_ui(
+                    args.target,
+                    root=args.root,
+                    live=args.live,
+                    steps_path=args.steps,
+                    explore=args.explore,
+                    max_states=args.max_states,
+                    allow_destructive=args.allow_destructive,
+                )
 
         if args.behavior:
             behavior = ui_model.load_json_or_yaml(_file(args.behavior, (".json", ".yaml", ".yml")))

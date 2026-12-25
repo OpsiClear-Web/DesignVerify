@@ -1721,7 +1721,11 @@ def main():
     primaries = {item["id"]: item["anchor"].split("#", 1)[1]
                  for item in json.loads(views["rules-index.json"]) if item["status"] == "adopted"}
     audit_meta_path = ROOT / "examples" / "audit-meta.js"
-    audit_meta_path.write_text(_audit_meta_js(rules, by_rule, primaries), encoding="utf-8", newline="\n")
+    audit_meta_path.write_text(
+        _audit_meta_js(rules, by_rule, primaries, mechanisms=ont_data["mechanisms"]),
+        encoding="utf-8",
+        newline="\n",
+    )
 
     live = len(by_rule)
     proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")

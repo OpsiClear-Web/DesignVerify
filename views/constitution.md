@@ -14,11 +14,11 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 | Check methods | 4 |
 | Claimed looks | 8 |
 | Automated by `pagecheck` (FAIL-capable) | 13 |
-| Automated by `pagecheck` (REVIEW-only) | 25 |
-| Automated by `pagecheck` (total) | 38 |
+| Automated by `pagecheck` (REVIEW-only) | 29 |
+| Automated by `pagecheck` (total) | 42 |
 | Automated by `lookcheck` | 11 |
-| Automated by `livecheck` | 12 |
-| Automated combined (unique) | 58 |
+| Automated by `livecheck` | 15 |
+| Automated combined (unique) | 65 |
 
 ## Epistemic tiers
 
@@ -95,8 +95,8 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 | House rules | 32 | Adopted rules with no external source |
 | Carry `chosen: true` | 169 | Local numbers or extensions beyond cited sources |
 | Automated by `pagecheck` (FAIL-capable) | 13 | Static Chrome checks capable of emitting FAIL directly |
-| Automated by `pagecheck` (REVIEW-only) | 25 | Static Chrome flags requiring human review |
-| Automated by `pagecheck` (total) | 38 | Static Chrome checks in `tools/pagecheck.py` |
+| Automated by `pagecheck` (REVIEW-only) | 29 | Static Chrome flags requiring human review |
+| Automated by `pagecheck` (total) | 42 | Static Chrome checks in `tools/pagecheck.py` |
 | Automated by `lookcheck` | 11 | Claimed-look checks in `tools/lookcheck.py` |
-| Automated by `livecheck` | 12 | Interactive/keyboard checks in `tools/livecheck.py` |
-| Automated combined (unique) | 58 | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |
+| Automated by `livecheck` | 15 | Interactive/keyboard checks in `tools/livecheck.py` |
+| Automated combined (unique) | 65 | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |
