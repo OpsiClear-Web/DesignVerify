@@ -1,9 +1,11 @@
 import json
+import os
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import formal
 from verification import traces
@@ -223,3 +225,76 @@ class TraceTests(unittest.TestCase):
         report = json.loads(output.getvalue())
         self.assertIn("duplicate JSON key", report["error"])
         self.assertNotIn("rules", report)
+
+    def test_lean_executable_falls_back_to_elan_bin(self):
+        exe = "lean.exe" if os.name == "nt" else "lean"
+        with TemporaryDirectory() as home:
+            elan_lean = Path(home) / ".elan" / "bin" / exe
+            elan_lean.parent.mkdir(parents=True)
+            elan_lean.write_text("", encoding="utf-8")
+            with patch.object(formal.shutil, "which", return_value=None), patch.object(Path, "home", return_value=Path(home)):
+                self.assertEqual(formal._lean_executable(), str(elan_lean))
+            with patch.object(formal.shutil, "which", return_value="/usr/bin/lean"):
+                self.assertEqual(formal._lean_executable(), "/usr/bin/lean")
+
+    def test_check_detailed_records_exact_failing_samples(self):
+        plan = {"s1": self.bounds, "s2": self.bounds, "s3": self.bounds}
+        observed = {"s1": self.reading, "s2": {"values": [5]}, "s3": {"values": [-1]}}
+        certificates = []
+        ok, failed = traces.check_detailed("type-flush-left", "range", plan, observed, certificates)
+        self.assertFalse(ok)
+        self.assertEqual(failed, ["s2", "s3"])
+        self.assertEqual(len(certificates), 3)
+        self.assertFalse(traces.check("type-flush-left", "range", plan, observed, None))
+
+        ok, failed = traces.check_detailed("type-flush-left", "range", {"s1": self.bounds}, {"s1": self.reading}, None)
+        self.assertTrue(ok)
+        self.assertEqual(failed, [])
+
+    def test_list_and_schema_cli(self):
+        output = StringIO()
+        with redirect_stdout(output):
+            status = formal.main(["--list"])
+        self.assertEqual(status, 0)
+        listed = json.loads(output.getvalue())
+        self.assertTrue(listed["diagnostic"])
+        rules = listed["rules"]
+        self.assertIn("VISIBLE_ALL", rules["color-not-alone"]["constraints"])
+        self.assertIn("KEEP_ALL", rules["time-motion"]["constraints"])
+        self.assertIn("COUNT_BOUNDS", rules["depth-flat-claim"]["constraints"])
+        self.assertIn("timing", rules["time-flashing"]["constraints"])
+        self.assertIn("consistent-help", rules["state-consistent-help"]["constraints"])
+
+        output = StringIO()
+        with redirect_stdout(output):
+            status = formal.main(["--schema", "state-consistent-help"])
+        self.assertEqual(status, 0)
+        schema = json.loads(output.getvalue())
+        self.assertEqual(schema["via"], "order")
+        self.assertEqual(schema["plan_keys"], ["before", "help"])
+        self.assertEqual(schema["observed_keys"], ["after"])
+        self.assertEqual(schema["constraints"], ["consistent-help"])
+
+        output = StringIO()
+        with redirect_stdout(output):
+            status = formal.main(["--schema", "no-such-rule"])
+        self.assertEqual(status, 2)
+        self.assertIn("error", json.loads(output.getvalue()))
+
+    def test_dry_run_skips_lean_and_reports_failed_samples(self):
+        plan_obj = {"depth-flat-claim": {"good": {"min": 0, "max": 0}, "bad": {"min": 0, "max": 0}}}
+        obs_obj = {"depth-flat-claim": {"good": {"values": [0]}, "bad": {"values": [1]}}}
+        output = StringIO()
+        with TemporaryDirectory() as directory, patch.object(formal, "_lean", side_effect=AssertionError("Lean called")):
+            plan_path = Path(directory) / "plan.json"
+            obs_path = Path(directory) / "obs.json"
+            plan_path.write_text(json.dumps(plan_obj), encoding="utf-8")
+            obs_path.write_text(json.dumps(obs_obj), encoding="utf-8")
+            with redirect_stdout(output):
+                status = formal.main(["--dry-run", str(plan_path), str(obs_path)])
+        self.assertEqual(status, 1)
+        report = json.loads(output.getvalue())
+        self.assertTrue(report["dry_run"])
+        self.assertIsNone(report["audit"])
+        self.assertEqual(report["rules"]["depth-flat-claim"]["failed_samples"], ["bad"])
+        self.assertFalse(report["rules"]["depth-flat-claim"]["satisfied"])

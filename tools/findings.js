@@ -333,9 +333,9 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, zoom = {cut: [], o
         const places = chromo[scheme];
         if (!places.length) continue;
         add('REVIEW', 'color-contrast', places[0],
-            `${scheme === 'dark' ? 'dark scheme: ' : ''}small saturated red/blue pair in ${some(elements(places), 'element')} (possible chromostereopsis shimmer)`,
-            'avoid small text pairing saturated red directly on saturated blue',
-            'Review focus shimmer visually; darken, lighten or desaturate one colour unless intentionally required.',
+            `${scheme === 'dark' ? 'dark scheme: ' : ''}text below 18 px pairs saturated red and blue in ${some(elements(places), 'element')} (narrow optical shimmer review, not a general chroma ban)`,
+            'no unintended optical shimmer on small text pairing saturated red and saturated blue',
+            'Check whether the pair shimmers visually at reading size (< 18 px); adjust one colour only if shimmer is present, unless the pairing is intentional.',
             {audit: 'chromostereopsis-pair', scheme, count: elements(places), places});
     }
     if (day.overlaps.length) {
@@ -424,7 +424,7 @@ function judgePage({light, dark, reflow, spacing = {cut: []}, zoom = {cut: [], o
     if (!unstyled && zoom?.overflow > 0 && !overflow)
         add('REVIEW', 'type-user-scaling', '1280 × 800 at 200% text', `${zoom.overflow} CSS px horizontal overflow at 200% font size`, kept,
             'Let fixed-width boxes wrap or expand so doubling text size does not cause sideways scrolling.',
-            {overflow_px: zoom.overflow, places: []});
+            {overflow_px: zoom.overflow, zoom_overflow: true, places: []});
     // A script could still set either one. A stylesheet can't.
     const unless = missing(['scripts']), status = unless.length ? 'REVIEW' : 'FAIL', open = unless.length && {unless};
     const {language, lang_given, title} = day.page;

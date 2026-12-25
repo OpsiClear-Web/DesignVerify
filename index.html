@@ -6,6 +6,8 @@
   <title>DesignVerify · Find hidden design flaws</title>
   <link rel="icon" href="icon.svg">
   <meta name="description" content="Nice-looking sites can still hide small flaws. Rules backed by research and formal checks flag measurable faults, not style.">
+  <link rel="preload" as="font" href="fonts/roboto-latin-400-normal.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="fonts/roboto-latin-700-normal.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="examples/landing.css">
   <script data-mono>
@@ -146,7 +148,12 @@
       <div>
         <h2 id="title">Can you read the number that tells them apart?</h2>
         <p class="site-lead">You left a voicemail reminder for Mira Bell. Two fictional patients share that name. Compare the date of birth and medical record number (MRN) with the appointment request.</p>
-        <p id="task" class="interactive" hidden>Move the slider left to see the original grey. How light can <span class="record">D-1042</span> be and still have enough contrast to read?</p>
+        <p id="task" class="interactive" hidden>Move the slider right to darken <span class="record">D-1042</span> until it reaches 4.5:1.</p>
+        <div class="landing-cue">
+          <a class="site-label" href="#verification">How it is checked
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor"><path d="M8 1v13M2 8l6 6 6-6"/></svg>
+          </a>
+        </div>
       </div>
 
       <figure id="contrast" class="site-panel" aria-label="Electronic health record: compare two charts with the appointment request">
@@ -191,15 +198,15 @@
           </li>
         </ul>
         <figcaption>
-          <p class="observation"><span>Contrast of <span class="record">D-1042</span> on white</span><span id="verdict">Meets minimum</span></p>
+          <p class="observation"><span>Contrast of <span class="record">D-1042</span> on white</span><span id="verdict" class="below">Below minimum</span></p>
           <dl class="ratios">
             <div class="original"><dt>Original</dt><dd>2.85:1<code>#999999</code></dd></div>
-            <div class="current"><dt>Adjusted</dt><dd><output id="ratio" for="ink" aria-live="off">7.46:1</output><code id="hex">#555555</code></dd></div>
+            <div class="current"><dt>Adjusted</dt><dd><output id="ratio" for="ink" aria-live="off">2.85:1</output><code id="hex">#999999</code></dd></div>
             <div id="criterion"><dt>Minimum</dt><dd><span id="minimum">4.5</span>:1<small>Ordinary text</small></dd></div>
           </dl>
           <div class="adjust interactive" hidden>
             <label for="ink">Darken the record number</label>
-            <input type="range" id="ink" min="0" max="153" value="68" aria-describedby="criterion threshold">
+            <input type="range" id="ink" min="0" max="153" value="0" aria-describedby="criterion threshold">
           </div>
         </figcaption>
       </figure>
@@ -217,7 +224,7 @@
                 <p><strong>Both known? Measure.</strong> <span id="threshold">Compare the contrast ratio with the minimum before rounding.</span></p>
                 <ul class="tree" role="list">
                   <li><strong>Below 4.5:1? Failed.</strong> On white, <code>#777777</code> gives 4.48:1. Fix it and measure again.</li>
-                  <li><strong>At least 4.5:1? This pair is verified.</strong> <code>#767676</code> reaches 4.54:1 on white. Change either colour and it starts again.</li>
+                  <li><strong>At least 4.5:1? This pair meets the minimum.</strong> <code>#767676</code> reaches 4.54:1 on white. Change either colour and it starts again.</li>
                 </ul>
               </li>
             </ul>
@@ -229,7 +236,7 @@
         </div>
         <div>
           <h2>Use it on your design</h2>
-          <p><strong>Audit an existing page.</strong> Run a quick check on a web address or a page here. Run the full audit on your computer.</p>
+          <p><strong>Audit an existing page.</strong> Run a quick check on a web address or a page here, or <a href="audit.html#full-audit">run the full audit</a> on your computer.</p>
           <a class="site-action" href="audit.html">Audit a design</a>
           <p><strong>Set rules for a new design.</strong> DesignVerify does not make a design look good. A designer or coding agent sets the style. The rules find measurable faults.</p>
           <a href="https://github.com/OpsiClear-Web/DesignVerify/blob/main/skills/designverify/SKILL.md">Read the agent skill</a>
@@ -246,7 +253,7 @@
           <a href="views/examples.html#ehr-state-target-size">Why do I tap the wrong button?</a>
           <a href="views/examples.html#ehr-state-focus-visible">Why can’t I see keyboard focus?</a>
           <a href="views/examples.html#shop-state-duplicate-submission">Could a retry charge me twice?</a>
-          <span class="interactive" hidden><a href="views/examples.html?find=rules">Search all rules</a></span>
+          <span class="interactive" hidden><a href="views/rules.html">Search all rules</a></span>
           <noscript><a href="views/rules.html">Browse all topics</a></noscript>
         </div>
       </nav>

@@ -14,6 +14,7 @@ from urllib.parse import quote, unquote, urlsplit
 import yaml
 
 import chrome
+import lookcheck
 import pagecheck
 import pixelcheck
 import policy
@@ -55,6 +56,41 @@ _MIME_MAP = {
 _MAX_TAB_STOPS = 40
 _MODAL_TAB_STOPS = 15
 _LIVE_SECONDS = 120
+
+_HAS_DARK_SCHEME_JS = """(() => {
+    const meta = document.querySelector('meta[name=color-scheme i]');
+    if (meta && /dark/i.test(meta.content || '')) return true;
+    const scan = list => {
+        for (const rule of list || []) {
+            if (rule.cssText && /color-scheme\\s*:\\s*[^;]*dark|light-dark\\(|prefers-color-scheme\\s*:\\s*dark/i.test(rule.cssText)) return true;
+            if (rule.cssRules && scan(rule.cssRules)) return true;
+        }
+        return false;
+    };
+    for (const sheet of document.styleSheets) {
+        try { if (scan(sheet.cssRules)) return true; } catch (e) {}
+    }
+    return false;
+})()"""
+
+_HAS_FEATURE_JS = """feature => {
+    const scan = list => {
+        for (const rule of list || []) {
+            if (rule.cssText && rule.cssText.includes(feature)) return true;
+            if (rule.cssRules && scan(rule.cssRules)) return true;
+        }
+        return false;
+    };
+    for (const sheet of document.styleSheets) {
+        try { if (scan(sheet.cssRules)) return true; } catch (e) {}
+    }
+    return false;
+}"""
+
+
+def _same_origin(req_url: str, origin: str) -> bool:
+    parts = urlsplit(req_url)
+    return f"{parts.scheme}://{parts.netloc}" == origin
 
 
 def _open_live(target: str, root: str | None = None):
@@ -225,7 +261,7 @@ async def _probe_forced_colors(send, evaluate):
     try:
         await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         hits = await evaluate("""(() => {
-            const out = [];
+            const overrides = [], borderless = [];
             const selOf = el => {
                 const parts = [];
                 for (let cur = el; cur && cur.parentElement; cur = cur.parentElement) {
@@ -239,19 +275,20 @@ async def _probe_forced_colors(send, evaluate):
                 const r = el.getBoundingClientRect();
                 if (r.width <= 1 || r.height <= 1) continue;
                 if (s.forcedColorAdjust === 'none') {
-                    out.push({kind: 'override', sel: selOf(el)});
+                    if (overrides.length < 30) overrides.push(selOf(el));
                 } else if (el.matches('button,[role=button]') && !el.disabled) {
                     const hasBorder = ['Top', 'Right', 'Bottom', 'Left'].some(side => parseFloat(s[`border${side}Width`]) > 0 && s[`border${side}Style`] !== 'none');
                     const hasOutline = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
-                    if (!hasBorder && !hasOutline) out.push({kind: 'borderless', sel: selOf(el)});
+                    if (!hasBorder && !hasOutline && borderless.length < 30) borderless.push(selOf(el));
                 }
-                if (out.length >= 30) break;
+                if (overrides.length >= 30 && borderless.length >= 30) break;
             }
-            return out;
+            return {overrides, borderless};
         })()""")
     finally:
         await send("Emulation.setEmulatedMedia", {"features": []})
-    overrides = [h["sel"] for h in hits if h["kind"] == "override"]
+    overrides = hits["overrides"]
+    borderless = hits["borderless"]
     if overrides:
         findings.append({
             "status": "REVIEW",
@@ -262,6 +299,17 @@ async def _probe_forced_colors(send, evaluate):
             "observed": f"forced-color-adjust: none on {len(overrides)} element(s) under active forced colours",
             "expected": "elements respect system forced-colour overrides unless essential",
             "next": "Remove forced-color-adjust: none unless custom canvas/colour semantics require it.",
+        })
+    if borderless:
+        findings.append({
+            "status": "REVIEW",
+            "rule": "color-forced-colors",
+            "audit": "forced-colors-boundary",
+            "where": borderless[0],
+            "places": borderless,
+            "observed": f"borderless control without border or outline on {len(borderless)} button(s) under active forced colours",
+            "expected": "every operable control keeps a visible border or outline under forced colours",
+            "next": "Add a border (for example 1px solid transparent) or an explicit outline in @media (forced-colors: active).",
         })
     return findings
 
@@ -341,7 +389,8 @@ async def _probe_keyboard(page, send, evaluate):
             unfocused_sigs[sel] = sig
 
     for _ in range(_MAX_TAB_STOPS):
-        before_shot = pixelcheck.decode_png(base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"]))
+        before_scroll = await evaluate("[scrollX, scrollY]")
+        before_png = base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"])
         await page.keyboard.press("Tab")
         await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         info = await evaluate(_ACTIVE_JS)
@@ -364,14 +413,34 @@ async def _probe_keyboard(page, send, evaluate):
         visited.append(sel)
         visited_set.add(sel)
 
-        # Check focus visibility: style delta OR pixel diff around the element.
+        # Check focus visibility: fast style delta first; decode/capture PNGs only when style didn't change.
         if sel not in invisible and info["rect"]["w"] > 0 and info["rect"]["h"] > 0:
-            after_shot = pixelcheck.decode_png(base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"]))
             style_changed = (sel in unfocused_sigs and info["styleSig"] != unfocused_sigs[sel])
             if not style_changed:
-                changed_px = pixelcheck.box_diff_pixels(before_shot, after_shot, info["rect"], dpr=dpr, margin=6, threshold=8)
-                if changed_px == 0:
-                    invisible.append(sel)
+                after_scroll = await evaluate("[scrollX, scrollY]")
+                if after_scroll == before_scroll:
+                    before_shot = pixelcheck.decode_png(before_png)
+                    after_png = base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"])
+                    after_shot = pixelcheck.decode_png(after_png)
+                    changed_px = pixelcheck.box_diff_pixels(before_shot, after_shot, info["rect"], dpr=dpr, margin=6, threshold=8)
+                    if changed_px == 0:
+                        invisible.append(sel)
+                else:
+                    # Viewport scrolled on Tab: compare blurred vs focused at the new scroll position
+                    # to avoid scroll-induced pixel-diff false positives.
+                    after_png = base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"])
+                    await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); if (el) el.blur(); }})()")
+                    await evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+                    blurred_png = base64.b64decode((await send("Page.captureScreenshot", {"format": "png", "fromSurface": True}))["data"])
+                    await evaluate(f"(() => {{ const el = document.querySelector({json.dumps(sel)}); if (el) el.focus({{preventScroll: true}}); }})()")
+                    await evaluate("new Promise(r => requestAnimationFrame(r))")
+                    changed_px = pixelcheck.box_diff_pixels(
+                        pixelcheck.decode_png(blurred_png),
+                        pixelcheck.decode_png(after_png),
+                        info["rect"], dpr=dpr, margin=6, threshold=8,
+                    )
+                    if changed_px == 0:
+                        invisible.append(sel)
         if info["obscured"] and sel not in obscured:
             obscured.append(sel)
 
@@ -423,25 +492,43 @@ async def _probe_keyboard(page, send, evaluate):
     return findings
 
 
-async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=True):
-    """Run samplePage + pixel contrast + spacing + 200% zoom + 320px reflow on the current live DOM."""
+async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=True,
+                         run_dark=False, run_looks=False, looks=()):
+    """Run samplePage + pixel contrast + spacing + 200% zoom + 320px reflow (plus optional dark & lookcheck) on the live DOM."""
     async def sample(**options):
-        return await evaluate(f"samplePage(globalThis, {json.dumps(options)})")
+        return await evaluate(f"samplePage(globalThis, {json.dumps(options | {'live': True})})")
+
+    async def capture_screens(scheme, *, captions=True):
+        screens_out, px_out = [], []
+        while True:
+            shot = await sample(floor=bounds["target_px"], pixels=pixels, captions=captions)
+            if pixels:
+                px_out.extend(await pagecheck.capture_pixel_runs(send, evaluate, shot, scheme, bounds, False))
+            screens_out.append(shot)
+            if not await sample(advance=True):
+                break
+            if len(screens_out) >= pagecheck._SCREENS:
+                screens_out[-1]["missing"].append(["document", "length"])
+                break
+            await _settle(page, evaluate, wait_ms=50)
+        return screens_out, px_out
+
+    async def sample_look(unstyled):
+        facts = await evaluate("sampleLook(globalThis)")
+        return facts | dict(unstyled=unstyled, unscripted=False)
+
+    async def judge_look(facts, **options):
+        options = json.dumps(options | dict(limits=policy.LIMITS))
+        return await evaluate(f"judgeLook({json.dumps(facts)}, {options})")
 
     await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
     await _settle(page, evaluate, wait_ms=50)
-    light, pixel_runs = [], []
-    while True:
-        shot = await sample(floor=bounds["target_px"], pixels=pixels)
-        if pixels:
-            pixel_runs.extend(await pagecheck.capture_pixel_runs(send, evaluate, shot, "light", bounds, False))
-        light.append(shot)
-        if not await sample(advance=True):
-            break
-        if len(light) >= pagecheck._SCREENS:
-            light[-1]["missing"].append(["document", "length"])
-            break
-        await _settle(page, evaluate, wait_ms=50)
+    day = await sample_look(False) if run_looks else None
+    light, pixel_runs = await capture_screens("light")
+    unstyled = any(code == "styles" for screen in light for _, code in screen["missing"])
+    if day is not None and unstyled:
+        day["unstyled"] = True
+
     await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
     spacing = await sample(spacing=True)
     zoom = await sample(zoom=True)
@@ -450,13 +537,56 @@ async def _observe_state(page, send, evaluate, bounds, *, touch=False, pixels=Tr
     reflow = await sample(reflow=True)
     await page.set_viewport_size({"width": 1280, "height": 800})
     await _settle(page, evaluate, wait_ms=80)
-    samples = dict(light=light, dark=None, reflow=reflow, spacing=spacing, zoom=zoom, whole=True)
+
+    asked = {}
+    if run_looks and day is not None and "glass" in looks and day["layers"]:
+        for name, feature, value in pagecheck._REQUESTS:
+            solid = day
+            if await evaluate(f"({_HAS_FEATURE_JS})({json.dumps(feature)})"):
+                await send("Emulation.setEmulatedMedia", {"features": [{"name": feature, "value": value}]})
+                try:
+                    await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+                    await _settle(page, evaluate, wait_ms=50)
+                    solid = await sample_look(unstyled)
+                finally:
+                    await send("Emulation.setEmulatedMedia", {"features": []})
+                    await _settle(page, evaluate, wait_ms=50)
+            asked[name] = dict(layers=solid["layers"])
+
+    dark, night = None, None
+    if run_dark and await evaluate(_HAS_DARK_SCHEME_JS):
+        await page.emulate_media(color_scheme="dark")
+        try:
+            await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            await _settle(page, evaluate, wait_ms=80)
+            if run_looks:
+                night = await sample_look(unstyled)
+            dark, dark_pixels = await capture_screens("dark", captions=False)
+            pixel_runs.extend(dark_pixels)
+        finally:
+            await page.emulate_media(color_scheme="light")
+            await evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+            await _settle(page, evaluate, wait_ms=50)
+
+    samples = dict(light=light, dark=dark, reflow=reflow, spacing=spacing, zoom=zoom, whole=True)
     report = await evaluate(f"judgePage({json.dumps(samples)}, {json.dumps(bounds)})")
+    pagecheck._recheck(samples, report, bounds)
     pagecheck.merge_pixel_runs(report, pixel_runs, bounds)
-    return report, pixel_runs
+
+    has, faces = [], []
+    if run_looks and day is not None:
+        faces = [(day, await judge_look(day, claims=[name for name in looks if name != "dark" or not night], asked=asked))]
+        if night is not None:
+            faces.append((night, await judge_look(night, claims=list(looks))))
+        has = await evaluate(f"pageLooks({', '.join(json.dumps(judged) for _, judged in faces)})")
+        if not all(lookcheck.agrees(*face) for face in faces):
+            raise ValueError(pagecheck._DISAGREE)
+        pagecheck._hold_to_claims(report, faces, looks)
+
+    return report, pixel_runs, has, faces, dark is not None
 
 
-async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(), browser=None):
+async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(), browser=None, looks=()):
     from playwright.async_api import Error, async_playwright
 
     url, folder, base = _open_live(target, root)
@@ -467,7 +597,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         if owns_browser:
             playwright = await async_playwright().start()
             try:
-                browser = await chrome.launch(playwright)
+                browser = await chrome.launch(playwright, offline=folder is not None)
             except Error:
                 raise ValueError("Google Chrome didn't start, so nothing was measured.") from None
         context = await browser.new_context(
@@ -498,7 +628,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         else:
             origin = f"{urlsplit(url).scheme}://{urlsplit(url).netloc}"
             async def serve_remote(route):
-                if route.request.url.startswith(origin):
+                if _same_origin(route.request.url, origin):
                     await route.continue_()
                 else:
                     await route.abort()
@@ -521,9 +651,25 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         async def inject():
             await evaluate("\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in pagecheck._SCRIPTS))
 
+        names_map = {}
+
+        async def record_names(places):
+            todo = sorted({p for p in places if p not in names_map})
+            if not todo:
+                return
+            named = await evaluate(f"samplePage(globalThis, {{names: {json.dumps(todo)}}})")
+            for place, name in zip(todo, named):
+                names_map[place] = name
+
+        def places_of(rows):
+            return {p for row in rows for p in row.get("places") or [row["where"]]}
+
         await _settle(page, evaluate, wait_ms=200)
         await inject()
-        report, pixel_runs = await _observe_state(page, send, evaluate, bounds, touch=touch, pixels=True)
+        report, pixel_runs, has_looks, faces, had_dark = await _observe_state(
+            page, send, evaluate, bounds, touch=touch, pixels=True,
+            run_dark=True, run_looks=True, looks=looks,
+        )
         # Replace static "keyboard interaction not exercised" placeholder with real live probes.
         report["findings"] = [
             f for f in report["findings"]
@@ -533,6 +679,12 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
         kb_findings = await _probe_keyboard(page, send, evaluate)
         report["findings"].extend(fc_findings)
         report["findings"].extend(kb_findings)
+
+        await record_names(
+            places_of(report["findings"])
+            | places_of(row for _, judged in faces for row in judged["findings"])
+            | {row["id"] for row in pixel_runs}
+        )
 
         seen_keys = {(f["rule"], f.get("audit", ""), f["where"]) for f in report["findings"]}
         state_names = ["initial"]
@@ -550,6 +702,8 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                 return ok;
             })()""")
             prev_sel = (await evaluate(_ACTIVE_JS) or {}).get("sel") if had_focus else None
+            if prev_sel:
+                await record_names([prev_sel])
             if "click" in step:
                 await page.locator(step["click"]).first.click(timeout=10_000)
             if "fill" in step:
@@ -558,6 +712,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                 await page.keyboard.press(step["press"])
             await _settle(page, evaluate, wait_ms=int(step.get("wait_ms", 150)))
             await inject()
+            step_new_findings = []
             # Focus recovery check: if previously focused node disconnected and focus fell back to body.
             if prev_sel:
                 lost = await evaluate("""(() => {
@@ -579,6 +734,7 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                         "next": "Move focus programmatically to a logical neighbour or container after deleting or collapsing the focused item.",
                     }
                     report["findings"].append(f)
+                    step_new_findings.append(f)
             modal_sel = await evaluate(_OPEN_MODAL_JS)
             if modal_sel:
                 for mf in await _probe_modal_focus(page, evaluate, modal_sel):
@@ -587,7 +743,8 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     if key not in seen_keys:
                         seen_keys.add(key)
                         report["findings"].append(mf)
-            step_report, step_pixels = await _observe_state(page, send, evaluate, bounds, touch=touch, pixels=True)
+                        step_new_findings.append(mf)
+            step_report, step_pixels, _, _, _ = await _observe_state(page, send, evaluate, bounds, touch=touch, pixels=True)
             pixel_runs.extend(step_pixels)
             for sf in step_report["findings"]:
                 if sf["rule"] == "state-focus-visible" and sf["observed"] == "keyboard interaction not exercised":
@@ -597,6 +754,8 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
                     seen_keys.add(key)
                     sf["state"] = step["name"]
                     report["findings"].append(sf)
+                    step_new_findings.append(sf)
+            await record_names(places_of(step_new_findings) | {row["id"] for row in step_pixels})
 
         # Recompute finding status counts cleanly.
         counts = Counter(f["status"] for f in report["findings"])
@@ -609,32 +768,57 @@ async def _inspect_live_async(target, bounds, *, touch=False, root=None, steps=(
             and report["counts"]["UNKNOWN"] == 0
         )
 
-        # Name elements once at the end (best-effort; earlier step selectors may no longer exist).
-        places = sorted({p for row in report["findings"] for p in row.get("places") or [row["where"]]})
-        named = await evaluate(f"samplePage(globalThis, {{names: {json.dumps(places)}}})")
-        report["names"] = dict(zip(places, named))
-        report["looks"] = []
+        report["names"] = names_map
+        report["looks"] = has_looks
         report["live"] = True
         report["states"] = state_names
+        scheme_note = "light and dark" if had_dark else "light"
         report["scope"] = (
-            f"Live Chrome session with scripts and real images at 1280 × 800, 200% font size, increased text spacing, "
-            f"320 × 800 reflow, CDP forced-colors: active, composited pixel contrast, and keyboard-focus probing "
-            f"({len(state_names)} state{'s' if len(state_names) != 1 else ''}: {', '.join(state_names)}). "
-            "Not compliance or release approval."
+            f"Live Chrome session with scripts and real images at 1280 × 800 ({scheme_note}), 200% font size, "
+            f"increased text spacing, 320 × 800 reflow, CDP forced-colors: active, composited pixel contrast, "
+            f"looks, and keyboard-focus probing ({len(state_names)} state{'s' if len(state_names) != 1 else ''}: "
+            f"{', '.join(state_names)}). Not compliance or release approval."
         )
         return report
+    except Error:
+        raise ValueError("Chrome stopped before the live check finished, so nothing was measured.") from None
     finally:
         if context is not None:
-            await context.close()
-        if owns_browser and browser is not None:
-            await browser.close()
-        if playwright is not None:
-            await playwright.stop()
+            try:
+                await context.close()
+            except Exception:
+                pass
+        if owns_browser:
+            if browser is not None:
+                try:
+                    await browser.close()
+                except Exception:
+                    pass
+            if playwright is not None:
+                try:
+                    await asyncio.wait_for(playwright.stop(), timeout=15)
+                except Exception:
+                    pass
 
 
 def inspect_live(target: str, profile: dict, *, touch: bool = False, root: str | None = None, looks=(), steps_path=None):
     """Synchronous entry point running live interactive checks in Chrome."""
+    from playwright.async_api import Error
+
     steps = load_steps(steps_path)
     bounds = pagecheck.limits(profile["targets"], touch=touch)
     chrome.wait_for_turn()
-    return asyncio.run(_inspect_live_async(os.fspath(target), bounds, touch=touch, root=root and os.fspath(root), steps=steps))
+    try:
+        return asyncio.run(asyncio.wait_for(
+            _inspect_live_async(
+                os.fspath(target), bounds,
+                touch=touch, root=root and os.fspath(root), steps=steps, looks=looks,
+            ),
+            timeout=_LIVE_SECONDS,
+        ))
+    except (TimeoutError, asyncio.TimeoutError):
+        raise ValueError(
+            f"Live Chrome check was still running after {_LIVE_SECONDS} seconds, so it was stopped."
+        ) from None
+    except Error:
+        raise ValueError("Chrome stopped before the live check finished, so nothing was measured.") from None

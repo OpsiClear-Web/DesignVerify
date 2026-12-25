@@ -34,6 +34,7 @@
     .branch strong, .mugs strong, #store { display: block; }
     #total { font-size: var(--size-large); font-weight: 900; }
     #decide { row-gap: var(--site-space-6); }
+    .workbench nav a { justify-self: start; }
     /* Every branch puts its button or note below, or none does. */
     @container (max-width: 24rem) {
       .branch { flex-direction: column; align-items: start; }
@@ -118,7 +119,11 @@
         <p class="site-note">Sold by Example Mugs LLC, a fictional shop, 3 Kiln Lane. To talk to a person, call 555-0100.</p>
       </div>
     </section>
-    <a data-return href="../views/examples.html#shop-journey">Follow the worked journey</a>
+    <nav class="stack" aria-label="Related reading">
+      <a data-return href="../views/examples.html#shop-journey">Follow the worked journey</a>
+      <a href="../views/rules.html#rule-state-duplicate-submission">Rule: act once, even after a retry</a>
+      <a href="../views/cases.html#case-shop">Back to cases</a>
+    </nav>
   </main>
   <script src="demos.js"></script>
   <script>

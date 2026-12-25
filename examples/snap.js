@@ -35,7 +35,15 @@
   visualViewport.addEventListener('resize', () => update(true));
   new ResizeObserver(() => update(true)).observe(document.body);
   addEventListener('load', () => update());
-  addEventListener('scrollend', () => { if (!frame) update(); });
+  if ('onscrollend' in window) {
+    addEventListener('scrollend', () => { if (!frame) update(); });
+  } else {
+    let scrollTimer = 0;
+    addEventListener('scroll', () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => { if (!frame) update(); }, 150);
+    }, { passive: true });
+  }
 
   // The stylesheet gives the glide no time in a small window or with reduced motion.
   const duration = () => fits ? parseFloat(style.getPropertyValue('--glide')) : NaN;
@@ -101,7 +109,7 @@
     // Mouse notches repeat at one size. Trackpad momentum slows down, until a new swipe speeds it up.
     // A busy browser merges events, so compare the travel in one frame.
     const repeats = travel === size;
-    const notch = repeats && event.wheelDeltaY % 120 === 0;
+    const notch = repeats && (event.deltaMode === 1 || (event.deltaMode === 0 && (typeof event.wheelDeltaY === 'number' ? event.wheelDeltaY % 120 === 0 : Math.abs(event.deltaY) >= 100 && Math.abs(event.deltaY) % 10 === 0)));
     const swipe = travel * 16 / Math.max(16, gap) > Math.max(20, 3 * low);
     const direction = Math.sign(event.deltaY);
     // One step per gesture: after it, trackpad momentum adds up to nothing. Turning back is a new gesture.

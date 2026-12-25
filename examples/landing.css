@@ -113,7 +113,8 @@ main { width: auto; }
 }
 .tree > li:not(:last-child)::after { bottom: 0; }
 
-#contrast { --original: #999999; --ink: #555555; container-type: inline-size; }
+#chart-check .landing-cue { width: auto; margin: var(--site-space-5) 0 0; padding-bottom: 0; }
+#contrast { --original: #999999; --ink: var(--original); container-type: inline-size; }
 .request, .chart { background: var(--site-paper); padding: var(--site-space-3); border-radius: var(--site-radius); }
 .request p, .request dl, .chart dl div, .observation, .adjust {
   display: flex;

@@ -573,3 +573,18 @@ class ObservationTests(unittest.TestCase):
             with self.subTest(patch=patch), self.assertRaises(ValueError):
                 score("state-action-labels", dict(layout, trials={"predictability": [row | patch]}),
                       predictability=plan)
+
+    def test_protocol_rejects_wilson_infeasible_min_participants(self):
+        # At k == n == 1, Wilson width is ~0.7935; at k == n == 2, width is ~0.6576.
+        with self.assertRaisesRegex(ValueError, "cannot satisfy max_interval_width"):
+            required_score("type-glyph-distinct", {"legibility": dict(READ, min_participants=1, max_interval_width=0.7)})
+        with self.assertRaisesRegex(ValueError, "cannot satisfy max_interval_width"):
+            validate_assignments(
+                {"editor": {"studies": {}, "outcomes": {"help": dict(OUTCOME, min_participants=2, max_interval_width=0.6)}}},
+                set(),
+            )
+        # Feasible at 100% pass rate passes _protocol().
+        validate_assignments(
+            {"editor": {"studies": {}, "outcomes": {"help": dict(OUTCOME, min_participants=2, max_interval_width=0.7)}}},
+            set(),
+        )

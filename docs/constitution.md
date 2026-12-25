@@ -23,6 +23,8 @@ Keep universal math separate from human biology and concrete product checks.
 | C | Accounting or checklist wrapper | Supplied records compared to an agreed plan | That `projection`, `range`, `order`, `preserve`, or `transition` records match — not the design law itself |
 | D | Empirical human task | Perception or comprehension inside a human mind | Arithmetic on recorded trials only — never whether a person understood |
 
+Note that `grade: formal` on principle diagnostics such as `legibility` and `predictability` means **Proof Ceiling D exact trial accounting** (exact arithmetic over recorded planned trials and null misses), not a mathematical proof of human comprehension.
+
 Never substitute a higher-tier measurement for a lower-tier claim. A pixel count cannot prove comprehension or simplicity.
 
 ## Epistemic tiers
@@ -213,7 +215,16 @@ Before locking the axiom families, seven common biases and math-washing traps we
 
 ## Tier 3 — Excluded biases, myths, and hazards
 
-These ideas appear often in art and design commentary, yet fail admission gates and **must never** become adopted rules:
+These ideas appear often in art and design commentary, yet fail admission gates and **must never** become adopted universal fault rules. When a related concept appears elsewhere in DesignVerify, it lives strictly in one of four non-rule architectural slots so it never contradicts this ban:
+
+| Architectural slot | Purpose | Why it does not violate Tier 3 |
+| --- | --- | --- |
+| **Auditor bias defense** | Rejecting polish-only evidence (`_polish_only`), aesthetic-usability masking, and processing-fluency shortcuts in [ledger.py](../tools/ledger.py) and [the skill](../skills/designverify/SKILL.md) | Protects verification integrity against visual polish bias; never grades beauty or style. |
+| **Narrow optical REVIEW** | Flagging `< 18 px` saturated red/blue text pairs (`chromostereopsis-pair`) for human visual inspection only | Never a `FAIL`, never a general chroma or `Δu'v'` ban, and spares AAA yellow/blue and large text. |
+| **Opt-in generator targets** | Optional `compose --preset` / `--scale` / `--composition` / `--harmony` choices in [presets.py](../tools/presets.py) | Applied only when a caller explicitly asks `compose` to generate a page; never audited or required on existing pages. |
+| **Ungraded diagnostics** | Descriptive layout telemetry (e.g., `horizontal_centroid_offset`, `scale_ratio_achieved`, `min_contrast_ratio`) | Reported without pass/fail thresholds or composite scores; never converts taste into a verdict. |
+
+The following claims are excluded as adopted universal rules:
 
 - **Golden ratio, rule of thirds, mandatory symmetry, and Arnheim's cortical forces.** No empirical task advantage over content-fitted asymmetric layouts.
 - **Weighted visual-mass centroid formulas.** Center-of-mass arithmetic does not measure perceived balance or usability.

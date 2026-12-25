@@ -902,7 +902,8 @@ class ExampleTests(unittest.TestCase):
         self.assertIn(f'<ul class="site-rows" id="goal-compare-fares" tabindex="-1" aria-label="{symptom}">', compare)
         self.assertNotIn("Compare fares", page)
         self.assertIn('<li id="rule-fare" tabindex="-1" '
-                      f'data-symptom="{symptom}"><a href="examples.html#shop-fare">'
+                      f'data-symptom="{symptom}" data-id="fare" data-tier="" data-axiom="" '
+                      'data-level="should" data-auto="" data-check="review"><a href="examples.html#shop-fare">'
                       'Price every &lt;trip&gt; &amp; stop</a> '
                       '<span class="row-meta site-note">Recommended · House rule · Style: utility</span></li>', compare)
         self.assertEqual(compare.count("<a "), 1)
@@ -928,7 +929,8 @@ class ExampleTests(unittest.TestCase):
                                   f'{domain} step {i} &lt;late&gt;</div>')
         pages = self.pages([self.rule], journeys=journeys)
         cases, reader = pages["cases.html"], pages["examples.html"]
-        self.assertEqual(set(pages), {"rules.html", "cases.html", "examples.html"})
+        self.assertEqual(set(pages), {"rules.html", "cases.html", "examples.html",
+                                      "references.html", "lean.html", "constitution.html", "rules-index.json"})
         # Drawings bring their shared symbols, and the gradients behind them, exactly once.
         for shared in ('<symbol id="studio-cover"', '<linearGradient id="studio-dusk"'):
             self.assertEqual(cases.count(shared), 1)
@@ -1269,7 +1271,7 @@ class ExampleTests(unittest.TestCase):
                 figure = section.split(f'<figure class="{side}">', 1)[1].split("</figure>", 1)[0]
                 self.assertIn(self.screen(domain)["sample"], figure)
             for pid in ("clarity", "review"):
-                self.assertEqual(section.count(f'class="principle" href="#principle-{pid}"'), 1)
+                self.assertEqual(section.count(f'class="principle" href="references.html#principle-{pid}"'), 1)
             self.assertNotIn("principle-unused", section)
 
     def test_unlisted_missing_and_repeated_journeys_are_rejected(self):
@@ -1361,7 +1363,7 @@ class ExampleTests(unittest.TestCase):
                 self.assertIn(value, story)
             self.assertRegex(story, r'<summary aria-label="Related rule[^"]*Fare &quot;now&quot; &amp; &lt;later&gt;"')
             first = story.split('<details class="journey-source">', 1)[1].split("</details>", 1)[0]
-            self.assertIn('href="#principle-clarity">Clarity &amp; &lt;costs&gt;</a>', first)
+            self.assertIn('href="references.html#principle-clarity">Clarity &amp; &lt;costs&gt;</a>', first)
             self.assertIn("Can people find &lt;fares&gt; &amp; fees?", first)
             self.assertNotIn("principle-review", first)
             for rid, title, level, count in (("total", "Add fees to the total", "Required", 1), ("fees", "List each fee", "Recommended", 2),
@@ -1387,7 +1389,8 @@ class ExampleTests(unittest.TestCase):
         page = self.render([plain])
         lesson = self.section(page, "lesson", "fare")
         for value in ("<summary>Fix, reasons and sources</summary>", "Compare fares &amp; &lt;fees&gt;.",
-                      "Put &lt;fees&gt; beside the fare.", 'href="#check-review"', 'href="#principle-clarity"',
+                      "Put &lt;fees&gt; beside the fare.", 'href="references.html#check-review"',
+                      'href="references.html#principle-clarity"',
                       "Count visible fares / listed trips.", "House rule"):
             self.assertIn(value, lesson)
         self.assertNotIn('class="model"', lesson)
@@ -1395,7 +1398,7 @@ class ExampleTests(unittest.TestCase):
         fees = self.section(page, "lesson", "fees")
         self.assertIn("Model conclusion:", fees)
         self.assertIn("Computed by Python:", fees)
-        self.assertIn('href="#lean-projection_exact"', fees)
+        self.assertIn('href="lean.html#lean-projection_exact"', fees)
         self.assertIn("Lean, a program that checks proofs, didn’t run in this build.", fees)
         self.assertNotIn("Proved in Lean", fees)
         self.assertNotIn("Supporting lemmas:", fees)
@@ -1411,15 +1414,17 @@ class ExampleTests(unittest.TestCase):
         rule = dict(self.rule, rule="Show <total> & fees.", model=model, proofs=["trial_accounting_exact", "trial_null_misses"])
         dependencies = {"trial_accounting_exact": ("partition_exact",), "trial_null_misses": (),
                         "partition_exact": (), "projection_exact": ()}
-        page = self.render([rule], dependencies=dependencies)
+        pages = self.pages([rule], dependencies=dependencies)
+        page, lean_page = pages["examples.html"], pages["lean.html"]
         positions = build.formal.theorem_lines()
         for name in (*rule["proofs"], "partition_exact"):
-            self.assertEqual(page.count(f'id="lean-{name}"'), 1)
-            self.assertIn(f'data-location="DesignVerify.lean:{positions[name]}">theorem {name} ', page)
-        self.assertIn("0 &lt; minPeople ∧ minPeople ≤ minAttempts", page)
-        self.assertNotIn('href="../DesignVerify.lean', page)
-        self.assertIn("Compare &lt;fares&gt; before &amp; after.", page)
-        self.assertIn("Ask people to name the &lt;fee&gt;.", page)
+            self.assertEqual(lean_page.count(f'id="lean-{name}"'), 1)
+            self.assertIn(f'data-location="DesignVerify.lean:{positions[name]}">theorem {name} ', lean_page)
+        self.assertIn("0 &lt; minPeople ∧ minPeople ≤ minAttempts", lean_page)
+        self.assertNotIn('href="../DesignVerify.lean', lean_page)
+        refs_page = pages["references.html"]
+        self.assertIn("Compare &lt;fares&gt; before &amp; after.", refs_page)
+        self.assertIn("Ask people to name the &lt;fee&gt;.", refs_page)
         # Every example names the rule and its level. The rule, its test and what backs it up are in the page once, a link away.
         visible, details = self.section(page, "lesson", "fare").split('<details class="basis">')
         details = details.split("</details>")[0]
@@ -1429,16 +1434,16 @@ class ExampleTests(unittest.TestCase):
             lesson = self.section(page, "lesson", f"{prefix}fare")
             if prefix:
                 self.assertIn('<a class="basis-link" href="#basis-fare">The rule, its test and its sources</a>', lesson)
-            self.assertIn('</h2>\n<p class="rule-title">Price every &lt;trip&gt; &amp; stop</p>\n<p class="site-lead">', lesson)
+            self.assertIn('</h2><p class="rule-title">Price every &lt;trip&gt; &amp; stop</p><p class="site-lead">', lesson)
             self.assertIn('<p class="basis-meta site-kicker">Recommended · House rule · Style: utility</p>', lesson)
-            self.assertIn('<div class="rule-details" id="basis-fare">\n<p class="rule-statement">Show &lt;total&gt; &amp; fees.</p>', visible)
+            self.assertIn('<div class="rule-details" id="basis-fare"><p class="rule-statement">Show &lt;total&gt; &amp; fees.</p>', visible)
             self.assertNotIn('<button class="rule"', visible)
             self.assertIn("Compare fares &amp; &lt;fees&gt;.", visible)
-            self.assertIn('<p class="verification"><strong>How to test:</strong> <a href="#check-review">Review &amp; &lt;try&gt;</a>: '
+            self.assertIn('<p class="verification"><strong>How to test:</strong> <a href="references.html#check-review">Review &amp; &lt;try&gt;</a>: '
                           'Count visible fares / listed trips.</p>', visible)
             self.assertNotIn("Release proof:", details)
             for value in ("<summary>Fix, reasons and sources</summary>", '<button class="rule" type="button" data-rule="fare">',
-                          'href="#principle-clarity">Clarity &amp; &lt;costs&gt;</a>', "Put &lt;fees&gt; beside the fare."):
+                          'href="references.html#principle-clarity">Clarity &amp; &lt;costs&gt;</a>', "Put &lt;fees&gt; beside the fare."):
                 self.assertIn(value, details)
             body = details.split('<div class="model">', 1)[1].split("</details>", 1)[0]
             for value in ("Model conclusion:", "Missing &lt;fare&gt; &amp; fee answers count as misses.",
@@ -1448,9 +1453,9 @@ class ExampleTests(unittest.TestCase):
                 self.assertIn(value, body)
             self.assertNotIn("didn’t run in this build", body)
             first, last = rule["proofs"]
-            start = body.index(f'href="#lean-{first}">{first}</a>')
-            end = body.index(f'href="#lean-{last}">{last}</a>')
-            support = 'href="#lean-partition_exact">partition_exact</a>'
+            start = body.index(f'href="lean.html#lean-{first}">{first}</a>')
+            end = body.index(f'href="lean.html#lean-{last}">{last}</a>')
+            support = 'href="lean.html#lean-partition_exact">partition_exact</a>'
             self.assertIn("Supporting lemmas:", body[start:end])
             self.assertIn(support, body[start:end])
             self.assertNotIn(support, body[end:])
@@ -1464,20 +1469,21 @@ class ExampleTests(unittest.TestCase):
                        cite="[Bad](javascript:alert(1)); [Old](http://example.org); [Broken](https:///missing); "
                        '[Unsafe](https://example.org/a" onclick="bad)')
         rule = dict(self.rule, chosen=True, evidence=["other", "fare-study"], metric="Count <fare> & <fee>.")
-        page = self.render([rule], evidence=[study, pending])
+        pages = self.pages([rule], evidence=[study, pending])
+        page, refs = pages["examples.html"], pages["references.html"]
         label = "Study + Local choice + Unverified"
-        self.assertNotIn('href="javascript:', page)
-        self.assertNotIn('<img src="bad">', page)
-        self.assertNotIn("<b>totals</b>", page)
-        self.assertEqual(page.count('<a href="https://'), 2)
-        self.assertEqual(page.count('id="evidence-fare-study"'), 1)
-        study = page.split('id="evidence-fare-study"', 1)[1].split("</article>", 1)[0]
+        self.assertNotIn('href="javascript:', refs)
+        self.assertNotIn('<img src="bad">', refs)
+        self.assertNotIn("<b>totals</b>", refs)
+        self.assertEqual(refs.count('<a href="https://'), 2)
+        self.assertEqual(refs.count('id="evidence-fare-study"'), 1)
+        study = refs.split('id="evidence-fare-study"', 1)[1].split("</article>", 1)[0]
         for value in ("People read &lt;b&gt;totals&lt;/b&gt;.", "Only &lt;trains&gt; &amp; buses.",
                       'See <a href="https://example.org/a?x=1&amp;b=2" rel="noreferrer">Fare &amp; &lt;fee&gt;</a>, '
                       '<a href="https://doi.org/10.1234/fare(2)#fig4" rel="noreferrer">p. 3, Fig. 4</a>: '
                       '“Compare &lt;prices&gt;.”'):
             self.assertIn(value, study)
-        pending = page.split('id="evidence-other"', 1)[1].split("</article>", 1)[0]
+        pending = refs.split('id="evidence-other"', 1)[1].split("</article>", 1)[0]
         for value in ("Check &lt;revision&gt;.", "[Bad](javascript:alert(1)); [Old](http://example.org); [Broken](https:///missing)",
                       "[Unsafe](https://example.org/a&quot; onclick=&quot;bad)",
                       "&lt;img src=&quot;bad&quot;&gt;", "not counted as support"):
@@ -1489,8 +1495,8 @@ class ExampleTests(unittest.TestCase):
         details = lesson.split('<details class="basis">', 1)[1].split("</details>", 1)[0]
         for value in (f'<span class="source-kind site-kicker">{label}</span>', "Study: observations from research.",
                       "a value or extension goes beyond", "Unverified: ",
-                      'Rule sources:', 'href="#evidence-fare-study">See Fare &amp; &lt;fee&gt;</a>',
-                      'href="#evidence-other">Bad</a> (verify)'):
+                      'Rule sources:', 'href="references.html#evidence-fare-study">See Fare &amp; &lt;fee&gt;</a>',
+                      'href="references.html#evidence-other">Bad</a> (verify)'):
             self.assertIn(value, details)
 
     def test_each_example_says_where_it_is_among_those_that_next_steps_through(self):
@@ -1540,16 +1546,17 @@ class ExampleTests(unittest.TestCase):
         }}
         source = dict(id="shared", kind="empirical", claim="A shared observation.", scope="One route.",
                       cite="[Study](https://example.org/fees)")
-        page = self.render([dict(self.rule, principles=["review"])], evidence=[source], check_sources=["shared"])
+        pages = self.pages([dict(self.rule, principles=["review"])], evidence=[source], check_sources=["shared"])
+        page, refs = pages["examples.html"], pages["references.html"]
         for key in ("check-review", "principle-review", "evidence-shared"):
-            self.assertEqual(page.count(f'id="{key}"'), 1)
+            self.assertEqual(refs.count(f'id="{key}"'), 1)
         for key, label in (("check-review", "Check sources"), ("principle-review", "Diagnostic sources")):
-            reference = page.split(f'id="{key}"', 1)[1].split("</article>", 1)[0]
+            reference = refs.split(f'id="{key}"', 1)[1].split("</article>", 1)[0]
             self.assertIn(label, reference)
             self.assertIn('href="#evidence-shared">Study</a>', reference)
         for value in ("Matches / all &lt;fares&gt;.", "Known &lt;fees&gt;.", "Not a test of recall.",
                       "1. Local &amp; exact.", "A shared observation.", "One route.", 'href="https://example.org/fees"'):
-            self.assertEqual(page.count(value), 1)
+            self.assertEqual(refs.count(value), 1)
         lesson = page.split('<section class="lesson" id="fare"', 1)[1].split("</section>", 1)[0]
         self.assertIn('<span class="source-kind site-kicker">House rule</span>', lesson)
         self.assertNotIn("evidence-shared", lesson)

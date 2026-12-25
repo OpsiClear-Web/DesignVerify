@@ -34,6 +34,7 @@
     .track audio { display: block; width: 100%; min-width: 0; }
     /* The message takes the focus. Leave room below it for Reload Hall. */
     #fault { scroll-margin-bottom: 5rem; }
+    .workbench nav a { justify-self: start; }
     @container (max-width: 22rem) {
       .row { flex-direction: column; align-items: start; }
     }
@@ -91,7 +92,11 @@
         </div>
       </div>
     </section>
-    <a data-return href="../views/examples.html#studio-journey">Follow the worked journey</a>
+    <nav class="stack" aria-label="Related reading">
+      <a data-return href="../views/examples.html#studio-journey">Follow the worked journey</a>
+      <a href="../views/rules.html#rule-state-progressive-failure">Rule: keep the rest working when one part fails</a>
+      <a href="../views/cases.html#case-studio">Back to cases</a>
+    </nav>
   </main>
   <template id="preview">
     <div>

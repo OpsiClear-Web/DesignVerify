@@ -139,6 +139,47 @@ class BlueprintTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             blueprint.render(pattern, _PROFILE)
 
+    def test_dark_ground_repair_prefers_off_white_and_skips_group_telemetry(self):
+        base = dict(paper="#121212", ink="#222222", font="sans", size=16, weight=400, leading=1.5,
+                    align="start", padding=[20, 24, 20, 24], gap=12, radius=0)
+        # Group node 0 has #ffffff on #000000 (luminance 1.0 > ink_max 0.9), which must NOT enter leaf telemetry.
+        styles = [
+            dict(base, paper="#000000", ink="#ffffff"),
+            dict(base, paper="#121212", ink="#222222"),
+            dict(base, paper="#121212", ink="#222222", size=48, weight=700),
+        ]
+        pattern = dict(
+            version=1,
+            viewport=[1280, 800],
+            omissions=[],
+            styles=styles,
+            nodes=[
+                _node(None, "group", 0),
+                _node(0, "h1", 2),
+                _node(0, "p", 1),
+            ],
+            content=dict(
+                title="Dark repair",
+                lang="en",
+                items=[dict(node=1, text="Title"), dict(node=2, text="Body copy")],
+            ),
+        )
+        html, changes, utility = blueprint.render_with_utility(pattern, _PROFILE, harmony="preserve")
+        self.assertIn("color: #e6e6e6", html)
+        self.assertIn("Replaced low-contrast ink with #e6e6e6", " ".join(changes))
+        self.assertIn("clamp(2rem,", html)
+        self.assertEqual(utility["leaf_count"], 2)
+        self.assertEqual(utility["heading_levels"], ["h1"])
+        self.assertLessEqual(utility["max_dark_ink_luminance"], policy.LIMITS["ink_max"])
+        self.assertEqual(utility["max_dark_ink_luminance"], round(policy.luminance("#e6e6e6"), 3))
+        self.assertTrue(utility["contrast_floor_met"])
+
+    def test_fluid_heading_uses_clamp_with_rem_bounds(self):
+        pattern = _pattern()
+        pattern["styles"][1]["size"] = 48
+        html, _ = blueprint.render(pattern, _PROFILE)
+        self.assertIn("clamp(2rem, 2rem + 1.25vw, 3rem)", html)
+
     @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright and Chrome for layout checks")
     def test_centred_body_and_ticket_keep_grid_columns_until_space_runs_out(self):
         from playwright.sync_api import sync_playwright

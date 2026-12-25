@@ -1038,6 +1038,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, epilog=_TARGET_NOTE)
     parser.add_argument("layouts", nargs="+", type=Path)
     parser.add_argument("--profile", default="default")
+    parser.add_argument("--json", action="store_true", help="output structured JSON results")
     args = parser.parse_args(argv)
     results = {}
     details = {}
@@ -1054,10 +1055,39 @@ def main(argv=None):
             if findings or experience:
                 details[path.stem] = findings, experience
     except (OSError, ValueError, ArithmeticError, yaml.YAMLError) as exc:
-        print(f"{path}: {exc}", file=sys.stderr)
+        if args.json:
+            print(json.dumps({"error": str(exc), "input": str(path)}, sort_keys=True), file=sys.stderr)
+        else:
+            print(f"{path}: {exc}", file=sys.stderr)
         return 1
 
     links = _rule_links()
+    if args.json:
+        payload = {
+            "profile": profile["name"],
+            "diagnostic": True,
+            "measures": {
+                pid: {
+                    "name": p["measure"]["name"],
+                    "grade": p["measure"]["grade"],
+                    "threshold": p["measure"]["threshold"],
+                    "rules": links.get(pid),
+                    "results": {
+                        name: {"score": score, "note": note}
+                        for name, result in results.items()
+                        for score, note in (result[pid],)
+                    },
+                }
+                for pid, p in principles.items()
+                if "measure" in p
+            },
+            "details": {
+                name: {"failed_safeguards": findings, "experience": experience}
+                for name, (findings, experience) in details.items()
+            },
+        }
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return 0
     width = max(map(len, results))
     explain = TextWrapper(width=104, initial_indent="  ", subsequent_indent="  ")
     print(f"Profile: {profile['name']}. Shares [0, 1] use supplied observations only. No overall grade or ranking.")

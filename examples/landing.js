@@ -75,8 +75,9 @@
       document.querySelector('.landing-links a').focus({ preventScroll: true });
     }
     toggle.hidden = reduced.matches;
-    toggle.title = paused ? 'Play animation' : 'Pause animation';
+    toggle.title = paused ? 'Play motion' : 'Pause motion';
     toggle.setAttribute('aria-label', toggle.title);
+    toggle.setAttribute('aria-pressed', String(paused));
     if (reduced.matches) {
       draw(1, 0, 0);
       art.style.removeProperty('--point');

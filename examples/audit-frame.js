@@ -89,12 +89,12 @@ window.AuditFrame = (() => {
   const silent = words('base link meta param source template title');
   const attributes = words(`accesskey align autocomplete bgcolor border cellpadding cellspacing checked class color cols colspan
     contenteditable dir disabled face for headers height hidden id inert kind lang link multiple muted nowrap open placeholder
-    popover readonly required role rows rowspan scope selected size span start tabindex text title type valign viewBox width`);
+    popover preserveAspectRatio readonly required role rows rowspan scope selected size span start tabindex text title type valign viewBox width`);
   const buttons = 'input:is([type=button i],[type=submit i],[type=reset i])';
   const properties = words(`all anchor-name anchor-scope animation-name appearance aspect-ratio backdrop-filter bottom
     caption-side clear clip clip-path color color-scheme contain content content-visibility counter-increment counter-reset
     counter-set cursor direction display field-sizing filter float gap hyphens isolation left letter-spacing line-break
-    line-height mask-image mix-blend-mode opacity order perspective perspective-origin pointer-events position
+    line-height mask-image mix-blend-mode object-fit object-position opacity order perspective perspective-origin pointer-events position
     position-anchor position-area right rotate row-gap scale tab-size table-layout top translate unicode-bidi
     vertical-align visibility z-index zoom -webkit-border-horizontal-spacing -webkit-border-vertical-spacing
     -webkit-line-clamp -webkit-text-fill-color -webkit-text-stroke-color -webkit-text-stroke-width -webkit-writing-mode`);
@@ -102,7 +102,7 @@ window.AuditFrame = (() => {
   const dimensions = /^(?:min-|max-)?(?:width|height|block-size|inline-size)$/;
   // Left out without a note: these can't change what is measured in a still page. Text under an
   // animation stays unmeasured because its name is kept.
-  const irrelevant = /^(?:-webkit-(?:app-region|font-smoothing|highlight|locale|mask|overflow-scrolling|tap-highlight-color|touch-callout|user-)|accent-color|animation|app-region|backface-visibility|baseline-|caret|clip-rule|color-(?:interpolation|rendering)|contain-intrinsic|dominant-baseline|fill|flood|forced-color-adjust|image-rendering|interpolate-size|lighting|marker|mask|math-|object-|orphans|overscroll|page|paint-order|position-(?:try|visibility)|print-color-adjust|quotes|resize|scroll|shape-rendering|speak|stop-|stroke|timeline|touch-action|transition|user-|vector-effect|view-|widows|will-change)/;
+  const irrelevant = /^(?:-webkit-(?:app-region|font-smoothing|highlight|locale|mask|overflow-scrolling|tap-highlight-color|touch-callout|user-)|accent-color|animation|app-region|backface-visibility|baseline-|caret|clip-rule|color-(?:interpolation|rendering)|contain-intrinsic|dominant-baseline|fill|flood|forced-color-adjust|image-rendering|interpolate-size|lighting|marker|mask|math-|orphans|overscroll|page|paint-order|position-(?:try|visibility)|print-color-adjust|quotes|resize|scroll|shape-rendering|speak|stop-|stroke|timeline|touch-action|transition|user-|vector-effect|view-|widows|will-change)/;
   const functions = words(`abs acos anchor anchor-size asin atan atan2 attr calc character-variant clamp cos counter counters
     cubic-bezier env exp fit-content hypot linear log max min minmax mod pow rem repeat round sign sin sqrt steps styleset
     stylistic tan var
@@ -121,7 +121,7 @@ window.AuditFrame = (() => {
   };
   // How the command line's Chrome answers questions about the visitor's settings and devices.
   const answers = {
-    'forced-colors': 'none', 'prefers-contrast': 'no-preference', 'prefers-reduced-motion': 'no-preference',
+    'prefers-contrast': 'no-preference', 'prefers-reduced-motion': 'no-preference',
     'color-gamut': 'srgb', hover: 'hover', 'any-hover': 'hover', pointer: 'fine', 'any-pointer': 'fine'
   };
   // Something that would have been fetched.

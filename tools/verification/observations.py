@@ -52,6 +52,16 @@ def _protocol(key, plans, *extra):
             raise ValueError(f"{key}.{field} must not exceed 1")
     if not 0 <= measure.number(plan["margin"], f"{key}.margin") < plan["minimum"]:
         raise ValueError(f"{key}.margin must be nonnegative and below minimum")
+    min_n = plan["min_participants"]
+    best_lo, best_hi = measure.wilson(min_n, min_n)
+    best_width = best_hi - best_lo
+    if best_width > plan["max_interval_width"]:
+        raise ValueError(
+            f"{key}: min_participants ({min_n}) cannot satisfy max_interval_width "
+            f"({plan['max_interval_width']}) even at 100% pass rate (minimum Wilson width {best_width:.4f})"
+        )
+    if best_hi < plan["minimum"]:
+        raise ValueError(f"{key}: minimum ({plan['minimum']}) exceeds best achievable Wilson upper bound ({best_hi:.4f})")
     assignments = plan["assignments"]
     if not isinstance(assignments, dict) or not assignments:
         raise ValueError(f"{key} needs assignments by ID")

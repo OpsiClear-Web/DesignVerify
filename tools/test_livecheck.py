@@ -1,8 +1,11 @@
 """End-to-end tests for opt-in livecheck.py interactive, pixel, media, and keyboard probing."""
 import asyncio
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Thread
+from time import monotonic
 import unittest
 
 import chrome
@@ -115,6 +118,69 @@ class LiveCheckTests(unittest.TestCase):
         self.assertIn(("state-focus-visible", "focus-not-visible"), audits)
         self.assertIn(("state-focus-recovery", "focus-lost"), audits)
         self.assertEqual(report["states"], ["initial", "delete-focused", "open-dialog"])
+        lost = next(f for f in report["findings"] if f.get("audit") == "focus-lost")
+        self.assertIn("Delete self", report["names"][lost["where"]])
+
+    def test_same_origin_rejects_prefix_bypass(self):
+        origin = "http://127.0.0.1:8000"
+        self.assertTrue(livecheck._same_origin("http://127.0.0.1:8000/app.html", origin))
+        self.assertFalse(livecheck._same_origin("http://127.0.0.1:80000/app.html", origin))
+        self.assertFalse(livecheck._same_origin("http://127.0.0.1:8000.evil.example/app.html", origin))
+
+    def test_live_http_localhost_skips_scripts_unknown_and_flags_borderless_forced_colors(self):
+        html = b"""<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Local HTTP Live</title>
+<meta name="viewport" content="width=device-width">
+<style>
+  html { background: #fff; font: 16px/1.5 Arial; color: #111; }
+  .flat { background: #1d4ed8; color: #fff; border: none; outline: none; padding: 10px 16px; }
+</style>
+</head>
+<body>
+  <main id="app"><p>Initial content</p></main>
+  <button class="flat" id="go">Go</button>
+  <script>
+    const p = document.createElement('p');
+    p.textContent = 'Mounted over HTTP';
+    document.getElementById('app').appendChild(p);
+  </script>
+</body></html>"""
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(html)))
+                self.end_headers()
+                self.wfile.write(html)
+
+            def log_message(self, format, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        url = f"http://127.0.0.1:{port}/index.html"
+        started = monotonic()
+        report = livecheck.inspect_live(url, PROFILE)
+        elapsed = monotonic() - started
+
+        self.assertLess(elapsed, 30.0)
+        self.assertTrue(report["live"])
+        self.assertFalse(any(f["status"] == "UNKNOWN" and f.get("reason") == "scripts" for f in report["findings"]))
+        borderless = [
+            f for f in report["findings"]
+            if f["rule"] == "color-forced-colors" and f.get("audit") == "forced-colors-boundary"
+            and "borderless" in f["observed"]
+        ]
+        self.assertEqual(len(borderless), 1)
+        self.assertEqual(borderless[0]["status"], "REVIEW")
+        self.assertIn("Go", report["names"][borderless[0]["where"]])
 
 
 if __name__ == "__main__":

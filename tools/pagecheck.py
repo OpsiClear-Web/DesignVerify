@@ -47,13 +47,36 @@ _SECONDS = 120
 _READ_ERRORS = (OSError, HTTPException, ValueError, FutureTimeout)
 # A section on its own has none of these. examples/audit-frame.js looks for the same.
 _WHOLE = re.compile(r"<(?:!doctype|html|head|title|body)\b", re.I)
-# What findings.js can report on. It observes part of each rule, never the whole.
-RULES = frozenset({"color-contrast", "color-polarity", "color-forced-colors", "color-value-hierarchy",
-                   "state-target-size", "type-user-scaling", "type-spacing-override", "type-language", "state-orientation",
-                   "state-label-in-name", "state-focus-order", "state-focus-visible", "state-forms", "type-optical-centre",
-                   "state-accessible-names", "shape-text-alternatives", "shape-media-proportion", "shape-signifiers",
-                   "space-no-overlap", "state-semantic-structure", "state-link-purpose",
-                   "state-bypass-blocks", "time-limits", "color-not-alone", "state-platform-conventions"})
+# What findings.js can report on, mapped to the coverage bucket that counts it (or None).
+# Single source of truth shared by ledger.py and pagecheck.py.
+RULE_SAMPLES = {
+    "color-contrast": "text_runs",
+    "color-polarity": "text_runs",
+    "type-user-scaling": "text_runs",
+    "type-spacing-override": "text_runs",
+    "type-language": "text_runs",
+    "state-orientation": "text_runs",
+    "shape-text-alternatives": "text_runs",
+    "shape-media-proportion": "text_runs",
+    "shape-signifiers": "text_runs",
+    "space-no-overlap": "text_runs",
+    "state-semantic-structure": "text_runs",
+    "state-bypass-blocks": "text_runs",
+    "time-limits": "text_runs",
+    "color-not-alone": "text_runs",
+    "state-platform-conventions": "text_runs",
+    "state-target-size": "targets",
+    "state-label-in-name": "targets",
+    "state-focus-order": "targets",
+    "state-accessible-names": "targets",
+    "state-link-purpose": "targets",
+    "state-forms": "targets",
+    "color-forced-colors": "targets",
+    "color-value-hierarchy": "targets",
+    "type-optical-centre": None,
+    "state-focus-visible": None,
+}
+RULES = frozenset(RULE_SAMPLES)
 # Each file only defines functions. blueprint.js, pagecheck.js and lookcheck.js read the page; the page can't reach them.
 _SCRIPTS = ("colour.js", "pagecheck.js", "findings.js", "lookcheck.js", "blueprint.js")
 # What a browser can ask a page for. Glass has to turn solid for either.
@@ -288,6 +311,14 @@ async def capture_pixel_runs(send, evaluate, screen, scheme, bounds, unstyled):
             const el = document.querySelector(sel);
             if (!el) continue;
             saved.push([el, el.getAttribute('style')]);
+            const s = getComputedStyle(el);
+            const c = s.color;
+            for (const side of ['Top', 'Right', 'Bottom', 'Left']) {{
+                const prop = 'border' + side + 'Color';
+                if (s[prop] === c) {{
+                    el.style.setProperty('border-' + side.toLowerCase() + '-color', c, 'important');
+                }}
+            }}
             el.style.setProperty('color', 'transparent', 'important');
             el.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
             el.style.setProperty('text-shadow', 'none', 'important');
@@ -348,6 +379,15 @@ def merge_pixel_runs(report, pixel_runs, bounds):
     for row in pixel_runs:
         dedup.setdefault((row["scheme"], row["id"]), row)
     runs = list(dedup.values())
+    if runs:
+        before = len(report["findings"])
+        report["findings"] = [
+            f for f in report["findings"]
+            if not (f.get("status") == "UNKNOWN" and f.get("reason") == "empty")
+        ]
+        removed = before - len(report["findings"])
+        if removed:
+            report["counts"]["UNKNOWN"] = max(0, report["counts"]["UNKNOWN"] - removed)
     report["observations"]["pixel_runs"] = runs
     report["counts"]["text_runs"] += len(runs)
     text_total = report["counts"]["text_runs"] + report["counts"]["text_unmeasured"]

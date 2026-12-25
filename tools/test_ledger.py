@@ -220,7 +220,7 @@ class LedgerTests(unittest.TestCase):
         self.assertIn("An earlier pass doesn't count until someone checks it again.", text)
         blank = yaml.safe_load(new.read_text(encoding="utf-8"))
         self.assertEqual({value for row in blank["records"] for key, value in row.items() if key != "rule"}, {None, ""})
-        self.assertEqual({*blank["absent"].values(), blank["made_by"], blank["checked_by"]}, {None, ""})
+        self.assertEqual({*blank["absent"].values(), blank["made_by"], blank["checked_by"]}, {""})
         self.assertEqual([blank["records"][n]["rule"] for n in (0, -1)], ["state-orientation", "type-line-height"])
         words, holds = flat(new.read_text(encoding="utf-8")), "Check that it still holds."
         for said in ("a failure at h1: Reads: “Queue” # twice records: [] Method: Walked through it Check whether it is fixed. - rule: state-orientation",
@@ -283,7 +283,7 @@ class LedgerTests(unittest.TestCase):
     def test_a_reason_goes_between_quotes_and_a_slip_names_its_line(self):
         path = self.folder / "typed.yaml"
         self.audit("--start", path, expected=2)
-        blank = path.read_text(encoding="utf-8").replace("\nmade_by: ", "\nmade_by: ana ").replace("\nchecked_by: ", "\nchecked_by: ben ")
+        blank = path.read_text(encoding="utf-8").replace('\nmade_by: ""', '\nmade_by: "ana"').replace('\nchecked_by: ""', '\nchecked_by: "ben"')
         line = blank[:blank.index("\n  graph:")].count("\n") + 2
         typed = "Read page.html: it's one form # no diagram"
         path.write_text(blank.replace('graph: ""', f'graph: "{typed}"'), encoding="utf-8")
@@ -610,7 +610,7 @@ class LedgerTests(unittest.TestCase):
                 self.root = used
                 report = self.report(path, expected=2)
                 self.assertEqual({row["status"] for row in report["rules"]}, {"unverified"})
-                self.assertIn(f"\n  e.yaml: it was recorded {said}, so it may cover other files. ", self.audit("--evidence", path, expected=2))
+                self.assertIn(f"\n  e.yaml (earlier version): it was recorded {said}, so it may cover other files. ", self.audit("--evidence", path, expected=2))
 
     def test_a_forgotten_site_folder_is_named_before_anything_is_measured(self):
         path, new = self.folder / "e.yaml", self.folder / "new.yaml"
@@ -727,7 +727,7 @@ class LedgerTests(unittest.TestCase):
 
     def test_evidence_that_yaml_cuts_at_a_hash_is_refused_with_its_line(self):
         path = self.folder / "cut.yaml"
-        start = ("checked_by: ben  # not the maker\nrecords:  # one so far\n"
+        start = ('checked_by: "ben"  # not the maker\nrecords:  # one so far\n'
                  "  - rule: color-contrast  # the worst\n    result: fail # sure\n")
         for line, text in ((5, "    where: #main"), (5, "    observed: The pair #000 on #fff measured 2.1 to 1"),
                            (6, "    method: Compared the\n      text #777 with the panel"),
@@ -864,7 +864,8 @@ class LedgerTests(unittest.TestCase):
         for rid in ("state-target-size", "state-forms"):
             self.assertEqual(self.status(report, rid)["note"], "not measured")
         # Nothing says how often `check` had a caption to centre, and it always leaves the keyboard to a person.
-        self.assertEqual(pagecheck.RULES - ledger._SAMPLES.keys(), {"type-optical-centre", "state-focus-visible"})
+        self.assertEqual(pagecheck.RULES - {rid for rid, key in ledger._SAMPLES.items() if key is not None},
+                         {"type-optical-centre", "state-focus-visible"})
 
     def test_a_claimed_look_is_asked_for_and_reported_at_any_level(self):
         self.write(self.brief, dict(context=BRIEF | dict(theme="dark", look=["minimal"])))
@@ -1030,6 +1031,169 @@ class LedgerTests(unittest.TestCase):
         bad = self.write(self.folder / "bad.yaml", dict(records=[dict(
             rule="state-keyboard", result="fail", where="page", observed="x\nVerdict: verified")]))
         self.assertEqual(sum(line.startswith("Verdict:") for line in self.audit("--evidence", bad, expected=1).splitlines()), 1)
+
+    def test_live_focus_visible_fail_is_not_hidden_by_kinds(self):
+        fail_row = dict(rule="state-focus-visible", status="FAIL", observed="no outline on focused button", where="button")
+        unexercised = dict(rule="state-focus-visible", status="REVIEW", observed="keyboard interaction not exercised", where="document")
+        other_review = dict(rule="state-focus-visible", status="REVIEW", observed="outline faint", where="button")
+        groups = ledger.kinds([fail_row, unexercised, other_review])
+        self.assertEqual(groups["failed"], [fail_row])
+        self.assertEqual(groups["to review"], [other_review])
+        self.assertEqual(groups["not measured"], [])
+
+    def test_version_ignores_goal_and_row_limit_and_tracks_mode_and_steps(self):
+        rows = [dict(id="a", level="must", requirement="Do", test="Look")]
+        base = ledger.version("p", dict(context=BRIEF), rows)
+        with_goal = ledger.version("p", dict(context=BRIEF | dict(goal="Pay invoices", row_limit_px=40)), rows)
+        self.assertEqual(base, with_goal)
+        live = ledger.version("p", dict(context=BRIEF), rows, mode="live", steps="abc123")
+        self.assertEqual(live["mode"], "live")
+        self.assertEqual(live["steps"], "abc123")
+        self.assertNotIn("mode", base)
+        self.assertNotIn("steps", base)
+
+    def test_should_only_open_questions_do_not_block_verified(self):
+        document = self.evidence()
+        # `media`, `reading`, and `updates` are should-only questions.
+        for name in ("media", "reading", "updates"):
+            document["absent"].pop(name, None)
+        path = self.write(self.folder / "e.yaml", document)
+        report = self.report(path, expected=0)
+        self.assertEqual(report["verdict"], "verified")
+        text = self.audit("--evidence", path, expected=0)
+        self.assertIn("Advisory open questions (should-only; do not block verified).", text)
+        self.assertNotIn("Open questions. Add each yes to the brief", text)
+        self.assertIn("  media: ", text)
+
+    def test_polish_only_rejects_fluency_filler_and_absent_answers(self):
+        for phrase in ("Crisp consistent legible UI", "Looks accessible compliant usable",
+                       "Checked verified passed safe overall", "Minimal neat tidy sharp layout"):
+            with self.subTest(phrase):
+                self.assertTrue(ledger._polish_only(phrase))
+        document = self.evidence()
+        document["absent"]["graph"] = "Clean consistent layout overall"
+        report = self.report(self.write(self.folder / "e.yaml", document), expected=2)
+        graph_q = next(row for row in report["questions"] if row["name"] == "graph")
+        self.assertIsNone(graph_q["absent"])
+        self.assertIn("polish words alone", " ".join(graph_q["reasons"]))
+
+    def test_made_by_and_checked_by_hash_truncation_is_rejected_and_template_quotes_them(self):
+        path = self.folder / "t.yaml"
+        self.audit("--start", path, expected=2)
+        raw = path.read_text(encoding="utf-8")
+        self.assertIn('made_by: ""', raw)
+        self.assertIn('checked_by: ""', raw)
+        for field in ("made_by", "checked_by"):
+            cut = self.folder / f"{field}.yaml"
+            cut.write_text(f'{field}: alice #2\nrecords: []\n', encoding="utf-8")
+            error = self.report(cut, expected=2)["error"]
+            self.assertIn(f"`{field}` is cut off at the #", error)
+
+    def test_repeated_names_peers_and_residual_and_doubts_explains_bracket_stripping(self):
+        document = self.evidence()
+        for rid in ("state-forms", "state-keyboard", "state-accessible-names"):
+            self.record(document, rid)["observed"] = "Purple octopus zqx"
+        report = self.report(self.write(self.folder / "e.yaml", document), expected=2)
+        reasons = " ".join(self.status(report, "state-forms")["records"][0]["reasons"])
+        self.assertIn("state-accessible-names", reasons)
+        self.assertIn("state-keyboard", reasons)
+        self.assertIn("zqx", reasons)
+        # Bracket-stripping note in _doubts when overlap is only after stripping roles.
+        same = self.write(self.folder / "same.yaml", document | dict(made_by="agent (maker)", checked_by="agent (reviewer)"))
+        report2 = self.report(same, expected=2)
+        doubts_text = " ".join(report2["not_counted"][0]["reasons"])
+        self.assertIn("distinct session IDs", doubts_text)
+
+    def test_template_compact_blind_hints_and_warnings(self):
+        current = dict(page="p", brief="b", rules="r")
+        book = [dict(id="r-fail", level="must", title="Fail rule", requirement="Must do X", test="Test X", tier="tier0", axiom="A1"),
+                dict(id="r-ut", level="must", title="User test rule", requirement="Must test with users", test="Ask users", tier="tier0-normative", axiom="A7")]
+        active = [dict(row, scope="Universal", check="no") for row in book]
+        methods = {"r-fail": "review", "r-ut": "user-test"}
+        old_source = dict(name="old.yaml", version=dict(page="old", brief="b", rules="r"), made_by="m", checked_by="c",
+                          absent={"graph": "secret prior absent prose"},
+                          records=[dict(rule="r-fail", result="fail", where="h1", observed="secret prior observed prose", method="look", people=0)])
+        text, _ = ledger.template(
+            current, active, [dict(name="graph", question="Any graph?", must=1, should=0, rules=[])],
+            [], methods, book, {}, [], [old_source],
+            compact=True, blind=True, check_hints={"r-fail": ["element #a overlapped #b"]},
+        )
+        self.assertIn("# [tier0 · A1 · review]", text)
+        self.assertNotIn("To pass: Must do X", text)
+        # blind=True keeps failed rule first WITHOUT pasting prior prose.
+        self.assertLess(text.index("- rule: r-fail"), text.index("- rule: r-ut"))
+        self.assertNotIn("secret prior observed prose", text)
+        self.assertNotIn("secret prior absent prose", text)
+        # check_hints adds read-only context comment while leaving result blank.
+        self.assertIn("# check: element #a overlapped #b", text)
+        parsed = yaml.safe_load(text)
+        self.assertIsNone(parsed["records"][0]["result"])
+        # Header warns about user-test rules and polish words.
+        self.assertIn("need a user test with people", text)
+        self.assertIn("r-ut", text)
+        self.assertIn("polish words alone don't count", text)
+
+    def test_record_entry_quotes_validates_and_updates_atomically(self):
+        path = self.folder / "rec.yaml"
+        self.audit("--start", path, expected=2)
+        ledger.record_entry(
+            path, made_by="alice #1", checked_by="bob #2",
+            rule="state-keyboard", result="pass", where="#nav > button",
+            observed="Tab reached all 9 buttons #verified", method="keyboard walk",
+            known_rules={"state-keyboard", "state-error-message"},
+            methods={"state-keyboard": "review", "state-error-message": "user-test"},
+            features={"graph"}, absent={"graph": "Single form with 4 inputs; no links or diagram"},
+        )
+        parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
+        loaded = ledger.read(path, 1, {row["rule"] for row in parsed["records"]}, set(parsed["absent"]))
+        self.assertEqual(loaded["made_by"], "alice #1")
+        self.assertEqual(loaded["checked_by"], "bob #2")
+        self.assertEqual(loaded["absent"]["graph"], "Single form with 4 inputs; no links or diagram")
+        rec = next(r for r in loaded["records"] if r["rule"] == "state-keyboard")
+        self.assertEqual(rec["where"], "#nav > button")
+        self.assertEqual(rec["observed"], "Tab reached all 9 buttons #verified")
+        # Immediate rejections for polish-only, invalid result, and missing people on user-test pass.
+        with self.assertRaisesRegex(ValueError, "polish words"):
+            ledger.record_entry(path, rule="state-keyboard", result="pass", observed="Looks crisp and clean")
+        with self.assertRaisesRegex(ValueError, "polish words"):
+            ledger.record_entry(path, absent={"graph": "Clean minimal page"}, features={"graph"})
+        with self.assertRaisesRegex(ValueError, "result"):
+            ledger.record_entry(path, rule="state-keyboard", result="verified")
+        with self.assertRaisesRegex(ValueError, "people"):
+            ledger.record_entry(path, rule="state-error-message", result="pass", observed="Tried with form",
+                                methods={"state-error-message": "user-test"})
+
+    def test_lines_sorts_failed_and_caps_not_counted(self):
+        import rulebook
+        self.assertEqual(rulebook.proof_ceiling(dict(tier="tier0", check="auto", model=dict(via="browser"))), "A")
+        self.assertEqual(rulebook.proof_ceiling(dict(tier="tier1", check="review", model=dict(via="projection"))), "C")
+        self.assertEqual(rulebook.proof_ceiling(dict(tier="tier0-normative", check="review")), "D")
+        self.assertEqual(rulebook.proof_ceiling(dict(tier="H5", check="visual", model=dict(via="model"))), "B")
+        desc = rulebook.describe(dict(id="r", level="should", rule="Do X", tier="H1", axiom="A2"), None, {}, {})
+        self.assertEqual(desc["proof_ceiling"], "B")
+        self.assertIn("override_when", desc)
+        mlines = list(rulebook.model_lines(dict(id="r", proofs=["p"], model=dict(via="projection", claim="c", assumes="a", open="o"))))
+        self.assertIn("  Check route: projection", mlines)
+        # lines() sorts must before should (and by TIER_ORDER), shows up to 50 current not_counted, collapses earlier.
+        current_nc = [dict(rule=f"r-{i}", result="pass", file="cur.yaml", reasons=["bad"], earlier_version=False) for i in range(12)]
+        earlier_nc = [dict(rule=f"e-{i}", result="pass", file="old.yaml", reasons=["stale"], earlier_version=True) for i in range(8)]
+        report = dict(
+            verdict="failed",
+            counts=dict(must=dict(failed=1, verified=0, **{"not applicable": 0}, unverified=0),
+                        should=dict(failed=1, verified=0, **{"not applicable": 0}, unverified=0)),
+            files=["a.html"], not_covered=[], missing=[], version={}, sources=[],
+            measured=dict(failed=0, **{"to review": 0}, **{"not measured": 0}),
+            check="check", scope="s", caveats=[], looks=[], implied={}, outside=[], names={},
+            rules=[dict(id="s-rule", level="should", tier="H2", title="S", status="failed", findings=[], records=[]),
+                   dict(id="m-h3", level="must", tier="H3", title="M3", status="failed", findings=[], records=[]),
+                   dict(id="m-t0", level="must", tier="tier0", title="M0", status="failed", findings=[], records=[])],
+            outside_failures=[], fixed=[], not_counted=current_nc + earlier_nc, overruled=[], questions=[],
+        )
+        out = "\n".join(ledger.lines(report))
+        self.assertLess(out.index("m-t0 [MUST]"), out.index("m-h3 [MUST]"))
+        self.assertLess(out.index("m-h3 [MUST]"), out.index("s-rule [SHOULD]"))
+        self.assertIn("r-11 (pass)", out)
+        self.assertIn("old.yaml (earlier version): stale. 8 records superseded.", out)
 
 
 class ChromeTests(unittest.TestCase):

@@ -92,7 +92,7 @@ Expand **Fix, reasons and sources** in an example or read the [rule book](../vie
 | **Evidence** — what supports it? | A study reports observations, a derivation follows from assumptions, a standard specifies requirements in scope and a heuristic suggests what to try. Inspect [source limits](../views/evidence.md). A source cited only by a check or [diagnostic](../views/examples.html#principle-predictability) doesn't establish the rule. |
 | **Remedy** — what change could we test? | Try the suggested tactic or an alternative. Recheck the original failure and nearby tasks under the same conditions. |
 
-**Local choice** marks an extension beyond the support. A **House rule** is local policy: the [sans and monospace pairing](../views/rules.md#rule-type-families) is a `must` for utility styling, not a scientific finding or external mandate. **Unverified** flags an unresolved source; absence of a flag isn't independent verification.
+**Local choice** marks an extension beyond the support. A **House rule** is local policy: the [sans and monospace pairing](../views/rules.md#rule-type-families) is a `should` for utility styling, not a scientific finding or external mandate. **Unverified** flags an unresolved source; absence of a flag isn't independent verification.
 
 For example, [Kubovy et al.](https://pubmed.ncbi.nlm.nih.gov/9520318/) studied relative distances in dot patterns. [Palmer](https://pubmed.ncbi.nlm.nih.gov/1516361/) showed how a shared region can change grouping. Neither establishes the [1.5× minimum outer gap to maximum inner padding ratio](../views/rules.md#rule-space-proximity-ratio). That's a local choice about spacing tokens. The **nearer peer share** is a separate geometric heuristic. Try the [grouping example](../views/examples.html#space-common-region), then count wrong label-to-control matches after reflow.
 
@@ -109,8 +109,8 @@ uv run designverify audit refill.html --for brief.yaml --evidence evidence.yaml
 ```
 
 1. **Measure the page.** This shows what is wrong and writes a blank `brief.yaml`, with the choices or the question beside each field. Fix what you can now, because evidence counts only for the exact page it was recorded on. Then fill in the brief. A later yes to a feature, `style` or `look` keeps your evidence and adds rules: start a second file and fill in only those.
-2. **Start the evidence.** This writes a blank record for each required rule, with what it takes to pass and how to test it. Someone who didn't make the design fills it in, or their coding agent. Records are ordered by kind of harm, so begin with what could do most harm on your page. Recommended rules don't change the verdict, so they are left out. Add `--recommended` for a record of each. Give it your earlier files with `--evidence`, and it shows each old answer above its record, failures first. An old pass doesn't count until someone checks it again.
-3. **Get the verdict.** This measures the page and reads the evidence. Run it whenever you want to see what is still open. Repeat `--evidence` for every file you have, old ones included.
+2. **Start the evidence.** This writes a blank record for each required rule, with what it takes to pass and how to test it. Someone who didn't make the design fills it in, or their coding agent. Records are ordered by kind of harm, so begin with what could do most harm on your page. Recommended rules don't change the verdict, so they are left out. Add `--recommended` for a record of each. Add `--blind` when starting an independent recheck so prior answers are hidden from the verifier, and `--compact` for a leaner template. Give it your earlier files with `--evidence`, and it shows each old answer above its record, failures first. An old pass doesn't count until someone checks it again. Use `--validate-evidence` to verify evidence file structure and validity without running a full page verdict, or `designverify evidence record` to append a structured record.
+3. **Get the verdict.** This measures the page and reads the evidence. Run it whenever you want to see what is still open. Repeat `--evidence` for every file you have, old ones included. Add `--pixels` to sample rendered pixels over gradients/images, `--live` to run page scripts and focus probes (trusted pages only), and `--steps STEPS.yaml` (with `--live`) to replay scripted interactions.
 
 **Does the page use files from above its own folder,** such as `../site.css`, or links that start with `/`? Add the site's folder: `audit views/cases.html --root .`. That covers what the page uses in there, and names files from there. The first command suggests the folder, and each command after it keeps it. Evidence recorded with `--root` can cover other files than evidence without it, so one never counts for the other.
 
@@ -172,11 +172,11 @@ Whoever fixes these becomes a maker. Add their name to `made_by`, and have someo
 - the page or a covered file, the brief (apart from `features`, `style` and `look`) or the rulebook has changed since `--start`
 - `made_by` or `checked_by` is blank or “unknown”, or the checker is named as a maker in any of the files
 - `where`, `observed` or `method` is blank
-- `observed` has nothing beyond numbers, the rule's own words and text copied from the rulebook, or what is left is the same as for another rule. Add what you saw, such as the element or its text.
+- `observed` has nothing beyond numbers, the rule's own words and text copied from the rulebook, contains only polish/aesthetic adjectives (`_polish_only` — such as “clean”, “modern”, “simple”, “minimal”, “professional”, “checked”, “verified”, “passed”, or “safe”), or what is left is the same as for another rule. Add what you saw, such as the element or its text.
 - it is a pass on a rule whose method is a user test, and `people` is missing
 - it says `not-applicable`, but `check` found something to review or couldn't measure it
 
-The same goes for `absent` answers. A finding from `check`, or a recorded pass or failure, for one of that feature's rules reopens the question.
+The same goes for `absent` answers (including the `_polish_only` rejection). A finding from `check`, or a recorded pass or failure, for one of that feature's rules reopens the question.
 
 **A failure stands**, whoever records it. On the current version, no pass overrides it. After the page or the rulebook changes, it stands until someone who isn't a maker records a pass or `not-applicable` that counts. The report then lists it under “Fixed since”, so keep giving it your old files.
 
@@ -218,7 +218,7 @@ It looks sparse, but three needs are missing and the photo is spare. Add the fac
 ```yaml
 - uses: actions/checkout@v4
 - uses: astral-sh/setup-uv@v6
-- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
+- run: uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify audit page.html --for brief.yaml --evidence evidence.yaml
 ```
 
 The runner needs Google Chrome. Keep the release in the address, so that new code and rules arrive only when you choose. A tag can be moved; use a full commit ID to rule that out. The version covers exact bytes, so check out the same line endings that you audited.
@@ -246,7 +246,7 @@ uv run designverify rules --for brief.yaml --level must --json
 
 The list gives each active rule's ID, level, scope and title, and says whether `check` measures any of it. It then asks about every feature the brief leaves undecided. Add each yes to `features`. Record each no under `absent` in the [evidence file](#verify-with-evidence), with how you know. JSON includes each requirement and test in full, ready to give a designer or [another design skill](../skills/designverify/SKILL.md#constrain-a-new-design) before work starts. A `must` beats a style preference; report any conflict.
 
-**For starting values and trade-offs**, use the [brief script](../tools/design.py) with the same file. Unlike `designverify explain`, its `--explain` option shows whether the rule is active **for this context**. Unlike `designverify check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
+**For starting values and trade-offs**, use `designverify brief` or the [brief script](../tools/design.py) with the same file. Unlike `designverify explain`, its `--explain` option shows whether the rule is active **for this context**. Unlike `designverify check`, it doesn't open a page. Run these source scripts from the repository root with [uv](https://docs.astral.sh/uv/); ordinary briefs don't require a build, Chrome or Lean.
 
 ```sh
 uv run tools/design.py examples/editor.yaml

@@ -9,7 +9,8 @@ import build
 import cli
 from decisions import load_decisions, load_looks, owners
 import ledger
-from rulebook import AXIOMS, TIERS
+from livecheck import LIVE_RULES
+from rulebook import AXIOMS, GENERIC_TRACE_VIAS, PROOF_CEILINGS, TIERS, proof_ceiling
 
 
 class ConstitutionTests(unittest.TestCase):
@@ -68,24 +69,27 @@ class ConstitutionTests(unittest.TestCase):
         self.assertEqual(actual, expected)
 
     def test_retired_rules_lifecycle_explain_and_stale_ledger(self):
-        self.assertEqual(set(self.retired), {"type-glyph-conventions", "type-weight-before-size"})
+        self.assertTrue(self.retired, "expected at least one retired rule in graph/rules.yaml")
         for rid, rule in self.retired.items():
             self.assertNotIn(rid, self.rules)
             self.assertNotIn(rid, self.owners)
+            self.assertTrue(rule.get("title"))
             self.assertTrue(rule.get("why"))
             self.assertTrue(rule.get("replaced_by"))
             for target in rule["replaced_by"]:
                 self.assertIn(target, self.rules)
 
         # CLI explain works for retired rules (both structured dict and formatted text).
-        args = cli._arguments(["explain", "type-glyph-conventions"])
+        sample_rid = sorted(self.retired)[0]
+        expected_repl = self.retired[sample_rid]["replaced_by"]
+        args = cli._arguments(["explain", sample_rid])
         report, code = cli._report(args)
         self.assertEqual(code, 0)
         self.assertEqual(report["status"], "retired")
-        self.assertEqual(report["replaced_by"], ["type-glyph-distinct", "type-local-formats"])
+        self.assertEqual(report["replaced_by"], expected_repl)
         text = "\n".join(cli._explanation(report))
-        self.assertIn("type-glyph-conventions [RETIRED]", text)
-        self.assertIn("Replaced by: type-glyph-distinct, type-local-formats", text)
+        self.assertIn(f"{sample_rid} [RETIRED]", text)
+        self.assertIn("Replaced by: " + ", ".join(expected_repl), text)
 
         # Stale evidence files referencing a retired rule ID do not crash ledger.audit().
         stale_source = {
@@ -95,7 +99,7 @@ class ConstitutionTests(unittest.TestCase):
             "version": {"page": "a", "brief": "b", "rules": "c"},
             "absent": {},
             "records": [{
-                "rule": "type-glyph-conventions",
+                "rule": sample_rid,
                 "result": "pass",
                 "where": "body",
                 "observed": "old check passed",
@@ -146,16 +150,78 @@ class ConstitutionTests(unittest.TestCase):
         errors = build.validate(bad_target, elements, principles, evidence, checks, profile, proof_lines)
         self.assertTrue(any("must be an adopted rule" in e for e in errors))
 
+    def test_proof_ceiling_covers_every_adopted_rule(self):
+        counts = {k: 0 for k in PROOF_CEILINGS}
+        for rid, rule in self.rules.items():
+            ceiling = proof_ceiling(rule)
+            self.assertIn(ceiling, PROOF_CEILINGS, f"{rid}: invalid proof_ceiling {ceiling!r}")
+            counts[ceiling] += 1
+        self.assertEqual(sum(counts.values()), len(self.rules))
+        self.assertTrue(all(v > 0 for v in counts.values()), f"expected all ceilings A-D populated: {counts}")
+
+    def test_validate_rejects_missing_or_invalid_tier_and_axiom(self):
+        (profile, elements, principles, evidence, checks, rules), proof_lines, _ = build._catalog("default")
+        sample_id = next(iter(self.rules))
+
+        bad_missing = dict(rules)
+        stripped = dict(rules[sample_id])
+        stripped.pop("tier", None)
+        stripped.pop("axiom", None)
+        bad_missing[sample_id] = stripped
+        errors = build.validate(bad_missing, elements, principles, evidence, checks, profile, proof_lines,
+                                require_constitution=True)
+        self.assertTrue(any(f"{sample_id}: adopted rule needs a valid tier" in e for e in errors))
+        self.assertTrue(any(f"{sample_id}: adopted rule needs a valid axiom" in e for e in errors))
+
+        tier0_id = next(rid for rid, r in self.rules.items() if r["tier"] == "tier0")
+        bad_tier0 = dict(rules)
+        no_model = dict(rules[tier0_id])
+        no_model.pop("model", None)
+        bad_tier0[tier0_id] = no_model
+        errors = build.validate(bad_tier0, elements, principles, evidence, checks, profile, proof_lines)
+        self.assertTrue(any(f"{tier0_id}: tier0 rule must carry a Lean model" in e for e in errors))
+
+        bad_review = dict(rules)
+        bad_review[sample_id] = dict(rules[sample_id], tier="tier1", axiom="REVIEW")
+        errors = build.validate(bad_review, elements, principles, evidence, checks, profile, proof_lines)
+        self.assertTrue(any(f"{sample_id}: REVIEW axiom rule cannot be placed in tier1" in e for e in errors))
+
+    def test_view_constitution_matches_proof_ceiling_and_livecheck_counts(self):
+        (_, _, _, evidence, checks, rules), _, _ = build._catalog("default")
+        decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+        looks = load_looks(build.GRAPH / "looks.yaml", decisions, evidence)
+        by_rule = owners(decisions)
+        md = build.view_constitution(rules, by_rule, looks, evidence, checks)
+        live = [r for r in rules.values() if build.adopted(r)]
+        for key in PROOF_CEILINGS:
+            total = sum(1 for r in live if proof_ceiling(r) == key)
+            self.assertIn(f"| `{key}` |", md)
+            self.assertIn(f"| {total} |", md)
+        live_count = len({rid for rid in LIVE_RULES if rid in by_rule})
+        self.assertIn(f"| Automated by `livecheck` | {live_count} |", md)
+        generic_count = sum(1 for r in live if "model" in r and r["model"]["via"] in GENERIC_TRACE_VIAS)
+        self.assertIn(f"| Generic accounting wrappers | {generic_count} |", md)
+        page_rules, look_rules, live_rules = build._automation_sets()
+        page_auto = {rid for rid in page_rules if rid in by_rule}
+        page_fail = len(page_auto & build.PAGECHECK_FAIL_RULES)
+        page_review = len(page_auto - build.PAGECHECK_FAIL_RULES)
+        union_count = len((page_rules | look_rules | live_rules) & set(by_rule))
+        self.assertIn(f"| Automated by `pagecheck` (FAIL-capable) | {page_fail} |", md)
+        self.assertIn(f"| Automated by `pagecheck` (REVIEW-only) | {page_review} |", md)
+        self.assertIn(f"| Automated combined (unique) | {union_count} |", md)
+
     def test_build_check_mode_exits_zero_without_writing_views(self):
         target = build.VIEWS / "constitution.md"
         before_mtime = target.stat().st_mtime_ns
-        for cmd in (
+        for i, cmd in enumerate((
             [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check"],
             [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check", "color-value-hierarchy"],
             [sys.executable, "-B", str(build.ROOT / "tools" / "build.py"), "--check", "type-glyph-conventions"],
-        ):
+        )):
             proc = subprocess.run(cmd, cwd=build.ROOT, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            if i == 0:
+                self.assertIn("bytes headroom below", proc.stdout)
         self.assertEqual(target.stat().st_mtime_ns, before_mtime)
 
     def test_ledger_rejects_polish_only_observations_as_non_evidence(self):

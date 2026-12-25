@@ -405,6 +405,7 @@ class PastedPageTests(Page):
         self.page.locator("#sample").press("Enter")
         self.expect("#findings-title").to_be_focused()
         row = self.page.locator("#findings li", has_text="3.25:1").locator("p").first
+        row.scroll_into_view_if_needed()
         spot = row.bounding_box()
         # As if the button had been where that row is now. The page can't tell the difference.
         self.page.wait_for_timeout(600)
@@ -563,6 +564,116 @@ class PastedPageTests(Page):
         html = page("<p>Due today</p>" * 200, "p { width: 100% }")
         self.assertIn("Nothing failed", self.audit(html))
 
+    def test_frame_preserves_forced_colors_object_fit_and_svg_aspect(self):
+        html = page(
+            '<button class="cta">Save</button>'
+            '<img class="cover" src="x.png" alt="Photo" width="200" height="100">'
+            '<svg width="40" height="40" viewBox="0 0 100 50" preserveAspectRatio="none"><rect width="100" height="50"/></svg>',
+            ".cta { background: #123; color: #fff; border: 0 } "
+            "@media (forced-colors: active) { .cta { outline: 2px solid ButtonText } } "
+            ".cover { object-fit: cover; object-position: top center }"
+        )
+        self.audit(html)
+        frame = self.page.frame_locator("#page-preview .whole iframe")
+        # object-fit and object-position survive CSS pruning.
+        fit = frame.locator(".cover").evaluate("el => [getComputedStyle(el).objectFit, getComputedStyle(el).objectPosition]")
+        self.assertEqual(fit, ["cover", "50% 0%"])
+        # preserveAspectRatio survives SVG attribute copying.
+        self.assertEqual(frame.locator("svg").get_attribute("preserveAspectRatio"), "none")
+        # @media (forced-colors: active) is not rewritten to (width < 0px).
+        media_texts = frame.locator("body").evaluate("""() => {
+            const texts = [];
+            for (const sheet of document.adoptedStyleSheets)
+                for (const rule of sheet.cssRules)
+                    if (rule.media) texts.push(rule.media.mediaText);
+            return texts;
+        }""")
+        self.assertTrue(any("forced-colors: active" in text for text in media_texts), media_texts)
+        self.assertFalse(any("width < 0px" in text for text in media_texts), media_texts)
+
+    def test_zoom_overflow_dark_keying_unmeasured_and_rule_ordering(self):
+        result = self.page.evaluate("""() => {
+            const grouped = AuditFindings.group({
+                findings: [
+                    {status: 'REVIEW', rule: 'type-user-scaling', where: '1280 × 800 at 200% text', overflow_px: 48, at: []},
+                    {status: 'REVIEW', rule: 'color-polarity', audit: 'dark-ink-halation', scheme: 'light', at: [{where: 'html > body > p#a', label: '“Light”'}]},
+                    {status: 'REVIEW', rule: 'color-polarity', audit: 'dark-ink-halation', scheme: 'dark', at: [{where: 'html > body > p#b', label: '“Dark”'}]},
+                    {status: 'REVIEW', rule: 'color-contrast', audit: 'chromostereopsis-pair', scheme: 'dark', at: [{where: 'html > body > p#c', label: '“Chromo”'}]},
+                    {status: 'REVIEW', rule: 'color-contrast', audit: 'pixel-contrast', scheme: 'dark', at: [{where: 'html > body > p#d', label: '“Pixel”'}]}
+                ],
+                observations: {targets: [], text_runs: []},
+                counts: {text_runs: 1},
+                left: {stylesheets: 0, embeds: 0, scripts: 0, markup: 0, css: new Set(), unsure: false}
+            });
+            return {
+                order: Object.keys(AuditFindings.rules),
+                measured: grouped.measured,
+                unmeasured: grouped.unmeasured,
+                review: grouped.review.map(r => ({rule: r.rule, value: r.value, detail: r.detail, narrow: r.narrow, dark: r.dark, count: r.count}))
+            };
+        }""")
+        # All must rules precede all should rules.
+        should = {"shape-media-proportion", "color-value-hierarchy", "color-polarity", "state-platform-conventions", "type-optical-centre"}
+        order = result["order"]
+        first_should = min(order.index(r) for r in should)
+        last_must = max(i for i, r in enumerate(order) if r not in should)
+        self.assertLess(last_must, first_should)
+        # 200% zoom overflow wording and non-narrow flag.
+        self.assertIn("200% text size", result["measured"])
+        self.assertIn("Not a pass.", result["unmeasured"])
+        zoom_row = next(r for r in result["review"] if r["rule"] == "type-user-scaling")
+        self.assertEqual(zoom_row["detail"], "Sideways scrolling at 200% text size")
+        self.assertFalse(zoom_row["narrow"])
+        # Light and dark faults do not collide and carry dark boolean.
+        halations = [r for r in result["review"] if r["value"] == "Bright dark-mode ink"]
+        self.assertEqual(len(halations), 2)
+        self.assertEqual({r["dark"] for r in halations}, {False, True})
+        for value in ("Red/blue shimmer", "Low pixel contrast"):
+            self.assertTrue(next(r for r in result["review"] if r["value"] == value)["dark"])
+
+    def test_greyscale_toggle_and_desktop_closeup_stepping(self):
+        self.audit(page("".join(f'<p style="color: #999; margin: 90px 0">Bed {n}</p>' for n in range(3))))
+        preview = self.page.locator("#page-preview")
+        grey = preview.get_by_role("button", name="Greyscale")
+        self.assertEqual(grey.get_attribute("aria-pressed"), "false")
+        grey.click()
+        self.assertEqual(grey.get_attribute("aria-pressed"), "true")
+        self.assertTrue(preview.locator(".whole").evaluate("el => el.classList.contains('greyscale') && getComputedStyle(el).filter.includes('grayscale')"))
+        self.assertTrue(preview.locator(".close").evaluate("el => el.classList.contains('greyscale')"))
+        grey.click()
+        self.assertEqual(grey.get_attribute("aria-pressed"), "false")
+        # Desktop close-up steps via Down button and clickable mark.
+        caption = preview.locator("figcaption")
+        expect(caption).to_contain_text("Place 1 of 3.")
+        preview.get_by_role("button", name="Down").click()
+        expect(caption).to_contain_text("Place 2 of 3.")
+        preview.locator(".whole .marks span").nth(2).click()
+        expect(caption).to_contain_text("Place 3 of 3.")
+
+    def test_cancel_clears_stale_copy_summary_and_agent_command_v130(self):
+        self.assertIn("@v1.3.0 designverify audit page.html", self.page.locator("#agent-command").inner_text())
+        # Link to constitution in #full-audit.
+        self.assertTrue(self.page.locator('#full-audit a[href="views/constitution.html"]').is_visible())
+        self.choose("good.html", page(FAINT))
+        self.expect("#findings-title").to_be_focused()
+        self.expect("#unmeasured").to_contain_text("Not a pass.")
+        self.paste(LONG)
+        self.page.locator("#audit").press("Enter")
+        self.expect("#cancel").to_be_visible()
+        self.page.locator("#cancel").press("Enter")
+        self.expect("#progress").to_have_text("Cancelled.")
+        self.expect("#stale").to_be_empty()
+        # Copy summary copies Markdown.
+        self.page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        self.page.locator("#copy-summary").click()
+        self.expect("#copy-summary-status").to_have_text("Copied")
+        copied = self.page.evaluate("() => navigator.clipboard.readText()")
+        self.assertTrue(copied.startswith("# 1 failed"))
+        self.assertIn("## Failed", copied)
+        # Dynamic check --live hint on address check.
+        self.audit_address()
+        self.assertIn("@v1.3.0 designverify check --live https://www.w3.org/", self.page.locator("#agent-command").inner_text())
+
 
 class WebKitTests(Page):
     """The engine in Safari, which every browser on an iPhone or iPad uses. It doesn't focus a button that is pressed."""
@@ -628,21 +739,16 @@ class WebKitTests(Page):
         self.expect("#audit").to_be_in_viewport(ratio=1)
 
     def test_going_back_in_the_reader_returns_to_the_link_that_was_pressed(self):
-        for back in ("Back", "#reference-back"):
-            with self.subTest(back):
-                # In a new page each time, because the reader ignores a second press on a link within half a second.
-                self.open(self.browser, url=(ROOT / "views/examples.html").as_uri() + "#ehr-color-contrast")
-                lesson = self.page.locator("#ehr-color-contrast")
-                lesson.get_by_text("Fix, reasons and sources", exact=True).click()
-                source = lesson.get_by_role("link", name="WCAG 2.2 SC 1.4.3 (AA)", exact=True)
-                source.click()
-                self.expect("[id='evidence-wcag-1.4.3']").to_be_focused()
-                if back == "Back":
-                    self.page.go_back()
-                else:
-                    self.page.locator(back).click()
-                expect(source).to_be_focused(timeout=5000)
-                expect(source).to_be_in_viewport()
+        # In a new page each time, because the reader ignores a second press on a link within half a second.
+        self.open(self.browser, url=(ROOT / "views/examples.html").as_uri() + "#ehr-color-contrast")
+        lesson = self.page.locator("#ehr-color-contrast")
+        lesson.get_by_text("Fix, reasons and sources", exact=True).click()
+        source = lesson.get_by_role("link", name="WCAG 2.2 SC 1.4.3 (AA)", exact=True)
+        source.click()
+        self.expect("[id='evidence-wcag-1.4.3']").to_be_in_viewport()
+        self.page.go_back()
+        expect(source).to_be_focused(timeout=5000)
+        expect(source).to_be_in_viewport()
 
     def test_both_ways_to_audit_work_in_webkit(self):
         self.open(self.browser)

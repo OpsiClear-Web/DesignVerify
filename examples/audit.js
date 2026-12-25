@@ -179,10 +179,11 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     return item;
   }
 
-  function heading(text, href) {
+  function heading(text, href, meta = '') {
     const title = element('h4'), link = element('a', text);
     link.href = href;
     title.append(link);
+    if (meta) title.append(' ', element('span', meta, 'site-note rule-meta'));
     return title;
   }
 
@@ -197,7 +198,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
         if (!list || row.rule !== rule) {
           rule = row.rule;
           list = element('ul');
-          if (rule) host.append(heading(titles[rule], `views/examples.html#ehr-${rule}`));
+          if (rule) host.append(heading(titles[rule], AuditFindings.anchor(rule), AuditFindings.ruleMeta(rule)));
           if (rule === 'state-target-size')
             host.append(element('p', 'On touch screens the limit is 44 px. A small control can pass if its label takes clicks too, or if nothing else is close by.', 'site-note'));
           host.append(list);
@@ -270,6 +271,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
       $('measured').replaceChildren('From ', name, `. ${result.measured}`);
     }
     $('unmeasured').textContent = result.unmeasured || '';
+    $('copy-summary-status').textContent = '';
+    setAgentCommand(source);
     $('page-preview').hidden = result.pictured === false;
     $('results').hidden = false;
     showFindings(result, view);
@@ -399,7 +402,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     }
     const {host} = new URL(address);
     const {signal} = start('address', `Opening ${host} in Chrome. This can take half a minute.`,
-      `Still opening ${host}, slower than usual. The wait ends after a minute.`);
+      `Still opening ${host}, slower than usual. The wait ends after 70 seconds.`);
     work.address = bare(address);
     attempt(signal, 'reading the report', async () => {
       const report = AuditAddress.read(await AuditAddress.ask(address, signal), address);
@@ -414,6 +417,37 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     // The picture has changed, so the old findings can't stay.
     shown = null;
     present(source, {...lighthouse(source.report, pictured), pictured}, view);
+  }
+
+  function setAgentCommand(source) {
+    const command = $('agent-command');
+    if (!command) return;
+    const keep = element('span', 'OpsiClear-Web', 'keep');
+    if (source?.report?.final) {
+      const cleanUrl = bare(source.report.final).replace(/\?…$/, '');
+      command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
+        `/DesignVerify@v1.3.0 designverify check --live ${cleanUrl}`);
+    } else {
+      command.replaceChildren('uvx --from git+https://github.com/', document.createElement('wbr'), keep,
+        '/DesignVerify@v1.3.0 designverify audit page.html');
+    }
+  }
+
+  function buildSummary() {
+    const lines = [`# ${$('findings-title').textContent}`];
+    if ($('measured').textContent) lines.push('', $('measured').textContent);
+    if ($('unmeasured').textContent) lines.push('', $('unmeasured').textContent);
+    for (const node of $('findings').querySelectorAll('h3, h4, li')) {
+      if (node.tagName === 'H3') lines.push('', `## ${node.textContent}`);
+      else if (node.tagName === 'H4') {
+        const link = node.querySelector('a'), meta = node.querySelector('.rule-meta')?.textContent;
+        lines.push(`- **${link ? link.textContent : node.textContent}**${meta ? ` (${meta})` : ''}`);
+      } else {
+        const text = node.textContent.replace(/\s+/g, ' ').replace(/\. Show on the page$/, '').trim();
+        if (text) lines.push(`  - ${text}`);
+      }
+    }
+    return lines.join('\n');
   }
 
   async function copyText({currentTarget: button}) {
@@ -486,6 +520,8 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     abort();
     $('cancel').focus({preventScroll: true});
     finish();
+    old = false;
+    note();
     $('progress').textContent = 'Cancelled.';
   });
   // Let the same file be chosen again after an edit. Until then, its name stays beside the button.
@@ -519,6 +555,17 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
     button.hidden = false;
     button.addEventListener('click', copyText);
   }
+  $('copy-summary').hidden = false;
+  $('copy-summary').addEventListener('click', async () => {
+    const status = $('copy-summary-status');
+    status.textContent = '';
+    try {
+      await navigator.clipboard.writeText(buildSummary());
+      status.textContent = 'Copied';
+    } catch {
+      status.textContent = 'Could not copy. Select the findings and copy manually.';
+    }
+  });
 
   // Without its layout, this page can neither show a page nor measure it.
   if (getComputedStyle($('source').parentElement).display !== 'grid') {

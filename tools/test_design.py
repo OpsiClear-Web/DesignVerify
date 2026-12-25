@@ -618,3 +618,36 @@ class DesignCommandTests(unittest.TestCase):
                 self.assertIn("Input error", self.command(*flags, status=2))
         self.context.write_text("context: {}\ncontext: {}", encoding="utf-8")
         self.assertIn("duplicate", self.command(status=2))
+
+    def test_events_and_trials_emit_explicit_warning_in_json_and_text(self):
+        layout = self.root / "with_events.json"
+        layout.write_text(json.dumps({"items": [], "events": [], "trials": {}}), encoding="utf-8")
+        data = json.loads(self.command("--layout", layout, "--json"))
+        self.assertTrue(data["warnings"])
+        self.assertTrue(any("events" in w and "trials" in w for w in data["warnings"]))
+        self.assertEqual(data["layout"]["warnings"], data["warnings"])
+        text = self.command("--layout", layout)
+        self.assertIn("Warning: Layout contains 'events' and 'trials'", text)
+
+    def test_compact_report_is_small_and_preserves_guidance_and_warnings(self):
+        layout = self.root / "events_only.json"
+        layout.write_text(json.dumps({"items": [], "events": []}), encoding="utf-8")
+        compact = design.compact_report(self.context, layout_path=layout)
+        self.assertEqual(set(compact), {"status", "context", "profile", "guidance", "warnings", "layout"})
+        self.assertEqual(set(compact["profile"]), {"name", "checks"})
+        self.assertTrue(any("events" in w for w in compact["warnings"]))
+        full = self.command("--json")
+        self.assertLess(len(json.dumps(compact)), len(full) // 10)
+
+    def test_tier_axiom_and_proof_ceiling_surface_in_text_modes(self):
+        explain_text = self.command("--explain", "color-contrast")
+        self.assertIn("Tier:", explain_text)
+        self.assertIn("Axiom:", explain_text)
+        self.assertIn("Proof ceiling:", explain_text)
+        all_text = self.command("--all")
+        self.assertIn("ceiling ", all_text)
+        profile = self.custom_profile()
+        del profile["card"]
+        (self.root / "nocard.yaml").write_text(yaml.safe_dump(profile), encoding="utf-8")
+        render_text = self.command("--profile", "nocard")
+        self.assertRegex(render_text, r"Warning: UNKNOWN space-card-height \[[^\]]*ceiling [ABCD]")

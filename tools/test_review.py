@@ -165,3 +165,50 @@ class ReviewCommandTests(unittest.TestCase):
             with self.subTest(field=field, value=value):
                 self.save(self.scores, [base | {field: value}, *rows[1:]])
                 self.assertIn(f"scores.csv:2: {field}", self.command("report", status=2))
+
+    def test_split_timing_and_reviewer_csvs_stay_isolated_and_merge_on_report(self):
+        parent = self.study.parent
+        timing_dir, reviewer_dir = parent / "facilitator", parent / "blind"
+        timing_dir.mkdir()
+        reviewer_dir.mkdir()
+        timing_csv = timing_dir / "timing.csv"
+        reviewer_csv = reviewer_dir / "reviewer.csv"
+
+        self.assertIn("together", self.command("plan", "--per-group", "6", "--timing-csv", str(timing_csv), status=2))
+        self.assertIn("distinct", self.command("plan", "--per-group", "6", "--timing-csv", str(timing_csv),
+                                               "--reviewer-csv", str(timing_csv), status=2))
+        self.assertIn("key.csv", self.command("plan", "--per-group", "6", "--timing-csv", str(self.key),
+                                              "--reviewer-csv", str(reviewer_csv), status=2))
+
+        self.command("plan", "--per-group", "6", "--timing-csv", str(timing_csv), "--reviewer-csv", str(reviewer_csv))
+        self.assertFalse(self.scores.exists())
+        t_rows = self.read(timing_csv)
+        r_rows = self.read(reviewer_csv)
+        self.assertEqual(tuple(t_rows[0]), ("code", "case", "seconds", "finished", "failure"))
+        self.assertEqual(tuple(r_rows[0]), ("code", "case", *CRITERIA))
+
+        people = {r["code"]: r["group"] for r in self.read(self.key)}
+        for row in t_rows:
+            row.update(finished="unobserved", failure="unobserved", seconds="")
+        for row in r_rows:
+            row.update(dict.fromkeys(CRITERIA, "unobserved"))
+        guide_a_code = next(code for code, group in people.items() if group == "guide")
+        for row in t_rows:
+            if row["code"] == guide_a_code and row["case"] == "A":
+                row.update(finished="yes", failure="no", seconds="12.5")
+        for row in r_rows:
+            if row["code"] == guide_a_code and row["case"] == "A":
+                row.update(dict.fromkeys(CRITERIA, "no"), diagnosis="yes")
+        self.save(timing_csv, t_rows)
+        self.save(reviewer_csv, r_rows)
+
+        text = self.command("report", "--timing-csv", str(timing_csv), "--reviewer-csv", str(reviewer_csv))
+        self.assertIn("12.5 (n=1)", text)
+        self.assertIn("1/1 | 5 | 0", text)
+        self.assertNotIn(guide_a_code, text)
+
+        # Invalid criteria field cites reviewer CSV line rather than timing CSV.
+        r_rows[0]["diagnosis"] = "bad"
+        self.save(reviewer_csv, r_rows)
+        err = self.command("report", "--timing-csv", str(timing_csv), "--reviewer-csv", str(reviewer_csv), status=2)
+        self.assertIn("reviewer.csv:2: diagnosis", err)

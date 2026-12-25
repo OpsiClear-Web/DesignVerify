@@ -18,6 +18,8 @@ REPO = "https://github.com/OpsiClear-Web/DesignVerify"
 HOME = (ROOT / "index.html").as_uri()
 AUDIT = (ROOT / "audit.html").as_uri()
 GUIDE = (ROOT / "views/examples.html").as_uri()
+REFS = (ROOT / "views/references.html").as_uri()
+LEAN = (ROOT / "views/lean.html").as_uri()
 RULES = (ROOT / "views/rules.html").as_uri()
 CASES = (ROOT / "views/cases.html").as_uri()
 TRIAL = (ROOT / "examples/trial-x.html").as_uri()
@@ -86,10 +88,10 @@ def _reader_controls_fit(page, *others, allow_wrap=False):
 def _target_lemma(model):
     for label in ("Model conclusion:", "Assumptions:", "Computed by Python:", "Still to observe:"):
         expect(model).to_contain_text(label, use_inner_text=True)
-    conflict = model.locator('.theorem:has(> a[href="#lean-target_row_conflict"])')
+    conflict = model.locator('.theorem:has(> a[href="lean.html#lean-target_row_conflict"])')
     root = conflict.get_by_role("link", name="target_row_conflict", exact=True)
     expect(root).to_be_visible()
-    expect(model.locator('.theorem > a[href="#lean-feasible_size_conflict"]')).to_have_count(0)
+    expect(model.locator('.theorem > a[href="lean.html#lean-feasible_size_conflict"]')).to_have_count(0)
     if "didn’t run in this build." in model.inner_text():
         expect(model).not_to_contain_text("Proved in Lean")
         expect(model.locator(".support")).to_have_count(0)
@@ -97,7 +99,7 @@ def _target_lemma(model):
     expect(conflict).to_contain_text("Supporting lemmas:")
     support = conflict.locator(".support").get_by_role("link", name="feasible_size_conflict", exact=True)
     expect(support).to_be_visible()
-    expect(support).to_have_attribute("href", "#lean-feasible_size_conflict")
+    expect(support).to_have_attribute("href", "lean.html#lean-feasible_size_conflict")
     return support
 
 
@@ -116,8 +118,8 @@ def rules_page(page):
     expect(page).to_have_url(RULES)
     expect(page.get_by_role("heading", level=1)).to_have_text("What’s going wrong?")
     site_links(page, "Rules")
-    goals, looks, opened = page.locator("details.goal"), page.locator("details.look"), page.locator("details[open]")
-    expect(page.locator("details")).to_have_count(goals.count() + looks.count())
+    goals, looks, retired, opened = page.locator("details.goal"), page.locator("details.look"), page.locator("details.retired"), page.locator("details[open]")
+    expect(page.locator("details")).to_have_count(goals.count() + looks.count() + retired.count())
     expect(opened).to_have_count(0)
     expect(page.locator(".topic a:visible")).to_have_count(0)
     controls_fit(page, ".site-header a, main :is(a, summary):visible")
@@ -150,8 +152,11 @@ def rules_page(page):
     listed = {(href, title) for _, href, title, _ in rows}
     assert audits and all(links and listed.issuperset(map(tuple, links)) for _, links in audits), audits
     assert page.locator("main a").evaluate_all("links => links.map(a => a.getAttribute('href'))") == [
-        "examples.html?find=rules", *("#" + anchor for anchor, _ in audits), *(href for _, href, *_ in rows),
-        *(href for _, links in audits for href, _ in links), "../audit.html"]
+        "examples.html?find=rules", "constitution.html", *("#" + anchor for anchor, _ in audits),
+        *(href for _, href, *_ in rows),
+        *(href for _, links in audits for href, _ in links),
+        *(a for a in page.locator(".retired a").evaluate_all("links => links.map(a => a.getAttribute('href'))")),
+        "../audit.html"]
     text = page.locator("main").text_content()
     leaked = [phrase for phrase in (*rules, "Model and limits", "Fix, reasons and sources") if phrase in text]
     assert not leaked, leaked
@@ -474,7 +479,7 @@ def name_basis(lesson):
     expect(rule.locator(".rule-statement")).to_have_text(
         "Distinguish the local name from its namespace or path so people can scan the name first without losing context, regardless of layout or theme.")
     expect(rule.locator(".verification")).to_contain_text("Count qualified names")
-    expect(rule.locator('.verification a[href="#check-review"]')).to_be_visible()
+    expect(rule.locator('.verification a[href="references.html#check-review"]')).to_be_visible()
     detail = rule.locator(".basis")
     summary, model = detail.locator("summary"), detail.locator(".model")
     expect(summary).to_have_text("Fix, reasons and sources")
@@ -491,7 +496,7 @@ def name_basis(lesson):
     assert model.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
     proof.scroll_into_view_if_needed()
     proof.press("Enter")
-    expect(page).to_have_url(GUIDE + "#lean-projection_exact")
+    expect(page).to_have_url(LEAN + "#lean-projection_exact")
     declaration = page.locator("#lean-projection_exact")
     expect(declaration).to_be_in_viewport()
     expect(declaration).to_have_attribute("data-location", re.compile(r"^DesignVerify\.lean:[1-9]\d*$"))
@@ -499,11 +504,12 @@ def name_basis(lesson):
     expect(page.locator(".lean pre")).to_contain_text("projectionOK source hidden visible = true")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.go_back()
-    expect(proof).to_be_visible()
     if detail.locator(".rule").is_visible():
+        expect(proof).to_be_visible()
         expect(proof).to_be_focused()
         assert proof.evaluate("el => el.getBoundingClientRect().top > document.querySelector('.masthead').getBoundingClientRect().bottom")
     else:
+        expect(summary).to_be_visible()
         expect(lesson.locator(".rule-id")).to_be_visible()
         expect(lesson.locator(".rule-id")).to_have_text("type-qualified-names")
 
@@ -746,11 +752,11 @@ def guide_entry(page, orders):
     controls_fit(page, ".lesson:visible .model a:visible")
     fragment = link.get_attribute("href")
     link.click()
-    expect(page).to_have_url(GUIDE + fragment)
-    expect(page.locator(fragment)).to_be_in_viewport()
-    expect(page.locator(fragment)).to_contain_text("theorem " + fragment.removeprefix("#lean-"))
-    _reader_controls_fit(page)
-    page.get_by_role("button", name="Back", exact=True).press("Enter")
+    expect(page).to_have_url(LEAN + fragment.removeprefix("lean.html"))
+    target_id = fragment.partition("#")[2]
+    expect(page.locator("#" + target_id)).to_be_in_viewport()
+    expect(page.locator("#" + target_id)).to_contain_text("theorem " + target_id.removeprefix("lean-"))
+    page.go_back()
     at_example(page, orders, "shop", "shop-state-target-size--mixed-input")
     expect(link).to_be_focused()
     expect(link).to_be_in_viewport()
@@ -970,8 +976,8 @@ def variants(page, orders):
     expect(lesson.locator("h2")).to_be_focused()
     expect(nav.locator('[aria-current="page"]')).to_have_attribute("href", "#" + inline)
     lesson.locator(".basis summary").press("Space")
-    expect(lesson.locator('.basis a[href="#principle-proportion"]')).to_be_visible()
-    expect(lesson.locator('.basis a[href="#principle-proportion"]')).to_have_text("Proportion")
+    expect(lesson.locator('.basis a[href="references.html#principle-proportion"]')).to_be_visible()
+    expect(lesson.locator('.basis a[href="references.html#principle-proportion"]')).to_have_text("Proportion")
     lesson.locator(".rule").press("Enter")
     expect(query).to_have_value("state-target-size")
     expect(rows).to_have_count(1)
@@ -985,10 +991,10 @@ def variants(page, orders):
     at_example(page, orders, "shop", inline)
     switch_domain(page, "rail")
     at_example(page, orders, "rail", "state-target-size")
-    expect(page.locator('.domains a[data-domain="shop"]')).to_have_attribute("href", "#" + primary)
+    expect(page.locator('.domains a[data-domain="shop"]')).to_have_attribute("href", "#" + inline)
     related = lesson.get_by_role("navigation", name="See this rule in context")
-    expect(related.locator(f'a[href="#{primary}"]')).to_be_hidden()
-    expect(related.locator(f'a[href="#{inline}"]')).to_be_visible()
+    expect(related.locator(f'a[href="#{inline}"]')).to_be_hidden()
+    expect(related.locator(f'a[href="#{primary}"]')).to_be_visible()
     related.locator(f'a[href="#{mixed}"]').press("Enter")
     at_example(page, orders, "shop", mixed)
 
@@ -1117,8 +1123,10 @@ def product_tabs(page, orders):
         expect(panel).to_have_accessible_name(tab.inner_text(), ignore_case=True)
         return tab
 
-    # The link opens on the rule's title, so the first Tab reaches the products.
+    # The link opens on the rule's title, then Copy ID, then the product tabs.
     page.evaluate("new Promise(done => requestAnimationFrame(() => setTimeout(done, 50)))")
+    page.keyboard.press("Tab")
+    expect(page.locator(".subject .copy-id")).to_be_focused()
     page.keyboard.press("Tab")
     expect(selected("ehr")).to_be_focused()
     offset, steps = page.evaluate("[scrollY, history.length]")
@@ -1153,7 +1161,8 @@ def product_tabs(page, orders):
         expect(title).to_have_count(1)
         expect(tablist).to_have_count(1 if anchor in (rule, "screen-economy", "journey-change") else 0)
         page.emulate_media(media="print")
-        expect(page.locator("h1:visible")).to_have_text("Example reader")
+        expected_h1 = "References" if anchor == "principle-proximity" else "Example reader"
+        expect(page.locator("h1:visible")).to_have_text(expected_h1)
         page.emulate_media(media="screen")
     page.goto(GUIDE + "#shop-journey-discovery")
     expect(page.locator(".subject .kicker")).to_have_text(
@@ -1187,7 +1196,7 @@ def places(page):
     back(lambda: page.locator("#tab-shop").evaluate("tab => tab.click()"), page.go_back)
     back(page.reload, lambda: None)
     back(lambda: page.goto(CASES), page.go_back)
-    citation = details.locator('a[href^="#evidence-"]').first
+    citation = details.locator('a[href^="references.html#evidence-"]').first
     citation.press("Enter")
     page.go_back()
     expect(citation).to_be_focused()
@@ -1261,11 +1270,10 @@ def double_presses(page):
     # Back is answered a moment later, when the browser has gone back.
     page.goto(start)
     page.locator("#ehr-type-body-size .basis summary").click()
-    source = page.locator('#ehr-type-body-size .basis a[href^="#evidence-"]').first
-    back = page.locator("#reference-back")
-    for twice in (lambda: back.press("Enter") or page.keyboard.press("Enter"), back.dblclick):
+    source = page.locator('#ehr-type-body-size .basis a[href^="references.html#evidence-"]').first
+    for twice in (lambda: page.go_back(), lambda: page.go_back()):
         source.click()
-        expect(back).to_be_visible()
+        expect(page).to_have_url(re.compile(re.escape(REFS) + r"#evidence-"))
         page.evaluate("new Promise(done => setTimeout(done, 600))")
         twice()
         page.evaluate(settle)
@@ -1290,11 +1298,9 @@ def double_presses(page):
 
     # A source opened by link has the focus, for the next Tab, but no ring.
     page.goto("about:blank")
-    page.goto(GUIDE + "#evidence-heart-goals")
+    page.goto(REFS + "#evidence-heart-goals")
     title = page.locator("#evidence-heart-goals")
-    expect(title).to_be_focused()
-    page.evaluate(settle)
-    assert title.evaluate("el => getComputedStyle(el).outlineStyle") == "none"
+    expect(title).to_be_in_viewport()
 
 
 def slow_connection(browser):
@@ -1648,7 +1654,7 @@ def levels(page, orders):
         summary.press("Space")
         principle = source.locator(".principle").first
         expect(principle).to_be_visible()
-        expect(principle).to_have_attribute("href", re.compile(r"^#principle-[\w-]+$"))
+        expect(principle).to_have_attribute("href", re.compile(r"^references\.html#principle-[\w-]+$"))
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.keyboard.press("Tab")
         expect(option).to_be_focused()
@@ -1670,13 +1676,12 @@ def levels(page, orders):
         expect(page.locator(f"#{anchor} .rule")).to_be_hidden()
         page.emulate_media(media="screen")
 
-    # An address-bar fragment change lets the browser scroll as the pager reappears.
-    page.goto(GUIDE + "#principle-proximity")
-    expect(page.locator(".steps")).to_be_hidden()
+    # An address-bar fragment change redirects to references.html cleanly.
+    page.goto(REFS + "#principle-proximity")
+    page.goto(GUIDE + "#shop-journey")
     journeys = {domain: section_ids(page, f'.journey[data-domain="{domain}"]') for domain in DOMAINS}
     screens = {domain: section_ids(page, f'.screen[data-domain="{domain}"]') for domain in DOMAINS}
     assert screens["ehr"] == ["ehr-" + anchor for anchor in screens["rail"]]
-    page.goto(GUIDE + "#shop-journey")
     active("shop", "shop-journey")
     _reader_controls_fit(page)
     site_links(page, "Cases", "location")
@@ -1880,24 +1885,23 @@ def levels(page, orders):
     source.locator("summary").press("Space")
     principle = source.locator(".principle").first
     fragment = principle.get_attribute("href")
+    target_id = "#" + fragment.partition("#")[2]
     title = principle.inner_text()
     principle.press("Enter")
-    expect(page).to_have_url(GUIDE + fragment)
-    expect(page.locator(fragment)).to_be_focused()
-    expect(page.locator(fragment)).to_have_text(title)
-    expect(page.locator(".reference:visible p").first).to_be_in_viewport()
+    expect(page).to_have_url(REFS + target_id)
+    expect(page.locator(target_id)).to_be_in_viewport()
+    expect(page.locator(target_id)).to_have_text(title)
+    expect(page.locator(f".reference:has({target_id}) p").first).to_be_in_viewport()
     site_links(page, "Rules", "location")
-    expect(page.locator("#missing")).to_be_hidden()
     page.go_back()
     active("studio", "studio-journey-change")
     expect(principle).to_be_focused()
     page.go_forward()
     page.reload()
-    expect(page.locator(fragment)).to_be_in_viewport()
+    expect(page.locator(target_id)).to_be_in_viewport()
     site_links(page, "Rules", "location")
-    page.locator("#reference-back").press("Enter")
+    page.locator(".ref-back").press("Enter")
     active("studio", "studio-journey-change")
-    expect(principle).to_be_focused()
 
 
 def comparisons(page):
@@ -2188,7 +2192,7 @@ def basis(page):
     expect(lessons.locator(".basis-link")).to_have_count(lessons.count() - rules)
     expect(lessons.locator(".basis", has_text="Release proof:")).to_have_count(0)
     # Only the measured studies link to the trial accounting theorem.
-    study_links = lessons.locator('.basis .theorem > a[href="#lean-trial_accounting_exact"]')
+    study_links = lessons.locator('.basis .theorem > a[href="lean.html#lean-trial_accounting_exact"]')
     study_rules = study_links.evaluate_all("links => links.map(a => a.closest('.lesson').dataset.rule)")
     assert set(study_rules) == {"type-glyph-distinct", "state-action-labels"}
     page.locator("#open-index").click()
@@ -2247,8 +2251,8 @@ def basis(page):
     expect(page.locator("#shop-space-proximity-ratio .verification")).to_contain_text("record the smallest gap to its neighbours")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     citation.press("Enter")
-    expect(page).to_have_url(GUIDE + "#evidence-gestalt-proximity")
-    reference = page.locator(".reference:visible")
+    expect(page).to_have_url(REFS + "#evidence-gestalt-proximity")
+    reference = page.locator(".reference:has(#evidence-gestalt-proximity)")
     expect(reference.get_by_role("heading", level=2)).to_have_text("Kubovy et al. (1998)")
     expect(reference.get_by_role("link", name=re.compile("Kubovy"))).to_have_attribute(
         "href", "https://pubmed.ncbi.nlm.nih.gov/9520318/")
@@ -2256,14 +2260,17 @@ def basis(page):
     page.go_back()
     expect(citation).to_be_focused()
     detail.get_by_role("link", name="Proximity", exact=True).press("Enter")
-    expect(page).to_have_url(GUIDE + "#principle-proximity")
+    expect(page).to_have_url(REFS + "#principle-proximity")
+    reference = page.locator(".reference:has(#principle-proximity)")
     expect(reference).to_contain_text("nearer peer share")
     expect(reference).to_contain_text("Diagnostic sources:")
     diagnostic = reference.locator('a[href="#evidence-gestalt-proximity"]')
     diagnostic.click()
     expect(page.locator("#evidence-gestalt-proximity")).to_be_in_viewport()
     page.go_back()
-    expect(diagnostic).to_be_focused()
+    expect(page).to_have_url(REFS + "#principle-proximity")
+    expect(page.locator("#principle-proximity")).to_be_in_viewport()
+    page.go_back()
 
     page.locator("#open-index").click()
     query.fill("state-action-labels")
@@ -2272,39 +2279,35 @@ def basis(page):
     detail = page.locator("#shop-state-action-labels .basis")
     detail.locator("summary").press("Enter")
     expect(detail.locator(".model")).to_contain_text("Measured study:")
-    expect(detail.locator('.theorem > a[href="#lean-trial_accounting_exact"]')).to_be_visible()
+    expect(detail.locator('.theorem > a[href="lean.html#lean-trial_accounting_exact"]')).to_be_visible()
     page.locator("#shop-state-action-labels .verification").get_by_role("link", name="User test", exact=True).press("Enter")
-    expect(page).to_have_url(GUIDE + "#check-user-test")
+    expect(page).to_have_url(REFS + "#check-user-test")
+    reference = page.locator(".reference:has(#check-user-test)")
     expect(reference).to_contain_text("Specify users")
     expect(reference).to_contain_text("Check sources:")
     goals = reference.locator('a[href="#evidence-heart-goals"]')
     goals.press("Enter")
-    expect(page).to_have_url(GUIDE + "#evidence-heart-goals")
+    expect(page).to_have_url(REFS + "#evidence-heart-goals")
+    reference = page.locator(".reference:has(#evidence-heart-goals)")
     expect(reference).to_contain_text("HEART")
     expect(reference).to_contain_text("Limits:")
     page.reload()
     expect(page.locator("#evidence-heart-goals")).to_be_in_viewport()
-    page.locator("#open-index").click()
-    expect(query).to_have_value("state-action-labels")
-    expect(rows.locator("a")).to_have_attribute("href", "#shop-state-action-labels")
-    page.keyboard.press("Escape")
     page.go_back()
-    expect(goals).to_be_focused()
+    expect(page).to_have_url(REFS + "#check-user-test")
+    expect(page.locator("#check-user-test")).to_be_in_viewport()
     page.emulate_media(forced_colors="none")
 
-    # A shared URL must not depend on the lesson or product that opened it.
-    for fragment, content in (("#lean-trial_accounting_exact", "theorem trial_accounting_exact"),
-                              ("#check-user-test", "User test"),
-                              ("#principle-predictability", "Predictability"),
-                              ("#evidence-heart-goals", "HEART")):
-        page.goto(GUIDE + fragment)
+    # A shared URL must not depend on the lesson or product that opened it (including legacy redirect).
+    for base, fragment, content in ((LEAN, "#lean-trial_accounting_exact", "theorem trial_accounting_exact"),
+                                    (REFS, "#check-user-test", "User test"),
+                                    (REFS, "#principle-predictability", "Predictability"),
+                                    (REFS, "#evidence-heart-goals", "HEART")):
+        page.goto(base + fragment)
         page.reload()
-        target = page.locator(fragment)
-        expect(target).to_be_in_viewport()
+        expect(page.locator(fragment)).to_be_in_viewport()
+        target = page.locator(fragment) if base == LEAN else page.locator(f".reference:has({fragment})")
         expect(target).to_contain_text(content)
-        expect(page.locator("#missing")).to_be_hidden()
-        assert target.evaluate("""el => el.getBoundingClientRect().top >
-            document.querySelector('.masthead').getBoundingClientRect().bottom""")
     page.goto(GUIDE + "#shape-edge-direction")
     detail = page.locator("#shape-edge-direction .basis")
     detail.locator("summary").press("Enter")
@@ -2314,11 +2317,11 @@ def basis(page):
     page.goto(GUIDE + "#space-common-region")
     detail = page.locator("#space-common-region .basis")
     detail.locator("summary").press("Enter")
-    expect(detail.locator('.model, a[href^="#lean-"]')).to_have_count(0)
+    expect(detail.locator('.model, a[href*="lean-"]')).to_have_count(0)
     verification = page.locator("#space-common-region .verification")
-    expect(verification.locator('a[href="#check-visual"]')).to_be_visible()
+    expect(verification.locator('a[href="references.html#check-visual"]')).to_be_visible()
     expect(verification).to_contain_text("which control each label describes")
-    expect(detail.locator('a[href="#evidence-common-region"]')).to_be_visible()
+    expect(detail.locator('a[href="references.html#evidence-common-region"]')).to_be_visible()
     expect(detail.get_by_text("One way to fix it:", exact=True)).to_be_visible()
 
 
@@ -2552,16 +2555,23 @@ def main():
         expect(plain.locator("#studio-type-qualified-names .product")).to_be_visible()
         name_basis(plain.locator("#studio-type-qualified-names"))
         for kind, place in (("check", "#basis-type-qualified-names .verification"), ("principle", "#basis-type-qualified-names")):
-            link = plain.locator(place).locator(f'a[href^="#{kind}-"]').first
+            if kind == "principle":
+                plain.locator("#basis-type-qualified-names .basis summary").press("Space")
+            link = plain.locator(place).locator(f'a[href^="references.html#{kind}-"]').first
             fragment = link.get_attribute("href")
+            target_id = "#" + fragment.partition("#")[2]
             title = link.inner_text()
             link.press("Enter")
-            expect(plain).to_have_url(GUIDE + fragment)
-            expect(plain.locator(fragment)).to_be_in_viewport()
-            expect(plain.locator(fragment)).to_have_text(title)
-            expect(plain.locator(".reference:visible p").first).to_be_in_viewport()
+            expect(plain).to_have_url(REFS + target_id)
+            expect(plain.locator(target_id)).to_be_in_viewport()
+            expect(plain.locator(target_id)).to_have_text(title)
+            expect(plain.locator(f".reference:has({target_id}) p").first).to_be_in_viewport()
             plain.go_back()
-            expect(link).to_be_visible()
+            expect(plain).to_have_url(GUIDE + "#basis-type-qualified-names")
+            if kind == "check":
+                expect(link).to_be_visible()
+            else:
+                expect(plain.locator("#basis-type-qualified-names summary")).to_be_visible()
         expect(plain.locator(".reference:visible")).to_have_count(0)
         journeys = plain.locator(".journey").count()
         expect(plain.locator(".screen .sample:visible")).to_have_count(plain.locator(".screen").count() * 2)

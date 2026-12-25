@@ -56,7 +56,7 @@ window.AuditPreview = function (figure, title) {
       },
       resize(width) { if (frame) frame.style.width = `${width}px`; },
       // Scroll the page first, then slide the frame over what it can't scroll to.
-      moveTo(left, top, scale, width, places) {
+      moveTo(left, top, scale, width, places, onSelect) {
         const {page} = this, seenX = sheet.clientWidth / scale, seenY = sheet.clientHeight / scale;
         const last = Math.max(height, page.scrollHeight) - seenY;
         const y = Math.max(0, Math.min(top, last)), x = Math.max(0, Math.min(left, width - seenX));
@@ -67,9 +67,10 @@ window.AuditPreview = function (figure, title) {
         stage.style.height = `${height}px`;
         stage.style.transform = `translate(${inset - x * scale}px, ${-slide * scale}px) scale(${scale})`;
         stage.style.setProperty('--px', `${1 / scale}px`);
-        marks.replaceChildren(...rects(places).map(rect => {
+        marks.replaceChildren(...rects(places).map((rect, index) => {
           const mark = document.createElement('span');
           mark.style.cssText = `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px`;
+          if (onSelect && places.length > 1) mark.addEventListener('click', () => onSelect(index));
           return mark;
         }));
         return {y, last};
@@ -79,10 +80,12 @@ window.AuditPreview = function (figure, title) {
 
   const whole = view('whole'), close = view('close');
   const caption = element('figcaption', 'site-note'), status = element('span', '');
+  const grey = element('button', 'site-action quiet', 'Greyscale');
   const up = element('button', 'site-action quiet', 'Up'), down = element('button', 'site-action quiet', 'Down');
-  up.type = down.type = 'button';
+  grey.type = up.type = down.type = 'button';
+  grey.setAttribute('aria-pressed', 'false');
   status.setAttribute('role', 'status');
-  caption.append(status, up, down);
+  caption.append(status, grey, up, down);
   figure.replaceChildren(whole.sheet, close.sheet, caption);
   // The page's own width, and how far it can be enlarged before a picture of it blurs.
   let full = 1280, sharp = 2;
@@ -101,26 +104,35 @@ window.AuditPreview = function (figure, title) {
     down.ariaDisabled = atEnd ? 'true' : null;
   }
 
+  function choosePlace(index) {
+    chosen = Math.max(0, Math.min(index, places.length - 1));
+    held = null;
+    draw();
+  }
+
   function moveTo(top) {
-    const {y, last} = whole.moveTo(0, top, whole.sheet.clientWidth / span(), width(), places);
+    const {y, last} = whole.moveTo(0, top, whole.sheet.clientWidth / span(), width(), places, choosePlace);
     position = y;
-    if (!alone()) steps(last >= 1, y <= 0, y >= last - 1);
+    if (!alone()) {
+      if (places.length > 1) steps(true, !chosen, chosen === places.length - 1);
+      else steps(last >= 1, y <= 0, y >= last - 1);
+    }
   }
 
   function describe(single) {
     const words = [];
-    if (single && places.length > 1) words.push(`Place ${chosen + 1} of ${count}.`);
+    if ((single || !close.sheet.hidden) && places.length > 1) words.push(`Place ${chosen + 1} of ${count}.`);
     if (count > places.length) words.push(`Only the first ${places.length} of ${count} are outlined.`);
     // It is read out when it changes.
     if (status.textContent !== words.join(' ')) status.textContent = words.join(' ');
-    caption.hidden = !words.length && up.hidden;
+    caption.hidden = false;
   }
 
   function draw() {
     if (!ready || !whole.sheet.clientWidth) return;
     whole.resize(width());
     close.sheet.hidden = narrow || !places.length;
-    const single = alone(), place = places[single ? chosen : 0], [first] = whole.rects(place ? [place] : []);
+    const single = alone(), place = places[chosen], [first] = whole.rects(place ? [place] : []);
     const seen = whole.sheet.clientHeight / whole.sheet.clientWidth * span();
     const top = first ? first.y + whole.page.scrollTop : 0;
     moveTo(held ?? (top < seen * .8 ? 0 : top - seen / 3));
@@ -130,18 +142,23 @@ window.AuditPreview = function (figure, title) {
     const scale = Math.min(sharp, close.sheet.clientWidth / 240);
     const seenX = close.sheet.clientWidth / scale, seenY = close.sheet.clientHeight / scale;
     close.moveTo(first.x + Math.min(first.width, seenX - 24) / 2 - seenX / 2,
-                 top + Math.min(first.height, seenY - 24) / 2 - seenY / 2, scale, full, places);
+                 top + Math.min(first.height, seenY - 24) / 2 - seenY / 2, scale, full, places, choosePlace);
   }
 
   function step(direction) {
-    if (alone()) {
-      chosen = Math.max(0, Math.min(chosen + direction, places.length - 1));
-      draw();
+    if (alone() || places.length > 1) {
+      choosePlace(chosen + direction);
     } else {
       moveTo(position + direction * .85 * whole.sheet.clientHeight * span() / whole.sheet.clientWidth);
       held = position;
     }
   }
+  grey.addEventListener('click', () => {
+    const on = grey.getAttribute('aria-pressed') !== 'true';
+    grey.setAttribute('aria-pressed', String(on));
+    whole.sheet.classList.toggle('greyscale', on);
+    close.sheet.classList.toggle('greyscale', on);
+  });
   up.addEventListener('click', () => step(-1));
   down.addEventListener('click', () => step(1));
   new ResizeObserver(draw).observe(figure);

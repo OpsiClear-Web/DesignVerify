@@ -32,8 +32,8 @@ def _comparisons(rid, via, plan, observed):
         yield CHECKS[via][1](plan, observed)
 
 
-def check(rid, via, plan, observed, certificates):
-    """A shortfall is a checked negative result; malformed or missing rows are input errors."""
+def check_detailed(rid, via, plan, observed, certificates):
+    """A shortfall is a checked negative result with failing sample IDs; malformed rows are input errors."""
     if not nonblank(rid) or not nonblank(via) or via not in CHECKS:
         raise ValueError(f"{rid!r}: unsupported trace kind {via!r}")
     if not isinstance(plan, dict) or not plan or not all(map(nonblank, plan)):
@@ -42,19 +42,27 @@ def check(rid, via, plan, observed, certificates):
         raise ValueError(f"{rid}: observed sample IDs must match the plan exactly")
 
     examples = [] if certificates is not None else None
-    satisfied = True
+    failed_samples = []
     for sample, expected in plan.items():
         actual = observed[sample]
         try:
             if not isinstance(expected, dict) or not isinstance(actual, dict):
                 raise ValueError("expected plan and observation objects")
             # Check every pair and sample, even after a miss. Commit examples only on valid input.
+            sample_ok = True
             for term, passed in _comparisons(rid, via, expected, actual):
-                satisfied &= passed
+                sample_ok &= bool(passed)
                 if examples is not None:
                     examples.append(example(term, passed))
+            if not sample_ok:
+                failed_samples.append(sample)
         except (ArithmeticError, LookupError, TypeError, ValueError) as exc:
             raise ValueError(f"{rid} sample {sample!r}: {exc}") from exc
     if examples is not None:
         certificates.extend(examples)
-    return satisfied
+    return not failed_samples, failed_samples
+
+
+def check(rid, via, plan, observed, certificates):
+    """A shortfall is a checked negative result; malformed or missing rows are input errors."""
+    return check_detailed(rid, via, plan, observed, certificates)[0]

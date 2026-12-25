@@ -31,6 +31,7 @@
   <script defer src="tools/colour.js"></script>
   <script defer src="tools/pagecheck.js"></script>
   <script defer src="tools/findings.js"></script>
+  <script defer src="examples/audit-meta.js"></script>
   <script defer src="examples/audit-frame.js"></script>
   <script defer src="examples/audit-findings.js"></script>
   <script defer src="examples/audit-address.js"></script>
@@ -97,7 +98,11 @@
         <p id="detour"></p>
         <p id="measured" class="site-note"></p>
         <p id="unmeasured"></p>
-        <a class="site-action quiet" href="#full-audit">Run the full audit</a>
+        <div class="results-actions">
+          <a class="site-action quiet" href="#full-audit">Run the full audit</a>
+          <button id="copy-summary" class="site-action quiet" type="button" hidden>Copy summary</button>
+          <span id="copy-summary-status" class="site-note" role="status"></span>
+        </div>
         <div id="findings"></div>
       </div>
       <figure id="page-preview" class="site-panel preview"></figure>
@@ -117,11 +122,11 @@
         </div>
         <div class="command">
           <h3 id="command-label">By hand</h3>
-          <pre id="agent-command" tabindex="-1">uvx --from git+https://github.com/<wbr><span class="keep">OpsiClear-Web</span>/DesignVerify@v1.2.0 designverify audit page.html</pre>
+          <pre id="agent-command" tabindex="-1">uvx --from git+https://github.com/<wbr><span class="keep">OpsiClear-Web</span>/DesignVerify@v1.3.0 designverify audit page.html</pre>
           <button class="site-action quiet" type="button" data-copy="agent-command" aria-describedby="command-label" hidden>Copy</button>
           <span role="status"></span>
         </div>
-        <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>, which runs Python programs.</p>
+        <p>You need Git, Google Chrome and <a href="https://docs.astral.sh/uv/">uv</a>, which runs Python programs. See the <a href="views/constitution.html">constitution</a> for how rules and verdicts are defined.</p>
       </div>
     </section>
   </main>

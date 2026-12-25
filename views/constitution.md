@@ -2,7 +2,7 @@
 
 # Constitution summary
 
-Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/decisions.yaml), [evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, and `lookcheck.RULES`. Read [docs/constitution.md](../docs/constitution.md) for the principles, proof-ceiling table, admission gates, and excluded myths.
+Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/decisions.yaml), [evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES`. Read [docs/constitution.md](../docs/constitution.md) for the principles, proof-ceiling table, admission gates, and excluded myths, or open [constitution.html](constitution.html).
 
 ## Snapshot
 
@@ -14,9 +14,12 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 | Evidence nodes | 348 |
 | Check methods | 4 |
 | Claimed looks | 8 |
-| Automated by `pagecheck` | 25 |
+| Automated by `pagecheck` (FAIL-capable) | 11 |
+| Automated by `pagecheck` (REVIEW-only) | 14 |
+| Automated by `pagecheck` (total) | 25 |
 | Automated by `lookcheck` | 11 |
-| Automated combined (unique) | 36 |
+| Automated by `livecheck` | 6 |
+| Automated combined (unique) | 40 |
 
 ## Epistemic tiers
 
@@ -64,20 +67,32 @@ Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/deci
 - **`A7`** (20): [`shape-icons`](rules.md#rule-shape-icons), [`state-absorb-complexity`](rules.md#rule-state-absorb-complexity), [`state-accessible-authentication`](rules.md#rule-state-accessible-authentication), [`state-action-labels`](rules.md#rule-state-action-labels), [`state-agent-disclosure`](rules.md#rule-state-agent-disclosure), [`state-consistent-help`](rules.md#rule-state-consistent-help), [`state-contextual-help`](rules.md#rule-state-contextual-help), [`state-error-message`](rules.md#rule-state-error-message), [`state-navigation-shape`](rules.md#rule-state-navigation-shape), [`state-permissions`](rules.md#rule-state-permissions), [`state-primary-actions`](rules.md#rule-state-primary-actions), [`state-provenance`](rules.md#rule-state-provenance), [`state-recognition`](rules.md#rule-state-recognition), [`state-seller-identity`](rules.md#rule-state-seller-identity), [`state-sensitive-data`](rules.md#rule-state-sensitive-data), [`state-task-model`](rules.md#rule-state-task-model), [`state-wrong-advice`](rules.md#rule-state-wrong-advice), [`time-first-glance`](rules.md#rule-time-first-glance), [`type-abbreviations`](rules.md#rule-type-abbreviations), [`type-face`](rules.md#rule-type-face)
 - **`REVIEW`** (14): [`color-accent-budget`](rules.md#rule-color-accent-budget), [`color-tokens`](rules.md#rule-color-tokens), [`shape-identity-cue`](rules.md#rule-shape-identity-cue), [`shape-radius-stroke`](rules.md#rule-shape-radius-stroke), [`shape-single-divider`](rules.md#rule-shape-single-divider), [`space-card-height`](rules.md#rule-space-card-height), [`space-grid`](rules.md#rule-space-grid), [`space-scale`](rules.md#rule-space-scale), [`type-card-tiers`](rules.md#rule-type-card-tiers), [`type-families`](rules.md#rule-type-families), [`type-optical-centre`](rules.md#rule-type-optical-centre), [`type-qualified-names`](rules.md#rule-type-qualified-names), [`type-role-count`](rules.md#rule-type-role-count), [`type-tracking`](rules.md#rule-type-tracking)
 
+## Proof ceilings
+
+| Ceiling | Scope of proof | Must | Should | Total |
+| --- | --- | ---: | ---: | ---: |
+| `A` | Direct mathematical, geometric, or mechanical | 36 | 19 | 55 |
+| `B` | State-trace, profile, or protocol invariant | 16 | 32 | 48 |
+| `C` | Accounting or checklist wrapper | 49 | 29 | 78 |
+| `D` | Empirical human task or normative judgment | 9 | 6 | 15 |
+
 ## Proof depth, scope, and automation
 
 | Measure | Count | Notes |
 | --- | ---: | --- |
-| Domain-specific Lean models | 101 | `via` outside generic accounting wrappers |
-| Generic accounting wrappers | 78 | `projection`, `range`, `transition`, `preserve`, `order` |
+| Domain-specific Lean models | 98 | `via` outside generic accounting wrappers |
+| Generic accounting wrappers | 81 | `edit`, `order`, `partition`, `preserve`, `projection`, `range`, `scale`, `transition` |
 | No Lean model | 17 | Empirical, visual, or review only |
 | Universal scope | 106 | Adopted decisions with no `when:` selector |
 | External citations | 164 | Adopted rules citing at least one source in `evidence.yaml` |
 | House rules | 32 | Adopted rules with no external source |
 | Carry `chosen: true` | 169 | Local numbers or extensions beyond cited sources |
-| Automated by `pagecheck` | 25 | Static Chrome checks in `tools/pagecheck.py` |
+| Automated by `pagecheck` (FAIL-capable) | 11 | Static Chrome checks capable of emitting FAIL directly |
+| Automated by `pagecheck` (REVIEW-only) | 14 | Static Chrome flags requiring human review |
+| Automated by `pagecheck` (total) | 25 | Static Chrome checks in `tools/pagecheck.py` |
 | Automated by `lookcheck` | 11 | Claimed-look checks in `tools/lookcheck.py` |
-| Automated combined (unique) | 36 | Union of `pagecheck.RULES` and `lookcheck.RULES` |
+| Automated by `livecheck` | 6 | Interactive/keyboard checks in `tools/livecheck.py` |
+| Automated combined (unique) | 40 | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |
 
 ## Retired rules
 

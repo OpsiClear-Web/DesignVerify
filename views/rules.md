@@ -8,7 +8,7 @@
 
 **Priority.** Keep every applicable **must**. A **should** is recommended. If requirements conflict, redesign or report the conflict. Choose between viable alternatives in this local order, not by evidence strength:
 
-Safety and correctness (`safety`) → Accessibility and legibility (`access`) → Task effectiveness (`task`) → Comprehension and hierarchy (`clarity`) → Consistency and efficiency (`consistency`) → Aesthetic expression (`expression`).
+Safety and correctness (`safety`) → Accessibility and legibility (`access`) → Task effectiveness (`task`) → Comprehension and hierarchy (`clarity`) → Consistency and efficiency (`consistency`) → Visual consistency and declared-look fidelity (`expression`).
 
 **Evidence.** Only a rule’s own reasoning and [sources](evidence.md) support it. A Study reports observations, a Derivation follows from premises, a Standard sets requirements and a Heuristic offers guidance. Local choice adds to that basis; a House rule has no cited source or derivation. **Unverified** sources are flagged **verify** and do not count as support.
 

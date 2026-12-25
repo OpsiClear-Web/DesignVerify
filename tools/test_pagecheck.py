@@ -1,6 +1,4 @@
-import asyncio
 from copy import deepcopy
-from functools import lru_cache
 import importlib.util
 import json
 import os
@@ -20,6 +18,7 @@ from urllib.parse import urljoin
 import chrome
 import ledger
 import pagecheck
+from test_browser import shared_chrome
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -409,6 +408,16 @@ FAULTS = {
         "<label>Card <input onpaste='event.preventDefault();'></label>",
         "<form onpaste='return false;'><label>Card <input></label></form>"],
     "tabindex": ["<button tabindex=3>Go</button>"],
+    "clickable-non-control": ["<div onclick='go()'>Act</div>", "<div style='cursor:pointer'>Act</div>"],
+    "forced-colors-boundary": ["<button style='background:#1d4ed8;color:#fff;border:0;outline:none'>Save</button>"],
+    "media-aspect-distorted": [
+        "<img src=x.png alt=Chart width=100 height=100 style='width:220px;height:80px'>",
+        "<svg viewBox='0 0 100 100' preserveAspectRatio='none' style='width:220px;height:80px'><rect width=100 height=100 fill='#1d4ed8'/></svg>",
+    ],
+    "value-hierarchy-flat": [
+        "<div><button style='background:#007a5a;color:#fff;border:1px solid #000;height:36px;font-weight:400'>Save</button>"
+        "<button style='background:#b84b00;color:#fff;border:1px solid #000;height:36px;font-weight:400'>Stop</button></div>",
+    ],
 }
 # A script could still add what these lack.
 ABSENT = {
@@ -418,7 +427,8 @@ ABSENT = {
 }
 # These need a person's judgement.
 DOUBTS = {
-    "duplicate-id-aria", "video-caption", "heading-order", "no-heading", "link-text", "broken-fragment", "tabindex"
+    "duplicate-id-aria", "video-caption", "heading-order", "no-heading", "link-text", "broken-fragment", "tabindex",
+    "clickable-non-control", "forced-colors-boundary", "media-aspect-distorted", "value-hierarchy-flat",
 }
 # Near misses: nothing is wrong with these, or nobody can be sure.
 FINE = [
@@ -561,19 +571,6 @@ AUDIT = """async html => {
     const report = await AuditFrame.inspect(frame, html), {below, review, missed, facts, counts} = AuditFindings.group(report);
     return {findings: report.findings, counts: report.counts, shown: {below, review, missed, facts, counts}};
 }"""
-
-
-@lru_cache
-def shared_chrome():
-    """One Chrome for every page here. It ends with this process at the latest."""
-    from playwright.async_api import async_playwright
-
-    unittest.addModuleCleanup(chrome.tie_children())
-    loop = asyncio.new_event_loop()
-    playwright = loop.run_until_complete(async_playwright().start())
-    browser = loop.run_until_complete(chrome.launch(playwright))
-    unittest.addModuleCleanup(lambda: (loop.run_until_complete(playwright.stop()), loop.close()))
-    return loop.run_until_complete, browser
 
 
 @unittest.skipUnless(importlib.util.find_spec("playwright"), "Install Playwright 1.56.0 and Chrome for browser checks")

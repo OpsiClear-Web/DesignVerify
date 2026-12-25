@@ -18,7 +18,7 @@ from decisions import PRIORITIES, context_from, load_brief, load_decisions, scop
 from guidance import recommend
 from layout_metrics import ablation, summarize
 from policy import PROFILE_ISSUES, blocks_brief
-from rulebook import model_lines, model_record
+from rulebook import AXIOMS, PROOF_CEILINGS, TIERS, model_lines, model_record, proof_ceiling
 
 
 POLICY = ("Settings and recommendations are local policy, not perceptual findings. "
@@ -34,6 +34,14 @@ SOURCES = ("Only direct rule sources and reasoning count toward its basis, not c
 
 def inspect_layout(path, target, owners, *, floors=None, certificates=None):
     layout = measure.parse_json(path.read_bytes())
+    warnings = []
+    ignored = [key for key in ("events", "trials") if key in layout]
+    if ignored:
+        joined = " and ".join(repr(key) for key in ignored)
+        warnings.append(
+            f"Layout contains {joined}, which design.py --layout does not evaluate; "
+            "run timing/trial checks directly if you need those records assessed."
+        )
     metrics = []
     findings = measure.inspect_items(layout, target, label_metrics=metrics)
     measured_labels = len(metrics)
@@ -78,6 +86,8 @@ def inspect_layout(path, target, owners, *, floors=None, certificates=None):
                       "No result grants a pass.")
     result = {"item_count": len(items), "interactive_count": interactive, "findings": findings, "metrics": metrics,
               "action_count": action_count, "action_findings": action_findings, "limits": limits}
+    if warnings:
+        result["warnings"] = warnings
     if experience := measure.experience_summary(layout):
         result["experience"] = experience
     if certificates is not None:
@@ -128,7 +138,8 @@ def report(args):
         "status": status, "notice": f"{POLICY} {NOTICE}", "scope": SCOPE, "source_limits": SOURCES,
         "context": context, "task_defaulted": "task" not in document["context"],
         "profile": settings,
-        "guidance": advice, "layout": layout, "priorities": PRIORITIES, "decisions": selected,
+        "guidance": advice, "layout": layout, "warnings": list(layout.get("warnings", ())) if layout else [],
+        "priorities": PRIORITIES, "decisions": selected,
         "rules": rules, "elements": elements, "principles": principles, "checks": checks, "evidence": evidence,
     }
     if verify:
@@ -204,6 +215,33 @@ def _choice_rules(data, choice):
     return "; ".join(f"{rid}: {_rule_basis(data, rid)}" for rid in choice["rules"])
 
 
+def compact_report(brief_path, *, layout_path=None, profile_name="default"):
+    """Return a compact JSON-ready design brief without the full graph (~11-15 KB vs ~580 KB)."""
+    args = argparse.Namespace(
+        context=Path(brief_path),
+        profile=profile_name,
+        layout=Path(layout_path) if layout_path is not None else None,
+        verify=False,
+        all=False,
+        json=False,
+        explain=None,
+    )
+    data = report(args)
+    profile = {"name": data["profile"]["name"], "checks": data["profile"]["checks"]}
+    if "input_error" in data["profile"]:
+        profile["input_error"] = data["profile"]["input_error"]
+    result = {
+        "status": data["status"],
+        "context": data["context"],
+        "profile": profile,
+        "guidance": data["guidance"],
+        "warnings": list(data.get("warnings", ())),
+    }
+    if data["layout"] is not None:
+        result["layout"] = data["layout"]
+    return result
+
+
 def all_rules(data):
     for status in ("active", "conditional", "outside"):
         for d in data["decisions"]:
@@ -213,7 +251,13 @@ def all_rules(data):
             yield from decision_lines(d)
             for rid in d["rules"]:
                 r = data["rules"][rid]
-                yield f"  {rid} [{r['level']} / {r['check']} / {_rule_basis(data, rid)}]: {r['rule']}"
+                meta = " / ".join(
+                    part for part in (
+                        r["level"], r.get("tier"), r.get("axiom"), f"ceiling {proof_ceiling(r)}",
+                        r["check"], _rule_basis(data, rid),
+                    ) if part
+                )
+                yield f"  {rid} [{meta}]: {r['rule']}"
                 yield f"    Measure: {r['metric']}"
                 if result := data["profile"]["checks"].get(rid):
                     yield f"    Profile {result['status']}: {result['detail']}"
@@ -227,6 +271,11 @@ def explain(data, rid):
     yield f"{rid} [{rule['level'].upper()}] {build.names(rule['elements'], data['elements'])}: {rule['rule']}"
     yield from decision_lines(decision)
     yield f"Rule basis: {build.basis(rule, evidence)}"
+    if tier := rule.get("tier"):
+        yield f"Tier: {TIERS.get(tier, tier)}"
+    if axiom := rule.get("axiom"):
+        yield f"Axiom: {AXIOMS.get(axiom, axiom)}"
+    yield f"Proof ceiling: {PROOF_CEILINGS[proof_ceiling(rule)]}"
     if note := build.local_note(rule):
         yield note
     if "why" in rule:
@@ -314,7 +363,14 @@ def render(data, args):
     for rid, row in profile["checks"].items():
         if row["status"] in PROFILE_ISSUES and (not explained or advice is None or rid == explained):
             label = "Blocking" if row["blocking"] else "Warning"
-            yield (f"{label}: {row['status']} {rid} [{row['level']} / {_rule_basis(data, rid)}]: "
+            r = data["rules"][rid]
+            meta = " / ".join(
+                part for part in (
+                    row["level"], r.get("tier"), r.get("axiom"), f"ceiling {proof_ceiling(r)}",
+                    _rule_basis(data, rid),
+                ) if part
+            )
+            yield (f"{label}: {row['status']} {rid} [{meta}]: "
                    f"{row['detail']} Remedy: {row['remedy']}")
             listed_tactics.add(row["remedy"])
 
@@ -355,6 +411,8 @@ def render(data, args):
             yield f"  Counterexample (avoid): {example['avoid']} Why: {example['why']}"
     if layout := data["layout"]:
         yield f"Layout: {layout['item_count']} items, {layout['interactive_count']} interactive; {layout['action_count']} actions."
+        for warning in layout.get("warnings", ()):
+            yield f"Warning: {warning}"
         for metric in layout["metrics"]:
             label = "Heuristic" if metric.get("grade") == "heuristic" else "Measure"
             yield f"  {label} [{metric['rule']}]: {metric['detail']}"

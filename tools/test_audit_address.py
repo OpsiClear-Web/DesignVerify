@@ -252,6 +252,8 @@ class ReportTests(Page):
                 self.assertEqual(self.page.evaluate(parse, typed), sent)
         for typed, reason in (
                 ("", "Enter a web address"), ("<p>Hello</p>", "Choose Page HTML"), ("http://example.com/", "https address"),
+                ("http://localhost:3000", "designverify check --live"),
+                ("http://127.0.0.1:8080/app", "designverify check --live"),
                 ("https://someone:secret@example.com/", "user name or password"), ("me@example.com", "email address"), ("ftp://example.com/", "isn’t a web address"),
                 ("javascript:alert(1)", "isn’t a web address"), ("two words", "isn’t a web address"),
                 ("https://example.com/" + "a" * 2048, "too long to send"), ("https://example.com/%0d%0a", "can’t be sent"),
@@ -470,16 +472,30 @@ class PageTests(Page):
 
     def test_a_page_that_never_finishes_ends_after_a_minute(self):
         self.reply = None
+        self.pagespeed_reply = None
         self.page.clock.install()
         self.ask()
         self.expect("#progress").to_contain_text("Opening www.w3.org in Chrome")
         self.page.clock.fast_forward(31_000)
         self.expect("#progress").to_contain_text("slower than usual")
-        self.page.clock.fast_forward(28_000)
+        self.page.clock.fast_forward(5_000)
+        # Microlink timed out at 35 s, so fallback now has its own 35 s budget.
         self.expect("#cancel").to_be_visible()
-        self.page.clock.fast_forward(2_000)
-        # Nobody knows whether the page or the service was slow, so don't blame the page.
-        self.refused("The checking service didn’t answer within a minute", "paste")
+        self.assertTrue(any(req.url.startswith(PAGESPEED) for req in self.outside))
+        self.page.clock.fast_forward(35_000)
+        # Neither service answered within its budget.
+        self.refused("The checking service didn’t answer in time", "paste")
+
+    def test_slow_microlink_falls_back_to_pagespeed_after_35s(self):
+        self.reply = None
+        self.pagespeed_reply = dict(body=pagespeed_answer())
+        self.page.clock.install()
+        self.ask()
+        self.page.clock.fast_forward(36_000)
+        self.expect("#findings-title").to_be_focused()
+        google = [req for req in self.outside if req.url.startswith(PAGESPEED)]
+        self.assertEqual(len(google), 1)
+        self.assertIn(("strategy", "mobile"), parse_qsl(urlsplit(google[0].url).query))
 
     def test_a_refusal_keeps_the_last_report_and_the_place_of_the_focus(self):
         self.show()
@@ -572,7 +588,10 @@ class PageTests(Page):
         shown = named.all_inner_texts()
         self.assertIn("“evil words”", shown)
         self.assertTrue(any(words.startswith("“<img src=x") for words in shown), shown)
-        self.assertTrue(all(len(words) <= 42 for words in shown), shown)
+        # state-accessible-names is now first (tier0 before tier1), so its row is pre-selected and spelled out.
+        self.assertTrue(all(len(words) <= 302 for words in shown), shown)
+        shortened = self.page.evaluate("items => items.map(AuditFindings.shorten)", shown)
+        self.assertTrue(all(len(words) <= 42 for words in shortened), shortened)
 
     def test_coming_back_from_a_rule_costs_nothing(self):
         self.show()
@@ -688,7 +707,7 @@ class PageTests(Page):
                 self.assertEqual(len(google), 1)
                 sent = google[0]
                 self.assertEqual(parse_qsl(urlsplit(sent.url).query), [
-                    ("url", ADDRESS), ("category", "accessibility"), ("category", "best-practices"),
+                    ("url", ADDRESS), ("strategy", "mobile"), ("category", "accessibility"), ("category", "best-practices"),
                     ("category", "seo"), ("category", "performance")])
                 self.assertEqual((sent.method, sent.post_data), ("GET", None))
                 self.assertFalse({"cookie", "referer", "authorization", "x-api-key"} & sent.all_headers().keys())
@@ -747,13 +766,13 @@ class PageTests(Page):
                 for hidden in ("microlink", "pagespeed", "google"):
                     self.assertNotIn(hidden, text)
 
-        # Timeout while waiting on the fallback service.
+        # Timeout while waiting on the fallback service (35 s budget).
         self.pagespeed_reply = None
         self.page.clock.install()
         self.page.locator("#audit").press("Enter")
         self.expect("#progress").to_contain_text("Opening www.w3.org in Chrome")
-        self.page.clock.fast_forward(61_000)
-        self.refused("The checking service didn’t answer within a minute", "paste")
+        self.page.clock.fast_forward(36_000)
+        self.refused("The checking service didn’t answer in time", "paste")
 
     def test_cancelling_during_fallback_drops_the_late_answer(self):
         self.open()

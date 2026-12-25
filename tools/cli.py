@@ -3,7 +3,8 @@ import argparse
 from collections import Counter, defaultdict
 from difflib import get_close_matches
 import errno
-from importlib.metadata import PackageNotFoundError, distribution
+from hashlib import sha256
+from importlib.metadata import PackageNotFoundError, distribution, version as pkg_version
 from itertools import chain, count
 import json
 import os
@@ -24,7 +25,7 @@ from design import printable
 import ledger
 import lookcheck
 import presets
-from rulebook import describe, model_lines
+from rulebook import AXIOMS, TIERS, TIER_ORDER, describe, model_lines, proof_ceiling
 
 
 # The looks that lookcheck.js names without a claim. For the rest a wrong guess would only add work.
@@ -46,24 +47,95 @@ class _Parser(argparse.ArgumentParser):
         super().error(printable(message))
 
 
+_STATUS_RANK = {"FAIL": 0, "UNKNOWN": 1, "REVIEW": 2}
+_LEVEL_RANK = {"must": 0, "should": 1}
+_ONLY_SECTIONS = ("failed", "unverified", "open", "outside", "not_counted")
+
+
+def _pkg_version():
+    try:
+        return pkg_version("designverify")
+    except PackageNotFoundError:
+        pyproject = build.ROOT / "pyproject.toml"
+        if pyproject.is_file():
+            match = re.search(r'^version = "(.+)"$', pyproject.read_text(encoding="utf-8"), re.M)
+            if match:
+                return match[1]
+        return "unknown"
+
+
+def _automated_sets():
+    from pagecheck import RULES
+    import livecheck
+
+    return RULES, livecheck.LIVE_RULES, lookcheck.RULES
+
+
+def _automated_by(rid, static_rules, live_rules, look_rules):
+    engines = []
+    if rid in static_rules and rid != "state-focus-visible":
+        engines.append("static")
+    if rid in live_rules:
+        engines.append("live")
+    if rid in look_rules:
+        engines.append("look")
+    return engines
+
+
+def _rule_fields(rid, rule, decision=None, *, sets=None):
+    static_rules, live_rules, look_rules = sets or _automated_sets()
+    method = rule.get("check", "")
+    fields = dict(
+        tier=rule.get("tier"),
+        axiom=rule.get("axiom"),
+        proof_ceiling=proof_ceiling(rule),
+        check_method=method,
+        requires_people=(method == "user-test"),
+        automated_by=_automated_by(rid, static_rules, live_rules, look_rules),
+    )
+    if decision is not None:
+        fields["priority"] = decision.get("priority")
+        fields["remedy"] = decision.get("remedy")
+    return fields
+
+
+def _finding_sort_key(row, rules_map):
+    rule = rules_map.get(row["rule"], {})
+    return (
+        _STATUS_RANK.get(row.get("status"), 99),
+        _LEVEL_RANK.get(rule.get("level"), 99),
+        TIER_ORDER.get(rule.get("tier"), 99),
+        row["rule"],
+    )
+
+
 def _arguments(argv):
     parser = _Parser(prog="designverify", description=__doc__, allow_abbrev=False)
+    parser.add_argument("--version", action="version", version=f"designverify {_pkg_version()}")
     commands = parser.add_subparsers(dest="command", required=True)
     guide = commands.add_parser("guide", allow_abbrev=False, help="open the local introduction or the audit page")
     guide.add_argument("page", nargs="?", choices=("audit",), help="open the audit page instead of the introduction")
     guide.add_argument("--no-open", action="store_true", help="print its file URI instead of opening a browser")
     catalogue = commands.add_parser(
         "rules", allow_abbrev=False, help="list the rules, or only those a design brief needs",
-        description="List each rule's ID, level, scope and title, and whether `check` measures any of it.")
+        description="List each rule's ID, level, tier, axiom, scope and title, and whether `check` measures any of it.")
     catalogue.add_argument("--for", dest="brief", metavar="BRIEF.yaml",
                            help="list the rules active for this brief, then ask about what it leaves undecided")
     catalogue.add_argument("--level", choices=("must", "should"), help="list only this level")
+    catalogue.add_argument("--tier", choices=list(TIERS), help="list only this tier")
+    catalogue.add_argument("--axiom", choices=list(AXIOMS), help="list only this axiom")
+    catalogue.add_argument("--automated", nargs="?", const="any", choices=("any", "static", "live", "look"),
+                           help="list only rules with automated checks (optionally: static, live or look)")
     look = commands.add_parser(
         "look", allow_abbrev=False, help="list the looks a design can claim, or read how to test one",
         description="A look, such as glass, is a claim about a design. Each has a test and its own rules.")
     look.add_argument("look", nargs="?", metavar="LOOK", help="look ID, for example glass")
-    explain = commands.add_parser("explain", allow_abbrev=False, help="read one adopted rule and its sources")
-    explain.add_argument("rule", metavar="RULE", help="rule ID, for example color-contrast")
+    explain = commands.add_parser("explain", allow_abbrev=False, help="read one or more adopted rules and their sources")
+    explain.add_argument("rules", nargs="*", metavar="RULE", help="rule ID(s), for example color-contrast")
+    explain.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="explain all active rules for this brief")
+    explain.add_argument("--level", choices=("must", "should"), help="with --for, explain only this level")
+    explain.add_argument("--tier", choices=list(TIERS), help="with --for, explain only this tier")
+    explain.add_argument("--compact", action="store_true", help="omit evidence citations, model and proofs")
     check = commands.add_parser(
         "check", allow_abbrev=False, help="inspect one page in Chrome", description="Inspect one page in Chrome. " + WHERE,
         epilog="Exit 1: a measured FAIL. Exit 2: something is UNKNOWN, or the input failed (with --json, an `error`). "
@@ -78,12 +150,36 @@ def _arguments(argv):
     audit.add_argument("target", metavar="PAGE.html", help="local .html/.htm path")
     audit.add_argument("--root", metavar="DIR", help=_ROOT)
     audit.add_argument("--for", dest="brief", metavar="BRIEF.yaml", help="the design's brief")
+    audit.add_argument("--brief", dest="step0_brief", metavar="BRIEF.yaml",
+                       help="at Step 0 (without --for), write or read this brief path instead of ./brief.yaml")
     audit.add_argument("--start", metavar="EVIDENCE.yaml",
                        help="write a new, blank evidence file and stop; the next command it prints includes any --evidence")
     audit.add_argument("--recommended", action="store_true",
                        help="with --start, add a blank record for each recommended rule too; those don't change the verdict")
+    audit.add_argument("--compact", action="store_true",
+                       help="with --start, emit concise [tier · axiom · check] headers per record")
+    audit.add_argument("--blind", action="store_true",
+                       help="with --start, put previously failed rules first without pasting prior observed prose")
+    audit.add_argument("--with-check", action="store_true",
+                       help="with --start, run the page check and include read-only # check: hints per record")
     audit.add_argument("--evidence", metavar="FILE.yaml", action="append", default=[],
                        help="count this evidence file; repeat for several")
+    audit.add_argument("--evidence-dir", metavar="DIR",
+                       help="load all sorted evidence*.yaml files from this local directory")
+    audit.add_argument("--validate-evidence", action="store_true",
+                       help="fast offline lint of evidence files without launching Chrome (always exits 2)")
+    audit.add_argument("--summary", action="store_true",
+                       help="with --for, show compact counts, verdict and next action")
+    audit.add_argument("--only", metavar="SECTIONS",
+                       help="with --for, comma-separated subset of: failed,unverified,open,outside,not_counted")
+    audit.add_argument("--pixels", action="store_true",
+                       help="sample rendered screenshot pixels for text on gradients, images or effects")
+    audit.add_argument("--live", action="store_true",
+                       help="run page scripts, load real images, emulate forced-colors and probe keyboard focus")
+    audit.add_argument("--steps", metavar="STEPS.yaml",
+                       help="YAML interaction steps to run after load (requires --live)")
+    audit.add_argument("--include-names", action="store_true",
+                       help="with --json, include page element names (where_label) and next_action")
     # Without a brief it measures as `check` does.
     audit.set_defaults(touch=False)
     decompose = commands.add_parser("decompose", allow_abbrev=False,
@@ -94,8 +190,10 @@ def _arguments(argv):
         command.add_argument("target", metavar="TARGET", help="public HTTPS URL or local .html/.htm path")
         command.add_argument("--root", metavar="DIR", help=_ROOT)
     decompose.add_argument("--out", required=True, metavar="FILE.json", help="new local blueprint file")
-    compose.add_argument("target", metavar="FILE.json", help="local blueprint with title, text and destinations")
-    compose.add_argument("--out", required=True, metavar="FILE.html", help="new local .html/.htm file")
+    compose.add_argument("target", nargs="?", metavar="FILE.json", help="local blueprint with title, text and destinations")
+    compose.add_argument("--out", metavar="FILE.html", help="new local .html/.htm file")
+    compose.add_argument("--list-presets", action="store_true",
+                         help="list available utility presets, scales, compositions and harmonies")
     compose.add_argument("--preset", choices=sorted(presets.PRESETS),
                          help="optional utility preset (composition choice, not an audit requirement)")
     compose.add_argument("--scale", choices=list(presets.SCALES), help="optional type-scale ratio override")
@@ -106,17 +204,75 @@ def _arguments(argv):
     check.add_argument("--pixels", action="store_true", help="sample rendered screenshot pixels for text on gradients, images or effects")
     check.add_argument("--live", action="store_true", help="run page scripts, load real images, emulate forced-colors and probe keyboard focus")
     check.add_argument("--steps", metavar="STEPS.yaml", help="YAML interaction steps to run after load (requires --live)")
+    check.add_argument("--include-names", action="store_true",
+                       help="with --json, include page element names (where_label) and next_action")
+    check.add_argument("--no-observations", action="store_true",
+                       help="omit raw `observations` from --json output")
     for command in (look, explain, check, decompose, compose):
         command.add_argument("--json", action="store_true", help="write JSON including full source records")
     for command in (catalogue, audit):
         command.add_argument("--json", action="store_true", help="write JSON including each requirement and test in full")
+
+    evidence_cmd = commands.add_parser("evidence", allow_abbrev=False, help="update evidence YAML files atomically")
+    evidence_sub = evidence_cmd.add_subparsers(dest="evidence_action", required=True)
+    record_cmd = evidence_sub.add_parser("record", allow_abbrev=False,
+                                         help="record or update one rule, absent reason or actor in an evidence file")
+    record_cmd.add_argument("file", metavar="EVIDENCE.yaml", help="existing local evidence YAML file")
+    record_cmd.add_argument("--rule", metavar="RULE", help="rule ID to record or update")
+    record_cmd.add_argument("--result", choices=("pass", "fail", "not-applicable"), help="result for --rule")
+    record_cmd.add_argument("--where", metavar="WHERE", help="CSS selector or page location")
+    record_cmd.add_argument("--observed", metavar="TEXT", help="concrete measurement or observation")
+    record_cmd.add_argument("--method", metavar="TEXT", help="how the check was performed")
+    record_cmd.add_argument("--people", type=int, metavar="N", help="number of participants (for user-test rules)")
+    record_cmd.add_argument("--absent", nargs=2, action="append", default=[], metavar=("NAME", "REASON"),
+                            help="mark a feature or look absent with a concrete reason; repeatable")
+    record_cmd.add_argument("--made-by", dest="made_by", metavar="NAME", help="maker identity")
+    record_cmd.add_argument("--checked-by", dest="checked_by", metavar="NAME", help="independent checker identity")
+    record_cmd.add_argument("--json", action="store_true", help="write JSON summary")
+
+    brief_cmd = commands.add_parser("brief", allow_abbrev=False,
+                                    help="turn a design brief into tokens and guidance (compact JSON by default)")
+    brief_cmd.add_argument("brief", metavar="BRIEF.yaml", help="YAML file with a context mapping")
+    brief_cmd.add_argument("--layout", metavar="FILE.json", help="optional layout JSON to inspect")
+    brief_cmd.add_argument("--profile", default="default", help="profile name in profiles/ without .yaml")
+    brief_cmd.add_argument("--full", action="store_true", help="include the full graph in --json output")
+    brief_cmd.add_argument("--json", action="store_true", help="write JSON output")
+
+    mcp_cmd = commands.add_parser("mcp", allow_abbrev=False, help="run the stdio JSON-RPC 2.0 MCP server")
+    mcp_cmd.set_defaults(json=False)
+
     args = parser.parse_args(argv)
-    if args.command == "audit" and not args.brief and (args.start or args.evidence):
-        audit.error("--start and --evidence need --for BRIEF.yaml")
-    if args.command == "audit" and args.recommended and not args.start:
-        audit.error("--recommended needs --start EVIDENCE.yaml")
+    if args.command == "audit":
+        if not args.brief and (args.start or args.evidence or args.evidence_dir or args.validate_evidence):
+            audit.error("--start, --evidence, --evidence-dir and --validate-evidence need --for BRIEF.yaml")
+        if args.brief and args.step0_brief:
+            audit.error("use --for BRIEF.yaml to audit against a brief, or --brief PATH for Step 0")
+        if args.recommended and not args.start:
+            audit.error("--recommended needs --start EVIDENCE.yaml")
+        if (args.compact or args.blind or args.with_check) and not args.start:
+            audit.error("--compact, --blind and --with-check need --start EVIDENCE.yaml")
+        if args.steps and not args.live:
+            audit.error("--steps requires --live")
+        if (args.summary or args.only) and not args.brief:
+            audit.error("--summary and --only need --for BRIEF.yaml")
+        if args.only:
+            requested = [part.strip() for part in args.only.split(",") if part.strip()]
+            if not requested or any(part not in _ONLY_SECTIONS for part in requested):
+                audit.error(f"--only expects a comma-separated subset of: {', '.join(_ONLY_SECTIONS)}")
     if args.command == "check" and args.steps and not args.live:
         check.error("--steps requires --live")
+    if args.command == "explain":
+        if args.brief and args.rules:
+            explain.error("provide either RULE IDs or --for BRIEF.yaml, not both")
+        if not args.brief and not args.rules:
+            explain.error("provide at least one RULE ID or --for BRIEF.yaml")
+        if (args.level or args.tier) and not args.brief:
+            explain.error("--level and --tier require --for BRIEF.yaml")
+    if args.command == "compose" and not args.list_presets:
+        if not args.target:
+            compose.error("target blueprint FILE.json is required (or use --list-presets)")
+        if not args.out:
+            compose.error("--out FILE.html is required (or use --list-presets)")
     return args
 
 
@@ -166,15 +322,16 @@ def _save(path, data):
         raise ValueError("Could not create the output. Use a new file in a writable local directory.") from None
 
 
-def _inspect(args, profile):
+def _inspect(args, profile, *, looks=()):
     from pagecheck import HTML_LIMIT, inspect_page
 
-    if args.command == "check" and getattr(args, "live", False):
+    if args.command in ("check", "audit") and getattr(args, "live", False):
         import livecheck
 
-        return livecheck.inspect_live(args.target, profile, touch=args.touch, root=args.root, steps_path=args.steps)
+        return livecheck.inspect_live(args.target, profile, touch=args.touch, root=args.root,
+                                      looks=looks, steps_path=args.steps)
     if args.command in ("check", "audit"):
-        if args.command == "check" and getattr(args, "pixels", False):
+        if getattr(args, "pixels", False):
             return inspect_page(args.target, profile, touch=args.touch, root=args.root, pixels=True)
         return inspect_page(args.target, profile, touch=args.touch, root=args.root)
 
@@ -268,14 +425,16 @@ def _similar(term, rules, decisions):
     return (found or get_close_matches(term.lower(), decisions))[:5]
 
 
-def _selection(brief, level, rules, checks, decisions):
+def _selection(brief, level, rules, checks, decisions, *, tier=None, axiom=None, automated=None):
     """List the rules in scope. With a brief, account for every rule left out."""
     if brief is not None:
         context = context_from(brief, decisions)
         decisions = select(context, decisions)
-    from pagecheck import RULES
+    sets = _automated_sets()
+    static_rules, live_rules, look_rules = sets
+    measured_static = static_rules | look_rules
 
-    listed, undecided, outside, measured = [], defaultdict(list), Counter(), RULES | lookcheck.RULES
+    listed, undecided, outside = [], defaultdict(list), Counter()
     for decision in decisions:
         when = decision.get("when")
         status = "active" if brief is None else decision["status"]
@@ -288,9 +447,24 @@ def _selection(brief, level, rules, checks, decisions):
             elif status == "outside":
                 outside[scope_label(when)] += 1
             else:
+                meta = _rule_fields(rid, rule, decision, sets=sets)
+                if tier is not None and meta["tier"] != tier:
+                    continue
+                if axiom is not None and meta["axiom"] != axiom:
+                    continue
+                if automated == "any" and not meta["automated_by"]:
+                    continue
+                if automated not in (None, "any") and automated not in meta["automated_by"]:
+                    continue
+                if rid in measured_static:
+                    check_col = "in part"
+                elif rid in live_rules:
+                    check_col = "live"
+                else:
+                    check_col = "no"
                 listed.append(dict(id=rid, level=rule["level"], title=rule["title"], scope=scope_label(when),
-                                   check="in part" if rid in measured else "no", requirement=rule["rule"],
-                                   test=f"{checks[rule['check']]['name']}: {rule['metric']}", url=_url(rid)))
+                                   check=check_col, requirement=rule["rule"],
+                                   test=f"{checks[rule['check']]['name']}: {rule['metric']}", url=_url(rid), **meta))
     report = dict(rules=listed)
     if brief is not None:
         levels = {name: Counter(rules[rid]["level"] for rid in found) for name, found in undecided.items()}
@@ -302,15 +476,18 @@ def _selection(brief, level, rules, checks, decisions):
     return report
 
 
-def _look(name, looks, rules, checks, evidence):
+def _look(name, looks, rules, checks, evidence, decisions=None):
     """List the looks, or gather what it takes to audit one."""
     if name is None:
         return dict(looks=[{key: look[key] for key in ("id", "name", "means", "set_by")} for look in looks.values()])
     if name not in looks:
         raise ValueError(f"unknown look {name!r}. Choose from: {', '.join(looks)}.")
+    sets = _automated_sets()
 
     def row(rid):
-        return dict(id=rid, level=rules[rid]["level"], title=rules[rid]["title"], url=_url(rid))
+        decision = decisions.get(rid) if decisions else None
+        return dict(id=rid, level=rules[rid]["level"], title=rules[rid]["title"], url=_url(rid),
+                    **_rule_fields(rid, rules[rid], decision, sets=sets))
 
     look = looks[name]
     claim = rules[look["claim"]]
@@ -390,9 +567,9 @@ def _message(exc):
     return ledger.short(" ".join(str(exc).split()), 1000)
 
 
-def _brief_here(decisions):
-    """The brief.yaml in this folder, what to do about it, and whether it says that people use touch."""
-    brief = Path.cwd() / "brief.yaml"
+def _brief_here(decisions, brief_path=None):
+    """The brief.yaml in this folder (or custom --brief path), what to do about it, and whether it says people use touch."""
+    brief = Path(brief_path) if brief_path else Path.cwd() / "brief.yaml"
     if not os.path.lexists(brief):
         return brief, "", False
     state, touch = "Check that it describes this page.", False
@@ -403,12 +580,12 @@ def _brief_here(decisions):
     return brief, f"{brief} was already here, so it wasn't changed. {state}", touch
 
 
-def _first_step(args, page, brief, state, report, decisions, looks):
+def _first_step(args, page, brief, state, report, decisions, looks, rules=None):
     """Write a blank brief, unless there is one, and say what to do with it."""
     written = not state
     if written:
         try:
-            blank = blank_brief(decisions, looks.values(), [look["id"] for look in report["looks"]])
+            blank = blank_brief(decisions, looks.values(), [look["id"] for look in report["looks"]], rules=rules)
             _save(_file(brief, (".yaml",), new=True), blank.encode("utf-8"))
         except ValueError:
             args.target, args.root = str(page), args.root and os.path.abspath(args.root)
@@ -421,6 +598,104 @@ def _first_step(args, page, brief, state, report, decisions, looks):
         _command("audit", args, brief.name, start=_next_evidence(brief.name))])
 
 
+def _evidence_from_dir(folder_arg):
+    """Return sorted evidence*.yaml files from a verified local directory (no links, junctions or shares)."""
+    if not folder_arg:
+        return []
+    raw = os.path.abspath(folder_arg)
+    if raw.startswith("\\\\") or raw.startswith("//"):
+        raise ValueError("Use a local directory for --evidence-dir without network shares.")
+    folder = Path(raw)
+    if not folder.is_dir():
+        raise ValueError("There is no such directory for --evidence-dir.")
+    import stat
+
+    for candidate in (folder, *folder.parents):
+        try:
+            info = os.lstat(candidate)
+        except OSError:
+            raise ValueError("Could not access --evidence-dir.") from None
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError("Use a local --evidence-dir without links or junctions.")
+    return [str(path) for path in sorted(folder.glob("evidence*.yaml")) if path.is_file() and not path.is_symlink()]
+
+
+def _build_check_hints(measured):
+    """Build compact read-only `# check:` hint lines per rule ID from pagecheck/livecheck findings."""
+    names = measured.get("names", {})
+    hints = defaultdict(list)
+    for row in measured.get("findings", ()):
+        if row["rule"] == "state-focus-visible" and row["status"] == "REVIEW" and row["observed"] == "keyboard interaction not exercised":
+            continue
+        rid = row["rule"]
+        if len(hints[rid]) >= 5:
+            continue
+        place = ledger.located(row.get("places") or [row["where"]], names)
+        hints[rid].append(f"{row['status']} at {place}: {ledger.short(row['observed'], 160)}")
+    return dict(hints)
+
+
+def _validate_evidence(active, questions, claimed, book, wording, current, sources, methods, covered):
+    """Fast offline lint of evidence files without launching Chrome. Always exits 2."""
+    empty_measured = dict(
+        findings=[],
+        counts=dict(FAIL=0, UNKNOWN=0, REVIEW=0, text_runs=0, targets=0),
+        scope="offline lint (Chrome not launched)",
+        names={},
+    )
+    lint_report = ledger.audit(active, questions, claimed, book, wording, current, empty_measured, sources, methods)
+    issues = []
+    for record in lint_report["not_counted"]:
+        if record["reasons"]:
+            issues.append(dict(file=record["file"], rule=record["rule"], reasons=list(record["reasons"])))
+    for row in lint_report["questions"]:
+        if row["reasons"]:
+            issues.append(dict(absent=row["name"], reasons=list(row["reasons"])))
+    for text in lint_report["overruled"]:
+        issues.append(dict(overruled=text, reasons=[text]))
+    status_line = ("Lint passed; run full audit for verdict." if not issues
+                   else f"Lint found {len(issues)} issue{'s' if len(issues) != 1 else ''}; fix them before running full audit.")
+    return dict(
+        lint=True,
+        verdict="unverified",
+        passed=not issues,
+        message=status_line,
+        issues=issues,
+        version=current,
+        sources=lint_report["sources"],
+        files=covered["files"],
+        not_covered=covered["not_covered"],
+        missing=covered["missing"],
+    ), 2
+
+
+def _audit_filter(report, *, summary=False, only=None):
+    """Return a compact summary or requested subset of sections for `audit --for`."""
+    base_keys = ("verdict", "counts", "version", "measured", "files", "not_covered", "missing",
+                 "caveats", "looks", "sources", "implied", "outside", "next", "limit", "scope",
+                 "check", "next_action", "names")
+    if not summary and not only:
+        return report
+    filtered = {key: report[key] for key in base_keys if key in report}
+    sections = [part.strip() for part in only.split(",") if part.strip()] if only else []
+    if sections:
+        filtered["only"] = sections
+        for section in sections:
+            if section == "failed":
+                filtered["failed"] = [row for row in report["rules"] if row["status"] == "failed"]
+            elif section == "unverified":
+                filtered["unverified"] = [row for row in report["rules"] if row["status"] == "unverified"]
+            elif section == "open":
+                filtered["open"] = [row for row in report["questions"] if row["absent"] is None]
+            elif section == "outside":
+                filtered["outside"] = report["outside_failures"]
+            elif section == "not_counted":
+                filtered["not_counted"] = report["not_counted"]
+    if summary:
+        filtered["summary"] = True
+    return filtered
+
+
 def _audit(args, page, site, profile, rules, checks, decisions, looks):
     """Select as `rules --for`, measure as `check`, then let the ledger judge the evidence."""
     from pagecheck import inspect_page
@@ -430,32 +705,75 @@ def _audit(args, page, site, profile, rules, checks, decisions, looks):
     active, questions = selected["rules"], selected["questions"]
     claimed = [_claimed(looks[name], {row["id"] for row in active}) for name in selected["looks"]]
     book = _selection(None, None, rules, checks, decisions)["rules"]
-    ours = [name for name in (args.brief, args.start, *args.evidence) if name]
+    evidence_paths = [*args.evidence, *_evidence_from_dir(args.evidence_dir)]
+    ours = [name for name in (args.brief, args.start, *evidence_paths) if name]
     covered = ledger.files(page, ours, site)
     contents, _ = covered.pop("contents"), covered.pop("beyond")
-    current = ledger.version(covered.pop("hash"), brief, book, site and Path(os.path.relpath(site, page.parent)).as_posix())
+    mode = "live" if getattr(args, "live", False) else "pixels" if getattr(args, "pixels", False) else None
+    steps_hash = None
+    if getattr(args, "steps", None):
+        steps_file = _file(args.steps, (".yaml", ".yml"))
+        steps_hash = sha256(steps_file.read_bytes()).hexdigest()
+    current = ledger.version(
+        covered.pop("hash"), brief, book,
+        site and Path(os.path.relpath(site, page.parent)).as_posix(),
+        mode=mode, steps=steps_hash,
+    )
     methods = {rid: rule["check"] for rid, rule in rules.items() if "check" in rule}
-    sources = [ledger.read(path, number, rules, (*QUESTIONS, *RECOGNISED)) for number, path in enumerate(args.evidence, 1)]
+    user_test_must = [row["id"] for row in active if row["level"] == "must" and methods.get(row["id"]) == "user-test"]
+    sources = [ledger.read(path, number, rules, (*QUESTIONS, *RECOGNISED)) for number, path in enumerate(evidence_paths, 1)]
+    wording = [*QUESTIONS.values(), *(rule[key] for rule in rules.values() for key in ("title", "rule", "metric", "why") if key in rule),
+               *(decision[key] for decision in decisions for key in ("intent", "symptom", "remedy")),
+               *(look[key] for look in looks.values() for key in ("means", "beware"))]
+    if args.validate_evidence:
+        return _validate_evidence(active, questions, claimed, book, wording, current, sources, methods, covered)
     # Without the files from above the page, nothing here could count, and the advice would be to start again.
     if rooted := [source for source in sources if "root" in source["version"] and not site]:
         folder = _typed(args, Path(os.path.normpath(page.parent / rooted[0]["version"]["root"])))
         raise ValueError(f"{rooted[0]['name']} was recorded with --root, so it can't count without it. Add --root {_quoted(folder)} to this command.")
+    touch = "touch" in brief["context"]["input"]
     if args.start:
+        check_hints = None
+        if args.with_check:
+            with TemporaryDirectory() as folder:
+                folder = Path(folder).resolve()
+                ledger.copy(contents, folder)
+                if args.live:
+                    import livecheck
+
+                    measured = livecheck.inspect_live(folder / covered["files"][0], profile, touch=touch,
+                                                      root=site and folder, looks=selected["looks"], steps_path=args.steps)
+                else:
+                    measured = inspect_page(folder / covered["files"][0], profile, touch=touch,
+                                            root=site and folder, looks=selected["looks"], pixels=args.pixels)
+            check_hints = _build_check_hints(measured)
         output = _file(args.start, (".yaml", ".yml"), new=True)
-        blank, records = ledger.template(current, active, questions, claimed, methods, book, selected["implied"],
-                                         [name for name in RECOGNISED if name not in selected["looks"]], sources,
-                                         recommended=args.recommended, scripted="scripts" in covered["caveats"])
+        blank, records = ledger.template(
+            current, active, questions, claimed, methods, book, selected["implied"],
+            [name for name in RECOGNISED if name not in selected["looks"]], sources,
+            recommended=args.recommended, scripted="scripts" in covered["caveats"],
+            compact=args.compact, blind=args.blind, check_hints=check_hints,
+        )
         _save(output, blank.encode("utf-8"))
         return dict(verdict="unverified", version=current, evidence=str(output), files=covered["files"],
-                    not_covered=covered["not_covered"], missing=covered["missing"], **records, next=[
+                    not_covered=covered["not_covered"], missing=covered["missing"], user_test_must=user_test_must,
+                    **records, next=[
                         f"Someone who didn't make the design fills it in, or their coding agent with the skill: {SKILL}",
                         "It counts only for these exact files. For the verdict, or to see what is still open, run:",
-                        _command("audit", args, args.brief, (*args.evidence, args.start))]), 2
-    touch = "touch" in brief["context"]["input"]
+                        _command("audit", args, args.brief, (*evidence_paths, args.start))]), 2
     with TemporaryDirectory() as folder:
         folder = Path(folder).resolve()
         ledger.copy(contents, folder)
-        measured = inspect_page(folder / covered["files"][0], profile, touch=touch, root=site and folder, looks=selected["looks"])
+        if args.live:
+            import livecheck
+
+            measured = livecheck.inspect_live(folder / covered["files"][0], profile, touch=touch,
+                                              root=site and folder, looks=selected["looks"], steps_path=args.steps)
+        else:
+            kwargs = dict(touch=touch, root=site and folder, looks=selected["looks"])
+            if args.pixels:
+                kwargs["pixels"] = True
+            measured = inspect_page(folder / covered["files"][0], profile, **kwargs)
     if ledger.files(page, ours, site)["hash"] != current["page"]:
         raise ValueError("The page or a file it loads changed while it was being checked. Run the audit again.")
     shown = {row["look"]: row["says"] for row in measured["looks"]}
@@ -465,37 +783,99 @@ def _audit(args, page, site, profile, rules, checks, decisions, looks):
     for source in sources:
         for name in {*RECOGNISED}.difference(shown, selected["looks"]):
             source["absent"].pop(name, None)
-    wording = [*QUESTIONS.values(), *(rule[key] for rule in rules.values() for key in ("title", "rule", "metric", "why") if key in rule),
-               *(decision[key] for decision in decisions for key in ("intent", "symptom", "remedy")),
-               *(look[key] for look in looks.values() for key in ("means", "beware"))]
     report = ledger.audit(active, questions, claimed, book, wording, current, measured, sources, methods)
     advice, new = ledger.step(report, sources, current)
     if new is not None:
         start = _next_evidence(args.brief) if new else ""
-        advice.append(_command("audit", args, args.brief, args.evidence, start))
-    return report | covered | dict(version=current, implied=selected["implied"], outside=selected["outside"], next=advice,
-                                   check=_command("check", args, touch=touch)), ledger.EXIT[report["verdict"]]
+        advice.append(_command("audit", args, args.brief, evidence_paths, start))
+    full_report = report | covered | dict(version=current, implied=selected["implied"], outside=selected["outside"], next=advice,
+                                          check=_command("check", args, touch=touch))
+    if args.include_names:
+        next_cmd = next((line.strip() for line in reversed(advice) if line.startswith("  ")), full_report["check"].strip())
+        full_report["next_action"] = dict(command=next_cmd, suggested_root=None, unloaded=[])
+        names_map = full_report.get("names", {})
+        for rule_row in full_report.get("rules", ()):
+            for finding in rule_row.get("findings", ()):
+                finding["where_label"] = names_map.get(finding["where"], finding["where"].partition(" [childNodes[")[0])
+    return _audit_filter(full_report, summary=args.summary, only=args.only), ledger.EXIT[report["verdict"]]
 
 
 def _report(args):
+    if args.command == "compose" and args.list_presets:
+        return presets.list_presets(), 0
+    if args.command == "brief":
+        import design
+
+        brief_path = _file(args.brief, (".yaml", ".yml"))
+        layout_path = _file(args.layout, (".json",)) if args.layout else None
+        if args.json and not args.full:
+            data = design.compact_report(brief_path, layout_path=layout_path, profile_name=args.profile)
+        else:
+            ns = argparse.Namespace(
+                context=brief_path,
+                profile=args.profile,
+                layout=layout_path,
+                verify=False,
+                all=False,
+                json=args.json,
+                explain=None,
+            )
+            data = design.report(ns)
+        return data, {"guidance": 0, "blocked": 1, "unusable": 2}[data["status"]]
+
     profile, _, _, evidence, checks, rules = build.catalog("default")
+    if args.command == "evidence":
+        target = _file(args.file, (".yaml", ".yml"))
+        methods = {rid: rule["check"] for rid, rule in rules.items() if "check" in rule}
+        absent = dict(args.absent) if args.absent else None
+        doc = ledger.record_entry(
+            target,
+            rule=args.rule,
+            result=args.result,
+            where=args.where,
+            observed=args.observed,
+            method=args.method,
+            people=args.people,
+            absent=absent,
+            made_by=args.made_by,
+            checked_by=args.checked_by,
+            known_rules=rules,
+            features=(*QUESTIONS, *RECOGNISED),
+            methods=methods,
+        )
+        return dict(
+            evidence=str(target),
+            updated=dict(
+                rule=args.rule,
+                result=args.result,
+                absent=list(absent.keys()) if absent else [],
+                made_by=doc.get("made_by", ""),
+                checked_by=doc.get("checked_by", ""),
+            ),
+            record_count=len(doc.get("records") or ()),
+        ), 0
+
     authored = load_decisions(build.GRAPH / "decisions.yaml", rules)
+    decisions = owners(authored)
+    sets = _automated_sets()
     if args.command in ("look", "rules", "audit", "check"):
         looks = {look["id"]: look for look in load_looks(build.GRAPH / "looks.yaml", authored, evidence)}
     if args.command in ("look", "rules"):
         if args.command == "look":
-            return _look(args.look, looks, rules, checks, evidence), 0
-        report = _selection(load_brief(Path(args.brief)) if args.brief else None, args.level, rules, checks, authored)
+            return _look(args.look, looks, rules, checks, evidence, decisions), 0
+        report = _selection(
+            load_brief(Path(args.brief)) if args.brief else None, args.level, rules, checks, authored,
+            tier=args.tier, axiom=args.axiom, automated=args.automated,
+        )
         if args.brief:
             listed = {row["id"] for row in report["rules"]}
             report["looks"] = [_claimed(looks[name], listed) for name in report["looks"]]
         return report, 0
-    decisions = owners(authored)
 
-    def explain(rid):
+    def explain(rid, *, compact=False):
         if rid in rules and rules[rid].get("status") == "retired":
             retired = rules[rid]
-            return {
+            entry = {
                 "id": rid,
                 "status": "retired",
                 "title": retired["title"],
@@ -504,14 +884,34 @@ def _report(args):
                 "replaced_by": list(retired.get("replaced_by", ())),
                 "url": f"{_url(rid).split('#')[0]}#retired-rules",
             }
+            return entry
         if rid not in decisions:
             similar = ", ".join(_similar(rid, rules, decisions))
             raise ValueError(f"unknown adopted rule {rid!r}. " + (f"Close matches: {similar}. " if similar else "")
                              + "List them all with: designverify rules")
-        return describe(rules[rid], decisions[rid], evidence, checks) | dict(title=rules[rid]["title"], url=_url(rid))
+        rule = rules[rid]
+        entry = describe(rule, decisions[rid], evidence, checks) | dict(
+            title=rule["title"],
+            url=_url(rid),
+            priority=decisions[rid].get("priority"),
+            check_method=rule.get("check", ""),
+            requires_people=(rule.get("check") == "user-test"),
+            automated_by=_automated_by(rid, *sets),
+        )
+        if compact:
+            for key in ("evidence", "model", "proofs"):
+                entry.pop(key, None)
+        return entry
 
     if args.command == "explain":
-        return explain(args.rule), 0
+        if args.brief:
+            selected = _selection(
+                load_brief(Path(args.brief)), args.level, rules, checks, authored, tier=args.tier,
+            )
+            return {"rules": [explain(row["id"], compact=args.compact) for row in selected["rules"]]}, 0
+        if len(args.rules) == 1:
+            return explain(args.rules[0], compact=args.compact), 0
+        return {"rules": [explain(rid, compact=args.compact) for rid in args.rules]}, 0
 
     status, detail = build.targets(profile)
     if status != "PASS":
@@ -524,7 +924,7 @@ def _report(args):
         site = _site(args.root, page)
         if args.brief:
             return _audit(args, page, site, profile, rules, checks, authored, looks)
-        brief, state, args.touch = _brief_here(authored)
+        brief, state, args.touch = _brief_here(authored, args.step0_brief)
     report = _inspect(args, profile)
     # A page can contain many occurrences of one problem. Keep the observations
     # independent and attach their shared source records and remedies just once.
@@ -535,24 +935,44 @@ def _report(args):
             details[rid] = explain(rid)
     report["rules"] = details
     seen = report.pop("looks")
-    if args.command in ("check", "audit"):
+    above = None
+    if args.command in ("check", "audit", "compose", "decompose"):
         from pagecheck import RULES
 
         tested = RULES
-        if args.command == "check" and getattr(args, "live", False):
+        if args.command in ("check", "audit") and getattr(args, "live", False):
             import livecheck
 
             tested = RULES | livecheck.LIVE_RULES
-        report["looks"] = [dict(id=row["look"], name=looks[row["look"]]["name"], says=row["says"]) for row in seen]
         report["verdict"] = "failed" if report["counts"]["FAIL"] else "unverified"
         report["rules_not_tested"] = len(decisions) - len(tested)
+    if args.command in ("check", "audit"):
+        report["looks"] = [dict(id=row["look"], name=looks[row["look"]]["name"], says=row["says"]) for row in seen]
         report["unloaded"], above = _unloaded(args)
+        if getattr(args, "include_names", False):
+            names_map = report.get("names", {})
+            for finding in report["findings"]:
+                finding["where_label"] = names_map.get(finding["where"], finding["where"].partition(" [childNodes[")[0])
+            suggested_root = _typed(args, above) if above else None
+            report["next_action"] = dict(
+                command=_command("check" if args.command == "check" else "audit", args, touch=args.touch).strip(),
+                suggested_root=suggested_root,
+                unloaded=list(report["unloaded"]),
+            )
     if args.command == "audit":
         report["above"] = bool(above)
         if above:
             args.root = _typed(args, above)
         report["check"] = _command("check", args, touch=args.touch)
-        return report | _first_step(args, page, brief, state, report, authored, looks), ledger.EXIT[report["verdict"]]
+        first = _first_step(args, page, brief, state, report, authored, looks, rules=rules)
+        if getattr(args, "include_names", False):
+            next_cmd = next((line.strip() for line in reversed(first["next"]) if line.startswith("  ")), report["check"].strip())
+            report["next_action"] = dict(
+                command=next_cmd,
+                suggested_root=_typed(args, above) if above else None,
+                unloaded=list(report["unloaded"]),
+            )
+        return report | first, ledger.EXIT[report["verdict"]]
     return report, _check_exit(report["counts"])
 
 
@@ -567,6 +987,12 @@ def _sources(rows):
 
 
 def _explanation(rule):
+    if "rules" in rule and "id" not in rule:
+        for index, item in enumerate(rule["rules"]):
+            if index:
+                yield ""
+            yield from _explanation(item)
+        return
     if rule.get("status") == "retired":
         yield f"{rule['id']} [RETIRED]"
         yield f"Title: {rule['title']}"
@@ -586,7 +1012,12 @@ def _explanation(rule):
         yield f"Tier: {tier_label}"
     if axiom_label := rule.get("axiom_label"):
         yield f"Axiom: {axiom_label}"
-    yield from _sources(rule["evidence"])
+    if ceiling_label := rule.get("proof_ceiling_label"):
+        yield f"Proof ceiling: {ceiling_label}"
+    if override := rule.get("override_when"):
+        yield f"Override when: {override}"
+    if "evidence" in rule:
+        yield from _sources(rule["evidence"])
     yield from model_lines(rule)
     yield f"Remedy: {rule['remedy']}"
     yield f"Rule and examples: {rule['url']}"
@@ -632,11 +1063,14 @@ def _listing(report):
     levels = Counter(row["level"] for row in rows)
     yield f"{len(rows)} rules: {levels['must']} must, {levels['should']} should. CHECK says whether `check` measures any of it."
     yield ""
-    widths = [max(map(len, column)) for column in zip(("RULE", "LEVEL", "CHECK", "SCOPE"), *(
-        (row["id"], row["level"], row["check"], row["scope"]) for row in rows))]
-    for cells in (("RULE", "LEVEL", "CHECK", "SCOPE", "TITLE"),
-                  *((row["id"], row["level"], row["check"], row["scope"], row["title"]) for row in rows)):
-        yield "  ".join((*(cell.ljust(width) for cell, width in zip(cells, widths)), cells[-1]))
+    header = ("RULE", "LEVEL", "TIER", "AXIOM", "CHECK", "SCOPE", "TITLE")
+    body = [
+        (row["id"], row["level"], row.get("tier") or "", row.get("axiom") or "", row["check"], row["scope"], row["title"])
+        for row in rows
+    ]
+    widths = [max(map(len, column)) for column in zip(header[:-1], *(r[:-1] for r in body))]
+    for cells in (header, *body):
+        yield "  ".join((*(cell.ljust(width) for cell, width in zip(cells[:-1], widths)), cells[-1]))
     if questions := report.get("questions"):
         yield ""
         yield "Undecided. Answer each one; the rules it would add are not listed above."
@@ -669,6 +1103,7 @@ def _gaps(report, rows):
 def _glance(report):
     """What is wrong with the page, in brief."""
     names, listed = report.get("names", {}), ledger.kinds(report["findings"])
+    rules_map = report.get("rules", {})
     yield _headline(report)
     for kind, rows in listed.items():
         gaps = list(_gaps(report, rows)) if kind == "not measured" else []
@@ -681,14 +1116,22 @@ def _glance(report):
         found = defaultdict(list)
         for row in rows:
             found[row["rule"]].append(row)
-        for rid, alike in found.items():
-            yield f"  {rid} [{report['rules'][rid]['level'].upper()}]: {report['rules'][rid]['title']}"
+        ordered = sorted(
+            found.items(),
+            key=lambda item: min(_finding_sort_key(r, rules_map) for r in item[1]),
+        )
+        for rid, alike in ordered:
+            yield f"  {rid} [{rules_map[rid]['level'].upper()}]: {rules_map[rid]['title']}"
             seen = list(ledger.seen(alike, names))
             yield from seen[:_FEW]
             if len(seen) > _FEW:
                 yield f"    and {len(seen) - _FEW} more like this"
             if kind == "failed":
                 yield from (f"    Fix: {text}" for text in dict.fromkeys(row["next"] for row in alike))
+    if looks := report.get("looks"):
+        yield ""
+        yield "Look"
+        yield from (f"  {look['name']}: {look['says']}" for look in looks)
     yield ""
     if report["above"]:
         yield "This page uses files from outside its own folder, which this left out. To include them, run:"
@@ -707,6 +1150,10 @@ def _started(report):
                                                   (extra, "recommended")) if count]
     yield (f"Wrote {report['evidence']} with {report['required']} required rules to check"
            + (f", plus {', '.join(more[:-1])}{' and ' * (len(more) > 1)}{more[-1]}" if more else "") + ". Nothing is verified yet.")
+    if user_test_must := report.get("user_test_must"):
+        noun = "rule requires" if len(user_test_must) == 1 else "rules require"
+        yield (f"Warning: {len(user_test_must)} required {noun} a user test with people (`people:` field): "
+               f"{', '.join(user_test_must)}.")
     if report["earlier"]:
         yield "Above each record it shows what your earlier files say" + (
             f". What is already answered for this version comes last ({report['answered']})." if report["answered"]
@@ -720,7 +1167,54 @@ def _started(report):
     yield from ledger.lost(report["missing"], "root" in report["version"])
 
 
+def _lint_lines(report):
+    yield report["message"]
+    for issue in report["issues"]:
+        label = issue.get("rule") or issue.get("absent") or issue.get("overruled") or "issue"
+        prefix = f"{issue['file']}: " if "file" in issue else ""
+        yield f"  {prefix}{label}: {'; '.join(issue['reasons'])}"
+
+
+def _summary_lines(report):
+    must = report["counts"]["must"]
+    yield f"Verdict: {report['verdict']}"
+    yield f"Required rules: {', '.join(f'{c} {s}' for s, c in must.items())}, of {sum(must.values())}."
+    if "failed" in report:
+        yield ""
+        yield "Failed"
+        for row in report["failed"]:
+            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+    if "unverified" in report:
+        yield ""
+        yield "Unverified"
+        for row in report["unverified"]:
+            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+    if "open" in report:
+        yield ""
+        yield "Open questions"
+        for row in report["open"]:
+            yield f"  {row['name']}: {row['question']}"
+    if "outside" in report and isinstance(report["outside"], list) and report["outside"] and "id" in report["outside"][0]:
+        yield ""
+        yield "Outside failures"
+        for row in report["outside"]:
+            yield f"  {row['id']} [{row['level'].upper()}]: {row['title']}"
+    if "not_counted" in report:
+        yield ""
+        yield "Not counted"
+        for row in report["not_counted"]:
+            yield f"  {row['file']}: {row['rule']}: {'; '.join(row['reasons'])}"
+
+
 def _ledger(report):
+    if report.get("lint"):
+        yield from _lint_lines(report)
+        return
+    if report.get("summary") or "only" in report:
+        yield from _summary_lines(report)
+        yield ""
+        yield from report["next"]
+        return
     yield from (_glance if "findings" in report else _started if "evidence" in report else ledger.lines)(report)
     yield ""
     yield from report["next"]
@@ -754,12 +1248,16 @@ def _observations(report):
         for adjustment in design["adjustments"]:
             yield f"Adjustment: {adjustment}"
         if utility := design.get("utility"):
+            levels = ", ".join(utility["heading_levels"]) or "none"
             yield (f"Utility preset '{utility['preset']}': scale ratio {utility['scale_ratio_achieved']}×, "
                    f"min contrast {utility['min_contrast_ratio']}:1, "
-                   f"centroid offset {utility['horizontal_centroid_offset']} (ungraded)")
+                   f"contrast floor {'met' if utility['contrast_floor_met'] else 'not met'}, "
+                   f"leaves {utility['leaf_count']}, headings [{levels}], "
+                   f"optical shimmer pairs {utility['optical_shimmer_pairs']} (descriptive)")
         yield ""
         yield f"Measurements: {design['measured']}"
     counts, names = report["counts"], report.get("names", {})
+    rules_map = report.get("rules", {})
     yield _headline(report)
     runs, targets, skipped = counts["text_runs"], counts["targets"], counts.get("text_skipped", 0)
     yield (f"Measured: {runs} of {runs + counts.get('text_unmeasured', 0)} text runs" + (f" ({skipped} more hidden or disabled)" if skipped else "")
@@ -769,15 +1267,27 @@ def _observations(report):
     grouped = defaultdict(lambda: defaultdict(list))
     for row in report["findings"]:
         grouped[row["rule"]][row["expected"], row["next"]].append(row)
-    for rid, criteria in grouped.items():
-        rule = report["rules"][rid]
+    ordered_rules = sorted(
+        grouped.items(),
+        key=lambda item: min(
+            _finding_sort_key(row, rules_map)
+            for rows in item[1].values()
+            for row in rows
+        ),
+    )
+    for rid, criteria in ordered_rules:
+        rule = rules_map[rid]
         yield ""
         yield f"{rid} [{rule['level'].upper()}]"
-        for (expected, next_step), rows in criteria.items():
+        ordered_criteria = sorted(
+            criteria.items(),
+            key=lambda item: min(_STATUS_RANK.get(r.get("status"), 99) for r in item[1]),
+        )
+        for (expected, next_step), rows in ordered_criteria:
             alike = defaultdict(list)
             for row in rows:
                 alike[row["status"], row["observed"]] += row.get("places") or [row["where"]]
-            for (status, observed), places in alike.items():
+            for (status, observed), places in sorted(alike.items(), key=lambda item: _STATUS_RANK.get(item[0][0], 99)):
                 places = ledger.elements(places)
                 shown, more = ledger.places(places, names, _LISTED)
                 if len(shown) == 1:
@@ -804,6 +1314,30 @@ def _observations(report):
         yield "Not a pass: `designverify audit` tracks every rule that applies."
 
 
+def _presets(report):
+    yield "Opt-in utility presets (composition choices, not audit requirements):"
+    for name, spec in report["presets"].items():
+        yield f"  {name}: scale={spec['scale']}, composition={spec['composition']}, harmony={spec['harmony']}"
+    yield "Scales: " + ", ".join(f"{name} ({val})" if val is not None else f"{name}" for name, val in report["scales"].items())
+    yield "Compositions: " + ", ".join(report["compositions"])
+    yield "Harmonies: " + ", ".join(report["harmonies"])
+
+
+def _evidence_recorded(report):
+    updated = report["updated"]
+    parts = []
+    if updated["rule"]:
+        parts.append(f"rule {updated['rule']}" + (f" ({updated['result']})" if updated["result"] else ""))
+    if updated["absent"]:
+        parts.append("absent: " + ", ".join(updated["absent"]))
+    if updated["made_by"]:
+        parts.append(f"made_by={updated['made_by']}")
+    if updated["checked_by"]:
+        parts.append(f"checked_by={updated['checked_by']}")
+    detail = "; ".join(parts) or "no fields changed"
+    yield f"Updated {report['evidence']}: {detail} ({report['record_count']} records total)."
+
+
 def _write(text):
     try:
         print(text, flush=True)
@@ -819,11 +1353,28 @@ def main(argv=None):
     try:
         if args.command == "guide":
             return _guide(args.page, args.no_open)
+        if args.command == "mcp":
+            import mcp_server
+
+            return mcp_server.main()
         report, code = _report(args)
         if args.json:
-            # Names quote the page, and advice is for people. JSON carries neither.
-            _write(json.dumps({key: value for key, value in report.items()
-                               if key not in ("names", "next", "check", "unloaded", "above")}, allow_nan=False))
+            strip = ("next", "check", "unloaded", "above") if getattr(args, "include_names", False) else (
+                "names", "next", "check", "unloaded", "above"
+            )
+            payload = {key: value for key, value in report.items() if key not in strip}
+            if args.command == "check" and args.no_observations:
+                payload.pop("observations", None)
+            _write(json.dumps(payload, allow_nan=False))
+        elif args.command == "compose" and args.list_presets:
+            _write("\n".join(map(printable, _presets(report))))
+        elif args.command == "evidence":
+            _write("\n".join(map(printable, _evidence_recorded(report))))
+        elif args.command == "brief":
+            import design
+
+            ns = argparse.Namespace(explain=None, all=False)
+            _write("\n".join(map(printable, design.render(report, ns))))
         else:
             lines = {"explain": _explanation, "look": _looks, "rules": _listing,
                      "audit": _ledger}.get(args.command, _observations)(report)
@@ -831,8 +1382,12 @@ def main(argv=None):
         return code
     except (OSError, ValueError, ArithmeticError, RecursionError, yaml.YAMLError, webbrowser.Error) as exc:
         message = printable(_message(exc))
-        if args.command != "guide" and args.json:
+        if args.command not in ("guide", "mcp") and args.json:
             print(json.dumps({"error": message}))
         else:
             print(f"designverify: {message}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

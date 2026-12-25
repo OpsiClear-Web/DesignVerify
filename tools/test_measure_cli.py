@@ -162,3 +162,29 @@ class MeasurementCommandTests(unittest.TestCase):
         self.assertIsNone(score)
         self.assertIn("frame: n/a", detail)
         self.assertIn("input: 1/1", detail)
+
+    def test_json_flag_emits_structured_results_and_errors(self):
+        rows = [dict(id=key, participant="A", expected=key, observed=key) for key in "ab"]
+        layout = dict(study="labels", trial_plan={"legibility": ["a", "b"]}, trials={"legibility": rows},
+                      events=[dict(kind="input", ms=1)])
+        out, err = StringIO(), StringIO()
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "sample.json"
+            path.write_text(json.dumps(layout), encoding="utf-8")
+            with redirect_stdout(out), redirect_stderr(err):
+                code = measure.main(["--json", str(path)])
+        self.assertEqual(code, 0, err.getvalue())
+        payload = json.loads(out.getvalue())
+        self.assertTrue(payload["diagnostic"])
+        self.assertEqual(payload["measures"]["legibility"]["results"]["sample"]["score"], 1.0)
+        self.assertEqual(payload["measures"]["feedback"]["results"]["sample"]["score"], 1.0)
+
+        out, err = StringIO(), StringIO()
+        with TemporaryDirectory() as directory:
+            bad = Path(directory) / "bad.json"
+            bad.write_text("{", encoding="utf-8")
+            with redirect_stdout(out), redirect_stderr(err):
+                code = measure.main(["--json", str(bad)])
+        self.assertEqual(code, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("error", json.loads(err.getvalue()))

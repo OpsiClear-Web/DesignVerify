@@ -14,8 +14,8 @@
   }
   // The rule or topic stays put while its tabs change the product below it. A journey is a case with a name of its own.
   function showSubject(section) {
-    const [kicker, title, tabs] = document.querySelector('.subject').children;
-    const { domain, rule, products, place } = section.dataset;
+    const [kicker, title, metaBar, tabs] = document.querySelector('.subject').children;
+    const { domain, rule, tier, axiom, products, place } = section.dataset;
     const available = products.split(' ');
     for (const tab of tabs.children) {
       const key = tab.dataset.domain;
@@ -28,10 +28,27 @@
     kicker.textContent = [section.dataset.kicker, place, tabs.hidden && section.querySelector('.product').textContent,
       journey && section.querySelector('.topic').textContent].filter(Boolean).join('\u00a0· ');
     title.textContent = section.querySelector(rule ? '.rule-title' : journey ? 'h2' : '.topic').textContent;
+    if (metaBar && metaBar.matches('.subject-meta')) {
+      metaBar.hidden = !rule;
+      if (rule) {
+        const [idEl, tierEl, axiomEl, copyBtn] = metaBar.children;
+        idEl.textContent = rule;
+        tierEl.textContent = tier || '';
+        tierEl.hidden = !tier;
+        axiomEl.textContent = axiom || '';
+        axiomEl.hidden = !axiom;
+        copyBtn.dataset.copyId = rule;
+      }
+    }
   }
   const entryStyle = document.createElement('style');
   {
     const id = decodeHash(location.hash).slice(1);
+    if (/^(check|principle|evidence)-/.test(id)) {
+      location.replace('references.html#' + encodeURIComponent(id));
+    } else if (/^lean-/.test(id)) {
+      location.replace('lean.html#' + encodeURIComponent(id));
+    }
     const target = '#' + CSS.escape(id);
     const article = id ? `${target}, :has(> ${target}), .lean:has(${target})` : '[data-first]';
     const reference = /^(check|principle|evidence|lean)-/.test(id);
@@ -166,7 +183,40 @@
   /* The tabs wait for the title above them, so that they appear in their place. */
   .subject:has(> h1:empty) { visibility: hidden; }
   .subject h1 { margin-top: var(--site-space-2); }
-  .subject .domains { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-8, 2rem); margin-top: var(--site-space-6); border-bottom: var(--site-line) solid var(--site-hairline); }
+  .subject-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--site-space-1) var(--site-space-3);
+    margin-top: var(--site-space-3);
+    min-height: var(--site-target);
+    color: var(--site-muted);
+    font-size: var(--size-small);
+  }
+  .subject-id {
+    padding: 0 var(--site-space-2);
+    border: var(--site-line) solid var(--site-hairline);
+    border-radius: var(--site-radius);
+    background: var(--site-tint);
+    color: var(--site-ink);
+    font: 400 var(--size-small)/1.4 var(--site-mono);
+  }
+  .subject-tier, .subject-axiom {
+    padding: 0 var(--site-space-2);
+    border: var(--site-line) solid var(--site-hairline);
+    border-radius: var(--site-radius);
+    font: 700 var(--size-label)/1.2 var(--site-font);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .copy-id {
+    min-height: var(--site-target);
+    padding-inline: var(--site-space-2);
+    color: var(--site-ink);
+    text-decoration: underline var(--site-line);
+    text-underline-offset: .25em;
+  }
+  .subject .domains { display: flex; flex-wrap: wrap; gap: 0 var(--site-space-8, 2rem); margin-top: var(--site-space-4); border-bottom: var(--site-line) solid var(--site-hairline); }
   .subject a {
     display: block;
     align-content: center;
@@ -995,7 +1045,7 @@
     </nav>
   </div>
   <main id="content" tabindex="-1">
-    <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1></header>
+    <header class="subject"><p class="kicker site-kicker"></p><h1 tabindex="-1"></h1><div class="subject-meta" hidden><code class="subject-id"></code><span class="subject-tier"></span><span class="subject-axiom"></span><button type="button" class="copy-id site-label" aria-label="Copy rule ID">Copy ID</button></div></header>
     <script>
       // The product shortcuts of the continuous guide become the tabs of one subject.
       {
@@ -1012,8 +1062,12 @@
         const id = decodeHash(location.hash).slice(1);
         const target = id ? document.getElementById(id) : document.querySelector('[data-first]');
         const section = target?.closest('main > section');
+        if (!section) {
+          if (id && document.readyState !== 'loading') entry.disconnect();
+          return;
+        }
         // The next sibling shows that this section has arrived in full.
-        if (!section?.nextElementSibling) return;
+        if (!section.nextElementSibling) return;
         entry.disconnect();
         showSubject(section);
       });
@@ -1042,7 +1096,6 @@
     <!-- SCREENS -->
     <!-- JOURNEYS -->
     <!-- LESSONS -->
-    <!-- REFERENCES -->
   </main>
 </div>
 
@@ -1194,9 +1247,28 @@
   const skip = document.querySelector('.site-skip');
   // The continuous guide starts with other views. For a single comparison, put
   // those links after the article, beside it on wide screens.
-  document.getElementById('content').after(document.querySelector('.context-bar'));
+  const contextBar = document.querySelector('.context-bar');
+  document.getElementById('content').after(contextBar);
   const subject = document.querySelector('.subject');
   const subjectTitle = subject.querySelector('h1');
+  const copyIdButton = subject.querySelector('.copy-id');
+  copyIdButton?.addEventListener('click', () => {
+    const id = copyIdButton.dataset.copyId;
+    if (!id) return;
+    const done = () => {
+      copyIdButton.textContent = 'Copied';
+      setTimeout(() => { copyIdButton.textContent = 'Copy ID'; }, 1400);
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(id).then(done, done);
+    else {
+      const sel = getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(subject.querySelector('.subject-id'));
+      sel.removeAllRanges();
+      sel.addRange(range);
+      done();
+    }
+  });
   const tabs = subject.querySelector('.domains');
   const ruleLink = document.getElementById('rule-link');
   const exampleLink = document.getElementById('example-link');
@@ -1262,17 +1334,29 @@
     positions.set('#' + heading.id, { heading, section, level: 'reference' });
   }
   function lookup(hash) {
-    return positions.get(decodeHash(hash));
+    const decoded = decodeHash(hash);
+    const direct = positions.get(decoded);
+    if (direct) return direct;
+    if (decoded.startsWith('#rule-')) {
+      const rid = decoded.slice('#rule-'.length);
+      const rule = rules.get(rid);
+      if (rule) return rule.first;
+    }
+    return undefined;
   }
   function address(position) {
     return '#' + (position.level === 'reference' ? encodeURIComponent(position.heading.id) : position.section.id);
   }
 
+  const lastVariantByRule = new Map();
   function counterpart(position, domain) {
     if (position.chapter) {
       const { rule, variant } = position.section.dataset;
       const cases = domain.cases.get(rule);
-      return cases?.find(item => item.section.dataset.variant === variant) ?? cases?.[0];
+      const preferred = variant ?? lastVariantByRule.get(rule);
+      return (preferred ? cases?.find(item => item.section.dataset.variant === preferred) : null)
+        ?? cases?.find(item => item.section.dataset.variant === variant)
+        ?? cases?.[0];
     }
     const key = address(position).slice(position.domain.prefix.length);
     return positions.get(domain.prefix + key);
@@ -1369,6 +1453,13 @@
 
   // Safari doesn't focus a link that is pressed, so remember which one was followed.
   let followed = null;
+  let lastKeyNav = false;
+  document.addEventListener('pointerdown', () => { lastKeyNav = false; }, true);
+  document.addEventListener('keydown', event => {
+    if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+      lastKeyNav = true;
+    }
+  }, true);
   document.addEventListener('click', event => { followed = event.target.closest('a'); }, true);
 
   // Each step in the tab's history remembers its scroll position, open details, focused link and open search.
@@ -1387,15 +1478,25 @@
     history.replaceState({ ...history.state, visit }, '');
   }
   function focusTargets(section) {
-    return Array.from(section.querySelectorAll('a, button, summary'));
+    return [
+      ...masthead.querySelectorAll('a, button'),
+      ...subject.querySelectorAll('button'),
+      ...section.querySelectorAll('a, button, summary'),
+      ...contextBar.querySelectorAll('a, button'),
+    ];
   }
   function leaveVisit() {
+    if (!current) {
+      followed = null;
+      return;
+    }
     const { section } = current;
+    const candidate = followed ?? document.activeElement;
     places.delete(visit);
     places.set(visit, {
       y: Math.round(scrollY),
       open: Array.from(section.querySelectorAll('details'), details => details.open),
-      focus: focusTargets(section).indexOf(followed ?? document.activeElement),
+      focus: focusTargets(section).indexOf(candidate),
       search: index.open && !exactID
     });
     followed = null;
@@ -1429,6 +1530,8 @@
     }
     if (current && current !== position) current.section.hidden = true;
     current = position;
+    if (chapter && section.dataset.variant) lastVariantByRule.set(section.dataset.rule, section.dataset.variant);
+    else if (chapter && !lastVariantByRule.has(section.dataset.rule)) lastVariantByRule.set(section.dataset.rule, '');
     section.hidden = false;
     showContents(position);
     const title = heading.dataset.location ? `${heading.id.slice('lean-'.length)} — ${heading.dataset.location}`
@@ -1442,7 +1545,9 @@
     sizeMasthead();
     if (place) {
       section.querySelectorAll('details').forEach((details, n) => { details.open = place.open[n]; });
-      const target = focusTargets(section)[place.focus] ?? (focusHeading ? landing(position, lastTopic) : null);
+      const savedTarget = focusTargets(section)[place.focus];
+      const usable = savedTarget && !savedTarget.disabled && !savedTarget.hidden && !savedTarget.closest('[hidden]');
+      const target = usable ? savedTarget : (focusHeading ? landing(position, lastTopic) : null);
       target?.focus({ preventScroll: true });
       window.scrollTo(0, place.y);
       return;
@@ -1490,6 +1595,19 @@
   previous.addEventListener('click', () => navigate(current.items[current.i - 1]));
   next.addEventListener('click', () => navigate(current.items[current.i + 1]));
   window.addEventListener('hashchange', () => {
+    const rawId = decodeHash(location.hash).slice(1);
+    if (/^(check|principle|evidence)-/.test(rawId)) {
+      location.replace('references.html#' + encodeURIComponent(rawId));
+      return;
+    }
+    if (/^lean-/.test(rawId)) {
+      location.replace('lean.html#' + encodeURIComponent(rawId));
+      return;
+    }
+    if (rawId.startsWith('rule-') && !rules.has(rawId.slice('rule-'.length))) {
+      location.replace('rules.html#' + encodeURIComponent(rawId));
+      return;
+    }
     leaveVisit();
     const place = enterVisit();
     showPosition(lookup(location.hash), true, place);
@@ -1618,19 +1736,20 @@
     return best;
   }
 
-  // Follow the same links as the reader. Index the names of a rule's own sources, never the
-  // claims, limits, proof text or URL destinations behind them.
+  // Follow the same links as the reader. Works whether references are inline or in references.html.
   function sourcesFor(basis) {
-    return Array.from(basis.querySelectorAll('a[href^="#evidence-"]'), link => {
+    return Array.from(basis.querySelectorAll('a[href^="#evidence-"], a[href^="references.html#evidence-"]'), link => {
+      const refId = decodeHash(link.hash).slice('#evidence-'.length);
       const source = lookup(link.hash);
-      const name = source.heading.textContent;
-      source.names ??= indexed(name, source.heading.id.slice('evidence-'.length),
-        source.section.querySelector('.citation').textContent.replace(/\b(?:\w+:\/\/|www\.)\S+/gi, ''));
-      return { text: source.names, hint: `Rule source: ${name}` };
+      const name = source ? source.heading.textContent : link.textContent;
+      const cite = source ? source.section.querySelector('.citation').textContent.replace(/\b(?:\w+:\/\/|www\.)\S+/gi, '') : '';
+      const text = source ? (source.names ??= indexed(name, refId, cite)) : indexed(name, refId);
+      return { text, hint: `Rule source: ${name}` };
     });
   }
 
   const rules = new Map();
+  let indexBuilt = false;
   for (const row of document.querySelectorAll('#rule-list li')) {
     const id = row.querySelector('code').textContent;
     const goalID = row.dataset.goal;
@@ -1645,33 +1764,41 @@
     }
     const first = lookup(link.hash);
     const basis = first.section.querySelector('.rule-details');
-    const principleIDs = Array.from(basis.querySelectorAll('a[href^="#principle-"]'), ref => {
-      const heading = lookup(ref.hash).heading;
-      const key = heading.id.slice('principle-'.length);
-      principles.set(key, heading.textContent);
+    const principleIDs = Array.from(basis.querySelectorAll('a[href^="#principle-"], a[href^="references.html#principle-"]'), ref => {
+      const heading = lookup(ref.hash)?.heading;
+      const key = heading ? heading.id.slice('principle-'.length) : decodeHash(ref.hash).slice('#principle-'.length);
+      principles.set(key, heading ? heading.textContent : ref.textContent);
       return key;
     });
-    const names = principleIDs.map(key => principles.get(key)).join(', ');
     const hint = document.createElement('small');
     hint.className = 'site-note';
     row.append(hint);
     if (!positions.has(`#basis-${id}`)) positions.set(`#basis-${id}`, first);
     rules.set(id, {
       row, id, hint, goalID, principleIDs, first, basis, link, title: link.querySelector('span'), order: rules.size,
-      // Where a word stands decides how much it says about the rule.
-      fields: [
-        [10, indexed(row.querySelector('p').textContent)],
-        [8, indexed(id)],
-        [5, indexed(symptoms.get(goalID), goals.get(goalID))],
-        [4, indexed(first.section.querySelector('.rule-statement').textContent)],
-        [3, indexed(row.dataset.element, goalID, names, ...principleIDs, row.querySelector('.obligation').textContent,
-          row.querySelector('.source-kind').textContent)]
-      ]
+      fields: null
     });
   }
   const firstLesson = lookup('#' + document.querySelector('[data-first]').id);
   for (const [key, name] of Array.from(principles).sort((a, b) => a[1].localeCompare(b[1]))) {
     if (key) principle.add(new Option(name, key));
+  }
+  function ensureIndexBuilt() {
+    if (indexBuilt) return;
+    indexBuilt = true;
+    for (const rule of rules.values()) {
+      const { row, id, goalID, principleIDs, basis } = rule;
+      const names = principleIDs.map(key => principles.get(key)).join(', ');
+      rule.fields = [
+        [10, indexed(row.querySelector('p').textContent)],
+        [8, indexed(id)],
+        [5, indexed(symptoms.get(goalID), goals.get(goalID))],
+        [4, indexed(basis.querySelector('.rule-statement').textContent)],
+        [3, indexed(row.dataset.element, goalID, names, ...principleIDs,
+          row.dataset.tier || '', row.dataset.axiom || '', row.dataset.auto || '',
+          row.querySelector('.obligation').textContent, row.querySelector('.source-kind').textContent)]
+      ];
+    }
   }
 
   function pointTo(rule, example) {
@@ -1795,6 +1922,7 @@
   }
 
   function filterRules(id, offset = 0) {
+    ensureIndexBuilt();
     exactID = id;
     if (id) {
       goal.value = rules.get(id).goalID;
@@ -1881,6 +2009,23 @@
     button.addEventListener('click', () => openIndex(button));
   }
   query.addEventListener('input', () => filterRules());
+  query.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    filterRules();
+    const first = matches.querySelector('li:not([hidden]) a');
+    if (first) {
+      event.preventDefault();
+      first.click();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (index.open || openButton.disabled) return;
+    const tag = event.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
+    event.preventDefault();
+    openIndex(openButton);
+  });
   for (const filter of [goal, principle]) {
     filter.addEventListener('change', () => {
       if (exactID) query.value = '';
@@ -2011,6 +2156,13 @@
   }
 
   const nowhere = { level: 'missing', section: missing, heading: missing.querySelector('h1'), items: [] };
+  // Legacy #rule-{id} redirect for retired or unknown rule IDs.
+  {
+    const rawId = decodeHash(location.hash).slice(1);
+    if (rawId.startsWith('rule-') && !rules.has(rawId.slice('rule-'.length))) {
+      location.replace('rules.html#' + encodeURIComponent(rawId));
+    }
+  }
   // Launch instructions belong to this entry only, not to copied lesson links.
   const initial = lookup(location.hash);
   const launch = new URL(location.href);
@@ -2055,6 +2207,7 @@
   // Hand off just this guide's general search to a same-tab reload.
   const indexKey = `design-verify:index:v6:${location.pathname}`;
   function publicQuery(filters) {
+    ensureIndexBuilt();
     const text = filters.query;
     if (typeof text !== 'string' || text.length > 128 || /[\u0000-\u001f\u007f]/.test(text)) return false;
     if (!text) return true;
@@ -2086,8 +2239,10 @@
       else if (location.hash && !index.open && nobody(document.activeElement)) {
         // The next Tab continues from the title.
         const start = opening(current);
-        start.classList.add('opened');
-        start.addEventListener('blur', () => start.classList.remove('opened'), { once: true });
+        if (!lastKeyNav) {
+          start.classList.add('opened');
+          start.addEventListener('blur', () => start.classList.remove('opened'), { once: true });
+        }
         start.focus({ preventScroll: true });
       }
       if (resumed && !reading) window.scrollTo(0, resumed.y);

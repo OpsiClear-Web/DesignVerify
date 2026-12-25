@@ -7,7 +7,7 @@ description: Find hidden, measurable flaws in human or AI-made interfaces with f
 
 Interfaces made by humans or AI can look good and still hide small flaws. DesignVerify does not make a design look good. It finds measurable faults with formal rules and evidence.
 
-You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `audit` start their own Chrome, without a window. In a checkout, `uv run designverify` is enough.
+You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `audit` start their own Chrome, without a window. In a checkout, `uv run designverify` is enough. Agents using Model Context Protocol can also run `designverify mcp` for local tool access.
 
 ## Audit
 
@@ -17,32 +17,44 @@ You need [uv](https://docs.astral.sh/uv/), Git and Google Chrome. `check` and `a
 4. Measure it. This writes a blank `brief.yaml`, and each command ends with the next one to run.
 
    ```sh
-   uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify audit page.html
+   uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify audit page.html
    ```
 
    - If it uses files from above its folder, such as `../site.css`, add `--root SITE_FOLDER` to every `check` and `audit`.
-   - Scripts don't run. If they build or change the page, save each state that matters as rendered, beside it. Run `check` on those copies and record what you find in the page's own evidence.
+   - Extend static checks when needed:
+     - `--pixels` samples rendered screenshot pixels behind text on gradients, images or CSS effects.
+     - `--live` runs page scripts, loads real images, emulates `forced-colors: active` and probes keyboard focus (Tab traps, focus stealing, invisible rings, occlusion, unreachable controls, modal trapping). **Trust boundary:** `--live` executes page JavaScript in Chrome — use it only on trusted local pages or builds you control.
+     - `--steps STEPS.yaml` (requires `--live`) replays interaction steps (`click`, `fill` + `value`, `press`, `wait_ms`), checks `state-focus-recovery` when focus vanishes, and re-audits each state.
+   - Without `--live`, scripts don't run. If they build or change the page, save each state that matters as rendered, beside it, or re-run with `--live` on trusted builds.
 5. Fill in the brief. Ask the user what the page can't show.
-6. Start an evidence file with `--for brief.yaml --start evidence.yaml`. `--recommended` adds the recommended rules.
-7. Fill in `made_by` and `checked_by` (you). Under `absent`, say how you know each no. If nobody knows, leave it open and report it.
-8. Above each record are its requirement and test. Test the source and the running page, worst harm first.
-   - Say what you saw: name the element or its text. In `observed` and `absent`, numbers, the rulebook's words and repeated wording don't count.
+6. Start an evidence file with `--for brief.yaml --start evidence.yaml`.
+   - `--recommended` adds the recommended (`should`) rules.
+   - `--blind` omits prior answers so an independent verifier isn't anchored by earlier verdicts.
+   - `--compact` writes a leaner template for agent token budgets.
+7. Fill in `made_by` and `checked_by` (you).
+   - **Distinct session IDs:** when separate agent sessions make and verify a design, use genuinely distinct names — do **not** rely on text in parentheses or brackets (e.g. `agent (maker)` vs `agent (checker)`), because DesignVerify strips parenthetical/bracketed roles when comparing identities and treats them as the same maker!
+   - Under `absent`, say how you know each no. If nobody knows, leave it open and report it.
+8. Above each record are its requirement and test. Triage worst harm first using `tier` (`tier0` / `tier0-normative` / `tier1` / `H1`–`H6`), `axiom` (`A1`–`A7` or `REVIEW`) and `proof_ceiling` (`A`–`D`). Test the source and the running page.
+   - Say what you saw: name the element or its text. In both `observed` and `absent`, numbers, the rulebook's words, repeated wording and **polish-only words** (`_polish_only` — such as “clean”, “modern”, “simple”, “minimal”, “professional”, “checked”, “verified”, “passed”, or “safe”) do not count.
+   - **Bias traps:** visual polish creates the aesthetic-usability effect and processing fluency can feel like correctness. Never treat a clean screenshot or attractive layout as evidence that a fault is absent.
    - Saw a fault: `fail`, finished or not. Saw none, but didn't finish or the behaviour isn't connected: leave `result` blank and fill in `observed`.
-   - Give `people` only if real people took part.
-9. Get the verdict with `--for brief.yaml --evidence evidence.yaml`.
+   - **User-test ceiling:** autonomous agents can never record a passing `user-test` rule without real human participants supplying `people:`. Leave it unverified and report it for human testing.
+   - Record entries with `designverify evidence record` or edit the YAML directly; validate structure and expiry without a full verdict using `--validate-evidence`.
+9. Get the verdict with `--for brief.yaml --evidence evidence.yaml` (add `--pixels` / `--live` / `--steps` consistently if you audited that mode).
 
 ## After a fix
 
-Whoever makes or fixes a design can record failures, but their passes and `absent` answers don't count. Give a separate agent session or a person the page, brief and this skill, not your conclusions. They start a new evidence file, with you in `made_by` and every old file as `--evidence`, there and for the verdict: failures stand until rechecked. Never write evidence in someone else's name.
+Whoever makes or fixes a design can record failures, but their passes and `absent` answers don't count. Give a separate agent session or a person the page, brief and this skill, not your conclusions. Use distinct session IDs (no shared base name with bracketed roles). They start a new evidence file with `--blind`, with you in `made_by` and every old file as `--evidence`, there and for the verdict: failures stand until rechecked. Never write evidence in someone else's name.
 
 Keep the original. Don't guess meanings: ask or use a placeholder.
 
 ## Constrain a new design
 
-1. **Before** design starts, write `brief.yaml` and run `rules --for brief.yaml --level must`. Answer its open questions and rerun.
-2. The designer picks the [rules](https://github.com/OpsiClear-Web/DesignVerify/blob/main/views/rules.md) that can change this design and reads those with `explain RULE`.
-3. This skill sets limits; the designer makes the visual choices. A `must` beats style. If one can't be met, ask the user. A `should` can give way for a stated reason.
-4. Someone else runs the audit.
+1. **Before** design starts, write `brief.yaml` and run `rules --for brief.yaml --level must` (or `designverify brief` for compact starting values and trade-offs). Answer its open questions and rerun.
+2. Fetch relevant requirements in batch with `explain --for brief.yaml --compact` (or look up one rule with `explain RULE`), and read full [rules](https://github.com/OpsiClear-Web/DesignVerify/blob/main/views/rules.md) when needed.
+3. To generate a contrast-safe replacement page from a blueprint, optionally use `compose --preset` (`editorial-golden`, `swiss-symmetric`, `high-contrast-dark`, `balanced-complementary`). Presets are opt-in composition choices, never audit rules.
+4. This skill sets limits; the designer makes the visual choices. A `must` beats style. If one can't be met, ask the user. A `should` can give way for a stated reason.
+5. Someone else runs the audit.
 
 ## Brief
 
@@ -64,7 +76,7 @@ If you claim a look, list rules without `--level`. In a requirement, “the prof
 
 ## Report
 
-Copy the verdict and required-rule counts verbatim. List failures, worst harm first: rule, element or its text, observed value and limit, who it affects, fix. End with what is unverified, open, switched off, not covered, assumed and what visitors may see differently.
+Copy the verdict and required-rule counts verbatim. List failures, worst harm first (`tier`, `axiom`, `proof_ceiling`): rule, element or its text, observed value and limit, who it affects, fix. End with what is unverified, open, switched off, not covered, assumed and what visitors may see differently.
 
 - Exit 1 is failed, 2 unverified, a new file or bad input, 0 verified.
 - **REVIEW** needs judgement. **UNKNOWN** wasn't measured.

@@ -9,6 +9,7 @@ them. REVIEW remains manual work.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import re
 import sys
@@ -29,7 +30,44 @@ import model_checks  # noqa: E402
 from decisions import scope_label  # noqa: E402
 from measure import MEASURES, exact, load_yaml as load, nonblank as text, px_deg  # noqa: E402
 from policy import LIMITS, colour, luminance, luminance_ratio, render  # noqa: E402
-from rulebook import AXIOMS, EVIDENCE_KINDS, TIERS, basis, describe, local_note, support  # noqa: E402
+from rulebook import (AXIOMS, EVIDENCE_KINDS, GENERIC_TRACE_VIAS, PROOF_CEILINGS, TIERS, TIER_ORDER,  # noqa: E402
+                      basis, describe, local_note, proof_ceiling, support)
+
+# The 11 pagecheck rules whose findings.js paths can emit FAIL directly (without human doubt).
+# The remaining 14 pagecheck rules are REVIEW-only static flags.
+PAGECHECK_FAIL_RULES = frozenset({
+    "color-contrast",
+    "color-not-alone",
+    "shape-text-alternatives",
+    "state-accessible-names",
+    "state-bypass-blocks",
+    "state-forms",
+    "state-orientation",
+    "state-platform-conventions",
+    "state-semantic-structure",
+    "time-limits",
+    "type-language",
+})
+GITHUB_LEAN_URL = "https://github.com/OpsiClear-Web/DesignVerify/blob/main/DesignVerify.lean"
+
+
+def _automation_sets():
+    from livecheck import LIVE_RULES
+    from lookcheck import RULES as LOOKCHECK_RULES
+    from pagecheck import RULES as PAGECHECK_RULES
+
+    return PAGECHECK_RULES, LOOKCHECK_RULES, LIVE_RULES
+
+
+def _automated_by(rid, page_rules, look_rules, live_rules):
+    out = []
+    if rid in page_rules:
+        out.append("pagecheck")
+    if rid in look_rules:
+        out.append("lookcheck")
+    if rid in live_rules:
+        out.append("livecheck")
+    return out
 
 ROOT = Path(__file__).resolve().parent.parent
 GRAPH, VIEWS, PROFILES = ROOT / "graph", ROOT / "views", ROOT / "profiles"
@@ -98,7 +136,8 @@ def refs(errors, label, node, key, table=None, required=False):
     return ids
 
 
-def validate(rules, elements, principles, evidence, checks, profile, proof_lines):
+def validate(rules, elements, principles, evidence, checks, profile, proof_lines, decisions=None, *,
+             require_constitution=False):
     """Expand policy text in place before checking the numeric claims it makes."""
     errors = []
 
@@ -212,10 +251,30 @@ def validate(rules, elements, principles, evidence, checks, profile, proof_lines
             errors.append(f"{rid}: tier must be one of {', '.join(TIERS)}")
         if "axiom" in r and r["axiom"] not in AXIOMS:
             errors.append(f"{rid}: axiom must be one of {', '.join(AXIOMS)}")
+        if live:
+            if require_constitution and r.get("tier") not in TIERS:
+                errors.append(f"{rid}: adopted rule needs a valid tier ({', '.join(TIERS)})")
+            if require_constitution and r.get("axiom") not in AXIOMS:
+                errors.append(f"{rid}: adopted rule needs a valid axiom ({', '.join(AXIOMS)})")
+            if r.get("tier") == "tier0" and "model" not in r:
+                errors.append(f"{rid}: tier0 rule must carry a Lean model")
+            if r.get("axiom") == "REVIEW" and r.get("tier") in ("tier0", "tier0-normative", "tier1"):
+                errors.append(f"{rid}: REVIEW axiom rule cannot be placed in {r.get('tier')}")
         if (live and text(r.get("rule")) and re.search(r"\d", r["rule"])
                 and r.get("chosen") is not True and r.get("tag") != "principle"
                 and not support(sources, evidence).intersection(("standard", "principle"))):
             errors.append(f"{rid}: numbers without a standard or derivation need chosen: true")
+    if decisions is not None:
+        from decisions import owners as _owners
+
+        by_rule = _owners(decisions)
+        for rid, r in rules.items():
+            if not adopted(r) or rid not in by_rule:
+                continue
+            when = by_rule[rid].get("when") or ""
+            is_look = when.startswith("look:")
+            if is_look != (r.get("tier") == "H5"):
+                errors.append(f"{rid}: look:* scope vs H5 tier mismatch (when={when!r}, tier={r.get('tier')!r})")
     return errors
 
 
@@ -734,7 +793,7 @@ RULE_TOPICS = {
     "task": "People know what they want to do but can’t get it done.",
     "clarity": "Everything is there, but people can’t tell what matters.",
     "consistency": "It works, but people have to relearn it on every screen.",
-    "expression": "The design works. Now give it a character of its own.",
+    "expression": "Check shared system tokens and whether the page matches any look it claims.",
 }
 OBLIGATIONS = {"must": "Required", "should": "Recommended"}
 # The words that can follow the level of a rule in the directory.
@@ -888,8 +947,14 @@ def _compact_template(template):
     return "".join(parts)
 
 
+def _compact_html(html):
+    """Collapse inter-tag newlines outside <pre>, <script>, and <style>."""
+    parts = re.split(r"(<(?:pre|script|style)\b[^>]*>.*?</(?:pre|script|style)>)", html, flags=re.S | re.I)
+    return "".join(part if i % 2 else re.sub(r">\n+<", "><", part) for i, part in enumerate(parts))
+
+
 def _dedup_svgs(html):
-    """Hoist repeated safe inline SVGs after the icon sprite into <symbol> entries when net bytes decrease."""
+    """Hoist repeated safe inline SVGs into the top <defs> sprite when net bytes decrease."""
     marker = "</defs></svg>"
     idx = html.find(marker)
     if idx < 0:
@@ -944,12 +1009,12 @@ def _dedup_svgs(html):
             return f"<svg{attrs}>{symbols[key]}</svg>"
         return match.group(0)
 
-    sprite = f'<svg hidden aria-hidden="true"><defs>{"".join(defs)}</defs></svg>\n'
     replaced_body = svg_re.sub(replace, body)
-    cut = replaced_body.rfind("</body>")
-    if cut < 0:
-        return html
-    return head + marker + replaced_body[:cut] + sprite + replaced_body[cut:]
+    sprite = f'<svg hidden aria-hidden="true"><defs>{"".join(defs)}</defs></svg>'
+    main_idx = replaced_body.find("<main")
+    if main_idx >= 0:
+        return head + marker + replaced_body[:main_idx] + sprite + replaced_body[main_idx:]
+    return head + marker + sprite + replaced_body
 
 
 # The reader is one file, and all of it must arrive before its search works. It may have 4 MiB, less 50 KB to spare.
@@ -1193,7 +1258,7 @@ def _load_examples(directory, live):
     return examples, highlights
 
 
-def _example_sets(directory, live, elements, anchors):
+def _example_sets(directory, live, elements, anchors, by_rule=None, *, strict_universal=False):
     sets, highlights = {}, {}
     for domain in EXAMPLE_DOMAINS:
         source = directory if domain == "rail" else directory / domain
@@ -1208,6 +1273,16 @@ def _example_sets(directory, live, elements, anchors):
     missing.difference_update(*sets.values())
     if missing:
         raise ValueError("adopted rules missing an example: " + ", ".join(sorted(missing)))
+
+    if strict_universal and by_rule is not None:
+        incomplete = []
+        for rid in sorted(live):
+            if rid in by_rule and by_rule[rid].get("when") is None:
+                absent = [dom for dom in EXAMPLE_DOMAINS if rid not in sets[dom]]
+                if absent:
+                    incomplete.append(f"{rid} (missing {', '.join(absent)})")
+        if incomplete:
+            raise ValueError("universal rules missing 4-product illustrations: " + "; ".join(incomplete))
 
     # Compare only applications of the same rule, including its primary in every product.
     for rid in live:
@@ -1251,8 +1326,12 @@ _CONTINUATIONS = {
          "Ticket review: book seats 8A and 8B in the Rail simulation"),
         (("ehr-state-direct-links", "ehr-state-consequences", "state-direct-links", "state-consequences", "journey-density"), "ehr.html",
          "Medical EHR: match the chart before saving a note"),
+        (("shop-color-contrast",), "#shop-screen-economy", "Shop review: check contrast and visual clutter across the checkout"),
+        (("shop-screen-economy",), "#shop-journey", "Shop review: recover when a payment reply never arrives"),
         (("shop-journey", "shop-state-duplicate-submission", "state-duplicate-submission"), "shop.html",
          "Try recovering a shop payment"),
+        (("studio-color-contrast",), "#studio-screen-economy", "Studio review: check contrast and visual economy on the mix screen"),
+        (("studio-screen-economy",), "#studio-journey", "Studio review: finish the export when the reverb plugin fails"),
         (("studio-journey", "studio-state-progressive-failure"), "studio.html", "Try recovering a studio export"),
         (("shape-edge-direction",), "counterexample.html", "Try tracing an ambiguous connection"),
         (("shape-anchor-inset",), "trial-x.html#practice", "Try connecting two ports"),
@@ -1406,7 +1485,7 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
                 for pid in rule["principles"]:
                     questions[pid] = principles[pid]
             for pid, principle in questions.items():
-                items.append(f'<p><a class="principle" href="#principle-{quote(pid, safe="")}">'
+                items.append(f'<p><a class="principle" href="references.html#principle-{quote(pid, safe="")}">'
                              f'{escape(principle["name"])}</a> {escape(principle["definition"])}</p>')
             return "\n".join(items)
 
@@ -1468,12 +1547,16 @@ def _guide_levels(directory, live, principles, descriptions, examples, fallbacks
     return "\n".join(screens), "\n".join(journeys), applications, screens_by, journeys_by
 
 
-def _reference_link(kind, key, label):
-    return f'<a href="#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
+def _reference_link(kind, key, label, *, local=False):
+    if local:
+        return f'<a href="#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
+    page = "lean.html" if kind == "lean" else "references.html"
+    return f'<a href="{page}#{kind}-{quote(key, safe="")}">{escape(label)}</a>'
 
 
-def _reference(kind, key, label, title, parts):
-    return (f'<article class="reference">\n<span class="kicker site-kicker">{label}</span>\n'
+def _reference(kind, key, label, title, parts, *, data_kind=None):
+    kind_attr = f' data-kind="{escape(data_kind or kind)}"'
+    return (f'<article class="reference"{kind_attr}>\n<span class="kicker site-kicker">{label}</span>\n'
             f'<h2 id="{kind}-{escape(key)}" tabindex="-1">{escape(title)}</h2>\n'
             + "\n".join(parts) + "\n</article>")
 
@@ -1484,8 +1567,8 @@ def _source_name(source):
     return found[1] + found[2] if found else source["cite"]
 
 
-def _example_citations(sources, label):
-    links = [_reference_link("evidence", source["id"], _source_name(source)) + (" (verify)" if "verify" in source else "")
+def _example_citations(sources, label, *, local=False):
+    links = [_reference_link("evidence", source["id"], _source_name(source), local=local) + (" (verify)" if "verify" in source else "")
              for source in sources]
     rows = "\n".join(f"<li>{link}</li>" for link in links)
     return f"<p><strong>{label}:</strong></p>\n<ul>\n{rows}\n</ul>"
@@ -1504,16 +1587,17 @@ def _example_source(ref, source):
     if "scope" in source:
         parts.append(f'<p><strong>Limits:</strong> {escape(source["scope"])}</p>')
     parts.append(f'<p><strong>Source:</strong> <span class="citation">{cite}</span></p>')
-    return _reference("evidence", ref, EVIDENCE_KINDS[source["kind"]], _source_name(source), parts)
+    return _reference("evidence", ref, EVIDENCE_KINDS[source["kind"]], _source_name(source), parts,
+                      data_kind=source["kind"])
 
 
-def _example_references(checks, principles, evidence):
+def _example_references(checks, principles, evidence, *, local=True):
     for key, check in checks.items():
         parts = [f'<p class="site-lead">{escape(check["definition"])}</p>']
         if check.get("evidence"):
-            parts.append(_example_citations((evidence[ref] for ref in check["evidence"]), "Check sources"))
+            parts.append(_example_citations((evidence[ref] for ref in check["evidence"]), "Check sources", local=local))
             parts.append("<p>These sources inform the check, not the rule’s basis.</p>")
-        yield _reference("check", key, "Check method", check["name"], parts)
+        yield _reference("check", key, "Check method", check["name"], parts, data_kind="check")
     for key, principle in principles.items():
         parts = [f'<p class="site-lead">{escape(principle["definition"])}</p>']
         if "review" in principle:
@@ -1531,9 +1615,9 @@ def _example_references(checks, principles, evidence):
                 f'<p><strong>Limits:</strong> {escape(m["limits"])}</p>',
             ))
             if m.get("evidence"):
-                parts.append(_example_citations((evidence[ref] for ref in m["evidence"]), "Diagnostic sources"))
+                parts.append(_example_citations((evidence[ref] for ref in m["evidence"]), "Diagnostic sources", local=local))
                 parts.append("<p>These sources inform the diagnostic, not the rule’s basis.</p>")
-        yield _reference("principle", key, "Principle", principle["name"], parts)
+        yield _reference("principle", key, "Principle", principle["name"], parts, data_kind="principle")
     for ref, source in evidence.items():
         yield _example_source(ref, source)
 
@@ -1804,7 +1888,23 @@ const stops = [...document.querySelectorAll('a, summary')];
 function keep(at = history.state?.at) {
   history.replaceState({ open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
 }
+function revealHash() {
+  const id = location.hash.slice(1);
+  if (!id) return false;
+  let target;
+  try { target = document.getElementById(decodeURIComponent(id)); } catch { return false; }
+  if (!target) return false;
+  let opened = false;
+  for (let node = target; node; node = node.parentElement) {
+    if (node.tagName === 'DETAILS' && !node.open) {
+      node.open = true;
+      opened = true;
+    }
+  }
+  return opened;
+}
 function resume() {
+  revealHash();
   if (!history.state) return;
   const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
   place?.focus({ preventScroll: true });
@@ -1812,11 +1912,13 @@ function resume() {
 if (history.state) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
 resume();
 addEventListener('popstate', resume);
-addEventListener('hashchange', () => keep());
+addEventListener('hashchange', () => { revealHash(); keep(-1); });
 document.addEventListener('toggle', () => keep(), true);
 document.addEventListener('click', event => {
   const stop = event.target.closest('a, summary');
-  if (stop) return keep(stops.indexOf(stop));
+  if (stop) {
+    return keep(stops.indexOf(stop));
+  }
   // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
   // The link beside it does the same for a keyboard or a screen reader.
   const drawing = event.target.closest('.case :is(.sample, .field-map)');
@@ -1826,19 +1928,22 @@ document.addEventListener('click', event => {
 </script>"""
 
 
-def _directory_page(current, content, *, styles=("site.css", "directories.css")):
+def _directory_page(current, content, *, styles=("site.css", "directories.css"), page_title=None,
+                    extra_script="", include_demos=True, current_kind="page"):
     links = []
     for label, href in (("Audit", "../audit.html"), ("Rules", "rules.html"), ("Cases", "cases.html")):
-        active = ' aria-current="page"' if label == current else ""
+        active = f' aria-current="{current_kind}"' if label == current else ""
         links.append(f'<a href="{href}"{active}>{label}</a>')
     links.append('<a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>')
     sheets = "\n".join(f'<link rel="stylesheet" href="../{name}">' for name in styles)
+    title = escape(page_title or current)
+    scripts = (_DIRECTORY_SCRIPT if include_demos else "") + extra_script
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{current} · DesignVerify</title>
+<title>{title} · DesignVerify</title>
 <link rel="icon" href="../icon.svg">
 {sheets}
 <script>
@@ -1849,17 +1954,21 @@ def _directory_page(current, content, *, styles=("site.css", "directories.css"))
 <header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">DesignVerify</a><nav class="site-links" aria-label="Main">{" ".join(links)}</nav></div></header>
 <main id="main" tabindex="-1">
 {content}
-</main>{_DIRECTORY_SCRIPT}
+</main>{scripts}
 </body>
 </html>
 """
 
 
-def _directory_row(href, title, meta, anchor="", symptom=""):
+def _directory_row(href, title, meta, anchor="", symptom="", attrs=None):
     """The link target, anchor and symptom are already escaped."""
     identity = f' id="{anchor}" tabindex="-1"' if anchor else ""
     if symptom:
         identity += f' data-symptom="{symptom}"'
+    if attrs:
+        for key, value in attrs.items():
+            if value is not None:
+                identity += f' data-{escape(key)}="{escape(str(value))}"'
     return (f'<li{identity}><a href="{href}">{escape(title)}</a> '
             f'<span class="row-meta site-note">{escape(meta)}</span></li>')
 
@@ -1876,7 +1985,7 @@ def look_switch(look):
     return look["set_by"].replace(":", ": ") if look["set_by"] else f"look: [{look['id']}]"
 
 
-def _looks_directory(looks, rules, entries, primaries):
+def _looks_directory(looks, rules, entries, primaries, look_auto=frozenset()):
     """One audit per look. Each rule keeps its own entry, and its ID, among the symptoms."""
     audits = []
     for look in looks:
@@ -1884,11 +1993,15 @@ def _looks_directory(looks, rules, entries, primaries):
         drawing = LOOK_DRAWINGS.get(look["id"], "")
         if drawing:
             drawing = f'<svg viewBox="0 0 60 40" width="48" height="32" aria-hidden="true">{drawing}</svg>'
+        groups = look_groups(look)
+        has_auto = any(rid in look_auto for _, rids in groups for rid in rids)
+        badge = ' <span class="badge">Automated check</span>' if has_auto else ""
         audits.append(f"""<details class="look"><summary>{drawing}<span>{name}</span></summary>
 <div id="look-{key}" tabindex="-1" role="group" aria-label="{name}">
 <p>{escape(look["means"])}</p>
+<p class="look-head-meta"><code class="look-switch">{escape(look_switch(look))}</code>{badge}</p>
 <dl>""")
-        for label, rids in look_groups(look):
+        for label, rids in groups:
             audits.append(f'<dt class="site-kicker">{label}</dt>\n<dd><ul class="site-rows">')
             audits.extend(_directory_row(f"examples.html#{primaries[rid]}", rules[rid]["title"],
                                          _level(entries[rid])) for rid in rids)
@@ -1907,10 +2020,74 @@ def _looks_directory(looks, rules, entries, primaries):
 </section>"""
 
 
-def _rules_directory(decisions, rules, entries, primaries, looks=()):
+_RULES_FILTER_SCRIPT = """
+<script>
+{
+  const bar = document.querySelector('.rule-filter');
+  if (bar) {
+    const qInput = document.getElementById('rf-query');
+    const tierSel = document.getElementById('rf-tier');
+    const axiomSel = document.getElementById('rf-axiom');
+    const levelSel = document.getElementById('rf-level');
+    const autoChk = document.getElementById('rf-auto');
+    const status = document.getElementById('rf-status');
+    const expandBtn = document.getElementById('rf-expand');
+    const collapseBtn = document.getElementById('rf-collapse');
+    const clearBtn = document.getElementById('rf-clear');
+    const rows = [...document.querySelectorAll('.goal li[data-id]')];
+    const goals = [...document.querySelectorAll('details.goal')];
+    const topics = [...document.querySelectorAll('section.topic[id^="priority-"]')];
+    const total = rows.length;
+    function apply(openMatches = false) {
+      const q = qInput.value.trim().toLowerCase();
+      const tier = tierSel.value, axiom = axiomSel.value, level = levelSel.value;
+      const autoOnly = autoChk.checked;
+      const filtering = Boolean(q || tier || axiom || level || autoOnly);
+      let shown = 0;
+      for (const row of rows) {
+        const hay = `${row.dataset.id} ${row.dataset.symptom || ''} ${row.textContent}`.toLowerCase();
+        const ok = (!q || hay.includes(q))
+          && (!tier || row.dataset.tier === tier)
+          && (!axiom || row.dataset.axiom === axiom)
+          && (!level || row.dataset.level === level)
+          && (!autoOnly || Boolean(row.dataset.auto));
+        row.hidden = !ok;
+        if (ok) shown++;
+      }
+      for (const goal of goals) {
+        const any = Boolean(goal.querySelector('li[data-id]:not([hidden])'));
+        goal.hidden = filtering && !any;
+        if (openMatches && filtering && any) goal.open = true;
+      }
+      for (const topic of topics) {
+        topic.hidden = filtering && !topic.querySelector('details.goal:not([hidden])');
+      }
+      status.textContent = filtering ? shown + ' of ' + total + ' rules shown' : total + ' rules';
+    }
+    let timer = 0;
+    qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => apply(true), 80); });
+    for (const el of [tierSel, axiomSel, levelSel, autoChk]) el.addEventListener('change', () => apply(true));
+    expandBtn.addEventListener('click', () => {
+      for (const goal of goals) if (!goal.hidden) goal.open = true;
+    });
+    collapseBtn.addEventListener('click', () => {
+      for (const goal of goals) goal.open = false;
+    });
+    clearBtn.addEventListener('click', () => {
+      qInput.value = ''; tierSel.value = ''; axiomSel.value = ''; levelSel.value = ''; autoChk.checked = false;
+      apply(false);
+    });
+    apply(false);
+  }
+}
+</script>"""
+
+
+def _rules_directory(decisions, rules, entries, primaries, looks=(), *, retired_rules=(), automation=None):
     """Lead from a symptom, or from the look a design claims, to each rule's first example."""
     from decisions import PRIORITIES
 
+    page_rules, look_rules, live_rules = automation or _automation_sets()
     grouped = defaultdict(list)
     for goal in decisions:
         grouped[goal["priority"]].append(goal)
@@ -1927,27 +2104,439 @@ def _rules_directory(decisions, rules, entries, primaries, looks=()):
             sections.append(f"""<details class="goal"><summary>{symptom}</summary>
 <ul class="site-rows" id="goal-{escape(goal["id"])}" tabindex="-1" aria-label="{symptom}">""")
             for rid in goal["rules"]:
-                sections.append(_directory_row(f"examples.html#{primaries[rid]}", rules[rid]["title"],
-                                               _scoped_level(entries[rid]), f"rule-{escape(rid)}", symptom))
+                rule = rules[rid]
+                auto = ",".join(_automated_by(rid, page_rules, look_rules, live_rules))
+                attrs = {
+                    "id": rid,
+                    "tier": rule.get("tier", ""),
+                    "axiom": rule.get("axiom", ""),
+                    "level": rule.get("level", ""),
+                    "auto": auto,
+                    "check": rule.get("check", ""),
+                }
+                sections.append(_directory_row(f"examples.html#{primaries[rid]}", rule["title"],
+                                               _scoped_level(entries[rid]), f"rule-{escape(rid)}", symptom, attrs=attrs))
             sections.append("</ul>\n</details>")
         sections.append("</div>\n</section>")
     claims = ""
     if looks:
-        sections.append(_looks_directory(looks, rules, entries, primaries))
+        sections.append(_looks_directory(looks, rules, entries, primaries, look_rules))
         links = "\n".join(f'<li><a href="#look-{escape(look["id"])}">{escape(look["name"])}</a></li>' for look in looks)
         claims = f"""
 <div class="claims"><p class="site-lead">Or test the look it claims:</p>
 <ul>
 {links}
 </ul></div>"""
+
+    tier_opts = "\n".join(f'<option value="{escape(k)}">{escape(v.split(" · ", 1)[0])}</option>' for k, v in TIERS.items())
+    axiom_opts = "\n".join(f'<option value="{escape(k)}">{escape(k)}</option>' for k in AXIOMS)
+    filter_bar = f"""<section class="rule-filter interactive" aria-label="Filter rules">
+<div class="rule-filter-row">
+<label>Filter by title, symptom or ID<input id="rf-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, focus, keyboard"></label>
+<label>Tier<select id="rf-tier" autocomplete="off"><option value="">All tiers</option>{tier_opts}</select></label>
+<label>Axiom<select id="rf-axiom" autocomplete="off"><option value="">All axioms</option>{axiom_opts}</select></label>
+<label>Level<select id="rf-level" autocomplete="off"><option value="">All levels</option><option value="must">Required</option><option value="should">Recommended</option></select></label>
+</div>
+<div class="rule-filter-actions">
+<label class="rule-filter-check"><input id="rf-auto" type="checkbox">Automated checks only</label>
+<div class="rule-filter-buttons">
+<button type="button" class="site-action quiet" id="rf-expand">Expand matching</button>
+<button type="button" class="site-action quiet" id="rf-collapse">Collapse all</button>
+<button type="button" class="site-action quiet" id="rf-clear">Reset</button>
+</div>
+<p class="rule-filter-status" id="rf-status" role="status">{len(rules)} rules</p>
+</div>
+</section>"""
+
+    retired_html = ""
+    if retired_rules:
+        items = []
+        for rule in sorted(retired_rules, key=lambda r: r["id"]):
+            rid = rule["id"]
+            repl_links = []
+            for target in rule.get("replaced_by", ()):
+                label = rules[target]["title"] if target in rules else target
+                repl_links.append(f'<a href="#rule-{escape(target)}">{escape(label)}</a>')
+            repl = f'<p class="site-note"><strong>Replaced by:</strong> {", ".join(repl_links)}</p>' if repl_links else ""
+            items.append(f"""<li id="rule-{escape(rid)}" data-id="{escape(rid)}" tabindex="-1">
+<p><strong>{escape(rule["title"])}</strong> <span class="badge">Retired</span></p>
+<p class="site-note">{escape(rule["why"])}</p>
+{repl}
+</li>""")
+        retired_html = f"""
+<details class="retired" id="retired-rules">
+<summary>Retired rules ({len(retired_rules)})</summary>
+<ul class="site-rows">
+{chr(10).join(items)}
+</ul>
+</details>"""
+
     return _directory_page("Rules", f"""<header class="intro">
 <h1>What’s going wrong?</h1>
 <div><p class="site-lead">Pages can look good and still hide flaws. Open a symptom, select a rule and see the fault and the fix.</p>
-<a href="examples.html?find=rules">Search all rules</a>{claims}
+<div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; proof ceilings</a></div>{claims}
 <p class="site-note">{RULE_LABELS}</p></div>
 </header>
+{filter_bar}
 {chr(10).join(sections)}
-<footer><a href="../audit.html">Audit a design</a></footer>""")
+{retired_html}
+<footer><a href="../audit.html">Audit a design</a></footer>""", extra_script=_RULES_FILTER_SCRIPT)
+
+
+_REF_BACK_AND_FILTER_SCRIPT = """
+<script>
+{
+  const back = document.querySelector('.ref-back');
+  if (back) {
+    back.addEventListener('click', event => {
+      const sameOrigin = document.referrer
+        ? (() => { try { return new URL(document.referrer).origin === location.origin; } catch { return false; } })()
+        : location.protocol === 'file:';
+      if (history.length > 1 && sameOrigin) {
+        event.preventDefault();
+        history.back();
+      }
+    });
+  }
+  function ensureHashVisible() {
+    if (!location.hash) return;
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const el = document.getElementById(id);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block: 'start'});
+  }
+  if (location.hash) {
+    let userScrolled = false;
+    const markScrolled = () => { userScrolled = true; };
+    addEventListener('wheel', markScrolled, {once: true, passive: true});
+    addEventListener('touchstart', markScrolled, {once: true, passive: true});
+    requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
+    addEventListener('load', () => { if (!userScrolled) ensureHashVisible(); }, {once: true});
+    document.fonts?.ready.then(() => {
+      requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
+    });
+  }
+  addEventListener('hashchange', () => requestAnimationFrame(ensureHashVisible));
+  const qInput = document.getElementById('ref-query');
+  const kindSel = document.getElementById('ref-kind');
+  const status = document.getElementById('ref-status');
+  const items = [...document.querySelectorAll('[data-filter-item]')];
+  if (qInput && status && items.length) {
+    const total = items.length;
+    function apply() {
+      const q = qInput.value.trim().toLowerCase();
+      const kind = kindSel ? kindSel.value : '';
+      let shown = 0;
+      for (const item of items) {
+        const ok = (!q || item.textContent.toLowerCase().includes(q) || (item.id || '').toLowerCase().includes(q))
+          && (!kind || item.dataset.kind === kind);
+        item.hidden = !ok;
+        if (ok) shown++;
+      }
+      status.textContent = q || kind ? shown + ' of ' + total + ' shown' : total + ' entries';
+    }
+    let timer = 0;
+    qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 80); });
+    if (kindSel) kindSel.addEventListener('change', apply);
+    apply();
+  }
+}
+</script>"""
+
+
+def _references_page(checks, principles, evidence):
+    articles = list(_example_references(checks, principles, evidence, local=True))
+    tagged = [art.replace('<article class="reference"', '<article class="reference" data-filter-item', 1)
+              for art in articles]
+    kind_opts = (
+        '<option value="">All entries</option>'
+        '<option value="check">Check methods</option>'
+        '<option value="principle">Principles</option>'
+        + "".join(f'<option value="{escape(k)}">{escape(v)}</option>' for k, v in EVIDENCE_KINDS.items())
+    )
+    content = f"""<header class="intro">
+<div><a class="ref-back" href="examples.html">← Back to examples</a><h1>References</h1></div>
+<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across DesignVerify rules.</p></div>
+</header>
+<section class="ref-filter interactive" aria-label="Filter references">
+<div class="ref-filter-row">
+<label>Search title, claim, citation or ID<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. WCAG, luminance, Fitts"></label>
+<label>Kind<select id="ref-kind" autocomplete="off">{kind_opts}</select></label>
+</div>
+<p class="rule-filter-status" id="ref-status" role="status">{len(tagged)} entries</p>
+</section>
+<div class="references-list">
+{chr(10).join(tagged)}
+</div>
+<footer><a href="examples.html">Back to examples</a></footer>"""
+    return _directory_page("Rules", content, page_title="References", include_demos=False,
+                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location")
+
+
+def _lean_page(proof_lines, lean_markup, rules, primaries):
+    by_theorem = defaultdict(list)
+    for rid, rule in sorted(rules.items()):
+        if not adopted(rule) or "proofs" not in rule:
+            continue
+        for thm in rule["proofs"]:
+            by_theorem[thm].append((rid, rule["title"]))
+
+    cards = []
+    for name, line in sorted(proof_lines.items(), key=lambda item: item[1]):
+        gh_url = f"{GITHUB_LEAN_URL}#L{line}"
+        citers = by_theorem.get(name, [])
+        cited_html = ""
+        if citers:
+            links = ", ".join(
+                f'<a href="examples.html#{escape(primaries[rid])}">{escape(title)}</a>'
+                for rid, title in citers if rid in primaries
+            )
+            cited_html = f'<div class="lean-cited"><strong>Used by:</strong> {links}</div>'
+        cards.append(f"""<article class="lean-card" data-filter-item data-kind="theorem">
+<div class="lean-card-head">
+<code><a href="#lean-{escape(name)}">{escape(name)}</a></code>
+<a class="site-note" href="{gh_url}" rel="noreferrer">DesignVerify.lean:{line} (GitHub)</a>
+</div>
+{cited_html}
+</article>""")
+
+    content = f"""<header class="intro">
+<div><a class="ref-back" href="examples.html">← Back to examples</a><h1>Lean theorems</h1></div>
+<div><p class="site-lead">Public definitions and machine-checked theorem statements from DesignVerify.lean. Proof scripts and elaboration tests stay in the repository source.</p>
+<div class="intro-links"><a href="{GITHUB_LEAN_URL}" rel="noreferrer">Open DesignVerify.lean on GitHub</a><a href="constitution.html">Constitution &amp; proof ceilings</a></div></div>
+</header>
+<section class="ref-filter interactive" aria-label="Filter theorems">
+<div class="ref-filter-row">
+<label>Search theorem name or citing rule<input id="ref-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, overlap, focus"></label>
+<p class="rule-filter-status" id="ref-status" role="status">{len(cards)} entries</p>
+</div>
+</section>
+<section class="const-section" aria-labelledby="lean-index-title">
+<h2 id="lean-index-title">Theorem index</h2>
+<div class="lean-index">
+{chr(10).join(cards)}
+</div>
+</section>
+<section class="const-section" aria-labelledby="lean-source-title">
+<h2 id="lean-source-title">Public statements</h2>
+{lean_markup}
+</section>
+<footer><a href="examples.html">Back to examples</a></footer>"""
+    return _directory_page("Rules", content, page_title="Lean theorems", include_demos=False,
+                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location")
+
+
+def _constitution_stats(rules, by_rule, looks, evidence, checks):
+    page_rules, look_rules, live_rules = _automation_sets()
+    live = [rule for rule in rules.values() if adopted(rule)]
+    proposed = [rule for rule in rules.values() if rule.get("status") == "proposed"]
+    retired_rules = [rule for rule in rules.values() if retired(rule)]
+    page_auto = {rid for rid in page_rules if rid in by_rule}
+    page_fail = page_auto & PAGECHECK_FAIL_RULES
+    page_review = page_auto - PAGECHECK_FAIL_RULES
+    look_auto = {rid for rid in look_rules if rid in by_rule}
+    live_auto = {rid for rid in live_rules if rid in by_rule}
+    combined_auto = page_auto | look_auto | live_auto
+    domain_models = sum(1 for r in live if "model" in r and r["model"]["via"] not in GENERIC_TRACE_VIAS)
+    generic_models = sum(1 for r in live if "model" in r and r["model"]["via"] in GENERIC_TRACE_VIAS)
+    no_model = sum(1 for r in live if "model" not in r)
+    universal = sum(1 for r in live if by_rule[r["id"]].get("when") is None)
+    cited = sum(1 for r in live if r.get("evidence"))
+    house = sum(1 for r in live if not r.get("evidence"))
+    chosen = sum(1 for r in live if r.get("chosen") is True)
+    by_ceiling = defaultdict(list)
+    for r in live:
+        by_ceiling[proof_ceiling(r)].append(r)
+    by_tier = defaultdict(list)
+    for r in live:
+        by_tier[r.get("tier", "")].append(r)
+    by_axiom = defaultdict(list)
+    for r in live:
+        by_axiom[r.get("axiom", "")].append(r)
+    return {
+        "live": live, "proposed": proposed, "retired": retired_rules,
+        "evidence": evidence, "checks": checks, "looks": looks,
+        "page_auto": page_auto, "page_fail": page_fail, "page_review": page_review,
+        "look_auto": look_auto, "live_auto": live_auto, "combined_auto": combined_auto,
+        "domain_models": domain_models, "generic_models": generic_models, "no_model": no_model,
+        "universal": universal, "cited": cited, "house": house, "chosen": chosen,
+        "by_ceiling": by_ceiling, "by_tier": by_tier, "by_axiom": by_axiom,
+    }
+
+
+def _constitution_page(rules, by_rule, looks, evidence, checks, primaries):
+    s = _constitution_stats(rules, by_rule, looks, evidence, checks)
+
+    def count_rows(pairs):
+        return "\n".join(f'<tr><td>{label}</td><td class="num">{val}</td></tr>' for label, val in pairs)
+
+    def group_table(order, groups):
+        rows = []
+        for key, label in order.items():
+            grp = groups[key]
+            must = sum(1 for r in grp if r["level"] == "must")
+            should = sum(1 for r in grp if r["level"] == "should")
+            short_label = label.split(" · ", 1)[-1]
+            rows.append(
+                f'<tr><td><code>{escape(key)}</code></td><td>{escape(short_label)}</td>'
+                f'<td class="num">{must}</td><td class="num">{should}</td><td class="num">{len(grp)}</td></tr>'
+            )
+        return "\n".join(rows)
+
+    retired_rows = []
+    for r in s["retired"]:
+        rid = r["id"]
+        repl = ", ".join(
+            f'<a href="rules.html#rule-{escape(t)}">{escape(rules[t]["title"])}</a>' if t in rules else escape(t)
+            for t in r.get("replaced_by", ())
+        ) or "—"
+        retired_rows.append(
+            f'<tr><td><a href="rules.html#rule-{escape(rid)}">{escape(r["title"])}</a></td>'
+            f'<td>{escape(r["why"])}</td><td>{repl}</td></tr>'
+        )
+    retired_body = "\n".join(retired_rows) or '<tr><td colspan="3">None</td></tr>'
+
+    content = f"""<header class="intro">
+<div><a class="ref-back" href="rules.html">← Back to rules</a><h1>Constitution</h1></div>
+<div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage and retired rules generated from the rule graph.</p>
+<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a></div></div>
+</header>
+
+<section class="const-section" aria-labelledby="c-snap">
+<h2 id="c-snap">Snapshot</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Metric</th><th class="num">Count</th></tr></thead>
+<tbody>
+{count_rows([
+    ("Adopted rules", len(s["live"])),
+    ("Proposed rules", len(s["proposed"])),
+    ("Retired rules", len(s["retired"])),
+    ("Evidence nodes", len(s["evidence"])),
+    ("Check methods", len(s["checks"])),
+    ("Claimed looks", len(s["looks"])),
+    ("Automated by pagecheck (FAIL-capable)", len(s["page_fail"])),
+    ("Automated by pagecheck (REVIEW-only)", len(s["page_review"])),
+    ("Automated by pagecheck (total)", len(s["page_auto"])),
+    ("Automated by lookcheck", len(s["look_auto"])),
+    ("Automated by livecheck", len(s["live_auto"])),
+    ("Automated combined (unique)", len(s["combined_auto"])),
+])}
+</tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-tiers">
+<h2 id="c-tiers">Epistemic tiers</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Tier</th><th>Classification</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody>{group_table(TIERS, s["by_tier"])}</tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-axioms">
+<h2 id="c-axioms">Axiom families</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Family</th><th>Focus</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody>{group_table(AXIOMS, s["by_axiom"])}</tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-ceilings">
+<h2 id="c-ceilings">Proof ceilings A–D</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Ceiling</th><th>Scope of proof</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody>{group_table(PROOF_CEILINGS, s["by_ceiling"])}</tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-depth">
+<h2 id="c-depth">Proof depth, scope and citations</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Measure</th><th class="num">Count</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Domain-specific Lean models</td><td class="num">{s["domain_models"]}</td><td><code>via</code> outside generic accounting wrappers</td></tr>
+<tr><td>Generic accounting wrappers</td><td class="num">{s["generic_models"]}</td><td>{", ".join(f"<code>{v}</code>" for v in sorted(GENERIC_TRACE_VIAS))}</td></tr>
+<tr><td>No Lean model</td><td class="num">{s["no_model"]}</td><td>Empirical, visual, or review only</td></tr>
+<tr><td>Universal scope</td><td class="num">{s["universal"]}</td><td>Adopted decisions with no <code>when:</code> selector</td></tr>
+<tr><td>External citations</td><td class="num">{s["cited"]}</td><td>Adopted rules citing at least one source in <code>evidence.yaml</code></td></tr>
+<tr><td>House rules</td><td class="num">{s["house"]}</td><td>Adopted rules with no external source</td></tr>
+<tr><td>Carry <code>chosen: true</code></td><td class="num">{s["chosen"]}</td><td>Local numbers or extensions beyond cited sources</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-retired">
+<h2 id="c-retired">Retired rules</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Rule</th><th>Reason retired</th><th>Replaced by</th></tr></thead>
+<tbody>{retired_body}</tbody></table></div>
+</section>
+<footer><a href="../audit.html">Audit a design</a></footer>"""
+    return _directory_page("Rules", content, page_title="Constitution", include_demos=False,
+                           extra_script=_REF_BACK_AND_FILTER_SCRIPT, current_kind="location")
+
+
+def _rules_index_json(rules, by_rule, primaries, automation):
+    page_rules, look_rules, live_rules = automation
+    items = []
+    for rid in sorted(rules):
+        rule = rules[rid]
+        if retired(rule):
+            items.append({
+                "id": rid,
+                "status": "retired",
+                "title": rule["title"],
+                "level": None,
+                "tier": None,
+                "axiom": None,
+                "proof_ceiling": None,
+                "scope": None,
+                "check": None,
+                "automated_by": [],
+                "requirement": rule["rule"],
+                "remedy": None,
+                "anchor": f"rules.html#rule-{rid}",
+                "replaced_by": list(rule.get("replaced_by", ())),
+            })
+        elif adopted(rule) and rid in by_rule:
+            items.append({
+                "id": rid,
+                "status": "adopted",
+                "title": rule["title"],
+                "level": rule["level"],
+                "tier": rule.get("tier", ""),
+                "axiom": rule.get("axiom", ""),
+                "proof_ceiling": proof_ceiling(rule),
+                "scope": scope_label(by_rule[rid].get("when")),
+                "check": rule["check"],
+                "automated_by": _automated_by(rid, page_rules, look_rules, live_rules),
+                "requirement": render(rule["rule"]),
+                "remedy": by_rule[rid]["remedy"],
+                "anchor": f"examples.html#{primaries[rid]}",
+                "replaced_by": [],
+            })
+    return json.dumps(items, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def _audit_meta_js(rules, by_rule, primaries):
+    page_rules, _, _ = _automation_sets()
+    tested = sorted(rid for rid in page_rules if rid in by_rule and adopted(rules[rid]))
+    titles = {rid: rules[rid]["title"] for rid in sorted(by_rule) if adopted(rules[rid])}
+    anchors = {rid: f"#{primaries[rid]}" for rid in sorted(by_rule) if rid in primaries}
+    meta = {
+        rid: {
+            "level": rules[rid]["level"],
+            "tier": rules[rid].get("tier", ""),
+            "axiom": rules[rid].get("axiom", ""),
+        }
+        for rid in sorted(by_rule) if adopted(rules[rid])
+    }
+    payload = {
+        "limits": dict(LIMITS),
+        "titles": titles,
+        "anchors": anchors,
+        "meta": meta,
+        "total": len(by_rule),
+        "tested": len(tested),
+    }
+    return "window.AuditMeta = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
 
 def _shared_symbols(template, markup):
@@ -2034,7 +2623,7 @@ def _cases_directory(screens, journeys, template):
 <footer><a href="../audit.html">Audit a design</a></footer>""", styles=("site.css", "samples.css", "directories.css"))
 
 
-def view_examples(template, motion_css, first_screen, domains, goals, rows, screens, journeys, lessons, references):
+def view_examples(template, motion_css, first_screen, domains, goals, rows, screens, journeys, lessons):
     slots = {
         "/* MOTION_TOKENS */": motion_css,
         "/* FONTS */": (ROOT / "fonts" / "roboto.js").read_text(encoding="utf-8"),
@@ -2045,19 +2634,19 @@ def view_examples(template, motion_css, first_screen, domains, goals, rows, scre
         "<!-- SCREENS -->": screens,
         "<!-- JOURNEYS -->": journeys,
         "<!-- LESSONS -->": "\n".join(lessons),
-        "<!-- REFERENCES -->": "\n".join(references),
     }
     template = _compact_template(template)
     for token in slots:
         if template.count(token) != 1:
             raise ValueError(f"examples.html: expected exactly one {token}")
     # Only substitute in the template, never in the inserted lessons or source text.
-    return _dedup_svgs(re.sub("|".join(map(re.escape, slots)), lambda match: slots[match[0]], template))
+    out = re.sub("|".join(map(re.escape, slots)), lambda match: slots[match[0]], template)
+    return _compact_html(_dedup_svgs(out))
 
 
 def view_directories(rules, elements, principles, decisions, evidence, checks, *,
                      reference_profile, looks=(), proof_lines=None, dependencies=None,
-                     directory=Path(__file__).with_name("illustrations")):
+                     directory=Path(__file__).with_name("illustrations"), strict_universal=False):
     """Read the illustrations once. Each directory links to the reader's actual cases and anchors."""
     from decisions import PRIORITIES, owners
 
@@ -2072,11 +2661,15 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
                           ("basis", live)):
         for key in records:
             _reserve_anchor(anchors, f"{kind}-{escape(key)}")
-    examples, highlights = _example_sets(directory, live, elements, anchors)
+    examples, highlights = _example_sets(directory, live, elements, anchors, by_rule=owners(decisions),
+                                         strict_universal=strict_universal)
 
     chapters, fallbacks, descriptions = defaultdict(list), {}, {}
     bookmark_order = sorted(examples, key=_bookmark_rank)
     ownership = owners(decisions)
+    automation = _automation_sets()
+    page_rules, look_rules, live_rules = automation
+    retired_rules = [rule for rule in rules.values() if retired(rule)]
     errors = []
     for rid, rule in live.items():
         chapters[rule["elements"][0]].append(rid)
@@ -2124,7 +2717,11 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         title = escape(examples[domain][key]["title"])
         group = escape(rule["elements"][0])
         scope = escape(entry["applicability"])
-        rows.append(f'<li data-element="{group}" data-goal="{escape(ownership[key]["id"])}">'
+        tier_val = escape(rule.get("tier", ""))
+        axiom_val = escape(rule.get("axiom", ""))
+        auto_val = escape(" ".join(_automated_by(key, page_rules, look_rules, live_rules)))
+        rows.append(f'<li data-element="{group}" data-goal="{escape(ownership[key]["id"])}"'
+                    f' data-tier="{tier_val}" data-axiom="{axiom_val}" data-auto="{auto_val}">'
                     f'<p>{escape(rule["title"])}</p><code>{escape(key)}</code>'
                     f'<span class="obligation site-note"><strong>{OBLIGATIONS[entry["level"]]}</strong> · {scope}</span>'
                     f'<span class="source-kind site-kicker">{escape(entry["basis"])}</span>'
@@ -2158,7 +2755,9 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
             for i, (anchor, example) in enumerate(cases):
                 variant = f' data-variant="{example["key"]}"' if i else ""
                 marker = " data-first" if anchor == initial else ""
-                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
+                tier_attr = escape(live[key].get("tier", ""))
+                axiom_attr = escape(live[key].get("axiom", ""))
+                lessons.append(f"""<section class="lesson" id="{anchor}" data-domain="{domain}" data-rule="{rid}" data-element="{group}" data-tier="{tier_attr}" data-axiom="{axiom_attr}"{variant} data-kicker="{escape(kicker)}" data-products="{products}" data-place="{places[anchor]}" aria-labelledby="{anchor}-title"{marker}>
 {origins if not i else ""}<a class="rule-id" href="rules.html#rule-{rid}" aria-label="Rules by symptom: {rid}">{rid}</a> <span class="kicker site-kicker">Examples · <span class="product">{escape(product)}</span> · <span class="topic">{chapter}</span></span>
 {_variant_nav(cases, i)}<h2 id="{anchor}-title" tabindex="-1">{escape(example["title"])}</h2>
 <p class="rule-title">{escape(live[key]["title"])}</p>
@@ -2175,15 +2774,19 @@ def view_directories(rules, elements, principles, decisions, evidence, checks, *
         _reserve_anchor(anchors, f"tab-{domain}")
         domains.append(f'<a id="tab-{domain}" data-domain="{domain}" href="#{start}">{label}</a>')
 
-    references = [*_example_references(checks, principles, evidence)]
+    references = [*_example_references(checks, principles, evidence, local=True)]
     for where, parts in (("lessons", lessons), ("screens", [screens]), ("journeys", [journeys]), ("references", references)):
         _filled("\n".join(parts), f"examples.html {where}")
-    references.append(lean)
     return {
-        "rules.html": _rules_directory(decisions, live, descriptions, primaries, looks),
+        "rules.html": _rules_directory(decisions, live, descriptions, primaries, looks,
+                                       retired_rules=retired_rules, automation=automation),
         "examples.html": view_examples(template, motion_css, first_screen, domains, goals, rows,
-                                       screens, journeys, lessons, references),
+                                       screens, journeys, lessons),
         "cases.html": _cases_directory(screens_by, journeys_by, template),
+        "references.html": _references_page(checks, principles, evidence),
+        "lean.html": _lean_page(proof_lines, lean, rules, primaries),
+        "constitution.html": _constitution_page(rules, ownership, looks, evidence, checks, primaries),
+        "rules-index.json": _rules_index_json(rules, ownership, primaries, automation),
     }
 
 
@@ -2397,33 +3000,22 @@ def view_profile(profile, results, rules, evidence, by_rule):
              "Counts describe configured values, not observed users or screens. Follow a rule for its local "
              "measurement plan and [check method](rules.md#check-methods) for rendering and interactions. "
              "[Level](rules.md) is policy, not evidence strength. **Verify** marks an unresolved source.\n",
-             "| Status | Rule | Level | Design scope | Basis | Detail |", "| --- | --- | --- | --- | --- | --- |"]
-    for status, rid, detail in sorted(results, key=lambda r: STATUSES.index(r[0])):
+             "| Status | Rule | Level | Tier | Axiom | Design scope | Basis | Detail |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for status, rid, detail in sorted(
+            results,
+            key=lambda r: (STATUSES.index(r[0]), rules[r[1]]["level"] != "must",
+                           TIER_ORDER.get(rules[r[1]].get("tier", ""), len(TIER_ORDER)), r[1])):
         rule = rules[rid]
         scope = scope_label(by_rule[rid].get("when"))
-        lines.append(f"| {status} | {_link('rules', 'rule', rid)} | {rule['level']} | {scope} "
-                     f"| {basis(rule, evidence)}{verify_note(rule, evidence)} | {cell(detail)} |")
+        lines.append(f"| {status} | {_link('rules', 'rule', rid)} | {rule['level']} | `{rule.get('tier', '')}` "
+                     f"| `{rule.get('axiom', '')}` | {scope} | {basis(rule, evidence)}{verify_note(rule, evidence)} | {cell(detail)} |")
     return "\n".join(lines) + "\n"
 
 
 def view_constitution(rules, by_rule, looks, evidence, checks):
-    from lookcheck import RULES as LOOKCHECK_RULES
-    from pagecheck import RULES as PAGECHECK_RULES
-
-    live = [rule for rule in rules.values() if adopted(rule)]
-    proposed = [rule for rule in rules.values() if rule.get("status") == "proposed"]
-    retired_rules = [rule for rule in rules.values() if retired(rule)]
-    page_auto = {rid for rid in PAGECHECK_RULES if rid in by_rule}
-    look_auto = {rid for rid in LOOKCHECK_RULES if rid in by_rule}
-    combined_auto = page_auto | look_auto
-    generic_vias = {"projection", "range", "transition", "preserve", "order"}
-    domain_models = sum(1 for r in live if "model" in r and r["model"]["via"] not in generic_vias)
-    generic_models = sum(1 for r in live if "model" in r and r["model"]["via"] in generic_vias)
-    no_model = sum(1 for r in live if "model" not in r)
-    universal = sum(1 for r in live if by_rule[r["id"]].get("when") is None)
-    cited = sum(1 for r in live if r.get("evidence"))
-    house = sum(1 for r in live if not r.get("evidence"))
-    chosen = sum(1 for r in live if r.get("chosen") is True)
+    s = _constitution_stats(rules, by_rule, looks, evidence, checks)
+    generic_list = ", ".join(f"`{v}`" for v in sorted(GENERIC_TRACE_VIAS))
 
     def link_list(items):
         return ", ".join(_link("rules", "rule", r["id"], f"`{r['id']}`") for r in sorted(items, key=lambda x: x["id"]))
@@ -2431,37 +3023,37 @@ def view_constitution(rules, by_rule, looks, evidence, checks):
     lines = [
         HEADER + "# Constitution summary\n",
         "Generated from [rules.yaml](../graph/rules.yaml), [decisions.yaml](../graph/decisions.yaml), "
-        "[evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, and `lookcheck.RULES`. "
+        "[evidence.yaml](../graph/evidence.yaml), `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES`. "
         "Read [docs/constitution.md](../docs/constitution.md) for the principles, proof-ceiling table, "
-        "admission gates, and excluded myths.\n",
+        "admission gates, and excluded myths, or open [constitution.html](constitution.html).\n",
         "## Snapshot\n",
         "| Metric | Count |",
         "| --- | ---: |",
-        f"| Adopted rules | {len(live)} |",
-        f"| Proposed rules | {len(proposed)} |",
-        f"| Retired rules | {len(retired_rules)} |",
-        f"| Evidence nodes | {len(evidence)} |",
-        f"| Check methods | {len(checks)} |",
-        f"| Claimed looks | {len(looks)} |",
-        f"| Automated by `pagecheck` | {len(page_auto)} |",
-        f"| Automated by `lookcheck` | {len(look_auto)} |",
-        f"| Automated combined (unique) | {len(combined_auto)} |",
+        f"| Adopted rules | {len(s['live'])} |",
+        f"| Proposed rules | {len(s['proposed'])} |",
+        f"| Retired rules | {len(s['retired'])} |",
+        f"| Evidence nodes | {len(s['evidence'])} |",
+        f"| Check methods | {len(s['checks'])} |",
+        f"| Claimed looks | {len(s['looks'])} |",
+        f"| Automated by `pagecheck` (FAIL-capable) | {len(s['page_fail'])} |",
+        f"| Automated by `pagecheck` (REVIEW-only) | {len(s['page_review'])} |",
+        f"| Automated by `pagecheck` (total) | {len(s['page_auto'])} |",
+        f"| Automated by `lookcheck` | {len(s['look_auto'])} |",
+        f"| Automated by `livecheck` | {len(s['live_auto'])} |",
+        f"| Automated combined (unique) | {len(s['combined_auto'])} |",
         "\n## Epistemic tiers\n",
         "| Tier | Classification | Must | Should | Total |",
         "| --- | --- | ---: | ---: | ---: |",
     ]
-    by_tier = defaultdict(list)
-    for rule in live:
-        by_tier[rule.get("tier", "")].append(rule)
     for key, label in TIERS.items():
-        group = by_tier[key]
+        group = s["by_tier"][key]
         must = sum(1 for r in group if r["level"] == "must")
         should = sum(1 for r in group if r["level"] == "should")
         short_label = label.split(" · ", 1)[-1]
         lines.append(f"| `{key}` | {short_label} | {must} | {should} | {len(group)} |")
     lines.append("")
     for key, label in TIERS.items():
-        group = by_tier[key]
+        group = s["by_tier"][key]
         if group:
             lines.append(f"- **`{key}`** ({len(group)}): {link_list(group)}")
 
@@ -2470,35 +3062,47 @@ def view_constitution(rules, by_rule, looks, evidence, checks):
         "| Family | Focus | Must | Should | Total |",
         "| --- | --- | ---: | ---: | ---: |",
     ])
-    by_axiom = defaultdict(list)
-    for rule in live:
-        by_axiom[rule.get("axiom", "")].append(rule)
     for key, label in AXIOMS.items():
-        group = by_axiom[key]
+        group = s["by_axiom"][key]
         must = sum(1 for r in group if r["level"] == "must")
         should = sum(1 for r in group if r["level"] == "should")
         short_label = label.split(" · ", 1)[-1]
         lines.append(f"| `{key}` | {short_label} | {must} | {should} | {len(group)} |")
     lines.append("")
     for key, label in AXIOMS.items():
-        group = by_axiom[key]
+        group = s["by_axiom"][key]
         if group:
             lines.append(f"- **`{key}`** ({len(group)}): {link_list(group)}")
+
+    lines.extend([
+        "\n## Proof ceilings\n",
+        "| Ceiling | Scope of proof | Must | Should | Total |",
+        "| --- | --- | ---: | ---: | ---: |",
+    ])
+    for key, label in PROOF_CEILINGS.items():
+        group = s["by_ceiling"][key]
+        must = sum(1 for r in group if r["level"] == "must")
+        should = sum(1 for r in group if r["level"] == "should")
+        short_label = label.split(" · ", 1)[-1]
+        lines.append(f"| `{key}` | {short_label} | {must} | {should} | {len(group)} |")
 
     lines.extend([
         "\n## Proof depth, scope, and automation\n",
         "| Measure | Count | Notes |",
         "| --- | ---: | --- |",
-        f"| Domain-specific Lean models | {domain_models} | `via` outside generic accounting wrappers |",
-        f"| Generic accounting wrappers | {generic_models} | `projection`, `range`, `transition`, `preserve`, `order` |",
-        f"| No Lean model | {no_model} | Empirical, visual, or review only |",
-        f"| Universal scope | {universal} | Adopted decisions with no `when:` selector |",
-        f"| External citations | {cited} | Adopted rules citing at least one source in `evidence.yaml` |",
-        f"| House rules | {house} | Adopted rules with no external source |",
-        f"| Carry `chosen: true` | {chosen} | Local numbers or extensions beyond cited sources |",
-        f"| Automated by `pagecheck` | {len(page_auto)} | Static Chrome checks in `tools/pagecheck.py` |",
-        f"| Automated by `lookcheck` | {len(look_auto)} | Claimed-look checks in `tools/lookcheck.py` |",
-        f"| Automated combined (unique) | {len(combined_auto)} | Union of `pagecheck.RULES` and `lookcheck.RULES` |",
+        f"| Domain-specific Lean models | {s['domain_models']} | `via` outside generic accounting wrappers |",
+        f"| Generic accounting wrappers | {s['generic_models']} | {generic_list} |",
+        f"| No Lean model | {s['no_model']} | Empirical, visual, or review only |",
+        f"| Universal scope | {s['universal']} | Adopted decisions with no `when:` selector |",
+        f"| External citations | {s['cited']} | Adopted rules citing at least one source in `evidence.yaml` |",
+        f"| House rules | {s['house']} | Adopted rules with no external source |",
+        f"| Carry `chosen: true` | {s['chosen']} | Local numbers or extensions beyond cited sources |",
+        f"| Automated by `pagecheck` (FAIL-capable) | {len(s['page_fail'])} | Static Chrome checks capable of emitting FAIL directly |",
+        f"| Automated by `pagecheck` (REVIEW-only) | {len(s['page_review'])} | Static Chrome flags requiring human review |",
+        f"| Automated by `pagecheck` (total) | {len(s['page_auto'])} | Static Chrome checks in `tools/pagecheck.py` |",
+        f"| Automated by `lookcheck` | {len(s['look_auto'])} | Claimed-look checks in `tools/lookcheck.py` |",
+        f"| Automated by `livecheck` | {len(s['live_auto'])} | Interactive/keyboard checks in `tools/livecheck.py` |",
+        f"| Automated combined (unique) | {len(s['combined_auto'])} | Union of `pagecheck.RULES`, `lookcheck.RULES`, and `livecheck.LIVE_RULES` |",
     ])
 
     lines.extend([
@@ -2506,12 +3110,12 @@ def view_constitution(rules, by_rule, looks, evidence, checks):
         "| Rule | Title | Reason retired | Replaced by |",
         "| --- | --- | --- | --- |",
     ])
-    for rule in retired_rules:
+    for rule in s["retired"]:
         rid = rule["id"]
         repl = ", ".join(_link("rules", "rule", t, f"`{t}`") for t in rule.get("replaced_by", ())) or "—"
         lines.append(f"| {_link('rules', 'rule', rid, f'`{rid}`')} | {cell(rule['title'])} "
                      f"| {cell(rule['why'])} | {repl} |")
-    if not retired_rules:
+    if not s["retired"]:
         lines.append("| — | None | — | — |")
 
     return "\n".join(lines) + "\n"
@@ -2524,11 +3128,18 @@ def catalog(profile_name):
 
 def _catalog(profile_name):
     """Keep transient source positions out of the policy data."""
-    if not text(profile_name) or profile_name in (".", "..") or re.search(r"[/\\:]", profile_name):
-        raise ValueError("expected a profile name, not a path")
-    profile = load(PROFILES / f"{profile_name}.yaml")
-    # Resolve graph links against the template; missing product inputs are reported separately.
-    template = profile if profile_name == "default" else load(PROFILES / "default.yaml")
+    if not text(profile_name):
+        raise ValueError("expected a profile name or .yaml path")
+    candidate = Path(profile_name)
+    if candidate.suffix.lower() in (".yaml", ".yml"):
+        profile = load(candidate)
+        template = load(PROFILES / "default.yaml")
+    else:
+        if profile_name in (".", "..") or re.search(r"[/\\:]", profile_name):
+            raise ValueError("expected a profile name, not a path")
+        profile = load(PROFILES / f"{profile_name}.yaml")
+        # Resolve graph links against the template; missing product inputs are reported separately.
+        template = profile if profile_name == "default" else load(PROFILES / "default.yaml")
     errors = []
     elements = index(load(GRAPH / "elements.yaml"), "element", errors)
     principles = index(load(GRAPH / "principles.yaml"), "principle", errors)
@@ -2539,7 +3150,8 @@ def _catalog(profile_name):
     if not isinstance(profile, dict) or not text(profile.get("name")):
         errors.append("profile: expected a mapping with a nonempty name")
     proof_lines = formal.theorem_lines()
-    errors += validate(rules, elements, principles, evidence, checks, template, proof_lines)
+    errors += validate(rules, elements, principles, evidence, checks, template, proof_lines,
+                       require_constitution=True)
     errors.extend(f"profile check names unknown rule {rid}" for rid in PROFILE_CHECKS if rid not in rules)
     if errors:
         raise ValueError("\n  ".join(errors))
@@ -2613,25 +3225,54 @@ def main():
         decisions = load_decisions(GRAPH / "decisions.yaml", rules)
         looks = load_looks(GRAPH / "looks.yaml", decisions, evidence)
         by_rule = owners(decisions)
+        scope_errors = []
+        for rid, rule in rules.items():
+            if not adopted(rule) or rid not in by_rule:
+                continue
+            when = by_rule[rid].get("when") or ""
+            if when.startswith("look:") != (rule.get("tier") == "H5"):
+                scope_errors.append(f"{rid}: look:* scope vs H5 tier mismatch (when={when!r}, tier={rule.get('tier')!r})")
+        if scope_errors:
+            raise ValueError("\n  ".join(scope_errors))
         if args.check is not None:
             results = check_profile(profile, rules)
             counts = Counter(status for status, _, _ in results)
             pending = [eid for eid, ev in evidence.items() if "verify" in ev]
+            dependencies = None
+            if args.strict:
+                dependencies = {}
+                print(formal.verify(rules, decisions, profile, dependencies=dependencies))
             if args.check != "*":
-                return _check_single_rule(args.check, rules, by_rule)
+                code = _check_single_rule(args.check, rules, by_rule)
+                if code or not args.strict:
+                    return code
+                rule_results = {rid: status for status, rid, _ in results}
+                rule_status = rule_results.get(args.check)
+                rule_pending = [eid for eid in rules.get(args.check, {}).get("evidence", ()) if "verify" in evidence.get(eid, {})]
+                if rule_status in ("FAIL", "UNKNOWN") or rule_pending:
+                    print(f"  strict failure: status={rule_status}, verify={rule_pending}", file=sys.stderr)
+                    return 1
+                return 0
+            views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
+                                     reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
+                                     strict_universal=True)
+            examples_bytes = len(_light(views["examples.html"]).encode())
+            headroom = _READER_LIMIT - examples_bytes
             retired_count = sum(1 for r in rules.values() if retired(r))
             proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")
             print(f"ok: {len(by_rule)} adopted + {proposed} proposed"
                   + (f", {retired_count} retired" if retired_count else "")
                   + f" rules, {len(evidence)} evidence nodes, "
                   + ", ".join(f"{s} {counts[s]}" for s in STATUSES))
+            print(f"examples.html: {examples_bytes:,} bytes ({headroom:,} bytes headroom below {_READER_LIMIT:,})")
             return 1 if args.strict and (counts["FAIL"] or counts["UNKNOWN"] or pending) else 0
         dependencies = None
         if args.strict:
             dependencies = {}
             print(formal.verify(rules, decisions, profile, dependencies=dependencies))
         views = view_directories(rules, elements, principles, decisions, evidence, checks, looks=looks,
-                                 reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies)
+                                 reference_profile=reference_profile, proof_lines=proof_lines, dependencies=dependencies,
+                                 strict_universal=True)
     except (ImportError, OSError, yaml.YAMLError, ValueError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 1
@@ -2648,7 +3289,7 @@ def main():
     })
     try:
         for name, content in views.items():
-            if name != "examples.html":  # Its script has braces. view_directories checks what goes into it.
+            if name not in ("examples.html", "rules-index.json", "references.html", "lean.html", "constitution.html"):
                 _filled(content, name)
         _light(views["examples.html"])
     except ValueError as exc:
@@ -2657,6 +3298,10 @@ def main():
     VIEWS.mkdir(exist_ok=True)
     for name, content in views.items():
         (VIEWS / name).write_text(content, encoding="utf-8", newline="\n")
+    primaries = {item["id"]: item["anchor"].split("#", 1)[1]
+                 for item in json.loads(views["rules-index.json"]) if item["status"] == "adopted"}
+    audit_meta_path = ROOT / "examples" / "audit-meta.js"
+    audit_meta_path.write_text(_audit_meta_js(rules, by_rule, primaries), encoding="utf-8", newline="\n")
 
     live = len(by_rule)
     proposed = sum(1 for r in rules.values() if r.get("status") == "proposed")

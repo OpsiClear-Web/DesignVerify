@@ -17,30 +17,34 @@ Edit the source, not [generated views](../views/). The published pages also open
 | Audit page | [Audit a design](../audit.html), with its styles and scripts in [examples](../examples/). It finds faults; keep style advice out of it. |
 | Rules, examples and cases | [Rule descriptions](../tools/rulebook.py), [generator](../tools/build.py), [directory styles](../directories.css), [reader template](../tools/examples.html) and [illustrations](../tools/illustrations/) |
 | Practice, studies and sample inputs | [Examples](../examples/). These are source files, not build outputs. Study pages are linked only from the [guide](guide.md#run-a-blind-study), never from the site. |
-| Public commands | [Project dependencies and entry point](../pyproject.toml), [command line](../tools/cli.py) and [page checker](../tools/pagecheck.py). |
-| What the command line and the Audit page measure | [Sampler](../tools/pagecheck.js) and [engine](../tools/findings.js), shared by both. List each rule the engine reports in `RULES` in [pagecheck.py](../tools/pagecheck.py): `designverify rules` reads it to mark what `check` measures. [Looks](../tools/lookcheck.js) have their own engine. Its Python half, [lookcheck.py](../tools/lookcheck.py), lists the rules it tests and repeats its arithmetic. The [Audit page's wording](../examples/audit-findings.js) needs an entry for each rule and reason. |
+| Public commands | [Project dependencies and entry point](../pyproject.toml), [command line](../tools/cli.py), [decisions & brief questions](../tools/decisions.py), [MCP server](../tools/mcp_server.py), [page checker](../tools/pagecheck.py), [Chrome launcher](../tools/chrome.py), [pixel contrast](../tools/pixelcheck.py), [live & keyboard checks](../tools/livecheck.py), [layout blueprint](../tools/blueprint.py) and [utility presets](../tools/presets.py). |
+| What the command line and the Audit page measure | [Sampler](../tools/pagecheck.js) and [engine](../tools/findings.js), shared by both. List each rule the engine reports in `RULES` in [pagecheck.py](../tools/pagecheck.py): `designverify rules` reads it to mark what `check` measures. [Looks](../tools/lookcheck.js) have their own engine. Its Python half, [lookcheck.py](../tools/lookcheck.py), lists the rules it tests and repeats its arithmetic. The [Audit page's wording](../examples/audit-findings.js) needs an entry for each rule and reason, and the generated `examples/audit-meta.js` supplies rule metadata. |
 | Evidence ledger | [Ledger](../tools/ledger.py): what counts as evidence, what expires it and the verdict. Its gate follows `missing_blocks`, `must_pass` and `mandatory_pass` in [DesignVerify.lean](../DesignVerify.lean); keep them in step. |
 | Instructions for agents | [The skill](../skills/designverify/SKILL.md) for auditing or constraining another design, and [AGENTS.md](../AGENTS.md) for this repository. Link to rules; don't copy them. |
-| Constitution and first principles | [Constitution](constitution.md) and generated [summary](../views/constitution.md): axiom families, admission gates, epistemic tiers, practical heuristics and excluded myths. |
-| Source tools | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
-| Proofs and their links to observations | [Model bindings](../tools/model_checks.py), [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml) and [formal checks](../tools/formal.py) |
+| Constitution and first principles | [Constitution](constitution.md) and generated [summary](../views/constitution.md) / `views/constitution.html`: axiom families, admission gates, epistemic tiers, practical heuristics and excluded myths. |
+| Source tools | [Brief](../tools/design.py), [guidance](../tools/guidance.py), [measurement](../tools/measure.py), [composition](../tools/composition.py), [layout metrics](../tools/layout_metrics.py), [canvas metrics](../tools/canvas_metrics.py), [shared browser fixture](../tools/test_browser.py), [capture](../tools/capture.py), [designer study](../tools/review.py), [release](../tools/release.py) and [verification](../tools/verification/) |
+| Proofs and their links to observations | [Model bindings](../tools/model_checks.py), [DesignVerify.lean](../DesignVerify.lean), [Lake configuration](../lakefile.toml), [formal checks](../tools/formal.py) and domain checkers (`tools/formal_browser.py`, `tools/formal_cases.py`, `tools/formal_graph.py`, `tools/formal_profile.py`, `tools/formal_release.py`, `tools/formal_target.py`) |
 
 ## Build and check
 
 Run from the repository root with [uv](https://docs.astral.sh/uv/). Run only trusted sources: the build consumes authored HTML and the proof checks run Lean code.
 
+When regenerating `views/` to commit, run `uv run tools/build.py --strict` (see [Check the model and catalogue](#check-the-model-and-catalogue) below). A non-strict build omits Lean proof dependency blocks and will fail CI.
+
 ```sh
-uv run tools/build.py
+lake build
+uv run tools/build.py --strict
 ```
 
-The default build validates the graph and regenerates:
+The build validates the graph and regenerates:
 
-- **HTML:** [Rules](../views/rules.html), the [example reader](../views/examples.html) and [Cases](../views/cases.html).
+- **HTML:** [Rules](../views/rules.html), the [example reader](../views/examples.html), [Cases](../views/cases.html), and generated pages `views/references.html`, `views/lean.html` and `views/constitution.html`.
 - **Markdown:** [rules and verification methods](../views/rules.md), [principles](../views/principles.md), [evidence](../views/evidence.md), the [profile report](../views/profile-report.md) and the [constitution summary](../views/constitution.md). Link a rule with `rules.md#rule-ID` and a method with `rules.md#check-ID`, e.g. [visual inspection](../views/rules.md#check-visual).
+- **Data:** generated search index `views/rules-index.json` (packaged via `views/*.json` in `pyproject.toml`) and Audit page metadata `examples/audit-meta.js`.
 
 For fast validation without regenerating `views/`, run `uv run tools/build.py --check` or `uv run tools/build.py --check RULE_ID` to inspect one rule's metadata and illustrations.
 
-The default build doesn't require the Lean compiler. Read the [profile report](../views/profile-report.md) even on success. It explains each status.
+For local drafting without Lean installed, `uv run tools/build.py` still validates the graph and writes `views/`, but drops Lean proof dependency blocks. Read the [profile report](../views/profile-report.md) even on success. It explains each status.
 
 ### Check the browser pages
 
@@ -70,7 +74,10 @@ To check a [custom profile](guide.md#choose-a-profile), use `uv run tools/build.
 
 ### Run the Python tests
 
+Install Playwright's WebKit binary once so `test_first_visit.py` runs instead of skipping:
+
 ```sh
+uv run playwright install webkit
 uv run --with fonttools==4.61.1 python -B -m unittest discover -s tools
 ```
 
@@ -132,7 +139,7 @@ Start with a concrete failure and check it against the [admission gates](constit
 1. **State the requirement once** in [rules.yaml](../graph/rules.yaml). Use a stable `id`, a plain `title` of up to 60 characters that names the rule without adding to it, observable `rule`, `level` (`must` or `should`), `elements` (first determines placement), `principles`, `tier` (`tier0`, `tier0-normative`, `tier1`, or `H1`–`H6` per [Constitution](constitution.md#epistemic-tiers)), `axiom` (`A1`–`A7`, or `REVIEW` per [Constitution](constitution.md#the-seven-axiom-families)) and `check`. Link applicable `params` and evidence. For every adopted rule specify a `metric` with the task, observations and units or denominator. Prefer wrong selections per attempt to a score for matching a convention.
 2. **Record the basis.** In [evidence.yaml](../graph/evidence.yaml), give each source one record with claim, citation and limits. `scope` is required for empirical and heuristic sources. Put open citation questions in `verify`. A flagged source doesn't count toward the basis; no flag doesn't mean independent verification. Sources for a diagnostic or check aren't automatically sources for the rule.
 3. **Separate policy from findings.** Mark local extensions and numbers `chosen: true` and state where they apply. Give inputs and formulas for derived values. Reference [shared limits](../tools/policy.py) as `{key}` in rules and `measure.formula`. For each diagnostic state `assumes` and `limits`. Use `threshold: null` when there's no standalone target; otherwise justify it in `threshold_basis`.
-4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, `symptom`, actionable `remedy` and `rules`. The `symptom` is what someone would say or see when the goal fails: one unique, plain sentence of up to 70 characters. It heads the goal on Rules and helps **Search all rules** and `explain` match everyday words. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform. For a feature that no other decision uses, also add its question to the [command line](../tools/cli.py), so `rules --for` can ask about it.
+4. **Assign scope once.** Each adopted rule belongs to one [decision](../graph/decisions.yaml) with `id`, `priority`, `intent`, `symptom`, actionable `remedy` and `rules`. The `symptom` is what someone would say or see when the goal fails: one unique, plain sentence of up to 70 characters. It heads the goal on Rules and helps **Search all rules** and `explain` match everyday words. Omit `when` for universal guidance or use one selector, e.g. `when: graph`, `when: platform:mobile` or `when: style:utility`. Split decisions when scopes differ. Never infer input from platform. For a feature that no other decision uses, also add its question to `QUESTIONS` in [decisions.py](../tools/decisions.py), so `rules --for` can ask about it.
 5. **Link only relevant mathematics.** Omit `model` if there's no specific property to establish. Otherwise state the conditional conclusion in `claim`, its premises in `assumes`, the check route in `via` and what remains to observe in `open`. Use `{key}` for shared limits. Add `computed` when Python does more than the route description explains, as in [time limits](guide.md#what-lean-proves). `via: model` has no product calculation.
 6. **Illustrate and inspect.** When adopting a rule, add a [primary comparison](#example-pairs-and-variants) for each product, or for a scoped rule wherever its condition holds. When changing one, review those comparisons and their variants together. Changing a rule's level, requirement or test [expires all evidence](guide.md#verify-with-evidence) for every design it applies to, so don't reword one without a reason. Rebuild and follow the rule to its examples, sources and any model. Run `uv run designverify explain space-proximity-ratio` with the relevant ID. Check the requirement, rationale, applicability, verification, evidence and remedy against the source records. For task-specific advice also try `uv run tools/design.py examples/editor.yaml --explain space-proximity-ratio`.
 

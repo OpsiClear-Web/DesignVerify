@@ -8,8 +8,9 @@
 //   spacing   only return text clipped under WCAG 1.4.12 text-spacing overrides
 //   zoom      only return text clipped or overflowing at 200% font size
 //   pixels    also return candidate text boxes whose paint couldn't be resolved statically
+//   live      page scripts actually ran, so do not record a 'scripts' gap
 //   names     only say what the author would look for in the source to find each of these places
-function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, names} = {}) {
+function samplePage(win, {floor, captions = true, advance = false, reflow = false, spacing = false, zoom = false, pixels = false, live = false, names} = {}) {
     const {Document, Element, HTMLElement, HTMLInputElement, Node, NodeFilter} = win;
     const {innerWidth, innerHeight, scrollX, scrollY} = win;
     const getComputedStyle = win.getComputedStyle.bind(win);
@@ -1142,7 +1143,7 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
             samples.push({node, el, rect, control, lexical, single, caption});
             continue;
         }
-        if (first && matches(node, 'script:not([type]),script[type=""],script[type=module i],script[type*="script" i]')) gap('scripts');
+        if (!live && first && matches(node, 'script:not([type]),script[type=""],script[type=module i],script[type*="script" i]')) gap('scripts');
         if (first && matches(node, 'link[rel~=stylesheet i]:not([disabled])') && !node.sheet) gap('styles');
         const r = plain(boxOf(node));
         if (!first && !near(r)) continue;
@@ -1247,18 +1248,23 @@ function samplePage(win, {floor, captions = true, advance = false, reflow = fals
         if (reason || inTheWay) {
             const gapReason = reason || (inTheWay.extra ? 'generated' : 'overlap');
             unread.push([id, gapReason]);
-            if (pixels && (gapReason === 'background' || gapReason === 'media' || gapReason === 'effect')) {
-                const s = getComputedStyle(el), fg = hex(s.color), text_px = parseFloat(s.fontSize), weight = Number(s.fontWeight);
-                const doubt = closest(el, 'noscript') ? 'noscript'
-                    : control && closest(control, '[aria-disabled=true i]') ? 'aria-disabled'
-                    : labelsInactive(el) ? 'inactive'
-                    : iconFont(s) || (lexical ? control && single && labelParts.get(control) === 1
-                        : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
-                    : closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
-                if (fg && text_px > 0 && weight >= 1 && weight <= 1000)
-                    pixelCandidates.push({id, where: where(el), x: rect.left, y: rect.top, w: rect.width, h: rect.height,
-                        foreground: fg, text_px, weight, review: doubt, reason: gapReason,
-                        needs_fg_diff: gapReason === 'effect' || s.textShadow !== 'none'});
+            if (pixels) {
+                const s = getComputedStyle(el);
+                const hasShadowOrFill = s.textShadow !== 'none' || s.webkitTextFillColor !== s.color;
+                if (gapReason === 'background' || gapReason === 'media' || gapReason === 'effect'
+                        || (gapReason === 'style' && hasShadowOrFill)) {
+                    const fg = hex(s.color), text_px = parseFloat(s.fontSize), weight = Number(s.fontWeight);
+                    const doubt = closest(el, 'noscript') ? 'noscript'
+                        : control && closest(control, '[aria-disabled=true i]') ? 'aria-disabled'
+                        : labelsInactive(el) ? 'inactive'
+                        : iconFont(s) || (lexical ? control && single && labelParts.get(control) === 1
+                            : !Array.prototype.some.call(nodesOf(el), n => n.nodeType === Node.TEXT_NODE && wordy(n.data))) ? 'symbol'
+                        : closest(el, '[aria-hidden=true i]') ? 'decoration' : null;
+                    if (fg && text_px > 0 && weight >= 1 && weight <= 1000)
+                        pixelCandidates.push({id, where: where(el), x: rect.left, y: rect.top, w: rect.width, h: rect.height,
+                            foreground: fg, text_px, weight, review: doubt, reason: gapReason,
+                            needs_fg_diff: gapReason === 'effect' || hasShadowOrFill});
+                }
             }
             continue;
         }

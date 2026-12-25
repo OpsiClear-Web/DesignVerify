@@ -16,6 +16,8 @@ ORDERS = tuple(map("".join, permutations(CASES)))
 KEY = ("code", "group", "order")
 CRITERIA = ("diagnosis", "priority", "decision", "two_feasible_options", "rationale",
             "regression_check", "unsupported_intervention")
+TIMING_FIELDS = ("code", "case", "seconds", "finished", "failure")
+REVIEWER_FIELDS = ("code", "case", *CRITERIA)
 SCORES = ("code", "case", "seconds", "finished", "failure", *CRITERIA)
 YES_NO = ("yes", "no")
 MISSING = ("unobserved",)
@@ -30,9 +32,25 @@ class Parser(argparse.ArgumentParser):
         raise InputError(self.format_usage().strip())
 
 
-def plan(study, size):
+def _split_paths(study, timing_csv, reviewer_csv):
+    if (timing_csv is None) != (reviewer_csv is None):
+        raise InputError("--timing-csv and --reviewer-csv must be supplied together")
+    if timing_csv is None:
+        return None
+    timing_path, reviewer_path = Path(timing_csv), Path(reviewer_csv)
+    resolved_key = (study / "key.csv").resolve()
+    resolved_timing, resolved_reviewer = timing_path.resolve(), reviewer_path.resolve()
+    if resolved_timing == resolved_reviewer:
+        raise InputError("--timing-csv and --reviewer-csv must be distinct files")
+    if resolved_timing == resolved_key or resolved_reviewer == resolved_key:
+        raise InputError("--timing-csv and --reviewer-csv must not overwrite key.csv")
+    return timing_path, reviewer_path
+
+
+def plan(study, size, *, timing_csv=None, reviewer_csv=None):
     if not 0 < size <= 2**47 or size % len(ORDERS):
         raise InputError("--per-group: expected a positive multiple of 6 within the anonymous code space")
+    split = _split_paths(study, timing_csv, reviewer_csv)
     try:
         study.mkdir(mode=0o700)
     except (OSError, ValueError):
@@ -56,14 +74,32 @@ def plan(study, size):
                 writer.writerow((code, group, order))
                 blind.extend((code, case) for case in CASES)
         rng.shuffle(blind)
-        with (study / "scores.csv").open("x", encoding="utf-8", newline="") as stream:
-            writer = csv.writer(stream)
-            writer.writerow(SCORES)
-            blank = ("",) * (len(SCORES) - 2)
-            writer.writerows(pair + blank for pair in blind)
+        if split is not None:
+            timing_path, reviewer_path = split
+            with timing_path.open("x", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(TIMING_FIELDS)
+                blank = ("",) * (len(TIMING_FIELDS) - 2)
+                writer.writerows(pair + blank for pair in blind)
+            blind_reviewer = list(blind)
+            rng.shuffle(blind_reviewer)
+            with reviewer_path.open("x", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(REVIEWER_FIELDS)
+                blank = ("",) * (len(REVIEWER_FIELDS) - 2)
+                writer.writerows(pair + blank for pair in blind_reviewer)
+        else:
+            with (study / "scores.csv").open("x", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(SCORES)
+                blank = ("",) * (len(SCORES) - 2)
+                writer.writerows(pair + blank for pair in blind)
     except OSError:
-        raise InputError("STUDY: could not write both CSVs; discard this partial plan") from None
-    print("Keep key.csv private. Use its row order for recruitment. Lock scores.csv before decoding.")
+        raise InputError("STUDY: could not write output CSVs; discard this partial plan") from None
+    if split is not None:
+        print("Keep key.csv private. Use its row order for recruitment. Lock both CSVs before decoding.")
+    else:
+        print("Keep key.csv private. Use its row order for recruitment. Lock scores.csv before decoding.")
 
 
 def rows(path, header):
@@ -136,7 +172,7 @@ class Case:
         self.counts = {field: Counter() for field in SCORES[3:]}
         self.times = {state: [] for state in YES_NO}
 
-    def record(self, where, row):
+    def record(self, where, row, *, reviewer_where=None):
         require(row, where, "finished", YES_NO + MISSING)
         state = row["finished"]
         if state == "unobserved":
@@ -146,11 +182,12 @@ class Case:
         else:
             require(row, where, "failure", YES_NO)
             self.times[state].append(elapsed(row["seconds"], where))
+        c_where = reviewer_where or where
         for field in CRITERIA:
             choices = YES_NO if state == "yes" else MISSING
             if state == "yes" and row["case"] == "C" and field == "two_feasible_options":
                 choices += ("n/a",)
-            require(row, where, field, choices)
+            require(row, c_where, field, choices)
         for field, counts in self.counts.items():
             counts[row[field]] += 1
 
@@ -165,22 +202,52 @@ class Case:
         return result
 
 
-def report(study):
-    people = assignments(study)
-    cells = defaultdict(Case)
-    for where, row in rows(study / "scores.csv", SCORES):
-        if row["code"] not in people:
+def _read_pairs(path, header, people):
+    records = {}
+    pending_by_code = {code: set(CASES) for code in people}
+    for where, row in rows(path, header):
+        code = row["code"]
+        if code not in people:
             raise InputError(f"{where}: code not assigned in key.csv")
-        group, _, pending = people[row["code"]]
         require(row, where, "case", CASES)
         case = row["case"]
-        if case not in pending:
+        if case not in pending_by_code[code]:
             raise InputError(f"{where}: duplicate code and case")
-        pending.remove(case)
-        cells[group, case].record(where, row)
-    for _, where, pending in people.values():
-        if pending:
-            raise InputError(f"scores.csv: missing case {min(pending)} for {where}; record missing attempts explicitly")
+        pending_by_code[code].remove(case)
+        records[code, case] = (where, row)
+    for code, (_, key_where, _) in people.items():
+        if pending_by_code[code]:
+            raise InputError(f"{path.name}: missing case {min(pending_by_code[code])} for {key_where}; "
+                             "record missing attempts explicitly")
+    return records
+
+
+def report(study, *, timing_csv=None, reviewer_csv=None):
+    split = _split_paths(study, timing_csv, reviewer_csv)
+    people = assignments(study)
+    cells = defaultdict(Case)
+    if split is not None:
+        timing_path, reviewer_path = split
+        timing_rows = _read_pairs(timing_path, TIMING_FIELDS, people)
+        reviewer_rows = _read_pairs(reviewer_path, REVIEWER_FIELDS, people)
+        for (code, case), (t_where, t_row) in timing_rows.items():
+            r_where, r_row = reviewer_rows[code, case]
+            group, _, _ = people[code]
+            cells[group, case].record(t_where, t_row | r_row, reviewer_where=r_where)
+    else:
+        for where, row in rows(study / "scores.csv", SCORES):
+            if row["code"] not in people:
+                raise InputError(f"{where}: code not assigned in key.csv")
+            group, _, pending = people[row["code"]]
+            require(row, where, "case", CASES)
+            case = row["case"]
+            if case not in pending:
+                raise InputError(f"{where}: duplicate code and case")
+            pending.remove(case)
+            cells[group, case].record(where, row)
+        for _, where, pending in people.values():
+            if pending:
+                raise InputError(f"scores.csv: missing case {min(pending)} for {where}; record missing attempts explicitly")
 
     print("Descriptive only. Supplied scores are not verified or evidence of causation.")
     print("Process failures: yes/observed starts. Times: median seconds (n).")
@@ -200,14 +267,18 @@ def main(argv=None):
     create = commands.add_parser("plan", help="create private key.csv and blank scores.csv", allow_abbrev=False)
     create.add_argument("study", type=Path, metavar="STUDY", help="new private directory")
     create.add_argument("--per-group", required=True, type=int, help="positive multiple of 6")
+    create.add_argument("--timing-csv", type=Path, help="separate facilitator timing CSV (use with --reviewer-csv)")
+    create.add_argument("--reviewer-csv", type=Path, help="separate blind reviewer CSV (use with --timing-csv)")
     describe = commands.add_parser("report", help="compare manually locked scores", allow_abbrev=False)
     describe.add_argument("study", type=Path, metavar="STUDY")
+    describe.add_argument("--timing-csv", type=Path, help="separate facilitator timing CSV (use with --reviewer-csv)")
+    describe.add_argument("--reviewer-csv", type=Path, help="separate blind reviewer CSV (use with --timing-csv)")
     try:
         args = parser.parse_args(argv)
         if args.command == "plan":
-            plan(args.study, args.per_group)
+            plan(args.study, args.per_group, timing_csv=args.timing_csv, reviewer_csv=args.reviewer_csv)
         else:
-            report(args.study)
+            report(args.study, timing_csv=args.timing_csv, reviewer_csv=args.reviewer_csv)
     except InputError as exc:
         print(f"Input error: {exc}", file=sys.stderr)
         return 2

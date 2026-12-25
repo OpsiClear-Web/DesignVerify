@@ -144,7 +144,10 @@ def public_pages():
 def headers(page):
     """Every page of the site carries the same header. Study material carries none."""
     current = {HOME: ('DesignVerify', 'page'), AUDIT: ('Audit', 'page'), RULES: ('Rules', 'page'),
-               CASES: ('Cases', 'page'), GUIDE: ('Rules', 'location')}
+               CASES: ('Cases', 'page'), GUIDE: ('Rules', 'location'),
+               (ROOT / 'views/references.html').as_uri(): ('Rules', 'location'),
+               (ROOT / 'views/lean.html').as_uri(): ('Rules', 'location'),
+               (ROOT / 'views/constitution.html').as_uri(): ('Rules', 'location')}
     for url in public_pages():
         page.goto('about:blank')  # Opening the same address again counts as a reload, which keeps the place.
         page.goto(url)
@@ -310,7 +313,10 @@ def design_system(page):
     unseen_press(page)
     views = [(url, None) for url in public_pages() if url != GUIDE]
     views += [(AUDIT, audited)] + [(GUIDE + anchor, None) for anchor in (
-        '#ehr-color-contrast', '#ehr-screen-economy', '#ehr-journey', '#evidence-wcag-1.4.3', '?find=rules')]
+        '#ehr-color-contrast', '#ehr-screen-economy', '#ehr-journey', '?find=rules')] + [
+        ((ROOT / 'views/references.html').as_uri() + '#evidence-wcag-1.4.3', None),
+        ((ROOT / 'views/lean.html').as_uri(), None),
+        ((ROOT / 'views/constitution.html').as_uri(), None)]
     viewport, offenders, styles = page.viewport_size, {}, Counter()
     for width, height in ((1366, 768), (390, 844)):
         page.set_viewport_size({'width': width, 'height': height})
@@ -372,14 +378,14 @@ def artwork(page):
 
     assert not moves(), 'The drawing moved with reduced motion'
     page.emulate_media(reduced_motion='no-preference')
-    expect(toggle).to_have_accessible_name('Pause animation')
+    expect(toggle).to_have_accessible_name('Pause motion')
     assert moves()
     toggle.press('Enter')
-    expect(toggle).to_have_accessible_name('Play animation')
+    expect(toggle).to_have_accessible_name('Play motion')
     assert not moves(), 'The drawing kept moving after Pause'
     page.wait_for_timeout(500)  # A faster press would count as a double press.
     toggle.dblclick()
-    expect(toggle).to_have_accessible_name('Pause animation')
+    expect(toggle).to_have_accessible_name('Pause motion')
     assert moves()
     toggle.focus()
     page.emulate_media(reduced_motion='reduce')
@@ -499,7 +505,7 @@ def introduction(page, *, interactive):
     expect(page.locator('#sample')).to_have_text('D-1042')
     expect(page.locator('#sample')).to_have_css('background-color', 'rgb(255, 255, 255)')
     shows(page, '#contrast', 'Original', '2.85:1', 'Ordinary text')
-    reading(page, 85, 7.46, 'Meets minimum')
+    reading(page, 153, 2.85, 'Below minimum')
     if interactive:
         slider = page.get_by_role('slider', name='Darken the record number')
         slider.press('Home')
@@ -520,7 +526,7 @@ def introduction(page, *, interactive):
         reading(page, 153, 2.85, 'Below minimum')
     else:
         expect(page.locator('input:visible')).to_have_count(0)
-    fallback, destination = (('Search all rules', 'views/examples.html?find=rules') if interactive
+    fallback, destination = (('Search all rules', 'views/rules.html') if interactive
                              else ('Browse all topics', 'views/rules.html'))
     for name, href in [('Why do I tap the wrong button?', 'views/examples.html#ehr-state-target-size'),
                        ('Why can’t I see keyboard focus?', 'views/examples.html#ehr-state-focus-visible'),
@@ -666,7 +672,7 @@ def sample_findings(page):
     titles = dict(guide.locator('.lesson').evaluate_all("""lessons => lessons.map(lesson =>
         ['views/examples.html#' + lesson.id, lesson.querySelector('.rule-title').textContent])"""))
     guide.goto(RULES)
-    total = guide.locator('main li[id^="rule-"]').count()
+    total = guide.locator('main .goal li[id^="rule-"]').count()
     assert guide.locator('#look-monochrome').count() == 1
     guide.close()
     assert all(titles.get(href) == name for href, name in rules), rules
@@ -818,7 +824,7 @@ def audit_without_script(page):
     expect(prompt).to_be_visible()
     expect(prompt).to_contain_text('Audit this project with DesignVerify. Follow ')
     in_repo(prompt)
-    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.2.0 designverify audit page.html')
+    expect(page.locator('#agent-command')).to_have_text(f'uvx --from git+{REPO}@v1.3.0 designverify audit page.html')
     shows(page, '#full-audit', 'covers every rule that applies to your design', 'You need Git, Google Chrome and uv')
     fits(page)
 
@@ -838,15 +844,15 @@ def contrast_review(page, product, *, interactive):
     summary = basis.locator('summary')
     expect(summary).to_have_text('Fix, reasons and sources')
     summary.press('Enter')
-    citation = basis.locator('a[href="#evidence-wcag-1.4.3"]')
+    citation = basis.locator('a[href="references.html#evidence-wcag-1.4.3"]')
     citation.press('Enter')
+    expect(page).to_have_url((ROOT / 'views/references.html').as_uri() + '#evidence-wcag-1.4.3')
     expect(page.locator('[id="evidence-wcag-1.4.3"]')).to_be_in_viewport()
+    page.go_back()
     if interactive:
-        enter(page, '#reference-back')
         expect(citation).to_be_focused()
     else:
-        page.go_back()
-        expect(citation).to_be_visible()
+        expect(summary).to_be_visible()
     expect(page).to_have_url(GUIDE + '#' + lesson)
 
     screen, journey = prefix + 'screen-economy', prefix + 'journey'
@@ -886,7 +892,7 @@ def chart_review(page, *, interactive):
         shows(page, '#review', 'D-1042', 'voicemail reminder', '16 June at 10:30', 'won’t send a message')
         enter(page, '#save-note')
         shows(page, '#status', 'Saved to D-1042 only', 'other chart is unchanged')
-        page.get_by_role('link', name='Back to the example', exact=True).press('Enter')
+        page.get_by_role('link', name='Back to journey', exact=True).press('Enter')
     else:
         shows(page, '.work', 'Nothing saved', 'D-2071 stays unchanged')
         enter(page, '[data-return]')
@@ -1277,8 +1283,8 @@ def story_trust(page):
     expect(page.get_by_role('link', name='View on GitHub', exact=True)).to_have_attribute('href', REPO)
     follow(page, 'Read the contrast rule', GUIDE + '#ehr-color-contrast', 'Rules', 'location')
     lesson = lesson_shown(page, 'Keep text readable against its background')
-    follow(page, 'WCAG 2.2 SC 1.4.3 (AA)', GUIDE + '#evidence-wcag-1.4.3', 'Rules', 'location', within=lesson)
-    shows(page, '.reference:visible', 'Limits:')
+    follow(page, 'WCAG 2.2 SC 1.4.3 (AA)', (ROOT / 'views/references.html').as_uri() + '#evidence-wcag-1.4.3', 'Rules', 'location', within=lesson)
+    shows(page, '.reference:has(:target)', 'Limits:')
 
 
 def story_existing_page(page):
@@ -1323,7 +1329,7 @@ def story_practice(page):
            f'{DEMOS}/ehr.html?from=ehr-journey', 'Cases', 'location')
     enter(page, '#check-chart', '#choose-chart', '#chart-match', '#check-chart', '#save-note')
     shows(page, '#status', 'Saved to D-1042 only')
-    follow(page, 'Back to the example', GUIDE + '#ehr-journey', 'Cases', 'location')
+    follow(page, 'Back to journey', GUIDE + '#ehr-journey', 'Cases', 'location')
     follow(page, 'Cases', CASES, 'Cases', 'page')
 
 

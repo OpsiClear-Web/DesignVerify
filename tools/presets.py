@@ -1,9 +1,9 @@
-"""Optional measurable utility presets for automated design replacement generation.
+"""Opt-in composition and palette targets for automated design replacement generation.
 
-These presets are strictly opt-in composition choices for `designverify compose`,
-never universal audit rules. Every preset enforces Tier-0/1 safety invariants
-(WCAG AA contrast >= 4.5:1, dark-mode ink luminance <= 0.9, zero small red/blue
-chromostereopsis pairs) and reports explicit descriptive telemetry.
+These presets are strictly opt-in composition/palette targets for
+`designverify compose`, never universal audit rules and never compliance or
+safety guarantees. Telemetry reports measured values alongside the contrast
+floor check; optical shimmer counts are descriptive review telemetry only.
 """
 from __future__ import annotations
 
@@ -24,6 +24,8 @@ SCALES: dict[str, float | None] = {
 COMPOSITIONS: tuple[str, ...] = ("flow", "thirds", "golden", "symmetric")
 
 HARMONIES: dict[str, dict[str, str] | None] = {
+    # Each palette includes a contrast-checked `muted` token reserved for
+    # optional secondary text; blueprint.py keeps reading prose on `ink`.
     "preserve": None,
     "monochrome": {
         "canvas": "#f8fafc",
@@ -140,6 +142,19 @@ def resolve(
     return base
 
 
+def list_presets() -> dict:
+    """Return metadata for all opt-in presets, scales, compositions, and harmonies."""
+    return {
+        "presets": {name: dict(spec) for name, spec in PRESETS.items()},
+        "scales": dict(SCALES),
+        "compositions": list(COMPOSITIONS),
+        "harmonies": {
+            name: (dict(palette) if palette is not None else None)
+            for name, palette in HARMONIES.items()
+        },
+    }
+
+
 def composition_css(mode: str) -> str:
     """Responsive layout CSS for optional composition presets; never overflows narrow viewports."""
     if mode == "flow":
@@ -147,13 +162,13 @@ def composition_css(mode: str) -> str:
     if mode == "thirds":
         return (
             "@media (min-width: 48rem) { "
-            ".page .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; } "
+            ".page .row:not(:has(> a:nth-child(3))) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; } "
             "}"
         )
     if mode == "golden":
         return (
             "@media (min-width: 48rem) { "
-            ".page .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); align-items: start; } "
+            ".page .row:not(:has(> a:nth-child(3))) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr); align-items: start; } "
             "}"
         )
     if mode == "symmetric":
@@ -166,7 +181,7 @@ def _rgb(hex_colour: str) -> tuple[int, int, int]:
     return raw[0], raw[1], raw[2]
 
 
-def _is_chromo_pair(fg_hex: str, bg_hex: str, size_px: float) -> bool:
+def _is_optical_shimmer_pair(fg_hex: str, bg_hex: str, size_px: float) -> bool:
     if size_px >= 18:
         return False
     fr, fg, fb = _rgb(fg_hex)
@@ -184,11 +199,29 @@ def measure_utility(
     spec: dict,
 ) -> dict:
     """Compute bounded descriptive utility telemetry (never a pass/fail compliance score)."""
-    body_sizes = [sizes[i] for i, k in enumerate(kinds) if k == "p"]
-    head_sizes = [sizes[i] for i, k in enumerate(kinds) if k in ("h1", "h2", "h3")]
-    body_ref = median(body_sizes) if body_sizes else (min(sizes) if sizes else 16.0)
-    top_head = max(head_sizes) if head_sizes else body_ref
-    scale_ratio_achieved = round(top_head / body_ref, 3) if body_ref > 0 else 1.0
+    del nodes  # Kept for signature compatibility; telemetry reflects generated output only.
+    level_order = ("h1", "h2", "h3", "p")
+    level_sizes = {
+        lvl: median(sizes[i] for i, k in enumerate(kinds) if k == lvl)
+        for lvl in level_order
+        if any(k == lvl for k in kinds)
+    }
+    heading_levels = [lvl for lvl in ("h1", "h2", "h3") if lvl in level_sizes]
+    present = [lvl for lvl in level_order if lvl in level_sizes]
+    step_ratios = [
+        level_sizes[hi] / level_sizes[lo]
+        for hi, lo in zip(present, present[1:])
+        if level_sizes[lo] > 0
+    ]
+    if step_ratios:
+        scale_ratio_achieved = round(median(step_ratios), 3)
+    else:
+        non_group = [sizes[i] for i, k in enumerate(kinds) if k != "group"]
+        body_ref = level_sizes.get("p") or (min(non_group) if non_group else 16.0)
+        top_head = max((level_sizes[lvl] for lvl in heading_levels), default=body_ref)
+        scale_ratio_achieved = round(top_head / body_ref, 3) if body_ref > 0 else 1.0
+
+    leaf_count = sum(1 for k in kinds if k != "group")
 
     ratios = [policy.contrast(ink, paper) for ink, paper, _ in rendered_pairs]
     min_contrast = round(min(ratios), 2) if ratios else 0.0
@@ -200,24 +233,12 @@ def measure_utility(
     ]
     max_dark_ink = round(max(dark_inks), 3) if dark_inks else None
 
-    chromo_pairs = sum(1 for ink, paper, size_px in rendered_pairs if _is_chromo_pair(ink, paper, size_px))
+    optical_shimmer_pairs = sum(
+        1 for ink, paper, size_px in rendered_pairs if _is_optical_shimmer_pair(ink, paper, size_px)
+    )
 
-    # Ungraded descriptive centroid offset in [0, 1] (threshold: null).
-    root_x, _, root_w, _ = nodes[0]["box"]
-    mid = root_x + root_w / 2
-    half = root_w / 2 if root_w > 0 else 1.0
-    total_area = 0.0
-    weighted_cx = 0.0
-    for node in nodes[1:]:
-        x, _y, w, h = node["box"]
-        area = w * h
-        total_area += area
-        weighted_cx += area * (x + w / 2)
-    centroid_offset = round(min(1.0, abs((weighted_cx / total_area) - mid) / half), 3) if total_area > 0 else 0.0
-
-    safety_ok = (
+    contrast_floor_met = (
         min_contrast >= policy.LIMITS["text_ratio"]
-        and chromo_pairs == 0
         and (max_dark_ink is None or max_dark_ink <= policy.LIMITS["ink_max"])
     )
 
@@ -226,12 +247,12 @@ def measure_utility(
         "scale": spec["scale"],
         "composition": spec["composition"],
         "harmony": spec["harmony"],
+        "leaf_count": leaf_count,
+        "heading_levels": heading_levels,
         "scale_ratio_target": SCALES[spec["scale"]],
         "scale_ratio_achieved": scale_ratio_achieved,
         "min_contrast_ratio": min_contrast,
         "max_dark_ink_luminance": max_dark_ink,
-        "chromostereopsis_pairs": chromo_pairs,
-        "horizontal_centroid_offset": centroid_offset,
-        "horizontal_centroid_threshold": None,
-        "safety_invariants_passed": safety_ok,
+        "optical_shimmer_pairs": optical_shimmer_pairs,
+        "contrast_floor_met": contrast_floor_met,
     }

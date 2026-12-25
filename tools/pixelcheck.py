@@ -192,7 +192,7 @@ def sample_box_contrast(
     if fg_img is not None:
         fw, fh, fg_bytes = decode_png(fg_img) if isinstance(fg_img, (bytes, bytearray)) else fg_img
         if fw == width and fh == height:
-            stroke_ratios: list[float] = []
+            stroke_samples: list[tuple[float, tuple[int, int, int]]] = []
             for x, y in pts:
                 idx = (y * width + x) * 3
                 br, bg, bb = bg_rgb[idx], bg_rgb[idx + 1], bg_rgb[idx + 2]
@@ -202,23 +202,43 @@ def sample_box_contrast(
                     bl = policy.luminance((br, bg, bb))
                     lums.append(bl)
                     cr = _ratio((fr, fg, fb), (br, bg, bb))
-                    stroke_ratios.append(cr)
-                    if cr < min_ratio:
-                        min_ratio = cr
-                        worst_bg = (br, bg, bb)
-            if stroke_ratios:
+                    stroke_samples.append((cr, (br, bg, bb)))
+            if stroke_samples:
                 # Top-contrast stroke pixels represent core glyph ink rather than anti-aliased fringes.
-                stroke_ratios.sort()
-                core = stroke_ratios[len(stroke_ratios) // 2:]
-                min_core = min(core)
+                stroke_samples.sort(key=lambda item: item[0])
+                core = stroke_samples[len(stroke_samples) // 2:]
+                min_core, worst_core_bg = core[0]
+                core_ratios = [cr for cr, _ in core]
                 return {
                     "min_ratio": round(min_core, 4),
-                    "median_ratio": round(float(median(core)), 4),
-                    "worst_bg": f"#{worst_bg[0]:02x}{worst_bg[1]:02x}{worst_bg[2]:02x}",
+                    "median_ratio": round(float(median(core_ratios)), 4),
+                    "worst_bg": f"#{worst_core_bg[0]:02x}{worst_core_bg[1]:02x}{worst_core_bg[2]:02x}",
                     "bg_spread": round(max(lums) - min(lums), 4),
                     "samples_n": len(core),
                     "mode": "fg_diff",
                 }
+            # Faint or invisible text (all channel deltas < 12): compute actual rendered pixel ratios
+            # instead of falling back to uncomposited fg_hex which would false-pass.
+            low_samples: list[tuple[float, tuple[int, int, int]]] = []
+            low_lums: list[float] = []
+            for x, y in pts:
+                idx = (y * width + x) * 3
+                br, bg, bb = bg_rgb[idx], bg_rgb[idx + 1], bg_rgb[idx + 2]
+                fr, fg, fb = fg_bytes[idx], fg_bytes[idx + 1], fg_bytes[idx + 2]
+                low_lums.append(policy.luminance((br, bg, bb)))
+                cr = _ratio((fr, fg, fb), (br, bg, bb))
+                low_samples.append((cr, (br, bg, bb)))
+            low_samples.sort(key=lambda item: item[0])
+            min_low, worst_low_bg = low_samples[0]
+            low_ratios = [cr for cr, _ in low_samples]
+            return {
+                "min_ratio": round(min_low, 4),
+                "median_ratio": round(float(median(low_ratios)), 4),
+                "worst_bg": f"#{worst_low_bg[0]:02x}{worst_low_bg[1]:02x}{worst_low_bg[2]:02x}",
+                "bg_spread": round(max(low_lums) - min(low_lums), 4),
+                "samples_n": len(low_samples),
+                "mode": "fg_diff_low_delta",
+            }
 
     for x, y in pts:
         idx = (y * width + x) * 3

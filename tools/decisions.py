@@ -13,7 +13,7 @@ PRIORITIES = {
     "task": "Task effectiveness",
     "clarity": "Comprehension and hierarchy",
     "consistency": "Consistency and efficiency",
-    "expression": "Aesthetic expression",
+    "expression": "Visual consistency and declared-look fidelity",
 }
 _RANK = {key: rank for rank, key in enumerate(PRIORITIES, 1)}
 SYMPTOM_LIMIT = 70
@@ -235,9 +235,10 @@ def _asked(decisions):
     return [name for name in _FEATURES if name in used]
 
 
-def blank_brief(decisions, looks, measured=()):
+def blank_brief(decisions, looks, measured=(), rules=None):
     """Write a brief for someone who has read nothing else: each field blank, with its choices or its question beside it.
-    `measured` names the looks that the page has. If the brief doesn't claim them, the audit will ask why."""
+    `measured` names the looks that the page has. If the brief doesn't claim them, the audit will ask why.
+    When `rules` is supplied, feature questions show `(+N must, M should)`; otherwise `(+N rules)`."""
     def options(rows):
         width = max(map(len, rows))
         return "\n".join(f"    #- {name.ljust(width)}  # {text}" if text else f"    #- {name}" for name, text in rows.items())
@@ -246,6 +247,15 @@ def blank_brief(decisions, looks, measured=()):
         set_by = {look["set_by"]: look["id"] for look in looks if look["set_by"]}
         return "".join(f". {value} also claims the {name} look" for switch, name in set_by.items()
                        for key, value in [switch.split(":")] if key == field)
+
+    def feature_note(name):
+        rids = [rid for d in decisions if d.get("when") == name for rid in d["rules"]]
+        if rules is not None:
+            must = sum(rules[rid].get("level") == "must" for rid in rids if rid in rules)
+            should = sum(rules[rid].get("level") == "should" for rid in rids if rid in rules)
+            return f"{QUESTIONS[name]} (+{must} must, {should} should)"
+        count = len(rids)
+        return f"{QUESTIONS[name]} (+{count} rule{'s' if count != 1 else ''})"
 
     products = "\n".join(f"                 #   {name}: {means}. Switches on {' and '.join(_PRODUCT_SCOPES[name])}"
                          for name, means in _MEANS.items())
@@ -262,13 +272,13 @@ context:
   density:       # {_either(_CONTEXT["density"])}: high shows a lot of information in one view{also("density")}
   audience:      # {_either(_CONTEXT["audience"])}
   theme:         # {_either(_CONTEXT["theme"])}{also("theme")}
-  style:         # utility for a dense working tool, otherwise editorial
   input:         # everything that people use
 {options(dict.fromkeys(_INPUTS))}
   features:      # every yes that isn't switched on already. The evidence file asks about the rest
-{options({name: QUESTIONS[name] for name in _asked(decisions)})}
+{options({name: feature_note(name) for name in _asked(decisions)})}
 
   # The rest can stay blank.
+  style:         # utility for a dense working tool, otherwise editorial (optional; adds 0 must rules)
   look:          # only what the design claims to be, because each claim is tested
 {options(claims)}
   task:          # {tasks}. Blank means the first. find also switches on search

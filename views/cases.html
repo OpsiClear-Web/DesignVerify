@@ -222,7 +222,23 @@ const stops = [...document.querySelectorAll('a, summary')];
 function keep(at = history.state?.at) {
   history.replaceState({ open: lists.flatMap((list, i) => list.open ? i : []), at }, '');
 }
+function revealHash() {
+  const id = location.hash.slice(1);
+  if (!id) return false;
+  let target;
+  try { target = document.getElementById(decodeURIComponent(id)); } catch { return false; }
+  if (!target) return false;
+  let opened = false;
+  for (let node = target; node; node = node.parentElement) {
+    if (node.tagName === 'DETAILS' && !node.open) {
+      node.open = true;
+      opened = true;
+    }
+  }
+  return opened;
+}
 function resume() {
+  revealHash();
   if (!history.state) return;
   const place = stops[history.state.at] ?? document.getElementById(location.hash.slice(1));
   place?.focus({ preventScroll: true });
@@ -230,11 +246,13 @@ function resume() {
 if (history.state) lists.forEach((list, i) => { list.open = history.state.open.includes(i); });
 resume();
 addEventListener('popstate', resume);
-addEventListener('hashchange', () => keep());
+addEventListener('hashchange', () => { revealHash(); keep(-1); });
 document.addEventListener('toggle', () => keep(), true);
 document.addEventListener('click', event => {
   const stop = event.target.closest('a, summary');
-  if (stop) return keep(stops.indexOf(stop));
+  if (stop) {
+    return keep(stops.indexOf(stop));
+  }
   // The buttons drawn on a case can't work, so the drawing leads to the exercise where they do.
   // The link beside it does the same for a keyboard or a screen reader.
   const drawing = event.target.closest('.case :is(.sample, .field-map)');

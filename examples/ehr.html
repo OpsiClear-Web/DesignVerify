@@ -118,6 +118,7 @@
       <div class="actions" id="chart-actions" hidden>
         <button class="site-action" id="check-chart" aria-describedby="request open-chart">Check chart</button>
         <button class="site-action quiet" id="choose-chart">Choose another chart</button>
+        <button class="site-action quiet" id="undo-restart" hidden>Undo restart</button>
       </div>
       <div class="stack" id="review" hidden>
         <div class="summary stack">
@@ -147,6 +148,7 @@
     <nav class="stack" aria-label="Related reading">
       <a data-return href="../views/examples.html#ehr-journey">See how the chart check prevents a mix-up</a>
       <a href="../views/rules.html#rule-state-record-identity">Rule: keep the person being changed in view</a>
+      <a href="../views/cases.html#case-ehr">Back to cases</a>
     </nav>
   </main>
   <script src="demos.js"></script>
@@ -161,14 +163,16 @@
       const notes = new Map();
       let active = charts[0];
       let draft = null;
+      let finished = null;
 
       function matchesRequest() {
         return details.every(field =>
           active.querySelector(field).textContent === request.querySelector(field).textContent);
       }
 
-      function show(step, title, message, focus = true) {
-        window.practiceState?.save({ step, title, message, chart: mrn(active), draft, notes: [...notes] });
+      function show(step, title, message, focus = true, keep = null) {
+        finished = keep;
+        window.practiceState?.save({ step, title, message, chart: mrn(active), draft, notes: [...notes], finished });
         const choosing = step === 'choose';
         byId('chart-label').textContent = choosing ? 'Charts for Mira Bell' : 'Open chart';
         for (const chart of charts) {
@@ -178,6 +182,7 @@
         byId('chart-actions').hidden = step !== 'open' && step !== 'blocked';
         byId('check-chart').hidden = step !== 'open';
         byId('choose-chart').classList.toggle('quiet', step === 'open');
+        byId('undo-restart').hidden = !finished;
         byId('review').hidden = step !== 'review';
         byId('receipt').hidden = step !== 'saved';
         byId('stage').textContent = title;
@@ -243,10 +248,27 @@
         review(`Save undone. ${mrn(active)} has no note.`);
       };
       byId('restart').onclick = () => {
+        const prior = {
+          step: 'saved',
+          title: byId('stage').textContent,
+          message: byId('status').textContent,
+          chart: mrn(active),
+          draft,
+          notes: [...notes]
+        };
         notes.clear();
         active = charts[0];
-        show('open', 'Check the open chart', 'Practice restarted. Neither chart has a note.');
-        window.practiceState?.clear();
+        draft = null;
+        show('open', 'Check the open chart', 'Practice restarted. Neither chart has a note.', true, prior);
+      };
+      byId('undo-restart').onclick = () => {
+        if (!finished) return;
+        const back = finished;
+        notes.clear();
+        for (const [chart, note] of back.notes) notes.set(chart, note);
+        active = [...charts].find(chart => mrn(chart) === back.chart);
+        draft = back.draft;
+        show(back.step, back.title, back.message);
       };
 
       const kept = window.practiceState?.load();
@@ -254,7 +276,7 @@
         active = [...charts].find(chart => mrn(chart) === kept.chart);
         draft = kept.draft;
         for (const [chart, note] of kept.notes) notes.set(chart, note);
-        show(kept.step, kept.title, kept.message, false);
+        show(kept.step, kept.title, kept.message, false, kept.finished ?? null);
       } else {
         byId('chart-actions').hidden = false;
       }

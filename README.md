@@ -22,7 +22,7 @@ Designing something new? Ask your agent to load the required rules as constraint
 **By hand.** Expect to test about seventy rules for one page. You need [uv](https://docs.astral.sh/uv/), [Git](https://git-scm.com/), [Google Chrome](https://www.google.com/chrome/) and your page's HTML file:
 
 ```sh
-uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify audit page.html
+uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify audit page.html
 ```
 
 This shows what is wrong with the page and writes a blank brief that asks what the page is for. It ends with the next command to run. So does each command after it, [until you have a verdict](docs/guide.md#verify-with-evidence).
@@ -41,20 +41,23 @@ The idea comes from [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/fina
 
 ## Use the command line
 
-Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.2.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
+Start each command with `uvx --from git+https://github.com/OpsiClear-Web/DesignVerify@v1.3.0 designverify`. In a checkout, `uv run designverify` is enough. `check`, `audit`, `decompose` and `compose` need Chrome.
 
 | Command | What it does |
 | --- | --- |
-| `audit PAGE` | Starts the full audit of a local page: what is wrong with it, a blank brief and what to run next |
-| `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to that page: failed, unverified or verified |
-| `check PAGE` | Only measures a local HTML file or public HTTPS page, with the reason and sources for each finding |
+| `audit PAGE` | Starts the full audit of a local page: what is wrong with it, a blank brief and what to run next (also supports `--pixels`, `--live`, `--steps`) |
+| `audit PAGE --for BRIEF.yaml` | [Tracks evidence](docs/guide.md#verify-with-evidence) for every rule that applies to that page: failed, unverified or verified (`--start`, `--blind`, `--compact`, `--validate-evidence`) |
+| `evidence record` | Records one evidence entry cleanly into an evidence YAML file without manual editing |
+| `check PAGE` | Measures a local HTML file or public HTTPS page (`--pixels` samples gradients/images, `--live` runs scripts and focus probes, `--steps` replays interactions) |
+| `brief` | Generates a compact design brief from a `brief.yaml` context for authoring or agent handoff |
 | `rules --for BRIEF.yaml` | Lists the rules [your design needs](docs/guide.md#get-a-design-brief) and asks about what the brief leaves out |
 | `look` | Lists the looks a design can claim, such as minimal or monochrome. `look minimal` shows [how to test one](docs/guide.md#check-a-claimed-look) |
-| `explain RULE` | Gives one rule's requirement, test, sources and remedy |
-| `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) |
+| `explain RULE` | Gives one rule's requirement, test, sources and remedy (batch mode supports `--for BRIEF.yaml --compact`) |
+| `decompose`, `compose` | Turn a page into a blank template, then [a corrected page](docs/measurements.md#adapt-a-reference) (`compose --preset` adds opt-in scale, composition and palette targets) |
+| `mcp` | Starts a local Model Context Protocol server exposing DesignVerify checks and lookups to agents |
 | `guide` | Opens the website locally; `guide audit` opens the audit page |
 
-`@v1.2.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
+`@v1.3.0` names a release, so you choose when to take changes to the code and the rules. Moving to a release with changed rules expires your evidence.
 
 ## Use the website
 
@@ -89,7 +92,7 @@ This is interface practice, not clinical advice.
 - [Review a design](docs/guide.md): briefs, trade-offs, studies and what the Lean proofs cover
 - [Measurements](docs/measurements.md): page checks, layouts and observations
 - [Constitution and first principles](docs/constitution.md): formal laws, axiom families, admission gates, empirical parameters, practical heuristics and excluded myths
-- [Live constitution summary](views/constitution.md): generated tier, axiom, proof-depth, automation and retired-rule tables
+- [Live constitution summary](views/constitution.md) (`views/constitution.html` in the browser): generated tier, axiom, proof-depth, automation and retired-rule tables
 - [Release verification](docs/release.md): optional approval and evidence for a specific build
 - [Change DesignVerify](docs/authoring.md): sources, builds and tests
 

@@ -62,6 +62,7 @@
       text-decoration: line-through;
     }
     .ticket { padding-block: var(--site-space-3); border-top: var(--site-line) dashed var(--site-muted); }
+    .workbench nav a { justify-self: start; }
     @media (forced-colors: active) {
       #seat-map button[aria-pressed="true"]:is(:hover, *) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
       #seat-map button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 var(--site-line-strong) HighlightText; }
@@ -106,6 +107,7 @@
           <div class="actions">
             <button class="site-action" id="reconnect" aria-describedby="selection">Reconnect</button>
             <button class="site-action" id="check-seats" aria-describedby="selection" hidden>Check seats</button>
+            <button class="site-action quiet" id="undo-restart" hidden>Undo restart</button>
           </div>
           <p class="site-note" id="conflict-hint">To try a conflict, check seats 9B and 9C.</p>
         </div>
@@ -146,7 +148,11 @@
         </div>
       </div>
     </section>
-    <a data-return href="../views/examples.html#journey">Follow the worked journey</a>
+    <nav class="stack" aria-label="Related reading">
+      <a data-return href="../views/examples.html#journey">Follow the worked journey</a>
+      <a href="../views/rules.html#rule-state-offline">Rule: show what is synced, out of date or still waiting</a>
+      <a href="../views/cases.html#case-rail">Back to cases</a>
+    </nav>
   </main>
   <script src="demos.js"></script>
   <script>
@@ -176,7 +182,8 @@
       const titles = { offline: 'Offline draft', online: 'Online draft', review: 'Review your trip', paid: 'Booking #41' };
 
       function status() {
-        const { phase, pair, checked, paid } = trip;
+        const { phase, pair, checked, paid, finished } = trip;
+        if (finished) return 'Practice restarted. Booking #41 removed. No seats held.';
         if (phase === 'review') return `Both seats were free at ${checked}. Not held until you pay.`;
         if (phase === 'paid') return `Confirmed · 1 practice booking for two seats, paid on ${paid}.`;
         if (phase === 'offline') return 'Request not sent. No seats held. Nothing queued.';
@@ -191,6 +198,7 @@
         byId('draft').hidden = !editing;
         byId('reconnect').hidden = phase !== 'offline';
         byId('check-seats').hidden = phase !== 'online';
+        byId('undo-restart').hidden = !trip.finished;
         byId('fare').hidden = editing;
         byId('review').hidden = phase !== 'review';
         byId('confirmation').hidden = phase !== 'paid';
@@ -221,7 +229,7 @@
       }
 
       function update(changes) {
-        Object.assign(trip, changes);
+        Object.assign(trip, { finished: null }, changes);
         window.practiceState?.save(trip);
         render();
       }
@@ -289,8 +297,13 @@
         window.practiceState?.save(trip);
       };
       byId('restart').onclick = () => {
-        step('offline', fresh());
-        window.practiceState?.clear();
+        const { finished: _, ...prior } = trip;
+        step('offline', { ...fresh(), finished: prior });
+      };
+      byId('undo-restart').onclick = () => {
+        if (!trip.finished) return;
+        const prior = trip.finished;
+        step(prior.phase, prior);
       };
 
       trip = window.practiceState?.load() ?? fresh();

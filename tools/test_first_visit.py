@@ -6,6 +6,8 @@ from pathlib import Path
 import threading
 import unittest
 
+import test_browser
+
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ("index.html", "audit.html", "views/rules.html", "views/examples.html#ehr-color-contrast", "examples/ehr.html")
 
@@ -14,16 +16,12 @@ class FirstVisitTests(unittest.TestCase):
     def setUp(self):
         if not importlib.util.find_spec("playwright"):
             raise unittest.SkipTest("Install Playwright and WebKit for browser checks")
-        from playwright.sync_api import sync_playwright
-        api = sync_playwright().start()
-        self.addCleanup(api.stop)
         try:
-            self.browser = api.webkit.launch()
+            self.wait, self.browser = test_browser.shared_webkit()
         except Exception as error:
             if "Executable doesn't exist" not in str(error):
                 raise
             raise unittest.SkipTest("Run playwright install webkit for this check")
-        self.addCleanup(self.browser.close)
         stuck = threading.Event()
 
         class Stuck(SimpleHTTPRequestHandler):
@@ -54,29 +52,39 @@ class FirstVisitTests(unittest.TestCase):
 
     def test_words_show_although_scripts_and_fonts_never_come(self):
         for name in PAGES:
-            with self.subTest(name), self.browser.new_context() as context:
-                page = context.new_page()
-                page.goto(self.address + name, wait_until="commit")
-                # WebKit says when it first drew something. A screenshot would make it draw.
-                page.wait_for_function("""() => performance.getEntriesByName('first-contentful-paint').length &&
-                    getComputedStyle(document.querySelector('.site-header')).opacity === '1'""", timeout=15_000)
+            with self.subTest(name):
+                context = self.wait(self.browser.new_context())
+                try:
+                    page = self.wait(context.new_page())
+                    self.wait(page.goto(self.address + name, wait_until="commit"))
+                    # WebKit says when it first drew something. A screenshot would make it draw.
+                    self.wait(page.wait_for_function("""() => performance.getEntriesByName('first-contentful-paint').length &&
+                        getComputedStyle(document.querySelector('.site-header')).opacity === '1'""", timeout=15_000))
+                finally:
+                    self.wait(context.close())
 
     def font(self, request, response, fonts):
         """The font Home picks when its request and answer came at these times, in ms. The one-second limit ends only if
         it's already over, so a busy computer changes nothing."""
-        with self.browser.new_context() as context:
-            context.add_init_script(f"""{{
+        context = self.wait(self.browser.new_context())
+        try:
+            self.wait(context.add_init_script(f"""{{
                 const now = performance.now.bind(performance), later = setTimeout.bind(window);
                 performance.now = () => {response} + now();
                 performance.getEntriesByType = () => [{{requestStart: {request}, responseStart: {response}}}];
                 window.setTimeout = (run, wait, ...rest) => wait > 0 ? 0 : later(run, wait, ...rest);
-            }}""")
+            }}"""))
             if fonts:
-                context.route("**/*.woff2", lambda route: route.fulfill(
-                    path=ROOT / "fonts" / route.request.url.rsplit("/", 1)[1], content_type="font/woff2"))
-            page = context.new_page()
-            page.goto(self.address + "index.html", wait_until="commit")
-            return page.wait_for_function("document.documentElement?.dataset.font", timeout=15_000).json_value()
+                async def _fulfill(route):
+                    await route.fulfill(path=ROOT / "fonts" / route.request.url.rsplit("/", 1)[1], content_type="font/woff2")
+
+                self.wait(context.route("**/*.woff2", _fulfill))
+            page = self.wait(context.new_page())
+            self.wait(page.goto(self.address + "index.html", wait_until="commit"))
+            handle = self.wait(page.wait_for_function("document.documentElement?.dataset.font", timeout=15_000))
+            return self.wait(handle.json_value())
+        finally:
+            self.wait(context.close())
 
     def test_a_slow_address_lookup_does_not_cost_the_font(self):
         self.assertEqual(self.font(2450, 2500, fonts=True), "roboto")

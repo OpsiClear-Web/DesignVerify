@@ -95,6 +95,43 @@ class PixelCheckTests(unittest.TestCase):
         self.assertEqual(res["mode"], "fg_diff")
         self.assertLess(res["min_ratio"], 2.0)
 
+    def test_sample_box_contrast_fg_diff_low_delta_does_not_false_pass(self):
+        bg_pixels = [(255, 255, 255)] * 100
+        fg_pixels = [(248, 248, 248)] * 100  # channel delta = 7 (< 12)
+        bg = make_png(10, 10, bg_pixels)
+        fg = make_png(10, 10, fg_pixels)
+        # Even though fg_hex is black (21:1), actual rendered delta is faint and must not false-pass.
+        res = pixelcheck.sample_box_contrast(bg, "#000000", {"x": 0, "y": 0, "w": 10, "h": 10}, fg_img=fg)
+        self.assertIsNotNone(res)
+        self.assertEqual(res["mode"], "fg_diff_low_delta")
+        self.assertLess(res["min_ratio"], 1.2)
+        self.assertEqual(res["worst_bg"], "#ffffff")
+
+    def test_sample_box_contrast_fg_diff_worst_bg_matches_min_core(self):
+        # Build a 6x6 box (inset to 4x4 = 16 pts by _box_coords).
+        bg_pixels = [(255, 255, 255)] * 36
+        fg_pixels = [(255, 255, 255)] * 36
+        # 4 low-contrast fringe pixels on pure black (#000000) -> dropped as lower half.
+        for x, y in ((1, 1), (2, 1), (3, 1), (4, 1)):
+            bg_pixels[y * 6 + x] = (0, 0, 0)
+            fg_pixels[y * 6 + x] = (20, 20, 20)
+        # 2 core pixels on #282828 with white ink -> lowest ratio in the upper core half.
+        for x, y in ((1, 2), (2, 2)):
+            bg_pixels[y * 6 + x] = (40, 40, 40)
+            fg_pixels[y * 6 + x] = (255, 255, 255)
+        # 2 core pixels on #000000 with white ink -> highest ratio (21:1).
+        for x, y in ((3, 2), (4, 2)):
+            bg_pixels[y * 6 + x] = (0, 0, 0)
+            fg_pixels[y * 6 + x] = (255, 255, 255)
+        bg = make_png(6, 6, bg_pixels)
+        fg = make_png(6, 6, fg_pixels)
+        res = pixelcheck.sample_box_contrast(bg, "#000000", {"x": 0, "y": 0, "w": 6, "h": 6}, fg_img=fg)
+        self.assertEqual(res["mode"], "fg_diff")
+        self.assertEqual(res["samples_n"], 4)
+        self.assertEqual(res["worst_bg"], "#282828")
+        self.assertGreater(res["min_ratio"], 7.0)
+        self.assertLess(res["min_ratio"], 15.0)
+
     def test_box_diff_pixels_counts_changed_focus_ring(self):
         before = make_png(20, 20, [(255, 255, 255)] * 400)
         after_pixels = [(255, 255, 255)] * 400

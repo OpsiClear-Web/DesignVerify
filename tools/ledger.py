@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import stat
+from tempfile import NamedTemporaryFile
 from textwrap import wrap
 from unicodedata import category, normalize
 from urllib.parse import unquote, urljoin, urlsplit
@@ -16,7 +17,9 @@ import yaml
 
 from decisions import QUESTIONS, near, scope_label
 from measure import UniqueLoader, load_yaml
+import pagecheck
 from pagecheck import HTML_LIMIT, too_large
+from rulebook import TIER_ORDER
 from verification.scopecheck import digest, identity
 
 
@@ -350,13 +353,20 @@ def copy(contents, folder):
         (folder / name).write_bytes(data)
 
 
-def version(page_hash, brief, book, root=None):
-    """Answers and claims add rules without voiding the rest, so `features`, `style` and `look` stay out.
+def version(page_hash, brief, book, root=None, *, mode=None, steps=None):
+    """Answers and claims add rules without voiding the rest, so `features`, `style`, `look`, `goal` and `row_limit_px` stay out.
     `root` is the way from the page's folder to the one that --root names."""
-    context = {key: value for key, value in brief["context"].items() if key not in ("features", "style", "look")}
-    return dict(page=page_hash, brief=digest(context),
-                rules=digest(sorted([row["id"], row["level"], row["requirement"], row["test"]] for row in book))) | (
-                    dict(root=root) if root else {})
+    context = {key: value for key, value in brief["context"].items()
+               if key not in ("features", "style", "look", "goal", "row_limit_px")}
+    result = dict(page=page_hash, brief=digest(context),
+                  rules=digest(sorted([row["id"], row["level"], row["requirement"], row["test"]] for row in book)))
+    if root:
+        result["root"] = root
+    if mode is not None:
+        result["mode"] = mode
+    if steps is not None:
+        result["steps"] = steps
+    return result
 
 
 # ------------------------------------------------------------- evidence files
@@ -371,6 +381,9 @@ _POLISH_WORDS = frozenset({
     "layout", "interface", "all", "everything", "seems", "appears", "is", "are", "was", "were",
     "the", "a", "an", "and", "or", "to", "of", "in", "on", "for", "with", "it", "this", "that",
     "no", "issues", "problems", "faults", "found", "works", "working",
+    "fluent", "crisp", "consistent", "legible", "accessible", "compliant", "usable", "obvious",
+    "simple", "minimal", "neat", "tidy", "sharp", "professional", "harmonious", "effortless",
+    "solid", "proper", "adequate", "appropriate", "checked", "verified", "passed", "safe", "overall",
 })
 
 
@@ -384,17 +397,24 @@ def _words(text):
     return re.findall(r"[^\W_]+", text)
 
 
+def _person_key(text):
+    text = _INVISIBLE.sub("", identity(text, "person")) if text.strip() else ""
+    name = "".join(c for c in text if category(c)[0] in "LMN")
+    return "" if name in _NOBODY else name
+
+
 def _people(value):
     """Split a name into comparable identities. Spacing, case and punctuation don't make a new person."""
-    def person(text):
-        text = _INVISIBLE.sub("", identity(text, "person")) if text.strip() else ""
-        name = "".join(c for c in text if category(c)[0] in "LMN")
-        return "" if name in _NOBODY else name
-
     # A role in brackets isn't another person, unless there is nothing else.
     outside = re.sub(r"\([^()]*\)|\[[^][]*\]", " ", value)
-    parts = re.split(r"[][,;&/|+()\n]|\b(?:and|or|with|plus)\b", outside if person(outside) else value, flags=re.I)
-    return {name for part in parts if (name := person(part))} if person(value) else set()
+    parts = re.split(r"[][,;&/|+()\n]|\b(?:and|or|with|plus)\b", outside if _person_key(outside) else value, flags=re.I)
+    return {name for part in parts if (name := _person_key(part))} if _person_key(value) else set()
+
+
+def _raw_people(value):
+    """Split a name into comparable identities without stripping parenthetical/bracketed roles."""
+    parts = re.split(r"[,;&/|+\n]|\b(?:and|or|with|plus)\b", value, flags=re.I)
+    return {name for part in parts if (name := _person_key(part))} if _person_key(value) else set()
 
 
 def _mapping(value, label, allowed):
@@ -412,7 +432,7 @@ class _Records(UniqueLoader):
     _DROPPED = re.compile(r"[ \t]+#|[ \t]*\n([ \t]+)#")
 
     def construct_mapping(self, node, deep=False):
-        texts = [pair for pair in node.value if pair[0].value in ("where", "observed", "method")]
+        texts = [pair for pair in node.value if pair[0].value in ("where", "observed", "method", "made_by", "checked_by")]
         texts += (pair for key, value in node.value if key.value == "absent" and isinstance(value, yaml.MappingNode)
                   for pair in value.value)
         for key, value in texts:
@@ -444,7 +464,7 @@ def read(path, number, known, features):
                          "double quote or a backslash in it.") from None
     label = Path(path).name
     document = _mapping(document, label, ("version", "made_by", "checked_by", "absent", "records"))
-    stamp = _mapping(document.get("version"), f"{label}: version", (*_CHANGED, "root"))
+    stamp = _mapping(document.get("version"), f"{label}: version", (*_CHANGED, "root", "mode", "steps"))
     # This ends up in a command, so accept only a way up from the page.
     if (root := stamp.get("root")) and not (isinstance(root, str) and re.fullmatch(r"\.|\.\.(?:/\.\.)*", root)):
         raise ValueError(f"{label}: version.root: keep it as --start wrote it")
@@ -452,7 +472,7 @@ def read(path, number, known, features):
     rows, seen = document.get("records"), set()
     if rows is not None and not isinstance(rows, list):
         raise ValueError(f"{label}: records: expected a list")
-    entry = dict(name=label, version={key: _text(stamp.get(key), f"{label}: version.{key}") for key in (*_CHANGED, "root")
+    entry = dict(name=label, version={key: _text(stamp.get(key), f"{label}: version.{key}") for key in (*_CHANGED, "root", "mode", "steps")
                                       if key in _CHANGED or stamp.get(key)},
                  absent={key: _text(value, f"{label}: absent.{key}") for key, value in absent.items()}, records=[],
                  **{key: _text(document.get(key), f"{label}: {key}") for key in ("made_by", "checked_by")})
@@ -479,7 +499,11 @@ def _makers(sources):
     return set().union(*(_people(source["made_by"]) for source in sources))
 
 
-def _doubts(source, current, makers):
+def _raw_makers(sources):
+    return set().union(*(_raw_people(source["made_by"]) for source in sources))
+
+
+def _doubts(source, current, makers, raw_makers=None):
     """Reasons that nothing in this file can count in the design's favour."""
     stamp, changed = source["version"], dict(_CHANGED)
     if stamp.get("root") != current.get("root"):
@@ -487,13 +511,21 @@ def _doubts(source, current, makers):
         changed["page"] = f"it was recorded {how} --root, so it may cover other files"
     yield from (f"the file has no version.{key}" if not stamp[key] else text
                 for key, text in changed.items() if stamp[key] != current[key])
+    if stamp.get("mode") != current.get("mode"):
+        yield f"it was recorded with mode {stamp.get('mode') or 'default'}, not {current.get('mode') or 'default'}"
+    if stamp.get("steps") != current.get("steps"):
+        yield "the recorded live interaction steps changed since this was checked"
     checkers = _people(source["checked_by"])
     if not _people(source["made_by"]):
         yield "`made_by` is blank"
     if not checkers:
         yield "`checked_by` is blank"
     if checkers & makers:
-        yield f"{short(source['checked_by'])!r} is also named as the maker"
+        note = ""
+        if raw_makers is not None and not (_raw_people(source["checked_by"]) & raw_makers):
+            note = (" (parenthetical/bracketed roles are stripped when comparing identities; "
+                    "use distinct session IDs for separate agent sessions)")
+        yield f"{short(source['checked_by'])!r} is also named as the maker{note}"
 
 
 def _outdated(source, current):
@@ -508,7 +540,8 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
     `wording` is all the rulebook's prose, `measured` is the page checker's report, `sources` come from read()
     and `methods` maps rules to check IDs."""
     makers = _makers(sources)
-    judged = [(source, list(_doubts(source, current, makers))) for source in sources]
+    raw_makers = _raw_makers(sources)
+    judged = [(source, list(_doubts(source, current, makers, raw_makers))) for source in sources]
     rules, asked = {row["id"]: row for row in book}, {row["name"]: row for row in questions}
     said, claims, copied = defaultdict(set), {}, set()
     # Six words in a row that the rulebook also has were copied from it, whichever rule they belong to.
@@ -539,8 +572,12 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
         added = claims[subject, text]
         if not added:
             return "it adds nothing to the rulebook's own words and numbers; say what you saw on this page"
-        return ("beyond the rulebook's own words and numbers it says the same as another one; "
-                "add what you saw for this one, such as the element or its text") if said[added] - {subject} else ""
+        peers = sorted(said[added] - {subject})
+        if peers:
+            shown = ", ".join(peers[:3]) + (f" and {len(peers) - 3} more" if len(peers) > 3 else "")
+            return (f"beyond the rulebook's own words and numbers it says the same as {shown} ({short(added, 80)!r}); "
+                    "add what you saw for this one, such as the element or its text")
+        return ""
 
     found, recorded = defaultdict(list), defaultdict(list)
     for finding in measured["findings"]:
@@ -600,10 +637,12 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
             if not (text := source["absent"].get(name)):
                 continue
             again = repeated(name, text)
+            polish = ("visual impression or polish words alone don't verify absence (aesthetic-usability bias); "
+                      "state what you inspected on the page") if _words(text) and _polish_only(text) else ""
             clashes = [f"{rid} has a finding or a record, so the page seems to have it" for rid in question["rules"] if rid in others
                        and (found[rid] or others[rid]["status"] == "failed"
                             or any(row["result"] == "pass" and not row["earlier_version"] for row in recorded[rid]))]
-            against = [*doubts, *filter(None, [again]), *clashes]
+            against = [*doubts, *filter(None, [again, polish]), *clashes]
             reasons += (f"{source['name']}: {doubt}" for doubt in against)
             if not against:
                 accepted.append(text)
@@ -611,7 +650,7 @@ def audit(active, questions, looks, book, wording, current, measured, sources, m
 
     status = {row["id"]: row["status"] for row in rows}
     outside = [row for row in others.values() if row["status"] == "failed"]
-    blocked = any(row["absent"] is None for row in answers) or any(row["level"] == "must" for row in outside)
+    blocked = any(row["absent"] is None and row["must"] > 0 for row in answers) or any(row["level"] == "must" for row in outside)
     counts = {level: {status: 0 for status in STATUSES} for level in ("must", "should")}
     for row in rows:
         counts[row["level"]][row["status"]] += 1
@@ -648,28 +687,29 @@ def step(report, sources, current):
     if new := len(rules.difference(record["rule"] for source in usable for record in source["records"])):
         return [f"Next: {new} required rule{'s have' if new != 1 else ' has'} no record yet. Start another file, and fill in "
                 "only what is still open:"], True
-    questions = sum(row["absent"] is None for row in report["questions"])
+    questions = sum(row["absent"] is None and row["must"] > 0 for row in report["questions"])
     left = [f"{count} {noun}{'s' * (count != 1)}" for count, noun in ((len(rules), "required rule"), (questions, "question")) if count]
     stands = " What failed on an earlier version counts until someone checks it again." if broken else ""
     return [f"Next: settle what is still open in {usable[-1]['name']} ({', '.join(left)}).{stands} Then run this again:"], False
 
 
 # What `check` has to sample before silence about a rule says anything. `looks` counts it for the rules of claimed looks.
-_SAMPLES = dict.fromkeys(("color-contrast", "color-polarity", "type-user-scaling", "type-spacing-override", "type-language",
-                          "state-orientation", "shape-text-alternatives", "shape-media-proportion", "shape-signifiers",
-                          "space-no-overlap", "state-semantic-structure", "state-bypass-blocks", "time-limits",
-                          "color-not-alone", "state-platform-conventions"), "text_runs")
-_SAMPLES |= dict.fromkeys(("state-target-size", "state-label-in-name", "state-focus-order", "state-accessible-names",
-                           "state-link-purpose", "state-forms", "color-forced-colors", "color-value-hierarchy"), "targets")
+_DEFAULT_SAMPLES = dict.fromkeys(("color-contrast", "color-polarity", "type-user-scaling", "type-spacing-override", "type-language",
+                                  "state-orientation", "shape-text-alternatives", "shape-media-proportion", "shape-signifiers",
+                                  "space-no-overlap", "state-semantic-structure", "state-bypass-blocks", "time-limits",
+                                  "color-not-alone", "state-platform-conventions"), "text_runs")
+_DEFAULT_SAMPLES |= dict.fromkeys(("state-target-size", "state-label-in-name", "state-focus-order", "state-accessible-names",
+                                   "state-link-purpose", "state-forms", "color-forced-colors", "color-value-hierarchy"), "targets")
+_SAMPLES = getattr(pagecheck, "RULE_SAMPLES", _DEFAULT_SAMPLES)
 
 
 def kinds(findings):
-    """Sort findings as the headline counts them. Nobody has tried the keyboard yet, so that is nothing to review."""
+    """Sort findings as the headline counts them. Unexercised keyboard focus review is nothing to review."""
     groups = {"failed": [], "to review": [], "not measured": []}
     for row in findings:
         if row.get("reason") or row["status"] == "UNKNOWN":
             groups["not measured"].append(row)
-        elif row["rule"] != "state-focus-visible":
+        elif not (row["rule"] == "state-focus-visible" and row["status"] == "REVIEW" and row["observed"] == "keyboard interaction not exercised"):
             groups["failed" if row["status"] == "FAIL" else "to review"].append(row)
     return groups
 
@@ -729,11 +769,15 @@ def _earlier(sources, current):
     return said, (failed - settled) | stands, settled - stands
 
 
-def template(current, active, questions, looks, methods, book, implied, unclaimed, sources, recommended=False, scripted=False):
+def template(current, active, questions, looks, methods, book, implied, unclaimed, sources,
+             recommended=False, scripted=False, compact=False, blind=False, check_hints=None):
     """Write a blank evidence file, and count its records. Everything that would count is left for the checker to fill in.
 
     What earlier files say is only a comment, because someone has to look at this version again.
-    `recommended` asks for those rules too. `scripted` pages need more than this file can say about each rule."""
+    `recommended` asks for those rules too. `scripted` pages need more than this file can say about each rule.
+    `compact` emits a concise 1-line `# [tier · axiom · check]` header per record.
+    `blind` brings previously failed rule IDs first without pasting prior observed/absent prose.
+    `check_hints` maps rule IDs to read-only `# check: ...` context lines while leaving `result:` blank."""
     def comment(text, indent="  "):
         text = "".join(c if c.isprintable() else " " for c in text)
         return wrap(" ".join(text.split()), 100, initial_indent=indent + "# ", subsequent_indent=indent + "#   ",
@@ -742,7 +786,21 @@ def template(current, active, questions, looks, methods, book, implied, unclaime
     said, failed, answered = _earlier(sources, current)
 
     def before(name):
+        if blind:
+            return []
         return [line for text in said.get(name, ()) for line in comment(text)]
+
+    def hints(rid):
+        if not check_hints:
+            return []
+        return [line for text in check_hints.get(rid, ()) for line in comment(f"check: {text}")]
+
+    def header(row):
+        if compact:
+            parts = [part for part in (row.get("tier"), row.get("axiom"), methods.get(row["id"])) if part]
+            label = " · ".join(parts) if parts else row["level"]
+            return [f"  # [{label}]"]
+        return [*comment(row["title"]), *comment(f"To pass: {row['requirement']}"), *comment(row["test"])]
 
     rules = {row["id"]: row for row in book}
     # A look's tests are asked for at any level: most claims rest on a `should`.
@@ -752,18 +810,23 @@ def template(current, active, questions, looks, methods, book, implied, unclaime
     others = [rid for rid in said if rid in rules and rid not in grouped.union(required)]
     rest = [row["id"] for row in active if row["id"] not in grouped.union(required, others)]
     done = [rid for rid in (*required, *others) if rid in answered]
+    user_test_must = [row["id"] for row in active if row["level"] == "must" and methods.get(row["id"]) == "user-test"]
     lines = ["# Evidence for one version of one page. A blank result means not checked yet.",
              "# Above each record are the rule, what it takes to pass and how to test it.",
              "# Record what you saw, where and how, so someone else can repeat it.",
+             "# Visual impression or polish words alone don't count as evidence; state concrete elements,",
+             "#   measurements or user counts.",
              "# Write inside the double quotes. If your text has a double quote or a backslash in it, put",
              "#   single quotes around it instead.",
              "# Records are ordered by kind of harm. Start with what could do most harm on this page.",
+             *(comment(f"Note: {len(user_test_must)} required rule{'s' if len(user_test_must) != 1 else ''} need a user test "
+                       f"with people (fill in `people:` for a pass): {', '.join(user_test_must)}.", "") if user_test_must else ()),
              *(comment(f"The {len(rest)} recommended rules that aren't here don't change the verdict. To have them too, start a "
                        "file with --recommended.", "") if rest and not recommended else ()),
              *(comment(SCRIPTED, "") if scripted else ()),
              "version:", *(f'  {key}: "{value}"' for key, value in current.items()),
-             "made_by:      # whoever made or last changed the design; separate several names with commas",
-             "checked_by:   # someone else",
+             'made_by: ""   # whoever made or last changed the design; separate several names with commas',
+             'checked_by: ""  # someone else',
              "", *comment("The brief switched these on without asking. If one of them is wrong, record its rules as "
                           "not-applicable and say how you know.", "")]
     for name, line in implied.items():
@@ -791,14 +854,127 @@ def template(current, active, questions, looks, methods, book, implied, unclaime
     for heading, refs in sorted(groups, key=lambda group: failed.isdisjoint(group[1])):
         lines += ["", *(line for text in heading for line in comment(text))] if heading and refs else []
         for row in map(rules.get, refs):
-            lines += ["", *comment(row["title"]), *comment(f"To pass: {row['requirement']}"), *comment(row["test"]),
-                      *before(row["id"]), f"  - rule: {row['id']}", "    result:", '    where: ""', '    observed: ""', '    method: ""']
+            lines += ["", *header(row), *hints(row["id"]), *before(row["id"]),
+                      f"  - rule: {row['id']}", "    result:", '    where: ""', '    observed: ""', '    method: ""']
             if methods[row["id"]] == "user-test":
                 lines.append("    people:   # a pass needs people: how many took part")
     must = sum(row["level"] == "must" for row in active)
     extra = len(rest) if recommended else 0
     return "\n".join(lines) + "\n", dict(blank=len(required) + len(grouped) + len(others) + extra, required=must, checked_before=len(others),
                                          earlier=len(said), answered=len(done), recommended=extra, left_out=len(rest) - extra)
+
+
+class _QuotedDumper(yaml.SafeDumper):
+    """Double-quote string values so `#`, `:`, and YAML keywords can never truncate or coerce evidence."""
+
+
+_QuotedDumper.add_representer(str, lambda dumper, data: dumper.represent_scalar("tag:yaml.org,2002:str", data, style='"'))
+
+
+def record_entry(path, *, rule=None, result=None, where=None, observed=None, method=None,
+                 people=None, absent=None, made_by=None, checked_by=None,
+                 known_rules=None, features=None, methods=None):
+    """Update an existing evidence YAML file atomically with quoting and immediate validation."""
+    target = Path(path)
+    try:
+        document = load_yaml(target, _Records)
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ValueError(f"Could not read evidence file {target.name}: {exc}") from None
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{target.name} {near(exc)}.") from None
+    if not isinstance(document, dict):
+        raise ValueError(f"{target.name}: expected a YAML mapping")
+
+    if rule is None and any(value is not None for value in (result, where, observed, method, people)):
+        raise ValueError("`rule` is required when recording a rule entry")
+
+    if made_by is not None:
+        if not isinstance(made_by, str):
+            raise ValueError("made_by: expected text")
+        document["made_by"] = made_by.strip()
+    if checked_by is not None:
+        if not isinstance(checked_by, str):
+            raise ValueError("checked_by: expected text")
+        document["checked_by"] = checked_by.strip()
+
+    if absent is not None:
+        if not isinstance(absent, dict):
+            raise ValueError("absent: expected a mapping of feature name to reason")
+        existing_absent = document.get("absent")
+        if existing_absent is None:
+            existing_absent = {}
+        elif not isinstance(existing_absent, dict):
+            raise ValueError(f"{target.name}: absent: expected a mapping")
+        for key, value in absent.items():
+            if features is not None and key not in features:
+                raise ValueError(f"absent.{key}: unknown feature {key!r}")
+            if not isinstance(value, str):
+                raise ValueError(f"absent.{key}: expected text")
+            cleaned = value.strip()
+            if _words(cleaned) and _polish_only(cleaned):
+                raise ValueError(f"absent.{key}: visual impression or polish words alone don't verify absence; "
+                                 "state what you inspected on the page")
+            existing_absent[key] = cleaned
+        document["absent"] = existing_absent
+
+    if rule is not None:
+        if not isinstance(rule, str) or (known_rules is not None and rule not in known_rules):
+            raise ValueError(f"unknown rule {rule!r}")
+        if result is not None and result != "" and result not in RESULTS:
+            raise ValueError(f"result: expected one of {', '.join(RESULTS)}, got {result!r}")
+        for field_name, field_value in (("where", where), ("observed", observed), ("method", method)):
+            if field_value is not None and not isinstance(field_value, str):
+                raise ValueError(f"{field_name}: expected text")
+        if people is not None and (type(people) is not int or people < 0):
+            raise ValueError("people: expected a whole number")
+
+        records = document.get("records")
+        if records is None:
+            records = []
+        elif not isinstance(records, list):
+            raise ValueError(f"{target.name}: records: expected a list")
+        existing = next((row for row in records if isinstance(row, dict) and row.get("rule") == rule), None)
+        if existing is None:
+            existing = dict(rule=rule, result="", where="", observed="", method="")
+            if people is not None or (methods and methods.get(rule) == "user-test"):
+                existing["people"] = 0
+            records.append(existing)
+        document["records"] = records
+
+        eff_result = (result if result is not None else (existing.get("result") or ""))
+        eff_observed = (observed.strip() if observed is not None else (existing.get("observed") or ""))
+        if eff_result in ("pass", "not-applicable") and _words(eff_observed) and _polish_only(eff_observed):
+            raise ValueError("observed: visual impression or polish words alone don't verify a rule "
+                             "(aesthetic-usability bias); state the concrete elements, measurements or user counts you observed")
+        eff_people = people if people is not None else (existing.get("people") or 0)
+        if eff_result == "pass" and methods and methods.get(rule) == "user-test" and not eff_people:
+            raise ValueError(f"{rule}: a pass on a user-test rule needs `people` > 0")
+
+        if result is not None:
+            existing["result"] = result
+        if where is not None:
+            existing["where"] = where.strip()
+        if observed is not None:
+            existing["observed"] = observed.strip()
+        if method is not None:
+            existing["method"] = method.strip()
+        if people is not None:
+            existing["people"] = people
+
+    rendered = yaml.dump(document, Dumper=_QuotedDumper, sort_keys=False, allow_unicode=True)
+    tmp_path = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False, suffix=".tmp") as tmp:
+            tmp_path = Path(tmp.name)
+            tmp.write(rendered)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        os.replace(tmp_path, target)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+    return document
 
 
 def short(text, limit=300):
@@ -900,7 +1076,9 @@ def lines(report):
     if off := [f"{row['scope']} ({row['rules']} rule{'s' * (row['rules'] != 1)})" for row in report["outside"] if not row["scope"].startswith("Look: ")]:
         yield "Switched off by the brief: " + "; ".join(off)
 
-    for title, failed in (("Failed", [row for row in report["rules"] if row["status"] == "failed"]),
+    for title, failed in (("Failed", sorted([row for row in report["rules"] if row["status"] == "failed"],
+                                            key=lambda row: (0 if row["level"] == "must" else 1,
+                                                             TIER_ORDER.get(row.get("tier"), len(TIER_ORDER))))),
                           ("Failed, but outside this brief. A required one blocks `verified`.", report["outside_failures"])):
         if failed:
             yield ""
@@ -921,15 +1099,20 @@ def lines(report):
         for record in blank:
             yield f"  {record['rule']}: {_said(record)}"
 
-    grouped = defaultdict(list)
+    current_grouped = defaultdict(list)
+    earlier_grouped = defaultdict(list)
     for record in report["not_counted"]:
         if record["result"]:
-            grouped[record["file"], "; ".join(record["reasons"])].append(f"{record['rule']} ({record['result']})")
-    if grouped or report["overruled"] or any(row["reasons"] for row in report["questions"]):
+            target = earlier_grouped if record.get("earlier_version") else current_grouped
+            target[record["file"], "; ".join(record["reasons"])].append(f"{record['rule']} ({record['result']})")
+    if current_grouped or earlier_grouped or report["overruled"] or any(row["reasons"] for row in report["questions"]):
         yield ""
         yield "Not counted"
-        for (name, reasons), records in grouped.items():
-            yield f"  {name}: {reasons}. {listed(records, 5)}"
+        for (name, reasons), records in current_grouped.items():
+            yield f"  {name}: {reasons}. {listed(records, 50)}"
+        for (name, reasons), records in earlier_grouped.items():
+            count = len(records)
+            yield f"  {name} (earlier version): {reasons}. {count} record{'s' if count != 1 else ''} superseded."
         for row in report["questions"]:
             for reason in row["reasons"]:
                 yield f"  absent {row['name']}: {reason}"
@@ -942,10 +1125,18 @@ def lines(report):
             yield f"  {row['name']}: {short(row['absent'], 1000)}"
 
     if undecided := [row for row in report["questions"] if row["absent"] is None]:
-        yield ""
-        yield "Open questions. Add each yes to the brief, or record why it is absent."
-        for row in undecided:
-            yield f"  {row['name']}: {row['question']}"
+        blocking = [row for row in undecided if row["must"] > 0]
+        advisory = [row for row in undecided if row["must"] == 0]
+        if blocking:
+            yield ""
+            yield "Open questions. Add each yes to the brief, or record why it is absent."
+            for row in blocking:
+                yield f"  {row['name']}: {row['question']}"
+        if advisory:
+            yield ""
+            yield "Advisory open questions (should-only; do not block verified)."
+            for row in advisory:
+                yield f"  {row['name']}: {row['question']}"
 
     if unverified := [row for row in report["rules"] if row["status"] == "unverified" and row["level"] == "must"]:
         yield ""

@@ -64,23 +64,90 @@ window.pressGuard = (() => {
 })();
 
 (() => {
+  const caseAnchors = {
+    ehr: 'case-ehr',
+    rail: 'case-rail',
+    shop: 'case-shop',
+    studio: 'case-studio',
+    counterexample: 'case-mapping'
+  };
+  const pageCase = () => {
+    const product = document.body?.dataset?.product;
+    if (product && caseAnchors[product]) return caseAnchors[product];
+    const match = /\/([a-z0-9-]+)\.html$/.exec(location.pathname);
+    return match ? caseAnchors[match[1]] : null;
+  };
+  const caseAnchorRe = /^case-(?:ehr|rail|shop|studio|mapping)$/;
+  const journeyRe = /^(?:(?:ehr|shop|studio)-)?journey(?:-[a-z0-9]+)*$/;
+  const screenRe = /^(?:(?:ehr|shop|studio)-)?screen(?:-[a-z0-9]+)+(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+  const exampleRe = /^(?:(?:ehr|shop|studio)-)?(?:type|color|space|shape|depth|time|state)(?:-[a-z0-9]+)+(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+
+  function wireHistoryBack(link) {
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!document.referrer) return;
+      try {
+        const target = new URL(link.getAttribute('href'), location.href).href;
+        const referrer = new URL(document.referrer).href;
+        if (referrer === target) {
+          event.preventDefault();
+          history.back();
+        }
+      } catch {
+        // Fall back to regular navigation if URL parsing fails.
+      }
+    });
+  }
+
+  function resolveReturn(from) {
+    if (from === 'cases' || caseAnchorRe.test(from)) {
+      const anchor = from === 'cases' ? pageCase() : from;
+      return {
+        href: anchor ? `../views/cases.html#${anchor}` : '../views/cases.html',
+        label: 'Back to cases'
+      };
+    }
+    if (journeyRe.test(from)) return { href: `../views/examples.html#${from}`, label: 'Back to journey' };
+    if (screenRe.test(from)) return { href: `../views/examples.html#${from}`, label: 'Back to screen' };
+    if (exampleRe.test(from)) return { href: `../views/examples.html#${from}`, label: 'Back to the example' };
+    return null;
+  }
+
   const sources = new URLSearchParams(location.search).getAll('from');
-  if (sources.length !== 1) return;
-  const from = sources[0];
-  // Only guide section IDs, including the optional product and example variant.
-  const section = /^(?:(?:ehr|shop|studio)-)?(?:journey(?:-[a-z0-9]+)*|(?:screen|type|color|space|shape|depth|time|state)(?:-[a-z0-9]+)+(?:--[a-z0-9]+(?:-[a-z0-9]+)*)?)$/;
-  if (!section.test(from)) return;
+  const from = sources.length === 1 ? sources[0] : null;
 
   // Pages load this file before, between or after their links.
   addEventListener('DOMContentLoaded', () => {
-    for (const link of document.querySelectorAll('a[data-return]')) {
-      link.setAttribute('href', `../views/examples.html#${from}`);
-      link.textContent = 'Back to the example';
-      link.hidden = false;
+    const dest = from ? resolveReturn(from) : null;
+    const isCounterexample = /\/counterexample\.html$/.test(location.pathname);
+    let fromCasesReferrer = false;
+    if (!dest && isCounterexample && document.referrer) {
+      try {
+        const casesUrl = new URL('../views/cases.html', location.href).href;
+        fromCasesReferrer = new URL(document.referrer).href.split('#')[0] === casesUrl;
+      } catch {
+        fromCasesReferrer = false;
+      }
     }
-    for (const link of document.querySelectorAll('a[data-practice]')) {
-      const [page, fragment] = link.getAttribute('href').split('#');
-      link.setAttribute('href', `${page}?from=${from}${fragment ? '#' + fragment : ''}`);
+
+    for (const link of document.querySelectorAll('a[data-return]')) {
+      if (dest) {
+        link.setAttribute('href', dest.href);
+        link.textContent = dest.label;
+        link.hidden = false;
+      } else if (fromCasesReferrer) {
+        link.setAttribute('href', '../views/cases.html#case-mapping');
+        link.textContent = 'Back to cases';
+        link.hidden = false;
+      }
+      wireHistoryBack(link);
+    }
+
+    if (dest) {
+      for (const link of document.querySelectorAll('a[data-practice]')) {
+        const [page, fragment] = link.getAttribute('href').split('#');
+        link.setAttribute('href', `${page}?from=${from}${fragment ? '#' + fragment : ''}`);
+      }
     }
   });
 })();

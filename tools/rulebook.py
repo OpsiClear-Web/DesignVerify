@@ -26,6 +26,37 @@ AXIOMS = {
     "A7": "A7 · Human agency, disclosure and empirical comprehension",
     "REVIEW": "REVIEW · Flagged style, token hygiene or uncalibrated trigger",
 }
+TIER_ORDER = {key: index for index, key in enumerate(TIERS)}
+PROOF_CEILINGS = {
+    "A": "Ceiling A · Direct mathematical, geometric, or mechanical",
+    "B": "Ceiling B · State-trace, profile, or protocol invariant",
+    "C": "Ceiling C · Accounting or checklist wrapper",
+    "D": "Ceiling D · Empirical human task or normative judgment",
+}
+GENERIC_TRACE_VIAS = frozenset({"projection", "range", "transition", "preserve", "order", "partition", "edit", "scale"})
+H_OVERRIDES = {
+    "H1": "Active locale or domain standard uses another mapping and signs/labels state it clearly.",
+    "H2": "Rendering non-Latin scripts, technical tables, or tested display typography.",
+    "H3": "A raw value or off-grid step causes no visual, reflow, or consistency defect.",
+    "H4": "Human inspection shows clear hierarchy, fast target location, and no confusion.",
+    "H5": "The brief drops the claim and picks a different style.",
+    "H6": "Task-matched user trials show no miss-rate or error increase.",
+}
+
+
+def proof_ceiling(rule):
+    """Map an adopted rule deterministically to its honest proof ceiling (A, B, C or D)."""
+    model = rule.get("model")
+    via = model.get("via") if isinstance(model, dict) else None
+    if rule.get("check") == "user-test" or via == "release" or (
+        rule.get("tier") == "tier0-normative" and (model is None or via in GENERIC_TRACE_VIAS)
+    ):
+        return "D"
+    if model is not None and via in GENERIC_TRACE_VIAS:
+        return "C"
+    if model is not None and rule.get("tier") in ("tier0", "tier1") and via not in GENERIC_TRACE_VIAS and via != "release":
+        return "A"
+    return "B"
 
 
 def support(refs, evidence):
@@ -77,6 +108,8 @@ def model_lines(rule, dependencies=None):
             yield f"  Principal Lean theorem: {name}"
             yield f"    Supporting lemmas: {', '.join(dependencies[name]) or 'no other public theorems'}"
     yield f"  Assumptions: {model['assumes']}"
+    if via := model.get("via"):
+        yield f"  Check route: {via}"
     if text := computation(rule):
         yield f"  Computed by Python: {text}"
     else:
@@ -109,9 +142,14 @@ def describe(rule, decision, evidence, checks):
     if tier := rule.get("tier"):
         entry["tier"] = tier
         entry["tier_label"] = TIERS[tier]
+        if tier in H_OVERRIDES:
+            entry["override_when"] = H_OVERRIDES[tier]
     if axiom := rule.get("axiom"):
         entry["axiom"] = axiom
         entry["axiom_label"] = AXIOMS[axiom]
+    ceiling = proof_ceiling(rule)
+    entry["proof_ceiling"] = ceiling
+    entry["proof_ceiling_label"] = PROOF_CEILINGS[ceiling]
     if "model" in rule:
         entry["model"] = model_record(rule)
         entry["proofs"] = rule["proofs"]

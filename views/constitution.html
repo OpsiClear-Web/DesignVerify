@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constitution · DesignVerify</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="../directories.css">
+<script>
+// Show the page in Roboto if it's here within a second. Otherwise in Arial, made as wide and as high, for the whole visit:
+// either way nothing moves. This stands in each page itself, after site.css, so that no other file can hold it back.
+{
+  const root = document.documentElement;
+  const fonts = ['400 1em Roboto', '700 1em Roboto', '900 1em Roboto'];
+  if ('mono' in document.currentScript.dataset) fonts.push('1em "Roboto Mono"');
+  const show = font => { root.dataset.font ||= font; };
+  root.dataset.font = '';
+  // On a slow line, a second after opening the page is all it gets. Elsewhere a busy computer is what takes time, so be patient.
+  // Judge the line by how long the server takes to answer. Looking up its address can take seconds on a fast line.
+  const visit = performance.getEntriesByType('navigation')[0];
+  const slow = visit?.responseStart - visit?.requestStart > 100;
+  setTimeout(show, slow ? 1000 - performance.now() : 1000, 'arial');
+  // When it's too late, this still puts it in the browser's cache for the next page.
+  Promise.all(fonts.map(font => document.fonts.load(font))).then(() => show('roboto'), () => show('arial'));
+}
+</script>
+</head>
+<body class="site">
+<a class="site-skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="site-bar"><a class="site-brand" href="../index.html">DesignVerify</a><nav class="site-links" aria-label="Main"><a href="../audit.html">Audit</a> <a href="rules.html" aria-current="location">Rules</a> <a href="cases.html">Cases</a> <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a></nav></div></header>
+<main id="main" tabindex="-1">
+<header class="intro">
+<div><a class="ref-back" href="rules.html">← Back to rules</a><h1>Constitution</h1></div>
+<div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage and retired rules generated from the rule graph.</p>
+<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a></div></div>
+</header>
+
+<section class="const-section" aria-labelledby="c-snap">
+<h2 id="c-snap">Snapshot</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Metric</th><th class="num">Count</th></tr></thead>
+<tbody>
+<tr><td>Adopted rules</td><td class="num">196</td></tr>
+<tr><td>Proposed rules</td><td class="num">0</td></tr>
+<tr><td>Retired rules</td><td class="num">2</td></tr>
+<tr><td>Evidence nodes</td><td class="num">348</td></tr>
+<tr><td>Check methods</td><td class="num">4</td></tr>
+<tr><td>Claimed looks</td><td class="num">8</td></tr>
+<tr><td>Automated by pagecheck (FAIL-capable)</td><td class="num">11</td></tr>
+<tr><td>Automated by pagecheck (REVIEW-only)</td><td class="num">14</td></tr>
+<tr><td>Automated by pagecheck (total)</td><td class="num">25</td></tr>
+<tr><td>Automated by lookcheck</td><td class="num">11</td></tr>
+<tr><td>Automated by livecheck</td><td class="num">6</td></tr>
+<tr><td>Automated combined (unique)</td><td class="num">40</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-tiers">
+<h2 id="c-tiers">Epistemic tiers</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Tier</th><th>Classification</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody><tr><td><code>tier0</code></td><td>Formal constitution (parameter-free invariant)</td><td class="num">61</td><td class="num">8</td><td class="num">69</td></tr>
+<tr><td><code>tier0-normative</code></td><td>Normative agency and disclosure</td><td class="num">11</td><td class="num">2</td><td class="num">13</td></tr>
+<tr><td><code>tier1</code></td><td>Bounded physical and biological parameters</td><td class="num">18</td><td class="num">16</td><td class="num">34</td></tr>
+<tr><td><code>H1</code></td><td>Cultural and locale convention</td><td class="num">2</td><td class="num">2</td><td class="num">4</td></tr>
+<tr><td><code>H2</code></td><td>Script-family typography default</td><td class="num">2</td><td class="num">12</td><td class="num">14</td></tr>
+<tr><td><code>H3</code></td><td>Architecture and design-system hygiene</td><td class="num">0</td><td class="num">9</td><td class="num">9</td></tr>
+<tr><td><code>H4</code></td><td>Local review trigger</td><td class="num">0</td><td class="num">4</td><td class="num">4</td></tr>
+<tr><td><code>H5</code></td><td>Self-declared look contract</td><td class="num">5</td><td class="num">8</td><td class="num">13</td></tr>
+<tr><td><code>H6</code></td><td>Task, attention and mental-model heuristic</td><td class="num">11</td><td class="num">25</td><td class="num">36</td></tr></tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-axioms">
+<h2 id="c-axioms">Axiom families</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Family</th><th>Focus</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody><tr><td><code>A1</code></td><td>Epistemic and verification logic</td><td class="num">0</td><td class="num">5</td><td class="num">5</td></tr>
+<tr><td><code>A2</code></td><td>Multi-channel information theory</td><td class="num">35</td><td class="num">12</td><td class="num">47</td></tr>
+<tr><td><code>A3</code></td><td>Optics, acoustics and temporal psychophysics</td><td class="num">11</td><td class="num">14</td><td class="num">25</td></tr>
+<tr><td><code>A4</code></td><td>Geometry, topology and structural art foundations</td><td class="num">12</td><td class="num">21</td><td class="num">33</td></tr>
+<tr><td><code>A5</code></td><td>Motor physics and input-channel topology</td><td class="num">16</td><td class="num">4</td><td class="num">20</td></tr>
+<tr><td><code>A6</code></td><td>Control theory, state integrity and error tolerance</td><td class="num">28</td><td class="num">4</td><td class="num">32</td></tr>
+<tr><td><code>A7</code></td><td>Human agency, disclosure and empirical comprehension</td><td class="num">8</td><td class="num">12</td><td class="num">20</td></tr>
+<tr><td><code>REVIEW</code></td><td>Flagged style, token hygiene or uncalibrated trigger</td><td class="num">0</td><td class="num">14</td><td class="num">14</td></tr></tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-ceilings">
+<h2 id="c-ceilings">Proof ceilings A–D</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Ceiling</th><th>Scope of proof</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
+<tbody><tr><td><code>A</code></td><td>Direct mathematical, geometric, or mechanical</td><td class="num">36</td><td class="num">19</td><td class="num">55</td></tr>
+<tr><td><code>B</code></td><td>State-trace, profile, or protocol invariant</td><td class="num">16</td><td class="num">32</td><td class="num">48</td></tr>
+<tr><td><code>C</code></td><td>Accounting or checklist wrapper</td><td class="num">49</td><td class="num">29</td><td class="num">78</td></tr>
+<tr><td><code>D</code></td><td>Empirical human task or normative judgment</td><td class="num">9</td><td class="num">6</td><td class="num">15</td></tr></tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-depth">
+<h2 id="c-depth">Proof depth, scope and citations</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Measure</th><th class="num">Count</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Domain-specific Lean models</td><td class="num">98</td><td><code>via</code> outside generic accounting wrappers</td></tr>
+<tr><td>Generic accounting wrappers</td><td class="num">81</td><td><code>edit</code>, <code>order</code>, <code>partition</code>, <code>preserve</code>, <code>projection</code>, <code>range</code>, <code>scale</code>, <code>transition</code></td></tr>
+<tr><td>No Lean model</td><td class="num">17</td><td>Empirical, visual, or review only</td></tr>
+<tr><td>Universal scope</td><td class="num">106</td><td>Adopted decisions with no <code>when:</code> selector</td></tr>
+<tr><td>External citations</td><td class="num">164</td><td>Adopted rules citing at least one source in <code>evidence.yaml</code></td></tr>
+<tr><td>House rules</td><td class="num">32</td><td>Adopted rules with no external source</td></tr>
+<tr><td>Carry <code>chosen: true</code></td><td class="num">169</td><td>Local numbers or extensions beyond cited sources</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="const-section" aria-labelledby="c-retired">
+<h2 id="c-retired">Retired rules</h2>
+<div class="const-scroll"><table class="const-table">
+<thead><tr><th>Rule</th><th>Reason retired</th><th>Replaced by</th></tr></thead>
+<tbody><tr><td><a href="rules.html#rule-type-glyph-conventions">Use real ellipses, arrows and separator dots in text</a></td><td>Editorial typography preference without a measurable user-harm failure when broken. Confusable characters and locale formatting cover the real risks.</td><td><a href="rules.html#rule-type-glyph-distinct">Make lookalike letters and digits easy to tell apart</a>, <a href="rules.html#rule-type-local-formats">Use local formats for numbers, money, dates and times</a></td></tr>
+<tr><td><a href="rules.html#rule-type-weight-before-size">Try weight or brightness before making text bigger</a></td><td>Unfalsifiable layout tactic; weight or brightness is not universally preferable to size. Measurable hierarchy order and value separation already cover the real invariants.</td><td><a href="rules.html#rule-type-scale-step">Leave a clear step between text sizes</a>, <a href="rules.html#rule-color-value-hierarchy">Separate priority tiers in greyscale value, not hue alone</a></td></tr></tbody></table></div>
+</section>
+<footer><a href="../audit.html">Audit a design</a></footer>
+</main>
+<script>
+{
+  const back = document.querySelector('.ref-back');
+  if (back) {
+    back.addEventListener('click', event => {
+      const sameOrigin = document.referrer
+        ? (() => { try { return new URL(document.referrer).origin === location.origin; } catch { return false; } })()
+        : location.protocol === 'file:';
+      if (history.length > 1 && sameOrigin) {
+        event.preventDefault();
+        history.back();
+      }
+    });
+  }
+  function ensureHashVisible() {
+    if (!location.hash) return;
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const el = document.getElementById(id);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block: 'start'});
+  }
+  if (location.hash) {
+    let userScrolled = false;
+    const markScrolled = () => { userScrolled = true; };
+    addEventListener('wheel', markScrolled, {once: true, passive: true});
+    addEventListener('touchstart', markScrolled, {once: true, passive: true});
+    requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
+    addEventListener('load', () => { if (!userScrolled) ensureHashVisible(); }, {once: true});
+    document.fonts?.ready.then(() => {
+      requestAnimationFrame(() => { if (!userScrolled) ensureHashVisible(); });
+    });
+  }
+  addEventListener('hashchange', () => requestAnimationFrame(ensureHashVisible));
+  const qInput = document.getElementById('ref-query');
+  const kindSel = document.getElementById('ref-kind');
+  const status = document.getElementById('ref-status');
+  const items = [...document.querySelectorAll('[data-filter-item]')];
+  if (qInput && status && items.length) {
+    const total = items.length;
+    function apply() {
+      const q = qInput.value.trim().toLowerCase();
+      const kind = kindSel ? kindSel.value : '';
+      let shown = 0;
+      for (const item of items) {
+        const ok = (!q || item.textContent.toLowerCase().includes(q) || (item.id || '').toLowerCase().includes(q))
+          && (!kind || item.dataset.kind === kind);
+        item.hidden = !ok;
+        if (ok) shown++;
+      }
+      status.textContent = q || kind ? shown + ' of ' + total + ' shown' : total + ' entries';
+    }
+    let timer = 0;
+    qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 80); });
+    if (kindSel) kindSel.addEventListener('change', apply);
+    apply();
+  }
+}
+</script>
+</body>
+</html>

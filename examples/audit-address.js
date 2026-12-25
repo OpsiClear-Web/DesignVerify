@@ -6,15 +6,15 @@ window.AuditAddress = (() => {
 
   const MICROLINK = 'https://api.microlink.io/';
   const PAGESPEED = 'https://pagespeedonline.googleapis.com/pagespeedonline/v5/runPagespeed';
-  // Give up after a minute across both attempts. Real reports are well under 10 MB.
-  const WAIT = 60000, LARGEST = 16 * 1024 * 1024;
+  // Give each service up to 35 seconds, capped at 70 seconds across both attempts. Real reports are well under 10 MB.
+  const SERVICE_WAIT = 35000, WAIT = 70000, LARGEST = 16 * 1024 * 1024;
   class AddressError extends Error {}
   const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const usableReport = report => record(report) && record(report.audits) && Object.keys(report.audits).length > 0;
 
   const paste = 'Open the page yourself and paste its HTML.';
   const slow = host => `${host} didn’t finish loading in time. Try again, or paste the page’s HTML.`;
-  const late = 'The checking service didn’t answer within a minute. Try again later, or paste the page’s HTML.';
+  const late = 'The checking service didn’t answer in time. Try again later, or paste the page’s HTML.';
   const silent = host => `${host} didn’t answer. Check the address. If it opens for you, paste the page’s HTML.`;
   const outside = host => `The checking service can only open public sites, so not ${host}. Paste the page’s HTML, or save the page and run the full audit below.`;
   const invalid = 'This isn’t a web address. Use one like https://example.com/page.';
@@ -46,6 +46,8 @@ window.AuditAddress = (() => {
     if (!text) throw new AddressError('Enter a web address first, or try the page with faults.');
     if (text.startsWith('<')) throw new AddressError('This is HTML, not an address. Choose Page HTML to check it.');
     if (/^[^\s/:@]+@[^\s/:@]+$/.test(text)) throw new AddressError('This looks like an email address. Use the address of a page, like https://example.com/page.');
+    if (/^http:\/\/(?:localhost|127\.0\.0\.1)(?:[:/?#]|$)/i.test(text))
+      throw new AddressError('This is a local address, which an outside service can’t open. Run designverify check --live on your computer, or paste the page’s HTML.');
     if (/^http:/i.test(text))
       throw new AddressError('This address starts with http, which anyone on the way can read or change. Use its https address, or paste the page’s HTML.');
     let url;
@@ -150,7 +152,7 @@ window.AuditAddress = (() => {
 
   async function fetchPageSpeed(address, either, host) {
     try {
-      const query = new URLSearchParams([['url', address], ['category', 'accessibility'], ['category', 'best-practices'],
+      const query = new URLSearchParams([['url', address], ['strategy', 'mobile'], ['category', 'accessibility'], ['category', 'best-practices'],
                                          ['category', 'seo'], ['category', 'performance']]);
       const response = await fetch(`${PAGESPEED}?${query}`, {
         signal: either, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer'
@@ -172,20 +174,40 @@ window.AuditAddress = (() => {
 
   // Send one address, and nothing else. Try the second service automatically if the first fails.
   async function ask(address, signal) {
-    const {host} = new URL(address), limit = new AbortController(), either = AbortSignal.any([signal, limit.signal]);
-    const timer = setTimeout(() => limit.abort(new AddressError(late)), WAIT);
+    const {host} = new URL(address), total = new AbortController();
+    const totalTimer = setTimeout(() => total.abort(new AddressError(late)), WAIT);
+    async function attempt(run, fallbackOnTimeout) {
+      const budget = new AbortController();
+      const timer = setTimeout(() => budget.abort(new AddressError(late)), SERVICE_WAIT);
+      const either = AbortSignal.any([signal, total.signal, budget.signal]);
+      try {
+        return await run(either);
+      } catch (error) {
+        if (signal.aborted) throw signal.reason;
+        if (total.signal.aborted) throw total.signal.reason;
+        if (budget.signal.aborted) {
+          if (fallbackOnTimeout) return {error: late, fallback: true, site: false};
+          throw budget.signal.reason;
+        }
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     try {
-      const first = await fetchMicrolink(address, either, host);
+      const first = await attempt(either => fetchMicrolink(address, either, host), true);
       if (first.report) return first.report;
-      if (either.aborted) throw either.reason;
+      if (signal.aborted) throw signal.reason;
+      if (total.signal.aborted) throw total.signal.reason;
       if (!first.fallback || !navigator.onLine) throw new AddressError(first.error);
-      const second = await fetchPageSpeed(address, either, host);
+      const second = await attempt(either => fetchPageSpeed(address, either, host), false);
       if (second.report) return second.report;
-      if (either.aborted) throw either.reason;
+      if (signal.aborted) throw signal.reason;
+      if (total.signal.aborted) throw total.signal.reason;
       if (!navigator.onLine) throw new AddressError(unreachable());
       throw new AddressError(second.site ? second.error : first.error);
     } finally {
-      clearTimeout(timer);
+      clearTimeout(totalTimer);
     }
   }
 

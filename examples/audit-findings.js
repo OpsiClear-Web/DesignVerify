@@ -2,32 +2,37 @@
 // audit-address.js reads a Lighthouse report. Nothing here may change what they found.
 window.AuditFindings = (() => {
   'use strict';
-  // The rules that this page's own engine tests, the most serious first.
+  // The rules that this page's own engine tests: all must rules (tier0, tier0-normative, tier1, H6) before should rules.
   const rules = {
-    'color-contrast': 'Keep text readable against its background',
-    'state-target-size': 'Make controls big enough to tap or click',
+    // must: tier0
     'state-accessible-names': 'Tell screen readers each control’s name, type and state',
     'state-forms': 'Label every field and explain errors beside it',
-    'shape-text-alternatives': 'Describe images, charts and recordings in text',
     'type-user-scaling': 'Keep everything usable with larger text or a narrow screen',
     'type-spacing-override': 'Keep working when people increase text spacing',
     'type-language': 'Tell assistive technology which language text is in',
-    'state-orientation': 'Show where people are and how to go back',
     'state-semantic-structure': 'Give screen readers real headings, lists and tables',
     'color-not-alone': 'Don’t rely on colour, shape, place or sound alone',
-    'shape-signifiers': 'Show what can be tapped or dragged without hovering',
-    'state-link-purpose': 'Say where each link goes',
     'state-bypass-blocks': 'Let keyboard users skip repeated navigation',
-    'time-limits': 'Let people turn off, adjust or extend time limits',
     'state-label-in-name': 'Include the visible label in a control’s spoken name',
     'state-focus-order': 'Move keyboard focus in an order that makes sense',
-    'state-platform-conventions': 'Don’t override the browser’s or device’s own shortcuts',
-    'type-optical-centre': 'Centre labels by their visible shape, not their box',
-    'color-forced-colors': 'Stay usable when the system replaces your colours',
-    'shape-media-proportion': 'Keep natural aspect ratios on photos, maps and codes',
     'space-no-overlap': 'Don’t let cards, labels or links collide',
+    // must: tier0-normative
+    'shape-text-alternatives': 'Describe images, charts and recordings in text',
+    // must: tier1
+    'color-contrast': 'Keep text readable against its background',
+    'state-target-size': 'Make controls big enough to tap or click',
+    'time-limits': 'Let people turn off, adjust or extend time limits',
+    'color-forced-colors': 'Stay usable when the system replaces your colours',
+    // must: H6
+    'state-orientation': 'Show where people are and how to go back',
+    'shape-signifiers': 'Show what can be tapped or dragged without hovering',
+    'state-link-purpose': 'Say where each link goes',
+    // should
+    'shape-media-proportion': 'Keep natural aspect ratios on photos, maps and codes',
     'color-value-hierarchy': 'Separate priority tiers in greyscale value, not hue alone',
-    'color-polarity': 'Offer a light theme and limit text brightness in dark mode'
+    'color-polarity': 'Offer a light theme and limit text brightness in dark mode',
+    'state-platform-conventions': 'Don’t override the browser’s or device’s own shortcuts',
+    'type-optical-centre': 'Centre labels by their visible shape, not their box'
   };
   // With the two that only Lighthouse tests.
   const titles = {
@@ -206,10 +211,11 @@ window.AuditFindings = (() => {
       value: below(Math.min(w, h), limit, Number(Math.min(w, h).toFixed(2)), ' px'), order: Math.min(w, h), limit: `${limit} px`,
       detail: count ? 'In a sentence, where a link can be smaller' : status === 'FAIL' ? 'Too close to another control to make up for it' : ''
     }),
-    'type-user-scaling': ({overflow_px, out_of_reach, phone_px, wide_px, screen_px}) =>
+    'type-user-scaling': ({overflow_px, zoom_overflow, where, out_of_reach, phone_px, wide_px, screen_px}) =>
       phone_px ? {value: 'Shrunk', detail: `Phones lay this page out about ${phone_px} px wide and shrink it, so 15 px text looks like ${
         Math.round(15 * 390 / phone_px)} px. Set the viewport to width=device-width`}
         : wide_px ? {value: px(wide_px), limit: px(screen_px), detail: 'Wider than the screen, so people have to zoom or scroll sideways'}
+        : overflow_px && (zoom_overflow || where === '1280 × 800 at 200% text') ? {value: px(overflow_px), limit: '0 px', detail: 'Sideways scrolling at 200% text size', whole: true, narrow: false}
         : overflow_px ? {value: px(overflow_px), limit: '0 px', detail: 'Sideways scrolling at 320 px wide', whole: true, narrow: true}
         : out_of_reach ? {value: 'Off the side', detail: 'Can’t be reached at 320 px wide, unless something brings it back', narrow: true}
         : {value: 'Cut off', detail: 'Text wider than its box at 320 px wide', narrow: true},
@@ -276,11 +282,11 @@ window.AuditFindings = (() => {
   function collect(findings) {
     const failed = new Map(), review = new Map();
     for (const finding of findings) {
-      const {status, rule, audit, at, unless} = finding, [, value, detail] = faults[audit] || [];
-      const row = {rule, ...value && !('ratio' in finding) ? {value, detail} : numbers[rule](finding)};
+      const {status, rule, audit, at, unless, scheme} = finding, [, value, detail] = faults[audit] || [];
+      const row = {rule, ...value && !('ratio' in finding) ? {value, detail, dark: scheme === 'dark'} : numbers[rule](finding)};
       if (unless) row.detail += `. A ${unless.map(cause => causes[cause]).join(' or ')} may change this`;
       if (row.detail.includes('. ')) row.detail += '.';
-      add(status === 'FAIL' ? failed : review, [rule, row.value, row.limit, row.detail].join(), row, at);
+      add(status === 'FAIL' ? failed : review, [rule, row.value, row.limit, row.detail, scheme || ''].join(), row, at);
     }
     return {below: finish(failed), review: finish(review)};
   }
@@ -314,7 +320,8 @@ window.AuditFindings = (() => {
       below, review, missed: rows, facts: [...notes],
       counts: {below: total(below), review: total(review), missed: total(rows), text: counts.text_runs > 0, tested: Object.keys(rules).length, unstyled, unscripted: left.scripts > 0},
       measured: `Measured at 1280 px wide: ${plural(elements(text_runs).length, 'piece of text', 'pieces of text')} and ${
-        plural(targets.length - covered, 'control')}.${narrow ? ' Measured at 320 px and increased text spacing: whether the page still fits.' : ''}`
+        plural(targets.length - covered, 'control')}.${narrow ? ' Measured at 320 px, 200% text size and increased text spacing: whether the page still fits.' : ''}`,
+      unmeasured: 'Not a pass. Not tested: keyboard use, interactive states, scripts and rules outside this quick check.'
     };
   }
 
@@ -332,5 +339,20 @@ window.AuditFindings = (() => {
     };
   }
 
-  return {rules, titles, failures, reviews, faults, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, plural, cut, shorten};
+  // Optional generated metadata (window.AuditMeta) with safe standalone fallback.
+  const fallbackMeta = {anchors: {}, meta: {}};
+  const metaSource = () => (typeof window !== 'undefined' && window.AuditMeta) || fallbackMeta;
+  function anchor(rule) {
+    const raw = metaSource().anchors?.[rule];
+    if (!raw) return `views/examples.html#ehr-${rule}`;
+    return raw.startsWith('#') ? `views/examples.html${raw}` : raw;
+  }
+  function ruleMeta(rule) {
+    const entry = metaSource().meta?.[rule];
+    if (!entry) return '';
+    if (typeof entry === 'string') return entry;
+    return [entry.level, entry.tier].filter(Boolean).join(' · ');
+  }
+
+  return {rules, titles, failures, reviews, faults, reasons: Object.keys({...reasons, ...facts}), group, lighthouse, plural, cut, shorten, anchor, ruleMeta};
 })();

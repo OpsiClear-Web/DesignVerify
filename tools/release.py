@@ -69,6 +69,7 @@ def _required_evidence(rid, method):
 
 def digests(catalog, decisions=(), *, details=False):
     from formal import SOURCES
+    from rulebook import proof_ceiling
 
     _, _, principles, evidence, checks, rules = catalog
     live = {}
@@ -81,7 +82,9 @@ def digests(catalog, decisions=(), *, details=False):
         for pid in rule["principles"]:
             sources.update(principles[pid].get("measure", {}).get("evidence", ()))
         entry = live[rid] = {"level": rule["level"], "method": method, "sources": sorted(sources),
-                             "basis": "measured" if rid in MEASURED else "attested"}
+                             "basis": "measured" if rid in MEASURED else "attested",
+                             "tier": rule.get("tier"), "axiom": rule.get("axiom"),
+                             "proof_ceiling": proof_ceiling(rule)}
         if "model" in rule:
             entry["model"] = rule["model"]
         if details:
@@ -485,12 +488,101 @@ def _evidence_cases(rules):
                 yield f"sufficient .{level} .{evidence} {_bool(requested)}", _bool(ok)
 
 
-def main():
+def scaffold_plan(profile="default"):
+    """Return a minimal starter plan template for pre-collection editing."""
+    return {
+        "product": "PRODUCT_NAME",
+        "profile": profile,
+        "inventory_sha256": "0" * 64,
+        "scopes": {
+            "SCOPE_ID": {
+                "exclude": {},
+                "exceptions": {},
+                "studies": {},
+                "assertions": {},
+                "outcomes": {},
+            }
+        },
+        "shared_exclusions": {},
+        "sources": {},
+        "scenarios": {sid: {"reason": "REASON", "reviewer": "REVIEWER", "expires": "YYYY-MM-DD"} for sid in SCENARIOS},
+        "repeat": [],
+        "privacy": {
+            "reviewer": "REVIEWER",
+            "purpose": "Pre-release verification",
+            "retain_until": "YYYY-MM-DD",
+        },
+        "baseline": None,
+        "migration": None,
+        "feedback": None,
+    }
+
+
+def validate_plan(plan_path, inventory_path, profile_name, catalog, today, *, decisions=()):
+    """Pre-collection check of applicability, assignments, Wilson feasibility and expectations."""
+    profile, _, _, _, _, graph = catalog
+    policy = digests(catalog, decisions)
+    rules = policy["rules"]
+    inv_bytes = inventory_path.read_bytes()
+    require(bool(inv_bytes), "inventory: empty file")
+    inventory_sha256 = sha256(inv_bytes).hexdigest()
+    inventory = parse_json(inv_bytes)
+    hashes = inventory_cases(inventory)
+    plan_bytes = pinned(plan_path, sha256(plan_path.read_bytes()).hexdigest(), "plan")
+    plan_sha256 = sha256(plan_bytes).hexdigest()
+    plan = parse_json(plan_bytes)
+    record(plan, "plan", "product profile inventory_sha256",
+           "scopes shared_exclusions sources scenarios repeat privacy baseline migration feedback")
+    require(plan["inventory_sha256"] == inventory_sha256, "plan inventory_sha256 does not match inventory")
+    require(plan["product"] == inventory["product"] and plan["profile"] == profile_name,
+            "plan product or profile mismatch")
+    plan = expand_exclusions(plan, rules, today)
+    cases = inventory["cases"]
+    scopes = plan["scopes"]
+    require(isinstance(scopes, dict) and scopes.keys() == hashes.keys(),
+            "plan scopes must exactly match inventory cases")
+    expected = applicability(scopes, cases, rules, today)
+    workflow.validate_coverage(cases, scopes, rules)
+    repeat = plan["repeat"]
+    require(isinstance(repeat, list) and all(map(build.text, repeat)), "repeat must be a list of scope IDs")
+    repeated_scopes = set(repeat)
+    high_risk = {scope for scope, case in cases.items() if "high-risk" in case["tags"]}
+    require(len(repeated_scopes) == len(repeat) and high_risk <= repeated_scopes <= cases.keys(),
+            "repeat must list distinct known scopes including all high-risk cases")
+    validate_assignments(scopes, repeated_scopes)
+    privacy = plan["privacy"]
+    record(privacy, "plan privacy", "reviewer purpose retain_until")
+    require(today <= day(privacy["retain_until"]), "plan privacy: retention expired")
+    require(identity(privacy["reviewer"], "plan privacy reviewer") != identity(inventory["implementer"], "implementer"),
+            "plan privacy: reviewer must differ from implementer")
+    errors = []
+    case_profiles(profile, graph, cases, errors)
+    applicable_rules = {scope: sum(1 for s, _ in expected if s == scope) for scope in sorted(scopes)}
+    return {
+        "decision": "BLOCKED" if errors else "VALID",
+        "date": today.isoformat(),
+        "product": plan["product"],
+        "profile": profile_name,
+        "policy_sha256": policy["policy_sha256"],
+        "inventory_sha256": inventory_sha256,
+        "plan_sha256": plan_sha256,
+        "scopes": sorted(scopes),
+        "applicable_rules": applicable_rules,
+        "repeat": repeat,
+        "errors": errors,
+    }
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("plan", nargs="?", type=Path)
     parser.add_argument("run", nargs="?", type=Path)
     parser.add_argument("--profile", default="default")
     parser.add_argument("--digests", action="store_true", help="list policy and source digests, rules and required evidence")
+    parser.add_argument("--validate-plan", type=Path, metavar="PLAN.json",
+                        help="validate a plan against an inventory before collecting evidence")
+    parser.add_argument("--scaffold-plan", action="store_true", help="print a minimal starter plan JSON template")
+    parser.add_argument("--today", help="override today's date (YYYY-MM-DD) for --validate-plan")
     parser.add_argument("--inventory", type=Path, help="independently approved build manifest")
     parser.add_argument("--approval", type=Path, help="trusted dated plan approval and disposal records")
     parser.add_argument("--approval-sha256", help="approval pin provided independently by trusted CI/reviewer")
@@ -500,15 +592,35 @@ def main():
     parser.add_argument("--repeat-sha256", help="independently reviewed second run pin")
     parser.add_argument("--fonts", type=Path)
     parser.add_argument("--baseline", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     report = None
     try:
         inputs = (args.plan, args.run, args.build, args.run_sha256, args.approval, args.approval_sha256, args.fonts)
+        if args.scaffold_plan:
+            require(not args.digests and args.validate_plan is None and args.today is None
+                    and args.inventory is None and all(value is None for value in inputs)
+                    and args.baseline is args.repeat is args.repeat_sha256 is None,
+                    "--scaffold-plan accepts only --profile")
+            print(json.dumps(scaffold_plan(args.profile), indent=2, sort_keys=True))
+            return 0
+        if args.validate_plan is not None:
+            require(not args.digests and args.inventory is not None
+                    and all(value is None for value in inputs)
+                    and args.baseline is args.repeat is args.repeat_sha256 is None,
+                    "--validate-plan requires --inventory and accepts only --profile and --today")
+            today = day(args.today) if args.today is not None else datetime.now(timezone.utc).date()
+            catalog = build.catalog(args.profile)
+            _, _, _, _, _, rules = catalog
+            decisions = load_decisions(build.GRAPH / "decisions.yaml", rules)
+            report = validate_plan(args.validate_plan, args.inventory, args.profile, catalog, today, decisions=decisions)
+            print(json.dumps(report, sort_keys=True))
+            return int(report.get("decision") == "BLOCKED")
         if args.digests:
-            require(all(value is None for value in inputs) and args.baseline is args.repeat is args.repeat_sha256 is None,
+            require(args.today is None and all(value is None for value in inputs)
+                    and args.baseline is args.repeat is args.repeat_sha256 is None,
                     "--digests accepts only --profile and --inventory")
         else:
-            require(all(inputs) and args.inventory is not None,
+            require(args.today is None and all(inputs) and args.inventory is not None,
                     "expected PLAN RUN --inventory PATH --approval PATH --approval-sha256 HEX "
                     "--build ID --run-sha256 HEX --fonts DIR")
 

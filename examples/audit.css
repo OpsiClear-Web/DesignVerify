@@ -69,11 +69,12 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 
 /* Findings are rows. The reading selects, the title leads to the rule. */
 #results h2 ~ p:not(:empty) { margin-top: var(--site-space-3); }
-#results h2 ~ a { margin-top: var(--site-space-5); }
+.results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-3); margin-top: var(--site-space-5); }
 #findings h3 { margin-top: var(--site-space-8); }
 #findings > h3:first-child { margin-top: var(--site-space-6); }
 #findings h3 + ul { margin-top: var(--site-space-2); }
 #findings ul + h4 { margin-top: var(--site-space-3); }
+#findings h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--site-space-2); }
 #findings h4 a { padding-block: var(--site-space-2); }
 #findings h4 + .site-note { margin-bottom: var(--site-space-2); }
 #findings li {
@@ -131,6 +132,7 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
   outline: var(--site-line) solid var(--site-hairline);
 }
 .sheet.close { aspect-ratio: 3 / 1; }
+.sheet.greyscale { filter: grayscale(1); }
 .stage {
   /* What a browser paints behind a page that sets no colour. */
   --page-canvas: #fff;
@@ -147,7 +149,7 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 /* A page that is being measured has to be laid out and count as visible. */
 .page .pending { position: absolute; inset: 0 auto auto 0; clip-path: inset(50%); visibility: visible; }
 .measuring { position: absolute; width: 1px; height: 1px; overflow: clip; visibility: hidden; }
-.marks { position: absolute; inset: 0; overflow: clip; }
+.marks { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
 /* A dark line between two light ones shows on any colour. */
 .marks span {
   position: absolute;
@@ -155,6 +157,8 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
   outline-offset: calc(2 * var(--px));
   border-radius: var(--px);
   box-shadow: 0 0 0 calc(6 * var(--px)) var(--site-paper);
+  pointer-events: auto;
+  cursor: pointer;
 }
 .preview figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: var(--site-space-2); }
 .preview figcaption > span { margin-inline-end: auto; }

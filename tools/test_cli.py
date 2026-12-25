@@ -692,3 +692,272 @@ class FirstAuditTests(unittest.TestCase):
         self.assertEqual(cli._arguments(["check", "page.html", "--live", "--steps", "flow.yaml"]).steps, "flow.yaml")
         with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
             cli._arguments(["check", "page.html", "--steps", "flow.yaml"])
+
+    def test_audit_glance_sorts_by_severity_and_prints_detected_looks(self):
+        text = self.first()
+        self.assertIn("\nLook\n  Monochrome: It is grey.\n", text)
+        self.assertLess(text.index("Failed\n"), text.index("To review\n"))
+        self.assertLess(text.index("To review\n"), text.index("What this couldn't measure\n"))
+
+    def test_include_names_is_opt_in_and_default_json_still_strips_names(self):
+        default_report = json.loads(self.first("--json"))
+        self.assertNotIn("names", default_report)
+        self.assertNotIn("next_action", default_report)
+        for finding in default_report["findings"]:
+            self.assertNotIn("where_label", finding)
+        opted_in = json.loads(self.first("--json", "--include-names"))
+        self.assertIn("names", opted_in)
+        self.assertIn("next_action", opted_in)
+        self.assertEqual(set(opted_in["next_action"]), {"command", "suggested_root", "unloaded"})
+        labelled = [f for f in opted_in["findings"] if f["where"] == "a"]
+        self.assertTrue(labelled and labelled[0]["where_label"] == "a “Order”")
+
+    def test_audit_summary_and_only_filter_sections(self):
+        brief = Path("brief.yaml")
+        brief.write_text(
+            "context: {platform: desktop, product: form, density: regular, audience: general, theme: light, input: [mouse]}\n",
+            encoding="utf-8",
+        )
+        summary = json.loads(self.first("--for", "brief.yaml", "--summary", "--json"))
+        self.assertTrue(summary["summary"])
+        self.assertIn("verdict", summary)
+        self.assertIn("counts", summary)
+        self.assertNotIn("rules", summary)
+        self.assertNotIn("questions", summary)
+
+        only = json.loads(self.first("--for", "brief.yaml", "--only", "failed,open", "--json"))
+        self.assertEqual(only["only"], ["failed", "open"])
+        self.assertIn("failed", only)
+        self.assertIn("open", only)
+        self.assertNotIn("unverified", only)
+        self.assertNotIn("not_counted", only)
+
+    def test_audit_start_blind_compact_and_user_test_warning(self):
+        brief = Path("brief.yaml")
+        brief.write_text(
+            "context: {platform: desktop, product: form, density: regular, audience: general, theme: light, input: [mouse]}\n",
+            encoding="utf-8",
+        )
+        # First start creates evidence.yaml with compact headers and user-test warning.
+        text = self.first("--for", "brief.yaml", "--start", "ev1.yaml", "--compact", "--blind", expected=2)
+        content = Path("ev1.yaml").read_text(encoding="utf-8")
+        self.assertIn("# [", content)
+        if "Warning:" in text:
+            self.assertIn("people:", text)
+        # Record a failure with distinctive prose, then ensure --blind omits the prose in ev2.yaml.
+        self.run_command(
+            "evidence", "record", "ev1.yaml",
+            "--rule", "color-contrast", "--result", "fail",
+            "--where", "p", "--observed", "BLIND-CANARY-PROSE 1.8:1", "--method", "check",
+            "--made-by", "Alice", "--checked-by", "Bob",
+            expected=0,
+        )
+        self.first("--for", "brief.yaml", "--evidence", "ev1.yaml", "--start", "ev2.yaml", "--blind", "--compact", expected=2)
+        ev2 = Path("ev2.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("BLIND-CANARY-PROSE", ev2)
+
+    def test_audit_validate_evidence_runs_offline_without_chrome(self):
+        brief = Path("brief.yaml")
+        brief.write_text(
+            "context: {platform: desktop, product: form, density: regular, audience: general, theme: light, input: [mouse]}\n",
+            encoding="utf-8",
+        )
+        self.first("--for", "brief.yaml", "--start", "ev.yaml", expected=2)
+        # Record polish-only + maker==checker to ensure lint catches them offline.
+        self.run_command(
+            "evidence", "record", "ev.yaml",
+            "--made-by", "Alice", "--checked-by", "Alice",
+            expected=0,
+        )
+        with patch("pagecheck.inspect_page", side_effect=AssertionError("Chrome must not launch")):
+            dirty = json.loads(self.first("--for", "brief.yaml", "--evidence", "ev.yaml", "--validate-evidence", "--json", expected=2))
+            self.assertTrue(dirty["lint"])
+            self.assertEqual(dirty["verdict"], "unverified")
+            # Switch to distinct checker with zero records -> lint passes and prints required notice.
+            self.run_command("evidence", "record", "ev.yaml", "--checked-by", "Bob", expected=0)
+            clean_text = self.first("--for", "brief.yaml", "--evidence", "ev.yaml", "--validate-evidence", expected=2)
+            self.assertIn("Lint passed; run full audit for verdict.", clean_text)
+            clean_json = json.loads(self.first("--for", "brief.yaml", "--evidence", "ev.yaml", "--validate-evidence", "--json", expected=2))
+            self.assertTrue(clean_json["passed"])
+            self.assertEqual(clean_json["message"], "Lint passed; run full audit for verdict.")
+
+
+class AgentCliTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        share_catalogue(cls)
+
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name).resolve()
+
+    def _run(self, *args, expected=0):
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main(args)
+        self.assertEqual(code, expected, err.getvalue() + out.getvalue())
+        return out.getvalue(), err.getvalue()
+
+    def _brief(self, **fields):
+        ctx = dict(platform="desktop", product="form", density="regular", input=["mouse"], audience="general", theme="light") | fields
+        path = self.folder / "brief.yaml"
+        path.write_text(json.dumps(dict(context=ctx)), encoding="utf-8")
+        return path
+
+    def test_version_flag(self):
+        out = StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit) as err:
+            cli.main(["--version"])
+        self.assertEqual(err.exception.code, 0)
+        self.assertTrue(out.getvalue().startswith("designverify "))
+
+    def test_rules_filters_and_columns(self):
+        out, _ = self._run("rules", "--tier", "tier1", "--axiom", "A3", "--json")
+        rows = json.loads(out)["rules"]
+        self.assertTrue(rows)
+        for row in rows:
+            self.assertEqual(row["tier"], "tier1")
+            self.assertEqual(row["axiom"], "A3")
+            for key in ("proof_ceiling", "priority", "remedy", "check_method", "requires_people", "automated_by"):
+                self.assertIn(key, row)
+
+        live_out, _ = self._run("rules", "--automated", "live", "--json")
+        live_rows = json.loads(live_out)["rules"]
+        self.assertTrue(any(r["id"] == "state-keyboard" and r["check"] == "live" for r in live_rows))
+        self.assertTrue(any(r["id"] == "state-focus-visible" and r["automated_by"] == ["live"] for r in live_rows))
+
+        text, _ = self._run("rules", "--automated", "live")
+        self.assertIn("TIER", text.splitlines()[2])
+        self.assertIn("AXIOM", text.splitlines()[2])
+
+    def test_explain_batch_and_for_compact(self):
+        single, _ = self._run("explain", "color-contrast", "--json")
+        single_data = json.loads(single)
+        self.assertEqual(single_data["id"], "color-contrast")
+        self.assertIn("evidence", single_data)
+
+        batch, _ = self._run("explain", "color-contrast", "type-face", "--json")
+        batch_data = json.loads(batch)
+        self.assertEqual([r["id"] for r in batch_data["rules"]], ["color-contrast", "type-face"])
+
+        brief = self._brief()
+        compact_out, _ = self._run("explain", "--for", str(brief), "--level", "must", "--tier", "tier0", "--compact", "--json")
+        compact_rules = json.loads(compact_out)["rules"]
+        self.assertTrue(compact_rules)
+        for row in compact_rules:
+            self.assertEqual(row["level"], "must")
+            self.assertEqual(row["tier"], "tier0")
+            self.assertNotIn("evidence", row)
+            self.assertNotIn("model", row)
+            self.assertNotIn("proofs", row)
+
+    def test_compose_list_presets_and_validation(self):
+        raw, _ = self._run("compose", "--list-presets", "--json")
+        data = json.loads(raw)
+        self.assertIn("presets", data)
+        self.assertIn("scales", data)
+        self.assertIn("compositions", data)
+        self.assertIn("harmonies", data)
+        text, _ = self._run("compose", "--list-presets")
+        self.assertIn("editorial-golden", text)
+        with redirect_stderr(StringIO()), self.assertRaises(SystemExit) as err:
+            cli.main(["compose"])
+        self.assertEqual(err.exception.code, 2)
+
+    def test_observations_sort_severity_and_preset_line_drops_centroid(self):
+        rules = {
+            "r-review": dict(id="r-review", level="must", tier="tier0", title="R", rationale="", remedy="", evidence=[], basis="", url=""),
+            "r-unknown": dict(id="r-unknown", level="must", tier="tier0", title="U", rationale="", remedy="", evidence=[], basis="", url=""),
+            "r-fail": dict(id="r-fail", level="should", tier="H1", title="F", rationale="", remedy="", evidence=[], basis="", url=""),
+        }
+        findings = [
+            dict(rule="r-review", status="REVIEW", where="a", observed="rev", expected="e1", next="n1"),
+            dict(rule="r-unknown", status="UNKNOWN", where="b", observed="unk", expected="e2", next="n2"),
+            dict(rule="r-fail", status="FAIL", where="c", observed="bad", expected="e3", next="n3"),
+        ]
+        design_info = dict(
+            measured="generated HTML", scope="static", nodes=3, styles=2, omissions=[], adjustments=[],
+            utility=dict(
+                preset="swiss-symmetric", scale_ratio_achieved=1.25, min_contrast_ratio=7.0,
+                contrast_floor_met=True, leaf_count=3, heading_levels=["h1", "h2"], optical_shimmer_pairs=0,
+            ),
+        )
+        counts = dict(text_runs=3, targets=1, FAIL=1, UNKNOWN=1, REVIEW=1)
+        report = dict(design=design_info, scope="Pointer", counts=counts, findings=findings, rules=rules,
+                      verdict="failed", rules_not_tested=170)
+        text = "\n".join(cli._observations(report))
+        self.assertIn("contrast floor met", text)
+        self.assertIn("leaves 3", text)
+        self.assertIn("headings [h1, h2]", text)
+        self.assertIn("optical shimmer pairs 0", text)
+        self.assertNotIn("centroid", text)
+        self.assertIn("Not a pass:", text)
+        self.assertLess(text.index("r-fail ["), text.index("r-unknown ["))
+        self.assertLess(text.index("r-unknown ["), text.index("r-review ["))
+
+    def test_check_no_observations_and_include_names(self):
+        fake = dict(
+            findings=[dict(rule="color-contrast", status="FAIL", where="p#lead", observed="2:1", expected="4.5:1", next="Darken.")],
+            looks=[], names={"p#lead": "p#lead “Secret”"}, scope="Static",
+            counts=dict(text_runs=1, targets=0, FAIL=1, UNKNOWN=0, REVIEW=0),
+            observations=[dict(rule="color-contrast", text="raw")],
+        )
+        with patch("pagecheck.inspect_page", return_value=fake):
+            page = self.folder / "p.html"
+            page.write_text("<p id='lead'>Secret</p>", encoding="utf-8")
+            default_out, _ = self._run("check", str(page), "--json", "--no-observations", expected=1)
+            default_data = json.loads(default_out)
+            self.assertNotIn("observations", default_data)
+            self.assertNotIn("names", default_data)
+            self.assertNotIn("next_action", default_data)
+            self.assertNotIn("Secret", default_out)
+
+            named_out, _ = self._run("check", str(page), "--json", "--include-names", expected=1)
+            named_data = json.loads(named_out)
+            self.assertIn("names", named_data)
+            self.assertIn("next_action", named_data)
+            self.assertEqual(named_data["findings"][0]["where_label"], "p#lead “Secret”")
+
+    def test_brief_subcommand_compact_by_default(self):
+        brief = self._brief()
+        compact_raw, _ = self._run("brief", str(brief), "--json")
+        compact = json.loads(compact_raw)
+        self.assertEqual(set(compact), {"status", "context", "profile", "guidance", "warnings"})
+        full_raw, _ = self._run("brief", str(brief), "--full", "--json")
+        full = json.loads(full_raw)
+        self.assertIn("rules", full)
+        self.assertLess(len(compact_raw), len(full_raw) // 10)
+
+    def test_mcp_server_dispatch(self):
+        import mcp_server
+
+        state = mcp_server.ServerState()
+        init = mcp_server.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}, state)
+        self.assertEqual(init["result"]["serverInfo"]["name"], "designverify")
+        self.assertIsNone(mcp_server.handle_request({"jsonrpc": "2.0", "method": "notifications/initialized"}, state))
+        self.assertEqual(mcp_server.handle_request({"jsonrpc": "2.0", "id": 2, "method": "ping"}, state)["result"], {})
+
+        listed = mcp_server.handle_request({"jsonrpc": "2.0", "id": 3, "method": "tools/list"}, state)
+        tool_names = {t["name"] for t in listed["result"]["tools"]}
+        self.assertEqual(tool_names, {
+            "rules_for_brief", "explain_rules", "brief_tokens",
+            "check_page", "audit_status", "start_evidence", "record_evidence",
+        })
+
+        brief = self._brief()
+        for call_id, name, arguments, check_key in (
+            (4, "rules_for_brief", {"brief_path": str(brief), "level": "must", "tier": "tier0"}, "rules"),
+            (5, "explain_rules", {"rules": ["color-contrast"], "compact": True}, "id"),
+            (6, "brief_tokens", {"brief_path": str(brief)}, "guidance"),
+        ):
+            with self.subTest(tool=name):
+                resp = mcp_server.handle_request({
+                    "jsonrpc": "2.0", "id": call_id, "method": "tools/call",
+                    "params": {"name": name, "arguments": arguments},
+                }, state)
+                self.assertFalse(resp["result"]["isError"], resp["result"]["content"][0]["text"])
+                payload = json.loads(resp["result"]["content"][0]["text"])
+                self.assertIn(check_key, payload)
+                if name == "explain_rules":
+                    self.assertNotIn("evidence", payload)

@@ -8,11 +8,14 @@ from time import monotonic
 _AT_ONCE = 4
 
 
-def launch(playwright):
-    # We answer every request ourselves, so this Chrome never needs a network. In a process of its own its network
-    # code can stop just after it starts, and the page then waits until Windows has removed that process.
-    return playwright.chromium.launch(channel="chrome", chromium_sandbox=True, timeout=0, args=[
-        "--host-resolver-rules=MAP * ~NOTFOUND", "--enable-features=NetworkServiceInProcess2"])
+def launch(playwright, *, offline=True):
+    # Static checks answer every request themselves, so Chrome never needs DNS. Live HTTP/HTTPS checks pass
+    # offline=False. In a process of its own its network code can stop just after it starts, and the page then
+    # waits until Windows has removed that process.
+    args = ["--enable-features=NetworkServiceInProcess2"]
+    if offline:
+        args.insert(0, "--host-resolver-rules=MAP * ~NOTFOUND")
+    return playwright.chromium.launch(channel="chrome", chromium_sandbox=True, timeout=0, args=args)
 
 
 @lru_cache

@@ -284,7 +284,8 @@ def _rule(i, style, kind, size, fluid, parent, changes, nodes, children, *, pale
             changes["Used inherited colours or a white canvas and black default ink for missing paint"].append(i)
     ratio = policy.LIMITS["text_ratio"]
     if policy.contrast(ink, paper) < ratio:
-        ink = max(("#000000", "#ffffff"), key=lambda c: policy.contrast(c, paper))
+        light_ink = "#e6e6e6" if policy.luminance(paper) <= 0.03 else "#ffffff"
+        ink = max(("#000000", light_ink), key=lambda c: policy.contrast(c, paper))
         changes[f"Replaced low-contrast ink with {ink} for the {ratio:g}:1 text floor"].append(i)
 
     weight = max(300, style["weight"])
@@ -300,7 +301,7 @@ def _rule(i, style, kind, size, fluid, parent, changes, nodes, children, *, pale
         changes["Capped oversized text at 3rem for body roles and 4–6rem for headings"].append(i)
     font_size = _rem(size)
     if size > fluid:
-        font_size = f"min({font_size}, {_rem(fluid)} + {(size - fluid) / 12.8:g}vw)"
+        font_size = f"clamp({_rem(min(size, fluid))}, {_rem(fluid)} + {(size - fluid) / 12.8:g}vw, {_rem(size)})"
 
     pad = [min(64, max(4 if kind in _LINKS else 0, p)) for p in style["padding"]]
     gap, radius = min(64, style["gap"]), min(64, style["radius"])
@@ -392,7 +393,8 @@ def render_with_utility(
             i, styles[node["style"]], kind, sizes[i], fluid, parent, changes, nodes, children,
             palette=palette, font_override=font_override,
         )
-        rendered_pairs.append((paint[1], paint[0], sizes[i]))
+        if kind != "group":
+            rendered_pairs.append((paint[1], paint[0], sizes[i]))
         rules[rule].append(f"#block-{i}")
         attrs = f'id="block-{i}"'
         if i in targets and kind not in _LINKS:

@@ -7,6 +7,7 @@ from measure import load_yaml
 import cli
 import lookcheck
 import policy
+import test_browser
 
 
 SOURCE = Path(__file__).with_name("lookcheck.js")
@@ -23,45 +24,41 @@ LINES = "<p>Ordinary words that scroll with the page.</p>" * 60
 class LookTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from playwright.sync_api import sync_playwright
-
-        playwright = sync_playwright().start()
-        cls.addClassCleanup(playwright.stop)
-        browser = playwright.chromium.launch(channel="chrome", args=["--host-resolver-rules=MAP * ~NOTFOUND"])
-        cls.addClassCleanup(browser.close)
+        cls.wait, browser = test_browser.shared_chrome()
         # As `check` does: no network, no page scripts, and an isolated world for ours.
-        context = browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
-                                      viewport={"width": 1280, "height": 800})
-        context.route("**/*", cls.serve)
-        cls.page = context.new_page()
+        cls.context = cls.wait(browser.new_context(offline=True, java_script_enabled=False, service_workers="block",
+                                                   viewport={"width": 1280, "height": 800}))
+        cls.addClassCleanup(lambda: cls.wait(cls.context.close()))
+        cls.wait(cls.context.route("**/*", cls.serve))
+        cls.page = cls.wait(cls.context.new_page())
         cls.page.set_default_timeout(120000)
-        cls.send = context.new_cdp_session(cls.page).send
+        cls.send = cls.wait(cls.context.new_cdp_session(cls.page)).send
         cls.state = None
         cls.source = "\n".join(path.read_text(encoding="utf-8") for path in (SOURCE.with_name("colour.js"), SOURCE))
         cls.rules = {rule["id"] for rule in load_yaml(GRAPH / "rules.yaml")}
 
     @classmethod
-    def serve(cls, route):
+    async def serve(cls, route):
         if route.request.resource_type == "document":
-            route.fulfill(body=cls.html, content_type="text/html; charset=utf-8", headers={"Content-Security-Policy": CSP})
+            await route.fulfill(body=cls.html, content_type="text/html; charset=utf-8", headers={"Content-Security-Policy": CSP})
         else:
-            route.abort()
+            await route.abort()
 
     def evaluate(self, expression):
-        result = self.send("Runtime.evaluate", dict(expression=expression, contextId=self.world, returnByValue=True,
-                                                    timeout=20000))
+        result = self.wait(self.send("Runtime.evaluate", dict(expression=expression, contextId=self.world, returnByValue=True,
+                                                              timeout=20000)))
         self.assertNotIn("exceptionDetails", result, result.get("exceptionDetails"))
         return result["result"].get("value")
 
     def sample(self, html, css="", *, scheme="light", size=(1280, 800), base=BASE):
         type(self).html = "<!doctype html><html lang=en><title>Sample</title>" + (base % css if base else "") + html
         if self.state != (size, scheme):
-            self.page.set_viewport_size(dict(zip(("width", "height"), size)))
-            self.page.emulate_media(color_scheme=scheme)
+            self.wait(self.page.set_viewport_size(dict(zip(("width", "height"), size))))
+            self.wait(self.page.emulate_media(color_scheme=scheme))
             type(self).state = size, scheme
-        self.page.goto("https://designverify.invalid/")
-        frame = self.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
-        type(self).world = self.send("Page.createIsolatedWorld", {"frameId": frame})["executionContextId"]
+        self.wait(self.page.goto("https://designverify.invalid/"))
+        frame = self.wait(self.send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+        type(self).world = self.wait(self.send("Page.createIsolatedWorld", {"frameId": frame}))["executionContextId"]
         self.evaluate(self.source + ";0")
         return self.evaluate("sampleLook(globalThis)") | dict(unstyled=False)
 
@@ -206,11 +203,11 @@ class LookTests(unittest.TestCase):
             with self.subTest(css=css):
                 facts = self.sample(html, css)
                 self.assertTrue(any("less transparency" in text for text in self.judge(facts)["by"]["glass"]["missing"]))
-                self.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-transparency", "value": "reduce"}]})
+                self.wait(self.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-transparency", "value": "reduce"}]}))
                 try:
                     asked = self.evaluate("sampleLook(globalThis)")
                 finally:
-                    self.send("Emulation.setEmulatedMedia", {"features": []})
+                    self.wait(self.send("Emulation.setEmulatedMedia", {"features": []}))
                 report = self.judge(facts, asked={"less transparency": asked})
                 self.assertEqual(len(self.found(report, "depth-glass-solid")), count)
 

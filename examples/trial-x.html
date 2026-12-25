@@ -278,23 +278,30 @@ noscript p { margin-block-end:var(--space-6) }
 <body>
 <div class="practice-shell practice-only site site-wait" id="practice">
   <button class="site-skip">Skip to main content</button>
-  <header class="site-header">
-    <div class="site-bar">
-      <a class="site-brand" href="../index.html">DesignVerify</a>
-      <nav class="site-links" aria-label="Main">
-        <a href="../audit.html">Audit</a>
-        <a href="../views/rules.html">Rules</a>
-        <a href="../views/cases.html" aria-current="location">Cases</a>
-        <a class="site-source" href="https://github.com/OpsiClear-Web/DesignVerify">GitHub</a>
-      </nav>
-    </div>
-  </header>
+  <header class="site-header" id="practice-header"></header>
   <div class="exercise">
     <h1>Connect the right amount</h1>
     <div class="task practice-only"><p id="practice-progress" role="status" aria-atomic="true" tabindex="-1" data-step="start">Connect Total in Orders to Sales / Amount in Ledger, not Returns / Amount. Swap the amount rows, then undo just your connection. Keep ID in Orders connected to Reference in Ledger.</p></div>
     <button class="site-action quiet" id="restart" aria-describedby="practice-progress" hidden>Restart practice</button>
   </div>
 </div>
+<script>
+  function syncPracticeHeader(active) {
+    const header = document.getElementById('practice-header');
+    if (!header) return;
+    if (!active) { header.textContent = ''; return; }
+    if (header.hasChildNodes()) return;
+    const name = 'Design' + 'Verify';
+    header.innerHTML = `<div class="site-bar"><a class="site-brand" href="../index.html">${name}</a>` +
+      `<nav class="site-links" aria-label="Main">` +
+      `<a href="../audit.html">Audit</a>` +
+      `<a href="../views/rules.html">Rules</a>` +
+      `<a href="../views/cases.html" aria-current="location">Cases</a>` +
+      `<a class="site-source" href="https://github.com/OpsiClear-Web/${name}">GitHub</a>` +
+      `</nav></div>`;
+  }
+  syncPracticeHeader(location.hash === '#practice');
+</script>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
   <symbol id="map" viewBox="0 0 24 24"><rect x="2" y="3" width="7" height="7" rx="2"/><rect x="15" y="14" width="7" height="7" rx="2"/><path d="M9 6.5h6a3.5 3.5 0 0 1 3.5 3.5v4M15 17.5H9A3.5 3.5 0 0 1 5.5 14v-4"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="10" rx="1"/><rect x="15" y="10" width="6" height="10" rx="1"/><path d="M9 9c4 0 2 6 6 6"/></symbol>
@@ -650,7 +657,8 @@ function syncPractice(event) {
   const active = location.hash === '#practice';
   if (event && active === Boolean(practice)) return;
   document.documentElement.classList.toggle('practicing', active);
-  document.title = active ? 'Connect the right amount · Field mapping practice · DesignVerify' : trialTitle;
+  syncPracticeHeader(active);
+  document.title = active ? 'Connect the right amount · Field mapping practice · ' + 'Design' + 'Verify' : trialTitle;
   document.querySelector('[rel="icon"]').href = active ? '../icon.svg' : 'data:,';
   byId('editor-title').ariaLevel = active ? 2 : null;
   main.toggleAttribute('tabindex', active);

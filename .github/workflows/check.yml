@@ -71,23 +71,51 @@ jobs:
     steps:
       - *checkout
       - *uv
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('uv.lock') }}
       - name: Install WebKit
-        run: uv run --python ${{ matrix.python }} --locked playwright install --with-deps webkit
+        run: |
+          uv run --python ${{ matrix.python }} --locked playwright install-deps webkit
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            uv run --python ${{ matrix.python }} --locked playwright install webkit
+          fi
       - name: Run the tests, skipping only those for Windows
         run: |
           uv run --python ${{ matrix.python }} --locked --with fonttools==4.61.1 python -B -m unittest discover -v -s tools 2>&1 | tee "$RUNNER_TEMP/tests.log"
           ! grep "skipped ['\"]" "$RUNNER_TEMP/tests.log" | grep -v "'Only Windows"
 
-  browser:
-    name: Pages in Chrome
+  browser-smoke:
+    name: Guide pages in Chrome
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - *checkout
       - *uv
       - run: google-chrome --version
       - name: Guide checks
         run: uv run tools/smoke.py
+
+  browser-demos:
+    name: Demo pages in Chrome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *uv
+      - run: google-chrome --version
       - name: Demo checks
-        if: ${{ !cancelled() }}
         run: uv run tools/smoke_demos.py
+
+  windows:
+    name: Windows checks
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *uv
+      - name: Run Windows-specific unit tests
+        run: PYTHONPATH=tools uv run --locked --with fonttools==4.61.1 python -B -m unittest -v test_pagecheck.TurnTests test_livecheck test_cli test_constitution
