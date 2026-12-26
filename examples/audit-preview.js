@@ -81,9 +81,9 @@ window.AuditPreview = function (figure, title) {
   const DESTYLE_CSS = '*,*::before,*::after{background:transparent!important;background-image:none!important;color:#111!important;box-shadow:none!important;text-shadow:none!important;border-radius:0!important;filter:none!important;backdrop-filter:none!important;}body,html{background:#fff!important;}div,section,article,main,header,footer,nav,aside,form,button,input,select,textarea,table,th,td,a,dialog{outline:1px solid #888!important;outline-offset:-1px!important;}';
   const whole = view('whole'), close = view('close');
   const caption = element('figcaption', 'site-note'), status = element('span', '');
-  const grey = element('button', 'site-action quiet', 'Greyscale');
-  const destyle = element('button', 'site-action quiet', 'De-style');
-  const up = element('button', 'site-action quiet', 'Up'), down = element('button', 'site-action quiet', 'Down');
+  const grey = element('button', 'preview-btn', 'Greyscale');
+  const destyle = element('button', 'preview-btn', 'De-style');
+  const up = element('button', 'preview-btn', 'Up'), down = element('button', 'preview-btn', 'Down');
   grey.type = destyle.type = up.type = down.type = 'button';
   grey.setAttribute('aria-pressed', 'false');
   destyle.setAttribute('aria-pressed', 'false');

@@ -60,7 +60,7 @@ input { border: 1px solid #ddd; font-size: 12px; padding: 3px }
   const {PageError, largest} = AuditFrame, {AddressError, bare} = AuditAddress;
   void [colourReader, samplePage, judgePage];
   const preview = AuditPreview($('page-preview'), 'The checked page');
-  const [, total] = /of (\d+) rules/.exec($('full-audit').textContent);
+  const total = Number(window.AuditMeta?.total || /of (\d+) rules/.exec($('full-audit').textContent)?.[1] || 0);
   // The check in progress, if any: its kind, its timers and how to abort it. Starting another aborts it.
   let work = null;
   // Counts what the reader has started, so that a slow file can't undo something newer.

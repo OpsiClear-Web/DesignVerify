@@ -194,17 +194,15 @@
     font-size: var(--size-small);
   }
   .subject-id {
-    padding: 0 var(--site-space-2);
-    border: var(--site-line) solid var(--site-hairline);
+    padding: var(--site-space-1) var(--site-space-2);
     border-radius: var(--site-radius);
     background: var(--site-tint);
     color: var(--site-ink);
     font: 400 var(--size-small)/1.4 var(--site-mono);
   }
   .subject-tier, .subject-axiom {
-    padding: 0 var(--site-space-2);
-    border: var(--site-line) solid var(--site-hairline);
-    border-radius: var(--site-radius);
+    padding: 0;
+    color: var(--site-muted);
     font: 700 var(--size-label)/1.2 var(--site-font);
     text-transform: uppercase;
     letter-spacing: .06em;
@@ -750,9 +748,34 @@
   dialog header, .index-status { display: flex; align-items: center; justify-content: space-between; gap: var(--site-space-2); }
   #query { width: 100%; margin-top: var(--site-space-2); }
   #query-help { margin-top: var(--site-space-2); }
+  .index-filters > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--site-space-3);
+    width: 100%;
+    list-style: none;
+  }
+  .index-filters > summary::-webkit-details-marker { display: none; }
+  .index-filters > summary::after {
+    content: "";
+    flex: none;
+    width: var(--site-space-2);
+    height: var(--site-space-2);
+    margin-right: var(--site-space-1);
+    border: solid currentColor;
+    border-width: 0 calc(2 * var(--site-line)) calc(2 * var(--site-line)) 0;
+    translate: 0 -25%;
+    rotate: 45deg;
+    transition: rotate var(--site-fast) var(--site-ease), translate var(--site-fast) var(--site-ease);
+  }
+  .index-filters[open] > summary::after { translate: 0 25%; rotate: 225deg; }
+  @media (prefers-reduced-motion: reduce) {
+    .index-filters > summary::after { transition: none; }
+  }
   .index-filters > div {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: var(--site-space-2) var(--site-space-3);
     padding-bottom: var(--site-space-2);
@@ -804,6 +827,7 @@
   #case-matches a { flex-basis: 100%; }
   #rule-list p { flex-basis: 100%; font-weight: 700; }
   #rule-list code { color: var(--site-muted); }
+  #rule-list .source-kind { font: 400 var(--size-small)/1.5 var(--site-font); text-transform: none; letter-spacing: 0; }
   #rule-list a { flex-basis: 100%; }
   #rule-list a span::before { content: " → "; }
   #empty { padding-block: var(--site-space-6); }
@@ -820,7 +844,8 @@
     .index-head { padding-top: var(--site-space-2); }
   }
   @media (max-width: 29rem) {
-    .index-filters > div { grid-template-columns: minmax(0, 1fr); }
+    .index-filters > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .index-filters > div > label:nth-child(-n+2) { grid-column: 1 / -1; }
   }
   @media (max-height: 30rem), (max-width: 19rem) {
     :root { --sticky-height: 0px; overflow-anchor: auto; }
@@ -1091,6 +1116,7 @@
         <p>Illustrations show optional ways to follow the rules. Profile-dependent numbers use the default desktop reference, not your custom product profile.</p>
         <p>On screen with JavaScript, “Try it” lets you toggle the same control twice to see the change and reverse it. “Replay cues” shows which parts of a screen move together. Motion follows your system settings.</p>
         <p>Medical EHR uses fictional records for interface practice, not clinical advice. Static illustrations are not measurements or compliance checks.</p>
+        <p>See the <a href="constitution.html">constitution and formal ontology</a> for epistemic tiers, axiom families, proof ceilings and the completeness atlas.</p>
       </div>
     </details>
     <!-- SCREENS -->
@@ -1108,7 +1134,7 @@
     <input id="query" type="search" aria-labelledby="index-title" aria-describedby="query-help" autocomplete="off" spellcheck="false" autofocus>
     <p class="site-note" id="query-help">Finds rules, with their sources, screens and journeys that have every word you type, or its start. Capitals, Latin accents and hyphens don’t matter.</p>
     <details class="index-filters">
-      <summary>Narrow by goal or principle</summary>
+      <summary>Filter by goal, principle, tier or axiom</summary>
       <div>
         <label>Design goal
           <select id="goal" autocomplete="off">
@@ -1119,6 +1145,16 @@
         <label>Design principle
           <select id="principle" autocomplete="off">
             <option value="">All principles</option>
+          </select>
+        </label>
+        <label>Tier
+          <select id="tier" autocomplete="off">
+            <option value="">All tiers</option>
+          </select>
+        </label>
+        <label>Axiom
+          <select id="axiom" autocomplete="off">
+            <option value="">All axioms</option>
           </select>
         </label>
       </div>
@@ -1632,6 +1668,10 @@
   }
   const principle = document.getElementById('principle');
   const principles = new Map([['', principle.options[0].text]]);
+  const tier = document.getElementById('tier');
+  const tiers = new Map([['', tier.options[0].text]]);
+  const axiom = document.getElementById('axiom');
+  const axioms = new Map([['', axiom.options[0].text]]);
   const list = document.getElementById('rule-list');
   const showAll = document.getElementById('show-all');
   const matches = document.getElementById('matches');
@@ -1774,14 +1814,32 @@
     hint.className = 'site-note';
     row.append(hint);
     if (!positions.has(`#basis-${id}`)) positions.set(`#basis-${id}`, first);
+    const tierVal = row.dataset.tier || '';
+    const axiomVal = row.dataset.axiom || 'none';
+    if (tierVal) tiers.set(tierVal, tierVal);
+    axioms.set(axiomVal, axiomVal === 'none' ? 'Ungrounded (none)' : axiomVal);
     rules.set(id, {
-      row, id, hint, goalID, principleIDs, first, basis, link, title: link.querySelector('span'), order: rules.size,
+      row, id, hint, goalID, principleIDs, tier: tierVal, axiom: axiomVal, first, basis, link, title: link.querySelector('span'), order: rules.size,
       fields: null
     });
   }
   const firstLesson = lookup('#' + document.querySelector('[data-first]').id);
   for (const [key, name] of Array.from(principles).sort((a, b) => a[1].localeCompare(b[1]))) {
     if (key) principle.add(new Option(name, key));
+  }
+  const tierOrder = ['tier0', 'tier0-normative', 'tier1', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
+  for (const key of Array.from(tiers.keys()).sort((a, b) => {
+    const ia = tierOrder.indexOf(a), ib = tierOrder.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  })) {
+    if (key) tier.add(new Option(tiers.get(key), key));
+  }
+  for (const key of Array.from(axioms.keys()).sort((a, b) => {
+    if (a === 'none') return 1;
+    if (b === 'none') return -1;
+    return a.localeCompare(b);
+  })) {
+    if (key) axiom.add(new Option(axioms.get(key), key));
   }
   function ensureIndexBuilt() {
     if (indexBuilt) return;
@@ -1809,7 +1867,7 @@
     rule.title.textContent = example.heading.textContent;
   }
 
-  let saved = { query: '', goal: '', principle: '', scroll: 0 };
+  let saved = { query: '', goal: '', principle: '', tier: '', axiom: '', scroll: 0 };
   let opener;
   let exactID;
 
@@ -1829,6 +1887,8 @@
   function searchMatch(rule, terms, filters, hints) {
     if (filters.goal && rule.goalID !== filters.goal) return;
     if (filters.principle && !rule.principleIDs.includes(filters.principle)) return;
+    if (filters.tier && rule.tier !== filters.tier) return;
+    if (filters.axiom && rule.axiom !== filters.axiom) return;
     let score = 0, caseTerms;
     for (const term of terms) {
       const found = rule.fields.map(([weight, text]) => weight * quality(text, term));
@@ -1864,7 +1924,7 @@
   // Whole screens and journeys have no goal or principle of their own, so a filter leaves them out.
   const cases = Array.from(document.querySelectorAll(':is(.screen, .journey)'), section => positions.get('#' + section.id));
   function searchCases(terms, filters) {
-    if (!terms.length || filters.goal || filters.principle) return [];
+    if (!terms.length || filters.goal || filters.principle || filters.tier || filters.axiom) return [];
     const found = [];
     for (const position of cases) {
       const { section, domain, topic, heading } = position;
@@ -1897,7 +1957,7 @@
   }
 
   function showActiveFilters() {
-    activeFilters.replaceChildren(...[[goal, 'goal'], [principle, 'principle']].filter(([field]) => field.value)
+    activeFilters.replaceChildren(...[[goal, 'goal'], [principle, 'principle'], [tier, 'tier'], [axiom, 'axiom']].filter(([field]) => field.value)
       .map(([field, label]) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -1913,7 +1973,9 @@
   }
   function explainEmpty(typed) {
     const set = [goal.value && `the goal “${goals.get(goal.value)}”`,
-      principle.value && `the principle “${principles.get(principle.value)}”`].filter(Boolean).join(' and ');
+      principle.value && `the principle “${principles.get(principle.value)}”`,
+      tier.value && `the tier “${tiers.get(tier.value)}”`,
+      axiom.value && `the axiom “${axioms.get(axiom.value)}”`].filter(Boolean).join(' and ');
     const words = `“${query.value.trim()}”`;
     empty.textContent = !typed ? `No rule has both ${set}. Remove one of them above.`
       : set ? `No rule with ${set} matches ${words}. Remove a filter above, or ${typed === 1 ? 'check the spelling' : 'try fewer words'}.`
@@ -1927,10 +1989,14 @@
     if (id) {
       goal.value = rules.get(id).goalID;
       principle.value = '';
+      tier.value = '';
+      axiom.value = '';
     } else {
       saved.query = query.value;
       saved.goal = goal.value;
       saved.principle = principle.value;
+      saved.tier = tier.value;
+      saved.axiom = axiom.value;
       saved.scroll = offset;
     }
     const terms = id ? [] : searchTerms(query.value);
@@ -1959,7 +2025,7 @@
     empty.hidden = total !== 0;
     if (!total) explainEmpty(terms.length);
     showActiveFilters();
-    showAll.disabled = !query.value && !goal.value && !principle.value;
+    showAll.disabled = !query.value && !goal.value && !principle.value && !tier.value && !axiom.value;
     // On short screens the dialog itself scrolls. Don't scroll a live filter out of view.
     matches.scrollTop = offset;
   }
@@ -1981,6 +2047,8 @@
     if (!id) {
       goal.value = saved.goal;
       principle.value = saved.principle;
+      tier.value = saved.tier;
+      axiom.value = saved.axiom;
     }
     index.showModal();
     query.focus();
@@ -2026,7 +2094,7 @@
     event.preventDefault();
     openIndex(openButton);
   });
-  for (const filter of [goal, principle]) {
+  for (const filter of [goal, principle, tier, axiom]) {
     filter.addEventListener('change', () => {
       if (exactID) query.value = '';
       filterRules();
@@ -2050,6 +2118,8 @@
     query.value = '';
     goal.value = '';
     principle.value = '';
+    tier.value = '';
+    axiom.value = '';
     filterRules();
     query.focus();
   });
@@ -2205,7 +2275,7 @@
     setTimeout(chosen, 1000);
   });
   // Hand off just this guide's general search to a same-tab reload.
-  const indexKey = `design-verify:index:v6:${location.pathname}`;
+  const indexKey = `design-verify:index:v7:${location.pathname}`;
   function publicQuery(filters) {
     ensureIndexBuilt();
     const text = filters.query;
@@ -2225,10 +2295,12 @@
     const state = {
       goal: goals.has(saved.goal) ? saved.goal : '',
       principle: principles.has(saved.principle) ? saved.principle : '',
+      tier: tiers.has(saved.tier) ? saved.tier : '',
+      axiom: axioms.has(saved.axiom) ? saved.axiom : '',
       query: safe ? saved.query : '', scroll: safe ? saved.scroll : 0
     };
     try {
-      if (state.goal || state.principle || state.query || state.scroll) sessionStorage.setItem(indexKey, JSON.stringify(state));
+      if (state.goal || state.principle || state.tier || state.axiom || state.query || state.scroll) sessionStorage.setItem(indexKey, JSON.stringify(state));
       else sessionStorage.removeItem(indexKey);
     } catch { /* Storage may be blocked or full. */ }
   });
@@ -2257,7 +2329,8 @@
       sessionStorage.removeItem(indexKey);
       if (raw && raw.length <= 1024) state = JSON.parse(raw);
     } catch { /* As above. */ }
-    if (state && Object.keys(state).length === 4 && goals.has(state.goal) && principles.has(state.principle) &&
+    if (state && Object.keys(state).length === 6 && goals.has(state.goal) && principles.has(state.principle) &&
+        tiers.has(state.tier) && axioms.has(state.axiom) &&
         Number.isFinite(state.scroll) && state.scroll >= 0 && publicQuery(state)) saved = state;
     if (resumed?.search && !findRules) indexFont.finally(() => openIndex(openButton));
   }, { once: true });

@@ -69,16 +69,61 @@ input[type="file"]::file-selector-button { margin-inline-end: var(--site-space-3
 
 /* Findings are rows. The reading selects, the title leads to the rule. */
 #results h2 ~ p:not(:empty) { margin-top: var(--site-space-3); }
-.results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-3); margin-top: var(--site-space-5); }
-#abductive-summary { margin-top: var(--site-space-5); }
-#abductive-summary summary { font-weight: 700; cursor: pointer; }
-#abductive-list { display: grid; gap: var(--site-space-3); margin-top: var(--site-space-3); }
+.results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--site-space-2) var(--site-space-4); margin-top: var(--site-space-5); }
+.audit-link, .preview-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--site-target);
+  min-height: var(--site-target);
+  padding: var(--site-space-2);
+  border: 0;
+  border-radius: var(--site-radius);
+  background: none;
+  color: var(--site-ink);
+  font: 700 var(--size-label)/1.25 var(--site-font);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+.preview-btn[aria-pressed="true"] { background: var(--site-ink); color: var(--site-paper); }
+.preview-btn[aria-disabled="true"] { color: var(--site-muted); cursor: default; text-decoration: none; }
+#abductive-summary {
+  margin-top: var(--site-space-6);
+  border-top: var(--site-line) solid var(--site-hairline);
+  border-bottom: var(--site-line) solid var(--site-hairline);
+}
+#abductive-summary summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--site-space-4);
+  list-style: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+#abductive-summary summary::-webkit-details-marker { display: none; }
+#abductive-summary summary::after {
+  content: "";
+  flex: none;
+  width: var(--site-space-2);
+  height: var(--site-space-2);
+  margin-right: var(--site-space-1);
+  border: solid currentColor;
+  border-width: 0 calc(2 * var(--site-line)) calc(2 * var(--site-line)) 0;
+  translate: 0 -25%;
+  rotate: 45deg;
+  transition: rotate var(--site-fast) var(--site-ease), translate var(--site-fast) var(--site-ease);
+}
+#abductive-summary[open] summary::after { translate: 0 25%; rotate: 225deg; }
+#abductive-list { display: grid; gap: var(--site-space-3); margin: var(--site-space-2) 0 var(--site-space-5); }
 #abductive-list ul { display: grid; gap: var(--site-space-2); margin: 0; padding-inline-start: var(--site-space-5); }
 #findings h3 { margin-top: var(--site-space-8); }
 #findings > h3:first-child { margin-top: var(--site-space-6); }
 #findings h3 + ul { margin-top: var(--site-space-2); }
 #findings ul + h4 { margin-top: var(--site-space-3); }
-#findings h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--site-space-2); }
+#findings h4 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--site-space-4); }
+#findings h4 .site-note { white-space: nowrap; }
 #findings h4 a { padding-block: var(--site-space-2); }
 #findings h4 + .site-note { margin-bottom: var(--site-space-2); }
 #findings li {
@@ -221,6 +266,9 @@ main p > a {
 @media (max-width: 22rem) {
   .actions button { width: 100%; }
 }
+@media (prefers-reduced-motion: reduce) {
+  #abductive-summary summary::after { transition: none; }
+}
 @media (forced-colors: active) {
   .command pre { outline: var(--site-line) solid CanvasText; }
   /* A border is never transparent here, so keep it clear of the line below. */
@@ -228,6 +276,8 @@ main p > a {
   .choice label:has(:checked) { border-bottom-color: CanvasText; }
   .choice label:has(:focus-visible) { outline-color: Highlight; }
   .site-action:is(.quiet, *)[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+  .preview-btn[aria-pressed="true"] { outline: var(--site-line-hover) solid Highlight; }
+  .preview-btn[aria-disabled="true"] { color: GrayText; }
   #findings li:has([aria-pressed="true"]) { outline: 2px solid Highlight; }
   .sheet, .swatch { forced-color-adjust: none; }
 }

@@ -641,9 +641,25 @@ def _references_page(checks, principles, evidence):
         '<option value="principle">Principles</option>'
         + "".join(f'<option value="{escape(k)}">{escape(v)}</option>' for k, v in EVIDENCE_KINDS.items())
     )
+    jumps = []
+    for label, pattern in (
+        (f"Check methods ({len(checks)})", r'id="(check-[^"]+)"'),
+        (f"Principles ({len(principles)})", r'id="(principle-[^"]+)"'),
+        (f"Cited sources ({len(evidence)})", r'id="(evidence-[^"]+)"'),
+    ):
+        for art in tagged:
+            m = re.search(pattern, art)
+            if m:
+                jumps.append(f'<li><a href="#{escape(m.group(1))}">{escape(label)}</a></li>')
+                break
+    jump_nav = (
+        f'\n<nav class="claims" aria-label="Reference groups"><ul>{"".join(jumps)}</ul></nav>'
+        if jumps else ""
+    )
     content = f"""<header class="intro">
 <div><a class="ref-back" href="examples.html">← Back to examples</a><h1>References</h1></div>
-<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across DesignVerify rules.</p></div>
+<div><p class="site-lead">Check methods, diagnostic principles and cited sources used across DesignVerify rules.</p>
+<div class="intro-links"><a href="rules.html">Browse rules</a><a href="constitution.html">Constitution &amp; ontology</a><a href="lean.html">Lean theorems</a></div>{jump_nav}</div>
 </header>
 <section class="ref-filter interactive" aria-label="Filter references">
 <div class="ref-filter-row">
@@ -690,7 +706,7 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
     content = f"""<header class="intro">
 <div><a class="ref-back" href="examples.html">← Back to examples</a><h1>Lean theorems</h1></div>
 <div><p class="site-lead">Public definitions and machine-checked theorem statements from DesignVerify.lean. Proof scripts and elaboration tests stay in the repository source.</p>
-<div class="intro-links"><a href="{GITHUB_LEAN_URL}" rel="noreferrer">Open DesignVerify.lean on GitHub</a><a href="constitution.html">Constitution &amp; proof ceilings</a></div></div>
+<div class="intro-links"><a href="{GITHUB_LEAN_URL}" rel="noreferrer">Open DesignVerify.lean on GitHub</a><a href="constitution.html">Constitution &amp; proof ceilings</a><a href="#lean-source-title">Public statements</a></div></div>
 </header>
 <section class="ref-filter interactive" aria-label="Filter theorems">
 <div class="ref-filter-row">
@@ -698,12 +714,12 @@ def _lean_page(proof_lines, lean_markup, rules, primaries):
 <p class="rule-filter-status" id="ref-status" role="status">{len(cards)} entries</p>
 </div>
 </section>
-<section class="const-section" aria-labelledby="lean-index-title">
-<h2 id="lean-index-title">Theorem index</h2>
+<details class="disclosure const-disclosure" id="lean-index-disclosure">
+<summary>Theorem index ({len(cards)} theorems)</summary>
 <div class="lean-index">
 {chr(10).join(cards)}
 </div>
-</section>
+</details>
 <section class="const-section" aria-labelledby="lean-source-title">
 <h2 id="lean-source-title">Public statements</h2>
 {lean_markup}
@@ -754,7 +770,7 @@ def _constitution_stats(rules, by_rule, looks, evidence, checks):
 
 
 def _completeness_atlas_html(art_ref, completeness):
-    """Render the 13 × 8 primitive × failure-operator completeness matrix and 24 lineages."""
+    """Render the 13 × 8 primitive × failure-operator completeness matrix and 25 lineages."""
     if not art_ref:
         return ""
     ops = art_ref.get("operators") or ()
@@ -799,6 +815,10 @@ def _completeness_atlas_html(art_ref, completeness):
             f'{len(completeness["unmapped_rules"])} unmapped rules · '
             f'{completeness["lineages_count"]} historical lineages).</p>'
         )
+    op_legend = " · ".join(
+        f'{escape(o["id"].split("-", 1)[0])}: {escape(o["name"])}' for o in ops
+    )
+    legend_html = f'<p class="site-note atlas-legend">{op_legend}</p>' if op_legend else ""
     return f"""
 <section class="const-section" aria-labelledby="c-atlas">
 <h2 id="c-atlas">Art-history completeness atlas (13 × 8)</h2>
@@ -806,6 +826,7 @@ def _completeness_atlas_html(art_ref, completeness):
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Primitive</th>{head_cells}</tr></thead>
 <tbody>{"".join(body_rows)}</tbody></table></div>
+{legend_html}
 <details class="disclosure"><summary>Historical lineages ({len(lineages)})</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>ID</th><th>Lineage</th><th class="num">Concepts</th><th>Dispositions</th></tr></thead>
@@ -860,7 +881,14 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
     content = f"""<header class="intro">
 <div><a class="ref-back" href="rules.html">← Back to rules</a><h1>Constitution</h1></div>
 <div><p class="site-lead">Live snapshot of epistemic tiers, axiom families, proof ceilings A–D, automation coverage, formal ontology and reasoning calculi.</p>
-<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a><a href="ontology.json">ontology.json</a><a href="ontology.ontopsy">ontology.ontopsy</a></div></div>
+<div class="intro-links"><a href="rules.html">Browse rules</a><a href="lean.html">Lean theorems</a><a href="references.html">References</a><a href="ontology.json">ontology.json</a><a href="ontology.ontopsy">ontology.ontopsy</a></div>
+<nav class="claims" aria-label="Sections"><ul>
+<li><a href="#c-snap">Snapshot</a></li>
+<li><a href="#c-tiers">Tiers &amp; axioms</a></li>
+<li><a href="#c-atlas">Completeness atlas</a></li>
+<li><a href="#o-map">Ontology map</a></li>
+<li><a href="#o-classes">Reference tables</a></li>
+</ul></nav></div>
 </header>
 
 <section class="const-section" aria-labelledby="c-snap">
@@ -884,22 +912,22 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
 <tbody>{group_table({**AXIOMS, **({"none": "none · Ungrounded Tier 2 hygiene or local review trigger"} if s["by_axiom"].get("none") else {})}, s["by_axiom"])}</tbody></table></div>
 </section>
 
-<section class="const-section" aria-labelledby="c-ceilings">
-<h2 id="c-ceilings">Proof ceilings A–D</h2>
+<details class="disclosure const-disclosure" id="c-ceilings">
+<summary>Proof ceilings A–D</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Ceiling</th><th>Scope of proof</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
 <tbody>{group_table(PROOF_CEILINGS, s["by_ceiling"])}</tbody></table></div>
-</section>
+</details>
 
-<section class="const-section" aria-labelledby="c-calculus">
-<h2 id="c-calculus">Verification calculi</h2>
+<details class="disclosure const-disclosure" id="c-calculus">
+<summary>Verification calculi</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Calculus</th><th>Popperian verdict structure</th><th class="num">Must</th><th class="num">Should</th><th class="num">Total</th></tr></thead>
 <tbody>{group_table(VERIFICATION_CALCULI, s["by_calculus"])}</tbody></table></div>
-</section>
+</details>
 
-<section class="const-section" aria-labelledby="c-depth">
-<h2 id="c-depth">Proof depth, scope and citations</h2>
+<details class="disclosure const-disclosure" id="c-depth">
+<summary>Proof depth, scope and citations</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Measure</th><th class="num">Count</th><th>Notes</th></tr></thead>
 <tbody>
@@ -911,7 +939,7 @@ def _constitution_page(rules, by_rule, looks, evidence, checks, primaries, ont_d
 <tr><td>House rules</td><td class="num">{s["house"]}</td><td>Adopted rules with no external source</td></tr>
 <tr><td>Carry <code>chosen: true</code></td><td class="num">{s["chosen"]}</td><td>Local numbers or extensions beyond cited sources</td></tr>
 </tbody></table></div>
-</section>
+</details>
 {_completeness_atlas_html(art_ref, completeness)}
 {_ontology_sections(ont_data) if ont_data is not None else ""}
 <footer><a href="../audit.html">Audit a design</a></footer>"""
@@ -1368,7 +1396,8 @@ def _audit_meta_js(rules, by_rule, primaries, mechanisms=None):
         "anchors": anchors,
         "meta": meta,
         "total": len(by_rule),
-        "tested": len(tested),
+        "tested": sum(1 for r in tested if r != "state-focus-visible"),
+        "tested_cli": len(tested),
     }
     if mechanisms:
         payload["mechanisms"] = [

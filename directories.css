@@ -528,8 +528,15 @@ main footer {
   border-radius: var(--site-radius);
   background: var(--site-paper);
 }
+.atlas-legend {
+  margin-top: var(--site-space-3);
+  max-width: none;
+}
 .const-disclosure {
   margin-top: 0;
+}
+.const-section + .const-disclosure {
+  margin-top: var(--site-space-10);
 }
 .const-disclosure + .const-disclosure {
   border-top: 0;
