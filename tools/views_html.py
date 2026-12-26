@@ -315,7 +315,7 @@ def _looks_directory(looks, rules, entries, primaries, look_auto=frozenset()):
                                          _level(entries[rid])) for rid in rids)
             audits.append("</ul></dd>")
         audits.append(f"""<dt class="site-kicker">Beware</dt>
-<dd>{escape(look["beware"])}</dd>
+<dd class="look-beware">{escape(look["beware"])}</dd>
 </dl>
 </div>
 </details>""")
@@ -338,6 +338,8 @@ _RULES_FILTER_SCRIPT = """
     const axiomSel = document.getElementById('rf-axiom');
     const levelSel = document.getElementById('rf-level');
     const autoChk = document.getElementById('rf-auto');
+    const moreBtn = document.getElementById('rf-more');
+    const advPanel = document.getElementById('rf-advanced');
     const status = document.getElementById('rf-status');
     const expandBtn = document.getElementById('rf-expand');
     const collapseBtn = document.getElementById('rf-collapse');
@@ -350,7 +352,8 @@ _RULES_FILTER_SCRIPT = """
       const q = qInput.value.trim().toLowerCase();
       const tier = tierSel.value, axiom = axiomSel.value, level = levelSel.value;
       const autoOnly = autoChk.checked;
-      const filtering = Boolean(q || tier || axiom || level || autoOnly);
+      const advCount = (tier ? 1 : 0) + (axiom ? 1 : 0) + (level ? 1 : 0) + (autoOnly ? 1 : 0);
+      const filtering = Boolean(q || advCount);
       let shown = 0;
       for (const row of rows) {
         const hay = `${row.dataset.id} ${row.dataset.symptom || ''} ${row.textContent}`.toLowerCase();
@@ -370,8 +373,16 @@ _RULES_FILTER_SCRIPT = """
       for (const topic of topics) {
         topic.hidden = filtering && !topic.querySelector('details.goal:not([hidden])');
       }
+      moreBtn.textContent = advCount ? 'Filters (' + advCount + ')' : 'Filters';
+      expandBtn.textContent = filtering ? 'Expand matching' : 'Expand all';
+      clearBtn.hidden = !filtering;
       status.textContent = filtering ? shown + ' of ' + total + ' rules shown' : total + ' rules';
     }
+    moreBtn.addEventListener('click', () => {
+      const open = advPanel.hidden;
+      advPanel.hidden = !open;
+      moreBtn.setAttribute('aria-expanded', String(open));
+    });
     let timer = 0;
     qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => apply(true), 80); });
     for (const el of [tierSel, axiomSel, levelSel, autoChk]) el.addEventListener('change', () => apply(true));
@@ -431,7 +442,7 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
         sections.append(_looks_directory(looks, rules, entries, primaries, look_rules))
         links = "\n".join(f'<li><a href="#look-{escape(look["id"])}">{escape(look["name"])}</a></li>' for look in looks)
         claims = f"""
-<div class="claims"><p class="site-lead">Or test the look it claims:</p>
+<div class="claims"><p class="site-kicker">Or test the look it claims</p>
 <ul>
 {links}
 </ul></div>"""
@@ -442,31 +453,32 @@ def _rules_directory(decisions, rules, entries, primaries, looks=(), *, automati
         + '\n<option value="none">Ungrounded (none)</option>'
     )
     filter_bar = f"""<section class="rule-filter interactive" aria-label="Filter rules">
-<div class="rule-filter-row">
-<label>Filter by title, symptom or ID<input id="rf-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, focus, keyboard"></label>
+<div class="rule-filter-primary">
+<label class="rule-filter-search"><span class="site-label">Filter rules</span><input id="rf-query" type="search" autocomplete="off" spellcheck="false" placeholder="Title, symptom or ID — e.g. contrast, focus"></label>
+<div class="rule-filter-actions">
+<button type="button" class="filter-link" id="rf-more" aria-expanded="false" aria-controls="rf-advanced">Filters</button>
+<button type="button" class="filter-link" id="rf-expand">Expand all</button>
+<button type="button" class="filter-link" id="rf-collapse">Collapse all</button>
+<button type="button" class="filter-link" id="rf-clear" hidden>Reset</button>
+<p class="rule-filter-status" id="rf-status" role="status">{len(rules)} rules</p>
+</div>
+</div>
+<div class="rule-filter-advanced" id="rf-advanced" hidden>
 <label>Tier<select id="rf-tier" autocomplete="off"><option value="">All tiers</option>{tier_opts}</select></label>
 <label>Axiom<select id="rf-axiom" autocomplete="off"><option value="">All axioms</option>{axiom_opts}</select></label>
 <label>Level<select id="rf-level" autocomplete="off"><option value="">All levels</option><option value="must">Required</option><option value="should">Recommended</option></select></label>
-</div>
-<div class="rule-filter-actions">
 <label class="rule-filter-check"><input id="rf-auto" type="checkbox">Automated checks only</label>
-<div class="rule-filter-buttons">
-<button type="button" class="site-action quiet" id="rf-expand">Expand matching</button>
-<button type="button" class="site-action quiet" id="rf-collapse">Collapse all</button>
-<button type="button" class="site-action quiet" id="rf-clear">Reset</button>
-</div>
-<p class="rule-filter-status" id="rf-status" role="status">{len(rules)} rules</p>
 </div>
 </section>"""
 
     return _directory_page("Rules", f"""<header class="intro">
 <h1>What’s going wrong?</h1>
 <div><p class="site-lead">Pages can look good and still hide flaws. Open a symptom, select a rule and see the fault and the fix.</p>
-<div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; ontology</a></div>{claims}
-<p class="site-note">{RULE_LABELS}</p></div>
+<div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; ontology</a></div>{claims}</div>
 </header>
 {filter_bar}
 {chr(10).join(sections)}
+<p class="site-note rules-glossary">{RULE_LABELS}</p>
 <footer><a href="../audit.html">Audit a design</a></footer>""", extra_script=_RULES_FILTER_SCRIPT)
 
 
@@ -510,11 +522,13 @@ _REF_BACK_AND_FILTER_SCRIPT = """
   const kindSel = document.getElementById('ref-kind');
   const status = document.getElementById('ref-status');
   const items = [...document.querySelectorAll('[data-filter-item]')];
+  const disclosures = [...document.querySelectorAll('details.const-disclosure')];
   if (qInput && status && items.length) {
     const total = items.length;
     function apply() {
       const q = qInput.value.trim().toLowerCase();
       const kind = kindSel ? kindSel.value : '';
+      const filtering = Boolean(q || kind);
       let shown = 0;
       for (const item of items) {
         const ok = (!q || item.textContent.toLowerCase().includes(q) || (item.id || '').toLowerCase().includes(q))
@@ -522,7 +536,12 @@ _REF_BACK_AND_FILTER_SCRIPT = """
         item.hidden = !ok;
         if (ok) shown++;
       }
-      status.textContent = q || kind ? shown + ' of ' + total + ' shown' : total + ' entries';
+      for (const det of disclosures) {
+        const any = Boolean(det.querySelector('[data-filter-item]:not([hidden])'));
+        det.hidden = filtering && !any;
+        if (filtering && any) det.open = true;
+      }
+      status.textContent = filtering ? shown + ' of ' + total + ' shown' : total + ' entries';
     }
     let timer = 0;
     qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 80); });
@@ -534,6 +553,7 @@ _REF_BACK_AND_FILTER_SCRIPT = """
     const nodes = [...ontSvg.querySelectorAll('[data-ont-node]')];
     const edges = [...ontSvg.querySelectorAll('[data-rel]')];
     const barText = document.getElementById('ont-bar-text');
+    const barActions = document.getElementById('ont-bar-actions');
     const filterBtn = document.getElementById('ont-filter-btn');
     const clearBtn = document.getElementById('ont-clear-btn');
     const defaultMsg = barText ? barText.textContent : '';
@@ -548,6 +568,7 @@ _REF_BACK_AND_FILTER_SCRIPT = """
         }
         for (const e of edges) e.classList.remove('is-active');
         if (barText) barText.textContent = defaultMsg;
+        if (barActions) barActions.hidden = true;
         if (filterBtn) filterBtn.disabled = true;
         if (clearBtn) clearBtn.disabled = true;
         return;
@@ -578,6 +599,7 @@ _REF_BACK_AND_FILTER_SCRIPT = """
         if (incoming.length) parts.push('in: ' + incoming.join(', '));
         barText.textContent = parts.join(' — ');
       }
+      if (barActions) barActions.hidden = false;
       if (filterBtn) filterBtn.disabled = false;
       if (clearBtn) clearBtn.disabled = false;
     }
@@ -784,7 +806,7 @@ def _completeness_atlas_html(art_ref, completeness):
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Primitive</th>{head_cells}</tr></thead>
 <tbody>{"".join(body_rows)}</tbody></table></div>
-<details class="const-details"><summary>Historical lineages ({len(lineages)})</summary>
+<details class="disclosure"><summary>Historical lineages ({len(lineages)})</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>ID</th><th>Lineage</th><th class="num">Concepts</th><th>Dispositions</th></tr></thead>
 <tbody>{"".join(lin_rows)}</tbody></table></div>
@@ -1067,7 +1089,7 @@ def _tbox_svg(ont_data):
 </div>
 <div class="ont-bar interactive">
 <span id="ont-bar-text" class="ont-bar-text" role="status" aria-live="polite">Select any class box to highlight its relations and filter the tables below. Press Escape to clear.</span>
-<div class="ont-bar-actions">
+<div class="ont-bar-actions" id="ont-bar-actions" hidden>
 <button type="button" id="ont-filter-btn" class="site-action" disabled>Filter tables</button>
 <button type="button" id="ont-clear-btn" class="site-action" disabled>Clear</button>
 </div>
@@ -1266,40 +1288,40 @@ def _ontology_sections(ont_data):
 </div>
 <p class="rule-filter-status" id="ref-status" role="status">{total_entries} entries</p>
 </section>
-<section class="const-section" aria-labelledby="o-classes">
-<h2 id="o-classes">Ontology classes ({s["classes"]})</h2>
+<details class="disclosure const-disclosure" id="o-classes">
+<summary>Ontology classes ({s["classes"]})</summary>
 {disjoint_note}
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Class</th><th>Role</th><th>Definition</th></tr></thead>
 <tbody>{class_rows}</tbody></table></div>
-</section>
-<section class="const-section" aria-labelledby="o-rels">
-<h2 id="o-rels">Typed relations ({s["relations"]})</h2>
+</details>
+<details class="disclosure const-disclosure" id="o-rels">
+<summary>Typed relations ({s["relations"]})</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Relation</th><th>Signature</th><th>Definition</th></tr></thead>
 <tbody>{rel_rows}</tbody></table></div>
-</section>
-<section class="const-section" aria-labelledby="o-chains">
-<h2 id="o-chains">Property chains &amp; derived closure ({len(chains)} rules, {len(closure_derived)} derived triples)</h2>
+</details>
+<details class="disclosure const-disclosure" id="o-chains">
+<summary>Property chains &amp; derived closure ({len(chains)} rules, {len(closure_derived)} derived triples)</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Chain</th><th>Composition law</th><th>Reason</th></tr></thead>
 <tbody>{chain_rows}</tbody></table></div>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Stratum</th><th>Derived triple</th><th>Rule</th><th>Premises</th></tr></thead>
 <tbody>{derived_rows}</tbody></table></div>
-</section>
-<section class="const-section" aria-labelledby="o-mechs">
-<h2 id="o-mechs">Failure mechanisms ({s["mechanisms"]}, covering {s["mechanism_covered_rules"]}/{s["rules"]} rules)</h2>
+</details>
+<details class="disclosure const-disclosure" id="o-mechs">
+<summary>Failure mechanisms ({s["mechanisms"]}, covering {s["mechanism_covered_rules"]}/{s["rules"]} rules)</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Mechanism</th><th>Name</th><th>Primary rules</th><th>Discriminating test</th></tr></thead>
 <tbody>{mech_rows}</tbody></table></div>
-</section>
-<section class="const-section" aria-labelledby="o-caveats">
-<h2 id="o-caveats">Observation caveats ({s["caveats"]})</h2>
+</details>
+<details class="disclosure const-disclosure" id="o-caveats">
+<summary>Observation caveats ({s["caveats"]})</summary>
 <div class="const-scroll"><table class="const-table">
 <thead><tr><th>Caveat</th><th>Masked rules</th><th>Unmask action</th></tr></thead>
 <tbody>{caveat_rows}</tbody></table></div>
-</section>"""
+</details>"""
 
 
 def _rules_index_json(rules, by_rule, primaries, automation):

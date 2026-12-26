@@ -34,7 +34,7 @@
 <h1>What’s going wrong?</h1>
 <div><p class="site-lead">Pages can look good and still hide flaws. Open a symptom, select a rule and see the fault and the fix.</p>
 <div class="intro-links"><a class="interactive" href="examples.html?find=rules">Search all rules</a><a href="constitution.html">Constitution &amp; ontology</a></div>
-<div class="claims"><p class="site-lead">Or test the look it claims:</p>
+<div class="claims"><p class="site-kicker">Or test the look it claims</p>
 <ul>
 <li><a href="#look-glass">Glass</a></li>
 <li><a href="#look-monochrome">Monochrome</a></li>
@@ -44,12 +44,20 @@
 <li><a href="#look-flat">Flat</a></li>
 <li><a href="#look-grid">Grid</a></li>
 <li><a href="#look-dense">Dense</a></li>
-</ul></div>
-<p class="site-note">Beside a rule, “House rule” means it’s our own, with no outside source, and “Derivation” that it follows from stated assumptions. The rest says which designs it’s for: “Style: utility” means a dense working tool, and “Feature: graph” a diagram of linked boxes.</p></div>
+</ul></div></div>
 </header>
 <section class="rule-filter interactive" aria-label="Filter rules">
-<div class="rule-filter-row">
-<label>Filter by title, symptom or ID<input id="rf-query" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. contrast, focus, keyboard"></label>
+<div class="rule-filter-primary">
+<label class="rule-filter-search"><span class="site-label">Filter rules</span><input id="rf-query" type="search" autocomplete="off" spellcheck="false" placeholder="Title, symptom or ID — e.g. contrast, focus"></label>
+<div class="rule-filter-actions">
+<button type="button" class="filter-link" id="rf-more" aria-expanded="false" aria-controls="rf-advanced">Filters</button>
+<button type="button" class="filter-link" id="rf-expand">Expand all</button>
+<button type="button" class="filter-link" id="rf-collapse">Collapse all</button>
+<button type="button" class="filter-link" id="rf-clear" hidden>Reset</button>
+<p class="rule-filter-status" id="rf-status" role="status">244 rules</p>
+</div>
+</div>
+<div class="rule-filter-advanced" id="rf-advanced" hidden>
 <label>Tier<select id="rf-tier" autocomplete="off"><option value="">All tiers</option><option value="tier0">Tier 0</option>
 <option value="tier0-normative">Tier 0-N</option>
 <option value="tier1">Tier 1</option>
@@ -68,15 +76,7 @@
 <option value="A7">A7</option>
 <option value="none">Ungrounded (none)</option></select></label>
 <label>Level<select id="rf-level" autocomplete="off"><option value="">All levels</option><option value="must">Required</option><option value="should">Recommended</option></select></label>
-</div>
-<div class="rule-filter-actions">
 <label class="rule-filter-check"><input id="rf-auto" type="checkbox">Automated checks only</label>
-<div class="rule-filter-buttons">
-<button type="button" class="site-action quiet" id="rf-expand">Expand matching</button>
-<button type="button" class="site-action quiet" id="rf-collapse">Collapse all</button>
-<button type="button" class="site-action quiet" id="rf-clear">Reset</button>
-</div>
-<p class="rule-filter-status" id="rf-status" role="status">244 rules</p>
 </div>
 </section>
 <section class="topic" id="priority-safety" tabindex="-1" aria-labelledby="title-priority-safety">
@@ -742,7 +742,7 @@
 <li><a href="examples.html#ehr-depth-figure-ground">Make panels distinct and keep backgrounds from hiding text</a> <span class="row-meta site-note">Required</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>Blur doesn’t make text readable. A plain black or white area looks the same behind it, blurred or not.</dd>
+<dd class="look-beware">Blur doesn’t make text readable. A plain black or white area looks the same behind it, blurred or not.</dd>
 </dl>
 </div>
 </details>
@@ -769,7 +769,7 @@
 <li><a href="examples.html#ehr-color-data-encoding">Keep chart colours meaning the same thing in every view</a> <span class="row-meta site-note">Recommended</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>A greyscale filter finds nothing wrong on a page that is already grey. Without an accent colour, solid buttons carry the emphasis, so count those.</dd>
+<dd class="look-beware">A greyscale filter finds nothing wrong on a page that is already grey. Without an accent colour, solid buttons carry the emphasis, so count those.</dd>
 </dl>
 </div>
 </details>
@@ -796,7 +796,7 @@
 <li><a href="examples.html#ehr-depth-figure-ground">Make panels distinct and keep backgrounds from hiding text</a> <span class="row-meta site-note">Required</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>Shadows stop marking edges. On a #121212 page even a solid black one reaches only 1.12:1.</dd>
+<dd class="look-beware">Shadows stop marking edges. On a #121212 page even a solid black one reaches only 1.12:1.</dd>
 </dl>
 </div>
 </details>
@@ -822,7 +822,7 @@
 <li><a href="examples.html#ehr-state-focus-visible">Always show where keyboard focus is</a> <span class="row-meta site-note">Required</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>Counting shadows proves nothing. Look for a light one and a dark one on opposite sides of a fill that matches its parent’s.</dd>
+<dd class="look-beware">Counting shadows proves nothing. Look for a light one and a dark one on opposite sides of a fill that matches its parent’s.</dd>
 </dl>
 </div>
 </details>
@@ -846,7 +846,7 @@
 <li><a href="examples.html#ehr-space-responsive-priority">Collapse secondary content first, and keep it reachable</a> <span class="row-meta site-note">Recommended</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>Empty space doesn’t prove it. A page called minimal can fill more of the screen than an ordinary one.</dd>
+<dd class="look-beware">Empty space doesn’t prove it. A page called minimal can fill more of the screen than an ordinary one.</dd>
 </dl>
 </div>
 </details>
@@ -868,7 +868,7 @@
 <li><a href="examples.html#ehr-depth-figure-ground">Make panels distinct and keep backgrounds from hiding text</a> <span class="row-meta site-note">Required</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>Shine and shadow inside a picture don’t show up in the styles. If pictures draw the buttons, look at the screen.</dd>
+<dd class="look-beware">Shine and shadow inside a picture don’t show up in the styles. If pictures draw the buttons, look at the screen.</dd>
 </dl>
 </div>
 </details>
@@ -889,7 +889,7 @@
 <li><a href="examples.html#ehr-space-balance">Move unused space to where content is crowded</a> <span class="row-meta site-note">Recommended</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>Don’t guess the grid from the page. The same edges can fit several grids, so ask for the declared columns first.</dd>
+<dd class="look-beware">Don’t guess the grid from the page. The same edges can fit several grids, so ask for the declared columns first.</dd>
 </dl>
 </div>
 </details>
@@ -914,13 +914,14 @@
 <li><a href="examples.html#ehr-color-unique-target-cue">Give high-priority targets one unshared visual cue</a> <span class="row-meta site-note">Recommended</span></li>
 </ul></dd>
 <dt class="site-kicker">Beware</dt>
-<dd>A full screen isn’t always a useful one. Check that people find the right item, not only that there are many.</dd>
+<dd class="look-beware">A full screen isn’t always a useful one. Check that people find the right item, not only that there are many.</dd>
 </dl>
 </div>
 </details>
 <p class="site-note">Brutalist, editorial, skeuomorphic, maximalist, high-contrast, gradient-heavy and duotone designs have no audit of their own: we found no reliable test for the claim, or no failure that general rules miss.</p>
 </div>
 </section>
+<p class="site-note rules-glossary">Beside a rule, “House rule” means it’s our own, with no outside source, and “Derivation” that it follows from stated assumptions. The rest says which designs it’s for: “Style: utility” means a dense working tool, and “Feature: graph” a diagram of linked boxes.</p>
 <footer><a href="../audit.html">Audit a design</a></footer>
 </main>
 <script src="../examples/demos.js" defer></script>
@@ -979,6 +980,8 @@ document.addEventListener('click', event => {
     const axiomSel = document.getElementById('rf-axiom');
     const levelSel = document.getElementById('rf-level');
     const autoChk = document.getElementById('rf-auto');
+    const moreBtn = document.getElementById('rf-more');
+    const advPanel = document.getElementById('rf-advanced');
     const status = document.getElementById('rf-status');
     const expandBtn = document.getElementById('rf-expand');
     const collapseBtn = document.getElementById('rf-collapse');
@@ -991,7 +994,8 @@ document.addEventListener('click', event => {
       const q = qInput.value.trim().toLowerCase();
       const tier = tierSel.value, axiom = axiomSel.value, level = levelSel.value;
       const autoOnly = autoChk.checked;
-      const filtering = Boolean(q || tier || axiom || level || autoOnly);
+      const advCount = (tier ? 1 : 0) + (axiom ? 1 : 0) + (level ? 1 : 0) + (autoOnly ? 1 : 0);
+      const filtering = Boolean(q || advCount);
       let shown = 0;
       for (const row of rows) {
         const hay = `${row.dataset.id} ${row.dataset.symptom || ''} ${row.textContent}`.toLowerCase();
@@ -1011,8 +1015,16 @@ document.addEventListener('click', event => {
       for (const topic of topics) {
         topic.hidden = filtering && !topic.querySelector('details.goal:not([hidden])');
       }
+      moreBtn.textContent = advCount ? 'Filters (' + advCount + ')' : 'Filters';
+      expandBtn.textContent = filtering ? 'Expand matching' : 'Expand all';
+      clearBtn.hidden = !filtering;
       status.textContent = filtering ? shown + ' of ' + total + ' rules shown' : total + ' rules';
     }
+    moreBtn.addEventListener('click', () => {
+      const open = advPanel.hidden;
+      advPanel.hidden = !open;
+      moreBtn.setAttribute('aria-expanded', String(open));
+    });
     let timer = 0;
     qInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => apply(true), 80); });
     for (const el of [tierSel, axiomSel, levelSel, autoChk]) el.addEventListener('change', () => apply(true));
